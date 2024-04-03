@@ -128,7 +128,7 @@
         "min_via_diameter": 0.5,
         "solder_mask_clearance": 0.0,
         "solder_mask_min_width": 0.0,
-        "solder_mask_to_copper_clearance": 0.0,
+        "solder_mask_to_copper_clearance": 0.005,
         "use_height_for_length_calcs": true
       },
       "teardrop_options": [
@@ -582,6 +582,14 @@
     [
       "8ded4a8a-8191-4781-abc7-20d9299db36a",
       "TMC2209_UART_ROT"
+    ],
+    [
+      "b53c4a69-5c36-44c7-8da9-26a182f1e27a",
+      "ME3116"
+    ],
+    [
+      "e7bd96ca-1fad-4843-9792-3e13f9facf65",
+      "ams1117"
     ]
   ],
   "text_variables": {}
