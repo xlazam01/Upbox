@@ -1120,7 +1120,7 @@
     (property "Reference" "R17" (at 97.79 123.19 90)
       (effects (font (size 1.27 1.27)))
     )
-    (property "Value" "12k7" (at 97.79 125.73 90)
+    (property "Value" "2k7" (at 97.79 125.73 90)
       (effects (font (size 1.27 1.27)))
     )
     (property "Footprint" "myLib_SMD:R_0603_HandSolder" (at 97.79 126.492 90)
