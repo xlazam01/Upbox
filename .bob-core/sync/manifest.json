@@ -3,7 +3,7 @@
     "url": "https://github.com/xlazam01/Bob.git",
     "trackedRef": "6891c16ef23d451e67724163523111398347ba50",
     "resolvedCommit": "6891c16ef23d451e67724163523111398347ba50",
-    "updatedAtUtc": "2026-04-12T12:37:47Z"
+    "updatedAtUtc": "2026-04-12T12:55:08Z"
   },
   "paths": [
     {
@@ -11,7 +11,7 @@
       "target": ".bob-core/agents/analysis/analysis-design-validator.md",
       "mode": "tracked",
       "baseChecksum": "sha256:fdfb7582abba1e19f87c487f9e4be7f2843c5be38d6bf98e2e91a14ccae15ab5",
-      "localChecksum": "sha256:fdfb7582abba1e19f87c487f9e4be7f2843c5be38d6bf98e2e91a14ccae15ab5",
+      "localChecksum": "sha256:0f960f066ae6438fa02c1654831e85a2b80673f4da383b2e26438a52177eb0b8",
       "upstreamChecksum": "sha256:fdfb7582abba1e19f87c487f9e4be7f2843c5be38d6bf98e2e91a14ccae15ab5",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -21,7 +21,7 @@
       "target": ".bob-core/agents/analysis/analysis-knowledge-researcher.md",
       "mode": "tracked",
       "baseChecksum": "sha256:bb0a20c28a50fb1c2499aab99a6e659d5f6013e02fc9fe0b821878ef1e301797",
-      "localChecksum": "sha256:bb0a20c28a50fb1c2499aab99a6e659d5f6013e02fc9fe0b821878ef1e301797",
+      "localChecksum": "sha256:91cacb0759b6fc5e155f84ecf4846da539b0ebb981de86f9c08b18879bcd5d06",
       "upstreamChecksum": "sha256:bb0a20c28a50fb1c2499aab99a6e659d5f6013e02fc9fe0b821878ef1e301797",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -31,7 +31,7 @@
       "target": ".bob-core/agents/analysis/analysis-schematic-reviewer.md",
       "mode": "tracked",
       "baseChecksum": "sha256:3251211137ac333b0d7b3d3fe9d3c5abc12551b893a6e3727ff6df34b919dd60",
-      "localChecksum": "sha256:3251211137ac333b0d7b3d3fe9d3c5abc12551b893a6e3727ff6df34b919dd60",
+      "localChecksum": "sha256:0d5e1d7eab8a3a1792d535eb3ee7cec2211a470cd80500329fb80aa7a83789d0",
       "upstreamChecksum": "sha256:3251211137ac333b0d7b3d3fe9d3c5abc12551b893a6e3727ff6df34b919dd60",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -41,7 +41,7 @@
       "target": ".bob-core/agents/architecture/arch-hw-architect.md",
       "mode": "tracked",
       "baseChecksum": "sha256:cfba16941ee409bfc5318511007e3cc3eda449895c64f8d56bf8a8040b9d2f9f",
-      "localChecksum": "sha256:cfba16941ee409bfc5318511007e3cc3eda449895c64f8d56bf8a8040b9d2f9f",
+      "localChecksum": "sha256:257177e1f35efd94792adefda1c33aa896a451604b3d7cb41ecbb46c0a6494bc",
       "upstreamChecksum": "sha256:cfba16941ee409bfc5318511007e3cc3eda449895c64f8d56bf8a8040b9d2f9f",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -51,7 +51,7 @@
       "target": ".bob-core/agents/domain/domain-idea-capture.md",
       "mode": "tracked",
       "baseChecksum": "sha256:2f477d675f43be7554ffe62a1fcdbc9e808f3d44d4e81222268981838434149b",
-      "localChecksum": "sha256:2f477d675f43be7554ffe62a1fcdbc9e808f3d44d4e81222268981838434149b",
+      "localChecksum": "sha256:65b4e22d16df7e337763f1c92c3181de656f64d7ff9bbe194b8152e3c5f7f53e",
       "upstreamChecksum": "sha256:2f477d675f43be7554ffe62a1fcdbc9e808f3d44d4e81222268981838434149b",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -61,7 +61,7 @@
       "target": ".bob-core/agents/domain/domain-spec-writer.md",
       "mode": "tracked",
       "baseChecksum": "sha256:7961f0a6110ddc5c668049e863d558229abcd3be51ea741bcc5c9bef8f671e65",
-      "localChecksum": "sha256:7961f0a6110ddc5c668049e863d558229abcd3be51ea741bcc5c9bef8f671e65",
+      "localChecksum": "sha256:b6af3c05cc2bc0293f82cb2c718dda9c754e94623ae8d3f3632f0193852abc94",
       "upstreamChecksum": "sha256:7961f0a6110ddc5c668049e863d558229abcd3be51ea741bcc5c9bef8f671e65",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -71,7 +71,7 @@
       "target": ".bob-core/agents/execution/exec-schematic-assistant.md",
       "mode": "tracked",
       "baseChecksum": "sha256:abb5a97d4fe027409df475919a7968f4fb9ab0404800c38c070fc5ad5cf0979c",
-      "localChecksum": "sha256:abb5a97d4fe027409df475919a7968f4fb9ab0404800c38c070fc5ad5cf0979c",
+      "localChecksum": "sha256:91189bdec12eab48cd9472096bcca32a6d41110a15d9bfe56f46201b6ea4e02b",
       "upstreamChecksum": "sha256:abb5a97d4fe027409df475919a7968f4fb9ab0404800c38c070fc5ad5cf0979c",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -81,7 +81,7 @@
       "target": ".bob-core/agents/integration/integ-component-sourcer.md",
       "mode": "tracked",
       "baseChecksum": "sha256:9e360d9e608cc2122d7de643ea2766903acba9f82daad429f29b3077135a6917",
-      "localChecksum": "sha256:9e360d9e608cc2122d7de643ea2766903acba9f82daad429f29b3077135a6917",
+      "localChecksum": "sha256:28b0adac95a220fabce6d59ef853e329943c256270d050b6cc7a3fb288aafaed",
       "upstreamChecksum": "sha256:9e360d9e608cc2122d7de643ea2766903acba9f82daad429f29b3077135a6917",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -91,7 +91,7 @@
       "target": ".bob-core/agents/meta/meta-agent-deployer.md",
       "mode": "tracked",
       "baseChecksum": "sha256:371cb7aab0d05c2c2b365e850944f8969192dc81c6782f85a3fdfd2d89119fe3",
-      "localChecksum": "sha256:371cb7aab0d05c2c2b365e850944f8969192dc81c6782f85a3fdfd2d89119fe3",
+      "localChecksum": "sha256:63181c5472d84ea837d371d4bc1db4d2b8386c0f66530469964904f8d5c356cc",
       "upstreamChecksum": "sha256:371cb7aab0d05c2c2b365e850944f8969192dc81c6782f85a3fdfd2d89119fe3",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -101,7 +101,7 @@
       "target": ".bob-core/agents/meta/meta-agent-recreator.md",
       "mode": "tracked",
       "baseChecksum": "sha256:aa3d47a244c37b5b1ee0175b21892827899c5f89b2935f69fe31a7d150461fa4",
-      "localChecksum": "sha256:aa3d47a244c37b5b1ee0175b21892827899c5f89b2935f69fe31a7d150461fa4",
+      "localChecksum": "sha256:13b8d8d00cf50c0c5714f5de529d703f40bb3e8a0fe28955a4932db96bb98e4c",
       "upstreamChecksum": "sha256:aa3d47a244c37b5b1ee0175b21892827899c5f89b2935f69fe31a7d150461fa4",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -111,7 +111,7 @@
       "target": ".bob-core/agents/meta/meta-agent-template-manager.md",
       "mode": "tracked",
       "baseChecksum": "sha256:ebc42a5d10a8bda2143e94f76384eb1e6682008a424b0998cd59f79746d2f188",
-      "localChecksum": "sha256:ebc42a5d10a8bda2143e94f76384eb1e6682008a424b0998cd59f79746d2f188",
+      "localChecksum": "sha256:e97c2f39d509965b5f5d8f948f189e3430da58d74ddbcb150a978e6b4644e08b",
       "upstreamChecksum": "sha256:ebc42a5d10a8bda2143e94f76384eb1e6682008a424b0998cd59f79746d2f188",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -121,7 +121,7 @@
       "target": ".bob-core/agents/meta/meta-project-journaler.md",
       "mode": "tracked",
       "baseChecksum": "sha256:c5f4c15cd3bc3dde56902182fac85592fbb0b66d739e597442e435b66c1c0aa2",
-      "localChecksum": "sha256:c5f4c15cd3bc3dde56902182fac85592fbb0b66d739e597442e435b66c1c0aa2",
+      "localChecksum": "sha256:aa14e6ea0f1db5e28a2fad5904e7effa90687954df847033f3436760943c9b1d",
       "upstreamChecksum": "sha256:c5f4c15cd3bc3dde56902182fac85592fbb0b66d739e597442e435b66c1c0aa2",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -131,7 +131,7 @@
       "target": ".bob-core/agents/meta/meta-project-setup.md",
       "mode": "tracked",
       "baseChecksum": "sha256:9f0a221697d345315664ea71ab544c3738fc3f2484b289dccb4c10fdb2878d5a",
-      "localChecksum": "sha256:9f0a221697d345315664ea71ab544c3738fc3f2484b289dccb4c10fdb2878d5a",
+      "localChecksum": "sha256:2159ada2842f0c7adcd18ad154f71a73f4e95939cd2a446d5ccb6dfa1218479e",
       "upstreamChecksum": "sha256:9f0a221697d345315664ea71ab544c3738fc3f2484b289dccb4c10fdb2878d5a",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -151,7 +151,7 @@
       "target": ".bob-core/docs/process/agent-template-lifecycle.md",
       "mode": "tracked",
       "baseChecksum": "sha256:8de407d9a4d8d77775a85135c452cefb4175f2a0c491952a2535573e3fe79d2c",
-      "localChecksum": "sha256:8de407d9a4d8d77775a85135c452cefb4175f2a0c491952a2535573e3fe79d2c",
+      "localChecksum": "sha256:280a36f93acd7ac27dcac712d907102546d7fa15359f2d43ca190284561f843b",
       "upstreamChecksum": "sha256:8de407d9a4d8d77775a85135c452cefb4175f2a0c491952a2535573e3fe79d2c",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -161,7 +161,7 @@
       "target": ".bob-core/docs/process/core-project-separation-and-sync.md",
       "mode": "tracked",
       "baseChecksum": "sha256:abc62af828a81d379bbe712c5ca00de9b5614b7ab85a97bce6cdc8e33d98b210",
-      "localChecksum": "sha256:abc62af828a81d379bbe712c5ca00de9b5614b7ab85a97bce6cdc8e33d98b210",
+      "localChecksum": "sha256:dfa8d1f9fb03fe7aa0bb75081b4c36fe355d2af26203a852cef3dee103dc983b",
       "upstreamChecksum": "sha256:abc62af828a81d379bbe712c5ca00de9b5614b7ab85a97bce6cdc8e33d98b210",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -171,7 +171,7 @@
       "target": ".bob-core/docs/process/hw-design-workflow.md",
       "mode": "tracked",
       "baseChecksum": "sha256:d68a7b2d894d57e577bb736ad734290493b2b9a89af04dd38676777657893951",
-      "localChecksum": "sha256:d68a7b2d894d57e577bb736ad734290493b2b9a89af04dd38676777657893951",
+      "localChecksum": "sha256:6af395460ff0a77268c94e3622195dbf1bb0f64e6660c6326c6caaa79147656a",
       "upstreamChecksum": "sha256:d68a7b2d894d57e577bb736ad734290493b2b9a89af04dd38676777657893951",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -181,7 +181,7 @@
       "target": ".bob-core/docs/process/session-persistence-and-superpowers-integration.md",
       "mode": "tracked",
       "baseChecksum": "sha256:dd7e664372667689c771dd1824bdab3c642380069195a33bd2e407fdd866e906",
-      "localChecksum": "sha256:dd7e664372667689c771dd1824bdab3c642380069195a33bd2e407fdd866e906",
+      "localChecksum": "sha256:ef3df18e456d05a583958f4e2abb71c715820c9edfd232ac6ec4ebba66394a0b",
       "upstreamChecksum": "sha256:dd7e664372667689c771dd1824bdab3c642380069195a33bd2e407fdd866e906",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -191,7 +191,7 @@
       "target": ".bob-core/docs/process/upbox-project-repo-migration-checklist.md",
       "mode": "tracked",
       "baseChecksum": "sha256:c44bd1164fd59914d5d5c603bb5b7ffa6f0614fa3f1d5ff3c2afc00783bffb0f",
-      "localChecksum": "sha256:c44bd1164fd59914d5d5c603bb5b7ffa6f0614fa3f1d5ff3c2afc00783bffb0f",
+      "localChecksum": "sha256:88a831fb17bd61d674bcc4172bef32a57dcde49e9ec3658dc2684ba47f562bb6",
       "upstreamChecksum": "sha256:c44bd1164fd59914d5d5c603bb5b7ffa6f0614fa3f1d5ff3c2afc00783bffb0f",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -201,7 +201,7 @@
       "target": ".bob-core/templates/agents/master-agent-template.md",
       "mode": "tracked",
       "baseChecksum": "sha256:7611e8477a5363a67d67dc7a69e7ab8038f27db9233c451f7b06d509ce629421",
-      "localChecksum": "sha256:7611e8477a5363a67d67dc7a69e7ab8038f27db9233c451f7b06d509ce629421",
+      "localChecksum": "sha256:5018ff4c62659e26838d0269a7d554287ef227cf26c9fad3173a5007a81ca10f",
       "upstreamChecksum": "sha256:7611e8477a5363a67d67dc7a69e7ab8038f27db9233c451f7b06d509ce629421",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -211,7 +211,7 @@
       "target": ".bob-core/templates/project/design-journal.md",
       "mode": "tracked",
       "baseChecksum": "sha256:5ec0f04fa030f19090d8a7b2983bc56e2f5b2dcaf3a47ed1f002d00d9ea24158",
-      "localChecksum": "sha256:5ec0f04fa030f19090d8a7b2983bc56e2f5b2dcaf3a47ed1f002d00d9ea24158",
+      "localChecksum": "sha256:675fdf34eae7f425df7c5b7300e1cd0b9d903b18c397cde3fd7cb9e7d04a5fb4",
       "upstreamChecksum": "sha256:5ec0f04fa030f19090d8a7b2983bc56e2f5b2dcaf3a47ed1f002d00d9ea24158",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -221,7 +221,7 @@
       "target": ".bob-core/templates/project/requirements.md",
       "mode": "tracked",
       "baseChecksum": "sha256:8d4fecf312496437be52764c5255eaf8247740d7de40dd0dc4d55e525cf4325c",
-      "localChecksum": "sha256:8d4fecf312496437be52764c5255eaf8247740d7de40dd0dc4d55e525cf4325c",
+      "localChecksum": "sha256:6ca90c4c1c8d9c6e278987a47bb85d5033a659bac81cf673b74f344a797ef064",
       "upstreamChecksum": "sha256:8d4fecf312496437be52764c5255eaf8247740d7de40dd0dc4d55e525cf4325c",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -231,7 +231,7 @@
       "target": ".bob-core/templates/project/spec.md",
       "mode": "tracked",
       "baseChecksum": "sha256:deb2d64a007db737ab73eed4740e615b2cfbb4d6824d865f68879218f3310650",
-      "localChecksum": "sha256:deb2d64a007db737ab73eed4740e615b2cfbb4d6824d865f68879218f3310650",
+      "localChecksum": "sha256:29d70329849954737286144660719b5695a0141e22e005f9e0addcb9717f706a",
       "upstreamChecksum": "sha256:deb2d64a007db737ab73eed4740e615b2cfbb4d6824d865f68879218f3310650",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -241,7 +241,7 @@
       "target": ".bob-core/templates/project-repo/bob-sync-verify.project.yml",
       "mode": "tracked",
       "baseChecksum": "sha256:01add338f96edb4a50e77942ef2f6a40107ad88fc9397859177195c6543932d5",
-      "localChecksum": "sha256:01add338f96edb4a50e77942ef2f6a40107ad88fc9397859177195c6543932d5",
+      "localChecksum": "sha256:0cfaee27fbec2a5b9534019a9251c1b40b4177e8c28f8fc4f021a66adad75772",
       "upstreamChecksum": "sha256:01add338f96edb4a50e77942ef2f6a40107ad88fc9397859177195c6543932d5",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false
@@ -251,7 +251,7 @@
       "target": ".bob-core/.github/copilot-instructions.md",
       "mode": "tracked",
       "baseChecksum": "sha256:f47a45d67ff7a0886266a78ce2437bd35cc0f2db94c0313cbf2f2a0fa8e1bcb7",
-      "localChecksum": "sha256:f47a45d67ff7a0886266a78ce2437bd35cc0f2db94c0313cbf2f2a0fa8e1bcb7",
+      "localChecksum": "sha256:853d5a607b69da0cc46d0fccb58bde7cf49629ac9d3be10a7ffcdd1c43262fae",
       "upstreamChecksum": "sha256:f47a45d67ff7a0886266a78ce2437bd35cc0f2db94c0313cbf2f2a0fa8e1bcb7",
       "lastMergedFrom": "6891c16ef23d451e67724163523111398347ba50",
       "conflict": false

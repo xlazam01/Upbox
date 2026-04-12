@@ -65,6 +65,23 @@ def sha256_bytes(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
+def canonicalize_for_checksum(data: bytes) -> bytes:
+    """Normalize textual content for cross-platform stable checksums.
+
+    - For UTF-8 text files, normalize newlines to LF before hashing.
+    - For binary/non-UTF8 payloads, hash raw bytes.
+    """
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+
+
+def content_checksum(data: bytes) -> str:
+    return sha256_bytes(canonicalize_for_checksum(data))
+
+
 def read_bytes(path: Path) -> bytes:
     return path.read_bytes() if path.exists() else b""
 
@@ -120,7 +137,7 @@ def copy_with_checksum(src: Path, dst: Path) -> str:
     data = src.read_bytes()
     ensure_parent(dst)
     dst.write_bytes(data)
-    return sha256_bytes(data)
+    return content_checksum(data)
 
 
 def build_manifest(core_url: str, tracked_ref: str, resolved_commit: str, entries: List[FileEntry]) -> Dict[str, Any]:
@@ -218,7 +235,7 @@ def cmd_status(_: argparse.Namespace) -> int:
 
     for e in manifest.get("paths", []):
         target = Path(e["target"])
-        current = sha256_bytes(read_bytes(target))
+        current = content_checksum(read_bytes(target))
         if current != e.get("localChecksum", ""):
             local_only.append(e["target"])
         if e.get("conflict", False):
@@ -273,9 +290,9 @@ def cmd_pull(args: argparse.Namespace) -> int:
         write_bytes(target, merged_b)
         write_bytes(base, upstream_b)
 
-        e["baseChecksum"] = sha256_bytes(upstream_b)
-        e["localChecksum"] = sha256_bytes(read_bytes(target))
-        e["upstreamChecksum"] = sha256_bytes(upstream_b)
+        e["baseChecksum"] = content_checksum(upstream_b)
+        e["localChecksum"] = content_checksum(read_bytes(target))
+        e["upstreamChecksum"] = content_checksum(upstream_b)
         e["lastMergedFrom"] = args.ref
         e["conflict"] = conflict
 
@@ -328,12 +345,31 @@ def cmd_resolve(args: argparse.Namespace) -> int:
         return 2
 
     write_bytes(target, chosen.read_bytes())
-    match["localChecksum"] = sha256_bytes(read_bytes(target))
+    match["localChecksum"] = content_checksum(read_bytes(target))
     match["conflict"] = False
     manifest["coreRepo"]["updatedAtUtc"] = utc_now()
     save_manifest(manifest)
 
     print(f"Resolved {target} by accepting {args.accept}.")
+    return 0
+
+
+def cmd_refresh_local_checksums(_: argparse.Namespace) -> int:
+    manifest = load_manifest()
+    updated = 0
+    missing = 0
+
+    for e in manifest.get("paths", []):
+        target = Path(e["target"])
+        if not target.exists():
+            missing += 1
+            continue
+        e["localChecksum"] = content_checksum(read_bytes(target))
+        updated += 1
+
+    manifest["coreRepo"]["updatedAtUtc"] = utc_now()
+    save_manifest(manifest)
+    print(f"Refreshed local checksums for {updated} files. Missing targets: {missing}")
     return 0
 
 
@@ -354,7 +390,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
             failures.append(f"Missing target: {target}")
             continue
 
-        current = sha256_bytes(read_bytes(target))
+        current = content_checksum(read_bytes(target))
         if e.get("conflict", False):
             failures.append(f"Unresolved conflict: {target}")
 
@@ -400,6 +436,12 @@ def parser() -> argparse.ArgumentParser:
     p_verify = sub.add_parser("verify", help="Validate manifest and conflict state")
     p_verify.add_argument("--require-manifest", action="store_true")
     p_verify.set_defaults(func=cmd_verify)
+
+    p_refresh = sub.add_parser(
+        "refresh-local-checksums",
+        help="Recompute local checksums in manifest from current working tree",
+    )
+    p_refresh.set_defaults(func=cmd_refresh_local_checksums)
 
     return p
 
