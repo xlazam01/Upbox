@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Local envs
+.venv/
+
+# Tool temp
+.bob-core/sync/.tmp/
+
+# Editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
