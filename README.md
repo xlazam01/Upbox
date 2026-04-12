@@ -5,6 +5,31 @@ UpBox project repository separated from bob-core framework.
 Status: Active
 Updated: 2026-04-12
 
+## What Changed
+
+1. UpBox project work now lives in this repository.
+2. Bob framework files are vendored under `.bob-core/`.
+3. Framework updates are pulled from bob-core with `tools/bob_sync.py`.
+4. Local edits to vendored files are allowed and preserved through merge-aware sync.
+
+## New User Setup (60 Seconds)
+
+1. Clone this repository.
+2. Run sync verification:
+
+```bash
+python tools/bob_sync.py verify --require-manifest
+```
+
+3. Start design work in `design/`.
+
+If bob-core has a newer release you need:
+
+```bash
+python tools/bob_sync.py pull --core-path <local-bob-core-path> --ref <tag-or-sha>
+python tools/bob_sync.py verify --require-manifest
+```
+
 ## Repository Model
 
 This repo owns project artifacts only:
