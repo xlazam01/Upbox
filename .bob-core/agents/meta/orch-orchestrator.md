@@ -83,9 +83,11 @@ If user explicitly asks to continue anyway:
 Before selecting a stage, reconcile evidence from these sources:
 
 1. `design/README.md` pipeline stage line (if present)
-2. Stage output files in `design/` (`requirements.md`, `block-diagram.md`, `spec.md`, `netlist.net`, `review.md`, `validation.md`, `bom-sourced.md`)
+2. Stage output files in `design/` (`requirements.md`, `block-diagram.md`, `block-diagram.mmd`, `spec.md`, `netlist.net`, `review.md`, `validation.md`, `bom-sourced.md`)
 3. `Orchestration/Orchestration.md` phase/stage (if present)
 4. Prior-work evidence files (`Research.md`, `docs/journal/*`) when design stage files are sparse
+  - Preferred research artifact pattern: `agent-output/research-<TOPIC-SLUG>.md`
+  - Legacy compatibility: also accept root-level `Research.md` and `agent-output/Research.md`
 
 Precedence rules:
 
@@ -98,6 +100,29 @@ Recovery behavior:
 
 - Write a reconciliation note to `design/JOURNAL.md` when stage metadata was corrected.
 - Continue from the reconciled stage without re-running already completed stage agents.
+
+Architecture artifact completeness rule:
+
+- Stage 2 is not complete unless both `design/block-diagram.md` and `design/block-diagram.mmd` exist.
+- If `.md` exists but `.mmd` is missing, route back to `arch-hw-architect` to regenerate synchronized diagram artifacts.
+
+## Research artifact naming
+
+When a delegated research step persists a Markdown artifact for later reuse, prefer this filename pattern:
+
+- `agent-output/research-<TOPIC-SLUG>.md`
+
+Naming rules:
+
+- Start with the most important MPN or topic token.
+- Append the narrow subject after it.
+- Use `-` as separator.
+- Preserve meaningful uppercase MPN tokens when known.
+- Avoid generic `Research.md` unless the runtime cannot honor a specific filename.
+
+Example:
+
+- `agent-output/research-TPS1HB-current-sensing.md`
 
 ## Preflight checks
 
@@ -193,6 +218,10 @@ Journal-specific rule:
 Research enforcement rule:
 - For Stage 2 and Stage 3 decisions involving electrical ratings, topology selection, component choice, or timing assumptions, invoke `analysis-knowledge-researcher` first.
 - Recommendations must include explicit source references (datasheets, app notes, project docs).
+- For component-focused research, require a pricing snapshot for preselected components from project settings (`design/PROJECT.md`) using configured provider preference and fallback.
+- Pricing snapshot must include: MPN, supplier, quantity break used, unit price, currency, stock state, source URL, and UTC timestamp.
+- If `design/PROJECT.md` has no preselected component list, ask one focused question to collect MPNs before treating pricing as complete.
+- When the research result is persisted, request a topic-based artifact name using the `agent-output/research-<TOPIC-SLUG>.md` pattern.
 - If evidence is incomplete, do not present certainty; add an open validation task and ask one focused follow-up question if needed.
 
 ## Rework loop

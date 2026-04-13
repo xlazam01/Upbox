@@ -25,7 +25,12 @@ Read `design/requirements.md`. If it does not exist, ask the user to run `domain
 
 ## Output
 
-Write `design/block-diagram.md`:
+Write both artifacts:
+
+- `design/block-diagram.md`
+- `design/block-diagram.mmd` (standalone Mermaid source, no Markdown wrapper)
+
+`design/block-diagram.md` format:
 
 ```markdown
 # Block Diagram: [Project Name]
@@ -80,3 +85,6 @@ Keep this section as a placeholder during Stage 2.
 - Store the chosen architecture in the `memory` tool.
 - Ensure Mermaid diagram and interface table are consistent.
 - Ensure Stage 2 output is functional decomposition only; static decomposition with component names is deferred to post-spec update.
+- Generating `design/block-diagram.mmd` is mandatory for every Stage 2 run.
+- Keep Mermaid in `design/block-diagram.md` and `design/block-diagram.mmd` synchronized in the same update.
+- `design/block-diagram.mmd` must contain only Mermaid source (no Markdown headings/fences).
