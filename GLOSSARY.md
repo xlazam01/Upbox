@@ -16,6 +16,24 @@ _Avoid_: Scope, setup, observatory
 The computer on the rig that the UpBox connects to over USB and that runs drivers or the control app.
 _Avoid_: PC, client, mini-PC
 
+**Box Name**:
+The user-set name stored in an UpBox, used to tell several boxes apart in every driver and app.
+_Avoid_: Nickname, device name, label
+
+### Host software
+
+**UpBox Server**:
+The Host program that owns the serial port and presents an UpBox's functions to ASCOM clients as Alpaca devices.
+_Avoid_: ASCOM driver, Alpaca driver, hub
+
+**UpBox INDI Driver**:
+The INDI driver that presents one UpBox as a single INDI device to INDI clients.
+_Avoid_: INDI server
+
+**Control App**:
+The standalone desktop program for controlling, configuring, diagnosing and updating an UpBox without any imaging software.
+_Avoid_: Dashboard, utility, manager
+
 ### Power
 
 **Power Output**:
