@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat Panel Cover prototype</title>
+<style>
+  :root { --bg:#fafaf8; --fg:#1d1d1b; --muted:#6b6b66; --line:#e2e1dc; --card:#fff; --accent:#2f5bd3; --warn:#b4540a; --bad:#b3261e; --ok:#1f7a3a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161615; --fg:#ecebe6; --muted:#9a9993; --line:#2d2d2a; --card:#1e1e1c; --accent:#7f9cff; --warn:#e89a4c; --bad:#ff8a80; --ok:#6fd08c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 10px; }
+  .proto { display:inline-block; font-size:12px; color:var(--warn); border:1px solid var(--warn); border-radius:4px; padding:0 6px; margin-bottom:8px; }
+  .intro { color: var(--muted); max-width: 820px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; }
+  label.sel { display:block; margin-bottom:10px; font-size:14px; }
+  label.sel span { display:block; color:var(--muted); font-size:13px; }
+  select { width:100%; padding:6px; font:inherit; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .chk { display:block; font-size:14px; margin:6px 0; }
+  dl { display:grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin:0; }
+  dt { color:var(--muted); } dd { margin:0; font-weight:600; }
+  dd.changed { color: var(--accent); }
+  .mismatch { color: var(--bad); }
+  ul { margin: 6px 0 0; padding-left: 18px; } li { margin: 2px 0; }
+  .warn li { color: var(--warn); } .bad { color: var(--bad); }
+  button { font:inherit; padding:6px 12px; margin:3px 4px 3px 0; border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:6px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.next { border-color: var(--accent); color: var(--accent); font-weight:600; }
+  .note { margin-top:10px; padding:8px 10px; border-left:3px solid var(--accent); background:var(--bg); font-size:14px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .log { font-size:13px; color:var(--muted); max-height:160px; overflow:auto; margin-top:8px; }
+  .full { grid-column: 1 / -1; }
+  .pill { display:inline-block; padding:0 8px; border-radius:10px; border:1px solid var(--line); font-size:13px; margin-right:6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="proto">PROTOTYPE · throwaway · answers one design question</div>
+  <h1>Flat Panel Cover: which mechanism, and what goes down the cable?</h1>
+  <p class="intro">
+    <b>The question:</b> for the one Flat Panel Port on the UpBox, which combination of cover drive, position sensing, light source and dimming
+    gives a Flat Panel Cover that behaves honestly when things go wrong (power drops mid-move, something blocks the cover, the cable is pulled),
+    and how many wires and main-MCU pins does that combination cost? Pick a combination on the left; the right side shows the cable and pins it needs.
+    Then drive the cover below, with the free-play buttons or a walkthrough, and watch what the box <i>reports</i> against what the cover is <i>physically</i> doing.
+  </p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1 · Pick a combination</h2>
+      <label class="sel"><span>Where the panel electronics live</span>
+        <select id="location">
+          <option value="box">In the UpBox (a "dumb" panel: motor, LEDs, switches wired straight back)</option>
+          <option value="panel">In the panel (a "smart" panel with its own small MCU, linked to the box)</option>
+        </select></label>
+      <label class="sel"><span>Cover drive</span>
+        <select id="drive">
+          <option value="servo">Hobby servo</option>
+          <option value="stepper">Small stepper motor (geared)</option>
+          <option value="dcgear">Geared DC motor</option>
+        </select></label>
+      <label class="sel"><span>Position sensing</span>
+        <select id="sensing">
+          <option value="none">None (trust the commanded position / step count)</option>
+          <option value="endstops">Two endstops (Open, Closed)</option>
+          <option value="feedback">Position feedback (hinge potentiometer or feedback servo)</option>
+        </select></label>
+      <label class="sel"><span>Light source</span>
+        <select id="light">
+          <option value="ledlgp">LED strip edge-lighting a light-guide plate + diffuser</option>
+          <option value="el">Electroluminescent (EL) panel with inverter</option>
+        </select></label>
+      <label class="sel"><span>Dimming</span>
+        <select id="dimming">
+          <option value="hfpwm">High-frequency PWM (≥ 20 kHz)</option>
+          <option value="cc">Analog constant-current (no PWM at all)</option>
+        </select></label>
+      <h2 style="margin-top:14px">Box behaviour rules</h2>
+      <label class="chk"><input type="checkbox" id="lightOnlyWhenClosed" checked> The light may only turn on while the cover is Closed</label>
+      <label class="chk"><input type="checkbox" id="openTurnsLightOff" checked> Opening the cover switches the light off</label>
+    </section>
+
+    <section class="card">
+      <h2>2 · What this combination costs</h2>
+      <div id="hw"></div>
+    </section>
+
+    <section class="card">
+      <h2>3 · What the box reports (and what is really happening)</h2>
+      <div id="state"></div>
+      <div id="note" class="note"></div>
+    </section>
+
+    <section class="card">
+      <h2>4 · Free play</h2>
+      <div id="free"></div>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="card full">
+      <h2>5 · Guided walkthroughs</h2>
+      <div class="tabs" id="tabs"></div>
+      <p id="scenarioText" class="intro"></p>
+      <div id="steps"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* ===== Pure model: no DOM in here. Liftable into firmware/host logic. ===== */
+const FlatPanelModel = (() => {
+  function deriveHardware(c) {
+    const box = [], local = [], pins = [], parts = [], notes = [], warns = [], invalid = [];
+    const put = (list) => (c.location === 'box' ? box : local).push(...list);
+    const pin = (list) => { if (c.location === 'box') pins.push(...list); };
+
+    if (c.drive === 'servo') {
+      put(['Servo signal', '+5–6 V servo supply']); pin(['Servo PWM (timer channel)']);
+      parts.push('5–6 V regulator for the servo');
+      warns.push('Hobby servos often twitch at power-up and draw stall current continuously if the cover is blocked.');
+    } else if (c.drive === 'stepper') {
+      put(['Coil A+', 'Coil A−', 'Coil B+', 'Coil B−']); pin(['STEP', 'DIR (TMC UART and enable shared with the other Stepper Channels)']);
+      parts.push(c.location === 'box' ? 'A 4th TMC2209-class driver in the box' : 'A small stepper driver in the panel');
+      notes.push('StallGuard on a TMC2209 can detect a blocked cover (less reliable at very low speed).');
+    } else {
+      put(['Motor +', 'Motor −']); pin(['H-bridge IN1 (PWM)', 'H-bridge IN2']);
+      parts.push('Small H-bridge'); notes.push('Motor current can be sensed to spot a stall.');
+      if (c.sensing !== 'endstops' && c.sensing !== 'feedback')
+        invalid.push('A geared DC motor needs endstops or position feedback: nothing else tells it where it is.');
+    }
+
+    if (c.sensing === 'endstops') { put(['Endstop Open', 'Endstop Closed']); pin(['Endstop Open (GPIO)', 'Endstop Closed (GPIO)']); }
+    if (c.sensing === 'feedback') { put(['Position pot wiper', 'Pot reference 3.3 V']); pin(['Position (ADC)']); }
+
+    if (c.light === 'ledlgp') {
+      if (c.dimming === 'hfpwm') {
+        put(['LED − (switched; LED + is the 12 V wire)']); pin(['LED PWM (timer channel, ≥ 20 kHz)']);
+        parts.push('Logic-level MOSFET'); notes.push('≥ 20 kHz PWM removes the banding that low-frequency PWM causes in short flat exposures.');
+      } else {
+        put(['LED + (from constant-current driver)', 'LED −']); pin(['Dim level (DAC or heavily filtered PWM)']);
+        parts.push('Constant-current LED driver'); notes.push('No flicker at all: safest for very short flat exposures (narrowband vs broadband, bright filters).');
+      }
+    } else {
+      put(['EL inverter supply (switched)']); pin(['Inverter enable / PWM']);
+      parts.push('EL inverter (high-voltage AC)');
+      warns.push('EL inverters run at a few hundred Hz to a few kHz: their own flicker can band short exposures whatever the dimming method. EL panels also fade with age.');
+      if (c.dimming === 'cc') invalid.push('Constant-current dimming does not apply to an EL panel; it dims by inverter supply voltage.');
+    }
+
+    let cable;
+    if (c.location === 'panel') {
+      cable = ['+12 V', 'GND', 'Data A (RS-485)', 'Data B (RS-485)'];
+      pins.push('UART TX', 'UART RX', 'RS-485 driver enable');
+      parts.push('Small MCU + RS-485 transceiver in the panel, RS-485 transceiver in the box');
+      warns.push('A second firmware image to build, flash and keep in protocol lockstep with the box.');
+      notes.push('The cable stays at 4 wires whatever mechanism you pick, and the main MCU pin budget barely moves.');
+    } else {
+      cable = ['+12 V', 'GND', ...box];
+    }
+    const n = cable.length;
+    const connector = n <= 4 ? '4-pin (GX12 aviation or 4P4C)' : n <= 6 ? '6-pin (GX16-6 or 6P6C / RJ12)'
+      : n <= 8 ? '8-pin (GX16-8 or RJ45 / 8P8C)' : 'more than 8 conductors: DB15 or two cables (awkward)';
+    return { cable, local, pins, parts, notes, warns, invalid, connector };
+  }
+
+  const canDetectObstruction = (c) => c.sensing === 'feedback' || c.drive === 'stepper' || c.drive === 'dcgear';
+  const canHaltKnown = (c) => !(c.drive === 'dcgear' && c.sensing === 'endstops');
+
+  function initialState() {
+    return { pos: 0, phys: 0, target: 0, moving: false, known: true, present: true, powered: true,
+             light: false, brightness: 0, error: null, movingAtLoss: false };
+  }
+
+  function coverStatus(s) {
+    if (!s.present) return 'NotPresent';
+    if (!s.powered) return 'Unknown';
+    if (s.error) return 'Error';
+    if (s.moving) return 'Moving';
+    if (!s.known) return 'Unknown';
+    return s.pos === 0 ? 'Closed' : s.pos === 100 ? 'Open' : 'Unknown';
+  }
+  function calibratorStatus(s) {
+    if (!s.present) return 'NotPresent';
+    if (!s.powered) return 'Unknown';
+    return s.light ? 'Ready' : 'Off';
+  }
+
+  // Position knowledge after the panel comes back (power restored or cable replugged).
+  function recoverKnowledge(s, c) {
+    if (c.sensing === 'feedback') return { ...s, known: true, pos: s.phys };
+    if (c.sensing === 'endstops') {
+      const atEnd = s.phys === 0 || s.phys === 100;
+      return { ...s, known: atEnd, pos: atEnd ? s.phys : s.pos };
+    }
+    return { ...s, known: !s.movingAtLoss };   // only the last completed move was saved
+  }
+
+  function reduce(s, a, c) {
+    const st = coverStatus(s);
+    const no = (note) => ({ state: s, note });
+    switch (a.type) {
+      case 'OPEN': case 'CLOSE': {
+        if (!s.present) return no('Refused: no panel is plugged in.');
+        if (!s.powered) return no('Refused: the box has no power.');
+        const target = a.type === 'OPEN' ? 100 : 0;
+        if (!s.moving && s.known && !s.error && s.pos === target) return no(`Already ${st}.`);
+        let note = a.type === 'OPEN' ? 'Cover starts opening.' : 'Cover starts closing.';
+        let next = { ...s, moving: true, target, error: null };
+        if (!s.known) {
+          if (c.sensing === 'endstops') note += ' Position unknown, so it drives until it hits an endstop.';
+          else if (c.drive === 'servo') note += ' Position unknown: the servo jumps to the target at full speed (no ramp possible), a hard jolt on the cover.';
+          else if (c.drive === 'stepper') note += ' Position unknown: it first homes by driving into the hard stop until StallGuard trips, then moves.';
+        }
+        if (a.type === 'OPEN' && s.light && c.openTurnsLightOff) { next.light = false; note += ' The light switches off.'; }
+        return { state: next, note };
+      }
+      case 'TICK': {
+        if (!s.moving) return no('Nothing is moving.');
+        const step = s.target > s.phys ? 25 : -25;
+        const phys = Math.max(0, Math.min(100, s.phys + step));
+        const done = phys === s.target;
+        return { state: { ...s, phys, pos: phys, moving: !done, known: done ? true : s.known },
+                 note: done ? `Cover reached ${s.target === 100 ? 'Open' : 'Closed'}.` : `Cover is ${phys}% open.` };
+      }
+      case 'HALT': {
+        if (!s.moving) return no('Nothing to halt.');
+        const known = canHaltKnown(c);
+        return { state: { ...s, moving: false, known, pos: s.phys },
+                 note: known ? `Halted at ${s.phys}% open; the box knows where it stopped.` : 'Halted between the endstops: a DC motor with only endstops no longer knows where it is.' };
+      }
+      case 'OBSTRUCTION': {
+        if (!s.moving) return no('The cover is not moving, so nothing happens.');
+        if (canDetectObstruction(c)) {
+          return { state: { ...s, moving: false, pos: s.phys, known: true, error: 'Blocked while moving' },
+                   note: 'Blocked! The box detects it, stops the motor and reports Error.' };
+        }
+        return { state: { ...s, moving: false, pos: s.target, known: true },
+                 note: `Blocked, but the box cannot tell. After the move time it reports ${s.target === 100 ? 'Open' : 'Closed'} while the cover is stuck at ${s.phys}% and the servo keeps straining against it.` };
+      }
+      case 'POWER_LOSS': {
+        if (!s.powered) return no('The box is already unpowered.');
+        return { state: { ...s, powered: false, moving: false, light: false, movingAtLoss: s.moving }, note: s.moving ? `Power lost mid-move, cover frozen at ${s.phys}% open.` : 'Power lost.' };
+      }
+      case 'POWER_RESTORE': {
+        if (s.powered) return no('The box already has power.');
+        let next = recoverKnowledge({ ...s, powered: true, light: false }, c);
+        next = { ...next, movingAtLoss: false };
+        let note = next.known ? `Power back. The box knows the cover is ${coverStatus(next)}.` : 'Power back. The box does not know where the cover is: it reports Unknown until the next Open or Close.';
+        if (c.drive === 'servo' && c.sensing !== 'feedback') note += ' (A hobby servo may twitch as it powers up.)';
+        return { state: next, note };
+      }
+      case 'UNPLUG': {
+        if (!s.present) return no('Already unplugged.');
+        return { state: { ...s, present: false, moving: false, light: false, movingAtLoss: s.moving || s.movingAtLoss },
+                 note: c.location === 'panel' ? 'Panel stops answering on the data link: the box reports NotPresent.' : 'The box sees no load current on the Flat Panel Port branch: it reports NotPresent.' };
+      }
+      case 'REPLUG': {
+        if (s.present) return no('Already plugged in.');
+        const next = { ...recoverKnowledge({ ...s, present: true }, c), movingAtLoss: false };
+        return { state: next, note: next.known ? `Panel back; cover is ${coverStatus(next)}.` : 'Panel back, but its position is Unknown.' };
+      }
+      case 'LIGHT_ON': {
+        if (!s.present || !s.powered) return no('Refused: panel not present or box unpowered.');
+        if (c.lightOnlyWhenClosed && st !== 'Closed') return no(`Refused: the light may only turn on while the cover is Closed (it is ${st}).`);
+        return { state: { ...s, light: true, brightness: a.brightness }, note: `Light on at ${a.brightness}%.` };
+      }
+      case 'LIGHT_OFF':
+        if (!s.light) return no('The light is already off.');
+        return { state: { ...s, light: false, brightness: 0 }, note: 'Light off.' };
+      case 'PUSH_COVER': {
+        // Someone moves the cover by hand while it is idle.
+        if (s.moving) return no('Wait until it stops moving.');
+        const phys = s.phys === 0 ? 50 : 0;
+        if (c.sensing === 'feedback') return { state: { ...s, phys, pos: phys }, note: `Pushed by hand to ${phys}% open; feedback sees it at once.` };
+        if (c.sensing === 'endstops') {
+          const leftEnd = s.phys === 0 || s.phys === 100;
+          return { state: { ...s, phys, known: phys === 0 || phys === 100, pos: phys === 0 ? 0 : s.pos },
+                   note: leftEnd ? 'Pushed by hand off the endstop: the box notices it left the end and reports Unknown.' : `Pushed by hand to ${phys}%.` };
+        }
+        return { state: { ...s, phys }, note: `Pushed by hand to ${phys}% open. The box has no way to notice and still reports ${st}.` };
+      }
+    }
+    return no('Unknown action');
+  }
+
+  return { deriveHardware, initialState, reduce, coverStatus, calibratorStatus };
+})();
+
+/* ===== Throwaway page shell ===== */
+const $ = (id) => document.getElementById(id);
+const cfgIds = ['location', 'drive', 'sensing', 'light', 'dimming'];
+let cfg, state, prev, log = [];
+
+function readCfg() {
+  const c = {}; cfgIds.forEach((k) => (c[k] = $(k).value));
+  c.lightOnlyWhenClosed = $('lightOnlyWhenClosed').checked; c.openTurnsLightOff = $('openTurnsLightOff').checked;
+  return c;
+}
+function reset(note) { cfg = readCfg(); state = FlatPanelModel.initialState(); prev = state; log = []; render(note || 'Reset: cover Closed, light off, panel plugged in, box powered.'); }
+
+function dispatch(action, label) {
+  prev = state;
+  const r = FlatPanelModel.reduce(state, action, cfg);
+  state = r.state; log.unshift(`${label} → ${r.note}`);
+  render(r.note);
+}
+
+function li(items, cls) { return items.length ? `<ul class="${cls || ''}">${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''; }
+
+function render(note) {
+  const hw = FlatPanelModel.deriveHardware(cfg);
+  $('hw').innerHTML = `
+    ${hw.invalid.length ? `<p class="bad"><b>Not a valid combination:</b></p>${li(hw.invalid, 'bad')}` : ''}
+    <p><span class="pill">${hw.cable.length} conductors</span><span class="pill">${hw.pins.length} main-MCU pins</span></p>
+    <dl><dt>Connector</dt><dd>${hw.connector}</dd></dl>
+    <p style="margin:10px 0 0"><b>Flat Panel Port cable</b></p>${li(hw.cable)}
+    ${hw.local.length ? `<p style="margin:10px 0 0"><b>Wired inside the panel only</b></p>${li(hw.local)}` : ''}
+    <p style="margin:10px 0 0"><b>Main MCU pins</b></p>${li(hw.pins)}
+    <p style="margin:10px 0 0"><b>Extra parts</b></p>${li(hw.parts)}
+    ${hw.notes.length ? `<p style="margin:10px 0 0"><b>Good to know</b></p>${li(hw.notes)}` : ''}
+    ${hw.warns.length ? `<p style="margin:10px 0 0"><b>Watch out</b></p>${li(hw.warns, 'warn')}` : ''}`;
+
+  const M = FlatPanelModel;
+  const rows = [
+    ['Cover (ASCOM CoverStatus)', M.coverStatus(state), M.coverStatus(prev)],
+    ['Cover (INDI dust cap)', indiCap(state), indiCap(prev)],
+    ['Box thinks it is', `${state.pos}% open`, `${prev.pos}% open`],
+    ['Physically it is', `${state.phys}% open`, `${prev.phys}% open`],
+    ['Light (ASCOM CalibratorStatus)', M.calibratorStatus(state), M.calibratorStatus(prev)],
+    ['Brightness', state.light ? `${state.brightness}%` : '—', prev.light ? `${prev.brightness}%` : '—'],
+    ['Panel plugged in', state.present ? 'yes' : 'no', prev.present ? 'yes' : 'no'],
+    ['Box powered', state.powered ? 'yes' : 'no', prev.powered ? 'yes' : 'no'],
+    ['Fault', state.error || 'none', prev.error || 'none'],
+  ];
+  const mismatch = state.pos !== state.phys && !state.moving;
+  $('state').innerHTML = `<dl>${rows.map(([k, v, p]) => `<dt>${k}</dt><dd class="${v !== p ? 'changed' : ''} ${mismatch && (k.startsWith('Box thinks') || k.startsWith('Physically')) ? 'mismatch' : ''}">${v}</dd>`).join('')}</dl>
+    ${mismatch ? '<p class="bad" style="margin:8px 0 0"><b>The box is reporting something that is not true.</b></p>' : ''}`;
+  $('note').textContent = note || '';
+  $('log').innerHTML = log.map((x) => `<div>${x}</div>`).join('');
+}
+function indiCap(s) {
+  const c = FlatPanelModel.coverStatus(s);
+  return c === 'Closed' ? 'Parked' : c === 'Open' ? 'Unparked' : c === 'Moving' ? 'Busy' : c === 'NotPresent' ? 'disconnected' : 'Alert';
+}
+
+const actions = [
+  ['Open cover', { type: 'OPEN' }], ['Close cover', { type: 'CLOSE' }], ['Let the motor run a bit', { type: 'TICK' }], ['Halt', { type: 'HALT' }],
+  ['Light on 40%', { type: 'LIGHT_ON', brightness: 40 }], ['Light off', { type: 'LIGHT_OFF' }],
+  ['Something blocks the cover', { type: 'OBSTRUCTION' }], ['Push the cover by hand', { type: 'PUSH_COVER' }],
+  ['Power drops', { type: 'POWER_LOSS' }], ['Power returns', { type: 'POWER_RESTORE' }],
+  ['Pull the cable out', { type: 'UNPLUG' }], ['Plug it back in', { type: 'REPLUG' }],
+];
+const A = Object.fromEntries(actions.map(([l, a]) => [l, a]));
+$('free').innerHTML = actions.map(([l], i) => `<button data-i="${i}">${l}</button>`).join('') + '<br><button id="resetBtn">Reset</button>';
+$('free').addEventListener('click', (e) => {
+  if (e.target.id === 'resetBtn') return reset();
+  const i = e.target.dataset.i; if (i !== undefined) dispatch(actions[i][1], actions[i][0]);
+});
+
+const run4 = Array(4).fill('Let the motor run a bit');
+const scenarios = [
+  { name: 'Taking flats', text: 'The happy path at the end of a night: close the cover, light the panel, take flats, switch off, open again. Watch the light refuse to stay on once the cover opens.',
+    steps: ['Open cover', ...run4, 'Close cover', ...run4, 'Light on 40%', 'Light off', 'Open cover', ...run4] },
+  { name: 'Power drops while closing', text: 'The battery dies with the cover half closed, then comes back. Compare a hobby servo with no sensing against endstops or feedback: does the box know where the cover is, and what does the next Close do to the cover?',
+    steps: ['Open cover', ...run4, 'Close cover', 'Let the motor run a bit', 'Let the motor run a bit', 'Power drops', 'Power returns', 'Close cover', ...run4] },
+  { name: 'Something blocks the cover', text: 'A dew shield edge or a cable catches the cover as it closes. Watch "Box thinks" against "Physically" for a servo without feedback, then switch to a stepper or add feedback and run it again.',
+    steps: ['Open cover', ...run4, 'Close cover', 'Let the motor run a bit', 'Something blocks the cover'] },
+  { name: 'Light on while open', text: 'NINA asks for the light while the cover is open. This should be refused under the "only while Closed" rule; untick the rule to see the alternative.',
+    steps: ['Open cover', ...run4, 'Light on 40%'] },
+  { name: 'Cable pulled mid-move', text: 'The cable snags and comes out while the cover is opening, then gets plugged back in.',
+    steps: ['Open cover', 'Let the motor run a bit', 'Pull the cable out', 'Plug it back in', 'Open cover', ...run4] },
+  { name: 'Bumped by hand', text: 'Someone pushes the closed cover open by hand while setting up. Which sensing options notice?',
+    steps: ['Push the cover by hand', 'Light on 40%'] },
+];
+let active = 0, stepIdx = 0;
+function renderTabs() {
+  $('tabs').innerHTML = scenarios.map((s, i) => `<button class="${i === active ? 'active' : ''}" data-t="${i}">${s.name}</button>`).join('');
+  const s = scenarios[active]; $('scenarioText').textContent = s.text;
+  $('steps').innerHTML = s.steps.map((l, i) => `<button data-s="${i}" ${i !== stepIdx ? 'disabled' : ''} class="${i === stepIdx ? 'next' : ''}">${i + 1}. ${l}</button>`).join('')
+    + (stepIdx >= s.steps.length ? '<p class="intro">Done. Change the combination on the left and run it again.</p>' : '')
+    + '<br><button id="restartScenario">Restart this walkthrough</button>';
+}
+$('tabs').addEventListener('click', (e) => { const t = e.target.dataset.t; if (t !== undefined) { active = +t; stepIdx = 0; reset(`Walkthrough “${scenarios[active].name}” starts from a closed cover.`); renderTabs(); } });
+$('steps').addEventListener('click', (e) => {
+  if (e.target.id === 'restartScenario') { stepIdx = 0; reset(`Walkthrough “${scenarios[active].name}” restarted.`); return renderTabs(); }
+  const i = e.target.dataset.s; if (i === undefined || +i !== stepIdx) return;
+  const l = scenarios[active].steps[stepIdx]; dispatch(A[l], l); stepIdx++; renderTabs();
+});
+
+[...cfgIds, 'lightOnlyWhenClosed', 'openTurnsLightOff'].forEach((id) => $(id).addEventListener('change', () => { stepIdx = 0; reset('Combination changed: state reset.'); renderTabs(); }));
+reset(); renderTabs();
+</script>
+</body>
+</html>
