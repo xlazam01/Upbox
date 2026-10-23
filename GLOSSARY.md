@@ -16,6 +16,43 @@ _Avoid_: Scope, setup, observatory
 The computer on the rig that the UpBox connects to over USB and that runs drivers or the control app.
 _Avoid_: PC, client, mini-PC
 
-**Camera Power Port**:
-A switched 12V output that powers the imaging camera and its cooler. UpBox never controls the camera itself.
-_Avoid_: Camera control, camera port
+### Power
+
+**Power Output**:
+A switched, metered 12V output for any rig load (camera, mount, small accessories). UpBox powers the camera through a Power Output but never controls the camera itself.
+_Avoid_: Camera Power Port, camera port, HP port, switch port
+
+### Dew control
+
+**Dew Channel**:
+A PWM-driven output that powers one dew heater strap.
+_Avoid_: Dew port, heater output
+
+**Dew Probe**:
+A temperature sensor placed at the optic that a Dew Channel heats, paired with that channel.
+_Avoid_: Thermistor, strap sensor
+
+**Ambient Sensor**:
+The cabled probe outside the box that measures air temperature and humidity, from which the dew point is derived.
+_Avoid_: Environment sensor, weather sensor, SHT
+
+### Motion
+
+**Stepper Channel**:
+One stepper motor output with its home input, assigned a fixed role: Focuser 1, Focuser 2 or Rotator.
+_Avoid_: Motor port, axis
+
+**Focuser**:
+A Stepper Channel role that moves an optical train's focus position.
+
+**Rotator**:
+The Stepper Channel role that turns the imaging train about the optical axis.
+
+### Flat panel
+
+**Flat Panel Cover**:
+The separate unit at the front of the scope that carries a light panel for flat frames and doubles as a dust cover.
+_Avoid_: Flip-flat, flap panel, dust cap, light box
+
+**Flat Panel Port**:
+The single port on the UpBox that powers and drives the Flat Panel Cover.
