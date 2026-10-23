@@ -8,6 +8,14 @@ UpBox is an open-source, buildable-by-others controller box that powers and driv
 The single main box mounted on one rig, connected to the host by one USB link, with every accessory cabled to it.
 _Avoid_: Power box, hub, controller
 
+**Base Unit**:
+The part of an UpBox that works on its own: the aluminium-housed board with the MCU, input, the core Power Outputs, Dew Channels and Stepper Channels, sensors and the Flat Panel Port.
+_Avoid_: Main board, core, mainboard
+
+**Extension Module**:
+The optional board, in a printed piggyback housing on top of the Base Unit, that adds the remaining Power Output, Dew Channels and Stepper Channel.
+_Avoid_: Expansion board, add-on, daughterboard, shield
+
 **Rig**:
 One telescope setup with its mount, imaging train and accessories. Each rig has exactly one UpBox.
 _Avoid_: Scope, setup, observatory
