@@ -69,8 +69,12 @@ The Stepper Channel role that turns the imaging train about the optical axis.
 ### Flat panel
 
 **Flat Panel Cover**:
-The separate unit at the front of the scope that carries a light panel for flat frames and doubles as a dust cover.
+The builder's own unit at the front of the scope: a servo-driven cover carrying an LED or EL light panel for flat frames, doubling as a dust cover. It is not part of UpBox; UpBox only drives it.
 _Avoid_: Flip-flat, flap panel, dust cap, light box
 
 **Flat Panel Port**:
-The single port on the UpBox that powers and drives the Flat Panel Cover.
+The single port on the UpBox that drives a Flat Panel Cover's servo and light; all the electronics sit in the UpBox.
+
+**Light Output**:
+The Flat Panel Port's switched supply for the panel light, run either as constant current for LED panels or as PWM for LED strips and EL inverters.
+_Avoid_: Panel power, LED output
