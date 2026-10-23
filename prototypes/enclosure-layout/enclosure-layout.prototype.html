@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpBox connector layout</title>
+<style>
+  :root { --bg:#fafaf8; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --card:#fff; --accent:#2f5bd3; --pwr:#c2410c; --sig:#2563eb; --bad:#b3261e; --tube:#ecebe6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161615; --fg:#ecebe6; --muted:#9a9993; --line:#3a3a36; --card:#1e1e1c; --accent:#7f9cff; --pwr:#fb923c; --sig:#60a5fa; --bad:#ff8a80; --tube:#2a2a27; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; padding-bottom: 80px; }
+  main { max-width: 1150px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 8px; }
+  .proto { display:inline-block; font-size:12px; color:var(--pwr); border:1px solid var(--pwr); border-radius:4px; padding:0 6px; margin-bottom:8px; }
+  .intro { color: var(--muted); max-width: 860px; }
+  .controls { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:16px 0; }
+  label span { display:block; color:var(--muted); font-size:13px; }
+  select { padding:6px; font:inherit; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  svg { width:100%; height:auto; display:block; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  table { border-collapse: collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
+  th { color: var(--muted); font-weight:600; }
+  td.best { font-weight:700; color: var(--accent); }
+  .faces { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:13px; }
+  .faces div { border:1px solid var(--line); border-radius:6px; padding:8px; }
+  .pill { display:inline-block; padding:0 8px; border-radius:10px; border:1px solid var(--line); font-size:13px; margin:2px 4px 2px 0; }
+  .pwr { color: var(--pwr); } .sig { color: var(--sig); } .bad { color: var(--bad); }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .bar button { font:inherit; padding:6px 14px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; }
+  .bar button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="proto">PROTOTYPE · throwaway · switch variants in the bar at the bottom</div>
+  <h1>Where should UpBox's connectors face?</h1>
+  <p class="intro">
+    <b>The question:</b> which connector layout on the box suits real rigs best, given where power boxes usually sit
+    (on top of the tube rings, on the side of the tube, between tube and mount on the saddle, or down on the pier/tripod)
+    and where the equipment is (camera and focuser at the back of a refractor or SCT, at the side-front of a Newtonian, at the very front of a RASA;
+    flat panel and main dew strap at the front; guide scope on top; mount and battery below).
+    Each line is one cable from its port to its device, routed along the tube. <span class="bad">Red dashed</span> cables leave the box facing away
+    from where they go, so they have to double back around the box. The numbers are rough side-view estimates, good for comparing layouts, not for cutting cables.
+  </p>
+
+  <div class="controls">
+    <label><span>Scope type</span><select id="scope"></select></label>
+    <label><span>Where the box is mounted</span><select id="mount"></select></label>
+    <label><span>Box orientation</span><select id="flip">
+      <option value="0">As drawn</option><option value="1">Turned around (ends swapped)</option></select></label>
+  </div>
+
+  <section class="card"><h2 id="title"></h2><div id="drawing"></div><div id="legend"></div></section>
+
+  <div class="grid">
+    <section class="card"><h2>This layout on this rig</h2><div id="metrics"></div><div class="faces" id="faces" style="margin-top:12px"></div></section>
+    <section class="card"><h2>All layouts on every scope type (this mounting position)</h2><div id="matrix"></div>
+      <p class="intro" style="font-size:13px;margin-top:8px">Total estimated cable length in cm; lower is better. The bold value is the best layout for that scope. In brackets: cables that double back around the box.</p></section>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+
+<script>
+/* ===== Pure model: rig geometry, layouts and cable estimates. No DOM. ===== */
+const RigLayout = (() => {
+  const BOX_LEN = 22;   // cm, extrusion length
+  const scopes = {
+    refractor: { name: 'Refractor (80–130 mm)', L: 60, D: 12, eq: (L, D) => ({
+      camera: [-16, 0], focuser: [-3, -D / 2 - 4], rotator: [-9, 0], dewMain: [L - 4, D / 2] }) },
+    sct: { name: 'SCT / EdgeHD 8–11"', L: 50, D: 28, eq: (L, D) => ({
+      camera: [-18, 0], focuser: [-4, D / 2 + 3], rotator: [-10, 0], dewMain: [L - 2, D / 2] }) },
+    newt: { name: 'Newtonian astrograph', L: 85, D: 26, eq: (L, D) => ({
+      camera: [L - 18, D / 2 + 20], focuser: [L - 18, D / 2 + 6], rotator: [L - 18, D / 2 + 13], dewMain: [L - 12, 0] }) },
+    rasa: { name: 'RASA (camera at the front)', L: 60, D: 26, eq: (L, D) => ({
+      camera: [L - 2, 0], focuser: [-2, 0], rotator: [L - 6, 4], dewMain: [L - 3, D / 2] }) },
+  };
+  const mounts = {
+    top: { name: 'On top of the tube rings / handle', pos: (L, D) => [L * 0.4, D / 2 + 6], ota: true },
+    side: { name: 'On the side of the tube (dovetail)', pos: (L, D) => [L * 0.4, 0], ota: true },
+    saddle: { name: 'Under the tube, at the saddle', pos: (L, D) => [L * 0.4, -D / 2 - 7], ota: true },
+    pier: { name: 'On the pier / tripod', pos: (L, D) => [L * 0.4, -D / 2 - 48], ota: false },
+  };
+  // One entry per cable: what it is, power or signal, and which device it goes to.
+  const ports = [
+    { id: 'IN', label: 'XT60 power in', kind: 'pwr', to: 'supply' },
+    { id: 'P1', label: 'XT30 camera', kind: 'pwr', to: 'camera' },
+    { id: 'P2', label: 'XT30 mount', kind: 'pwr', to: 'mount' },
+    { id: 'P3', label: 'Micro-Fit host PC power', kind: 'pwr', to: 'near' },
+    { id: 'D1', label: 'RCA dew main', kind: 'pwr', to: 'dewMain' },
+    { id: 'D2', label: 'RCA dew guide', kind: 'pwr', to: 'guideDew' },
+    { id: 'T1', label: 'TRS probe main', kind: 'sig', to: 'dewMain' },
+    { id: 'T2', label: 'TRS probe guide', kind: 'sig', to: 'guideDew' },
+    { id: 'S1', label: 'Stepper focuser', kind: 'sig', to: 'focuser' },
+    { id: 'S2', label: 'Stepper guide focuser', kind: 'sig', to: 'guideFocuser' },
+    { id: 'S3', label: 'Stepper rotator', kind: 'sig', to: 'rotator' },
+    { id: 'FP', label: 'Flat Panel Port', kind: 'sig', to: 'flat' },
+    { id: 'AM', label: 'TRRS ambient', kind: 'sig', to: 'near' },
+    { id: 'USB', label: 'USB-C to host', kind: 'sig', to: 'near' },
+  ];
+  const isPwr = (p) => p.kind === 'pwr';
+  const layouts = {
+    A: { name: 'A · Power end / Signal end', face: (p) => (isPwr(p) ? 'back' : 'front'),
+         blurb: 'All power on one end, all signal and USB on the other. Clean separation of high current from sensor lines.' },
+    B: { name: 'B · By destination', face: (p) => (['D1', 'D2', 'T1', 'T2', 'FP', 'AM'].includes(p.id) ? 'front' : 'back'),
+         blurb: 'Everything that goes to the front of the scope (dew, probes, flat panel) on the front end; camera, focusers, rotator, input and USB on the back end.' },
+    C: { name: 'C · One long side (V3 style)', face: () => 'side',
+         blurb: 'Every connector on one long face. Compact and easy to reach, but all cables leave in one bundle.' },
+    D: { name: 'D · Two long sides', face: (p) => (isPwr(p) ? 'side' : 'side2'),
+         blurb: 'Power on one long side, signal on the other (the Pegasus UPB pattern). Ends stay free.' },
+  };
+
+  function geometry(scopeKey, mountKey, flip) {
+    const s = scopes[scopeKey], L = s.L, D = s.D, m = mounts[mountKey];
+    const [bx, by] = m.pos(L, D);
+    const gx = L * 0.62, gy = D / 2 + (mountKey === 'top' ? 20 : 9);   // guide scope sits higher if the box is on top
+    const dest = { ...s.eq(L, D), supply: [L * 0.4, -D / 2 - 95], mount: [L * 0.4, -D / 2 - 12], flat: [L + 4, 0],
+                   guideDew: [gx + 13, gy], guideFocuser: [gx - 13, gy] };
+    return { L, D, bx, by, gx, gy, dest, flip, ota: m.ota };
+  }
+
+  function facePoint(face, g) {
+    const back = g.flip ? 'front' : 'back';
+    if (face === 'side' || face === 'side2') return { x: g.bx, y: g.by, dir: 0 };
+    return face === back ? { x: g.bx - BOX_LEN / 2, y: g.by, dir: -1 } : { x: g.bx + BOX_LEN / 2, y: g.by, dir: +1 };
+  }
+
+  function runs(layoutKey, scopeKey, mountKey, flip) {
+    const g = geometry(scopeKey, mountKey, flip), lay = layouts[layoutKey];
+    return ports.map((p) => {
+      const face = lay.face(p), f = facePoint(face, g);
+      if (p.to === 'near') return { port: p, face, f, d: null, len: 15, wrongWay: false, crossesAxes: false };
+      const [dx, dy] = g.dest[p.to];
+      const wrongWay = f.dir !== 0 && Math.sign(dx - g.bx) !== 0 && Math.sign(dx - g.bx) !== f.dir;
+      const crossesAxes = !g.ota && !['supply', 'mount'].includes(p.to);
+      const len = Math.abs(dx - f.x) + Math.abs(dy - f.y) + (wrongWay ? BOX_LEN : 0) + (f.dir === 0 ? 4 : 0) + 8;
+      return { port: p, face, f, d: [dx, dy], len: Math.round(len), wrongWay, crossesAxes };
+    });
+  }
+
+  function summary(rs) {
+    const faces = {};
+    rs.forEach((r) => { faces[r.face] = (faces[r.face] || 0) + 1; });
+    return { total: rs.reduce((a, r) => a + r.len, 0), longest: rs.reduce((a, r) => (r.len > a.len ? r : a)),
+             wrongWay: rs.filter((r) => r.wrongWay).length, crossesAxes: rs.filter((r) => r.crossesAxes).length,
+             busiest: Math.max(...Object.values(faces)), faces };
+  }
+  return { scopes, mounts, layouts, ports, geometry, runs, summary, BOX_LEN };
+})();
+
+/* ===== Throwaway page shell ===== */
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let variant = params.get('variant') && RigLayout.layouts[params.get('variant')] ? params.get('variant') : 'A';
+Object.entries(RigLayout.scopes).forEach(([k, s]) => $('scope').add(new Option(s.name, k)));
+Object.entries(RigLayout.mounts).forEach(([k, m]) => $('mount').add(new Option(m.name, k)));
+
+const label = { back: 'Back end', front: 'Front end', side: 'Long side', side2: 'Other long side' };
+function draw() {
+  const sk = $('scope').value, mk = $('mount').value, flip = $('flip').value === '1';
+  const g = RigLayout.geometry(sk, mk, flip), rs = RigLayout.runs(variant, sk, mk, flip), S = RigLayout.summary(rs);
+  const sc = 5, minX = -30, maxX = g.L + 20, minY = -g.D / 2 - 100, maxY = g.D / 2 + 34;
+  const X = (x) => (x - minX) * sc, Y = (y) => (maxY - y) * sc, W = (maxX - minX) * sc, H = (maxY - minY) * sc;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of the rig with cable runs">`;
+  // mount and pier
+  svg += `<rect x="${X(g.L * 0.4 - 6)}" y="${Y(-g.D / 2 - 6)}" width="${12 * sc}" height="${12 * sc}" fill="var(--tube)" stroke="var(--line)"/>`;
+  svg += `<rect x="${X(g.L * 0.4 - 3)}" y="${Y(-g.D / 2 - 18)}" width="${6 * sc}" height="${(minY * -1 - g.D / 2 - 18) * sc}" fill="var(--tube)" stroke="var(--line)"/>`;
+  svg += `<text x="${X(g.L * 0.4 + 5)}" y="${Y(-g.D / 2 - 30)}" font-size="12" fill="var(--muted)">mount / pier</text>`;
+  // tube, guide scope
+  svg += `<rect x="${X(0)}" y="${Y(g.D / 2)}" width="${g.L * sc}" height="${g.D * sc}" rx="6" fill="var(--tube)" stroke="var(--line)"/>`;
+  svg += `<text x="${X(1)}" y="${Y(-g.D / 2) - 6}" font-size="12" fill="var(--muted)">◀ back</text><text x="${X(g.L - 10)}" y="${Y(-g.D / 2) - 6}" font-size="12" fill="var(--muted)">front ▶</text>`;
+  svg += `<rect x="${X(g.gx - 13)}" y="${Y(g.gy + 3)}" width="${26 * sc}" height="${6 * sc}" rx="3" fill="var(--tube)" stroke="var(--line)"/>`;
+  // cables
+  rs.forEach((r) => {
+    if (!r.d) return;
+    const col = r.port.kind === 'pwr' ? 'var(--pwr)' : 'var(--sig)';
+    const midX = r.wrongWay ? r.f.x + r.f.dir * 4 : r.f.x;
+    const pts = r.wrongWay
+      ? [[r.f.x, r.f.y], [midX, r.f.y], [midX, r.f.y + 5], [r.d[0], r.f.y + 5], [r.d[0], r.d[1]]]
+      : [[r.f.x, r.f.y], [r.d[0], r.f.y], [r.d[0], r.d[1]]];
+    svg += `<polyline points="${pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')}" fill="none" stroke="${r.wrongWay ? 'var(--bad)' : col}" stroke-width="2" ${r.wrongWay ? 'stroke-dasharray="6 4"' : ''} opacity=".85"/>`;
+  });
+  // devices
+  const names = { camera: 'camera', focuser: 'focuser', rotator: 'rotator', dewMain: 'main dew', supply: 'battery', mount: 'mount power', flat: 'flat panel', guideDew: 'guide dew', guideFocuser: 'guide focuser' };
+  Object.entries(g.dest).forEach(([k, [x, y]]) => {
+    svg += `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="var(--card)" stroke="var(--fg)"/><text x="${X(x) + 7}" y="${Y(y) - 6}" font-size="12" fill="var(--fg)">${names[k] || k}</text>`;
+  });
+  // box with coloured ends
+  const bl = RigLayout.BOX_LEN;
+  svg += `<rect x="${X(g.bx - bl / 2)}" y="${Y(g.by + 4)}" width="${bl * sc}" height="${8 * sc}" rx="3" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>`;
+  svg += `<text x="${X(g.bx) }" y="${Y(g.by) + 4}" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">UpBox</text>`;
+  svg += `</svg>`;
+  $('drawing').innerHTML = svg;
+  $('title').textContent = `${RigLayout.layouts[variant].name} — ${RigLayout.scopes[sk].name}, ${RigLayout.mounts[mk].name.toLowerCase()}`;
+  $('legend').innerHTML = `<p class="intro" style="font-size:13px;margin:8px 0 0"><span class="pwr">━ power cable</span> &nbsp; <span class="sig">━ signal cable</span> &nbsp; <span class="bad">┅ doubles back around the box</span> &nbsp; USB, ambient sensor and host-PC power go to the host PC mounted next to the box (not drawn). ${RigLayout.layouts[variant].blurb}</p>`;
+
+  $('metrics').innerHTML = `
+    <span class="pill">Total ≈ ${S.total} cm</span><span class="pill">Longest: ${S.longest.port.label} ≈ ${S.longest.len} cm</span>
+    <span class="pill ${S.wrongWay ? 'bad' : ''}">${S.wrongWay} cables double back</span>
+    <span class="pill">${S.busiest} connectors on the busiest face</span>
+    ${S.crossesAxes ? `<p class="bad" style="margin:8px 0 0">${S.crossesAxes} cables run from the pier up through the mount axes to the tube: they must be managed for meridian flips.</p>` : ''}`;
+  const byFace = {};
+  rs.forEach((r) => (byFace[r.face] = byFace[r.face] || []).push(r));
+  $('faces').innerHTML = Object.entries(byFace).map(([f, list]) => `<div><b>${label[f]}${flip && (f === 'back' || f === 'front') ? ' (turned)' : ''}</b><br>${list.map((r) => `<span class="${r.port.kind}">${r.port.label}</span>`).join('<br>')}</div>`).join('');
+
+  // matrix: every layout × scope at this mount position
+  const lk = Object.keys(RigLayout.layouts), sks = Object.keys(RigLayout.scopes);
+  const cell = {}; sks.forEach((s) => lk.forEach((l) => { cell[s + l] = RigLayout.summary(RigLayout.runs(l, s, mk, flip)); }));
+  $('matrix').innerHTML = `<table><tr><th>Scope</th>${lk.map((l) => `<th>${l}</th>`).join('')}</tr>${sks.map((s) => {
+    const best = Math.min(...lk.map((l) => cell[s + l].total));
+    return `<tr><td>${RigLayout.scopes[s].name}</td>${lk.map((l) => `<td class="${cell[s + l].total === best ? 'best' : ''}">${cell[s + l].total} (${cell[s + l].wrongWay})</td>`).join('')}</tr>`;
+  }).join('')}</table>`;
+
+  $('bar').innerHTML = Object.entries(RigLayout.layouts).map(([k, l]) => `<button class="${k === variant ? 'active' : ''}" data-v="${k}">${l.name}</button>`).join('');
+}
+$('bar').addEventListener('click', (e) => { const v = e.target.dataset.v; if (!v) return; variant = v; history.replaceState(null, '', `?variant=${v}`); draw(); });
+['scope', 'mount', 'flip'].forEach((id) => $(id).addEventListener('change', draw));
+draw();
+</script>
+</body>
+</html>

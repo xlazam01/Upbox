@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpBox PCB floorplan</title>
+<style>
+  :root { --bg:#fafaf8; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --card:#fff; --accent:#2f5bd3; --pwr:#c2410c; --gnd:#4b5563; --sig:#2563eb; --bad:#b3261e; --ok:#1f7a3a; --zone:#f1f0eb; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#161615; --fg:#ecebe6; --muted:#9a9993; --line:#3a3a36; --card:#1e1e1c; --accent:#7f9cff; --pwr:#fb923c; --gnd:#9ca3af; --sig:#60a5fa; --bad:#ff8a80; --ok:#6fd08c; --zone:#262623; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 1150px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 8px; }
+  .proto { display:inline-block; font-size:12px; color:var(--pwr); border:1px solid var(--pwr); border-radius:4px; padding:0 6px; margin-bottom:8px; }
+  .intro { color: var(--muted); max-width: 880px; }
+  .controls { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:16px 0; }
+  label span { display:block; color:var(--muted); font-size:13px; }
+  select { padding:6px; font:inherit; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  svg { width:100%; height:auto; display:block; }
+  table { border-collapse: collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
+  th { color: var(--muted); font-weight:600; }
+  .bad { color: var(--bad); font-weight:600; } .ok { color: var(--ok); font-weight:600; }
+  ul { margin:6px 0 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="proto">PROTOTYPE · throwaway · first draft, not a layout</div>
+  <h1>Do the end panels fit, and can a 2-layer board carry the power?</h1>
+  <p class="intro">
+    <b>The questions:</b> with layout B (front end: dew, probes, flat panel, ambient; back end: input, Power Outputs, steppers, USB, LEDs, DFU),
+    do the connectors fit side by side on each end panel for a given enclosure width, and on a <b>2-layer</b> PCB how wide must the 12 V copper be
+    to carry the current from the input at the back to the dew switches at the front? Connector widths are typical right-angle PCB footprints;
+    copper widths use the IPC-2221 outer-layer formula. Both are estimates to choose an enclosure size and copper weight, not to route the board.
+  </p>
+  <div class="controls">
+    <label><span>PCB width (enclosure inner width)</span><select id="w">
+      <option value="100">100 mm</option><option value="120" selected>120 mm</option><option value="140">140 mm</option><option value="160">160 mm</option></select></label>
+    <label><span>PCB length</span><select id="l">
+      <option value="120">120 mm</option><option value="160" selected>160 mm</option><option value="200">200 mm</option></select></label>
+    <label><span>Copper weight (both layers)</span><select id="oz">
+      <option value="1">1 oz (35 µm)</option><option value="2" selected>2 oz (70 µm)</option></select></label>
+    <label><span>Allowed temperature rise</span><select id="dt">
+      <option value="10">10 °C</option><option value="20" selected>20 °C</option></select></label>
+    <label><span>Back-end connectors</span><select id="rows">
+      <option value="1">One row</option><option value="2">Two rows (USB, LEDs, DFU above the power connectors)</option></select></label>
+  </div>
+
+  <section class="card"><h2>1 · End panels at true scale</h2><div id="ends"></div></section>
+  <section class="card"><h2>2 · Floorplan and 12 V distribution (top view, back end on the left)</h2><div id="plan"></div><div id="planNotes"></div></section>
+  <section class="card"><h2>3 · Copper needed per 12 V segment</h2><div id="copper"></div></section>
+</main>
+
+<script>
+/* ===== Pure model: connector widths, end-panel fit, IPC-2221 copper width. No DOM. ===== */
+const Floorplan = (() => {
+  const GAP = 3;   // mm between connector bodies
+  const front = [
+    ...[1, 2, 3, 4].map((i) => ({ id: `RCA ${i}`, w: 11, kind: 'pwr' })),
+    ...[1, 2, 3, 4].map((i) => ({ id: `TRS ${i}`, w: 7, kind: 'sig' })),
+    { id: 'Flat 2×2', w: 10, kind: 'sig' }, { id: 'TRRS', w: 6, kind: 'sig' },
+  ];
+  const backPower = [
+    { id: 'XT60 in', w: 16, kind: 'pwr' }, { id: 'XT30', w: 10.5, kind: 'pwr' }, { id: 'XT30', w: 10.5, kind: 'pwr' },
+    { id: 'MF 2p', w: 9, kind: 'pwr' }, { id: 'MF 2p', w: 9, kind: 'pwr' },
+    { id: 'Step 2×3', w: 13, kind: 'sig' }, { id: 'Step 2×3', w: 13, kind: 'sig' }, { id: 'Step 2×3', w: 13, kind: 'sig' },
+  ];
+  const backSmall = [{ id: 'USB-C', w: 9, kind: 'sig' }, { id: 'LED', w: 3, kind: 'sig' }, { id: 'LED', w: 3, kind: 'sig' }, { id: 'LED', w: 3, kind: 'sig' }, { id: 'DFU', w: 6, kind: 'sig' }];
+
+  const rowWidth = (row) => row.reduce((a, c) => a + c.w, 0) + GAP * (row.length + 1);
+  function ends(rows) {
+    return { front: [front], back: rows === 2 ? [backPower, backSmall] : [[...backPower, ...backSmall]] };
+  }
+  // IPC-2221 outer layer: I = 0.048 * dT^0.44 * A^0.725, A in mil^2; returns width in mm.
+  function copperWidth(amps, oz, dT) {
+    const areaMil2 = Math.pow(amps / (0.048 * Math.pow(dT, 0.44)), 1 / 0.725);
+    const thickMil = 1.378 * oz;
+    return (areaMil2 / thickMil) * 0.0254;
+  }
+  // Worst-case currents on the 12 V path, capped by the 15 A input limit.
+  const segments = [
+    { id: 'XT60 → reverse protection → hot-swap → shunt', amps: 15 },
+    { id: 'Main bus at the back (Power Outputs: 2×6 A + 2×3 A, capped)', amps: 15 },
+    { id: 'Stepper eFuse branch (3 TMC2209)', amps: 2.5 },
+    { id: 'Trunk back → front (4 Dew Channels ×3 A + Flat Panel Port)', amps: 15 },
+    { id: 'Front dew bus (4 × 3 A)', amps: 12 },
+    { id: 'One Dew Channel output (RCA)', amps: 3 },
+    { id: 'One 6 A Power Output (XT30)', amps: 6 },
+    { id: 'Servo rail buck input (3 A at 7.4 V)', amps: 2.2 },
+  ];
+  return { ends, rowWidth, copperWidth, segments, GAP };
+})();
+
+/* ===== Throwaway page shell ===== */
+const $ = (id) => document.getElementById(id);
+function render() {
+  const W = +$('w').value, Lb = +$('l').value, oz = +$('oz').value, dT = +$('dt').value, rows = +$('rows').value;
+  const E = Floorplan.ends(rows), sc = 5;
+
+  // 1. End panels
+  const panel = (name, rowList) => {
+    const H = 18 * rowList.length + 14;
+    let s = `<svg viewBox="0 0 ${(Math.max(W, ...rowList.map(Floorplan.rowWidth)) + 10) * sc} ${H * sc}">`;
+    s += `<rect x="${5 * sc}" y="${4 * sc}" width="${W * sc}" height="${(H - 8) * sc}" fill="none" stroke="var(--fg)" stroke-width="2" rx="6"/>`;
+    s += `<text x="${6 * sc}" y="${3.2 * sc}" font-size="13" fill="var(--muted)">${name} end panel · ${W} mm wide</text>`;
+    rowList.forEach((row, ri) => {
+      let x = 5 + Floorplan.GAP; const y = 7 + ri * 18;
+      row.forEach((c) => {
+        const over = x + c.w > 5 + W;
+        s += `<rect x="${x * sc}" y="${y * sc}" width="${c.w * sc}" height="${12 * sc}" rx="3" fill="var(--card)" stroke="${over ? 'var(--bad)' : c.kind === 'pwr' ? 'var(--pwr)' : 'var(--sig)'}" stroke-width="2"/>`;
+        s += `<text x="${(x + c.w / 2) * sc}" y="${(y + 7) * sc}" font-size="11" text-anchor="middle" fill="${over ? 'var(--bad)' : 'var(--fg)'}">${c.id}</text>`;
+        x += c.w + Floorplan.GAP;
+      });
+    });
+    s += `</svg>`;
+    const worst = Math.max(...rowList.map(Floorplan.rowWidth));
+    return s + `<p style="margin:4px 0 12px">${worst <= W ? `<span class="ok">Fits</span>: widest row ${worst.toFixed(0)} mm of ${W} mm.` : `<span class="bad">Does not fit</span>: widest row needs ${worst.toFixed(0)} mm, panel has ${W} mm.`}</p>`;
+  };
+  $('ends').innerHTML = panel('Front', E.front) + panel('Back', E.back);
+
+  // 2. Floorplan (top view): back end at x=0, front end at x=Lb; width W.
+  const ps = 4.5, X = (x) => (x + 6) * ps, Y = (y) => (y + 6) * ps;
+  const zone = (x, y, w, h, t, kind) => `<rect x="${X(x)}" y="${Y(y)}" width="${w * ps}" height="${h * ps}" rx="4" fill="var(--zone)" stroke="${kind === 'pwr' ? 'var(--pwr)' : 'var(--sig)'}" stroke-dasharray="${kind === 'sig' ? '4 3' : ''}"/><text x="${X(x + 2)}" y="${Y(y + 6)}" font-size="12" fill="var(--fg)">${t}</text>`;
+  const powerStrip = Math.min(38, W * 0.34);   // power keeps to one long edge, logic gets the rest
+  let p = `<svg viewBox="0 0 ${(Lb + 12) * ps} ${(W + 22) * ps}">`;
+  p += `<rect x="${X(0)}" y="${Y(0)}" width="${Lb * ps}" height="${W * ps}" fill="none" stroke="var(--fg)" stroke-width="2" rx="4"/>`;
+  p += zone(2, 2, 34, powerStrip - 4, 'Input: XT60 → ideal diode → LM5069 hot-swap → shunt/INA226', 'pwr');
+  p += zone(38, 2, 30, powerStrip - 4, '2× BTS7008 Power Outputs → XT30, MF 2p', 'pwr');
+  p += zone(2, powerStrip + 2, 30, W - powerStrip - 4, 'TMC2209 ×3 + eFuse → steppers', 'pwr');
+  p += zone(Lb * 0.33, powerStrip + 8, Lb * 0.34, W - powerStrip - 14, 'MCU, GPIO expander, EEPROM, USB-C ESD — quiet zone', 'sig');
+  p += zone(Lb - 38, 2, 36, powerStrip - 4, '2× BTS7008 Dew Channels → RCA', 'pwr');
+  p += zone(Lb - 38, powerStrip + 2, 36, (W - powerStrip) * 0.45, 'Servo buck 5/6/7.4 V + Light driver', 'pwr');
+  p += zone(Lb - 38, powerStrip + 4 + (W - powerStrip) * 0.45, 36, (W - powerStrip) * 0.55 - 6, 'Dew Probe ADC, Ambient I2C → TRS, TRRS', 'sig');
+  // 12 V trunk along the power edge
+  const ty = powerStrip / 2;
+  p += `<line x1="${X(18)}" y1="${Y(ty)}" x2="${X(Lb - 20)}" y2="${Y(ty)}" stroke="var(--pwr)" stroke-width="${Math.max(3, Floorplan.copperWidth(15, oz, dT) * ps * 0.6)}" opacity=".35"/>`;
+  p += `<text x="${X(Lb * 0.42)}" y="${Y(ty) + 4}" font-size="12" font-weight="700" fill="var(--pwr)">12 V trunk ≤ 15 A (top layer pour)</text>`;
+  p += `<text x="${X(2)}" y="${Y(W + 9)}" font-size="12" fill="var(--muted)">◀ back end panel</text><text x="${X(Lb - 30)}" y="${Y(W + 9)}" font-size="12" fill="var(--muted)">front end panel ▶</text>`;
+  p += `</svg>`;
+  $('plan').innerHTML = p;
+  const trunk = Floorplan.copperWidth(15, oz, dT);
+  $('planNotes').innerHTML = `<ul>
+    <li>Power keeps to one long edge (a ${powerStrip.toFixed(0)} mm strip), so the 15 A trunk never crosses the MCU, USB or analog inputs.</li>
+    <li>Bottom layer: one unbroken GND pour, cut only where unavoidable. With 2 layers, signals cross under the trunk on short bottom-layer hops, not the other way round.</li>
+    <li>The trunk needs about <b>${trunk.toFixed(1)} mm</b> of ${oz} oz copper at ${dT} °C rise; the strip leaves ${(powerStrip - trunk).toFixed(0)} mm for the switch chips beside it.</li>
+    <li>Heat sources (hot-swap FET, BTS7008s, TMC2209s, servo buck) sit on the edges, closest to the extrusion wall and its thermal pad.</li></ul>`;
+
+  // 3. Copper table
+  $('copper').innerHTML = `<table><tr><th>12 V segment</th><th>Worst-case A</th><th>Width, ${oz} oz, ${dT} °C rise</th></tr>${
+    Floorplan.segments.map((s) => { const w = Floorplan.copperWidth(s.amps, oz, dT); return `<tr><td>${s.id}</td><td>${s.amps}</td><td class="${w > 12 ? 'bad' : ''}">${w.toFixed(1)} mm</td></tr>`; }).join('')
+  }</table><p class="intro" style="font-size:13px;margin-top:8px">Widths over 12 mm are flagged: they no longer fit beside the switch chips on a 2-layer board. IPC-2221 is conservative for pours; treat these as upper bounds.</p>`;
+}
+['w', 'l', 'oz', 'dt', 'rows'].forEach((id) => $(id).addEventListener('change', render));
+render();
+</script>
+</body>
+</html>
