@@ -5,14 +5,14 @@ namespace UpBox.Protocol.Tests;
 public class ProtocolVersionTests
 {
     [Fact]
-    public void Same_major_is_supported_whatever_the_minor()
+    public void Same_major_is_supported()
     {
-        Assert.True(ProtocolVersion.IsSupported(ProtocolVersion.Major, ProtocolVersion.Minor + 5));
+        Assert.True(ProtocolVersion.IsSupported(ProtocolVersion.Major));
     }
 
     [Fact]
     public void Different_major_is_refused()
     {
-        Assert.False(ProtocolVersion.IsSupported(ProtocolVersion.Major + 1, 0));
+        Assert.False(ProtocolVersion.IsSupported(ProtocolVersion.Major + 1));
     }
 }

@@ -11,5 +11,5 @@ public static class ProtocolVersion
     public const int Major = 0;
     public const int Minor = 1;
 
-    public static bool IsSupported(int boxMajor, int boxMinor) => boxMajor == Major;
+    public static bool IsSupported(int boxMajor) => boxMajor == Major;
 }

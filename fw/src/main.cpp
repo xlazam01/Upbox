@@ -7,7 +7,10 @@
 extern "C" void SysTick_Handler(void) { HAL_IncTick(); }
 
 int main() {
-  HAL_Init();
+  if (HAL_Init() != HAL_OK) {
+    while (true) {
+    }
+  }
 
   while (true) {
   }
