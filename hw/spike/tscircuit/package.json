@@ -1,0 +1,22 @@
+{
+  "name": "tscircuit",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@tscircuit/cli": "^0.1.2406",
+    "circuit-json-to-kicad": "^0.0.252",
+    "polygon-clipping": "^0.15.7",
+    "tscircuit": "^0.0.3012"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

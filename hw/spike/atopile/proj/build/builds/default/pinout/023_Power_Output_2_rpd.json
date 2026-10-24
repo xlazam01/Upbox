@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_2.rpd",
+  "atoAddress": "Power_Output_2.rpd",
+  "designator": "R13",
+  "descriptor": "R13 \u2014 Power_Output_2.rpd",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.rpd|parts/R_47k_0402/R_47k_0402.ato::R_47k_0402_package",
+  "footprintUuid": "e6b92461-cb01-45da-bfb8-5b2f4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "OUT-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

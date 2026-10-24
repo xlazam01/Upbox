@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_2.ris_prot",
+  "atoAddress": "Power_Output_2.ris_prot",
+  "designator": "R12",
+  "descriptor": "R12 \u2014 Power_Output_2.ris_prot",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.ris_prot|parts/R_4k7_0402/R_4k7_0402.ato::R_4k7_0402_package",
+  "footprintUuid": "bf912b1d-0c2f-4d2c-ae4e-849b4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "Power_Output_2-IS",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "Power_Output_2-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

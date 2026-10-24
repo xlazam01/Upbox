@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_1.cvs",
+  "atoAddress": "Power_Output_1.cvs",
+  "designator": "C4",
+  "descriptor": "C4 \u2014 Power_Output_1.cvs",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_1|main.ato::PowerOutput.cvs|parts/C_100n_50V_0805/C_100n_50V_0805.ato::C_100n_50V_0805_package",
+  "footprintUuid": "26eb9c45-91bd-49ff-92b0-16f24642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "1-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

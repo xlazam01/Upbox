@@ -1,0 +1,2415 @@
+{
+  "name": "upbox_spike",
+  "description": "",
+  "tstamps": "/upbox_spike-2255417076880/",
+  "source_file": "upbox_spike.kicad_sch",
+  "components": {
+    "J1": {
+      "symbol": "Connector_Generic:Conn_01x02",
+      "ref": "J1",
+      "value": "",
+      "footprint": "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical",
+      "datasheet": "",
+      "description": "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)",
+      "properties": {
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "_extra_fields": {
+        "LCSC": "TBD",
+        "MPN": "TBD",
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "pins": [
+        {
+          "pin_id": "1",
+          "name": "Pin_1",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 0.0,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "2",
+          "name": "Pin_2",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -2.54,
+          "length": 3.81,
+          "orientation": 0.0
+        }
+      ],
+      "LCSC": "TBD",
+      "MPN": "TBD"
+    },
+    "J2": {
+      "symbol": "Connector_Generic:Conn_01x02",
+      "ref": "J2",
+      "value": "",
+      "footprint": "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical",
+      "datasheet": "",
+      "description": "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)",
+      "properties": {
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "_extra_fields": {
+        "LCSC": "TBD",
+        "MPN": "TBD",
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "pins": [
+        {
+          "pin_id": "1",
+          "name": "Pin_1",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 0.0,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "2",
+          "name": "Pin_2",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -2.54,
+          "length": 3.81,
+          "orientation": 0.0
+        }
+      ],
+      "LCSC": "TBD",
+      "MPN": "TBD"
+    },
+    "J3": {
+      "symbol": "Connector_Generic:Conn_01x02",
+      "ref": "J3",
+      "value": "",
+      "footprint": "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical",
+      "datasheet": "",
+      "description": "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)",
+      "properties": {
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "_extra_fields": {
+        "LCSC": "TBD",
+        "MPN": "TBD",
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "pins": [
+        {
+          "pin_id": "1",
+          "name": "Pin_1",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 0.0,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "2",
+          "name": "Pin_2",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -2.54,
+          "length": 3.81,
+          "orientation": 0.0
+        }
+      ],
+      "LCSC": "TBD",
+      "MPN": "TBD"
+    },
+    "J4": {
+      "symbol": "Connector_Generic:Conn_01x07",
+      "ref": "J4",
+      "value": "",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
+      "datasheet": "",
+      "description": "Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)",
+      "properties": {
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "_extra_fields": {
+        "LCSC": "TBD",
+        "MPN": "TBD",
+        "ki_fp_filters": "Connector*:*_1x??_*"
+      },
+      "pins": [
+        {
+          "pin_id": "1",
+          "name": "Pin_1",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 7.62,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "2",
+          "name": "Pin_2",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 5.08,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "3",
+          "name": "Pin_3",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 2.54,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "4",
+          "name": "Pin_4",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": 0.0,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "5",
+          "name": "Pin_5",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -2.54,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "6",
+          "name": "Pin_6",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -5.08,
+          "length": 3.81,
+          "orientation": 0.0
+        },
+        {
+          "pin_id": "7",
+          "name": "Pin_7",
+          "func": "passive",
+          "unit": 1,
+          "x": -5.08,
+          "y": -7.62,
+          "length": 3.81,
+          "orientation": 0.0
+        }
+      ],
+      "LCSC": "TBD",
+      "MPN": "TBD"
+    }
+  },
+  "nets": {
+    "PO1_OUT": {
+      "nodes": [
+        {
+          "component": "J1",
+          "pin": {
+            "number": "1",
+            "name": "Pin_1",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "GND": {
+      "nodes": [
+        {
+          "component": "J1",
+          "pin": {
+            "number": "2",
+            "name": "Pin_2",
+            "type": "passive"
+          }
+        },
+        {
+          "component": "J2",
+          "pin": {
+            "number": "2",
+            "name": "Pin_2",
+            "type": "passive"
+          }
+        },
+        {
+          "component": "J3",
+          "pin": {
+            "number": "2",
+            "name": "Pin_2",
+            "type": "passive"
+          }
+        },
+        {
+          "component": "J4",
+          "pin": {
+            "number": "7",
+            "name": "Pin_7",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": true,
+      "power_symbol": "power:GND",
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO2_OUT": {
+      "nodes": [
+        {
+          "component": "J2",
+          "pin": {
+            "number": "1",
+            "name": "Pin_1",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "+12V_IN": {
+      "nodes": [
+        {
+          "component": "J3",
+          "pin": {
+            "number": "1",
+            "name": "Pin_1",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO1_IN": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "1",
+            "name": "Pin_1",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO1_DEN": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "2",
+            "name": "Pin_2",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO1_SENSE": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "3",
+            "name": "Pin_3",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO2_IN": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "4",
+            "name": "Pin_4",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO2_DEN": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "5",
+            "name": "Pin_5",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    },
+    "PO2_SENSE": {
+      "nodes": [
+        {
+          "component": "J4",
+          "pin": {
+            "number": "6",
+            "name": "Pin_6",
+            "type": "passive"
+          }
+        }
+      ],
+      "is_power": false,
+      "power_symbol": null,
+      "trace_current": null,
+      "impedance": null,
+      "properties": {}
+    }
+  },
+  "subcircuits": [
+    {
+      "name": "power_output",
+      "description": "",
+      "tstamps": "/power_output-2255450087904/",
+      "source_file": "power_output.kicad_sch",
+      "components": {
+        "U1": {
+          "symbol": "Power_Management:BTS7004-1EPP",
+          "ref": "U1",
+          "value": "BTS7008-1EPP",
+          "footprint": "Package_SO:Infineon_PG-TSDSO-14-32",
+          "datasheet": "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555",
+          "description": "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4m\u03a9, PG-TSDSO-14-22",
+          "properties": {
+            "ki_fp_filters": "Infineon*TSDSO*22*"
+          },
+          "_extra_fields": {
+            "MPN": "BTS7008-1EPP",
+            "LCSC": "C534828",
+            "ki_fp_filters": "Infineon*TSDSO*22*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "GND",
+              "func": "power_in",
+              "unit": 1,
+              "x": 0.0,
+              "y": -7.62,
+              "length": 2.54,
+              "orientation": 90.0
+            },
+            {
+              "pin_id": "2",
+              "name": "IN",
+              "func": "input",
+              "unit": 1,
+              "x": -7.62,
+              "y": 2.54,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "3",
+              "name": "DEN",
+              "func": "input",
+              "unit": 1,
+              "x": -7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "4",
+              "name": "IS",
+              "func": "output",
+              "unit": 1,
+              "x": -7.62,
+              "y": -2.54,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "5",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": 5.08,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "6",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": 2.54,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "7",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": -2.54,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "8",
+              "name": "OUT",
+              "func": "power_out",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "9",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "10",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "11",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": -5.08,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "12",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "13",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "14",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "15",
+              "name": "VS",
+              "func": "power_in",
+              "unit": 1,
+              "x": 0.0,
+              "y": 7.62,
+              "length": 2.54,
+              "orientation": 270.0
+            }
+          ],
+          "MPN": "BTS7008-1EPP",
+          "LCSC": "C534828"
+        },
+        "R1": {
+          "symbol": "Device:R",
+          "ref": "R1",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R2": {
+          "symbol": "Device:R",
+          "ref": "R2",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R3": {
+          "symbol": "Device:R",
+          "ref": "R3",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R4": {
+          "symbol": "Device:R",
+          "ref": "R4",
+          "value": "1.2k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R5": {
+          "symbol": "Device:R",
+          "ref": "R5",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R6": {
+          "symbol": "Device:R",
+          "ref": "R6",
+          "value": "47",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R7": {
+          "symbol": "Device:R",
+          "ref": "R7",
+          "value": "47k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "D1": {
+          "symbol": "Device:D_Zener",
+          "ref": "D1",
+          "value": "3.6V",
+          "footprint": "Diode_SMD:D_SOD-323",
+          "datasheet": "",
+          "description": "Zener diode",
+          "properties": {
+            "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "K",
+              "func": "passive",
+              "unit": 1,
+              "x": -3.81,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "2",
+              "name": "A",
+              "func": "passive",
+              "unit": 1,
+              "x": 3.81,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C1": {
+          "symbol": "Device:C",
+          "ref": "C1",
+          "value": "220p",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C2": {
+          "symbol": "Device:C",
+          "ref": "C2",
+          "value": "100n 50V X7R",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C3": {
+          "symbol": "Device:C",
+          "ref": "C3",
+          "value": "47n 50V",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C4": {
+          "symbol": "Device:C",
+          "ref": "C4",
+          "value": "10n 50V",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        }
+      },
+      "nets": {
+        "GND_U": {
+          "nodes": [
+            {
+              "component": "U1",
+              "pin": {
+                "number": "1",
+                "name": "GND",
+                "type": "power_in"
+              }
+            },
+            {
+              "component": "R6",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "IN_U": {
+          "nodes": [
+            {
+              "component": "U1",
+              "pin": {
+                "number": "2",
+                "name": "IN",
+                "type": "input"
+              }
+            },
+            {
+              "component": "R1",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "DEN_U": {
+          "nodes": [
+            {
+              "component": "U1",
+              "pin": {
+                "number": "3",
+                "name": "DEN",
+                "type": "input"
+              }
+            },
+            {
+              "component": "R2",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "IS_RAW": {
+          "nodes": [
+            {
+              "component": "U1",
+              "pin": {
+                "number": "4",
+                "name": "IS",
+                "type": "output"
+              }
+            },
+            {
+              "component": "R3",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "PO1_OUT": [
+          {
+            "component": "U1",
+            "pin": {
+              "number": "8",
+              "name": "OUT",
+              "type": "power_out"
+            }
+          },
+          {
+            "component": "U1",
+            "pin": {
+              "number": "9",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U1",
+            "pin": {
+              "number": "10",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U1",
+            "pin": {
+              "number": "12",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U1",
+            "pin": {
+              "number": "13",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U1",
+            "pin": {
+              "number": "14",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R7",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C4",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "+12V_IN": [
+          {
+            "component": "U1",
+            "pin": {
+              "number": "15",
+              "name": "VS",
+              "type": "power_in"
+            }
+          },
+          {
+            "component": "C2",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C3",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO1_IN": [
+          {
+            "component": "R1",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO1_DEN": [
+          {
+            "component": "R2",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "IS_F": {
+          "nodes": [
+            {
+              "component": "R3",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "R4",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "R5",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "D1",
+              "pin": {
+                "number": "2",
+                "name": "A",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "C1",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "GND": [
+          {
+            "component": "R4",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R6",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R7",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "D1",
+            "pin": {
+              "number": "1",
+              "name": "K",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C1",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C2",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C3",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C4",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO1_SENSE": [
+          {
+            "component": "R5",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ]
+      },
+      "subcircuits": [],
+      "annotations": []
+    },
+    {
+      "name": "power_output",
+      "description": "",
+      "tstamps": "/power_output-2255457177520/",
+      "source_file": "power_output.kicad_sch",
+      "components": {
+        "U2": {
+          "symbol": "Power_Management:BTS7004-1EPP",
+          "ref": "U2",
+          "value": "BTS7008-1EPP",
+          "footprint": "Package_SO:Infineon_PG-TSDSO-14-32",
+          "datasheet": "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555",
+          "description": "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4m\u03a9, PG-TSDSO-14-22",
+          "properties": {
+            "ki_fp_filters": "Infineon*TSDSO*22*"
+          },
+          "_extra_fields": {
+            "MPN": "BTS7008-1EPP",
+            "LCSC": "C534828",
+            "ki_fp_filters": "Infineon*TSDSO*22*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "GND",
+              "func": "power_in",
+              "unit": 1,
+              "x": 0.0,
+              "y": -7.62,
+              "length": 2.54,
+              "orientation": 90.0
+            },
+            {
+              "pin_id": "2",
+              "name": "IN",
+              "func": "input",
+              "unit": 1,
+              "x": -7.62,
+              "y": 2.54,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "3",
+              "name": "DEN",
+              "func": "input",
+              "unit": 1,
+              "x": -7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "4",
+              "name": "IS",
+              "func": "output",
+              "unit": 1,
+              "x": -7.62,
+              "y": -2.54,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "5",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": 5.08,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "6",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": 2.54,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "7",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": -2.54,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "8",
+              "name": "OUT",
+              "func": "power_out",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "9",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "10",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "11",
+              "name": "NC",
+              "func": "no_connect",
+              "unit": 1,
+              "x": 5.08,
+              "y": -5.08,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "12",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "13",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "14",
+              "name": "OUT",
+              "func": "passive",
+              "unit": 1,
+              "x": 7.62,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            },
+            {
+              "pin_id": "15",
+              "name": "VS",
+              "func": "power_in",
+              "unit": 1,
+              "x": 0.0,
+              "y": 7.62,
+              "length": 2.54,
+              "orientation": 270.0
+            }
+          ],
+          "MPN": "BTS7008-1EPP",
+          "LCSC": "C534828"
+        },
+        "R8": {
+          "symbol": "Device:R",
+          "ref": "R8",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R9": {
+          "symbol": "Device:R",
+          "ref": "R9",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R10": {
+          "symbol": "Device:R",
+          "ref": "R10",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R11": {
+          "symbol": "Device:R",
+          "ref": "R11",
+          "value": "1.2k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R12": {
+          "symbol": "Device:R",
+          "ref": "R12",
+          "value": "4.7k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R13": {
+          "symbol": "Device:R",
+          "ref": "R13",
+          "value": "47",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "R14": {
+          "symbol": "Device:R",
+          "ref": "R14",
+          "value": "47k",
+          "footprint": "Resistor_SMD:R_0402_1005Metric",
+          "datasheet": "",
+          "description": "Resistor",
+          "properties": {
+            "ki_fp_filters": "R_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "R_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 1.27,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 1.27,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "D2": {
+          "symbol": "Device:D_Zener",
+          "ref": "D2",
+          "value": "3.6V",
+          "footprint": "Diode_SMD:D_SOD-323",
+          "datasheet": "",
+          "description": "Zener diode",
+          "properties": {
+            "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "TO-???* *_Diode_* *SingleDiode* D_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "K",
+              "func": "passive",
+              "unit": 1,
+              "x": -3.81,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 0.0
+            },
+            {
+              "pin_id": "2",
+              "name": "A",
+              "func": "passive",
+              "unit": 1,
+              "x": 3.81,
+              "y": 0.0,
+              "length": 2.54,
+              "orientation": 180.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C5": {
+          "symbol": "Device:C",
+          "ref": "C5",
+          "value": "220p",
+          "footprint": "Capacitor_SMD:C_0402_1005Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C6": {
+          "symbol": "Device:C",
+          "ref": "C6",
+          "value": "100n 50V X7R",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C7": {
+          "symbol": "Device:C",
+          "ref": "C7",
+          "value": "47n 50V",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        },
+        "C8": {
+          "symbol": "Device:C",
+          "ref": "C8",
+          "value": "10n 50V",
+          "footprint": "Capacitor_SMD:C_0805_2012Metric",
+          "datasheet": "",
+          "description": "Unpolarized capacitor",
+          "properties": {
+            "ki_fp_filters": "C_*"
+          },
+          "_extra_fields": {
+            "LCSC": "TBD",
+            "MPN": "TBD",
+            "ki_fp_filters": "C_*"
+          },
+          "pins": [
+            {
+              "pin_id": "1",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": 3.81,
+              "length": 2.794,
+              "orientation": 270.0
+            },
+            {
+              "pin_id": "2",
+              "name": "",
+              "func": "passive",
+              "unit": 1,
+              "x": 0.0,
+              "y": -3.81,
+              "length": 2.794,
+              "orientation": 90.0
+            }
+          ],
+          "LCSC": "TBD",
+          "MPN": "TBD"
+        }
+      },
+      "nets": {
+        "GND_U": {
+          "nodes": [
+            {
+              "component": "U2",
+              "pin": {
+                "number": "1",
+                "name": "GND",
+                "type": "power_in"
+              }
+            },
+            {
+              "component": "R13",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "IN_U": {
+          "nodes": [
+            {
+              "component": "U2",
+              "pin": {
+                "number": "2",
+                "name": "IN",
+                "type": "input"
+              }
+            },
+            {
+              "component": "R8",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "DEN_U": {
+          "nodes": [
+            {
+              "component": "U2",
+              "pin": {
+                "number": "3",
+                "name": "DEN",
+                "type": "input"
+              }
+            },
+            {
+              "component": "R9",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "IS_RAW": {
+          "nodes": [
+            {
+              "component": "U2",
+              "pin": {
+                "number": "4",
+                "name": "IS",
+                "type": "output"
+              }
+            },
+            {
+              "component": "R10",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "PO2_OUT": [
+          {
+            "component": "U2",
+            "pin": {
+              "number": "8",
+              "name": "OUT",
+              "type": "power_out"
+            }
+          },
+          {
+            "component": "U2",
+            "pin": {
+              "number": "9",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U2",
+            "pin": {
+              "number": "10",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U2",
+            "pin": {
+              "number": "12",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U2",
+            "pin": {
+              "number": "13",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "U2",
+            "pin": {
+              "number": "14",
+              "name": "OUT",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R14",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C8",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "+12V_IN": [
+          {
+            "component": "U2",
+            "pin": {
+              "number": "15",
+              "name": "VS",
+              "type": "power_in"
+            }
+          },
+          {
+            "component": "C6",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C7",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO2_IN": [
+          {
+            "component": "R8",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO2_DEN": [
+          {
+            "component": "R9",
+            "pin": {
+              "number": "1",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "IS_F": {
+          "nodes": [
+            {
+              "component": "R10",
+              "pin": {
+                "number": "2",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "R11",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "R12",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "D2",
+              "pin": {
+                "number": "2",
+                "name": "A",
+                "type": "passive"
+              }
+            },
+            {
+              "component": "C5",
+              "pin": {
+                "number": "1",
+                "name": "",
+                "type": "passive"
+              }
+            }
+          ],
+          "is_power": false,
+          "power_symbol": null,
+          "trace_current": null,
+          "impedance": null,
+          "properties": {}
+        },
+        "GND": [
+          {
+            "component": "R11",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R13",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "R14",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "D2",
+            "pin": {
+              "number": "1",
+              "name": "K",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C5",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C6",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C7",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          },
+          {
+            "component": "C8",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ],
+        "PO2_SENSE": [
+          {
+            "component": "R12",
+            "pin": {
+              "number": "2",
+              "name": "",
+              "type": "passive"
+            }
+          }
+        ]
+      },
+      "subcircuits": [],
+      "annotations": []
+    }
+  ],
+  "annotations": []
+}

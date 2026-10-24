@@ -1,0 +1,31 @@
+{
+  "name": "j1",
+  "atoAddress": "j1",
+  "designator": "J1",
+  "descriptor": "J1 \u2014 j1",
+  "typeName": "main.ato::UpBoxSpike.j1|parts/MicroFit_1x02/MicroFit_1x02.ato::MicroFit_1x02_package",
+  "footprintUuid": "391af799-4d77-46b4-9c5d-e9d94642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "OUT",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

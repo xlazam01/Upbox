@@ -1,0 +1,649 @@
+ERC report (2026-10-24T16:21:29, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 96.00 mm): Symbol J4 Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 99.00 mm): Symbol J4 Pin 2 [2, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 102.00 mm): Symbol J4 Pin 3 [3, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 105.00 mm): Symbol J4 Pin 4 [4, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 108.00 mm): Symbol J4 Pin 5 [5, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 111.00 mm): Symbol J4 Pin 6 [6, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(157.50 mm, 114.00 mm): Symbol J4 Pin 7 [7, Passive, Line]
+[lib_symbol_issues]: Symbol 'Conn_01x2_J3' not found in symbol library 'Connector_Generic'
+    ; warning
+    @(148.50 mm, 105.00 mm): Symbol J3 [Conn_01x2_J3]
+[lib_symbol_issues]: Symbol 'Conn_01x7_J4' not found in symbol library 'Connector_Generic'
+    ; warning
+    @(148.50 mm, 105.00 mm): Symbol J4 [Conn_01x7_J4]
+[lib_symbol_issues]: Symbol 'Conn_01x2_J2' not found in symbol library 'Connector_Generic'
+    ; warning
+    @(148.50 mm, 105.00 mm): Symbol J2 [Conn_01x2_J2]
+[lib_symbol_issues]: Symbol 'Conn_01x2_J1' not found in symbol library 'Connector_Generic'
+    ; warning
+    @(148.50 mm, 105.00 mm): Symbol J1 [Conn_01x2_J1]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(157.50 mm, 96.00 mm): Symbol J4 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(157.50 mm, 103.50 mm): Symbol J2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(157.50 mm, 103.50 mm): Symbol J3 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(157.50 mm, 103.50 mm): Symbol J1 Pin 1 [1, Passive, Line]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(162.262 mm, 109.35 mm): Horizontal Wire, length 12.60 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(178.762 mm, 78.60 mm): Vertical Wire, length 11.40 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(160.762 mm, 109.35 mm): Label 'PO1_DEN'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(178.762 mm, 77.10 mm): Label 'PO1_IN'
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 78.60 mm): Symbol RIN1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 78.60 mm): Vertical Wire, length 11.40 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(162.262 mm, 109.35 mm): Horizontal Wire, length 12.60 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(162.262 mm, 109.35 mm): Symbol RDEN1 Pin 1 [1, Passive, Line]
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(178.762 mm, 83.10 mm): Symbol RIN1 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 87.60 mm): Vertical Wire, length 18.75 mm
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(166.762 mm, 109.35 mm): Symbol RDEN1 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.262 mm, 109.35 mm): Horizontal Wire, length 10.50 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 106.35 mm): Horizontal Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 112.35 mm): Horizontal Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(181.762 mm, 112.35 mm): Symbol U1 Pin 1 [GND, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 131.10 mm): Symbol RGND1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 131.10 mm): Vertical Wire, length 18.75 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(178.762 mm, 135.60 mm): Symbol RGND1 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 140.10 mm): Symbol #PWRschematic_net_label_2 Pin 1 [1, Power input, Line]
+[lib_symbol_issues]: Symbol 'U_BTS7008-1EPP' not found in symbol library 'Device'
+    ; warning
+    @(199.762 mm, 109.35 mm): Symbol U1 [U_BTS7008-1EPP]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(178.762 mm, 141.45 mm): Symbol #PWRschematic_net_label_2 [rail_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(217.762 mm, 107.85 mm): Horizontal Wire, length 9.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(217.762 mm, 110.85 mm): Horizontal Wire, length 4.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(222.637 mm, 110.85 mm): Vertical Wire, length 5.10 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(222.637 mm, 115.95 mm): Horizontal Wire, length 42.375 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(227.512 mm, 107.85 mm): Horizontal Wire, length 2.70 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.113 mm, 155.175 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(230.213 mm, 107.85 mm): Symbol RISPROT1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 182.325 mm): Horizontal Wire, length 21.788 mm
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(234.713 mm, 107.85 mm): Symbol RISPROT1 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 185.775 mm): Vertical Wire, length 3.45 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 186.975 mm): Symbol CSENSE1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 186.975 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 155.175 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 158.175 mm): Symbol RSENSE1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(239.213 mm, 107.85 mm): Horizontal Wire, length 10.20 mm
+[lib_symbol_issues]: Symbol 'capacitor_down' not found in symbol library 'Device'
+    ; warning
+    @(179.588 mm, 191.475 mm): Symbol CSENSE1 [capacitor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.938 mm, 170.175 mm): Horizontal Wire, length 7.05 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(208.988 mm, 162.675 mm): Symbol RSENSE1 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 195.975 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.713 mm, 203.925 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 197.175 mm): Vertical Wire, length 6.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 170.175 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.113 mm, 182.325 mm): Vertical Wire, length 27.15 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.375 mm, 182.325 mm): Horizontal Wire, length 1.125 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 203.925 mm): Vertical Wire, length 7.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 203.925 mm): Horizontal Wire, length 29.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(239.213 mm, 107.85 mm): Horizontal Wire, length 10.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(202.50 mm, 182.325 mm): Horizontal Wire, length 6.487 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(179.588 mm, 210.30 mm): Symbol #PWRschematic_net_label_5 [rail_up]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 182.325 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 182.325 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 211.65 mm): Horizontal Wire, length 30.60 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 211.65 mm): Symbol #PWRschematic_net_label_5 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 185.325 mm): Symbol DZ1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 214.65 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 215.85 mm): Symbol CVS1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 215.85 mm): Vertical Wire, length 1.20 mm
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(179.588 mm, 220.35 mm): Symbol CVS1 [capacitor_down_2]
+[lib_symbol_issues]: Symbol 'diode_down' not found in symbol library 'Device'
+    ; warning
+    @(208.988 mm, 193.125 mm): Symbol DZ1 [diode_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(220.575 mm, 182.325 mm): Horizontal Wire, length 11.588 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.713 mm, 229.05 mm): Vertical Wire, length 25.125 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.938 mm, 203.925 mm): Vertical Wire, length 33.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 224.85 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 226.05 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 115.95 mm): Vertical Wire, length 20.025 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(257.587 mm, 132.975 mm): Vertical Wire, length 25.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 229.05 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 229.05 mm): Symbol #PWRschematic_net_label_0 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(220.575 mm, 190.275 mm): Vertical Wire, length 7.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 203.925 mm): Vertical Wire, length 3.00 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(179.588 mm, 230.40 mm): Symbol #PWRschematic_net_label_0 [rail_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 132.975 mm): Horizontal Wire, length 7.425 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 135.975 mm): Symbol RPD1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 135.975 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 211.65 mm): Vertical Wire, length 7.95 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(265.012 mm, 140.475 mm): Symbol RPD1 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(232.162 mm, 190.275 mm): Horizontal Wire, length 11.588 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(232.162 mm, 190.275 mm): Symbol RADC1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 144.975 mm): Symbol #PWRschematic_net_label_4 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(257.587 mm, 158.925 mm): Horizontal Wire, length 7.875 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(265.012 mm, 146.325 mm): Symbol #PWRschematic_net_label_4 [rail_down]
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(236.662 mm, 190.275 mm): Symbol RADC1 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 219.60 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 220.80 mm): Symbol CVSGND1 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(241.162 mm, 190.275 mm): Horizontal Wire, length 15.00 mm
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(210.188 mm, 225.30 mm): Symbol CVSGND1 [capacitor_down_2]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(242.662 mm, 190.275 mm): Label 'PO1_SENSE'
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 158.925 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 161.925 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 229.80 mm): Symbol #PWRschematic_net_label_1 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 163.125 mm): Symbol COUT1 Pin 1 [1, Passive, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(210.188 mm, 231.15 mm): Symbol #PWRschematic_net_label_1 [rail_down]
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(265.462 mm, 167.625 mm): Symbol COUT1 [capacitor_down_2]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 172.125 mm): Symbol #PWRschematic_net_label_3 Pin 1 [1, Power input, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(265.462 mm, 173.475 mm): Symbol #PWRschematic_net_label_3 [rail_down]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(241.162 mm, 190.275 mm): Horizontal Wire, length 15.00 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(162.262 mm, 109.35 mm): Horizontal Wire, length 12.60 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(178.762 mm, 78.60 mm): Vertical Wire, length 11.40 mm
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(160.762 mm, 109.35 mm): Label 'PO2_DEN'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(178.762 mm, 77.10 mm): Label 'PO2_IN'
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 78.60 mm): Vertical Wire, length 11.40 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 78.60 mm): Symbol RIN2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(162.262 mm, 109.35 mm): Symbol RDEN2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(162.262 mm, 109.35 mm): Horizontal Wire, length 12.60 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(178.762 mm, 83.10 mm): Symbol RIN2 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 87.60 mm): Vertical Wire, length 18.75 mm
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(166.762 mm, 109.35 mm): Symbol RDEN2 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.262 mm, 109.35 mm): Horizontal Wire, length 10.50 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 106.35 mm): Horizontal Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 112.35 mm): Horizontal Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(181.762 mm, 112.35 mm): Symbol U2 Pin 1 [GND, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 131.10 mm): Vertical Wire, length 18.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 131.10 mm): Symbol RGND2 Pin 1 [1, Passive, Line]
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(178.762 mm, 135.60 mm): Symbol RGND2 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(178.762 mm, 140.10 mm): Symbol #PWRschematic_net_label_8 Pin 1 [1, Power input, Line]
+[lib_symbol_issues]: Symbol 'U_BTS7008-1EPP' not found in symbol library 'Device'
+    ; warning
+    @(199.762 mm, 109.35 mm): Symbol U2 [U_BTS7008-1EPP]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(178.762 mm, 141.45 mm): Symbol #PWRschematic_net_label_8 [rail_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(217.762 mm, 107.85 mm): Horizontal Wire, length 9.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(217.762 mm, 110.85 mm): Horizontal Wire, length 4.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(222.637 mm, 110.85 mm): Vertical Wire, length 5.10 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(222.637 mm, 115.95 mm): Horizontal Wire, length 42.375 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(227.512 mm, 107.85 mm): Horizontal Wire, length 2.70 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.113 mm, 155.175 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(230.213 mm, 107.85 mm): Symbol RISPROT2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 182.325 mm): Horizontal Wire, length 21.788 mm
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(234.713 mm, 107.85 mm): Symbol RISPROT2 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 185.775 mm): Vertical Wire, length 3.45 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 186.975 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 186.975 mm): Symbol CSENSE2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 155.175 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 158.175 mm): Symbol RSENSE2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(239.213 mm, 107.85 mm): Horizontal Wire, length 10.20 mm
+[lib_symbol_issues]: Symbol 'capacitor_down' not found in symbol library 'Device'
+    ; warning
+    @(179.588 mm, 191.475 mm): Symbol CSENSE2 [capacitor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.938 mm, 170.175 mm): Horizontal Wire, length 7.05 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(208.988 mm, 162.675 mm): Symbol RSENSE2 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 195.975 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.713 mm, 203.925 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 197.175 mm): Vertical Wire, length 6.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 170.175 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.113 mm, 182.325 mm): Vertical Wire, length 27.15 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.375 mm, 182.325 mm): Horizontal Wire, length 1.125 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 203.925 mm): Vertical Wire, length 7.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 203.925 mm): Horizontal Wire, length 29.40 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(239.213 mm, 107.85 mm): Horizontal Wire, length 10.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(202.50 mm, 182.325 mm): Horizontal Wire, length 6.487 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(179.588 mm, 210.30 mm): Symbol #PWRschematic_net_label_11 [rail_up]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 182.325 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 182.325 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 211.65 mm): Horizontal Wire, length 30.60 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 211.65 mm): Symbol #PWRschematic_net_label_11 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 185.325 mm): Symbol DZ2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 214.65 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 215.85 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 215.85 mm): Symbol CVS2 Pin 1 [1, Passive, Line]
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(179.588 mm, 220.35 mm): Symbol CVS2 [capacitor_down_2]
+[lib_symbol_issues]: Symbol 'diode_down' not found in symbol library 'Device'
+    ; warning
+    @(208.988 mm, 193.125 mm): Symbol DZ2 [diode_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(220.575 mm, 182.325 mm): Horizontal Wire, length 11.588 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(171.713 mm, 229.05 mm): Vertical Wire, length 25.125 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(201.938 mm, 203.925 mm): Vertical Wire, length 33.75 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 224.85 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 226.05 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 115.95 mm): Vertical Wire, length 20.025 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(257.587 mm, 132.975 mm): Vertical Wire, length 25.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 229.05 mm): Symbol #PWRschematic_net_label_6 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(179.588 mm, 229.05 mm): Horizontal Wire, length 7.875 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(220.575 mm, 190.275 mm): Vertical Wire, length 7.95 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(208.988 mm, 203.925 mm): Vertical Wire, length 3.00 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(179.588 mm, 230.40 mm): Symbol #PWRschematic_net_label_6 [rail_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 132.975 mm): Horizontal Wire, length 7.425 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 135.975 mm): Symbol RPD2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 135.975 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 211.65 mm): Vertical Wire, length 7.95 mm
+[lib_symbol_issues]: Symbol 'boxresistor_down' not found in symbol library 'Device'
+    ; warning
+    @(265.012 mm, 140.475 mm): Symbol RPD2 [boxresistor_down]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(232.162 mm, 190.275 mm): Symbol RADC2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(232.162 mm, 190.275 mm): Horizontal Wire, length 11.588 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.012 mm, 144.975 mm): Symbol #PWRschematic_net_label_10 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(257.587 mm, 158.925 mm): Horizontal Wire, length 7.875 mm
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(265.012 mm, 146.325 mm): Symbol #PWRschematic_net_label_10 [rail_down]
+[lib_symbol_issues]: Symbol 'boxresistor_right' not found in symbol library 'Device'
+    ; warning
+    @(236.662 mm, 190.275 mm): Symbol RADC2 [boxresistor_right]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 219.60 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 220.80 mm): Symbol CVSGND2 Pin 1 [1, Passive, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(241.162 mm, 190.275 mm): Horizontal Wire, length 15.00 mm
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(210.188 mm, 225.30 mm): Symbol CVSGND2 [capacitor_down_2]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(242.662 mm, 190.275 mm): Label 'PO2_SENSE'
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 158.925 mm): Vertical Wire, length 3.00 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 161.925 mm): Vertical Wire, length 1.20 mm
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(210.188 mm, 229.80 mm): Symbol #PWRschematic_net_label_7 Pin 1 [1, Power input, Line]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 163.125 mm): Symbol COUT2 Pin 1 [1, Passive, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(210.188 mm, 231.15 mm): Symbol #PWRschematic_net_label_7 [rail_down]
+[lib_symbol_issues]: Symbol 'capacitor_down_2' not found in symbol library 'Device'
+    ; warning
+    @(265.462 mm, 167.625 mm): Symbol COUT2 [capacitor_down_2]
+[endpoint_off_grid]: Symbol pin or wire end off connection grid
+    ; warning
+    @(265.462 mm, 172.125 mm): Symbol #PWRschematic_net_label_9 Pin 1 [1, Power input, Line]
+[lib_symbol_issues]: The current configuration does not include the symbol library 'Custom'
+    ; warning
+    @(265.462 mm, 173.475 mm): Symbol #PWRschematic_net_label_9 [rail_down]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(241.162 mm, 190.275 mm): Horizontal Wire, length 15.00 mm
+
+***** Sheet /Power_Output_1/
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(179.588 mm, 211.65 mm): Symbol #PWRschematic_net_label_5 Pin 1 [1, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(179.588 mm, 229.05 mm): Symbol #PWRschematic_net_label_0 Pin 1 [1, Power input, Line]
+
+***** Sheet /Power_Output_2/
+
+ ** ERC messages: 211  Errors 9  Warnings 202
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

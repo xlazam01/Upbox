@@ -1,0 +1,61 @@
+﻿COMPONENTS 30
+  C1     /Power_Output_1/   100nF 50V X7R    LCSC=C49678 MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C11    /Power_Output_2/   100nF 50V X7R    LCSC=C49678 MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C12    /Power_Output_2/   47nF 50V X7R     LCSC=TBD MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C13    /Power_Output_2/   10nF 50V X7R     LCSC=TBD MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C14    /Power_Output_2/   220pF 50V C0G    LCSC=TBD MPN=TBD Capacitor_SMD:C_0402_1005Metric
+  C2     /Power_Output_1/   47nF 50V X7R     LCSC=TBD MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C3     /Power_Output_1/   10nF 50V X7R     LCSC=TBD MPN=TBD Capacitor_SMD:C_0805_2012Metric
+  C4     /Power_Output_1/   220pF 50V C0G    LCSC=TBD MPN=TBD Capacitor_SMD:C_0402_1005Metric
+  D1     /Power_Output_1/   3.6V             LCSC=TBD MPN=TBD Diode_SMD:D_SOD-123
+  D2     /Power_Output_2/   3.6V             LCSC=TBD MPN=TBD Diode_SMD:D_SOD-123
+  J1     /                  PO1 load         LCSC=TBD MPN=TBD Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical
+  J2     /                  PO2 load         LCSC=TBD MPN=TBD Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical
+  J3     /                  12V IN           LCSC=TBD MPN=TBD Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical
+  J4     /                  MCU              LCSC=TBD MPN=TBD Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical
+  R1     /Power_Output_1/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R11    /Power_Output_2/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R12    /Power_Output_2/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R13    /Power_Output_2/   47R              LCSC=C25118 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R14    /Power_Output_2/   47k              LCSC=C25792 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R15    /Power_Output_2/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R16    /Power_Output_2/   1.2k             LCSC=C25862 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R17    /Power_Output_2/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R2     /Power_Output_1/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R3     /Power_Output_1/   47R              LCSC=C25118 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R4     /Power_Output_1/   47k              LCSC=C25792 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R5     /Power_Output_1/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R6     /Power_Output_1/   1.2k             LCSC=C25862 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  R7     /Power_Output_1/   4.7k             LCSC=C25900 MPN=TBD Resistor_SMD:R_0402_1005Metric
+  U1     /Power_Output_1/   BTS7008-1EPP     LCSC=C534828 MPN=BTS7008-1EPP Package_SO:Infineon_PG-TSDSO-14-22
+  U2     /Power_Output_2/   BTS7008-1EPP     LCSC=C534828 MPN=BTS7008-1EPP Package_SO:Infineon_PG-TSDSO-14-22
+NETS
+  +12V_IN ['C1.1', 'C11.1', 'C12.1', 'C2.1', 'J3.2', 'U1.15', 'U2.15']
+  /PO1_DEN ['J4.6', 'R2.1']
+  /PO1_IN ['J4.7', 'R1.1']
+  /PO1_OUT ['C3.1', 'J1.1', 'R4.1', 'U1.10', 'U1.12', 'U1.13', 'U1.14', 'U1.8', 'U1.9']
+  /PO1_SENSE ['J4.5', 'R7.2']
+  /PO2_DEN ['J4.3', 'R12.1']
+  /PO2_IN ['J4.4', 'R11.1']
+  /PO2_OUT ['C13.1', 'J2.1', 'R14.1', 'U2.10', 'U2.12', 'U2.13', 'U2.14', 'U2.8', 'U2.9']
+  /PO2_SENSE ['J4.2', 'R17.2']
+  /Power_Output_1/IS_F ['C4.1', 'D1.1', 'R5.2', 'R6.1', 'R7.1']
+  /Power_Output_2/IS_F ['C14.1', 'D2.1', 'R15.2', 'R16.1', 'R17.1']
+  GND ['C1.2', 'C11.2', 'C12.2', 'C13.2', 'C14.2', 'C2.2', 'C3.2', 'C4.2', 'D1.2', 'D2.2', 'J1.2', 'J2.2', 'J3.1', 'J4.1', 'R13.2', 'R14.2', 'R16.2', 'R3.2', 'R4.2', 'R6.2']
+  Net-(U1-DEN) ['R2.2', 'U1.3']
+  Net-(U1-GND) ['R3.1', 'U1.1']
+  Net-(U1-IN) ['R1.2', 'U1.2']
+  Net-(U1-IS) ['R5.1', 'U1.4']
+  Net-(U2-DEN) ['R12.2', 'U2.3']
+  Net-(U2-GND) ['R13.1', 'U2.1']
+  Net-(U2-IN) ['R11.2', 'U2.2']
+  Net-(U2-IS) ['R15.1', 'U2.4']
+  unconnected-(U1-NC-Pad11) ['U1.11']
+  unconnected-(U1-NC-Pad5) ['U1.5']
+  unconnected-(U1-NC-Pad6) ['U1.6']
+  unconnected-(U1-NC-Pad7) ['U1.7']
+  unconnected-(U2-NC-Pad11) ['U2.11']
+  unconnected-(U2-NC-Pad5) ['U2.5']
+  unconnected-(U2-NC-Pad6) ['U2.6']
+  unconnected-(U2-NC-Pad7) ['U2.7']
+CROSS-CHANNEL NETS (must be empty): []

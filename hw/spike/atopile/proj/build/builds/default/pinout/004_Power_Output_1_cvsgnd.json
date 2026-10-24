@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_1.cvsgnd",
+  "atoAddress": "Power_Output_1.cvsgnd",
+  "designator": "C3",
+  "descriptor": "C3 \u2014 Power_Output_1.cvsgnd",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_1|main.ato::PowerOutput.cvsgnd|parts/C_47n_50V_0805/C_47n_50V_0805.ato::C_47n_50V_0805_package",
+  "footprintUuid": "a65f9079-1023-45f5-813f-1fb34642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "1-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

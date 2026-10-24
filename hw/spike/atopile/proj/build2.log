@@ -1,0 +1,46 @@
+16:30:32.268  I  …model.build_queue  BuildQueue: Started                                                                                                                                                                                        
+16:30:32.308  I  …model.build_queue  Build 4688101dd43b3134: starting worker - build=default, cwd=F:\Projekty\UpBox\.claude\worktrees\agent-a8869a6e8ebc6888f\hw\spike\atopile\proj                                                             
+16:30:32.309  I  …model.build_queue  BuildQueue: Started 4688101dd43b3134                                                                                                                                                                       
+
+16:30:38.655  I  …model.build_queue  BuildQueue: Build 4688101dd43b3134 completed with status BuildStatus.SUCCESS                                                                                                                               
+
+┌─ Build Summary ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ ✓ default  [4688101dd43b3134]                                                                                                                                   │
+│                                                                                                                                                                 │
+│ Stages:                                                                                                                                                         │
+│   ✓ Resolving dependencies [0.11s]                                                                                                                              │
+│   ✓ Initializing build context [0.58s]                                                                                                                          │
+│   ✓ Modify type graph [0.03s]                                                                                                                                   │
+│   ✓ Instantiate app [0.09s]                                                                                                                                     │
+│   ✓ Preparing build [0.03s]                                                                                                                                     │
+│   ✓ Verify instance graph [0.01s]                                                                                                                               │
+│   ✓ Modify instance graph [0.01s]                                                                                                                               │
+│   ✓ Verify electrical design [0.02s]                                                                                                                            │
+│   ✓ Loading PCB [0.35s]                                                                                                                                         │
+│   ✓ Picking parts [0.13s]                                                                                                                                       │
+│   ✓ Preparing nets [0.17s]                                                                                                                                      │
+│   ✓ Running post-solve checks [0.01s]                                                                                                                           │
+│   ✓ Updating PCB [0.27s]                                                                                                                                        │
+│   ✓ Running post-pcb checks [0.01s]                                                                                                                             │
+│   ✓ bom [0.17s]                                                                                                                                                 │
+│   ✓ manifest [0.02s]                                                                                                                                            │
+│   ✓ variable-report [0.03s]                                                                                                                                     │
+│   ✓ pinout [0.25s]                                                                                                                                              │
+│   ✓ power-tree [0.01s]                                                                                                                                          │
+│   ✓ stackup [0.02s]                                                                                                                                             │
+│   ✓ datasheets [0.01s]                                                                                                                                          │
+│   ✓ data-interface-layout [0.01s]                                                                                                                               │
+│                                                                                                                                                                 │
+│ Warnings (12):                                                                                                                                                  │
+│   • Non-LCSC parts not supported in JLCPCB BOM: main.ato::UpBoxSpike.j4|parts/Hdr_1x07/Hdr_1x07.ato::Hdr_1x07_package                                           │
+│   • Non-LCSC parts not supported in JLCPCB BOM: main.ato::UpBoxSpike.j3|parts/Hdr_1x02/Hdr_1x02.ato::Hdr_1x02_package                                           │
+│   • Non-LCSC parts not supported in JLCPCB BOM: main.ato::UpBoxSpike.j2|parts/MicroFit_1x02/MicroFit_1x02.ato::MicroFit_1x02_package                            │
+│   • Non-LCSC parts not supported in JLCPCB BOM: main.ato::UpBoxSpike.j1|parts/MicroFit_1x02/MicroFit_1x02.ato::MicroFit_1x02_package                            │
+│   • Non-LCSC parts not supported in JLCPCB BOM: main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.rgnd|parts/R_47_0402/R_47_0402.ato::R_47_0402_package │
+│   ... and 7 more warnings                                                                                                                                       │
+│                                                                                                                                                                 │
+│ Total: 5.93s                                                                                                                                                    │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+16:30:38.714  I  atopile.cli.build  Build successful! 🚀                                                                                                                                                                                        

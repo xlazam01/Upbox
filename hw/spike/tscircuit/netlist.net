@@ -1,0 +1,2740 @@
+(export
+	(version "E")
+	(design
+		(source "F:\\Projekty\\UpBox\\.claude\\worktrees\\agent-a3c071cbb4fc5c27a\\hw\\spike\\tscircuit\\out\\upbox_spike.kicad_sch")
+		(date "2026-10-24T16:21:30")
+		(tool "Eeschema 10.0.0")
+		(sheet
+			(number "1")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title)
+				(company)
+				(rev)
+				(date)
+				(source "upbox_spike.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "2")
+			(name "/Power_Output_1/")
+			(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			(title_block
+				(title)
+				(company)
+				(rev)
+				(date)
+				(source "power_output_1.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "3")
+			(name "/Power_Output_2/")
+			(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			(title_block
+				(title)
+				(company)
+				(rev)
+				(date)
+				(source "power_output_2.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "J1")
+			(value "J1")
+			(description "Component")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x2_J1")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f903128a-9bf2-4515-8f22-54576478c5ad")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J2")
+			(value "J2")
+			(description "Component")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x2_J2")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d2e9a4a9-119e-4679-a40c-80e8437d697a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J3")
+			(value "J3")
+			(description "Component")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x2_J3")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1b3fd972-8d22-4d8d-9d76-be2de6c00df0")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J4")
+			(value "J4")
+			(description "Component")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x7_J4")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5b7ce615-d043-4846-8744-97c29b5d0d34")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "7")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "COUT1")
+			(value "10nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "988336f4-9963-419d-9034-956a6799e417")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CSENSE1")
+			(value "220pF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "94dae335-427e-43bc-9687-1f6f033668df")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CVS1")
+			(value "100nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "3ff44a7f-6b45-4673-b707-befdeb6d5088")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CVSGND1")
+			(value "47nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "dc91fef3-6f44-4c34-b42d-72f3a3f32938")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "DZ1")
+			(value "~")
+			(description "Diode")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Diode")
+			)
+			(libsource
+				(lib "Device")
+				(part "diode_down")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "2405f256-155a-4938-af72-5348df71722d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RADC1")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "941b9f06-17f7-4ef6-87b3-dc031846bb63")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RDEN1")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "9c7da5c6-2b46-47fc-914c-f59d87a55418")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RGND1")
+			(value "47Ω")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "edeee3a1-7d3d-4669-9a7a-432ec4c78eb7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RIN1")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "c78bb3ad-93e6-4e1c-9d55-bc191818470d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RISPROT1")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "7c7a6750-2931-4b03-84e7-860f6625cfb8")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RPD1")
+			(value "47kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "bfcbfc80-f9c2-4832-a433-cd355af90faf")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RSENSE1")
+			(value "1.2kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "b4e6fd70-5e4a-40c7-b911-2a2e977ab338")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "BTS7008-1EPP")
+			(description "Integrated Circuit")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Integrated Circuit")
+			)
+			(libsource
+				(lib "Device")
+				(part "U_BTS7008-1EPP")
+				(description "Integrated Circuit")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_1.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "U IC chip")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/Power_Output_1/")
+				(tstamps "/4cf3f8e0-0783-4308-b32f-b88fe8426b89/")
+			)
+			(tstamps "a6dd6253-2715-474b-97c4-7f226e39d8ed")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "8")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "COUT2")
+			(value "10nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "d00ef003-c39b-4727-8089-4779c216b1a6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CSENSE2")
+			(value "220pF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "5f23caac-f707-4bc6-a7c3-d6e935cd205a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CVS2")
+			(value "100nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "cc979aeb-99bf-4b09-8cd1-bcd0b4b7bc7b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "CVSGND2")
+			(value "47nF")
+			(description "Capacitor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(libsource
+				(lib "Device")
+				(part "capacitor_down_2")
+				(description "Capacitor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "C cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "a3752dc0-fffe-4e7e-a3aa-49e6be2c00a3")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "DZ2")
+			(value "~")
+			(description "Diode")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Diode")
+			)
+			(libsource
+				(lib "Device")
+				(part "diode_down")
+				(description "Component")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "074be975-96a8-426e-a835-6fcd141131c7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RADC2")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "fe0f9411-fa94-4b58-a999-f092b6ebba74")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RDEN2")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "14ecf47f-04c0-41b7-bcaf-4285b15f0b2a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RGND2")
+			(value "47Ω")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "28e9a65e-5723-4fcf-b24e-bc44ee3e9d5a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RIN2")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "5a22f9e0-c63a-4714-b5dd-757f54a2c5c1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RISPROT2")
+			(value "4.7kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_right")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "e5c3eb58-0472-42f2-b2ab-9d27ded60400")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RPD2")
+			(value "47kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "afeeae3b-2441-4532-a056-e4ffb93a4b0c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "RSENSE2")
+			(value "1.2kΩ")
+			(description "Resistor")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(libsource
+				(lib "Device")
+				(part "boxresistor_down")
+				(description "Resistor")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "4aef17e5-c56c-4346-8c70-9538eb1efa63")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U2")
+			(value "BTS7008-1EPP")
+			(description "Integrated Circuit")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Integrated Circuit")
+			)
+			(libsource
+				(lib "Device")
+				(part "U_BTS7008-1EPP")
+				(description "Integrated Circuit")
+			)
+			(property
+				(name "Sheetname")
+				(value "Power_Output_2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output_2.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "U IC chip")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "*")
+			)
+			(sheetpath
+				(names "/Power_Output_2/")
+				(tstamps "/c3c7e8f6-432b-482c-98a7-4dd4c81c3721/")
+			)
+			(tstamps "fbbc15be-7a0e-402a-9865-8c5a8f6132be")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "8")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x2_J1")
+			(description "Component")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "J")
+				(field
+					(name "Footprint") "tscircuit:pin_header_pinrow2")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x2_J2")
+			(description "Component")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "J")
+				(field
+					(name "Footprint") "tscircuit:pin_header_pinrow2")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x2_J3")
+			(description "Component")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "J")
+				(field
+					(name "Footprint") "tscircuit:pin_header_pinrow2")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x7_J4")
+			(description "Component")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "J")
+				(field
+					(name "Footprint") "tscircuit:pin_header_pinrow7")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "4")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "5")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "6")
+					(type "passive")
+				)
+				(pin
+					(num "7")
+					(name "7")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "U_BTS7008-1EPP")
+			(description "Integrated Circuit")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "U")
+				(field
+					(name "Footprint") "tscircuit:BTS7008-1EPP")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Integrated Circuit")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "IN")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "DEN")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "IS")
+					(type "passive")
+				)
+				(pin
+					(num "8")
+					(name "OUT8")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "boxresistor_down")
+			(description "Resistor")
+			(footprints
+				(fp "R_*")
+			)
+			(fields
+				(field
+					(name "Reference") "R")
+				(field
+					(name "Value") "R")
+				(field
+					(name "Footprint") "tscircuit:resistor_res0402")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "boxresistor_right")
+			(description "Resistor")
+			(footprints
+				(fp "R_*")
+			)
+			(fields
+				(field
+					(name "Reference") "R")
+				(field
+					(name "Value") "R")
+				(field
+					(name "Footprint") "tscircuit:resistor_res0402")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "capacitor_down")
+			(description "Capacitor")
+			(footprints
+				(fp "C_*")
+			)
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C")
+				(field
+					(name "Footprint") "tscircuit:capacitor_cap0402")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "capacitor_down_2")
+			(description "Capacitor")
+			(footprints
+				(fp "C_*")
+			)
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C")
+				(field
+					(name "Footprint") "tscircuit:capacitor_cap0805")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Capacitor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "diode_down")
+			(description "Component")
+			(footprints
+				(fp "*")
+			)
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "D")
+				(field
+					(name "Footprint") "tscircuit:diode_0402")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Component")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "Connector_Generic")
+			(uri "${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_symdir")
+		)
+		(library
+			(logical "Device")
+			(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_symdir")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "/Power_Output_1/IS_F1")
+			(class "Default")
+			(node
+				(ref "CSENSE1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "DZ1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RADC1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RISPROT1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RSENSE1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "2")
+			(name "/Power_Output_1/PO1_DEN")
+			(class "Default")
+			(node
+				(ref "RDEN1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "3")
+			(name "/Power_Output_1/PO1_IN")
+			(class "Default")
+			(node
+				(ref "RIN1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "4")
+			(name "/Power_Output_1/PO1_OUT")
+			(class "Default")
+			(node
+				(ref "COUT1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RPD1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "8")
+				(pinfunction "OUT8_8")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "5")
+			(name "/Power_Output_1/PO1_SENSE")
+			(class "Default")
+			(node
+				(ref "RADC1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "6")
+			(name "/Power_Output_2/IS_F2")
+			(class "Default")
+			(node
+				(ref "CSENSE2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "DZ2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RADC2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RISPROT2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RSENSE2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "7")
+			(name "/Power_Output_2/PO2_DEN")
+			(class "Default")
+			(node
+				(ref "RDEN2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "8")
+			(name "/Power_Output_2/PO2_IN")
+			(class "Default")
+			(node
+				(ref "RIN2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "9")
+			(name "/Power_Output_2/PO2_OUT")
+			(class "Default")
+			(node
+				(ref "COUT2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "RPD2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "8")
+				(pinfunction "OUT8_8")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "10")
+			(name "/Power_Output_2/PO2_SENSE")
+			(class "Default")
+			(node
+				(ref "RADC2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
+			(name "GND")
+			(class "Default")
+			(node
+				(ref "COUT1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "COUT2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CSENSE1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CSENSE2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVS1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVS2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVSGND1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVSGND2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "DZ1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "DZ2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RGND1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RGND2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RPD1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RPD2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RSENSE1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "RSENSE2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "12")
+			(name "Net-(J1-Pad1)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "13")
+			(name "Net-(J1-Pad2)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "14")
+			(name "Net-(U1-DEN)")
+			(class "Default")
+			(node
+				(ref "RDEN1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "3")
+				(pinfunction "DEN_3")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "15")
+			(name "Net-(U1-GND)")
+			(class "Default")
+			(node
+				(ref "RGND1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "1")
+				(pinfunction "GND_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "16")
+			(name "Net-(U1-IN)")
+			(class "Default")
+			(node
+				(ref "RIN1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "2")
+				(pinfunction "IN_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "17")
+			(name "Net-(U1-IS)")
+			(class "Default")
+			(node
+				(ref "RISPROT1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "IS_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "18")
+			(name "Net-(U2-DEN)")
+			(class "Default")
+			(node
+				(ref "RDEN2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "3")
+				(pinfunction "DEN_3")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "19")
+			(name "Net-(U2-GND)")
+			(class "Default")
+			(node
+				(ref "RGND2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "1")
+				(pinfunction "GND_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "20")
+			(name "Net-(U2-IN)")
+			(class "Default")
+			(node
+				(ref "RIN2")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "2")
+				(pinfunction "IN_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "21")
+			(name "Net-(U2-IS)")
+			(class "Default")
+			(node
+				(ref "RISPROT2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U2")
+				(pin "4")
+				(pinfunction "IS_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "22")
+			(name "V12_IN")
+			(class "Default")
+			(node
+				(ref "CVS1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVS2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVSGND1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "CVSGND2")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "23")
+			(name "unconnected-(J4-Pad1)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "24")
+			(name "unconnected-(J4-Pad2)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "25")
+			(name "unconnected-(J4-Pad3)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "3")
+				(pinfunction "3_3")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "26")
+			(name "unconnected-(J4-Pad4)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "4")
+				(pinfunction "4_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "27")
+			(name "unconnected-(J4-Pad5)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "5")
+				(pinfunction "5_5")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "28")
+			(name "unconnected-(J4-Pad6)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "6")
+				(pinfunction "6_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "29")
+			(name "unconnected-(J4-Pad7)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "7")
+				(pinfunction "7_7")
+				(pintype "passive")
+			)
+		)
+	)
+)

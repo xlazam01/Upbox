@@ -1,0 +1,3503 @@
+(export
+	(version "E")
+	(design
+		(source "F:\\Projekty\\UpBox\\.claude\\worktrees\\agent-acbd68160605b56b0\\hw\\spike\\circuit-synth\\upbox_spike\\upbox_spike.kicad_sch")
+		(date "2026-10-24T16:25:01")
+		(tool "Eeschema 10.0.0")
+		(sheet
+			(number "1")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title "upbox_spike")
+				(company)
+				(rev)
+				(date)
+				(source "upbox_spike.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "2")
+			(name "/power_output2/")
+			(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			(title_block
+				(title "upbox_spike")
+				(company)
+				(rev)
+				(date)
+				(source "power_output.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+		(sheet
+			(number "3")
+			(name "/power_output1/")
+			(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			(title_block
+				(title "upbox_spike")
+				(company)
+				(rev)
+				(date)
+				(source "power_output.kicad_sch")
+				(comment
+					(number "1")
+					(value "")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "J1")
+			(value "~")
+			(footprint "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x02")
+				(description "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "connector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Connector*:*_1x??_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1f2047f5-7c09-4ce8-9885-ece277ba6d3f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J2")
+			(value "~")
+			(footprint "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x02")
+				(description "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "connector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Connector*:*_1x??_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "0bb1507a-5edf-42de-bbd8-e0b030437f16")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J3")
+			(value "~")
+			(footprint "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x02")
+				(description "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "connector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Connector*:*_1x??_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a8d571f4-c60c-499e-b2f9-a544f2c732d5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J4")
+			(value "~")
+			(footprint "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Connector_Generic")
+				(part "Conn_01x07")
+				(description "Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "")
+			)
+			(property
+				(name "Sheetfile")
+				(value "upbox_spike.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "connector")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Connector*:*_1x??_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "50813856-28ed-4a9f-83fb-6486bffbe35a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "7")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C1")
+			(value "220p")
+			(footprint "Capacitor_SMD:C_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "9ac6f9d8-f452-425a-8192-e1a84bb6715f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C2")
+			(value "100n 50V X7R")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "bc07878a-f59a-44f2-a8f6-af0c42b10865")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C3")
+			(value "47n 50V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "f7b1a81e-f657-44dd-8c57-6742e18dfaf6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C4")
+			(value "10n 50V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "4287dadd-a7a3-4627-ad54-3c6e485e7408")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D1")
+			(value "3.6V")
+			(footprint "Diode_SMD:D_SOD-323")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D_Zener")
+				(description "Zener diode")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "bc273b11-6b3c-4ef1-a46e-d6fe2568a3ec")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R1")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "bdeae9eb-79e0-4d1c-af46-a545faf95502")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R2")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "f587f6e7-5626-406b-b1e6-77e95e9a87df")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R3")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "c9f178a3-8c3c-4d59-bbe9-5d00d5cb22f1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R4")
+			(value "1.2k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "9a93508a-9bc6-40c7-827f-818c3fa1674d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R5")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "d5753aa0-6674-4fd4-9963-714f0a2d111f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R6")
+			(value "47")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "ffaf7229-5839-4ab1-96cb-365697076cb6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R7")
+			(value "47k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "3ceba27c-4bda-483f-ac14-03a3a2ffd3ce")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "BTS7008-1EPP")
+			(footprint "Package_SO:Infineon_PG-TSDSO-14-32")
+			(fields
+				(field
+					(name "MPN") "BTS7008-1EPP")
+				(field
+					(name "LCSC") "C534828")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Package_SO:Infineon_PG-TSDSO-14-32")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Power_Management")
+				(part "BTS7004-1EPP")
+				(description "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22")
+			)
+			(property
+				(name "MPN")
+				(value "BTS7008-1EPP")
+			)
+			(property
+				(name "LCSC")
+				(value "C534828")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output2")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BTS7004")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Infineon*TSDSO*22*")
+			)
+			(sheetpath
+				(names "/power_output2/")
+				(tstamps "/1ef732ff-d48c-45b5-9286-91557c3c6af1/")
+			)
+			(tstamps "39cd8c44-3408-4b5b-9a6a-ef3ba6db999d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "14")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C1")
+			(value "220p")
+			(footprint "Capacitor_SMD:C_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "9ac6f9d8-f452-425a-8192-e1a84bb6715f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C2")
+			(value "100n 50V X7R")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "bc07878a-f59a-44f2-a8f6-af0c42b10865")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C3")
+			(value "47n 50V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "f7b1a81e-f657-44dd-8c57-6742e18dfaf6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C4")
+			(value "10n 50V")
+			(footprint "Capacitor_SMD:C_0805_2012Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "4287dadd-a7a3-4627-ad54-3c6e485e7408")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D1")
+			(value "3.6V")
+			(footprint "Diode_SMD:D_SOD-323")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Diode_SMD:D_SOD-323")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "D_Zener")
+				(description "Zener diode")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "TO-???* *_Diode_* *SingleDiode* D_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "bc273b11-6b3c-4ef1-a46e-d6fe2568a3ec")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R1")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "bdeae9eb-79e0-4d1c-af46-a545faf95502")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R2")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "f587f6e7-5626-406b-b1e6-77e95e9a87df")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R3")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "c9f178a3-8c3c-4d59-bbe9-5d00d5cb22f1")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R4")
+			(value "1.2k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "9a93508a-9bc6-40c7-827f-818c3fa1674d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R5")
+			(value "4.7k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "d5753aa0-6674-4fd4-9963-714f0a2d111f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R6")
+			(value "47")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "ffaf7229-5839-4ab1-96cb-365697076cb6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R7")
+			(value "47k")
+			(footprint "Resistor_SMD:R_0402_1005Metric")
+			(fields
+				(field
+					(name "LCSC") "TBD")
+				(field
+					(name "MPN") "TBD")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Resistor_SMD:R_0402_1005Metric")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Device")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "TBD")
+			)
+			(property
+				(name "MPN")
+				(value "TBD")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "3ceba27c-4bda-483f-ac14-03a3a2ffd3ce")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "BTS7008-1EPP")
+			(footprint "Package_SO:Infineon_PG-TSDSO-14-32")
+			(fields
+				(field
+					(name "MPN") "BTS7008-1EPP")
+				(field
+					(name "LCSC") "C534828")
+				(field
+					(name "hierarchy_path") "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+				(field
+					(name "project_name") "upbox_spike")
+				(field
+					(name "root_uuid") "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+				(field
+					(name "Footprint") "Package_SO:Infineon_PG-TSDSO-14-32")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "Power_Management")
+				(part "BTS7004-1EPP")
+				(description "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22")
+			)
+			(property
+				(name "MPN")
+				(value "BTS7008-1EPP")
+			)
+			(property
+				(name "LCSC")
+				(value "C534828")
+			)
+			(property
+				(name "hierarchy_path")
+				(value "/0b8b050a-a52e-4edf-8337-0ed7fe9268bc/1ef732ff-d48c-45b5-9286-91557c3c6af1")
+			)
+			(property
+				(name "project_name")
+				(value "upbox_spike")
+			)
+			(property
+				(name "root_uuid")
+				(value "0b8b050a-a52e-4edf-8337-0ed7fe9268bc")
+			)
+			(property
+				(name "Sheetname")
+				(value "power_output1")
+			)
+			(property
+				(name "Sheetfile")
+				(value "power_output.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "BTS7004")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Infineon*TSDSO*22*")
+			)
+			(sheetpath
+				(names "/power_output1/")
+				(tstamps "/51e12e28-1a82-4c26-94d7-4a15ab728146/")
+			)
+			(tstamps "39cd8c44-3408-4b5b-9a6a-ef3ba6db999d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "14")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x02")
+			(description "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			(footprints
+				(fp "Connector*:*_1x??_*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "Conn_01x02")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "Pin_1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "Pin_2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Connector_Generic")
+			(part "Conn_01x07")
+			(description "Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			(footprints
+				(fp "Connector*:*_1x??_*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "Conn_01x07")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "Pin_1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "Pin_2")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "Pin_3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "Pin_4")
+					(type "passive")
+				)
+				(pin
+					(num "5")
+					(name "Pin_5")
+					(type "passive")
+				)
+				(pin
+					(num "6")
+					(name "Pin_6")
+					(type "passive")
+				)
+				(pin
+					(num "7")
+					(name "Pin_7")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "C")
+			(description "Unpolarized capacitor")
+			(footprints
+				(fp "C_*")
+			)
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "D_Zener")
+			(description "Zener diode")
+			(footprints
+				(fp "TO-???*")
+				(fp "*_Diode_*")
+				(fp "*SingleDiode*")
+				(fp "D_*")
+			)
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "D_Zener")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Zener diode")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "K")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "A")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Device")
+			(part "R")
+			(description "Resistor")
+			(footprints
+				(fp "R_*")
+			)
+			(fields
+				(field
+					(name "Reference") "R")
+				(field
+					(name "Value") "R")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "Power_Management")
+			(part "BTS7004-1EPP")
+			(description "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22")
+			(docs "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555")
+			(footprints
+				(fp "Infineon*TSDSO*22*")
+			)
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "BTS7004-1EPP")
+				(field
+					(name "Footprint") "Package_SO:Infineon_PG-TSDSO-14-22")
+				(field
+					(name "Datasheet") "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555")
+				(field
+					(name "Description") "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "IN")
+					(type "input")
+				)
+				(pin
+					(num "3")
+					(name "DEN")
+					(type "input")
+				)
+				(pin
+					(num "4")
+					(name "IS")
+					(type "output")
+				)
+				(pin
+					(num "5")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "6")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "7")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "8")
+					(name "OUT")
+					(type "power_out")
+				)
+				(pin
+					(num "9")
+					(name "OUT")
+					(type "passive")
+				)
+				(pin
+					(num "10")
+					(name "OUT")
+					(type "passive")
+				)
+				(pin
+					(num "11")
+					(name "NC")
+					(type "no_connect")
+				)
+				(pin
+					(num "12")
+					(name "OUT")
+					(type "passive")
+				)
+				(pin
+					(num "13")
+					(name "OUT")
+					(type "passive")
+				)
+				(pin
+					(num "14")
+					(name "OUT")
+					(type "passive")
+				)
+				(pin
+					(num "15")
+					(name "VS")
+					(type "power_in")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "Connector_Generic")
+			(uri "${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_symdir")
+		)
+		(library
+			(logical "Device")
+			(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_symdir")
+		)
+		(library
+			(logical "Power_Management")
+			(uri "${KICAD10_SYMBOL_DIR}/Power_Management.kicad_symdir")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "/+12V_IN")
+			(class "Default")
+			(node
+				(ref "C1")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C2")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D1")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D1")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "1")
+				(pinfunction "Pin_1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "1")
+				(pinfunction "Pin_1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J4")
+				(pin "3")
+				(pinfunction "Pin_3_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R3")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R4")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R5")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R6")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R7")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "1")
+				(pinfunction "GND_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "10")
+				(pinfunction "OUT_10")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "12")
+				(pinfunction "OUT_12")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "13")
+				(pinfunction "OUT_13")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "14")
+				(pinfunction "OUT_14")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "15")
+				(pinfunction "VS_15")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "IS_4")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "8")
+				(pinfunction "OUT_8")
+				(pintype "power_out")
+			)
+			(node
+				(ref "U1")
+				(pin "9")
+				(pinfunction "OUT_9")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "2")
+			(name "/PO1_DEN")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "2")
+				(pinfunction "Pin_2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R2")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "3")
+				(pinfunction "DEN_3")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "3")
+			(name "/PO1_IN")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "1")
+				(pinfunction "Pin_1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R1")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "2")
+				(pinfunction "IN_2")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "4")
+			(name "/PO2_DEN")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "5")
+				(pinfunction "Pin_5_5")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "5")
+			(name "/PO2_IN")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "4")
+				(pinfunction "Pin_4_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "6")
+			(name "/PO2_OUT")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "1")
+				(pinfunction "Pin_1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "7")
+			(name "/PO2_SENSE")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "6")
+				(pinfunction "Pin_6_6")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "8")
+			(name "unconnected-(C1-Pad2)")
+			(class "Default")
+			(node
+				(ref "C1")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "9")
+			(name "unconnected-(C2-Pad2)")
+			(class "Default")
+			(node
+				(ref "C2")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "10")
+			(name "unconnected-(C3-Pad2)")
+			(class "Default")
+			(node
+				(ref "C3")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
+			(name "unconnected-(C4-Pad2)")
+			(class "Default")
+			(node
+				(ref "C4")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "12")
+			(name "unconnected-(J1-Pin_2-Pad2)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "2")
+				(pinfunction "Pin_2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "13")
+			(name "unconnected-(J2-Pin_2-Pad2)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "2")
+				(pinfunction "Pin_2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "14")
+			(name "unconnected-(J3-Pin_2-Pad2)")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "2")
+				(pinfunction "Pin_2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "15")
+			(name "unconnected-(J4-Pin_7-Pad7)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "7")
+				(pinfunction "Pin_7_7")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "16")
+			(name "unconnected-(R1-Pad2)")
+			(class "Default")
+			(node
+				(ref "R1")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "17")
+			(name "unconnected-(R2-Pad2)")
+			(class "Default")
+			(node
+				(ref "R2")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "18")
+			(name "unconnected-(R3-Pad2)")
+			(class "Default")
+			(node
+				(ref "R3")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "19")
+			(name "unconnected-(R4-Pad2)")
+			(class "Default")
+			(node
+				(ref "R4")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "20")
+			(name "unconnected-(R5-Pad2)")
+			(class "Default")
+			(node
+				(ref "R5")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "21")
+			(name "unconnected-(R6-Pad2)")
+			(class "Default")
+			(node
+				(ref "R6")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "22")
+			(name "unconnected-(R7-Pad2)")
+			(class "Default")
+			(node
+				(ref "R7")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "23")
+			(name "unconnected-(U1-NC-Pad5)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "5")
+				(pinfunction "NC_5")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "24")
+			(name "unconnected-(U1-NC-Pad6)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "6")
+				(pinfunction "NC_6")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "25")
+			(name "unconnected-(U1-NC-Pad7)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "7")
+				(pinfunction "NC_7")
+				(pintype "no_connect")
+			)
+		)
+		(net
+			(code "26")
+			(name "unconnected-(U1-NC-Pad11)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "11")
+				(pinfunction "NC_11")
+				(pintype "no_connect")
+			)
+		)
+	)
+)

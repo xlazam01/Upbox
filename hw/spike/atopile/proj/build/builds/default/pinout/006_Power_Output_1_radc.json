@@ -1,0 +1,33 @@
+{
+  "name": "Power_Output_1.radc",
+  "atoAddress": "Power_Output_1.radc",
+  "designator": "R1",
+  "descriptor": "R1 \u2014 Power_Output_1.radc",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_1|main.ato::PowerOutput.radc|parts/R_4k7_0402/R_4k7_0402.ato::R_4k7_0402_package",
+  "footprintUuid": "464d1813-5185-4879-8c56-532c4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "PO1_SENSE",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": false
+    }
+  ],
+  "warnings": [
+    "1 unconnected lead(s)"
+  ]
+}

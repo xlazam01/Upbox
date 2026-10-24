@@ -1,0 +1,11 @@
+#pragma experiment("TRAITS")
+import is_atomic_part
+import has_part_picked
+import has_designator_prefix
+
+component C_220p_0402_package:
+    trait is_atomic_part<manufacturer="Samsung", partnumber="CL05C221JB5NNNC", footprint="C_0402_1005Metric.kicad_mod", symbol="C.kicad_sym">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="TBD", manufacturer="Samsung", partno="CL05C221JB5NNNC">
+    trait has_designator_prefix<prefix="C">
+    signal p1 ~ pin 1
+    signal p2 ~ pin 2

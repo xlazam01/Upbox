@@ -1,0 +1,81 @@
+{
+  "name": "j4",
+  "atoAddress": "j4",
+  "designator": "J4",
+  "descriptor": "J4 \u2014 j4",
+  "typeName": "main.ato::UpBoxSpike.j4|parts/Hdr_1x07/Hdr_1x07.ato::Hdr_1x07_package",
+  "footprintUuid": "0ea1a5c3-9a1b-4819-861a-fd7b4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "PO1_IN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "PO1_DEN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p3",
+      "padNumbers": [
+        "3"
+      ],
+      "netName": "PO1_SENSE",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p4",
+      "padNumbers": [
+        "4"
+      ],
+      "netName": "PO2_IN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p5",
+      "padNumbers": [
+        "5"
+      ],
+      "netName": "PO2_DEN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p6",
+      "padNumbers": [
+        "6"
+      ],
+      "netName": "PO2_SENSE",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p7",
+      "padNumbers": [
+        "7"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

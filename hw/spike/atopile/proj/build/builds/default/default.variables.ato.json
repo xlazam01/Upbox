@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "build_id": "4688101dd43b3134",
+  "nodes": [
+    {
+      "name": "Power_Output_1",
+      "type": "module",
+      "path": "Power_Output_1",
+      "typeName": "PowerOutput",
+      "variables": [
+        {
+          "name": "channel",
+          "spec": "<empty>",
+          "actual": null,
+          "meetsSpec": null,
+          "source": "derived"
+        }
+      ],
+      "children": []
+    },
+    {
+      "name": "Power_Output_2",
+      "type": "module",
+      "path": "Power_Output_2",
+      "typeName": "PowerOutput",
+      "variables": [
+        {
+          "name": "channel",
+          "spec": "<empty>",
+          "actual": null,
+          "meetsSpec": null,
+          "source": "derived"
+        }
+      ],
+      "children": []
+    }
+  ]
+}

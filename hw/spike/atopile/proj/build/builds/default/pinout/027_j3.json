@@ -1,0 +1,31 @@
+{
+  "name": "j3",
+  "atoAddress": "j3",
+  "designator": "J3",
+  "descriptor": "J3 \u2014 j3",
+  "typeName": "main.ato::UpBoxSpike.j3|parts/Hdr_1x02/Hdr_1x02.ato::Hdr_1x02_package",
+  "footprintUuid": "447b962b-a3b4-426e-b528-66994642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "1-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

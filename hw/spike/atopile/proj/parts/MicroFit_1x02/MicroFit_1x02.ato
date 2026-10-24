@@ -1,0 +1,11 @@
+#pragma experiment("TRAITS")
+import is_atomic_part
+import has_part_picked
+import has_designator_prefix
+
+component MicroFit_1x02_package:
+    trait is_atomic_part<manufacturer="Molex", partnumber="43650-0200", footprint="Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Horizontal.kicad_mod", symbol="Conn_01x02.kicad_sym">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="TBD", manufacturer="Molex", partno="43650-0200">
+    trait has_designator_prefix<prefix="J">
+    signal p1 ~ pin 1
+    signal p2 ~ pin 2

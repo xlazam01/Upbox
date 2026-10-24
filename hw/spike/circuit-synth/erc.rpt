@@ -1,0 +1,235 @@
+ERC report (2026-10-24T16:25:00, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[pin_not_connected]: Hierarchical label '+12V_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 13.97 mm): Hierarchical Label '+12V_IN'
+[pin_not_connected]: Hierarchical label '+12V_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 13.97 mm): Hierarchical Label '+12V_IN'
+[pin_not_connected]: Hierarchical label 'GND' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 16.51 mm): Hierarchical Label 'GND'
+[pin_not_connected]: Hierarchical label 'GND' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 16.51 mm): Hierarchical Label 'GND'
+[pin_not_connected]: Hierarchical label 'PO1_DEN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 19.05 mm): Hierarchical Label 'PO1_DEN'
+[pin_not_connected]: Hierarchical label 'PO1_DEN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 19.05 mm): Hierarchical Label 'PO1_DEN'
+[pin_not_connected]: Hierarchical label 'PO1_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 21.59 mm): Hierarchical Label 'PO1_IN'
+[pin_not_connected]: Hierarchical label 'PO1_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 21.59 mm): Hierarchical Label 'PO1_IN'
+[pin_not_connected]: Hierarchical label 'PO1_OUT' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 24.13 mm): Hierarchical Label 'PO1_OUT'
+[pin_not_connected]: Hierarchical label 'PO1_OUT' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 24.13 mm): Hierarchical Label 'PO1_OUT'
+[pin_not_connected]: Hierarchical label 'PO1_SENSE' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 26.67 mm): Hierarchical Label 'PO1_SENSE'
+[pin_not_connected]: Hierarchical label 'PO1_SENSE' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(128.33 mm, 26.67 mm): Hierarchical Label 'PO1_SENSE'
+[pin_not_connected]: Hierarchical label 'PO1_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 25.40 mm): Hierarchical Label 'PO1_IN'
+[pin_not_connected]: Hierarchical label 'PO1_DEN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 27.94 mm): Hierarchical Label 'PO1_DEN'
+[pin_not_connected]: Hierarchical label 'PO1_SENSE' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 30.48 mm): Hierarchical Label 'PO1_SENSE'
+[pin_not_connected]: Hierarchical label 'PO2_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 33.02 mm): Hierarchical Label 'PO2_IN'
+[pin_not_connected]: Hierarchical label 'PO2_DEN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 35.56 mm): Hierarchical Label 'PO2_DEN'
+[pin_not_connected]: Hierarchical label 'PO2_SENSE' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(154.94 mm, 38.10 mm): Hierarchical Label 'PO2_SENSE'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(154.94 mm, 40.64 mm): Symbol J4 Pin 7 [Pin_7, Passive, Line]
+[pin_not_connected]: Hierarchical label 'PO1_OUT' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(180.34 mm, 25.40 mm): Hierarchical Label 'PO1_OUT'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(180.34 mm, 27.94 mm): Symbol J1 Pin 2 [Pin_2, Passive, Line]
+[pin_not_connected]: Hierarchical label 'PO2_OUT' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(205.74 mm, 25.40 mm): Hierarchical Label 'PO2_OUT'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(205.74 mm, 27.94 mm): Symbol J2 Pin 2 [Pin_2, Passive, Line]
+[pin_not_connected]: Hierarchical label '+12V_IN' in root sheet cannot be connected to non-existent parent sheet
+    ; error
+    @(231.14 mm, 25.40 mm): Hierarchical Label '+12V_IN'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(231.14 mm, 27.94 mm): Symbol J3 Pin 2 [Pin_2, Passive, Line]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(154.94 mm, 33.02 mm): Hierarchical Label 'PO2_IN'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(154.94 mm, 35.56 mm): Hierarchical Label 'PO2_DEN'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(154.94 mm, 38.10 mm): Hierarchical Label 'PO2_SENSE'
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(185.42 mm, 25.40 mm): Symbol J1 [Conn_01x02]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(205.74 mm, 25.40 mm): Hierarchical Label 'PO2_OUT'
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(210.82 mm, 25.40 mm): Symbol J2 [Conn_01x02]
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(236.22 mm, 25.40 mm): Symbol J3 [Conn_01x02]
+[footprint_link_issues]: Footprint 'Infineon_PG-TSDSO-14-32' not found in library 'Package_SO'
+    ; warning
+    @(38.10 mm, 38.10 mm): Symbol U1 [BTS7004-1EPP]
+
+***** Sheet /power_output2/
+[hier_label_mismatch]: Hierarchical label IN_U has no matching sheet pin in the parent sheet
+    ; error
+    @(30.48 mm, 35.56 mm): Hierarchical Label 'IN_U'
+[pin_to_pin]: Pins of type Output and Power output are connected
+    ; error
+    @(30.48 mm, 40.64 mm): Symbol U1 Pin 4 [IS, Output, Line]
+    @(45.72 mm, 38.10 mm): Symbol U1 Pin 8 [OUT, Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(71.12 mm, 39.37 mm): Symbol R1 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label DEN_U has no matching sheet pin in the parent sheet
+    ; error
+    @(93.98 mm, 31.75 mm): Hierarchical Label 'DEN_U'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(93.98 mm, 39.37 mm): Symbol R2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(30.48 mm, 102.87 mm): Symbol C2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(55.88 mm, 102.87 mm): Symbol C3 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label IS_RAW has no matching sheet pin in the parent sheet
+    ; error
+    @(119.38 mm, 31.75 mm): Hierarchical Label 'IS_RAW'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(119.38 mm, 39.37 mm): Symbol R3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(78.74 mm, 102.87 mm): Symbol C4 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label IS_F has no matching sheet pin in the parent sheet
+    ; error
+    @(144.78 mm, 31.75 mm): Hierarchical Label 'IS_F'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(144.78 mm, 39.37 mm): Symbol R4 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(170.18 mm, 39.37 mm): Symbol R5 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label GND_U has no matching sheet pin in the parent sheet
+    ; error
+    @(195.58 mm, 31.75 mm): Hierarchical Label 'GND_U'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(195.58 mm, 39.37 mm): Symbol R6 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(220.98 mm, 39.37 mm): Symbol R7 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(276.86 mm, 36.83 mm): Symbol C1 Pin 2 [Passive, Line]
+[multiple_net_names]: Both IN_U and PO1_IN are attached to the same items; IN_U will be used in the netlist
+    ; warning
+    @(71.12 mm, 31.75 mm): Hierarchical Label 'IN_U'
+    @(71.12 mm, 31.75 mm): Hierarchical Label 'PO1_IN'
+[multiple_net_names]: Both DEN_U and PO1_DEN are attached to the same items; DEN_U will be used in the netlist
+    ; warning
+    @(30.48 mm, 38.10 mm): Hierarchical Label 'DEN_U'
+    @(93.98 mm, 31.75 mm): Hierarchical Label 'PO1_DEN'
+[multiple_net_names]: Both +12V_IN and GND are attached to the same items; +12V_IN will be used in the netlist
+    ; warning
+    @(55.88 mm, 95.25 mm): Hierarchical Label '+12V_IN'
+    @(30.48 mm, 95.25 mm): Hierarchical Label 'GND'
+
+***** Sheet /power_output1/
+[hier_label_mismatch]: Hierarchical label IN_U has no matching sheet pin in the parent sheet
+    ; error
+    @(30.48 mm, 35.56 mm): Hierarchical Label 'IN_U'
+[pin_to_pin]: Pins of type Output and Power output are connected
+    ; error
+    @(30.48 mm, 40.64 mm): Symbol U1 Pin 4 [IS, Output, Line]
+    @(45.72 mm, 38.10 mm): Symbol U1 Pin 8 [OUT, Power output, Line]
+[pin_to_pin]: Pins of type Power output and Power output are connected
+    ; error
+    @(45.72 mm, 38.10 mm): Symbol U1 Pin 8 [OUT, Power output, Line]
+    @(45.72 mm, 38.10 mm): Symbol U1 Pin 8 [OUT, Power output, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(71.12 mm, 39.37 mm): Symbol R1 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label DEN_U has no matching sheet pin in the parent sheet
+    ; error
+    @(93.98 mm, 31.75 mm): Hierarchical Label 'DEN_U'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(93.98 mm, 39.37 mm): Symbol R2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(30.48 mm, 102.87 mm): Symbol C2 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(55.88 mm, 102.87 mm): Symbol C3 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label IS_RAW has no matching sheet pin in the parent sheet
+    ; error
+    @(119.38 mm, 31.75 mm): Hierarchical Label 'IS_RAW'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(119.38 mm, 39.37 mm): Symbol R3 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(78.74 mm, 102.87 mm): Symbol C4 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label IS_F has no matching sheet pin in the parent sheet
+    ; error
+    @(144.78 mm, 31.75 mm): Hierarchical Label 'IS_F'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(144.78 mm, 39.37 mm): Symbol R4 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(170.18 mm, 39.37 mm): Symbol R5 Pin 2 [Passive, Line]
+[hier_label_mismatch]: Hierarchical label GND_U has no matching sheet pin in the parent sheet
+    ; error
+    @(195.58 mm, 31.75 mm): Hierarchical Label 'GND_U'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(195.58 mm, 39.37 mm): Symbol R6 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(220.98 mm, 39.37 mm): Symbol R7 Pin 2 [Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(276.86 mm, 36.83 mm): Symbol C1 Pin 2 [Passive, Line]
+
+ ** ERC messages: 71  Errors 60  Warnings 11
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

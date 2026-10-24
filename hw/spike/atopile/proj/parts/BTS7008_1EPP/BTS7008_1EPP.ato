@@ -1,0 +1,24 @@
+#pragma experiment("TRAITS")
+import is_atomic_part
+import has_part_picked
+import has_designator_prefix
+
+component BTS7008_1EPP_package:
+    trait is_atomic_part<manufacturer="Infineon", partnumber="BTS7008-1EPP", footprint="Infineon_PG-TSDSO-14-22.kicad_mod", symbol="BTS7008-1EPP.kicad_sym">
+    trait has_part_picked::by_supplier<supplier_id="lcsc", supplier_partno="C534828", manufacturer="Infineon", partno="BTS7008-1EPP">
+    trait has_designator_prefix<prefix="U">
+    signal GND ~ pin 1
+    signal IN ~ pin 2
+    signal DEN ~ pin 3
+    signal IS ~ pin 4
+    signal OUT ~ pin 8
+    signal VS ~ pin 15
+    pin 5
+    pin 6
+    pin 7
+    pin 11
+    OUT ~ pin 9
+    OUT ~ pin 10
+    OUT ~ pin 12
+    OUT ~ pin 13
+    OUT ~ pin 14

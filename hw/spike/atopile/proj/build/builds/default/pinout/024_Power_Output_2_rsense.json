@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_2.rsense",
+  "atoAddress": "Power_Output_2.rsense",
+  "designator": "R14",
+  "descriptor": "R14 \u2014 Power_Output_2.rsense",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.rsense|parts/R_1k2_0402/R_1k2_0402.ato::R_1k2_0402_package",
+  "footprintUuid": "05fdf63f-c816-44b5-83cc-133b4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "Power_Output_2-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_2.csense",
+  "atoAddress": "Power_Output_2.csense",
+  "designator": "C6",
+  "descriptor": "C6 \u2014 Power_Output_2.csense",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.csense|parts/C_220p_0402/C_220p_0402.ato::C_220p_0402_package",
+  "footprintUuid": "37e7cc92-4c52-4ae5-ada6-259f4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "Power_Output_2-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,21 @@
+ERC WARNING: No pins attached to net U1_DEN1.
+ERC WARNING: No drivers for net U1_DEN1.
+ERC WARNING: No pins attached to net GND_U.
+ERC WARNING: No drivers for net GND_U.
+ERC WARNING: No pins attached to net U1_IN1.
+ERC WARNING: No drivers for net U1_IN1.
+ERC WARNING: Insufficient drive current on net N$4 for pin POWER-IN pin 1/GND of BTS7004-1EPP/U1.
+ERC WARNING: No pins attached to net GND_U1.
+ERC WARNING: No drivers for net GND_U1.
+ERC WARNING: No pins attached to net U1_DEN.
+ERC WARNING: No drivers for net U1_DEN.
+ERC WARNING: No pins attached to net U1_IN.
+ERC WARNING: No drivers for net U1_IN.
+ERC WARNING: No pins attached to net U1_IS.
+ERC WARNING: No drivers for net U1_IS.
+ERC WARNING: No pins attached to net U1_IS1.
+ERC WARNING: No drivers for net U1_IS1.
+ERC WARNING: Insufficient drive current on net N$8 for pin POWER-IN pin 1/GND of BTS7004-1EPP/U1_1.
+ERC INFO: 18 warnings found while running ERC.
+ERC INFO: 0 errors found while running ERC.
+

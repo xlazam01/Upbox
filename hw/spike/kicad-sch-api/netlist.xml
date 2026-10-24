@@ -1,0 +1,1295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>F:\Projekty\UpBox\.claude\worktrees\agent-a6e3036a094278ae3\hw\spike\kicad-sch-api\project\upbox_spike.kicad_sch</source>
+    <date>2026-10-24T16:34:01</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title>UpBox spike root</title>
+        <company/>
+        <rev/>
+        <date/>
+        <source>upbox_spike.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="2" name="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/">
+      <title_block>
+        <title>Power Output</title>
+        <company/>
+        <rev/>
+        <date/>
+        <source>power_output.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="3" name="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/">
+      <title_block>
+        <title>Power Output</title>
+        <company/>
+        <rev/>
+        <date/>
+        <source>power_output.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="J1">
+      <value>PO1 load</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <property name="ki_keywords" value="connector"/>
+      <property name="ki_fp_filters" value="Connector*:*_1x??_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e505d347-369a-51b4-adb3-3ece53f38840</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J2">
+      <value>PO2 load</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <property name="ki_keywords" value="connector"/>
+      <property name="ki_fp_filters" value="Connector*:*_1x??_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8018807e-bfe4-58cc-929c-fd0d62efe44f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J3">
+      <value>12V IN</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0215_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <property name="ki_keywords" value="connector"/>
+      <property name="ki_fp_filters" value="Connector*:*_1x??_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>921c13b7-1ce5-555c-8d8d-99e05d2146f1</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J4">
+      <value>MCU</value>
+      <footprint>Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x07" description="Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <property name="ki_keywords" value="connector"/>
+      <property name="ki_fp_filters" value="Connector*:*_1x??_*"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a5ac93f8-6074-595a-b3ef-7ef65acfce7f</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C1">
+      <value>100nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C49678</field>
+        <field name="Role">CVS</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C49678"/>
+      <property name="Role" value="CVS"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>f1549bc7-3ef8-59f1-bfde-55f7ba0978c7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C2">
+      <value>47nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">CVSGND</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="CVSGND"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>6c7b090d-2baa-5407-a535-da617b50a849</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C3">
+      <value>10nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">COUT</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="COUT"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>456a71c3-8e45-53c6-b87b-0540b9e7f3d5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C4">
+      <value>220pF 50V C0G</value>
+      <footprint>Capacitor_SMD:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">CSENSE</field>
+        <field name="Footprint">Capacitor_SMD:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="CSENSE"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>6a1dea64-82d2-5861-9917-8cb05ce0057b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D1">
+      <value>3.6V</value>
+      <footprint>Diode_SMD:D_SOD-123</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">DZ1</field>
+        <field name="Footprint">Diode_SMD:D_SOD-123</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="D_Zener" description="Zener diode"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="DZ1"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="diode"/>
+      <property name="ki_fp_filters" value="TO-???* *_Diode_* *SingleDiode* D_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>88f6b294-5b2d-5578-8920-b341c7d7fda8</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R1">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RIN</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RIN"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>cf285d9a-fc80-5a17-9662-7354ee56dab5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R2">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RDEN</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RDEN"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>47657cae-8645-56ec-9d09-ac573244754a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R3">
+      <value>47R</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25118</field>
+        <field name="Role">RGND</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25118"/>
+      <property name="Role" value="RGND"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>8bdf9cc3-d8c8-5b82-92f2-d87755d4e03d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R4">
+      <value>47k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25792</field>
+        <field name="Role">RPD</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25792"/>
+      <property name="Role" value="RPD"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>29d57731-4284-50eb-828e-e6ed6b61f9bc</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R5">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RIS_PROT</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RIS_PROT"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>af520d2a-1401-5ea6-b877-3e1523392bd5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R6">
+      <value>1.2k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25862</field>
+        <field name="Role">RSENSE</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25862"/>
+      <property name="Role" value="RSENSE"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>f24be510-ebf9-541e-b4b9-6ff505610d09</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R7">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RADC</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RADC"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>d1a8027a-f2cd-5d3b-877d-edf6386b9501</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U1">
+      <value>BTS7008-1EPP</value>
+      <footprint>Package_SO:Infineon_PG-TSDSO-14-22</footprint>
+      <fields>
+        <field name="MPN">BTS7008-1EPP</field>
+        <field name="LCSC">C534828</field>
+        <field name="Footprint">Package_SO:Infineon_PG-TSDSO-14-22</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="UpBox_Parts" part="BTS7008-1EPP" description="Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"/>
+      <property name="MPN" value="BTS7008-1EPP"/>
+      <property name="LCSC" value="C534828"/>
+      <property name="Sheetname" value="Power_Output_1"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="1"/>
+      <property name="ki_keywords" value="BTS7004"/>
+      <property name="ki_fp_filters" value="Infineon*TSDSO*22*"/>
+      <sheetpath names="/Power_Output_1/" tstamps="/0d11e20a-72e7-5137-82e3-0c3ef04ebdc4/"/>
+      <tstamps>fc1b7dcc-98ce-5f0c-90f5-937a94d37c26</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="15"/>
+            <pin num="1"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="11"/>
+            <pin num="8"/>
+            <pin num="9"/>
+            <pin num="10"/>
+            <pin num="12"/>
+            <pin num="13"/>
+            <pin num="14"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C11">
+      <value>100nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C49678</field>
+        <field name="Role">CVS</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C49678"/>
+      <property name="Role" value="CVS"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>f1549bc7-3ef8-59f1-bfde-55f7ba0978c7</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C12">
+      <value>47nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">CVSGND</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="CVSGND"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>6c7b090d-2baa-5407-a535-da617b50a849</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C13">
+      <value>10nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">COUT</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="COUT"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>456a71c3-8e45-53c6-b87b-0540b9e7f3d5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="C14">
+      <value>220pF 50V C0G</value>
+      <footprint>Capacitor_SMD:C_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">CSENSE</field>
+        <field name="Footprint">Capacitor_SMD:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="CSENSE"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="cap capacitor"/>
+      <property name="ki_fp_filters" value="C_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>6a1dea64-82d2-5861-9917-8cb05ce0057b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="D2">
+      <value>3.6V</value>
+      <footprint>Diode_SMD:D_SOD-123</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">TBD</field>
+        <field name="Role">DZ1</field>
+        <field name="Footprint">Diode_SMD:D_SOD-123</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="D_Zener" description="Zener diode"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Role" value="DZ1"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="diode"/>
+      <property name="ki_fp_filters" value="TO-???* *_Diode_* *SingleDiode* D_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>88f6b294-5b2d-5578-8920-b341c7d7fda8</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R11">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RIN</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RIN"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>cf285d9a-fc80-5a17-9662-7354ee56dab5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R12">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RDEN</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RDEN"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>47657cae-8645-56ec-9d09-ac573244754a</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R13">
+      <value>47R</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25118</field>
+        <field name="Role">RGND</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25118"/>
+      <property name="Role" value="RGND"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>8bdf9cc3-d8c8-5b82-92f2-d87755d4e03d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R14">
+      <value>47k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25792</field>
+        <field name="Role">RPD</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25792"/>
+      <property name="Role" value="RPD"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>29d57731-4284-50eb-828e-e6ed6b61f9bc</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R15">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RIS_PROT</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RIS_PROT"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>af520d2a-1401-5ea6-b877-3e1523392bd5</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R16">
+      <value>1.2k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25862</field>
+        <field name="Role">RSENSE</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25862"/>
+      <property name="Role" value="RSENSE"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>f24be510-ebf9-541e-b4b9-6ff505610d09</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="R17">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <fields>
+        <field name="MPN">TBD</field>
+        <field name="LCSC">C25900</field>
+        <field name="Role">RADC</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="MPN" value="TBD"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Role" value="RADC"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <property name="ki_fp_filters" value="R_*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>d1a8027a-f2cd-5d3b-877d-edf6386b9501</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U2">
+      <value>BTS7008-1EPP</value>
+      <footprint>Package_SO:Infineon_PG-TSDSO-14-22</footprint>
+      <fields>
+        <field name="MPN">BTS7008-1EPP</field>
+        <field name="LCSC">C534828</field>
+        <field name="Footprint">Package_SO:Infineon_PG-TSDSO-14-22</field>
+        <field name="Datasheet"/>
+        <field name="Description"/>
+      </fields>
+      <libsource lib="UpBox_Parts" part="BTS7008-1EPP" description="Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"/>
+      <property name="MPN" value="BTS7008-1EPP"/>
+      <property name="LCSC" value="C534828"/>
+      <property name="Sheetname" value="Power_Output_2"/>
+      <property name="Sheetfile" value="power_output.kicad_sch"/>
+      <property name="Channel" value="2"/>
+      <property name="ki_keywords" value="BTS7004"/>
+      <property name="ki_fp_filters" value="Infineon*TSDSO*22*"/>
+      <sheetpath names="/Power_Output_2/" tstamps="/bc71ba76-b5ab-5986-83bc-d05ad3fdb5c5/"/>
+      <tstamps>fc1b7dcc-98ce-5f0c-90f5-937a94d37c26</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="15"/>
+            <pin num="1"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="11"/>
+            <pin num="8"/>
+            <pin num="9"/>
+            <pin num="10"/>
+            <pin num="12"/>
+            <pin num="13"/>
+            <pin num="14"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Connector_Generic" part="Conn_01x02">
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <footprints>
+        <fp>Connector*:*_1x??_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x02</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Connector_Generic" part="Conn_01x07">
+      <description>Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <footprints>
+        <fp>Connector*:*_1x??_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x07</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+        <pin num="3" name="Pin_3" type="passive"/>
+        <pin num="4" name="Pin_4" type="passive"/>
+        <pin num="5" name="Pin_5" type="passive"/>
+        <pin num="6" name="Pin_6" type="passive"/>
+        <pin num="7" name="Pin_7" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="C">
+      <description>Unpolarized capacitor</description>
+      <footprints>
+        <fp>C_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="D_Zener">
+      <description>Zener diode</description>
+      <footprints>
+        <fp>TO-???*</fp>
+        <fp>*_Diode_*</fp>
+        <fp>*SingleDiode*</fp>
+        <fp>D_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">D</field>
+        <field name="Value">D_Zener</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Zener diode</field>
+      </fields>
+      <pins>
+        <pin num="1" name="K" type="passive"/>
+        <pin num="2" name="A" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="R">
+      <description>Resistor</description>
+      <footprints>
+        <fp>R_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="UpBox_Parts" part="BTS7008-1EPP">
+      <description>Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</description>
+      <docs>https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</docs>
+      <footprints>
+        <fp>Infineon*TSDSO*22*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">BTS7008-1EPP</field>
+        <field name="Footprint">Package_SO:Infineon_PG-TSDSO-14-22</field>
+        <field name="Datasheet">https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</field>
+        <field name="Description">Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</field>
+      </fields>
+      <pins>
+        <pin num="1" name="GND" type="power_in"/>
+        <pin num="2" name="IN" type="input"/>
+        <pin num="3" name="DEN" type="input"/>
+        <pin num="4" name="IS" type="output"/>
+        <pin num="5" name="NC" type="no_connect"/>
+        <pin num="6" name="NC" type="no_connect"/>
+        <pin num="7" name="NC" type="no_connect"/>
+        <pin num="8" name="OUT" type="power_out"/>
+        <pin num="9" name="OUT" type="passive"/>
+        <pin num="10" name="OUT" type="passive"/>
+        <pin num="11" name="NC" type="no_connect"/>
+        <pin num="12" name="OUT" type="passive"/>
+        <pin num="13" name="OUT" type="passive"/>
+        <pin num="14" name="OUT" type="passive"/>
+        <pin num="15" name="VS" type="power_in"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Connector_Generic">
+      <uri>${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_symdir</uri>
+    </library>
+    <library logical="Device">
+      <uri>${KICAD10_SYMBOL_DIR}/Device.kicad_symdir</uri>
+    </library>
+    <library logical="UpBox_Parts">
+      <uri>${KIPRJMOD}/UpBox_Parts.kicad_sym</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="+12V_IN" class="Default">
+      <node ref="C1" pin="1" pintype="passive"/>
+      <node ref="C11" pin="1" pintype="passive"/>
+      <node ref="C12" pin="1" pintype="passive"/>
+      <node ref="C2" pin="1" pintype="passive"/>
+      <node ref="J3" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="U1" pin="15" pinfunction="VS_15" pintype="power_in"/>
+      <node ref="U2" pin="15" pinfunction="VS_15" pintype="power_in"/>
+    </net>
+    <net code="2" name="/PO1_DEN" class="Default">
+      <node ref="J4" pin="6" pinfunction="Pin_6_6" pintype="passive"/>
+      <node ref="R2" pin="1" pintype="passive"/>
+    </net>
+    <net code="3" name="/PO1_IN" class="Default">
+      <node ref="J4" pin="7" pinfunction="Pin_7_7" pintype="passive"/>
+      <node ref="R1" pin="1" pintype="passive"/>
+    </net>
+    <net code="4" name="/PO1_OUT" class="Default">
+      <node ref="C3" pin="1" pintype="passive"/>
+      <node ref="J1" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="R4" pin="1" pintype="passive"/>
+      <node ref="U1" pin="10" pinfunction="OUT_10" pintype="passive"/>
+      <node ref="U1" pin="12" pinfunction="OUT_12" pintype="passive"/>
+      <node ref="U1" pin="13" pinfunction="OUT_13" pintype="passive"/>
+      <node ref="U1" pin="14" pinfunction="OUT_14" pintype="passive"/>
+      <node ref="U1" pin="8" pinfunction="OUT_8" pintype="power_out"/>
+      <node ref="U1" pin="9" pinfunction="OUT_9" pintype="passive"/>
+    </net>
+    <net code="5" name="/PO1_SENSE" class="Default">
+      <node ref="J4" pin="5" pinfunction="Pin_5_5" pintype="passive"/>
+      <node ref="R7" pin="2" pintype="passive"/>
+    </net>
+    <net code="6" name="/PO2_DEN" class="Default">
+      <node ref="J4" pin="3" pinfunction="Pin_3_3" pintype="passive"/>
+      <node ref="R12" pin="1" pintype="passive"/>
+    </net>
+    <net code="7" name="/PO2_IN" class="Default">
+      <node ref="J4" pin="4" pinfunction="Pin_4_4" pintype="passive"/>
+      <node ref="R11" pin="1" pintype="passive"/>
+    </net>
+    <net code="8" name="/PO2_OUT" class="Default">
+      <node ref="C13" pin="1" pintype="passive"/>
+      <node ref="J2" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="R14" pin="1" pintype="passive"/>
+      <node ref="U2" pin="10" pinfunction="OUT_10" pintype="passive"/>
+      <node ref="U2" pin="12" pinfunction="OUT_12" pintype="passive"/>
+      <node ref="U2" pin="13" pinfunction="OUT_13" pintype="passive"/>
+      <node ref="U2" pin="14" pinfunction="OUT_14" pintype="passive"/>
+      <node ref="U2" pin="8" pinfunction="OUT_8" pintype="power_out"/>
+      <node ref="U2" pin="9" pinfunction="OUT_9" pintype="passive"/>
+    </net>
+    <net code="9" name="/PO2_SENSE" class="Default">
+      <node ref="J4" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="R17" pin="2" pintype="passive"/>
+    </net>
+    <net code="10" name="/Power_Output_1/IS_F" class="Default">
+      <node ref="C4" pin="1" pintype="passive"/>
+      <node ref="D1" pin="1" pinfunction="K_1" pintype="passive"/>
+      <node ref="R5" pin="2" pintype="passive"/>
+      <node ref="R6" pin="1" pintype="passive"/>
+      <node ref="R7" pin="1" pintype="passive"/>
+    </net>
+    <net code="11" name="/Power_Output_2/IS_F" class="Default">
+      <node ref="C14" pin="1" pintype="passive"/>
+      <node ref="D2" pin="1" pinfunction="K_1" pintype="passive"/>
+      <node ref="R15" pin="2" pintype="passive"/>
+      <node ref="R16" pin="1" pintype="passive"/>
+      <node ref="R17" pin="1" pintype="passive"/>
+    </net>
+    <net code="12" name="GND" class="Default">
+      <node ref="C1" pin="2" pintype="passive"/>
+      <node ref="C11" pin="2" pintype="passive"/>
+      <node ref="C12" pin="2" pintype="passive"/>
+      <node ref="C13" pin="2" pintype="passive"/>
+      <node ref="C14" pin="2" pintype="passive"/>
+      <node ref="C2" pin="2" pintype="passive"/>
+      <node ref="C3" pin="2" pintype="passive"/>
+      <node ref="C4" pin="2" pintype="passive"/>
+      <node ref="D1" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="D2" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="J1" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="J2" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="J3" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="J4" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="R13" pin="2" pintype="passive"/>
+      <node ref="R14" pin="2" pintype="passive"/>
+      <node ref="R16" pin="2" pintype="passive"/>
+      <node ref="R3" pin="2" pintype="passive"/>
+      <node ref="R4" pin="2" pintype="passive"/>
+      <node ref="R6" pin="2" pintype="passive"/>
+    </net>
+    <net code="13" name="Net-(U1-DEN)" class="Default">
+      <node ref="R2" pin="2" pintype="passive"/>
+      <node ref="U1" pin="3" pinfunction="DEN_3" pintype="input"/>
+    </net>
+    <net code="14" name="Net-(U1-GND)" class="Default">
+      <node ref="R3" pin="1" pintype="passive"/>
+      <node ref="U1" pin="1" pinfunction="GND_1" pintype="power_in"/>
+    </net>
+    <net code="15" name="Net-(U1-IN)" class="Default">
+      <node ref="R1" pin="2" pintype="passive"/>
+      <node ref="U1" pin="2" pinfunction="IN_2" pintype="input"/>
+    </net>
+    <net code="16" name="Net-(U1-IS)" class="Default">
+      <node ref="R5" pin="1" pintype="passive"/>
+      <node ref="U1" pin="4" pinfunction="IS_4" pintype="output"/>
+    </net>
+    <net code="17" name="Net-(U2-DEN)" class="Default">
+      <node ref="R12" pin="2" pintype="passive"/>
+      <node ref="U2" pin="3" pinfunction="DEN_3" pintype="input"/>
+    </net>
+    <net code="18" name="Net-(U2-GND)" class="Default">
+      <node ref="R13" pin="1" pintype="passive"/>
+      <node ref="U2" pin="1" pinfunction="GND_1" pintype="power_in"/>
+    </net>
+    <net code="19" name="Net-(U2-IN)" class="Default">
+      <node ref="R11" pin="2" pintype="passive"/>
+      <node ref="U2" pin="2" pinfunction="IN_2" pintype="input"/>
+    </net>
+    <net code="20" name="Net-(U2-IS)" class="Default">
+      <node ref="R15" pin="1" pintype="passive"/>
+      <node ref="U2" pin="4" pinfunction="IS_4" pintype="output"/>
+    </net>
+    <net code="21" name="unconnected-(U1-NC-Pad5)" class="Default">
+      <node ref="U1" pin="5" pinfunction="NC_5" pintype="no_connect"/>
+    </net>
+    <net code="22" name="unconnected-(U1-NC-Pad6)" class="Default">
+      <node ref="U1" pin="6" pinfunction="NC_6" pintype="no_connect"/>
+    </net>
+    <net code="23" name="unconnected-(U1-NC-Pad7)" class="Default">
+      <node ref="U1" pin="7" pinfunction="NC_7" pintype="no_connect"/>
+    </net>
+    <net code="24" name="unconnected-(U1-NC-Pad11)" class="Default">
+      <node ref="U1" pin="11" pinfunction="NC_11" pintype="no_connect"/>
+    </net>
+    <net code="25" name="unconnected-(U2-NC-Pad5)" class="Default">
+      <node ref="U2" pin="5" pinfunction="NC_5" pintype="no_connect"/>
+    </net>
+    <net code="26" name="unconnected-(U2-NC-Pad6)" class="Default">
+      <node ref="U2" pin="6" pinfunction="NC_6" pintype="no_connect"/>
+    </net>
+    <net code="27" name="unconnected-(U2-NC-Pad7)" class="Default">
+      <node ref="U2" pin="7" pinfunction="NC_7" pintype="no_connect"/>
+    </net>
+    <net code="28" name="unconnected-(U2-NC-Pad11)" class="Default">
+      <node ref="U2" pin="11" pinfunction="NC_11" pintype="no_connect"/>
+    </net>
+  </nets>
+</export>

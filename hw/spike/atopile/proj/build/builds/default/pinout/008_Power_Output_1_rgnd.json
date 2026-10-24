@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_1.rgnd",
+  "atoAddress": "Power_Output_1.rgnd",
+  "designator": "R3",
+  "descriptor": "R3 \u2014 Power_Output_1.rgnd",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_1|main.ato::PowerOutput.rgnd|parts/R_47_0402/R_47_0402.ato::R_47_0402_package",
+  "footprintUuid": "cefb7ca3-5056-400a-abda-cf634642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "Power_Output_1-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

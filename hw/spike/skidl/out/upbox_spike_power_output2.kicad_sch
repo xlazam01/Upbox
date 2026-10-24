@@ -1,0 +1,1673 @@
+(kicad_sch
+  (version 20250114)
+  (generator "skidl")
+  (generator_version "0.2.0")
+  (uuid ff41584c-fa53-5aad-be70-fd19b220625f)
+  (paper "A4")
+  (title_block
+    (title "UpBox spike")
+    (date "2026-10-24")
+    (company "")
+    (comment 1 "Generated with SKiDL")
+    (comment 2 "")
+    (comment 3 "")
+    (comment 4 ""))
+  (lib_symbols
+    (symbol "Device:C"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "C"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "C"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Description" "Unpolarized capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (symbol "C_0_1"
+        (polyline
+          (pts
+            (xy -2.032 0.762)
+            (xy 2.032 0.762))
+          (stroke
+            (width 0.508)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -2.032 -0.762)
+            (xy 2.032 -0.762))
+          (stroke
+            (width 0.508)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "C_1_1"
+        (polyline
+          (pts
+            (xy -2.032 0.762)
+            (xy 2.032 0.762))
+          (stroke
+            (width 0.508)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy -2.032 -0.762)
+            (xy 2.032 -0.762))
+          (stroke
+            (width 0.508)
+            (type default))
+          (fill
+            (type none)))
+        (pin passive line
+          (at 0 3.81 270)
+          (length 2.794)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 2.794)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Device:D_Zener"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "D"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "D_Zener"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Description" "Zener diode"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (symbol "D_Zener_0_1"
+        (polyline
+          (pts
+            (xy -1.27 -1.27)
+            (xy -1.27 1.27)
+            (xy -0.762 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 0)
+            (xy -1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 -1.27)
+            (xy 1.27 1.27)
+            (xy -1.27 0)
+            (xy 1.27 -1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "D_Zener_1_1"
+        (polyline
+          (pts
+            (xy -1.27 -1.27)
+            (xy -1.27 1.27)
+            (xy -0.762 1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 0)
+            (xy -1.27 0))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none)))
+        (polyline
+          (pts
+            (xy 1.27 -1.27)
+            (xy 1.27 1.27)
+            (xy -1.27 0)
+            (xy 1.27 -1.27))
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (pin passive line
+          (at -3.81 0 0)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 3.81 0 180)
+          (length 2.54)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Device:R"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "R"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "R"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Description" "Resistor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (symbol "R_0_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "R_1_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type none)))
+        (pin passive line
+          (at 0 3.81 270)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 1.27)
+          (name ""
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "Power_Management:BTS7004-1EPP"
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Value" "BTS7004-1EPP"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Datasheet" "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Description" "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (symbol "BTS7004-1EPP_0_1"
+        (rectangle
+          (start -5.08 5.08)
+          (end 5.08 -5.08)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type background))))
+      (symbol "BTS7004-1EPP_1_1"
+        (rectangle
+          (start -5.08 5.08)
+          (end 5.08 -5.08)
+          (stroke
+            (width 0.254)
+            (type default))
+          (fill
+            (type background)))
+        (pin power_in line
+          (at 0 -7.62 90)
+          (length 2.54)
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin input line
+          (at -7.62 2.54 0)
+          (length 2.54)
+          (name "IN"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin input line
+          (at -7.62 0 0)
+          (length 2.54)
+          (name "DEN"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin output line
+          (at -7.62 -2.54 0)
+          (length 2.54)
+          (name "IS"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin no_connect line
+          (at 5.08 5.08 180)
+          (length 2.54)
+          (hide yes)
+          (name "NC"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "5"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin no_connect line
+          (at 5.08 2.54 180)
+          (length 2.54)
+          (hide yes)
+          (name "NC"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "6"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin no_connect line
+          (at 5.08 -2.54 180)
+          (length 2.54)
+          (hide yes)
+          (name "NC"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "7"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin power_out line
+          (at 7.62 0 180)
+          (length 2.54)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "8"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (hide yes)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "9"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (hide yes)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "10"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin no_connect line
+          (at 5.08 -5.08 180)
+          (length 2.54)
+          (hide yes)
+          (name "NC"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "11"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (hide yes)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "12"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (hide yes)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "13"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (hide yes)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "14"
+            (effects
+              (font
+                (size 1.27 1.27)))))
+        (pin power_in line
+          (at 0 7.62 270)
+          (length 2.54)
+          (name "VS"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "15"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no))
+    (symbol "power:GND"
+      (power)
+      (pin_numbers
+        (hide yes))
+      (pin_names
+        (offset 0)
+        (hide yes))
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -6.35 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Value" "GND"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27))
+          (hide yes)))
+      (symbol "GND_0_1"
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 -1.27)
+            (xy 1.27 -1.27)
+            (xy 0 -2.54)
+            (xy -1.27 -1.27)
+            (xy 0 -1.27))
+          (stroke
+            (width 0)
+            (type default))
+          (fill
+            (type none))))
+      (symbol "GND_1_1"
+        (pin power_in line
+          (at 0 0 270)
+          (length 0)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27))))
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27))))))
+      (embedded_fonts no)))
+  (symbol
+    (lib_id "Device:C")
+    (at 163.83 92.71 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 65ec866b-6cc9-5f2b-82d7-480bfcf966ea)
+    (property "Reference" "COUT1"
+      (at 163.83 90.16999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "10nF 50V"
+      (at 163.83 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Unpolarized capacitor"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C1710"
+      (at 163.83 97.78999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 82f282e6-0952-52b8-81b6-5b14eff8dbe4))
+    (pin "2"
+      (uuid daf8d3d5-a0c6-5cf6-8adb-846aa30bcdc2))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "COUT1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 133.35 95.25 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 43976c49-ac07-52a3-a69c-492ee2980f2b)
+    (property "Reference" "CSENSE1"
+      (at 133.35 92.71 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "220pF"
+      (at 133.35 97.79 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Unpolarized capacitor"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C1603"
+      (at 133.35 100.33 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid de86da82-8d51-5b78-a763-9aca9a1b99ba))
+    (pin "2"
+      (uuid 020cd90c-945d-5696-bd7c-2a4f791f160c))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "CSENSE1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 152.4 76.2 0)
+    (mirror x)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid b2492ca3-b6da-50f5-b467-d16ba197c658)
+    (property "Reference" "CVS1"
+      (at 152.4 73.66 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "100nF 50V X7R"
+      (at 152.4 78.74000000000001 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+      (at 152.4 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 152.4 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Unpolarized capacitor"
+      (at 152.4 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C28323"
+      (at 152.4 81.28 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid c41642cb-9f62-59ca-a1de-11568abe8bdd))
+    (pin "2"
+      (uuid 400a86a5-d6a5-5d04-a20e-e21b9be81cbc))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "CVS1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:C")
+    (at 144.78 76.2 0)
+    (mirror x)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 79dc6ebe-d325-5a7b-b52d-18be9053e2fa)
+    (property "Reference" "CVSGND1"
+      (at 144.78 73.66 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "47nF 50V"
+      (at 144.78 78.74000000000001 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+      (at 144.78 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 144.78 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Unpolarized capacitor"
+      (at 144.78 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C1779"
+      (at 144.78 81.28 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid febe8414-31f0-5808-8bef-732c3eb17ee1))
+    (pin "2"
+      (uuid f8cb731d-33ae-558f-991d-4d74d567886b))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "CVSGND1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:D_Zener")
+    (at 140.97 95.25 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid d53cb13a-8c99-5862-92f4-3c22114c3666)
+    (property "Reference" "DZ1_1"
+      (at 140.97 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "3.6V"
+      (at 140.97 97.79 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Diode_SMD:D_SOD-523"
+      (at 140.97 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 140.97 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Zener diode"
+      (at 140.97 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C8056"
+      (at 140.97 100.33 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid a398f717-76b1-583b-bd63-5e5beb9846eb))
+    (pin "2"
+      (uuid 4f835cca-1900-55e2-b6e0-d799060b6f00))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "DZ1_1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 133.35 95.25 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 55a65399-a072-51b2-ae54-f60c89293025)
+    (property "Reference" "RADC1"
+      (at 133.35 92.71 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "4.7k"
+      (at 133.35 97.79 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 133.35 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25900"
+      (at 133.35 100.33 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 57c31d69-be52-52bb-95cd-87e3c7ec1a3d))
+    (pin "2"
+      (uuid 9fb344b0-0e0f-594f-b441-baa4ed3e70c7))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RADC1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 140.97 92.71 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 37014a55-a09b-513c-8127-dde54c6dc27c)
+    (property "Reference" "RDEN1"
+      (at 140.97 90.16999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "4.7k"
+      (at 140.97 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 140.97 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 140.97 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 140.97 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25900"
+      (at 140.97 97.78999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 6e45d669-2073-589d-8d71-dd753c9e9525))
+    (pin "2"
+      (uuid 35d185ac-9670-519c-8cd9-d2ad6e6ab7ed))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RDEN1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 152.4 104.14 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 2e9d37d3-bf96-508f-a6dc-13afe6b3c81e)
+    (property "Reference" "RGND1"
+      (at 152.4 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "47R"
+      (at 152.4 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 152.4 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 152.4 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 152.4 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25103"
+      (at 152.4 109.22 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 1982e2d4-9639-5f2f-acf0-8b4df39fac83))
+    (pin "2"
+      (uuid 533a1254-a444-5c08-a48b-bf37e20b3aaa))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RGND1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 140.97 90.17 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid a0d469b3-53d8-5060-9e94-82e6dd245d14)
+    (property "Reference" "RIN1"
+      (at 140.97 87.63 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "4.7k"
+      (at 140.97 92.71000000000001 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 140.97 90.17 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 140.97 90.17 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 140.97 90.17 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25900"
+      (at 140.97 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 29eb07cc-72f7-5948-b844-0b4257c2b2ac))
+    (pin "2"
+      (uuid edcab1ef-df19-5edf-9338-fd0aaeb6a8fd))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RIN1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 140.97 95.25 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 74095737-5322-53ea-a7b0-1b9c2f47bad0)
+    (property "Reference" "RIS_PROT1"
+      (at 140.97 92.71 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "4.7k"
+      (at 140.97 97.79 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 140.97 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 140.97 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 140.97 95.25 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25900"
+      (at 140.97 100.33 270)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 63fbde14-cbd1-5ef0-be87-f5f622f56009))
+    (pin "2"
+      (uuid 8921495d-c25c-587b-a193-5d5305959db1))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RIS_PROT1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 163.83 92.71 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 29e921ce-4500-5880-b119-72d8fe8c75fb)
+    (property "Reference" "RPD1"
+      (at 163.83 90.16999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "47k"
+      (at 163.83 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 163.83 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25792"
+      (at 163.83 97.78999999999999 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 945be2d6-3452-594f-9f80-3f6448ee0e2f))
+    (pin "2"
+      (uuid f3bf9604-8bd3-5da5-9b5e-84e2584a0c65))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RPD1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Device:R")
+    (at 140.97 95.25 90)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 9084d91e-52f3-511a-854a-cc0137717a3b)
+    (property "Reference" "RSENSE1"
+      (at 140.97 92.71 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "1.2k"
+      (at 140.97 97.79 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 140.97 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "~"
+      (at 140.97 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Resistor"
+      (at 140.97 95.25 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C25862"
+      (at 140.97 100.33 90)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 75d36c99-1a81-57d0-a990-1395bcea81ea))
+    (pin "2"
+      (uuid 6f9b9390-8e40-5101-a426-b552a226b8ef))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "RSENSE1")
+          (unit 1)))))
+  (symbol
+    (lib_id "Power_Management:BTS7004-1EPP")
+    (at 152.4 92.71 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 4df0cefb-0eb7-558c-a2a3-33ba0c206367)
+    (property "Reference" "U1_1"
+      (at 152.4 90.16999999999999 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Value" "BTS7008-1EPP"
+      (at 152.4 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (justify left)))
+    (property "Footprint" "Package_SO:Infineon_PG-TSDSO-14-22"
+      (at 152.4 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" "https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555"
+      (at 152.4 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Description" "Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"
+      (at 152.4 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "MPN" "BTS7008-1EPP"
+      (at 152.4 97.78999999999999 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "LCSC" "C534828"
+      (at 152.4 99.05999999999999 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 4bc1160b-e0b9-59f8-9014-7a2471e5822c))
+    (pin "2"
+      (uuid ba7879c2-01bc-5798-81b1-38ab69c5396e))
+    (pin "3"
+      (uuid d37be112-42a1-5e32-b9a8-8824cb06a238))
+    (pin "4"
+      (uuid e3bcfd64-ac66-56f4-b1b3-38a5790dcf97))
+    (pin "5"
+      (uuid cad51167-ee4c-5ce1-a02e-9ecbf9549605))
+    (pin "6"
+      (uuid 2cce82a8-3344-532e-afb0-6b638514322e))
+    (pin "7"
+      (uuid a0e53c20-b231-5616-beb8-b8ef587a8f38))
+    (pin "8"
+      (uuid 4fab29a9-d4af-5df2-9217-75983f434a7a))
+    (pin "9"
+      (uuid 24186c7d-a4d2-5589-91a2-2e911ad4d094))
+    (pin "10"
+      (uuid e8e332a1-7bb0-512c-bd88-a7f26ac97bf7))
+    (pin "11"
+      (uuid bbfa2b0b-9209-5d0b-bf02-06736012234f))
+    (pin "12"
+      (uuid e04a632d-6a39-587b-879a-8ce4623436a2))
+    (pin "13"
+      (uuid e575d768-5c0f-5c30-9fd9-0e229a3f171c))
+    (pin "14"
+      (uuid d199267c-d645-5992-a16e-41faf1255453))
+    (pin "15"
+      (uuid e8938d02-143b-51ad-bf12-ae6b07e82ff4))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "U1_1")
+          (unit 1)))))
+  (wire
+    (pts
+      (xy 152.4 85.09)
+      (xy 152.4 80.01))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid d64898b8-116f-5485-8d8a-092acb401ea4))
+  (wire
+    (pts
+      (xy 152.4 80.01)
+      (xy 144.78 80.01))
+    (stroke
+      (width 0)
+      (type default))
+    (uuid a5da4501-67ac-5d0e-9fa6-839ebf9916c5))
+  (junction
+    (at 152.4 80.01)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 9902d422-407e-5359-b6d6-281c12f01db1))
+  (global_label "PO2_OUT"
+    (shape bidirectional)
+    (at 160.02 92.71 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid eee3e604-d04c-5c4c-972e-e615235c0e23))
+  (symbol
+    (lib_id "power:GND")
+    (at 167.64 92.71 90.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 90d6dd2b-402b-554c-8322-e342b30b9daa)
+    (property "Reference" "#PWR007"
+      (at 167.64 91.44 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 167.64 88.89999999999999 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 167.64 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 167.64 92.71 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 7487e865-854c-57e4-a732-e5972bb6ec4e))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR007")
+          (unit 1)))))
+  (symbol
+    (lib_id "power:GND")
+    (at 129.54 95.25 270.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 610b17dc-b093-515a-ac6a-312b76d16bf4)
+    (property "Reference" "#PWR008"
+      (at 129.54 93.98 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 129.54 91.44 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 129.54 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 129.54 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid efa9097d-ef1e-5d23-9989-06ed806161ee))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR008")
+          (unit 1)))))
+  (symbol
+    (lib_id "power:GND")
+    (at 152.4 72.39 180.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 9cf1509d-66e4-5fcd-8664-4cf7fae91563)
+    (property "Reference" "#PWR009"
+      (at 152.4 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 152.4 68.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 152.4 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 152.4 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid e1abc3a4-75a7-5aba-99ab-5fe8d608d0c6))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR009")
+          (unit 1)))))
+  (symbol
+    (lib_id "power:GND")
+    (at 144.78 72.39 180.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 75bb8d19-8fd5-5586-98d3-3f3dcf80d659)
+    (property "Reference" "#PWR010"
+      (at 144.78 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 144.78 68.58 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 144.78 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 144.78 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 7f3263a0-57ee-501a-b111-09c0c92c8bde))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR010")
+          (unit 1)))))
+  (symbol
+    (lib_id "power:GND")
+    (at 144.78 95.25 90.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid adc4900f-4df8-518c-b1b6-1668a7f4252c)
+    (property "Reference" "#PWR011"
+      (at 144.78 93.98 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 144.78 91.44 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 144.78 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 144.78 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid 119497c3-e6d4-5179-aedf-2a15179021e4))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR011")
+          (unit 1)))))
+  (global_label "PO2_SENSE"
+    (shape bidirectional)
+    (at 129.54 95.25 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid 1ef08d75-29cb-5952-8d47-7244c1f8c2ea))
+  (global_label "PO2_DEN"
+    (shape bidirectional)
+    (at 137.16 92.71 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid 44df06e2-0f36-5190-ae3d-5bf4527f9c11))
+  (symbol
+    (lib_id "power:GND")
+    (at 152.4 107.95 0.0)
+    (unit 1)
+    (exclude_from_sim yes)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (fields_autoplaced yes)
+    (uuid 8be5f542-92c5-5dad-a0d7-4e190df4305e)
+    (property "Reference" "#PWR012"
+      (at 152.4 106.68 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Value" "GND"
+      (at 152.4 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27))))
+    (property "Footprint" ""
+      (at 152.4 107.95 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (property "Datasheet" ""
+      (at 152.4 107.95 0)
+      (effects
+        (font
+          (size 1.27 1.27))
+        (hide yes)))
+    (pin "1"
+      (uuid e3879971-4209-5d5c-bf8f-e2ae9ff63712))
+    (instances
+      (project "upbox_spike"
+        (path "/b14c4b10-eb1f-4e08-8057-c6027eb39015/ff41584c-fa53-5aad-be70-fd19b220625f"
+          (reference "#PWR012")
+          (unit 1)))))
+  (global_label "PO2_IN"
+    (shape bidirectional)
+    (at 137.16 90.17 180)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify right))
+    (uuid b3c5c5f7-4447-5117-9a7a-0862cbb248f8))
+  (global_label "+12V_IN"
+    (shape bidirectional)
+    (at 152.4 85.09 90)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left))
+    (uuid 2c1dc895-8b71-5023-9127-559ba098ce2d))
+  (no_connect
+    (at 157.48 87.63)
+    (uuid 019ec711-65c5-556f-b16a-957238e1b35e))
+  (no_connect
+    (at 157.48 90.17)
+    (uuid 8cecc22b-951e-5ac8-9db8-f82c5c3b4fdd))
+  (no_connect
+    (at 157.48 95.25)
+    (uuid 453bb084-3441-5302-b464-7df908bccd2e))
+  (no_connect
+    (at 157.48 97.79)
+    (uuid 96a0e0d9-99c7-5387-a4df-1b21038636ae)))

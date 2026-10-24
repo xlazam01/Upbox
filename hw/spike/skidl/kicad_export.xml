@@ -1,0 +1,1110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>F:\Projekty\UpBox\.claude\worktrees\agent-ab1a9ea7ea2b222e4\hw\spike\skidl\out\upbox_spike.kicad_sch</source>
+    <date>2026-10-24T16:24:05</date>
+    <tool>Eeschema 10.0.0</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title>UpBox spike</title>
+        <company/>
+        <rev/>
+        <date>2026-10-24</date>
+        <source>upbox_spike.kicad_sch</source>
+        <comment number="1" value="Generated with SKiDL"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="2" name="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/">
+      <title_block>
+        <title>UpBox spike</title>
+        <company/>
+        <rev/>
+        <date>2026-10-24</date>
+        <source>upbox_spike_power_output2.kicad_sch</source>
+        <comment number="1" value="Generated with SKiDL"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="3" name="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/">
+      <title_block>
+        <title>UpBox spike</title>
+        <company/>
+        <rev/>
+        <date>2026-10-24</date>
+        <source>upbox_spike_power_output1.kicad_sch</source>
+        <comment number="1" value="Generated with SKiDL"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="J1">
+      <value>Conn_01x02</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</footprint>
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d7608689-a7d2-514c-aa16-0f8bde5cf213</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J2">
+      <value>Conn_01x02</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</footprint>
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5e0b731b-c654-5cf6-8847-00f2f042255c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J3">
+      <value>Conn_01x02</value>
+      <footprint>Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</footprint>
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_Molex:Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>feeefe1a-2e42-5bb8-adfa-cd7486f50a6d</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="J4">
+      <value>Conn_01x07</value>
+      <footprint>Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical</footprint>
+      <description>Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="LCSC">TBD</field>
+        <field name="Footprint">Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical</field>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <libsource lib="Connector_Generic" part="Conn_01x07" description="Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="LCSC" value="TBD"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="upbox_spike.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>c449faf0-e5d1-5f09-ba34-b969c94251c8</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="COUT1">
+      <value>10nF 50V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1710</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1710"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>65ec866b-6cc9-5f2b-82d7-480bfcf966ea</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CSENSE1">
+      <value>220pF</value>
+      <footprint>Capacitor_SMD:C_0402_1005Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1603</field>
+        <field name="Footprint">Capacitor_SMD:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1603"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>43976c49-ac07-52a3-a69c-492ee2980f2b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CVS1">
+      <value>100nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C28323</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C28323"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>b2492ca3-b6da-50f5-b467-d16ba197c658</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CVSGND1">
+      <value>47nF 50V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1779</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1779"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>79dc6ebe-d325-5a7b-b52d-18be9053e2fa</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="DZ1_1">
+      <value>3.6V</value>
+      <footprint>Diode_SMD:D_SOD-523</footprint>
+      <description>Zener diode</description>
+      <fields>
+        <field name="LCSC">C8056</field>
+        <field name="Footprint">Diode_SMD:D_SOD-523</field>
+        <field name="Datasheet"/>
+        <field name="Description">Zener diode</field>
+      </fields>
+      <libsource lib="Device" part="D_Zener" description="Zener diode"/>
+      <property name="LCSC" value="C8056"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>d53cb13a-8c99-5862-92f4-3c22114c3666</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RADC1">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>55a65399-a072-51b2-ae54-f60c89293025</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RDEN1">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>37014a55-a09b-513c-8127-dde54c6dc27c</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RGND1">
+      <value>47R</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25103</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25103"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>2e9d37d3-bf96-508f-a6dc-13afe6b3c81e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RIN1">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>a0d469b3-53d8-5060-9e94-82e6dd245d14</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RIS_PROT1">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>74095737-5322-53ea-a7b0-1b9c2f47bad0</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RPD1">
+      <value>47k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25792</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25792"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>29e921ce-4500-5880-b119-72d8fe8c75fb</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RSENSE1">
+      <value>1.2k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25862</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25862"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>9084d91e-52f3-511a-854a-cc0137717a3b</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U1_1">
+      <value>BTS7008-1EPP</value>
+      <footprint>Package_SO:Infineon_PG-TSDSO-14-22</footprint>
+      <datasheet>https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</datasheet>
+      <description>Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</description>
+      <fields>
+        <field name="MPN">BTS7008-1EPP</field>
+        <field name="LCSC">C534828</field>
+        <field name="Footprint">Package_SO:Infineon_PG-TSDSO-14-22</field>
+        <field name="Datasheet">https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</field>
+        <field name="Description">Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</field>
+      </fields>
+      <libsource lib="Power_Management" part="BTS7004-1EPP" description="Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"/>
+      <property name="MPN" value="BTS7008-1EPP"/>
+      <property name="LCSC" value="C534828"/>
+      <property name="Sheetname" value="power_output2"/>
+      <property name="Sheetfile" value="upbox_spike_power_output2.kicad_sch"/>
+      <sheetpath names="/power_output2/" tstamps="/ff41584c-fa53-5aad-be70-fd19b220625f/"/>
+      <tstamps>4df0cefb-0eb7-558c-a2a3-33ba0c206367</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="15"/>
+            <pin num="1"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="11"/>
+            <pin num="8"/>
+            <pin num="9"/>
+            <pin num="10"/>
+            <pin num="12"/>
+            <pin num="13"/>
+            <pin num="14"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="COUT">
+      <value>10nF 50V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1710</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1710"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>feb099da-c3b2-558d-bc23-b84083644e15</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CSENSE">
+      <value>220pF</value>
+      <footprint>Capacitor_SMD:C_0402_1005Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1603</field>
+        <field name="Footprint">Capacitor_SMD:C_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1603"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>dfd66b10-54b4-5bf2-abc3-86a86f1b2401</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CVS">
+      <value>100nF 50V X7R</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C28323</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C28323"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>9576673a-4fd5-53b1-9443-725f5f5204fe</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="CVSGND">
+      <value>47nF 50V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="LCSC">C1779</field>
+        <field name="Footprint">Capacitor_SMD:C_0805_2012Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <libsource lib="Device" part="C" description="Unpolarized capacitor"/>
+      <property name="LCSC" value="C1779"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>8c213f18-806b-5599-8b6f-9c6551c43eb0</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="DZ1">
+      <value>3.6V</value>
+      <footprint>Diode_SMD:D_SOD-523</footprint>
+      <description>Zener diode</description>
+      <fields>
+        <field name="LCSC">C8056</field>
+        <field name="Footprint">Diode_SMD:D_SOD-523</field>
+        <field name="Datasheet"/>
+        <field name="Description">Zener diode</field>
+      </fields>
+      <libsource lib="Device" part="D_Zener" description="Zener diode"/>
+      <property name="LCSC" value="C8056"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>fd2fc3ba-b10b-5c06-b243-96c2525dfaad</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RADC">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>dc54cbac-4403-54d0-b7e8-4816a457f404</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RDEN">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>8c6ae1e9-175e-59bd-81a4-8912f15b8f37</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RGND">
+      <value>47R</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25103</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25103"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>9c9e6eec-b07e-5178-9780-73a637eb40f6</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RIN">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>d413383a-caec-5923-be0c-93a58a719d28</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RIS_PROT">
+      <value>4.7k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25900</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25900"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>6264f907-1c09-5001-bf33-cd7dc33c8d48</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RPD">
+      <value>47k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25792</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25792"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>97d9cba8-180c-51b4-b735-d484125ddf6e</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="RSENSE">
+      <value>1.2k</value>
+      <footprint>Resistor_SMD:R_0402_1005Metric</footprint>
+      <description>Resistor</description>
+      <fields>
+        <field name="LCSC">C25862</field>
+        <field name="Footprint">Resistor_SMD:R_0402_1005Metric</field>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="LCSC" value="C25862"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>f83ddbf7-f641-5643-9da3-1036ea09ea35</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="1"/>
+            <pin num="2"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+    <comp ref="U1">
+      <value>BTS7008-1EPP</value>
+      <footprint>Package_SO:Infineon_PG-TSDSO-14-22</footprint>
+      <datasheet>https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</datasheet>
+      <description>Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</description>
+      <fields>
+        <field name="MPN">BTS7008-1EPP</field>
+        <field name="LCSC">C534828</field>
+        <field name="Footprint">Package_SO:Infineon_PG-TSDSO-14-22</field>
+        <field name="Datasheet">https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</field>
+        <field name="Description">Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</field>
+      </fields>
+      <libsource lib="Power_Management" part="BTS7004-1EPP" description="Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22"/>
+      <property name="MPN" value="BTS7008-1EPP"/>
+      <property name="LCSC" value="C534828"/>
+      <property name="Sheetname" value="power_output1"/>
+      <property name="Sheetfile" value="upbox_spike_power_output1.kicad_sch"/>
+      <sheetpath names="/power_output1/" tstamps="/d641346a-1ff1-5fdf-b849-0881fe758e58/"/>
+      <tstamps>54e56d0a-c1a0-53cf-a71e-40e0eea6a558</tstamps>
+      <units>
+        <unit name="A">
+          <pins>
+            <pin num="2"/>
+            <pin num="3"/>
+            <pin num="4"/>
+            <pin num="15"/>
+            <pin num="1"/>
+            <pin num="5"/>
+            <pin num="6"/>
+            <pin num="7"/>
+            <pin num="11"/>
+            <pin num="8"/>
+            <pin num="9"/>
+            <pin num="10"/>
+            <pin num="12"/>
+            <pin num="13"/>
+            <pin num="14"/>
+          </pins>
+        </unit>
+      </units>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Connector_Generic" part="Conn_01x02">
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x02</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Connector_Generic" part="Conn_01x07">
+      <description>Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x07</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Generic connector, single row, 01x07, script generated (kicad-library-utils/schlib/autogen/connector/)</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+        <pin num="3" name="Pin_3" type="passive"/>
+        <pin num="4" name="Pin_4" type="passive"/>
+        <pin num="5" name="Pin_5" type="passive"/>
+        <pin num="6" name="Pin_6" type="passive"/>
+        <pin num="7" name="Pin_7" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="C">
+      <description>Unpolarized capacitor</description>
+      <fields>
+        <field name="Reference">C</field>
+        <field name="Value">C</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Unpolarized capacitor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="D_Zener">
+      <description>Zener diode</description>
+      <fields>
+        <field name="Reference">D</field>
+        <field name="Value">D_Zener</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Zener diode</field>
+      </fields>
+      <pins>
+        <pin num="1" name="K" type="passive"/>
+        <pin num="2" name="A" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="R">
+      <description>Resistor</description>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R</field>
+        <field name="Footprint"/>
+        <field name="Datasheet"/>
+        <field name="Description">Resistor</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Power_Management" part="BTS7004-1EPP">
+      <description>Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</description>
+      <docs>https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</docs>
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">BTS7004-1EPP</field>
+        <field name="Footprint"/>
+        <field name="Datasheet">https://www.infineon.com/dgdl/Infineon-BTS7004-1EPP-DS-v01_00-EN.pdf?fileId=5546d4626102d35a016147550a725555</field>
+        <field name="Description">Smart High-Side Power Switch, PROFET, One Channel, 12V, 15A, Rds(on) 4.4mΩ, PG-TSDSO-14-22</field>
+      </fields>
+      <pins>
+        <pin num="1" name="GND" type="power_in"/>
+        <pin num="2" name="IN" type="input"/>
+        <pin num="3" name="DEN" type="input"/>
+        <pin num="4" name="IS" type="output"/>
+        <pin num="5" name="NC" type="no_connect"/>
+        <pin num="6" name="NC" type="no_connect"/>
+        <pin num="7" name="NC" type="no_connect"/>
+        <pin num="8" name="OUT" type="power_out"/>
+        <pin num="9" name="OUT" type="passive"/>
+        <pin num="10" name="OUT" type="passive"/>
+        <pin num="11" name="NC" type="no_connect"/>
+        <pin num="12" name="OUT" type="passive"/>
+        <pin num="13" name="OUT" type="passive"/>
+        <pin num="14" name="OUT" type="passive"/>
+        <pin num="15" name="VS" type="power_in"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Connector_Generic">
+      <uri>${KICAD10_SYMBOL_DIR}/Connector_Generic.kicad_symdir</uri>
+    </library>
+    <library logical="Device">
+      <uri>${KICAD10_SYMBOL_DIR}/Device.kicad_symdir</uri>
+    </library>
+    <library logical="Power_Management">
+      <uri>${KICAD10_SYMBOL_DIR}/Power_Management.kicad_symdir</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="+12V_IN" class="Default">
+      <node ref="CVS" pin="1" pintype="passive"/>
+      <node ref="CVS1" pin="1" pintype="passive"/>
+      <node ref="CVSGND" pin="1" pintype="passive"/>
+      <node ref="CVSGND1" pin="1" pintype="passive"/>
+      <node ref="J3" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="U1" pin="15" pinfunction="VS_15" pintype="power_in"/>
+      <node ref="U1_1" pin="15" pinfunction="VS_15" pintype="power_in"/>
+    </net>
+    <net code="2" name="Net-(DZ1-K)" class="Default">
+      <node ref="CSENSE" pin="1" pintype="passive"/>
+      <node ref="DZ1" pin="1" pinfunction="K_1" pintype="passive"/>
+      <node ref="RADC" pin="1" pintype="passive"/>
+      <node ref="RIS_PROT" pin="2" pintype="passive"/>
+      <node ref="RSENSE" pin="1" pintype="passive"/>
+    </net>
+    <net code="3" name="Net-(DZ1_1-K)" class="Default">
+      <node ref="CSENSE1" pin="1" pintype="passive"/>
+      <node ref="DZ1_1" pin="1" pinfunction="K_1" pintype="passive"/>
+      <node ref="RADC1" pin="1" pintype="passive"/>
+      <node ref="RIS_PROT1" pin="2" pintype="passive"/>
+      <node ref="RSENSE1" pin="1" pintype="passive"/>
+    </net>
+    <net code="4" name="Net-(U1-DEN)" class="Default">
+      <node ref="RDEN" pin="2" pintype="passive"/>
+      <node ref="U1" pin="3" pinfunction="DEN_3" pintype="input"/>
+    </net>
+    <net code="5" name="Net-(U1-GND)" class="Default">
+      <node ref="RGND" pin="1" pintype="passive"/>
+      <node ref="U1" pin="1" pinfunction="GND_1" pintype="power_in"/>
+    </net>
+    <net code="6" name="Net-(U1-IN)" class="Default">
+      <node ref="RIN" pin="2" pintype="passive"/>
+      <node ref="U1" pin="2" pinfunction="IN_2" pintype="input"/>
+    </net>
+    <net code="7" name="Net-(U1_1-DEN)" class="Default">
+      <node ref="RDEN1" pin="2" pintype="passive"/>
+      <node ref="U1_1" pin="3" pinfunction="DEN_3" pintype="input"/>
+    </net>
+    <net code="8" name="Net-(U1_1-GND)" class="Default">
+      <node ref="RGND1" pin="1" pintype="passive"/>
+      <node ref="U1_1" pin="1" pinfunction="GND_1" pintype="power_in"/>
+    </net>
+    <net code="9" name="Net-(U1_1-IN)" class="Default">
+      <node ref="RIN1" pin="2" pintype="passive"/>
+      <node ref="U1_1" pin="2" pinfunction="IN_2" pintype="input"/>
+    </net>
+    <net code="10" name="PO1_DEN" class="Default">
+      <node ref="J4" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="RDEN" pin="1" pintype="passive"/>
+    </net>
+    <net code="11" name="PO1_IN" class="Default">
+      <node ref="J4" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="RIN" pin="1" pintype="passive"/>
+    </net>
+    <net code="12" name="PO1_OUT" class="Default">
+      <node ref="COUT" pin="1" pintype="passive"/>
+      <node ref="J1" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="RPD" pin="1" pintype="passive"/>
+      <node ref="U1" pin="10" pinfunction="OUT_10" pintype="passive"/>
+      <node ref="U1" pin="12" pinfunction="OUT_12" pintype="passive"/>
+      <node ref="U1" pin="13" pinfunction="OUT_13" pintype="passive"/>
+      <node ref="U1" pin="14" pinfunction="OUT_14" pintype="passive"/>
+      <node ref="U1" pin="8" pinfunction="OUT_8" pintype="power_out"/>
+      <node ref="U1" pin="9" pinfunction="OUT_9" pintype="passive"/>
+    </net>
+    <net code="13" name="PO1_SENSE" class="Default">
+      <node ref="J4" pin="3" pinfunction="Pin_3_3" pintype="passive"/>
+    </net>
+    <net code="14" name="PO2_DEN" class="Default">
+      <node ref="J4" pin="5" pinfunction="Pin_5_5" pintype="passive"/>
+      <node ref="RDEN1" pin="1" pintype="passive"/>
+    </net>
+    <net code="15" name="PO2_IN" class="Default">
+      <node ref="J4" pin="4" pinfunction="Pin_4_4" pintype="passive"/>
+      <node ref="RIN1" pin="1" pintype="passive"/>
+    </net>
+    <net code="16" name="PO2_OUT" class="Default">
+      <node ref="COUT1" pin="1" pintype="passive"/>
+      <node ref="J2" pin="1" pinfunction="Pin_1_1" pintype="passive"/>
+      <node ref="RPD1" pin="1" pintype="passive"/>
+      <node ref="U1_1" pin="10" pinfunction="OUT_10" pintype="passive"/>
+      <node ref="U1_1" pin="12" pinfunction="OUT_12" pintype="passive"/>
+      <node ref="U1_1" pin="13" pinfunction="OUT_13" pintype="passive"/>
+      <node ref="U1_1" pin="14" pinfunction="OUT_14" pintype="passive"/>
+      <node ref="U1_1" pin="8" pinfunction="OUT_8" pintype="power_out"/>
+      <node ref="U1_1" pin="9" pinfunction="OUT_9" pintype="passive"/>
+    </net>
+    <net code="17" name="PO2_SENSE" class="Default">
+      <node ref="COUT" pin="2" pintype="passive"/>
+      <node ref="COUT1" pin="2" pintype="passive"/>
+      <node ref="CSENSE" pin="2" pintype="passive"/>
+      <node ref="CSENSE1" pin="2" pintype="passive"/>
+      <node ref="CVS" pin="2" pintype="passive"/>
+      <node ref="CVS1" pin="2" pintype="passive"/>
+      <node ref="CVSGND" pin="2" pintype="passive"/>
+      <node ref="CVSGND1" pin="2" pintype="passive"/>
+      <node ref="DZ1" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="DZ1_1" pin="2" pinfunction="A_2" pintype="passive"/>
+      <node ref="J1" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="J2" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="J3" pin="2" pinfunction="Pin_2_2" pintype="passive"/>
+      <node ref="J4" pin="6" pinfunction="Pin_6_6" pintype="passive"/>
+      <node ref="J4" pin="7" pinfunction="Pin_7_7" pintype="passive"/>
+      <node ref="RADC" pin="2" pintype="passive"/>
+      <node ref="RADC1" pin="2" pintype="passive"/>
+      <node ref="RGND" pin="2" pintype="passive"/>
+      <node ref="RGND1" pin="2" pintype="passive"/>
+      <node ref="RIS_PROT" pin="1" pintype="passive"/>
+      <node ref="RIS_PROT1" pin="1" pintype="passive"/>
+      <node ref="RPD" pin="2" pintype="passive"/>
+      <node ref="RPD1" pin="2" pintype="passive"/>
+      <node ref="RSENSE" pin="2" pintype="passive"/>
+      <node ref="RSENSE1" pin="2" pintype="passive"/>
+      <node ref="U1" pin="4" pinfunction="IS_4" pintype="output"/>
+      <node ref="U1_1" pin="4" pinfunction="IS_4" pintype="output"/>
+    </net>
+    <net code="18" name="unconnected-(U1-NC-Pad5)" class="Default">
+      <node ref="U1" pin="5" pinfunction="NC_5" pintype="no_connect"/>
+    </net>
+    <net code="19" name="unconnected-(U1-NC-Pad6)" class="Default">
+      <node ref="U1" pin="6" pinfunction="NC_6" pintype="no_connect"/>
+    </net>
+    <net code="20" name="unconnected-(U1-NC-Pad7)" class="Default">
+      <node ref="U1" pin="7" pinfunction="NC_7" pintype="no_connect"/>
+    </net>
+    <net code="21" name="unconnected-(U1-NC-Pad11)" class="Default">
+      <node ref="U1" pin="11" pinfunction="NC_11" pintype="no_connect"/>
+    </net>
+    <net code="22" name="unconnected-(U1_1-NC-Pad5)" class="Default">
+      <node ref="U1_1" pin="5" pinfunction="NC_5" pintype="no_connect"/>
+    </net>
+    <net code="23" name="unconnected-(U1_1-NC-Pad6)" class="Default">
+      <node ref="U1_1" pin="6" pinfunction="NC_6" pintype="no_connect"/>
+    </net>
+    <net code="24" name="unconnected-(U1_1-NC-Pad7)" class="Default">
+      <node ref="U1_1" pin="7" pinfunction="NC_7" pintype="no_connect"/>
+    </net>
+    <net code="25" name="unconnected-(U1_1-NC-Pad11)" class="Default">
+      <node ref="U1_1" pin="11" pinfunction="NC_11" pintype="no_connect"/>
+    </net>
+  </nets>
+</export>

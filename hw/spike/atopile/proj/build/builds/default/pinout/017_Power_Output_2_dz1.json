@@ -1,0 +1,31 @@
+{
+  "name": "Power_Output_2.dz1",
+  "atoAddress": "Power_Output_2.dz1",
+  "designator": "D2",
+  "descriptor": "D2 \u2014 Power_Output_2.dz1",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.dz1|parts/DZ_3V6_SOD323/DZ_3V6_SOD323.ato::DZ_3V6_SOD323_package",
+  "footprintUuid": "a86a8bd4-b0f0-4a07-9cc4-4d1c4642524b",
+  "leads": [
+    {
+      "leadDesignator": "k",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "Power_Output_2-1",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    },
+    {
+      "leadDesignator": "a",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "2",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,142 @@
+ERC report (2026-10-24T16:24:04, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(161.29 mm, 60.96 mm): Global Label 'PO1_SENSE'
+[lib_symbol_mismatch]: Symbol 'Conn_01x07' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(166.37 mm, 63.50 mm): Symbol J4 [Conn_01x07]
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(161.29 mm, 83.82 mm): Symbol J2 [Conn_01x02]
+[lib_symbol_mismatch]: Symbol 'Conn_01x02' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(161.29 mm, 83.82 mm): Symbol J2 [Conn_01x02]
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(161.29 mm, 96.52 mm): Symbol J1 [Conn_01x02]
+[lib_symbol_mismatch]: Symbol 'Conn_01x02' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(161.29 mm, 96.52 mm): Symbol J1 [Conn_01x02]
+[footprint_link_issues]: Footprint 'Molex_Micro-Fit_3.0_43650-0200_1x02_P3.00mm_Vertical' not found in library 'Connector_Molex'
+    ; warning
+    @(153.67 mm, 110.49 mm): Symbol J3 [Conn_01x02]
+[lib_symbol_mismatch]: Symbol 'Conn_01x02' doesn't match copy in library 'Connector_Generic'
+    ; warning
+    @(153.67 mm, 110.49 mm): Symbol J3 [Conn_01x02]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(144.78 mm, 76.20 mm): Symbol CVSGND1 [C]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(133.35 mm, 95.25 mm): Symbol CSENSE1 [C]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(133.35 mm, 95.25 mm): Symbol RADC1 [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(140.97 mm, 90.17 mm): Symbol RIN1 [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(140.97 mm, 92.71 mm): Symbol RDEN1 [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(140.97 mm, 95.25 mm): Symbol RIS_PROT1 [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(140.97 mm, 95.25 mm): Symbol RSENSE1 [R]
+[lib_symbol_mismatch]: Symbol 'D_Zener' doesn't match copy in library 'Device'
+    ; warning
+    @(140.97 mm, 95.25 mm): Symbol DZ1_1 [D_Zener]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(152.40 mm, 76.20 mm): Symbol CVS1 [C]
+[lib_symbol_mismatch]: Symbol 'BTS7004-1EPP' doesn't match copy in library 'Power_Management'
+    ; warning
+    @(152.40 mm, 92.71 mm): Symbol U1_1 [BTS7004-1EPP]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(152.40 mm, 104.14 mm): Symbol RGND1 [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(163.83 mm, 92.71 mm): Symbol RPD1 [R]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(163.83 mm, 92.71 mm): Symbol COUT1 [C]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(135.89 mm, 91.44 mm): Symbol RADC [R]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(135.89 mm, 91.44 mm): Symbol CSENSE [C]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(147.32 mm, 72.39 mm): Symbol CVSGND [C]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(143.51 mm, 86.36 mm): Symbol RIN [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(143.51 mm, 88.90 mm): Symbol RDEN [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(143.51 mm, 91.44 mm): Symbol RIS_PROT [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(143.51 mm, 91.44 mm): Symbol RSENSE [R]
+[lib_symbol_mismatch]: Symbol 'D_Zener' doesn't match copy in library 'Device'
+    ; warning
+    @(143.51 mm, 91.44 mm): Symbol DZ1 [D_Zener]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(154.94 mm, 72.39 mm): Symbol CVS [C]
+[lib_symbol_mismatch]: Symbol 'BTS7004-1EPP' doesn't match copy in library 'Power_Management'
+    ; warning
+    @(154.94 mm, 88.90 mm): Symbol U1 [BTS7004-1EPP]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(154.94 mm, 100.33 mm): Symbol RGND [R]
+[lib_symbol_mismatch]: Symbol 'R' doesn't match copy in library 'Device'
+    ; warning
+    @(166.37 mm, 88.90 mm): Symbol RPD [R]
+[lib_symbol_mismatch]: Symbol 'C' doesn't match copy in library 'Device'
+    ; warning
+    @(166.37 mm, 88.90 mm): Symbol COUT [C]
+
+***** Sheet /power_output2/
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(152.40 mm, 100.33 mm): Symbol U1_1 Pin 1 [GND, Power input, Line]
+[multiple_net_names]: Both PO2_SENSE and GND are attached to the same items; PO2_SENSE will be used in the netlist
+    ; warning
+    @(129.54 mm, 95.25 mm): Global Label 'PO2_SENSE'
+    @(129.54 mm, 95.25 mm): Symbol #PWR008 Pin 1 [Power input, Line]
+
+***** Sheet /power_output1/
+[pin_to_pin]: Pins of type Output and Output are connected
+    ; error
+    @(147.32 mm, 91.44 mm): Symbol U1 Pin 4 [IS, Output, Line]
+    @(144.78 mm, 95.25 mm): Symbol U1_1 Pin 4 [IS, Output, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(154.94 mm, 81.28 mm): Symbol U1 Pin 15 [VS, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(154.94 mm, 96.52 mm): Symbol U1 Pin 1 [GND, Power input, Line]
+[power_pin_not_driven]: Input Power pin not driven by any Output Power pins
+    ; error
+    @(170.18 mm, 88.90 mm): Symbol #PWR001 Pin 1 [Power input, Line]
+[multiple_net_names]: Both PO1_SENSE and GND are attached to the same items; PO1_SENSE will be used in the netlist
+    ; warning
+    @(132.08 mm, 91.44 mm): Global Label 'PO1_SENSE'
+    @(170.18 mm, 88.90 mm): Symbol #PWR001 Pin 1 [Power input, Line]
+
+ ** ERC messages: 41  Errors 5  Warnings 36
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

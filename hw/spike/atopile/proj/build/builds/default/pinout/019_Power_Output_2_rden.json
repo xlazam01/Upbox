@@ -1,0 +1,33 @@
+{
+  "name": "Power_Output_2.rden",
+  "atoAddress": "Power_Output_2.rden",
+  "designator": "R9",
+  "descriptor": "R9 \u2014 Power_Output_2.rden",
+  "typeName": "main.ato::UpBoxSpike.Power_Output_2|main.ato::PowerOutput.rden|parts/R_4k7_0402/R_4k7_0402.ato::R_4k7_0402_package",
+  "footprintUuid": "c99085c9-bbb3-4367-81be-ec7e4642524b",
+  "leads": [
+    {
+      "leadDesignator": "p1",
+      "padNumbers": [
+        "1"
+      ],
+      "netName": "PO2_DEN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": false
+    },
+    {
+      "leadDesignator": "p2",
+      "padNumbers": [
+        "2"
+      ],
+      "netName": "Power_Output_2-DEN",
+      "signalType": "signal",
+      "interfaces": [],
+      "isConnected": true
+    }
+  ],
+  "warnings": [
+    "1 unconnected lead(s)"
+  ]
+}
