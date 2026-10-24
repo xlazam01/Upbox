@@ -1,0 +1,11 @@
+# PlatformIO
+.pio/
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Claude Code agent worktrees
+.claude/worktrees/
