@@ -103,7 +103,7 @@ These are the rules every UpBox schematic follows. The schematic is generated fr
 
 ## Open points
 
-1. **Tooling spike (G0):** confirm that the chosen code-first tool can emit multi-instance hierarchical sheets with correct instance paths, note text boxes and the layout rules above. That is the deciding criterion for ADR 0006.
+1. **Generator (ADR 0008):** the project-owned schematic generator must implement multi-instance hierarchical sheets with correct instance paths, note text boxes and the layout rules above.
 2. **Maximum ambient temperature** for derating (SCH-ELE-01) is not defined yet. It belongs in the system requirements.
-3. **Power Output switch part:** BTS7008 or an alternative, see [xlazam01/Upbox#15](https://github.com/xlazam01/Upbox/issues/15). SCH-HIE-02 applies whatever the outcome.
+3. **Power Output switch part:** decided in ADR 0007 (BTS7008-1EPP, single channel). SCH-HIE-02 holds regardless.
 4. **Sheet tree and instance counts** get fixed at G1 from the feature list.
