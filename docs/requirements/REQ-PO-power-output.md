@@ -1,0 +1,65 @@
+# REQ-PO: Power Output channel block contract
+
+Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #28
+
+The contract for one Power Output channel sheet (`power_output.kicad_sch`), written before the circuit (SCH-CAL-01). The same sheet is instantiated once per channel; the four Dew Channels reuse the switch stage but get their own contract. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-PO](TRACE-PO.md); the numbers live in `hw/calc/power_output.py`.
+
+**SHALL** is mandatory. **Check**: **CALC** is an assertion in the calculations, **CI** a script or ERC, **HR** human review at the design-note approval.
+
+## Decided inputs
+
+- Switch: Infineon BTS7008-1EPP, with the BTS7004-1EPP as the footprint- and pin-compatible fallback ([ADR 0007](../adr/0007-single-channel-bts7008-1epp-for-all-switched-outputs.md)).
+- Current sense is indicative; firmware does the overcurrent trip: fast 1.5× rating for 10 ms, slow 1.1× for 2 s ([#33](https://github.com/xlazam01/Upbox/issues/33)).
+- One DEN line per board; every IN has a bias resistor, pull-down by default, pull-up to +3V3 on the 6 A mount output (#33).
+- The supply comes from the input protection: 11–15 V window, over-voltage cutoff about 15.5 V, SMCJ15A clamp ([#32](https://github.com/xlazam01/Upbox/issues/32)).
+- Derating counts the 28 V absolute maximum of VS as the switch's rated voltage; transients up to the TVS clamp must stay below it (decision 2 on #28).
+- Maximum ambient inside the box is taken as **50 °C** until the system requirements fix it (decision 3 on #28, REQ-SCH open point 2).
+
+## Interface
+
+| Label | Direction | Meaning |
+|---|---|---|
+| `IN` | input | Switch on (high, 3.3 V logic from the MCU) |
+| `DEN` | input | Diagnosis enable; shared by all channels of a board |
+| `IN_BIAS` | input | Far end of the IN bias resistor: the root ties it to `GND` (off at power-up) or `+3V3` (on at power-up) per instance |
+| `SENSE` | output | Current-sense voltage to an MCU ADC input |
+| `OUT` | output | Switched 12 V to the Power Output connector |
+| `+12V_IN`, `GND` | system rails | Supply and ground |
+
+## Requirements
+
+| ID | Requirement | Check |
+|---|---|---|
+| PO-01 | The channel SHALL carry 6 A continuous at the maximum ambient, so one sheet serves both the 6 A and the 3 A Power Outputs. | CALC |
+| PO-02 | The channel SHALL operate from `+12V_IN` between 11 V and 15.5 V and SHALL survive transients up to the input TVS clamp voltage. | CALC |
+| PO-03 | An overload or short on `OUT` SHALL switch the channel off and keep it off until firmware resets it, with no automatic retry (SCH-ELE-03, ADR 0007). | HR (part choice) |
+| PO-04 | `SENSE` SHALL be proportional to the load current from 0 A to at least 9 A (1.5× of 6 A, the fast firmware trip), within the ADC range and below the clamp at all of the BTS7008-1EPP and BTS7004-1EPP sense ratios. | CALC |
+| PO-05 | A latched fault SHALL drive `SENSE` above any value a load of up to 9 A can produce, so firmware can tell a fault from a load. | CALC |
+| PO-06 | `SENSE` SHALL stay at or below VDDA + 0.3 V in every state, including the fault current, so the ADC input needs no further protection. | CALC |
+| PO-07 | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
+| PO-08 | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
+| PO-09 | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
+| PO-10 | The switch junction SHALL stay below 150 °C at the maximum ambient with footprint copper only, for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
+| PO-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
+| PO-12 | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| PO-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+
+## Application circuit and deviations
+
+Topology from Figure 37 (p50): `IS → RSENSE to GND → RIS_PROT → DZ1 to GND → RADC → ADC`, with CSENSE at the ADC end; CVS from VS to GND; CVSGND from VS to the device GND pin, which reaches GND through RGND; COUT and RPD on OUT. ROL and T1 (open load in OFF with pull-up) and DZ2 (board TVS, part of the input protection) are not used.
+
+| Part | Table 22 | This design | Reason |
+|---|---|---|---|
+| RSENSE | 1.2 kΩ | 1.5 kΩ | Basic part (1.2 kΩ 0402 is Extended); 1.5 kΩ gives more ADC resolution at 3.3 V and still meets PO-04 to PO-06 |
+| RIS_PROT | 4.7 kΩ, tuned to the MCU | 470 Ω | Keeps RSENSE within 50 % power in 0402 at the 10 mA fault current; the zener takes the rest |
+| DZ1 | 7 V | 3.3 V | Clamps to the 3.3 V ADC range (PO-06) instead of a 5 V MCU |
+| CSENSE | 220 pF | 220 pF X7R | Basic part; (RADC + RIS_PROT) × CSENSE stays above 1 µs at the tolerance limits |
+| IN bias | not shown | 10 kΩ to `IN_BIAS` | Power-up default from #33 (PO-07) |
+
+## Open points
+
+1. Maximum ambient (50 °C) is an assumption; when the system requirements fix it, the thermal and derating checks re-run with the new value.
+2. The exposed pad is VS (12 V). Coupling it to the extrusion needs an insulating interface; that belongs to the thermal-path work, not this sheet.
+3. The MCU-side numbers (3.3 V rail tolerance, VDDA, GPIO output high level) are assumptions until the logic power (#37) and MCU (#36) blocks bring their datasheets.
+4. The SMCJ15A clamp voltage comes from the input-protection decision (#32); its datasheet joins the repository with that block.
+5. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
