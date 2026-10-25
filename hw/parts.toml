@@ -161,3 +161,41 @@ vz_min_v = 3.1
 vz_max_v = 3.5
 alternative = "C94381"
 rating_src = "JLCPCB/LCSC listing C353528, read 2026-10-25"
+
+# Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
+# of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.
+[parts.C492406]
+desc = "Pin header 1x7 2.54 mm vertical, through hole (block-test stand-in)"
+mpn = "PZ254V-11-07P"
+manufacturer = "XFCN"
+class = "extended"
+package = "PinHeader_1x07"
+alternative = "C54950612"
+rating_src = "JLCPCB/LCSC listing C492406, read 2026-10-25"
+
+[parts.C54950612]
+desc = "Pin header 1x7 2.54 mm vertical, through hole (alternative for C492406)"
+mpn = "LAIL-PZ2.54-7P-L"
+manufacturer = "LAILAN"
+class = "extended"
+package = "PinHeader_1x07"
+alternative = "C492406"
+rating_src = "JLCPCB/LCSC listing C54950612, read 2026-10-25"
+
+[parts.C492401]
+desc = "Pin header 1x2 2.54 mm vertical, through hole (block-test stand-in)"
+mpn = "PZ254V-11-02P"
+manufacturer = "XFCN"
+class = "extended"
+package = "PinHeader_1x02"
+alternative = "C124375"
+rating_src = "JLCPCB/LCSC listing C492401, read 2026-10-25"
+
+[parts.C124375]
+desc = "Pin header 1x2 2.54 mm vertical, through hole (alternative for C492401)"
+mpn = "B-2100S02P-A110"
+manufacturer = "Ckmtw (Shenzhen Cankemeng)"
+class = "extended"
+package = "PinHeader_1x02"
+alternative = "C492401"
+rating_src = "JLCPCB/LCSC listing C124375, read 2026-10-25"

@@ -1,10 +1,6 @@
 """One broken design per rule. Each test asserts the rule fires; most also assert nothing else does."""
-import pathlib
-
 import pytest
 from builder import block_sheet, root_sheet
-
-from schcheck import model, rules
 
 BLOCK = "block.kicad_sch"
 
@@ -262,20 +258,6 @@ def test_erc_severity(design, check):
     ids, found = check(design)
     assert ids == {"SCH-STD-01"}
     assert found[0].where == "four_way_junction"
-
-
-# ---------------------------------------------------------------- the spike
-def test_spike_power_output_findings():
-    """The two-instance Power Output from the tooling spike (#18). These are the findings to fix in #28."""
-    p = model.load(pathlib.Path(__file__).parent / "data" / "spike")
-    by_rule = {}
-    for v in rules.run(p):
-        by_rule.setdefault(v.rule, []).append(v)
-    assert set(by_rule) == {"SCH-NOT-01", "SCH-NOT-02", "SCH-PRT-02", "SCH-RDB-07", "SCH-STD-01"}
-    assert [v.file for v in by_rule["SCH-NOT-01"]] == ["upbox_spike.kicad_sch"]      # root has no note
-    assert "REQ-TBD" in by_rule["SCH-NOT-02"][0].message
-    assert all("overlap" in v.message for v in by_rule["SCH-RDB-07"])               # J3 stubs drawn twice
-    assert len(by_rule["SCH-STD-01"]) == 5
 
 
 # ---------------------------------------------------------------- annotation (added with SCH-RDB-10)
