@@ -1,0 +1,52 @@
+# REQ-PB: v1 power budget
+
+Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #29
+
+The v1 power budget: what every load draws, what the input and the board-to-board link carry, and the heat the Base Unit puts into its Hammond 1455N. Its numbers size the input protection (#32), the link (#40) and the thermal path. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-PB](TRACE-PB.md); the numbers live in `hw/calc/power_budget.py`, whose report holds the full tables.
+
+**SHALL** is mandatory. **Check**: **CALC** is an assertion in the calculations, **HR** human review at approval.
+
+## Decided inputs
+
+- Input: 15 A rating, 11–15 V, firmware warning at 14 A and latch at > 16 A for 2 s, LM5069 hardware trip at 19.4–24.6 A on a 2.5 mΩ shunt, two IRFS7430 FETs, 20 A mini blade backstop fuse (#32).
+- Outputs: a 6 A Power Output on each board, two 3 A Power Outputs and two 3 A Dew Channels on the Base Unit, two more Dew Channels on the Extension Module, all BTS7008-1EPP (ADR 0006, ADR 0007). The highest sustained current per channel is its 1.1× slow firmware trip (#33).
+- Motor branches: 2.8 A worst draw behind a 4.0 A eFuse on the Base Unit, 1.4 A behind 2.0 A on the Extension Module (#34).
+- Flat Panel Port: Servo Rail up to 7.4 V / 3 A peaks lasting seconds, Light Output 1 A (#35).
+- Logic: TPS560430X 600 mA buck, 100 mA from VBUS in USB-only operation (#37).
+- Link: 2×20 socket with 8 contacts of 12 V at a 3 A contact rating (#40; replaces the XT30UPB named in #29 and ADR 0006).
+- Maximum ambient inside the box: 50 °C, as in REQ-PO.
+
+## Requirements
+
+| ID | Requirement | Check |
+|---|---|---|
+| PB-01 | The budget SHALL list every load with its rating, its worst sustained input current and its typical current in a full imaging rig. | HR (report table) |
+| PB-02 | A typical imaging rig SHALL draw less than the firmware input warning level (14 A) at the lowest input voltage. | CALC |
+| PB-03 | The firmware input latch SHALL act before the LM5069 hardware trip, and the backstop fuse SHALL carry the latch current continuously at the maximum ambient without ageing. | CALC |
+| PB-04 | The shunt and the FETs of the input path SHALL meet the SCH-ELE-01 derating at the sustained input limit (16 A) and at the TVS clamp. | CALC |
+| PB-05 | Each 12 V contact of the board-to-board link SHALL carry at most 80 % of its rating at the Extension Module's worst sustained current, with uneven sharing between contacts. | CALC |
+| PB-06 | Each branch eFuse's minimum trip SHALL be at least 1.1× the worst draw of its branch, so a normal load never trips it. | CALC |
+| PB-07 | The 3.3 V load SHALL stay below 80 % of the buck's capacity, and the typical 3.3 V load SHALL fit the 100 mA USB budget when the box runs from USB alone. | CALC |
+| PB-08 | The air inside the Base Unit SHALL stay at or below the 50 °C maximum ambient, both for a typical rig and for the 16 A thermal design case, at the highest outdoor ambient. | CALC |
+| PB-09 | A hard short on any output SHALL NOT pull the 12 V rail below the level that keeps the other loads running before the BTS7008 overload trip opens; the budget states the bulk capacitance that needs. | CALC |
+
+## Results
+
+At the time of writing (full tables in the report):
+
+- **Currents:** the channel ratings add up to 39 A and the worst sustained currents to 40.6 A, so the outputs are oversubscribed about 2.7:1 against the 15 A input. The firmware input latch decides when it is exceeded. A typical rig draws about **10.4 A**.
+- **Link:** the Extension Module can draw 14.6 A sustained (its 6 A output at 1.1× trip, both Dew Channels, the Rotator). That is 73 % of the contact rating per pin with ±20 % sharing, but above the 12 A link limit #40 quotes (open point 3).
+- **Heat (Base Unit):** about **2.4 W** for a typical rig, so the inside air sits near 45 °C at a 35 °C outdoor ambient. The 16 A thermal design case gives **6.3 W** and about 53 °C, mostly from the input path (2.2 W: fuse, both FETs, shunt) and the Light Output in constant-current mode (1.8 W).
+- **Hard short:** the bulk capacitance needed on the 12 V rail is about **330 µF**, so the input block should fit 470 µF. Behind the eFuses, the motor drivers' bulk capacitors cannot help, because the eFuses block reverse current.
+
+## Thermal design case
+
+The input sits at its sustained limit (16 A), all on the Base Unit. The Light Output runs in constant current at 1 A into 10 V (the worst loss per amp). Both motors hold, the Servo Rail idles, and the 3.3 V load is at its maximum. The switched channels then take what is left of the 16 A in rating order, each up to its 1.1× trip current, with the Dew Channels at 100 Hz PWM. Short peaks (servo moves, motor runs) are left out because they last seconds (#34, #35).
+
+## Open points
+
+1. **Backstop fuse vs input latch (PB-03, failing):** a 20 A mini blade fuse rerated to 75 % for continuous load and to 0.9 at 50 °C carries about 13.5 A, below the 16 A firmware latch. Options: lower the firmware latch and warning (to about 13.5 / 12.5 A), or use a 25 A fuse, which then sits above the LM5069 trip band (19.4–24.6 A) and only covers a shorted FET or wiring fault. Decision for the input block (#32).
+2. **Box heat in the worst case (PB-08, failing):** 6.3 W gives about 53 °C inside air with the low-end convection figure (8 W/m²K), 35 °C outside and 5 K air above the wall. Options: accept a narrower design case (for example, Light Output off while the input is at its limit), lower the outdoor maximum ambient, choose the longer 1455N2201 (about 0.08 m²) in #41, or couple the input path to the extrusion wall in the thermal-path work. Decision for #41 and the system requirements.
+3. **Link limit:** #40 quotes a 12 A link limit, but the Extension Module's channels allow 14.6 A sustained. The contacts carry it within derating (PB-05). Either firmware caps the Extension Module's total at 12 A, or the 12 A figure is restated as a nominal value.
+4. **Assumptions:** fuse resistance and rerating, FET RDS(on) when hot, TMC2226 and buck losses and efficiencies, the 3.3 V load, the typical-rig currents, cable inductance, outdoor ambient and the box's convection figure. The report lists every one of them. Each one is replaced when its block brings its datasheet, or at bring-up for the box measurements.
+5. **Not covered here:** LM5069 power limit and FET SOA during a hot-swap start (input block, #32). Thermal coupling of the hot parts to the extrusion (the thermal-path work).
