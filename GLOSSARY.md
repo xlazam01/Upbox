@@ -13,7 +13,7 @@ The part of an UpBox that works on its own: the aluminium-housed board with the 
 _Avoid_: Main board, core, mainboard
 
 **Extension Module**:
-The optional board, in a printed piggyback housing on top of the Base Unit, that adds the remaining Power Output, Dew Channels and Stepper Channel.
+The optional board, in a printed piggyback housing attached to the Base Unit's housing, that adds the remaining Power Output, Dew Channels and Stepper Channel.
 _Avoid_: Expansion board, add-on, daughterboard, shield
 
 **Rig**:
