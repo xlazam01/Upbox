@@ -128,7 +128,8 @@ def test_kicad_erc_clean_and_netlist(fixture_dir):
     sch = str(fixture_dir / "schgen_fixture.kicad_sch")
     rpt = fixture_dir / "erc.rpt"
     subprocess.run([KICAD, "sch", "erc", "--severity-all", "-o", str(rpt), sch], check=True, capture_output=True)
-    assert "ERC messages: 0  Errors 0  Warnings 0" in rpt.read_text(encoding="utf-8")
+    report = rpt.read_text(encoding="utf-8")
+    assert "ERC messages: 0  Errors 0  Warnings 0" in report, report
     net = fixture_dir / "net.xml"
     subprocess.run([KICAD, "sch", "export", "netlist", "--format", "kicadxml", "-o", str(net), sch],
                    check=True, capture_output=True)
