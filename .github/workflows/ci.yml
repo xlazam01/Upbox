@@ -46,6 +46,8 @@ jobs:
       - run: pip install pytest
       - name: Test the rule checker
         run: python -m pytest -q hw/tools/schcheck/tests
+      - name: Connector list (#30)
+        run: python -m pytest -q hw/connectors
       - name: Calculations and parts list (SCH-CAL-02, ADR 0005)
         run: python -m pytest -q hw/calc/tests hw/tools/parts/tests
       - name: Check generated schematics (REQ-SCH)

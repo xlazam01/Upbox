@@ -1,0 +1,252 @@
+# UpBox v1 connector list (#30). Read by test_connectors.py; the readable list is docs/requirements/CONN-connector-list.md.
+#
+# Per connector:
+#   function, board (base | ext), panel (back | front | ext | internal)
+#   board_part / board_lcsc / alt_lcsc: the PCB part, its LCSC code and a stocked alternative on the same footprint
+#   cable_part: what the cable side uses (bought or made by the builder; not a board part)
+#   class, stock: JLCPCB class and stock, read 2026-10-25 from the JLCPCB parts backend
+#   rated_a: the current rating per contact, rated_src: where it comes from
+#   required_a: the highest sustained current per contact, required_src: the decision behind it
+#   qty: how many on that board
+
+[XT60_IN]
+function = "12 V input"
+board = "base"
+panel = "back"
+qty = 1
+board_part = "Amass XT60PW-M (male, right angle)"
+board_lcsc = "C98732"
+alt_lcsc = ""
+cable_part = "Amass XT60H-F (C30170202), 12 AWG"
+class = "extended"
+stock = 12999
+rated_a = 30
+rated_src = "Amass catalogue (LCSC C431092 datasheet) p10 XT60PW-M: 30 A rated, 60 A peak, -20 to 120 °C"
+required_a = 16
+required_src = "#32 / REQ-PB: firmware input latch at 16 A sustained"
+
+[PO6_BASE]
+function = "Camera output: 5 A Power Output, Base Unit"
+board = "base"
+panel = "back"
+qty = 1
+board_part = "Molex Micro-Fit 3.0 43045-0200, dual row 2 circuits, right angle"
+board_lcsc = "C122431"
+alt_lcsc = "C239459"  # CJT C3030WR-2x1P, 8.5 A listed
+cable_part = "Molex 43025-0200 housing + 43030-0007 crimps, 20 AWG"
+class = "extended"
+stock = 15180
+rated_a = 7.0
+rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 2-circuit wire-to-board, 20 AWG, 30 °C rise, reference only"
+required_a = 5.5
+required_src = "#30 decision 2026-10-25: camera output rated 5 A (the camera never draws more), x 1.1 slow firmware trip (#33); #41 puts it on Micro-Fit"
+
+[PO3_BASE]
+function = "3 A Power Output, Base Unit"
+board = "base"
+panel = "back"
+qty = 2
+board_part = "Molex Micro-Fit 3.0 43045-0200, dual row 2 circuits, right angle"
+board_lcsc = "C122431"
+alt_lcsc = "C239459"
+cable_part = "Molex 43025-0200 housing + 43030-0007 crimps, 20-24 AWG"
+class = "extended"
+stock = 15180
+rated_a = 7.0
+rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 2-circuit wire-to-board, 20 AWG"
+required_a = 3.3
+required_src = "#33: 3 A rating x 1.1 slow firmware trip"
+
+[STEPPER_BASE]
+function = "Stepper Channels 1-2 (Focuser 1, Focuser 2): A+, A-, B+, B-, Home, GND"
+board = "base"
+panel = "back"
+qty = 2
+board_part = "Molex Micro-Fit 3.0 43045-0600, dual row 6 circuits, right angle"
+board_lcsc = "C127367"
+alt_lcsc = "C239461"  # CJT C3030WR-2x3P
+cable_part = "Molex 43025-0600 housing + 43030-0007 crimps, 22-24 AWG"
+class = "extended"
+stock = 33505
+rated_a = 4.5
+rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 6-circuit wire-to-board, 22 AWG (interpolated)"
+required_a = 1.5
+required_src = "#13: motor phase current up to 1.5 A RMS"
+
+[USB_C]
+function = "USB-C to the Host (USB 2.0 device)"
+board = "base"
+panel = "back"
+qty = 1
+board_part = "Korean Hroparts TYPE-C-31-M-12, 16 pin, SMD right angle"
+board_lcsc = "C165948"
+alt_lcsc = "C5337088"  # TYPE-C-31-M-12A, same footprint
+cable_part = "standard USB-C cable"
+class = "extended"
+stock = 324035
+rated_a = 5
+rated_src = "JLCPCB listing C165948, read 2026-10-25"
+required_a = 0.5
+required_src = "#37: 500 mA PTC on VBUS"
+
+[DEW_BASE]
+function = "Dew Channels 1-2 (heater straps)"
+board = "base"
+panel = "front"
+qty = 2
+board_part = "RCA jack, right angle, through hole: BOOMELE AV-5"
+board_lcsc = "C18080"
+alt_lcsc = ""
+cable_part = "RCA plug on the builder's dew strap"
+class = "extended"
+stock = 3303
+rated_a = 1.0
+rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
+required_a = 1.65
+required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
+accepted_risk = "#30 decision 2026-10-25: RCA kept above its ~1 A typical rating at 1.65 A; strap guidance in CONN-connector-list.md"
+
+[DEW_PROBE_BASE]
+function = "Dew Probes 1-2 (10 kΩ NTC)"
+board = "base"
+panel = "front"
+qty = 2
+board_part = "SHOU HAN PJ-320D, 3.5 mm, SMD"
+board_lcsc = "C431535"
+alt_lcsc = "C668606"  # PJ-342 4-pole with rings grounded (#38)
+cable_part = "3.5 mm TS/TRS plug on the probe"
+class = "extended"
+stock = 74658
+rated_a = 1.0
+rated_src = "JLCPCB listing C431535, read 2026-10-25"
+required_a = 0.00033
+required_src = "#38: 10 kΩ pull-up from 3.3 V"
+
+[AMBIENT]
+function = "Ambient Sensor (I2C + 3.3 V)"
+board = "base"
+panel = "front"
+qty = 1
+board_part = "XUNPU PJ-242, 2.5 mm TRRS, SMD"
+board_lcsc = "C49284719"
+alt_lcsc = "C19190913"  # Hooya PJ-242-X (#38)
+cable_part = "2.5 mm TRRS cable to the probe head"
+class = "extended"
+stock = 1863
+rated_a = 0.5
+rated_src = "JLCPCB listing C49284719, read 2026-10-25"
+required_a = 0.033
+required_src = "#38: 100 Ω current limit, 33 mA into a short"
+
+[FLAT_PANEL]
+function = "Flat Panel Port: Light+, GND, Servo V+, servo signal (ADR 0004)"
+board = "base"
+panel = "front"
+qty = 1
+board_part = "Molex Micro-Fit 3.0 43045-0400, dual row 4 circuits, right angle"
+board_lcsc = "C122413"
+alt_lcsc = "C5362472"  # CJT C3030WR-2x2P
+cable_part = "Molex 43025-0400 housing + 43030-0007 crimps, 20-22 AWG (owner's existing pinout)"
+class = "extended"
+stock = 5521
+rated_a = 5.5
+rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 6-circuit wire-to-board, 20 AWG (4 circuits taken at the 6-circuit value)"
+required_a = 3.0
+required_src = "#35: servo peak 3 A on Servo V+ and its GND return (seconds); Light Output 1 A"
+
+[LINK_BASE]
+function = "Board-to-board link, Base Unit side (12 V, 3.3 V, signals)"
+board = "base"
+panel = "internal"
+qty = 1
+board_part = "HanElectricity 2541FV-2x20P-B socket, 2.54 mm"
+board_lcsc = "C25503128"
+alt_lcsc = ""
+cable_part = "none (rigid stack)"
+class = "extended"
+stock = 4725
+rated_a = 3
+rated_src = "JLCPCB listing C25503128 / #40"
+required_a = 2.19
+required_src = "REQ-PB PB-05: 14.6 A over 8 contacts with ±20 % sharing"
+
+[PO6_EXT]
+function = "6 A Power Output, Extension Module"
+board = "ext"
+panel = "ext"
+qty = 1
+board_part = "Amass XT30PW-F (female, right angle)"
+board_lcsc = "C2913282"
+alt_lcsc = "C30170176"  # XT30PW-F30.G.Y
+cable_part = "Amass XT30U-M, 16-18 AWG"
+class = "extended"
+stock = 46079
+rated_a = 15
+rated_src = "Amass catalogue (LCSC C431092 datasheet) p8 XT30PW-F: 15 A rated, 30 A peak, -20 to 120 °C"
+required_a = 6.6
+required_src = "#33: 6 A rating x 1.1 slow firmware trip; #12 puts the 6 A output on XT30"
+
+[DEW_EXT]
+function = "Dew Channels 3-4"
+board = "ext"
+panel = "ext"
+qty = 2
+board_part = "RCA jack, right angle, through hole: BOOMELE AV-5"
+board_lcsc = "C18080"
+alt_lcsc = ""
+cable_part = "RCA plug on the builder's dew strap"
+class = "extended"
+stock = 3303
+rated_a = 1.0
+rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
+required_a = 1.65
+required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
+accepted_risk = "#30 decision 2026-10-25: RCA kept above its ~1 A typical rating at 1.65 A; strap guidance in CONN-connector-list.md"
+
+[DEW_PROBE_EXT]
+function = "Dew Probes 3-4"
+board = "ext"
+panel = "ext"
+qty = 2
+board_part = "SHOU HAN PJ-320D, 3.5 mm, SMD"
+board_lcsc = "C431535"
+alt_lcsc = "C668606"
+cable_part = "3.5 mm TS/TRS plug on the probe"
+class = "extended"
+stock = 74658
+rated_a = 1.0
+rated_src = "JLCPCB listing C431535, read 2026-10-25"
+required_a = 0.00033
+required_src = "#38: 10 kΩ pull-up from 3.3 V"
+
+[STEPPER_EXT]
+function = "Stepper Channel 3 (Rotator)"
+board = "ext"
+panel = "ext"
+qty = 1
+board_part = "Molex Micro-Fit 3.0 43045-0600, dual row 6 circuits, right angle"
+board_lcsc = "C127367"
+alt_lcsc = "C239461"
+cable_part = "Molex 43025-0600 housing + 43030-0007 crimps, 22-24 AWG"
+class = "extended"
+stock = 33505
+rated_a = 4.5
+rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 6-circuit wire-to-board, 22 AWG (interpolated)"
+required_a = 1.5
+required_src = "#13: motor phase current up to 1.5 A RMS"
+
+[LINK_EXT]
+function = "Board-to-board link, Extension Module side"
+board = "ext"
+panel = "internal"
+qty = 1
+board_part = "Hong Cheng HC-PZ254-12.5L-2x20PZ long-pin header, 2.54 mm"
+board_lcsc = "C42163093"
+alt_lcsc = ""
+cable_part = "none (rigid stack)"
+class = "extended"
+stock = 760
+rated_a = 3
+rated_src = "#40: 3 A contact rating (socket side)"
+required_a = 2.19
+required_src = "REQ-PB PB-05"
