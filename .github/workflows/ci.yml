@@ -41,6 +41,35 @@ jobs:
           if [ -z "$projects" ]; then echo "no KiCad projects yet"; exit 0; fi
           python -m schcheck $projects
 
+  schematic-generator:
+    runs-on: ubuntu-latest
+    # same KiCad as the designers' install: the generator embeds its stock symbols in every sheet (ADR 0008)
+    container:
+      image: kicad/kicad:10.0.0
+      options: --user root
+    env:
+      SCHGEN_REQUIRE_KICAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq python3-pytest git
+      - name: Test the generator (includes KiCad ERC on a fixture)
+        run: python3 -m pytest -q -rs hw/tools/schgen/tests
+      - name: Regenerate every project and check it is committed
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          builds=$(find hw -name build.py -not -path 'hw/tools/*' | sort)
+          if [ -z "$builds" ]; then echo "no generated projects yet"; exit 0; fi
+          for b in $builds; do echo "== $b"; PYTHONPATH=hw/tools/schgen python3 "$b"; done
+          git status --porcelain -- hw
+          test -z "$(git status --porcelain -- hw)" || { echo "generated files differ from the commit: run the build and commit"; exit 1; }
+      - name: KiCad ERC on every project (SCH-STD-01)
+        run: |
+          for pro in $(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' | sort); do
+            sch="${pro%.kicad_pro}.kicad_sch"
+            echo "== $sch"
+            kicad-cli sch erc --severity-all --exit-code-violations -o /tmp/erc.rpt "$sch" || { cat /tmp/erc.rpt; exit 1; }
+          done
+
   host-software:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,139 @@
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+
+import pytest
+
+import example_design
+from schgen import Page, Project
+from schgen import sexpr as sx
+from schgen.library import Library
+
+
+# ---------------------------------------------------------------- sexpr
+def test_dump_round_trip():
+    node = ["kicad_sch", ["version", 20260306], ["title_block", ["title", sx.Str('a "b"\nc')]],
+            ["wire", ["pts", ["xy", 1.27, 2.54], ["xy", 3.81, 2.54]]]]
+    assert sx.parse(sx.dump(node)) == [
+        "kicad_sch", ["version", "20260306"], ["title_block", ["title", 'a "b"\nc']],
+        ["wire", ["pts", ["xy", "1.27", "2.54"], ["xy", "3.81", "2.54"]]]]
+
+
+@pytest.mark.parametrize("x,s", [(12.7, "12.7"), (2.0, "2"), (-0.0, "0"), (1.27 * 3, "3.81"), (0.95250001, "0.9525")])
+def test_number_format(x, s):
+    assert sx.num(x) == s
+
+
+# ---------------------------------------------------------------- library
+def test_library_pins_and_embedded_name():
+    r = Library().get("Device:R")
+    assert r.node[1] == "Device:R"
+    assert sorted(r.pins()) == [("1", 0.0, 3.81), ("2", 0.0, -3.81)]
+
+
+def test_derived_symbol_is_flattened():
+    s = Library().get("Device:Filter_EMI_C")
+    assert sx.child(s.node, "extends") is None
+    assert all(c[1].startswith("Filter_EMI_C_") for c in sx.children(s.node, "symbol"))
+    assert len(s.pins()) == 3
+    assert {c[1]: c[2] for c in sx.children(s.node, "property")}["Value"] == "Filter_EMI_C"
+
+
+# ---------------------------------------------------------------- placement
+@pytest.mark.parametrize("rot,mirror,pin1", [(0, None, (10, 7)), (90, None, (7, 10)), (180, None, (10, 13)),
+                                             (270, None, (13, 10)), (0, "x", (10, 13)), (90, "y", (13, 10))])
+def test_pin_transform(rot, mirror, pin1):
+    p = Page("t", "t")
+    r = p.part("Device:R", "R1", "1k", (10, 10), rot, mirror=mirror)
+    assert r.pin(1) == pin1
+    assert r.pin(2) == (20 - pin1[0], 20 - pin1[1])
+
+
+def test_diagonal_wire_rejected():
+    with pytest.raises(ValueError):
+        Page("t", "t").wire((0, 0), (2, 2))
+
+
+def test_sheet_pins_follow_label_shape():
+    ch = Page("c", "c")
+    ch.hlabel("A", (0, 0), "input", 180)
+    ch.hlabel("B", (9, 0), "output")
+    s = Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4)])
+    assert s.pin("A") == (10, 12) and s.pin("B") == (30, 14)
+    with pytest.raises(KeyError):  # every label needs a sheet pin
+        Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2)])
+
+
+# ---------------------------------------------------------------- project
+def test_regeneration_is_byte_identical(tmp_path):
+    example_design.project().write(tmp_path / "a")
+    example_design.project().write(tmp_path / "b")
+    for f in (tmp_path / "a").iterdir():
+        assert f.read_bytes() == (tmp_path / "b" / f.name).read_bytes(), f.name
+
+
+def test_one_file_many_instances(fixture_dir):
+    ch = sx.parse((fixture_dir / "power_output.kicad_sch").read_text(encoding="utf-8"))
+    u1 = next(s for s in sx.children(ch, "symbol") if sx.child(s, "lib_id")[1].endswith("BTS7004-1EPP"))
+    paths = sx.children(sx.child(sx.child(u1, "instances"), "project"), "path")
+    assert [sx.child(p, "reference")[1] for p in paths] == ["U201", "U301"]
+    root = sx.parse((fixture_dir / "schgen_fixture.kicad_sch").read_text(encoding="utf-8"))
+    sheets = sx.children(root, "sheet")
+    root_uuid = sx.child(root, "uuid")[1]
+    assert [p[1] for p in paths] == [f"/{root_uuid}/{sx.child(s, 'uuid')[1]}" for s in sheets]
+    pages = [sx.child(sx.child(sx.child(sx.child(s, "instances"), "project"), "path"), "page")[1] for s in sheets]
+    assert pages == ["2", "3"]
+    assert {sx.child(s, "property")[1] for s in sheets} == {"Sheetname"}
+    assert [[c[2] for c in sx.children(s, "property") if c[1] == "Channel"] for s in sheets] == [["1"], ["2"]]
+
+
+def test_duplicate_reference_rejected(tmp_path):
+    p = Page("r", "r")
+    p.part("Device:R", "R1", "1k", (10, 10))
+    p.part("Device:R", "R1", "1k", (20, 10))
+    with pytest.raises(ValueError, match="R1"):
+        Project("x", p).write(tmp_path)
+
+
+def test_project_file_sets_erc_severities(fixture_dir):
+    text = (fixture_dir / "schgen_fixture.kicad_pro").read_text(encoding="utf-8")
+    assert re.search(r'"four_way_junction": "error"', text)
+    assert '"REVISION"' in text
+
+
+# ---------------------------------------------------------------- checks on the output
+def test_schcheck_clean(fixture_dir):
+    from schcheck import model, rules
+    assert [str(v) for v in rules.run(model.load(fixture_dir))] == []
+
+
+def kicad_cli():
+    """KICAD_CLI, then PATH, then the usual Windows install; None when KiCad 10 is not installed."""
+    for c in (os.environ.get("KICAD_CLI"), shutil.which("kicad-cli"),
+              "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"):
+        if c and pathlib.Path(c).is_file():
+            return c
+    return None
+
+
+KICAD = kicad_cli()
+
+
+# CI sets SCHGEN_REQUIRE_KICAD=1 so a missing kicad-cli fails instead of skipping
+@pytest.mark.skipif(KICAD is None and not os.environ.get("SCHGEN_REQUIRE_KICAD"), reason="kicad-cli not installed")
+def test_kicad_erc_clean_and_netlist(fixture_dir):
+    sch = str(fixture_dir / "schgen_fixture.kicad_sch")
+    rpt = fixture_dir / "erc.rpt"
+    subprocess.run([KICAD, "sch", "erc", "--severity-all", "-o", str(rpt), sch], check=True, capture_output=True)
+    assert "ERC messages: 0  Errors 0  Warnings 0" in rpt.read_text(encoding="utf-8")
+    net = fixture_dir / "net.xml"
+    subprocess.run([KICAD, "sch", "export", "netlist", "--format", "kicadxml", "-o", str(net), sch],
+                   check=True, capture_output=True)
+    t = ET.parse(net).getroot()
+    nets = {n.get("name"): sorted(f"{x.get('ref')}.{x.get('pin')}" for x in n) for n in t.find("nets")}
+    assert nets["/PO1_IN"] == ["J4.1", "R201.1"]           # mirrored connector: pin 1 on top
+    assert nets["/PO2_SENSE"] == ["J4.6", "R307.2"]        # second instance numbered from page 3
+    assert nets["/Power_Output_1/IS_F"] != nets["/Power_Output_2/IS_F"]
