@@ -26,7 +26,8 @@ FUSE_HOT = assume(0.9, "", "mini blade thermal rerating at 50 °C; datasheet joi
 
 # ---------------------------------------------------------------- outputs (ADR 0006, ADR 0007, #33)
 SLOW_TRIP = decided(1.1, "", "#33: slow firmware trip at 1.1x rating for 2 s, the highest sustained current")
-I_PO6 = decided(6, "A", "#5 / ADR 0007: 6 A Power Output, one on each board")
+I_PO6 = decided(6, "A", "#5 / ADR 0007: 6 A Power Output on the Extension Module")
+I_CAM = decided(5, "A", "#30 decision 2026-10-25: Base Unit camera output rated 5 A (ADR 0007 amended)")
 I_PO3 = decided(3, "A", "#5 / ADR 0007: 3 A Power Output, two on the Base Unit")
 I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Channel rated 1.5 A for RCA jacks")
 
@@ -76,8 +77,8 @@ C_RAIL = assume(470e-6, "F", "bulk capacitance on the 12 V rail after the hot-sw
 # ---------------------------------------------------------------- loads: name -> (board, rating A, worst A, typical A)
 # worst = highest sustained input current the protection allows; typical = a full imaging rig (assumptions)
 TYP = {
-    "PO6 Base": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
-    "PO3 Base 1": assume(2.0, "A", "typical rig: cooled camera at full TEC"),
+    "Camera Base": assume(2.0, "A", "typical rig: cooled camera at full TEC"),
+    "PO3 Base 1": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
     "PO3 Base 2": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
     "PO6 Ext": assume(3.0, "A", "typical rig: mini PC"),
     "Dew": assume(0.6, "A", "typical rig: 1 A strap at 60 % duty, per channel"),
@@ -95,7 +96,7 @@ def logic_in(i_3v3, vs):
 def loads():
     """name -> (board, rating, worst sustained, typical), all input currents in A."""
     out = {
-        "PO6 Base": ("Base", I_PO6, I_PO6 * SLOW_TRIP, TYP["PO6 Base"]),
+        "Camera Base": ("Base", I_CAM, I_CAM * SLOW_TRIP, TYP["Camera Base"]),
         "PO3 Base 1": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 1"]),
         "PO3 Base 2": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 2"]),
         "Dew 1": ("Base", I_DEW, I_DEW * SLOW_TRIP, TYP["Dew"]),
@@ -139,7 +140,7 @@ def thermal_case():
         "2 TMC2226 holding": 2 * P_TMC_HOLD,
     }
     left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD
-    for name, pwm in (("PO6 Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
+    for name, pwm in (("Camera Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
                       ("Dew 1", True), ("Dew 2", True)):
         i = min(loads()[name][2], max(left, 0.0))
         left -= i
@@ -156,7 +157,7 @@ def typical_heat():
         "Servo Rail idle": 0.1,
         "2 TMC2226 holding": 2 * P_TMC_HOLD,
     }
-    for name in ("PO6 Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
+    for name in ("Camera Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
         parts[f"switch {name}"] = switch_loss(ld[name][3], pwm=name.startswith("Dew"))
     return parts
 
