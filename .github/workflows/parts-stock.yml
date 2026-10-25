@@ -1,0 +1,18 @@
+name: Parts stock
+
+# ADR 0005: approved parts must stay stocked at JLCPCB. Live data, so it runs on a schedule, not on every PR.
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  jlcpcb-stock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check stock and class of every part in hw/parts.toml
+        run: python hw/tools/parts/jlc_stock.py --min-stock 100

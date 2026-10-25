@@ -1,0 +1,681 @@
+{
+ "_generated": "fw/pinmap/pinmap.py from UpBox.ioc and board_pins.toml; do not edit",
+ "mcu": "STM32G0B1RCT6",
+ "package": "LQFP64",
+ "pins": [
+  {
+   "number": 1,
+   "name": "PC11",
+   "type": "I/O",
+   "net": "ENN_BASE",
+   "signal": "GPIO_Output",
+   "bias": "pull-up"
+  },
+  {
+   "number": 2,
+   "name": "PC12",
+   "type": "I/O",
+   "net": "HSWAP_PGD",
+   "signal": "GPXTI12",
+   "bias": null
+  },
+  {
+   "number": 3,
+   "name": "PC13",
+   "type": "I/O",
+   "net": "HOME2",
+   "signal": "GPXTI13",
+   "bias": null
+  },
+  {
+   "number": 4,
+   "name": "PC14-OSC32_IN (PC14)",
+   "type": "I/O",
+   "net": "VBUS_SENSE",
+   "signal": "GPXTI14",
+   "bias": null
+  },
+  {
+   "number": 5,
+   "name": "PC15-OSC32_OUT (PC15)",
+   "type": "I/O",
+   "net": "HOME1",
+   "signal": "GPXTI15",
+   "bias": null
+  },
+  {
+   "number": 6,
+   "name": "VBAT",
+   "type": "Power",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 7,
+   "name": "VREF+",
+   "type": "MonoIO",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 8,
+   "name": "VDD",
+   "type": "Power",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 9,
+   "name": "VSS",
+   "type": "Power",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 10,
+   "name": "PF0-OSC_IN (PF0)",
+   "type": "I/O",
+   "net": null,
+   "signal": "RCC_OSC_IN",
+   "bias": null
+  },
+  {
+   "number": 11,
+   "name": "PF1-OSC_OUT (PF1)",
+   "type": "I/O",
+   "net": null,
+   "signal": "RCC_OSC_OUT",
+   "bias": null
+  },
+  {
+   "number": 12,
+   "name": "PF2-NRST",
+   "type": "I/O",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 13,
+   "name": "PC0",
+   "type": "I/O",
+   "net": "DIAG1",
+   "signal": "GPXTI0",
+   "bias": null
+  },
+  {
+   "number": 14,
+   "name": "PC1",
+   "type": "I/O",
+   "net": "LIGHT_PWM",
+   "signal": "S_TIM15_CH1",
+   "bias": null
+  },
+  {
+   "number": 15,
+   "name": "PC2",
+   "type": "I/O",
+   "net": "DIAG2",
+   "signal": "GPXTI2",
+   "bias": null
+  },
+  {
+   "number": 16,
+   "name": "PC3",
+   "type": "I/O",
+   "net": "IN_DEW2",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 17,
+   "name": "PA0",
+   "type": "I/O",
+   "net": "IS_PO6_BASE",
+   "signal": "ADC1_IN0",
+   "bias": null
+  },
+  {
+   "number": 18,
+   "name": "PA1",
+   "type": "I/O",
+   "net": "IS_PO3_1",
+   "signal": "ADC1_IN1",
+   "bias": null
+  },
+  {
+   "number": 19,
+   "name": "PA2",
+   "type": "I/O",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 20,
+   "name": "PA3",
+   "type": "I/O",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 21,
+   "name": "PA4",
+   "type": "I/O",
+   "net": "LIGHT_SET",
+   "signal": "DAC1_OUT1",
+   "bias": null
+  },
+  {
+   "number": 22,
+   "name": "PA5",
+   "type": "I/O",
+   "net": "LINK_SPARE1",
+   "signal": "GPIO_Analog",
+   "bias": null
+  },
+  {
+   "number": 23,
+   "name": "PA6",
+   "type": "I/O",
+   "net": "LINK_SPARE2",
+   "signal": "GPIO_Analog",
+   "bias": null
+  },
+  {
+   "number": 24,
+   "name": "PA7",
+   "type": "I/O",
+   "net": "LINK_SPARE3",
+   "signal": "GPIO_Analog",
+   "bias": null
+  },
+  {
+   "number": 25,
+   "name": "PC4",
+   "type": "I/O",
+   "net": "DEW_PROBE1",
+   "signal": "ADC1_IN17",
+   "bias": null
+  },
+  {
+   "number": 26,
+   "name": "PC5",
+   "type": "I/O",
+   "net": "DEW_PROBE2",
+   "signal": "ADC1_IN18",
+   "bias": null
+  },
+  {
+   "number": 27,
+   "name": "PB0",
+   "type": "I/O",
+   "net": "IS_PO3_2",
+   "signal": "ADC1_IN8",
+   "bias": null
+  },
+  {
+   "number": 28,
+   "name": "PB1",
+   "type": "I/O",
+   "net": "IS_DEW1",
+   "signal": "ADC1_IN9",
+   "bias": null
+  },
+  {
+   "number": 29,
+   "name": "PB2",
+   "type": "I/O",
+   "net": "IS_DEW2",
+   "signal": "ADC1_IN10",
+   "bias": null
+  },
+  {
+   "number": 30,
+   "name": "PB10",
+   "type": "I/O",
+   "net": null,
+   "signal": null,
+   "bias": null
+  },
+  {
+   "number": 31,
+   "name": "PB11",
+   "type": "I/O",
+   "net": "LINK_SPARE4",
+   "signal": "GPIO_Analog",
+   "bias": null
+  },
+  {
+   "number": 32,
+   "name": "PB12",
+   "type": "I/O",
+   "net": "LINK_SPARE5",
+   "signal": "GPIO_Analog",
+   "bias": null
+  },
+  {
+   "number": 33,
+   "name": "PB13",
+   "type": "I/O",
+   "net": "IN_PO6_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 34,
+   "name": "PB14",
+   "type": "I/O",
+   "net": "IN_DEW3",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 35,
+   "name": "PB15",
+   "type": "I/O",
+   "net": "IN_DEW4",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 36,
+   "name": "PA8",
+   "type": "I/O",
+   "net": "STEP3",
+   "signal": "S_TIM1_CH1",
+   "bias": null
+  },
+  {
+   "number": 37,
+   "name": "PA9",
+   "type": "I/O",
+   "net": "IN_PO3_1",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 38,
+   "name": "PC6",
+   "type": "I/O",
+   "net": "STEP1",
+   "signal": "S_TIM3_CH1",
+   "bias": null
+  },
+  {
+   "number": 39,
+   "name": "PC7",
+   "type": "I/O",
+   "net": "DEN_BASE",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 40,
+   "name": "PD8",
+   "type": "I/O",
+   "net": "EXP_INT",
+   "signal": "GPXTI8",
+   "bias": null
+  },
+  {
+   "number": 41,
+   "name": "PD9",
+   "type": "I/O",
+   "net": "INA_ALERT",
+   "signal": "GPXTI9",
+   "bias": null
+  },
+  {
+   "number": 42,
+   "name": "PA10",
+   "type": "I/O",
+   "net": "IN_PO6_BASE",
+   "signal": "GPIO_Output",
+   "bias": "pull-up to +3V3"
+  },
+  {
+   "number": 43,
+   "name": "PA11 [PA9]",
+   "type": "I/O",
+   "net": "USB_DM",
+   "signal": "USB_DM",
+   "bias": null
+  },
+  {
+   "number": 44,
+   "name": "PA12 [PA10]",
+   "type": "I/O",
+   "net": "USB_DP",
+   "signal": "USB_DP",
+   "bias": null
+  },
+  {
+   "number": 45,
+   "name": "PA13",
+   "type": "I/O",
+   "net": "SWDIO",
+   "signal": "SYS_SWDIO",
+   "bias": null
+  },
+  {
+   "number": 46,
+   "name": "PA14-BOOT0",
+   "type": "I/O",
+   "net": "SWCLK",
+   "signal": "SYS_SWCLK",
+   "bias": null
+  },
+  {
+   "number": 47,
+   "name": "PA15",
+   "type": "I/O",
+   "net": "IN_PO3_2",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 48,
+   "name": "PC8",
+   "type": "I/O",
+   "net": "HSWAP_UVLO_LATCH",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 49,
+   "name": "PC9",
+   "type": "I/O",
+   "net": "DIR1",
+   "signal": "GPIO_Output",
+   "bias": null
+  },
+  {
+   "number": 50,
+   "name": "PD0",
+   "type": "I/O",
+   "net": "DEN_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 51,
+   "name": "PD1",
+   "type": "I/O",
+   "net": "DIR3",
+   "signal": "GPIO_Output",
+   "bias": null
+  },
+  {
+   "number": 52,
+   "name": "PD2",
+   "type": "I/O",
+   "net": "ENN_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-up"
+  },
+  {
+   "number": 53,
+   "name": "PD3",
+   "type": "I/O",
+   "net": "HOME3",
+   "signal": "GPXTI3",
+   "bias": null
+  },
+  {
+   "number": 54,
+   "name": "PD4",
+   "type": "I/O",
+   "net": "DIAG3",
+   "signal": "GPXTI4",
+   "bias": null
+  },
+  {
+   "number": 55,
+   "name": "PD5",
+   "type": "I/O",
+   "net": "TMC_UART",
+   "signal": "USART2_TX",
+   "bias": null
+  },
+  {
+   "number": 56,
+   "name": "PD6",
+   "type": "I/O",
+   "net": "STEP_EFUSE_EN_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 57,
+   "name": "PB3",
+   "type": "I/O",
+   "net": "I2C_AMB_SCL",
+   "signal": "I2C2_SCL",
+   "bias": null
+  },
+  {
+   "number": 58,
+   "name": "PB4",
+   "type": "I/O",
+   "net": "I2C_AMB_SDA",
+   "signal": "I2C2_SDA",
+   "bias": null
+  },
+  {
+   "number": 59,
+   "name": "PB5",
+   "type": "I/O",
+   "net": "IN_DEW1",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
+  },
+  {
+   "number": 60,
+   "name": "PB6",
+   "type": "I/O",
+   "net": "I2C_INT_SCL",
+   "signal": "I2C1_SCL",
+   "bias": null
+  },
+  {
+   "number": 61,
+   "name": "PB7",
+   "type": "I/O",
+   "net": "I2C_INT_SDA",
+   "signal": "I2C1_SDA",
+   "bias": null
+  },
+  {
+   "number": 62,
+   "name": "PB8",
+   "type": "I/O",
+   "net": "SERVO_OUT",
+   "signal": "USART3_TX",
+   "bias": null
+  },
+  {
+   "number": 63,
+   "name": "PB9",
+   "type": "I/O",
+   "net": "STEP2",
+   "signal": "S_TIM4_CH4",
+   "bias": null
+  },
+  {
+   "number": 64,
+   "name": "PC10",
+   "type": "I/O",
+   "net": "DIR2",
+   "signal": "GPIO_Output",
+   "bias": null
+  }
+ ],
+ "link": [
+  {
+   "pin": 1,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 2,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 3,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 4,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 5,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 6,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 7,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 8,
+   "net": "+12V_EXT"
+  },
+  {
+   "pin": 9,
+   "net": "GND"
+  },
+  {
+   "pin": 10,
+   "net": "GND"
+  },
+  {
+   "pin": 11,
+   "net": "+3V3"
+  },
+  {
+   "pin": 12,
+   "net": "GND"
+  },
+  {
+   "pin": 13,
+   "net": "I2C_INT_SCL"
+  },
+  {
+   "pin": 14,
+   "net": "GND"
+  },
+  {
+   "pin": 15,
+   "net": "I2C_INT_SDA"
+  },
+  {
+   "pin": 16,
+   "net": "TMC_UART"
+  },
+  {
+   "pin": 17,
+   "net": "GND"
+  },
+  {
+   "pin": 18,
+   "net": "STEP3"
+  },
+  {
+   "pin": 19,
+   "net": "DIR3"
+  },
+  {
+   "pin": 20,
+   "net": "GND"
+  },
+  {
+   "pin": 21,
+   "net": "DIAG3"
+  },
+  {
+   "pin": 22,
+   "net": "ENN_EXT"
+  },
+  {
+   "pin": 23,
+   "net": "GND"
+  },
+  {
+   "pin": 24,
+   "net": "HOME3"
+  },
+  {
+   "pin": 25,
+   "net": "STEP_EFUSE_EN_EXT"
+  },
+  {
+   "pin": 26,
+   "net": "GND"
+  },
+  {
+   "pin": 27,
+   "net": "IN_PO6_EXT"
+  },
+  {
+   "pin": 28,
+   "net": "IN_DEW3"
+  },
+  {
+   "pin": 29,
+   "net": "GND"
+  },
+  {
+   "pin": 30,
+   "net": "IN_DEW4"
+  },
+  {
+   "pin": 31,
+   "net": "DEN_EXT"
+  },
+  {
+   "pin": 32,
+   "net": "GND"
+  },
+  {
+   "pin": 33,
+   "net": "LINK_SPARE1"
+  },
+  {
+   "pin": 34,
+   "net": "LINK_SPARE2"
+  },
+  {
+   "pin": 35,
+   "net": "GND"
+  },
+  {
+   "pin": 36,
+   "net": "LINK_SPARE3"
+  },
+  {
+   "pin": 37,
+   "net": "LINK_SPARE4"
+  },
+  {
+   "pin": 38,
+   "net": "GND"
+  },
+  {
+   "pin": 39,
+   "net": "LINK_SPARE5"
+  },
+  {
+   "pin": 40,
+   "net": "+3V3"
+  }
+ ]
+}

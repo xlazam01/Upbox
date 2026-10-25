@@ -1,0 +1,32 @@
+import pathlib
+import sys
+
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import power_budget as pb  # noqa: E402
+
+REQ = pathlib.Path(__file__).resolve().parents[3] / "docs" / "requirements"
+
+
+def _params():
+    for c in pb.checks():
+        marks = [pytest.mark.xfail(strict=True, reason=pb.OPEN[c.name])] if c.name in pb.OPEN else []
+        yield pytest.param(c, marks=marks, id=f"{c.req} {c.name}")
+
+
+@pytest.mark.parametrize("check", list(_params()))
+def test_check(check):
+    """A check listed in OPEN must still fail (strict xfail), so it leaves the list once its open point is decided."""
+    assert check.ok, check.line()
+
+
+def test_open_checks_exist():
+    names = {c.name for c in pb.checks()}
+    assert set(pb.OPEN) <= names
+
+
+def test_check_ids_exist_in_the_contract():
+    text = (REQ / "REQ-PB-power-budget.md").read_text(encoding="utf-8")
+    for c in pb.checks():
+        assert f"| {c.req} |" in text, c.req

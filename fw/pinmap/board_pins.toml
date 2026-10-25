@@ -1,0 +1,119 @@
+# UpBox pins that are not MCU pins (ADR 0009): the I2C expander lines and the board-to-board link pinout.
+# Read with UpBox.ioc by pinmap.py. MCU nets are the GPIO labels in UpBox.ioc; edit those in CubeMX, not here.
+
+# Extra facts about MCU nets that the .ioc cannot hold.
+#   alt:  other signals firmware switches the pin to at run time (checked against ST's pin data like the .ioc signal)
+#   g0b0: the signal used instead on the STM32G0B0RET6 second source (ADR 0010)
+#   bias: the external resistor that sets the pin's state while the MCU is in reset or in the ROM bootloader
+[mcu.SERVO_OUT]
+alt = ["TIM16_CH1"]  # RC PWM; USART3 half-duplex for Feetech serial servos (#12, #35)
+[mcu.LIGHT_SET]
+g0b0 = "TIM14_CH1"   # filtered PWM instead of DAC1_OUT1 (ADR 0010)
+[mcu.IN_PO6_BASE]
+bias = "pull-up to +3V3"  # 6 A Base Unit Power Output on at power-up (#33)
+[mcu.IN_PO3_1]
+bias = "pull-down"
+[mcu.IN_PO3_2]
+bias = "pull-down"
+[mcu.IN_DEW1]
+bias = "pull-down"
+[mcu.IN_DEW2]
+bias = "pull-down"
+[mcu.IN_PO6_EXT]
+bias = "pull-down"
+[mcu.IN_DEW3]
+bias = "pull-down"
+[mcu.IN_DEW4]
+bias = "pull-down"
+[mcu.DEN_BASE]
+bias = "pull-down"
+[mcu.DEN_EXT]
+bias = "pull-down"
+[mcu.HSWAP_UVLO_LATCH]
+bias = "pull-down"  # not latched at reset (#32)
+[mcu.ENN_BASE]
+bias = "pull-up"  # drivers disabled at reset
+[mcu.ENN_EXT]
+bias = "pull-up"
+[mcu.STEP_EFUSE_EN_EXT]
+bias = "pull-down"  # on the Extension Module (#39)
+
+# TCA6416A at 0x20 on the internal I2C bus, Base Unit (#39). RESET tied to NRST.
+[expander.base]
+part = "TCA6416ARTWR"
+address = 0x20
+P00 = { net = "STEP_EFUSE_EN", dir = "out", bias = "pull-down" }
+P01 = { net = "STEP_EFUSE_FLT", dir = "in" }
+P02 = { net = "SERVO_EFUSE_EN", dir = "out", bias = "pull-down" }
+P03 = { net = "SERVO_EFUSE_FLT", dir = "in" }
+P04 = { net = "LIGHT_EFUSE_EN", dir = "out", bias = "pull-down" }
+P05 = { net = "LIGHT_EFUSE_FLT", dir = "in" }
+P06 = { net = "SERVO_VSEL0", dir = "out", bias = "pull-down" }  # both low = 5 V (#35)
+P07 = { net = "SERVO_VSEL1", dir = "out", bias = "pull-down" }
+P10 = { net = "LIGHT_CC_EN", dir = "out", bias = "pull-down" }  # LM3409 EN
+P11 = { net = "AMB_PWR_EN_N", dir = "out", bias = "pull-up" }  # AO3401A gate, off at reset (#38)
+P12 = { net = "LED_STATUS_GRN", dir = "out" }
+P13 = { net = "LED_STATUS_RED", dir = "out" }
+P14 = { net = "EXP_SPARE1", dir = "spare" }
+P15 = { net = "EXP_SPARE2", dir = "spare" }
+P16 = { net = "EXP_SPARE3", dir = "spare" }
+P17 = { net = "EXP_SPARE4", dir = "spare" }
+
+# TLA2528 at 0x10 on the internal I2C bus, Extension Module (#39).
+[expander.ext]
+part = "TLA2528IRTER"
+address = 0x10
+AIN0 = { net = "IS_PO6_EXT", dir = "analog" }
+AIN1 = { net = "IS_DEW3", dir = "analog" }
+AIN2 = { net = "IS_DEW4", dir = "analog" }
+AIN3 = { net = "DEW_PROBE3", dir = "analog" }
+AIN4 = { net = "DEW_PROBE4", dir = "analog" }
+AIN5 = { net = "STEP_EFUSE_FLT_EXT", dir = "in" }  # polled (#39)
+AIN6 = { net = "LED_STATUS_EXT", dir = "out" }
+AIN7 = { net = "EXT_SPARE1", dir = "spare" }
+
+# Board-to-board link: 2x20 2.54 mm, socket on the Base Unit, header on the Extension Module (#40).
+# Odd pins in one row, even pins in the other. 12 V block at pin 1 end, a GND row, then signals with GND interleaved.
+[link]
+part_base = "C25503128"
+part_ext = "C42163093"
+1 = "+12V_EXT"
+2 = "+12V_EXT"
+3 = "+12V_EXT"
+4 = "+12V_EXT"
+5 = "+12V_EXT"
+6 = "+12V_EXT"
+7 = "+12V_EXT"
+8 = "+12V_EXT"
+9 = "GND"
+10 = "GND"
+11 = "+3V3"
+12 = "GND"
+13 = "I2C_INT_SCL"
+14 = "GND"
+15 = "I2C_INT_SDA"
+16 = "TMC_UART"
+17 = "GND"
+18 = "STEP3"
+19 = "DIR3"
+20 = "GND"
+21 = "DIAG3"
+22 = "ENN_EXT"
+23 = "GND"
+24 = "HOME3"
+25 = "STEP_EFUSE_EN_EXT"
+26 = "GND"
+27 = "IN_PO6_EXT"
+28 = "IN_DEW3"
+29 = "GND"
+30 = "IN_DEW4"
+31 = "DEN_EXT"
+32 = "GND"
+33 = "LINK_SPARE1"
+34 = "LINK_SPARE2"
+35 = "GND"
+36 = "LINK_SPARE3"
+37 = "LINK_SPARE4"
+38 = "GND"
+39 = "LINK_SPARE5"
+40 = "+3V3"

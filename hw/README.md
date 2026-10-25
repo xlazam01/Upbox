@@ -1,3 +1,14 @@
 # Hardware
 
 KiCad hardware design for the Base Unit and Extension Module, generated from code by the project-owned schematic generator (ADR 0008). Generated `.kicad_sch` files are never edited by hand. CERN-OHL-S-2.0.
+
+| Path | Contents |
+|---|---|
+| `blocks/` | One module per sheet (block), e.g. `power_output.py`; the sheet's design note lives in its code |
+| `blocktest/<block>/` | A small project per block: the block instantiated on a root with stand-in connectors; `build.py` regenerates it |
+| `calc/` | Calculations as code per block contract (SCH-CAL-02) |
+| `datasheets/` | Datasheets the calculations cite (SCH-CAL-03) |
+| `parts.toml` | Approved parts (ADR 0005) |
+| `tools/` | `schgen` generator, `schcheck` rule checker, `parts` checks |
+
+Every `build.py` under `hw/` runs in CI; the output must match the commit, pass KiCad ERC with no errors or warnings, schcheck, and the parts check.

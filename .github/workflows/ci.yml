@@ -23,6 +23,19 @@ jobs:
       - name: Run host tests
         run: pio test -d fw -e native
 
+  pin-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Test the pin map tool
+        run: python -m pytest -q fw/pinmap/tests
+      - name: Check the .ioc against ST's pin data and the generated files (ADR 0009, ADR 0010)
+        run: python fw/pinmap/pinmap.py --check
+
   schematic-rules:
     runs-on: ubuntu-latest
     steps:
@@ -35,6 +48,8 @@ jobs:
         run: python -m pytest -q hw/tools/schcheck/tests
       - name: Connector list (#30)
         run: python -m pytest -q hw/connectors
+      - name: Calculations and parts list (SCH-CAL-02, ADR 0005)
+        run: python -m pytest -q hw/calc/tests hw/tools/parts/tests
       - name: Check generated schematics (REQ-SCH)
         env:
           PYTHONPATH: hw/tools/schcheck
@@ -42,6 +57,42 @@ jobs:
           projects=$(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -exec dirname {} \; | sort -u)
           if [ -z "$projects" ]; then echo "no KiCad projects yet"; exit 0; fi
           python -m schcheck $projects
+
+  schematic-generator:
+    runs-on: ubuntu-latest
+    # same KiCad as the designers' install: the generator embeds its stock symbols in every sheet (ADR 0008)
+    container:
+      image: kicad/kicad:10.0.0
+      options: --user root
+    env:
+      SCHGEN_REQUIRE_KICAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq python3-pytest git
+      - name: Install KiCad's default library tables (a desktop install does this on first start)
+        run: |
+          mkdir -p "$HOME/.config/kicad/10.0"
+          cp /usr/share/kicad/template/sym-lib-table "$HOME/.config/kicad/10.0/"
+          cp /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
+      - name: Test the generator (includes KiCad ERC on a fixture)
+        run: python3 -m pytest -q -rs hw/tools/schgen/tests
+      - name: Regenerate every project and check it is committed
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          builds=$(find hw -name build.py -not -path 'hw/tools/*' | sort)
+          if [ -z "$builds" ]; then echo "no generated projects yet"; exit 0; fi
+          for b in $builds; do echo "== $b"; PYTHONPATH=hw/tools/schgen python3 "$b"; done
+          git status --porcelain -- hw
+          test -z "$(git status --porcelain -- hw)" || { echo "generated files differ from the commit: run the build and commit"; exit 1; }
+      - name: KiCad ERC and approved parts on every project (SCH-STD-01, SCH-PRT-02)
+        run: |
+          for pro in $(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' | sort); do
+            sch="${pro%.kicad_pro}.kicad_sch"
+            echo "== $sch"
+            kicad-cli sch erc --severity-all --exit-code-violations -o /tmp/erc.rpt "$sch" || { cat /tmp/erc.rpt; exit 1; }
+            kicad-cli sch export netlist --format kicadxml -o /tmp/net.xml "$sch"
+            python3 hw/tools/parts/partscheck.py /tmp/net.xml
+          done
 
   host-software:
     runs-on: ubuntu-latest

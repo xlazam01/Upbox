@@ -1,0 +1,47 @@
+# schgen: schematic generator
+
+The project-owned schematic generator from [ADR 0008](../../../docs/adr/0008-project-owned-schematic-generator.md). Block code places every symbol, wire and label at explicit grid positions on a `Page`; `Project` writes KiCad 10 `.kicad_sch` files and the `.kicad_pro` directly. There is no third-party writer and no output patching. Standard library only, Python 3.12, reads the KiCad 10 standard symbol library.
+
+```python
+from schgen import Page, Project
+
+ch = Page("Power Output", "power_output")
+r = ch.part("Device:R", "R1", "4.7k", (36, 66), 90, "Resistor_SMD:R_0402_1005Metric", MPN="...", LCSC="C25900")
+ch.hlabel("IN", (26, 66), "input", 180)
+ch.wire((26, 66), r.pin(1))
+...
+root = Page("Base Unit", "root")
+root.sheet("Power_Output_1", ch, (80, 30), (24, 14), [("IN", 2), ...], Channel="1")
+Project("base_unit", root).write("hw/base_unit")
+```
+
+## What the writer guarantees
+
+| Item | How |
+|---|---|
+| One sheet file, many instances (SCH-HIE-02) | Each symbol carries one instance path per use of its sheet. Block code numbers a sheet locally (`R1`, `#PWR1`); the root keeps its references, every other sheet instance becomes page × 100 + n (`R1` on page 3 is `R301`), so local numbers must stay within 1–99 |
+| Sheet pins on fixed sides (SCH-HIE-06) | A sheet pin takes its side from the child's hierarchical label: `input` left, `output` right. A missing or extra pin is an error at build time |
+| Grid (SCH-RDB-08) | Positions are 50 mil grid units; a pin that lands off the grid, or a diagonal wire, is an error |
+| Per-instance sheet fields (SCH-NOT-06) | Keyword arguments to `Page.sheet()`, shown with their name |
+| Title block (SCH-NOT-05) | Revision and date are `${REVISION}` and `${ISSUE_DATE}`, set in the project's text variables |
+| ERC severities (SCH-STD-01) | Written into the `.kicad_pro` |
+| Deterministic output (SCH-STD-02) | UUIDs come from content names (sheet, reference, coordinates), so a rebuild is byte-identical and an edit gives a small diff |
+| Stock symbols | Read from `<Lib>.kicad_symdir/`, derived (`extends`) symbols flattened, embedded as `Lib:Name` |
+
+Symbols are found through `KICAD10_SYMBOL_DIR`, then the default Windows and Linux install paths. The embedded symbols come from that install, so the CI image (`kicad/kicad:10.0.0`) must match the KiCad version used to build; a library update shows up as a diff in the generated files.
+
+## Text placement
+
+`Page.part(..., txt=...)`: `"auto"` puts reference and value beside a vertical two-pin part and above/below a horizontal one; `"lib"` keeps the library positions (power symbols); `"hide"` shows nothing (flags); a dict `{field: (dx, dy, justify)}` places fields relative to the part. Custom fields (MPN, LCSC) are hidden. `Part.place_text()` moves one field to an absolute position.
+
+## Projects and CI
+
+A generated project is a directory under `hw/` with a `build.py` that writes its KiCad files next to itself. CI (job `schematic-generator`, in the `kicad/kicad:10.0.0` image) runs this tool's tests, runs every `build.py`, fails if the output differs from what is committed, and runs KiCad ERC with `--exit-code-violations` on every project. The `schematic-rules` job then runs [schcheck](../schcheck/README.md) on the same projects.
+
+## Tests
+
+```bash
+python -m pytest -q hw/tools/schgen/tests
+```
+
+`tests/example_design.py` is the two-instance Power Output from the tooling spike (#18), used only as a fixture. The tests check placement maths, instance paths, determinism, a clean schcheck run, and KiCad ERC with zero errors and warnings plus netlist connectivity when `kicad-cli` is installed (CI requires it).

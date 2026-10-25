@@ -36,4 +36,4 @@ Policy values (allow-lists, limits, note headings) are constants at the top of `
 python -m pytest -q hw/tools/schcheck/tests
 ```
 
-`tests/builder.py` writes a small, clean two-instance project from real KiCad library symbols. Every rule test breaks it in one way. `tests/data/spike/` is the Power Output from the tooling spike (#18). Its test pins down the current findings, which #28 is expected to fix.
+`tests/builder.py` writes a small, clean two-instance project from real KiCad library symbols. Every rule test breaks it in one way. `tests/data/spike/` is the Power Output from the tooling spike (#18); the builder takes its library symbols from there. The real channel sheet is checked in CI as the `hw/blocktest/power_output` project.

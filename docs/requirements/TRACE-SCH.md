@@ -41,9 +41,10 @@ Maps each rule of [REQ-SCH](REQ-SCH-schematic-rules.md) to the check that verifi
 | SCH-PRT-01 | schcheck INFO report of project-library symbols + HR |
 | SCH-PRT-02 | schcheck `check_part_fields` |
 | SCH-PRT-03 | schcheck `check_packages` |
-| SCH-ELE-01 | Calculations as code (#28) |
+| SCH-ELE-01 | Calculations as code: `hw/calc/` derating checks per block (PO-11 for the Power Output) |
 | SCH-ELE-02..07 | HR |
 | SCH-CAL-01, 04 | HR |
-| SCH-CAL-02, 03, 05 | Calculations as code (#28) |
+| SCH-CAL-02, 03 | `hw/calc/tests`: every input cites a source, every cited datasheet is in `hw/datasheets/` |
+| SCH-CAL-05 | One trace table per block contract, e.g. [TRACE-PO](TRACE-PO.md) |
 | SCH-STD-01 | schcheck `check_erc_config` |
 | SCH-STD-02, 03 | HR |
