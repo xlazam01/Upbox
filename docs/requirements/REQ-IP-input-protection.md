@@ -54,6 +54,8 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 
 Topology: `VIN_RAW → QRP (source to F1, drain to the rail side; URP on it with CIN, CVCAP, CCATH) → DTVS to GND → +12V_TAP → RSHUNT (Kelvin to UHS VIN/SENSE and to UMON IN+/IN−) → QHS (UHS GATE/OUT, CHS on VIN) → +12V_IN with CBULK`. UHS sets UVLO with RUV1/RUV2, OVLO with ROV1 over ROV2 + ROV3, the power limit with RPWR and the fault timer with CTIMER. QLATCH (gate pulled down by RLATCH) pulls UVLO to GND for `HS_OFF`. RPGD pulls PGD up to `+3V3`. UMON VBUS sits on `+12V_TAP`.
 
+The deviations below were approved by MartinLaza on 2026-10-25 (PR #55): the hot-swap FET, the power limit, the hardware OV/UV window with firmware thresholds, the 0.5 % shunt, and dropping the backstop fuse.
+
 | Item | Datasheet / #32 | This design | Reason |
 |---|---|---|---|
 | Hot-swap FET | IRFS7430 in both positions (#32) | **IPB017N10N5LF** (OptiMOS Linear FET, same D2PAK-7) in the hot-swap position; IRFS7430 stays in the ideal diode | The IRFS7430 SOA at 16 V / 10 ms is about 2.4 A at 25 °C. Even the lowest power limit the LM5069 allows (5 mV sense) puts more than that on it in a restart into a short. The Linear FET carries about 41 A there. #32 asked the spec to check this |
@@ -68,7 +70,7 @@ Topology: `VIN_RAW → QRP (source to F1, drain to the rail side; URP on it with
 
 ## Open points
 
-1. **Hot-swap FET swap:** IPB017N10N5LF replaces the IRFS7430 in the hot-swap position. It is a deviation from #32 and needs approval with the design note. It adds one Extended part ($3 per order) and about 0.2 W at the latch compared with the IRFS7430.
+1. **Hot-swap FET swap (approved 2026-10-25):** IPB017N10N5LF replaces the IRFS7430 in the hot-swap position. It adds one Extended part ($3 per order) and about 0.2 W at the latch compared with the IRFS7430.
 2. **Hot-swap FET alternative:** the listed alternative (IPB017N10N5, same footprint) has a much smaller linear-mode SOA. No stocked part with a Linear-FET SOA on the D2PAK-7 footprint was found. Falling back to it needs the SOA rechecked and probably a lower power limit together with gating the power-up-on output by `PGD`.
 3. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
 4. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
