@@ -52,6 +52,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update -qq && apt-get install -y -qq python3-pytest git
+      - name: Show the symbol library layout
+        run: ls /usr/share/kicad/symbols | head -5; ls /usr/share/kicad/symbols | wc -l
       - name: Test the generator (includes KiCad ERC on a fixture)
         run: python3 -m pytest -q -rs hw/tools/schgen/tests
       - name: Regenerate every project and check it is committed

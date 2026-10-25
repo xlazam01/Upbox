@@ -1,6 +1,7 @@
 """KiCad 10 standard symbol library reader. KiCad 10 stores each library as `<Lib>.kicad_symdir/` with one
 `<Symbol>.kicad_sym` file per symbol. A schematic embeds every used symbol in `lib_symbols` under the
-name `<Lib>:<Symbol>`, with derived (`extends`) symbols flattened."""
+name `<Lib>:<Symbol>`, with derived (`extends`) symbols flattened. Single-file `<Lib>.kicad_sym` libraries
+(as Linux packages may ship them) are read too."""
 import copy
 import os
 import pathlib
@@ -44,11 +45,16 @@ class Symbol:
 class Library:
     def __init__(self, root=None):
         self.root = pathlib.Path(root) if root else symbol_dir()
-        self._cache = {}
+        self._cache, self._files = {}, {}
 
     def _raw(self, lib, name):
         path = self.root / f"{lib}.kicad_symdir" / f"{name}.kicad_sym"
-        node = sx.child(sx.parse(path.read_text(encoding="utf-8")), "symbol")
+        if path.is_file():
+            node = sx.child(sx.parse(path.read_text(encoding="utf-8")), "symbol")
+        else:  # single-file library, as some Linux packages ship it
+            node = next((s for s in sx.children(self._lib_file(lib), "symbol") if s[1] == name), None)
+            if node is None:
+                raise KeyError(f"symbol {lib}:{name} not found under {self.root}")
         ext = sx.child(node, "extends")
         if ext is None:
             return node
@@ -66,6 +72,14 @@ class Library:
         tail = [i for i, c in enumerate(out) if isinstance(c, list) and c[0] == "property"]
         at = tail[-1] + 1 if tail else 2
         return out[:at] + list(mine.values()) + out[at:]
+
+    def _lib_file(self, lib):
+        if lib not in self._files:
+            path = self.root / f"{lib}.kicad_sym"
+            if not path.is_file():
+                raise FileNotFoundError(f"library {lib} not found under {self.root} (no .kicad_symdir or .kicad_sym)")
+            self._files[lib] = sx.parse(path.read_text(encoding="utf-8"))
+        return self._files[lib]
 
     def get(self, lib_id):
         if lib_id not in self._cache:
