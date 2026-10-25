@@ -28,7 +28,7 @@ FUSE_HOT = assume(0.9, "", "mini blade thermal rerating at 50 °C; datasheet joi
 SLOW_TRIP = decided(1.1, "", "#33: slow firmware trip at 1.1x rating for 2 s, the highest sustained current")
 I_PO6 = decided(6, "A", "#5 / ADR 0007: 6 A Power Output, one on each board")
 I_PO3 = decided(3, "A", "#5 / ADR 0007: 3 A Power Output, two on the Base Unit")
-I_DEW = decided(3, "A", "ADR 0007: Dew Channel rating, two on each board")
+I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Channel rated 1.5 A for RCA jacks")
 
 # ---------------------------------------------------------------- motors (#34)
 I_STEP_BASE = decided(2.8, "A", "#34: Base Unit motor branch worst-case draw (Focusers 1-2)")
