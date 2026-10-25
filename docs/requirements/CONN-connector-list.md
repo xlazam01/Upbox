@@ -1,0 +1,67 @@
+# CONN: v1 connector list
+
+Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #30
+
+Every connector on the Base Unit and the Extension Module, so the panel layout and the G3 mechanical freeze have a fixed input. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). The data, with its sources, is in [`hw/connectors/connectors.toml`](../../hw/connectors/connectors.toml). `hw/connectors/test_connectors.py` checks it in CI (job `schematic-rules`).
+
+| ID | Requirement | Check |
+|---|---|---|
+| CONN-01 | Each contact SHALL carry its highest sustained current at no more than **80 %** of its rated current. | CI |
+| CONN-02 | Each connector SHALL name its board part with an LCSC number, its JLCPCB class and stock, and the cable-side part. | CI (fields) |
+| CONN-03 | A Power Output, input or Dew Channel connector's rating SHALL come from a manufacturer datasheet, not a distributor listing. | HR |
+
+CONN-01 follows the 80 % used for semiconductors in SCH-ELE-01, which does not cover connectors yet. Molex's own figures already assume a 30 °C temperature rise, so 80 % of them is conservative.
+
+## Base Unit
+
+Panels are 1.6 mm FR4 end plates on the 1455L1201 (#41).
+
+| Connector | Panel | Qty | Board part (LCSC, class, stock) | Alternative | Cable side | Rated / required per contact |
+|---|---|---|---|---|---|---|
+| 12 V input | back | 1 | Amass XT60PW-M (C98732, Ext, 13.0k) | none found | XT60H-F, 12 AWG | 30 A / 16 A |
+| Camera output (6 A Power Output) | back | 1 | Molex 43045-0200, Micro-Fit 2×1 RA (C122431, Ext, 15.2k) | CJT C3030WR-2x1P (C239459) | 43025-0200 + 43030-0007, 20 AWG | 7 A / 6.6 A ⚠ |
+| 3 A Power Outputs | back | 2 | Molex 43045-0200 (C122431) | C239459 | 43025-0200 + 43030-0007 | 7 A / 3.3 A |
+| Stepper Channels 1-2 | back | 2 | Molex 43045-0600, Micro-Fit 2×3 RA (C127367, Ext, 33.5k) | CJT C3030WR-2x3P (C239461) | 43025-0600 + 43030-0007, 22-24 AWG | 4.5 A / 1.5 A |
+| USB-C | back | 1 | Hroparts TYPE-C-31-M-12 (C165948, Ext, 324k) | TYPE-C-31-M-12A (C5337088) | standard USB-C cable | 5 A / 0.5 A |
+| Dew Channels 1-2 | front | 2 | RCA jack RA, BOOMELE AV-5 (C18080, Ext, 3.3k) | none found | RCA plug on the strap | ~1 A / 3.3 A ✗ |
+| Dew Probes 1-2 | front | 2 | PJ-320D 3.5 mm (C431535, Ext, 74.7k) | PJ-342 (C668606) | 3.5 mm plug on the probe | 1 A / 0.3 mA |
+| Ambient Sensor | front | 1 | XUNPU PJ-242 2.5 mm TRRS (C49284719, Ext, 1.9k) | Hooya PJ-242-X (C19190913) | TRRS cable to the probe head | 0.5 A / 33 mA |
+| Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 3 A peak |
+| Board-to-board link | inside | 1 | HanElectricity 2541FV-2x20P-B socket (C25503128, Ext, 4.7k) | none verified (#40) | — | 3 A / 2.2 A |
+
+## Extension Module
+
+Panels are part of the printed belly (ADR 0006).
+
+| Connector | Qty | Board part (LCSC, class, stock) | Alternative | Cable side | Rated / required per contact |
+|---|---|---|---|---|---|
+| 6 A Power Output | 1 | Amass XT30PW-F (C2913282, Ext, 46.1k) | XT30PW-F30.G.Y (C30170176) | XT30U-M, 16-18 AWG | 15 A / 6.6 A |
+| Dew Channels 3-4 | 2 | RCA jack RA, AV-5 (C18080) | none found | RCA plug on the strap | ~1 A / 3.3 A ✗ |
+| Dew Probes 3-4 | 2 | PJ-320D (C431535) | PJ-342 (C668606) | 3.5 mm plug | 1 A / 0.3 mA |
+| Stepper Channel 3 | 1 | Molex 43045-0600 (C127367) | C239461 | 43025-0600 + 43030-0007 | 4.5 A / 1.5 A |
+| Board-to-board link | 1 | Hong Cheng HC-PZ254-12.5L-2x20PZ (C42163093, Ext, 760) | none verified (#40) | — | 3 A / 2.2 A |
+
+Stock and class were read on 2026-10-25 from the JLCPCB parts backend. Board-side power connectors are male where a powered cable plugs in (input) and female or shrouded where the box supplies power (outputs). The Micro-Fit header pins are shrouded.
+
+**Fees:** every connector is Extended. That is 9 unique Extended parts on the Base Unit (about $5.40 per box at 5 boxes) and 5 on the Extension Module (about $3.00), on top of the part prices. The PJ-320D, PJ-242 and link fees are already counted in the #38 and #40 costs.
+
+## Sources
+
+- Micro-Fit 3.0: [Molex PS-43045 rev N](../../hw/datasheets/molex-ps-43045-micro-fit-dual-row.pdf) (2016), sheet 2, section 4.2, derating table (reference values, 30 °C rise, all circuits powered). It covers 20–30 AWG crimps. Agency rating 5 A per circuit (section 4.1).
+- XT30PW / XT60PW: the Amass catalogue that LCSC hosts for C431092: p8 XT30PW-F 15 A rated, 30 A peak; p10 XT60PW-M 30 A rated, 60 A peak; −20 to 120 °C. It is not stored in the repo (18 MB).
+- RCA: no stocked LCSC RCA PCB jack states a current rating above 200 mA. The CUI RCJ-01 series datasheet gives 1 A, which is typical for RCA jacks.
+- Others: JLCPCB listings (ratings far above the need).
+
+## Open points
+
+1. **Camera output on a 2-circuit Micro-Fit (CONN-01, failing):** 6.6 A against 7 A at 20 AWG leaves 6 % margin, not 20 %. Options:
+   - a 2×2 Micro-Fit with paired pins (two contacts per pole, about 3.3 A each);
+   - the XT30PW-F used on the Extension Module, if it fits the back panel (#41 moved the camera to Micro-Fit for panel width);
+   - 18 AWG Micro-Fit terminals, if a newer Molex spec rates them higher (LCSC lists the headers at 8.5 A, but PS-43045 rev N does not show it).
+2. **Dew Channels on RCA (CONN-01, failing):** a 3 A Dew Channel (3.3 A at the slow trip) on RCA jacks rated about 1 A. RCA is the astronomy convention for dew straps (#10), and most straps draw 0.5–1.5 A. Options:
+   - rate the Dew Channels lower (for example 1.5 A) in firmware and in the docs;
+   - find an RCA jack rated ≥ 4 A (none at LCSC);
+   - change the Dew Channel connector type, which breaks compatibility with commercial straps.
+3. **No second source** for the XT60PW-M, the RCA jack or either link part. The link alternatives are noted on #40 as unverified.
+4. **Fit check** against the samples from #19 when they arrive: panel cutouts, plug clearances, the 2×20 stack height.
+5. **Amass datasheet** not stored (18 MB). If SCH-CAL-03 applies to connector ratings, store an extract or the smaller Amass sheets.

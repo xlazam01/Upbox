@@ -33,6 +33,8 @@ jobs:
       - run: pip install pytest
       - name: Test the rule checker
         run: python -m pytest -q hw/tools/schcheck/tests
+      - name: Connector list (#30)
+        run: python -m pytest -q hw/connectors
       - name: Check generated schematics (REQ-SCH)
         env:
           PYTHONPATH: hw/tools/schcheck
