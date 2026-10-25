@@ -86,3 +86,7 @@ The single port on the UpBox that drives a Flat Panel Cover's servo and light; a
 **Light Output**:
 The Flat Panel Port's switched supply for the panel light, run either as constant current for LED panels or as PWM for LED strips and EL inverters.
 _Avoid_: Panel power, LED output
+
+**Servo Rail**:
+The Flat Panel Port's supply for the cover servo, at a selectable 5, 6 or 7.4 V and never 12 V; it stays on while the servo is idle so the cover holds its position.
+_Avoid_: Servo power, servo V+
