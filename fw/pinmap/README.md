@@ -48,7 +48,7 @@ Fixed: HSE crystal on PF0/PF1, USB on PA11/PA12, SWD on PA13/PA14 (PA14 is also 
 | Expander INT, VBUS sense | PD8, PC14 |
 | Extension Module, over the link | PB13 IN PO6, PB14 IN Dew 3, PB15 IN Dew 4, PD0 DEN, PA8 STEP3 (TIM1_CH1), PD1 DIR3, PD4 DIAG3, PD3 HOME3, PD2 ENN, PD6 stepper eFuse EN |
 | Spare, to the link | PA5, PA6, PA7, PB11, PB12 (all ADC-capable) |
-| Spare, not routed | PA2, PA3, PB10 (ADC-capable) |
+| Spare, not routed | PA2, PA3, PB10 (ADC-capable). Decided on #21, 2026-10-25: the #40 link keeps its 12 GND pins, so it has room for only 5 spare signals, and these three stay unconnected on the Base Unit. |
 
 How the choices were made:
 
@@ -61,6 +61,5 @@ How the choices were made:
 ## Open before approval
 
 1. **CubeMX re-save.** No CubeMX was available here, so `UpBox.ioc` is written by hand in the CubeMX 6.12 format, the same format as ST's Nucleo-G0B1RE reference. Open it in CubeMX ≥ 6.12, check the pinout view, save, run `pinmap.py`, and commit. CubeMX may rename modes or the DAC signal (`COMP_DAC11_group` is already accepted). The check then confirms that nothing moved.
-2. **Spare pins.** The 2×20 link (#40) has room for 5 spare signals, but 8 MCU pins are spare. PA2, PA3 and PB10 stay on the Base Unit unrouted (they could go to test pads). Routing all 8 needs 3 fewer GND pins on the link.
-3. **Datasheet checks** (#21 criteria): G0B1 datasheet (DS13560) for drive strength and 5 V tolerance. All signals are 3.3 V, and VBUS arrives through a divider. AN2606 for the DFU entry and the bootloader probes listed above. The pin data shows signal availability only, not electrical limits.
-4. **Bias choices** marked in `board_pins.toml` that no ticket decided: ENN pull-up (drivers disabled at reset) and the DEN pull-downs.
+2. **Datasheet checks** (#21 criteria): G0B1 datasheet (DS13560) for drive strength and 5 V tolerance. All signals are 3.3 V, and VBUS arrives through a divider. AN2606 for the DFU entry and the bootloader probes listed above. The pin data shows signal availability only, not electrical limits.
+3. **Bias choices** marked in `board_pins.toml` that no ticket decided: ENN pull-up (drivers disabled at reset) and the DEN pull-downs.
