@@ -1,0 +1,163 @@
+# UpBox approved parts (ADR 0005). Every schematic symbol's LCSC field must name a part here (checked in CI).
+#
+# class: basic | preferred | extended, as the JLCPCB parts library lists it ("preferred" is Extended with the
+#   preferred flag). Every unique extended or preferred part costs a setup fee per board order.
+# alternative: a stocked LCSC part that fits the same footprint without a schematic change. Required for
+#   extended and preferred parts and for critical parts.
+# Ratings are what the calculations derate against; `rating_src` says where they come from.
+# Stock is not stored here: hw/tools/parts/jlc_stock.py reads it live.
+
+[parts.C25900]
+desc = "Resistor 4.7 kΩ 1 % 0402 thick film"
+mpn = "0402WGF4701TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25900, read 2026-10-25"
+
+[parts.C25867]
+desc = "Resistor 1.5 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1501TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25867, read 2026-10-25"
+
+[parts.C25792]
+desc = "Resistor 47 kΩ 1 % 0402 thick film"
+mpn = "0402WGF4702TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25792, read 2026-10-25"
+
+[parts.C25744]
+desc = "Resistor 10 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1002TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25744, read 2026-10-25"
+
+[parts.C25117]
+desc = "Resistor 470 Ω 1 % 0402 thick film"
+mpn = "0402WGF4700TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25117, read 2026-10-25"
+
+[parts.C25118]
+desc = "Resistor 47 Ω 1 % 0402 thick film"
+mpn = "0402WGF470JTCE"
+manufacturer = "UNI-ROYAL"
+class = "preferred"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+alternative = "C137973"  # YAGEO RC0402FR-0747RL, extended
+rating_src = "JLCPCB/LCSC listing C25118, read 2026-10-25"
+
+[parts.C49678]
+desc = "Capacitor 100 nF 50 V X7R 0805"
+mpn = "CC0805KRX7R9BB104"
+manufacturer = "YAGEO"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C49678, read 2026-10-25"
+
+[parts.C53134]
+desc = "Capacitor 47 nF 50 V X7R 0805"
+mpn = "CL21B473KBCNNNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C53134, read 2026-10-25"
+
+[parts.C1710]
+desc = "Capacitor 10 nF 50 V X7R 0805"
+mpn = "CL21B103KBANNNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C1710, read 2026-10-25"
+
+[parts.C1530]
+desc = "Capacitor 220 pF 50 V X7R 0402"
+mpn = "0402B221K500NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "basic"
+package = "0402"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C1530, read 2026-10-25"
+
+[parts.C94381]
+desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V)"
+mpn = "MMSZ3V3T1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 3.14
+vz_max_v = 3.47
+alternative = "C353528"  # Jingdao BZT52C3V3, SOD-123, 3.1-3.5 V
+rating_src = "JLCPCB/LCSC listing C94381, read 2026-10-25"
+
+[parts.C534828]
+desc = "Smart high-side switch, single channel, 8.8 mΩ, PG-TSDSO-14"
+mpn = "BTS7008-1EPP"
+manufacturer = "Infineon"
+class = "extended"
+package = "PG-TSDSO-14"
+critical = true
+alternative = "C534825"  # BTS7004-1EPP, same footprint and pins (ADR 0007)
+datasheet = "hw/datasheets/infineon-bts7008-1epp-datasheet-en.pdf"
+rating_src = "BTS7008-1EPP datasheet Rev 1.11 (ratings in hw/calc/power_output.py)"
+
+[parts.C534825]
+desc = "Smart high-side switch, single channel, 4.4 mΩ, PG-TSDSO-14 (fallback for C534828)"
+mpn = "BTS7004-1EPP"
+manufacturer = "Infineon"
+class = "extended"
+package = "PG-TSDSO-14"
+critical = true
+alternative = "C534828"
+datasheet = "hw/datasheets/infineon-bts7004-1epp-datasheet-en.pdf"
+rating_src = "BTS7004-1EPP datasheet Rev 1.11"
+
+# Alternatives named above that are not used on a sheet yet
+[parts.C137973]
+desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
+mpn = "RC0402FR-0747RL"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+alternative = "C25118"
+rating_src = "JLCPCB/LCSC listing C137973, read 2026-10-25"
+
+[parts.C353528]
+desc = "Zener 3.3 V 500 mW SOD-123 (alternative for C94381)"
+mpn = "BZT52C3V3"
+manufacturer = "Shandong Jingdao Microelectronics"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 3.1
+vz_max_v = 3.5
+alternative = "C94381"
+rating_src = "JLCPCB/LCSC listing C353528, read 2026-10-25"

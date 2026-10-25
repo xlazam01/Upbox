@@ -1,0 +1,16 @@
+# Calculations as code
+
+One module per block derives its component values and checks them against the block contract (SCH-CAL-02). There is no SPICE.
+
+- Every input number is a `Param` with its source: `ds()` cites a datasheet file in [`hw/datasheets/`](../datasheets/) with revision, page, table and parameter number; `decided()` cites an ADR or issue; `assume()` marks a number with no source yet, and the report lists every one of them.
+- Every check is an assertion tagged with the requirement it serves. `tests/` asserts all of them in CI, plus that every cited datasheet is in the repository (SCH-CAL-03) and every requirement ID exists in the contract.
+- Part ratings come from [`hw/parts.toml`](../parts.toml).
+
+```bash
+python hw/calc/power_output.py          # report for the design note
+python -m pytest -q hw/calc/tests       # what CI runs
+```
+
+| Module | Contract | Trace |
+|---|---|---|
+| `power_output.py` | [REQ-PO](../../docs/requirements/REQ-PO-power-output.md) | [TRACE-PO](../../docs/requirements/TRACE-PO.md) |
