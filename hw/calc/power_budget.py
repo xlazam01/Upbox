@@ -5,6 +5,7 @@ for resistive loads; converter loads (Servo Rail, Light Output constant current,
 they draw the most input current."""
 from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
+import logic_power as lp
 import power_output as po
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
@@ -47,11 +48,7 @@ ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheet
 I_3V3_CAP = decided(0.6, "A", "#37: TPS560430X 600 mA")
 P_LOGIC_BUCK = decided(0.1, "W", "#37: ~0.1 W in the buck at 150 mA from 15 V")
 USB_BUDGET = decided(0.1, "A", "#37: bMaxPower 100 mA in USB-only operation")
-V_VBUS_MIN = decided(4.75, "V", "USB 2.0 VBUS minimum at the device")
-V_SS14 = decided(0.5, "V", "#37: SS14 in the diode-OR, ~0.5 V at low current")
-ETA_LOGIC = assume(0.8, "", "TPS560430X efficiency at 50-150 mA; datasheet joins with #37")
-I_3V3_TYP = assume(0.06, "A", "MCU ~20 mA + 3 INA226 + expander + EEPROM + TMC VIO + LEDs + dividers; until #36/#37")
-I_3V3_MAX = assume(0.15, "A", "both boards, all LEDs, Ambient Sensor heater pulse, 3.3 V leaving the box; until #36/#37")
+ETA_LOGIC, I_3V3_TYP, I_3V3_MAX = lp.ETA, lp.I_3V3_TYP, lp.I_3V3_MAX  # REQ-LP
 
 # ---------------------------------------------------------------- board-to-board link (#40)
 LINK_PINS_12V = decided(8, "", "#40: 8 contacts of 12 V on the 2x20 socket")
@@ -181,7 +178,7 @@ def checks():
 
     # PB-07: logic supply
     out.append(at_most("PB-07", "3.3 V worst load / buck capacity", I_3V3_MAX / I_3V3_CAP, 0.8, ""))
-    i_vbus = 3.3 * I_3V3_TYP / (ETA_LOGIC * (V_VBUS_MIN - V_SS14))
+    i_vbus = lp.vbus_current(I_3V3_TYP)  # USB path through the PTC and the P-FET, VBUS at 4.40 V
     out.append(at_most("PB-07", "USB-only VBUS current (typical 3.3 V load)", i_vbus, USB_BUDGET, "A"))
 
     # PB-08: Base Unit heat in the 1455L1201

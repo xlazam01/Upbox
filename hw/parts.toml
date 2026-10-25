@@ -313,6 +313,147 @@ critical = true
 alternative = "C534828"
 datasheet = "hw/datasheets/infineon-bts7004-1epp-datasheet-en.pdf"
 rating_src = "BTS7004-1EPP datasheet Rev 1.11"
+# Logic power and USB interface protection (REQ-LP, #37)
+[parts.C524782]
+desc = "Buck converter 4-36 V, 600 mA, 1.1 MHz PFM, SOT-23-6"
+mpn = "TPS560430XDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-6"
+critical = true
+alternative = "C523980"  # TPS560430XFDBVR, same pins, forced PWM (higher light-load current)
+datasheet = "hw/datasheets/ti-tps560430-datasheet.pdf"
+rating_src = "TPS560430 datasheet SLVSE22B (ratings in hw/calc/logic_power.py)"
+
+[parts.C96951]
+desc = "Inductor 12 µH ±20 % 2.2 A / 2.8 A 58 mΩ shielded, 6 x 6 mm"
+mpn = "SWPA6045S120MT"
+manufacturer = "Sunlord"
+class = "extended"
+package = "L_6.0x6.0"
+tolerance = 0.20
+isat_a = 2.2  # lower of the two listed currents, so it holds whichever one is saturation
+irms_a = 2.2
+dcr_ohm = 0.058
+alternative = "C2997653"  # DMBJ PNLS6045-120M, 6 x 6 x 4.5 mm
+rating_src = "JLCPCB/LCSC listing C96951, read 2026-10-25"
+
+[parts.C45157]
+desc = "Fuse 1 A 63 V slow-blow 1206 thin film"
+mpn = "0468001.NRHF"
+manufacturer = "Littelfuse"
+class = "extended"
+package = "1206"
+alternative = "C99537"  # Littelfuse 0437001.WR, 1 A 63 V 1206
+datasheet = "hw/datasheets/littelfuse-468-series-fuse-datasheet.pdf"
+rating_src = "Littelfuse 468 series datasheet 2015 (ratings in hw/calc/logic_power.py)"
+
+[parts.C75464]
+desc = "PTC resettable fuse 0.5 A hold, 13.2 V, 1206"
+mpn = "MF-NSMF050-2"
+manufacturer = "Bourns"
+class = "extended"
+package = "1206"
+alternative = "C70076"  # TECHFUSE nSMD050-24V, 0.5 A hold, 24 V
+datasheet = "hw/datasheets/bourns-mf-nsmf-datasheet.pdf"
+rating_src = "Bourns MF-NSMF datasheet (ratings in hw/calc/logic_power.py)"
+
+[parts.C7519]
+desc = "USB ESD protection, 2 lines + VBUS, SOT-23-6"
+mpn = "USBLC6-2SC6"
+manufacturer = "STMicroelectronics"
+class = "extended"
+package = "SOT-23-6"
+alternative = "C2687116"  # UMW USBLC6-2SC6, same pins
+datasheet = "hw/datasheets/st-usblc6-2-datasheet.pdf"
+rating_src = "USBLC6-2 datasheet Doc ID 11265 Rev 5 (ratings in hw/calc/logic_power.py)"
+
+[parts.C2480]
+desc = "Schottky diode 40 V 1 A SMA"
+mpn = "SS14"
+manufacturer = "MDD (Microdiode Semiconductor)"
+class = "basic"
+package = "SMA"
+datasheet = "hw/datasheets/mdd-ss12-ss1200-datasheet.pdf"
+rating_src = "MDD SS12-SS1200 datasheet Rev 2025A5 (ratings in hw/calc/logic_power.py)"
+
+[parts.C15127]
+desc = "P-MOSFET -30 V 4 A SOT-23 (VBUS switch)"
+mpn = "AO3401A"
+manufacturer = "Alpha & Omega Semiconductor"
+class = "basic"
+package = "SOT-23"
+voltage_v = 30
+datasheet = "hw/datasheets/aos-ao3401a-datasheet.pdf"
+rating_src = "AO3401A datasheet Rev 3.1 (ratings in hw/calc/logic_power.py)"
+
+[parts.C17928]
+desc = "Resistor 1 Ω 1 % 1206 thick film"
+mpn = "1206W4F100KT5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "1206"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C17928, read 2026-10-25"
+
+[parts.C377773]
+desc = "Capacitor 2.2 µF 50 V X5R 0805"
+mpn = "CL21A225KBQNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C377773, read 2026-10-25"
+
+[parts.C45783]
+desc = "Capacitor 22 µF 25 V X5R 0805"
+mpn = "CL21A226MAQNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 25
+rating_src = "JLCPCB/LCSC listing C45783, read 2026-10-25"
+
+[parts.C1538]
+desc = "Capacitor 4.7 nF 50 V X7R 0402"
+mpn = "0402B472K500NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "basic"
+package = "0402"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C1538, read 2026-10-25"
+
+[parts.C26083]
+desc = "Resistor 1 MΩ 1 % 0402 thick film"
+mpn = "0402WGF1004TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C26083, read 2026-10-25"
+
+[parts.C25779]
+desc = "Resistor 33 kΩ 1 % 0402 thick film"
+mpn = "0402WGF3302TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25779, read 2026-10-25"
+
+[parts.C25794]
+desc = "Resistor 51 kΩ 1 % 0402 thick film"
+mpn = "0402WGF5102TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25794, read 2026-10-25"
+
 
 # Alternatives named above that are not used on a sheet yet
 [parts.C137973]
@@ -411,6 +552,57 @@ package = "CP_Elec_10x10"
 voltage_v = 35
 alternative = "C976030"
 rating_src = "JLCPCB/LCSC listing C46550413, read 2026-10-25"
+
+[parts.C523980]
+desc = "Buck converter 4-36 V, 600 mA, 1.1 MHz forced PWM, SOT-23-6 (alternative for C524782)"
+mpn = "TPS560430XFDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-6"
+critical = true
+alternative = "C524782"
+datasheet = "hw/datasheets/ti-tps560430-datasheet.pdf"
+rating_src = "TPS560430 datasheet SLVSE22B"
+
+[parts.C2997653]
+desc = "Inductor 12 µH ±20 % 3.8 A 75 mΩ shielded, 6 x 6 mm (alternative for C96951)"
+mpn = "PNLS6045-120M"
+manufacturer = "DMBJ"
+class = "extended"
+package = "L_6.0x6.0"
+tolerance = 0.20
+isat_a = 3.8
+irms_a = 3.8
+dcr_ohm = 0.075
+alternative = "C96951"
+rating_src = "JLCPCB/LCSC listing C2997653, read 2026-10-25"
+
+[parts.C99537]
+desc = "Fuse 1 A 63 V 1206 (alternative for C45157)"
+mpn = "0437001.WR"
+manufacturer = "Littelfuse"
+class = "extended"
+package = "1206"
+alternative = "C45157"
+rating_src = "JLCPCB/LCSC listing C99537, read 2026-10-25 (1 A, 63 V, 50 A interrupting)"
+
+[parts.C70076]
+desc = "PTC resettable fuse 0.5 A hold, 24 V, 1206 (alternative for C75464)"
+mpn = "nSMD050-24V"
+manufacturer = "TECHFUSE"
+class = "extended"
+package = "1206"
+alternative = "C75464"
+rating_src = "JLCPCB/LCSC listing C70076, read 2026-10-25 (0.5 A hold, 1 A trip, 24 V, 0.7 Ω R1max)"
+
+[parts.C2687116]
+desc = "USB ESD protection, 2 lines + VBUS, SOT-23-6 (alternative for C7519)"
+mpn = "USBLC6-2SC6"
+manufacturer = "UMW (Youtai Semiconductor)"
+class = "extended"
+package = "SOT-23-6"
+alternative = "C7519"
+rating_src = "JLCPCB/LCSC listing C2687116, read 2026-10-25"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.
