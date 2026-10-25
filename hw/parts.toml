@@ -104,6 +104,202 @@ package = "0402"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C1530, read 2026-10-25"
 
+# Input protection (REQ-IP, #32)
+[parts.C2941042]
+desc = "Ideal-diode controller, external N-FET, 20 mV regulation, SOT-23-6"
+mpn = "LM74700QDBVRQ1"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-6"
+critical = true
+alternative = "C22468156"  # Maxinmicro MX74700T, same pinout and characteristics
+datasheet = "hw/datasheets/ti-lm74700-q1-datasheet.pdf"
+rating_src = "LM74700-Q1 datasheet SNOSD17G (ratings in hw/calc/input_protection.py)"
+
+[parts.C500543]
+desc = "N-MOSFET 40 V 0.75 mΩ, D2PAK-7 (ideal-diode FET)"
+mpn = "IRFS7430TRL7PP"
+manufacturer = "Infineon"
+class = "extended"
+package = "TO-263-7"
+critical = true
+alternative = "C3289286"  # IPB017N10N5LF, same footprint; higher RDS(on), loss stays at the LM74700 regulation level
+datasheet = "hw/datasheets/infineon-irfs7430-7p-datasheet-en.pdf"
+rating_src = "IRFS7430-7PPbF datasheet 2014-11-06 (ratings in hw/calc/input_protection.py)"
+
+[parts.C3289286]
+desc = "N-MOSFET 100 V 1.7 mΩ Linear FET (wide SOA), D2PAK-7 (hot-swap FET)"
+mpn = "IPB017N10N5LFATMA1"
+manufacturer = "Infineon"
+class = "extended"
+package = "TO-263-7"
+critical = true
+alternative = "C536479"  # IPB017N10N5, same footprint; SOA much lower, REQ-IP open point 3
+datasheet = "hw/datasheets/infineon-ipb017n10n5lf-datasheet-en.pdf"
+rating_src = "IPB017N10N5LF datasheet Rev 2.3 (ratings in hw/calc/input_protection.py)"
+
+[parts.C111822]
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
+mpn = "LM5069MM-2/NOPB"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "VSSOP-10"
+critical = true
+alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel
+datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
+rating_src = "LM5069 datasheet SNVS452G (ratings in hw/calc/input_protection.py)"
+
+[parts.C49851]
+desc = "Current and power monitor, 36 V, I2C, VSSOP-10"
+mpn = "INA226AIDGSR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "VSSOP-10"
+critical = true
+alternative = "C2653870"  # INA226AIDGST, same part on a small reel
+datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
+rating_src = "INA226 datasheet SBOS547C (ratings in hw/calc/input_protection.py)"
+
+[parts.C310016]
+desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC"
+mpn = "SMCJ15A/TR13"
+manufacturer = "Brightking"
+class = "extended"
+package = "D_SMC"
+alternative = "C438099"  # Shandong Jingdao SMCJ15A
+datasheet = "hw/datasheets/brightking-smcj-series-datasheet.pdf"
+rating_src = "Brightking SMCJ series datasheet Rev 21-Jul-14 (ratings in hw/calc/input_protection.py)"
+
+[parts.C48868281]
+desc = "Shunt 2.5 mΩ ±0.5 % 25 ppm/K 3 W 2512 alloy (Kelvin sense by pad layout)"
+mpn = "HoCG251232m50D4"
+manufacturer = "Milliohm"
+class = "extended"
+package = "2512"
+power_w = 3
+tolerance = 0.005
+tcr_ppm = 25
+alternative = "C2908364"  # Milliohm HoLR2512 ±1 %, REQ-IP open point 5
+rating_src = "JLCPCB/LCSC listing C48868281, read 2026-10-25"
+
+[parts.C976030]
+desc = "Capacitor 470 µF 35 V ±20 % aluminium electrolytic, SMD D10 x 10.2 mm"
+mpn = "RVT1V471M1010"
+manufacturer = "DMBJ"
+class = "extended"
+package = "CP_Elec_10x10"
+voltage_v = 35
+alternative = "C46550413"  # jieerrui JVJ35V470M10x10, same size
+rating_src = "JLCPCB/LCSC listing C976030, read 2026-10-25"
+
+[parts.C151096]
+desc = "Fuse 20 A 32 V MINI blade, Ag plated (plugs into the holder, fitted by hand)"
+mpn = "0297020.WXNV"
+manufacturer = "Littelfuse"
+class = "extended"
+package = "Littelfuse_01530007"
+alternative = "C1665087"  # 0297020.WXT, same fuse tin plated
+datasheet = "hw/datasheets/littelfuse-mini-blade-fuse-32v.pdf"
+rating_src = "Littelfuse MINI 32 V datasheet (ratings in hw/calc/input_protection.py)"
+
+[parts.C206906]
+desc = "PCB fuse holder for MINI blade fuses, horizontal, through hole, UL 20 A / UR 15 A"
+mpn = "01530007Z"
+manufacturer = "Littelfuse"
+class = "extended"
+package = "Littelfuse_01530007"
+alternative = "C55141809"  # Shenzhen JDT 01530007.J, listed as the same holder
+datasheet = "hw/datasheets/littelfuse-0153-pcb-mini-fuse-holder.pdf"
+rating_src = "Littelfuse 0153 PCB holder datasheet Rev 041720-A (ratings in hw/calc/input_protection.py)"
+
+[parts.C8545]
+desc = "N-MOSFET 60 V 115 mA SOT-23 (UVLO latch switch)"
+mpn = "2N7002"
+manufacturer = "Jiangsu Changjing Electronics Technology"
+class = "basic"
+package = "SOT-23"
+voltage_v = 60
+vgs_th_max_v = 2.5
+rating_src = "JLCPCB/LCSC listing C8545, read 2026-10-25"
+
+[parts.C5378]
+desc = "Capacitor 220 nF 50 V X7R 0805"
+mpn = "CL21B224KBFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
+
+[parts.C1525]
+desc = "Capacitor 100 nF 16 V X7R 0402"
+mpn = "CL05B104KO5NNNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0402"
+voltage_v = 16
+rating_src = "JLCPCB/LCSC listing C1525, read 2026-10-25"
+
+[parts.C25756]
+desc = "Resistor 15 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1502TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25756, read 2026-10-25"
+
+[parts.C25905]
+desc = "Resistor 5.1 kΩ 1 % 0402 thick film"
+mpn = "0402WGF5101TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25905, read 2026-10-25"
+
+[parts.C25768]
+desc = "Resistor 22 kΩ 1 % 0402 thick film"
+mpn = "0402WGF2202TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25768, read 2026-10-25"
+
+[parts.C4109]
+desc = "Resistor 2 kΩ 1 % 0402 thick film"
+mpn = "0402WGF2001TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C4109, read 2026-10-25"
+
+[parts.C25879]
+desc = "Resistor 2.2 kΩ 1 % 0402 thick film"
+mpn = "0402WGF2201TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25879, read 2026-10-25"
+
+[parts.C25741]
+desc = "Resistor 100 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1003TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25741, read 2026-10-25"
+
 [parts.C94381]
 desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V)"
 mpn = "MMSZ3V3T1G"
@@ -161,6 +357,99 @@ vz_min_v = 3.1
 vz_max_v = 3.5
 alternative = "C94381"
 rating_src = "JLCPCB/LCSC listing C353528, read 2026-10-25"
+
+[parts.C22468156]
+desc = "Ideal-diode controller, external N-FET, SOT-23-6 (alternative for C2941042)"
+mpn = "MX74700T"
+manufacturer = "Wuxi Maxinmicro"
+class = "extended"
+package = "SOT-23-6"
+critical = true
+alternative = "C2941042"
+datasheet = "hw/datasheets/maxinmicro-mx74700t-datasheet.pdf"
+rating_src = "MX74700T datasheet V10"
+
+[parts.C536479]
+desc = "N-MOSFET 100 V 1.7 mΩ, D2PAK-7 (alternative for C3289286; SOA not checked)"
+mpn = "IPB017N10N5"
+manufacturer = "Infineon"
+class = "extended"
+package = "TO-263-7"
+critical = true
+alternative = "C3289286"
+rating_src = "JLCPCB/LCSC listing C536479, read 2026-10-25"
+
+[parts.C2653582]
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative for C111822)"
+mpn = "LM5069MMX-2/NOPB"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "VSSOP-10"
+critical = true
+alternative = "C111822"
+datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
+rating_src = "LM5069 datasheet SNVS452G"
+
+[parts.C2653870]
+desc = "Current and power monitor, 36 V, I2C, VSSOP-10 (alternative for C49851)"
+mpn = "INA226AIDGST"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "VSSOP-10"
+critical = true
+alternative = "C49851"
+datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
+rating_src = "INA226 datasheet SBOS547C"
+
+[parts.C438099]
+desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC (alternative for C310016)"
+mpn = "SMCJ15A"
+manufacturer = "Shandong Jingdao Microelectronics"
+class = "extended"
+package = "D_SMC"
+alternative = "C310016"
+rating_src = "JLCPCB/LCSC listing C438099, read 2026-10-25 (15 V standoff, 24.4 V clamp, 1.5 kW)"
+
+[parts.C2908364]
+desc = "Shunt 2.5 mΩ ±1 % 15 ppm/K 3 W 2512 alloy (alternative for C48868281)"
+mpn = "HoLR2512-3W-2.5mR-1%-15ppm"
+manufacturer = "Milliohm"
+class = "extended"
+package = "2512"
+power_w = 3
+tolerance = 0.01
+tcr_ppm = 15
+alternative = "C48868281"
+rating_src = "JLCPCB/LCSC listing C2908364, read 2026-10-25"
+
+[parts.C46550413]
+desc = "Capacitor 470 µF 35 V ±20 % aluminium electrolytic, SMD D10 x 10.5 mm (alternative for C976030)"
+mpn = "JVJ35V470M10x10"
+manufacturer = "jieerrui"
+class = "extended"
+package = "CP_Elec_10x10"
+voltage_v = 35
+alternative = "C976030"
+rating_src = "JLCPCB/LCSC listing C46550413, read 2026-10-25"
+
+[parts.C1665087]
+desc = "Fuse 20 A 32 V MINI blade, tin plated (alternative for C151096)"
+mpn = "0297020.WXT"
+manufacturer = "Littelfuse"
+class = "extended"
+package = "Littelfuse_01530007"
+alternative = "C151096"
+datasheet = "hw/datasheets/littelfuse-mini-blade-fuse-32v.pdf"
+rating_src = "Littelfuse MINI 32 V datasheet (MINI Sn column)"
+
+[parts.C55141809]
+desc = "PCB fuse holder for MINI blade fuses, horizontal (alternative for C206906; no datasheet at LCSC)"
+mpn = "01530007.J"
+manufacturer = "Shenzhen JDT Fuse"
+class = "extended"
+package = "Littelfuse_01530007"
+alternative = "C206906"
+rating_src = "JLCPCB/LCSC listing C55141809, read 2026-10-25 (no ratings listed)"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.
