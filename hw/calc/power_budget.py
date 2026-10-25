@@ -10,8 +10,8 @@ FIRST = len(Param.registry)  # this module's own inputs start here (the report l
 
 # ---------------------------------------------------------------- input stage (#32)
 I_IN_RATED = decided(15, "A", "#10 / #32: input rating 15 A")
-I_IN_WARN = decided(14, "A", "#32 round 2-3: firmware warns at ~14 A from the INA226")
-I_IN_LATCH = decided(16, "A", "#32 round 2-3: firmware latches off at > ~16 A for 2 s")
+I_IN_WARN = decided(11, "A", "#29 decision 2026-10-25: firmware warns at ~11 A (was 14 A in #32)")
+I_IN_LATCH = decided(12, "A", "#29 decision 2026-10-25: firmware latches off at > ~12 A for 2 s (was 16 A in #32), for box heat")
 I_HW_TRIP_MIN = decided(19.4, "A", "#32 round 2-3: LM5069 trip 19.4-24.6 A with the 2.5 mΩ shunt")
 R_SHUNT = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ 4-terminal shunt")
 P_SHUNT_RATED = decided(2.0, "W", "#32 round 2-3: shunt rated ≥ 2 W")
@@ -130,8 +130,8 @@ def switch_loss(i, pwm=False):
 
 
 def thermal_case():
-    """Base Unit heat with the input at its sustained limit (16 A). Fixed loads first, then the switched channels
-    fill the rest of the 16 A in rating order, each up to its worst sustained current. The motors hold (#34 thermal
+    """Base Unit heat with the input at its sustained limit (the firmware latch). Fixed loads first, then the switched channels
+    fill the rest of the latch current in rating order, each up to its worst sustained current. The motors hold (#34 thermal
     design case). The Light Output is off: flats are not taken with the input at its limit (#29 decision 2026-10-25)."""
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
@@ -173,7 +173,7 @@ def checks():
                        I_FUSE * FUSE_CONT * FUSE_HOT, "A", "fuse rerated for continuous load at 50 °C"))
 
     # PB-04: input path parts at the sustained limit, SCH-ELE-01 derating
-    out.append(at_most("PB-04", "shunt power / rating at 16 A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
+    out.append(at_most("PB-04", f"shunt power / rating at {I_IN_LATCH:g} A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
     out.append(at_most("PB-04", "FET VDS: TVS clamp / rating", V_TVS / V_FET, 0.8, ""))
 
     # PB-05: board-to-board link
@@ -194,7 +194,7 @@ def checks():
     out.append(at_most("PB-07", "USB-only VBUS current (typical 3.3 V load)", i_vbus, USB_BUDGET, "A"))
 
     # PB-08: Base Unit heat in the 1455L1201
-    for name, case in (("typical rig", typical_heat()), ("16 A thermal design case", thermal_case())):
+    for name, case in (("typical rig", typical_heat()), (f"{I_IN_LATCH:g} A thermal design case", thermal_case())):
         p_box = sum(case.values())
         t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
         out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
@@ -210,8 +210,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    "inside air, 16 A thermal design case":
-        "REQ-PB open point 2: 16 A case in the smaller 1455L1201 (#41)",
 }
 
 
