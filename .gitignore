@@ -7,5 +7,9 @@ obj/
 *.user
 TestResults/
 
+# Python
+__pycache__/
+.pytest_cache/
+
 # Claude Code agent worktrees
 .claude/worktrees/

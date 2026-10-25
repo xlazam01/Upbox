@@ -23,6 +23,24 @@ jobs:
       - name: Run host tests
         run: pio test -d fw -e native
 
+  schematic-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Test the rule checker
+        run: python -m pytest -q hw/tools/schcheck/tests
+      - name: Check generated schematics (REQ-SCH)
+        env:
+          PYTHONPATH: hw/tools/schcheck
+        run: |
+          projects=$(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -exec dirname {} \; | sort -u)
+          if [ -z "$projects" ]; then echo "no KiCad projects yet"; exit 0; fi
+          python -m schcheck $projects
+
   host-software:
     runs-on: ubuntu-latest
     steps:
