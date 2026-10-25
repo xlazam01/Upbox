@@ -13,8 +13,8 @@ FIELDS = ("function", "board", "panel", "qty", "board_part", "board_lcsc", "cabl
 # connectors that fail CONN-01 on purpose until their open point in CONN-connector-list.md is decided
 OPEN = {
     "PO6_BASE": "open point 1: camera output on a 2-circuit Micro-Fit at 20 AWG",
-    "DEW_BASE": "open point 2: RCA jacks rated ~1 A for 3 A Dew Channels",
-    "DEW_EXT": "open point 2: RCA jacks rated ~1 A for 3 A Dew Channels",
+    "DEW_BASE": "open point 2: RCA jacks rated ~1 A for 1.65 A sustained",
+    "DEW_EXT": "open point 2: RCA jacks rated ~1 A for 1.65 A sustained",
 }
 
 with open(HERE / "connectors.toml", "rb") as f:

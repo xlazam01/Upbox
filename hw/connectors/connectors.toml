@@ -102,8 +102,8 @@ class = "extended"
 stock = 3303
 rated_a = 1.0
 rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
-required_a = 3.3
-required_src = "ADR 0007 / #33: 3 A Dew Channel x 1.1 slow trip"
+required_a = 1.65
+required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
 
 [DEW_PROBE_BASE]
 function = "Dew Probes 1-2 (10 kΩ NTC)"
@@ -198,8 +198,8 @@ class = "extended"
 stock = 3303
 rated_a = 1.0
 rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
-required_a = 3.3
-required_src = "ADR 0007 / #33: 3 A Dew Channel x 1.1 slow trip"
+required_a = 1.65
+required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
 
 [DEW_PROBE_EXT]
 function = "Dew Probes 3-4"
