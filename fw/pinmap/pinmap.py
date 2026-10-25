@@ -62,6 +62,11 @@ def normalise(signal):
     return signal
 
 
+def display(signal):
+    """The signal as the generated files show it: CubeMX's own names replaced by the pin data's."""
+    return ALIASES.get(signal, signal)
+
+
 def load_st(path):
     """{pin name: (position, type, set of signals)} from an ST pin data file."""
     root = ET.parse(path).getroot()
@@ -181,7 +186,7 @@ def gen_header(kv, board, af):
             continue
         s = short(name)
         sig = normalise(p["signal"])
-        out.append(f"inline constexpr Pin {ident(p['label'])}{{Port::{s[1]}, {int(s[2:])}}};  // {name} {p['signal']}")
+        out.append(f"inline constexpr Pin {ident(p['label'])}{{Port::{s[1]}, {int(s[2:])}}};  // {name} {display(p['signal'])}")
         if (s, sig) in af:
             out.append(f"inline constexpr std::uint8_t {ident(p['label'])}Af = {af[(s, sig)]};  // {sig}")
         for alt in board.get("mcu", {}).get(p["label"], {}).get("alt", []):
@@ -217,7 +222,7 @@ def gen_pin_list(kv, board, g0b1):
         name, typ, used = by_pos[pos]
         p = pins.get(name, {})
         extra = board.get("mcu", {}).get(p.get("label"), {})
-        rows.append({"number": pos, "name": name, "type": typ, "net": p.get("label"), "signal": p.get("signal"),
+        rows.append({"number": pos, "name": name, "type": typ, "net": p.get("label"), "signal": display(p.get("signal")),
                      "bias": extra.get("bias")})
     link = {int(k): v for k, v in board["link"].items() if k.isdigit()}
     return json.dumps({"_generated": "fw/pinmap/pinmap.py from UpBox.ioc and board_pins.toml; do not edit",
