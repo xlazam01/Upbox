@@ -17,7 +17,6 @@ I_HW_TRIP_MIN = ip.VCL[0] / ip.r_shunt(+1)  # LM5069 current limit, lowest corne
 R_SHUNT = ip.r_shunt(+1)
 P_SHUNT_RATED = ip.part("RSHUNT")["power_w"]
 V_FET = ip.VDS_IRFS  # the lower-rated of the two input FETs
-I_FUSE, FUSE_CONT, FUSE_HOT = ip.I_FUSE, ip.FUSE_CONT, ip.FUSE_HOT
 VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, ip.VC_TVS, po.TA_MAX
 
 # ---------------------------------------------------------------- outputs (ADR 0006, ADR 0007, #33)
@@ -115,7 +114,7 @@ def total(col, board=None):
     return sum(v[i] for v in loads().values() if board in (None, v[0]))
 
 
-input_path_loss = ip.input_path_loss  # fuse, ideal-diode FET at its regulation drop, shunt, hot-swap FET
+input_path_loss = ip.input_path_loss  # ideal-diode FET at its regulation drop, shunt, hot-swap FET
 
 
 def switch_loss(i, pwm=False):
@@ -163,8 +162,6 @@ def checks():
     out.append(at_most("PB-02", "typical rig input current", total("typical"), I_IN_WARN, "A"))
     # PB-03: trip ordering on the input
     out.append(at_most("PB-03", "firmware latch below the LM5069 minimum trip", I_IN_LATCH, I_HW_TRIP_MIN, "A"))
-    out.append(at_most("PB-03", "firmware latch within the backstop fuse's continuous rating", I_IN_LATCH,
-                       I_FUSE * FUSE_CONT * FUSE_HOT, "A", "fuse rerated for continuous load at 50 °C"))
 
     # PB-04: input path parts at the sustained limit, SCH-ELE-01 derating
     out.append(at_most("PB-04", f"shunt power / rating at {I_IN_LATCH:g} A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
@@ -204,8 +201,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    "inside air, 11.5 A thermal design case": "REQ-PB open point 6: input path heat from the REQ-IP datasheets (1.47 W) "
-                                              "puts the design case 0.9 K over 50 °C",
 }
 
 

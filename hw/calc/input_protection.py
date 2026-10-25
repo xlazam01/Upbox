@@ -1,7 +1,7 @@
 """Input protection and monitoring (REQ-IP): component values and checks for the input stage of the Base Unit.
 
 Run `python hw/calc/input_protection.py` for the report that goes into the design note; the tests assert every check.
-Chain (#32): fuse -> LM74700-Q1 ideal diode (IRFS7430) -> SMCJ15A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap
+Chain (#32, backstop fuse dropped 2026-10-25): LM74700-Q1 ideal diode (IRFS7430) -> SMCJ15A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap
 (IPB017N10N5LF) -> +12V_IN with the rail bulk capacitor; INA226 on the same shunt.
 Application circuits: LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
 import math
@@ -18,8 +18,6 @@ S_MON = "ti-ina226-datasheet.pdf"
 S_IRFS = "infineon-irfs7430-7p-datasheet-en.pdf"
 S_IPB = "infineon-ipb017n10n5lf-datasheet-en.pdf"
 S_TVS = "brightking-smcj-series-datasheet.pdf"
-S_FUSE = "littelfuse-mini-blade-fuse-32v.pdf"
-S_HOLD = "littelfuse-0153-pcb-mini-fuse-holder.pdf"
 
 # ---------------------------------------------------------------- ideal diode: LM74700-Q1 (MX74700T alternative)
 ANODE_MIN = ds(-65, "V", S_RP, "SNOSD17G p5 6.1 ANODE to GND min")
@@ -96,14 +94,6 @@ VC_TVS = ds(24.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ1
 P_TVS = ds(1500, "W", S_TVS, "Rev 21-Jul-14 p1 PPPM 10/1000 µs minimum")
 T_TVS = ds(1e-3, "s", S_TVS, "Rev 21-Jul-14 p1 10/1000 µs waveform: 1 ms to half value")
 
-# ---------------------------------------------------------------- backstop fuse: 0297020 MINI, holder 01530007Z
-I_FUSE = ds(20, "A", S_FUSE, "MINI 32 V p5 Ratings 0297020 current rating")
-R_FUSE_COLD = ds(3.21e-3, "Ω", S_FUSE, "MINI 32 V p5 Ratings 0297020 cold resistance typ")
-V_FUSE_RATED = ds(96e-3, "V", S_FUSE, "MINI 32 V p5 Ratings 0297020 voltage drop typ at rated current")
-FUSE_HOT = ds(0.96, "", S_FUSE, "MINI 32 V p5 Temperature Rerating Curve at 50 °C, read from graph")
-V_FUSE = ds(32, "V", S_FUSE, "MINI 32 V p5 voltage rating")
-I_HOLDER = ds(15, "A", S_HOLD, "Rev 041720-A p1 01530007Z UR rating (UL listed 20 A)")
-
 # ---------------------------------------------------------------- project decisions
 I_RATED = decided(15, "A", "#10 / #32: input rating 15 A")
 I_LATCH = decided(11.5, "A", "#29 decision 2026-10-25: firmware latches off at > 11.5 A for 2 s")
@@ -124,11 +114,9 @@ L_IN = assume(2e-6, "H", "2 m input cable loop, ~1 µH/m; energy into the TVS wh
 RTH_SHUNT = assume(40, "K/W", "2512 shunt on input-stage copper; until the thermal-path work")
 C_DERATE = assume(0.8, "", "X7R 0805 50 V capacitance left at 14 V DC bias; no capacitor datasheet")
 V_ON_LOAD = assume(4.0, "V", "rail voltage at which the power-up-on output starts to draw (BTS7008 and load start early)")
-FUSE_CONT = assume(0.75, "", "fuse continuous load ≤ 75 % of rating at 25 °C (Littelfuse fuseology; not in the MINI sheet)")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "F1": ("C151096", None), "XF1": ("C206906", None),
     "URP": ("C2941042", None), "QRP": ("C500543", None),
     "CIN": ("C49678", 100e-9), "CVCAP": ("C5378", 220e-9), "CCATH": ("C49678", 100e-9),
     "DTVS": ("C310016", None),
@@ -229,17 +217,10 @@ def rp_loss(i, rds=RDS_IRFS * K100_IRFS, vreg=VAK_REG_MAX):
     return max(vreg * i, i ** 2 * rds)
 
 
-def fuse_r(i):
-    """Fuse resistance between the cold value and the value at rated current, rising with the element heat (∝ I²)."""
-    r_rated = V_FUSE_RATED / I_FUSE
-    return R_FUSE_COLD + (r_rated - R_FUSE_COLD) * (i / I_FUSE) ** 2
-
-
 def input_path_loss(i):
-    """Heat of the input path at a sustained input current: fuse, ideal-diode FET, shunt (high corner), hot-swap FET.
+    """Heat of the input path at a sustained input current: ideal-diode FET, shunt (high corner), hot-swap FET.
     The power budget (REQ-PB) uses this for the box heat."""
-    return (i ** 2 * fuse_r(i) + rp_loss(i) + i ** 2 * r_shunt(+1)
-            + i ** 2 * RDS_IPB * K100_IPB)
+    return rp_loss(i) + i ** 2 * r_shunt(+1) + i ** 2 * RDS_IPB * K100_IPB
 
 
 def checks():
@@ -273,7 +254,7 @@ def checks():
     out.append(at_most("IP-04", "OVLO turn-off, max", ov_off_max, VBR_MIN, "V", "TVS still below its breakdown"))
     out.append(at_least("IP-04", "OVLO reconnect, min", ov_on_min, V_FLOAT, "V"))
 
-    # IP-05: current limit above the firmware latch and the rating; fuse inside the hardware band
+    # IP-05: current limit above the firmware latch and the rating
     out.append(at_least("IP-05", "LM5069 current limit min / input rating", i_lim_min / I_RATED, 1.2, "",
                         f"{i_lim_min:.1f}-{i_lim_max:.1f} A"))
     out.append(at_least("IP-05", "LM5069 current limit min / firmware latch", i_lim_min / I_LATCH, 1.5, ""))
@@ -364,12 +345,6 @@ def checks():
     out.append(at_most("IP-13", "QHS VGS drive / rating", VGATE_MAX / VGS_IPB, 0.8, ""))
     out.append(at_most("IP-13", f"RSHUNT power at {I_RATED:g} A / rating", I_RATED ** 2 * r_shunt(+1)
                        / part("RSHUNT")["power_w"], 0.5, ""))
-    out.append(at_most("IP-13", "fuse: firmware latch / continuous rating at 50 °C", I_LATCH, I_FUSE * FUSE_CONT * FUSE_HOT,
-                       "A"))
-    out.append(at_most("IP-13", "fuse holder: firmware latch / UR rating", I_LATCH / I_HOLDER, 0.8, ""))
-    out.append(at_most("IP-13", "fuse voltage rating / TVS clamp", VC_TVS / V_FUSE, 0.8, ""))
-    out.append(at_least("IP-13", "fuse rating / LM5069 current limit min", I_FUSE / i_lim_min, 0.9, "",
-                        "fuse sits inside the hardware band: backs up a shorted QHS"))
     out.append(at_most("IP-13", "CBULK working voltage / rating", vin_max / part("CBULK")["voltage_v"], 0.8, ""))
     for ref, v_work in (("CIN", vs), ("CCATH", vs), ("CHS", vs), ("CVCAP", VGS_DRIVE_MAX), ("CTIMER", VTMRH[1]),
                         ("CMON", po.V3V3_MAX)):

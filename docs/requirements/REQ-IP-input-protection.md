@@ -8,7 +8,8 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 
 ## Decided inputs
 
-- Chain from the #32 resolution: backstop fuse → LM74700-Q1 ideal diode → SMCJ15A after the reverse-polarity FET → shared 2.5 mΩ shunt → LM5069-2 hot-swap → `+12V_IN`, with the INA226 on the same shunt ([#32](https://github.com/xlazam01/Upbox/issues/32)).
+- Chain from the #32 resolution: LM74700-Q1 ideal diode → SMCJ15A after the reverse-polarity FET → shared 2.5 mΩ shunt → LM5069-2 hot-swap → `+12V_IN`, with the INA226 on the same shunt ([#32](https://github.com/xlazam01/Upbox/issues/32)).
+- **No backstop fuse** in the box (decided 2026-10-25 on PR #55, for box heat): the LM5069 current limit and circuit breaker, the MCU-held latch and the firmware trip protect the box. The supply cable must be fused at the battery or power supply; the user documentation says so.
 - Input rating 15 A, window 11–15 V. Firmware warns at 11 A and latches off above 11.5 A for 2 s (decided on #29, 2026-10-25).
 - The overcurrent latch is made by the MCU: it holds UVLO low through a small transistor until the Host clears it. With the MCU down, the LM5069-2 falls back to auto-retry (#32).
 - The 6 A mount output is on at power-up (#33), so the hot-swap starts into that load.
@@ -19,7 +20,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 
 | Label | Direction | Meaning |
 |---|---|---|
-| `VIN_RAW` | input | 12 V from the input connector (XT60), before the fuse |
+| `VIN_RAW` | input | 12 V from the input connector (XT60) |
 | `+12V_IN` | output | Protected rail after the hot-swap FET, to every 12 V block |
 | `+12V_TAP` | output | Protected input after the ideal diode, before the shunt: feeds the logic power block (#37), which has its own fuse |
 | `PGD` | output | Hot-swap power good, open drain pulled up to `+3V3`; high once the rail is up |
@@ -43,7 +44,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 | IP-10 | The input current SHALL be measured within ±1 % of reading from 3 A to the 15 A rating and within ±30 mA below 3 A, from 25 °C to the maximum ambient, without calibration; the bus voltage SHALL be measured before the hot-swap, so the input is read while the stage is off. | CALC + HR |
 | IP-11 | Every part on the protected input SHALL withstand the TVS clamp voltage at ≤ 80 % of its rating, and the TVS SHALL absorb the cable energy when the circuit breaker opens. | CALC |
 | IP-12 | The input stage SHALL draw less than 20 mA at 12 V with every output off. | CALC |
-| IP-13 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient and the 15 A rating: semiconductors ≤ 80 % of rated voltage, current and junction temperature, resistors ≤ 50 % of rated power, ceramic capacitors rated ≥ 2× working voltage, electrolytics ≤ 80 % of rated voltage. The backstop fuse and its holder SHALL carry the firmware latch current continuously. | CALC |
+| IP-13 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient and the 15 A rating: semiconductors ≤ 80 % of rated voltage, current and junction temperature, resistors ≤ 50 % of rated power, ceramic capacitors rated ≥ 2× working voltage, electrolytics ≤ 80 % of rated voltage. | CALC |
 | IP-14 | The input path heat at a sustained input current SHALL be computed from the datasheets of this block and used by the power budget (REQ-PB PB-08). | CALC (in REQ-PB) |
 | IP-15 | The external components SHALL follow the datasheet application circuits (LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and Option B p23); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | IP-16 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
@@ -51,7 +52,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 
 ## Application circuit and deviations
 
-Topology: `VIN_RAW → F1 (in XF1) → QRP (source to F1, drain to the rail side; URP on it with CIN, CVCAP, CCATH) → DTVS to GND → +12V_TAP → RSHUNT (Kelvin to UHS VIN/SENSE and to UMON IN+/IN−) → QHS (UHS GATE/OUT, CHS on VIN) → +12V_IN with CBULK`. UHS sets UVLO with RUV1/RUV2, OVLO with ROV1 over ROV2 + ROV3, the power limit with RPWR and the fault timer with CTIMER. QLATCH (gate pulled down by RLATCH) pulls UVLO to GND for `HS_OFF`. RPGD pulls PGD up to `+3V3`. UMON VBUS sits on `+12V_TAP`.
+Topology: `VIN_RAW → QRP (source to F1, drain to the rail side; URP on it with CIN, CVCAP, CCATH) → DTVS to GND → +12V_TAP → RSHUNT (Kelvin to UHS VIN/SENSE and to UMON IN+/IN−) → QHS (UHS GATE/OUT, CHS on VIN) → +12V_IN with CBULK`. UHS sets UVLO with RUV1/RUV2, OVLO with ROV1 over ROV2 + ROV3, the power limit with RPWR and the fault timer with CTIMER. QLATCH (gate pulled down by RLATCH) pulls UVLO to GND for `HS_OFF`. RPGD pulls PGD up to `+3V3`. UMON VBUS sits on `+12V_TAP`.
 
 | Item | Datasheet / #32 | This design | Reason |
 |---|---|---|---|
@@ -60,19 +61,18 @@ Topology: `VIN_RAW → F1 (in XF1) → QRP (source to F1, drain to the rail side
 | UV / OV thresholds | #32: OV off ~15.5 / on ~15.0 V, UV off ~10.0 / on ~10.8 V, by the dividers | Hardware window OV off 14.72–16.49 V (nominal 15.6), UV off 9.51–10.20 V, on 9.69–10.66 V. Firmware applies the exact #32 levels through `HS_OFF` | The LM5069 thresholds are ±2 % (UVLO) and ±4 % (OVLO), with a 12–30 µA hysteresis current. No divider meets "never below 14.6 V" and "15.5 ± 0.2 V" together. The INA226 bus reading is good to ±23 mV, so firmware can hold the precise levels. The hardware is the backstop |
 | OVLO divider | Option B, R3/R4 | Bottom leg ROV2 + ROV3 (2.0 k + 2.2 k) | Only Basic values. No single E24 value gives a window that passes IP-04 |
 | Shunt | 2.5 mΩ 4-terminal 2512, ±1 % (#32) | 2.5 mΩ 2512 **±0.5 %**, 25 ppm/K, 3 W, Kelvin sense by pad layout | No 4-terminal 2.5 mΩ part is stocked at LCSC. ±1 % leaves no room for the INA226 errors in IP-10 |
-| Fuse holder | FHAC0001ZXJ (#32) | **Littelfuse 01530007Z**, PCB holder for MINI fuses, horizontal | FHAC0001ZXJ is an inline wired holder for ATO (full-size) fuses, not a PCB holder for the 0297 MINI fuse |
+| Backstop fuse | 20 A MINI blade in a holder (#32) | **none** | Decided 2026-10-25: the fuse and holder made about 0.5 W at the 11.5 A latch and put the box 0.9 K over 50 °C. A shorted hot-swap FET is then covered only by the fuse in the user's supply cable |
 | VCAP | ≥ 10 × Ciss | 220 nF 50 V X7R 0805 | Covers the IRFS7430's 14 nF Ciss at −10 % and DC bias; charges in ≤ 11.5 ms, before the insertion delay ends |
 | Bulk capacitor | not shown | 470 µF 35 V electrolytic, D10 × 10.2 mm | PB-09 needs about 330 µF; 376 µF at −20 % |
 | Latch | Figure 26 shutdown control | 2N7002 on UVLO, 100 kΩ gate pull-down | The MCU-held latch from #32; off when the MCU has no supply |
 
 ## Open points
 
-1. **Box heat (REQ-PB open point 6):** with this block's datasheets the input path makes 1.47 W at the 11.5 A latch. That is 0.5 W more than the power budget assumed: the LM74700 holds up to 29 mV across the ideal-diode FET, and the fuse is about 3.7 mΩ when warm. The thermal design case comes out 0.9 K over 50 °C. A decision is needed on #32/#29.
-2. **Hot-swap FET swap:** IPB017N10N5LF replaces the IRFS7430 in the hot-swap position. It is a deviation from #32 and needs approval with the design note. It adds one Extended part ($3 per order) and about 0.2 W at the latch compared with the IRFS7430.
-3. **Hot-swap FET alternative:** the listed alternative (IPB017N10N5, same footprint) has a much smaller linear-mode SOA. No stocked part with a Linear-FET SOA on the D2PAK-7 footprint was found. Falling back to it needs the SOA rechecked and probably a lower power limit together with gating the power-up-on output by `PGD`.
-4. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
-5. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
-6. **Height:** the bulk capacitor is 10.2 mm and the fuse holder sticks up too. Under the Extension Module only 9 mm is free (#40), so both go outside that area.
-7. **Fuse holder alternative:** the JDT 01530007.J has no datasheet at LCSC; its rating is unconfirmed.
-8. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, shunt thermal resistance, the X7R DC-bias factor, the voltage at which the power-up load starts to draw, and the 75 % fuse continuous rule. Several FET and fuse numbers were read from graphs.
-9. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+1. **Hot-swap FET swap:** IPB017N10N5LF replaces the IRFS7430 in the hot-swap position. It is a deviation from #32 and needs approval with the design note. It adds one Extended part ($3 per order) and about 0.2 W at the latch compared with the IRFS7430.
+2. **Hot-swap FET alternative:** the listed alternative (IPB017N10N5, same footprint) has a much smaller linear-mode SOA. No stocked part with a Linear-FET SOA on the D2PAK-7 footprint was found. Falling back to it needs the SOA rechecked and probably a lower power limit together with gating the power-up-on output by `PGD`.
+3. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
+4. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
+5. **Height:** the bulk capacitor is 10.2 mm. Under the Extension Module only 9 mm is free (#40), so it goes outside that area.
+6. **No fuse in the box:** a shorted QHS together with a short downstream is limited only by the fuse in the user's supply cable. The user documentation names the fuse to fit (20 A at the battery).
+7. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, shunt thermal resistance, the X7R DC-bias factor, and the voltage at which the power-up load starts to draw. Several FET numbers were read from graphs.
+8. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.

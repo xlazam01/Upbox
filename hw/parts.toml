@@ -192,26 +192,6 @@ voltage_v = 35
 alternative = "C46550413"  # jieerrui JVJ35V470M10x10, same size
 rating_src = "JLCPCB/LCSC listing C976030, read 2026-10-25"
 
-[parts.C151096]
-desc = "Fuse 20 A 32 V MINI blade, Ag plated (plugs into the holder, fitted by hand)"
-mpn = "0297020.WXNV"
-manufacturer = "Littelfuse"
-class = "extended"
-package = "Littelfuse_01530007"
-alternative = "C1665087"  # 0297020.WXT, same fuse tin plated
-datasheet = "hw/datasheets/littelfuse-mini-blade-fuse-32v.pdf"
-rating_src = "Littelfuse MINI 32 V datasheet (ratings in hw/calc/input_protection.py)"
-
-[parts.C206906]
-desc = "PCB fuse holder for MINI blade fuses, horizontal, through hole, UL 20 A / UR 15 A"
-mpn = "01530007Z"
-manufacturer = "Littelfuse"
-class = "extended"
-package = "Littelfuse_01530007"
-alternative = "C55141809"  # Shenzhen JDT 01530007.J, listed as the same holder
-datasheet = "hw/datasheets/littelfuse-0153-pcb-mini-fuse-holder.pdf"
-rating_src = "Littelfuse 0153 PCB holder datasheet Rev 041720-A (ratings in hw/calc/input_protection.py)"
-
 [parts.C8545]
 desc = "N-MOSFET 60 V 115 mA SOT-23 (UVLO latch switch)"
 mpn = "2N7002"
@@ -431,25 +411,6 @@ package = "CP_Elec_10x10"
 voltage_v = 35
 alternative = "C976030"
 rating_src = "JLCPCB/LCSC listing C46550413, read 2026-10-25"
-
-[parts.C1665087]
-desc = "Fuse 20 A 32 V MINI blade, tin plated (alternative for C151096)"
-mpn = "0297020.WXT"
-manufacturer = "Littelfuse"
-class = "extended"
-package = "Littelfuse_01530007"
-alternative = "C151096"
-datasheet = "hw/datasheets/littelfuse-mini-blade-fuse-32v.pdf"
-rating_src = "Littelfuse MINI 32 V datasheet (MINI Sn column)"
-
-[parts.C55141809]
-desc = "PCB fuse holder for MINI blade fuses, horizontal (alternative for C206906; no datasheet at LCSC)"
-mpn = "01530007.J"
-manufacturer = "Shenzhen JDT Fuse"
-class = "extended"
-package = "Littelfuse_01530007"
-alternative = "C206906"
-rating_src = "JLCPCB/LCSC listing C55141809, read 2026-10-25 (no ratings listed)"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.

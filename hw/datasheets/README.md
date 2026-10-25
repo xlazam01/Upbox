@@ -13,5 +13,3 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `infineon-irfs7430-7p-datasheet-en.pdf` | Infineon IRFS7430-7PPbF | 2014-11-06 | infineon.com | 2026-10-25 |
 | `infineon-ipb017n10n5lf-datasheet-en.pdf` | Infineon IPB017N10N5LF | Rev 2.3, 2022-09-09 | LCSC (C3289286) | 2026-10-25 |
 | `brightking-smcj-series-datasheet.pdf` | Brightking SMCJ series (SMCJ15A) | Rev 21-Jul-14 | LCSC (C310016) | 2026-10-25 |
-| `littelfuse-mini-blade-fuse-32v.pdf` | Littelfuse MINI 32 V blade fuses (0297) | catalog page 5, no revision | LCSC (C151096) | 2026-10-25 |
-| `littelfuse-0153-pcb-mini-fuse-holder.pdf` | Littelfuse 0153 PCB holder for MINI fuses | Rev 041720-A | LCSC (C206907) | 2026-10-25 |
