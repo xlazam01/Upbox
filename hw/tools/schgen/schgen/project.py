@@ -1,0 +1,212 @@
+"""Writes a hierarchical KiCad 10 project from Pages: one .kicad_sch per Page, however often it is used.
+
+A sheet file used N times carries N instance paths on every symbol, each with its own reference.
+References: block code numbers each sheet locally (R1, C1, #PWR1); the root keeps them as written and
+every other sheet instance becomes page x 100 + n (R1 on page 3 is R301). UUIDs are derived from content
+names, so regenerating is byte-identical and a small edit gives a small diff."""
+import json
+import pathlib
+import re
+import uuid as _uuid
+
+from . import sexpr as sx
+from .page import _FIELD_ANGLE, mm
+from .sexpr import Str
+
+FORMAT = 20260306  # KiCad 10.0 schematic file version
+_NS = _uuid.UUID("5c4e1b0a-7f3d-4e2a-9b61-0d2c3a4b5e6f")
+ERC_ERRORS = ("four_way_junction", "endpoint_off_grid", "similar_labels", "similar_label_and_power",
+              "similar_power")  # SCH-STD-01
+
+
+def _uid(*key):
+    return Str(_uuid.uuid5(_NS, "/".join(str(k) for k in key)))
+
+
+def _font(justify=None):
+    eff = ["effects", ["font", ["size", 1.27, 1.27]]]
+    if justify:
+        eff.append(["justify", *justify.split()])
+    return eff
+
+
+def _prop(name, val, x, y, angle, justify=None, hide=False, show_name=False, autoplace=True):
+    node = ["property", Str(name), Str(val), ["at", x, y, angle]]
+    if hide:
+        node.append(["hide", "yes"])
+    node += [["show_name", "yes" if show_name else "no"], ["do_not_autoplace", "no" if autoplace else "yes"],
+             _font(justify)]
+    return node
+
+
+class Instance:
+    def __init__(self, page, path, number, parent_sheet=None):
+        self.page, self.path, self.number, self.parent_sheet = page, path, number, parent_sheet
+
+    @property
+    def path_str(self):
+        return "/" + "/".join(self.path)
+
+
+class Project:
+    def __init__(self, name, root, text_variables=None):
+        self.name, self.root = name, root
+        self.text_variables = {"REVISION": "0", "ISSUE_DATE": "", **(text_variables or {})}
+        self.root_uuid = _uid(name, "root")
+        self.instances = []
+        self._walk(root, (self.root_uuid,), None)
+        self.pages = list({i.page.stem: i.page for i in self.instances}.values())
+        stems = {}
+        for i in self.instances:
+            if stems.setdefault(i.page.stem, i.page) is not i.page:
+                raise ValueError(f"two different Pages share the file name {i.page.stem}")
+
+    def _walk(self, page, path, sheet):
+        self.instances.append(Instance(page, path, len(self.instances) + 1, sheet))
+        for s in page.sheets:
+            self._walk(s.child, path + (self.sheet_uuid(page, s),), s)
+
+    def sheet_uuid(self, page, sheet):
+        return _uid(page.stem, "sheet", sheet.name)
+
+    def file_uuid(self, page):
+        return self.root_uuid if page is self.root else _uid(self.name, page.stem)
+
+    def reference(self, inst, ref):
+        if inst.page is self.root:
+            return ref
+        pre, n = re.fullmatch(r"(#?[A-Z]+)(\d+)", ref).groups()
+        if not 0 < int(n) < 100:
+            raise ValueError(f"{inst.page.stem}: local reference {ref} must be numbered 1-99")
+        return f"{pre}{inst.number * 100 + int(n)}"
+
+    # ------------------------------------------------------------ writing
+    def write(self, out_dir):
+        out = pathlib.Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        refs = {}
+        for inst in self.instances:
+            for p in inst.page.parts:
+                r = self.reference(inst, p.ref)
+                if r in refs:
+                    raise ValueError(f"reference {r} used twice ({refs[r]} and {inst.path_str})")
+                refs[r] = inst.path_str
+        for page in self.pages:
+            text = sx.dump(self._sheet_file(page)) + "\n"
+            (out / f"{self._file_name(page)}").write_text(text, encoding="utf-8", newline="\n")
+        (out / f"{self.name}.kicad_pro").write_text(self._project_file(), encoding="utf-8", newline="\n")
+
+    def _file_name(self, page):
+        return f"{self.name}.kicad_sch" if page is self.root else f"{page.stem}.kicad_sch"
+
+    def _sheet_file(self, page):
+        insts = [i for i in self.instances if i.page is page]
+        stem = page.stem
+        node = ["kicad_sch", ["version", FORMAT], ["generator", Str("upbox_schgen")],
+                ["generator_version", Str("10.0")], ["uuid", self.file_uuid(page)], ["paper", Str(page.paper)],
+                ["title_block", ["title", Str(page.title)], ["date", Str("${ISSUE_DATE}")],
+                 ["rev", Str("${REVISION}")]]]
+        libs = {p.symbol.lib_id: p.symbol.node for p in page.parts}
+        node.append(["lib_symbols", *[libs[k] for k in sorted(libs)]])
+        for i, (text, at, size) in enumerate(page.notes):
+            node.append(["text_box", Str(text), ["exclude_from_sim", "no"], ["at", mm(at[0]), mm(at[1]), 0],
+                         ["size", mm(size[0]), mm(size[1])], ["margins", 0.9525, 0.9525, 0.9525, 0.9525],
+                         ["stroke", ["width", 0], ["type", "solid"]], ["fill", ["type", "none"]],
+                         _font("left top"), ["uuid", _uid(stem, "note", i)]])
+        for p in sorted(set(page.junctions)):
+            node.append(["junction", ["at", mm(p[0]), mm(p[1])], ["diameter", 0], ["color", 0, 0, 0, 0],
+                         ["uuid", _uid(stem, "junction", *p)]])
+        for p in sorted(set(page.no_connects)):
+            node.append(["no_connect", ["at", mm(p[0]), mm(p[1])], ["uuid", _uid(stem, "nc", *p)]])
+        seen = set()
+        for a, b in page.wires:
+            key = tuple(sorted((a, b)))
+            if key in seen:
+                raise ValueError(f"{stem}: wire {a} -> {b} drawn twice")
+            seen.add(key)
+            node.append(["wire", ["pts", ["xy", mm(a[0]), mm(a[1])], ["xy", mm(b[0]), mm(b[1])]],
+                         ["stroke", ["width", 0], ["type", "default"]], ["uuid", _uid(stem, "wire", *key)]])
+        for text, p, rot in page.labels:
+            node.append(["label", Str(text), ["at", mm(p[0]), mm(p[1]), rot],
+                         _font("right bottom" if rot == 180 else "left bottom"),
+                         ["uuid", _uid(stem, "label", text, *p)]])
+        for text, p, shape, rot in page.hlabels:
+            node.append(["hierarchical_label", Str(text), ["shape", shape], ["at", mm(p[0]), mm(p[1]), rot],
+                         _font("right" if rot == 180 else "left"), ["uuid", _uid(stem, "hlabel", text)]])
+        for p in page.parts:
+            node.append(self._symbol(p, insts))
+        for s in page.sheets:
+            node.append(self._sheet(page, s, insts))
+        node.append(["sheet_instances", ["path", Str("/"), ["page", Str("1")]]])
+        node.append(["embedded_fonts", "no"])
+        return node
+
+    def _symbol(self, p, insts):
+        x, y = mm(p.at[0]), mm(p.at[1])
+        node = ["symbol", ["lib_id", Str(p.symbol.lib_id)], ["at", x, y, p.rot]]
+        if p.mirror:
+            node.append(["mirror", p.mirror])
+        uid = _uid(p.page.stem, "symbol", p.ref)
+        node += [["unit", p.unit], ["body_style", 1], ["exclude_from_sim", "no"], ["in_bom", "yes"],
+                 ["on_board", "yes"], ["in_pos_files", "yes"], ["dnp", "no"], ["uuid", uid]]
+        lib = {c[1]: c for c in sx.children(p.symbol.node, "property")}
+        vals = {"Reference": p.ref, "Value": p.value, "Footprint": p.footprint,
+                "Datasheet": lib["Datasheet"][2] if "Datasheet" in lib else "",
+                "Description": lib["Description"][2] if "Description" in lib else ""}
+        custom = {}
+        for k, v in p.fields.items():
+            (vals if k in ("Datasheet", "Description") else custom)[k] = v
+        angle = _FIELD_ANGLE[p.rot]
+        for name, val in [*vals.items(), *custom.items()]:
+            if p.lib_text and name in lib:
+                fx, fy = self._lib_field_pos(p, lib[name])
+                hide = name in ("Footprint", "Datasheet", "Description") or _hidden(lib[name])
+                node.append(_prop(name, val, fx, fy, angle, hide=hide))
+            elif name in p.text:
+                tx, ty, j = p.text[name]
+                node.append(_prop(name, val, mm(tx), mm(ty), angle, justify=j))
+            else:
+                node.append(_prop(name, val, x, y, angle, hide=True))
+        for n, _, _ in p.symbol.pins(p.unit):
+            node.append(["pin", Str(n), ["uuid", _uid(uid, "pin", n)]])
+        paths = [["path", Str(i.path_str), ["reference", Str(self.reference(i, p.ref))], ["unit", p.unit]]
+                 for i in insts]
+        node.append(["instances", ["project", Str(self.name), *paths]])
+        return node
+
+    def _lib_field_pos(self, p, prop):
+        at = sx.child(prop, "at")
+        gx, gy = p.to_sheet(float(at[1]), float(at[2]))
+        return mm(gx), mm(gy)
+
+    def _sheet(self, page, s, insts):
+        x, y, w, h = (mm(v) for v in (*s.at, *s.size))
+        su = self.sheet_uuid(page, s)
+        node = ["sheet", ["at", x, y], ["size", w, h], ["exclude_from_sim", "no"], ["in_bom", "yes"],
+                ["on_board", "yes"], ["dnp", "no"], ["fields_autoplaced", "yes"],
+                ["stroke", ["width", 0.1524], ["type", "solid"]], ["fill", ["color", 0, 0, 0, 0]], ["uuid", su],
+                _prop("Sheetname", s.name, x, round(y - 0.7116, 4), 0, justify="left bottom"),
+                _prop("Sheetfile", self._file_name(s.child), x, round(y + h + 0.5846, 4), 0,
+                      justify="left top")]
+        for i, (name, (val, pos)) in enumerate(s.fields.items()):
+            fx, fy = (mm(pos[0]), mm(pos[1])) if pos else (x, round(y + h + mm(2 + 1.5 * i), 4))
+            node.append(_prop(name, val, fx, fy, 0, justify="left top", show_name=True, autoplace=False))
+        for pname, (shape, side, row) in s.pins.items():
+            px, py = s.pin(pname)
+            node.append(["pin", Str(pname), shape, ["at", mm(px), mm(py), 180 if side == "left" else 0],
+                         ["uuid", _uid(su, "pin", pname)], _font(side)])
+        child_page = {i.path: i.number for i in self.instances if i.parent_sheet is s}
+        paths = [["path", Str(i.path_str), ["page", Str(str(child_page[i.path + (su,)]))]] for i in insts]
+        node.append(["instances", ["project", Str(self.name), *paths]])
+        return node
+
+    def _project_file(self):
+        pro = {"erc": {"rule_severities": {k: "error" for k in ERC_ERRORS}},
+               "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
+               "text_variables": self.text_variables}
+        return json.dumps(pro, indent=2) + "\n"
+
+
+def _hidden(prop):
+    return sx.child(prop, "hide") is not None or any(
+        c == "hide" or (isinstance(c, list) and c[0] == "hide") for c in (sx.child(prop, "effects") or [])[1:])
