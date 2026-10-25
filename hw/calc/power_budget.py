@@ -17,10 +17,10 @@ R_SHUNT = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ 4-terminal shunt"
 P_SHUNT_RATED = decided(2.0, "W", "#32 round 2-3: shunt rated ≥ 2 W")
 R_FET = decided(0.75e-3, "Ω", "#32 round 2-3: IRFS7430TRL7PP 0.75 mΩ, one in the ideal diode and one in the hot-swap")
 V_FET = decided(40, "V", "#32 round 2-3: IRFS7430TRL7PP 40 V")
-I_FUSE = decided(20, "A", "#32 round 2-3: Littelfuse 0297020 20 A mini blade backstop")
+I_FUSE = decided(25, "A", "#29 decision 2026-10-25: 25 A mini blade backstop (0297025), replaces the 20 A of #32")
 VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, po.V_TVS, po.TA_MAX
 FET_HOT = assume(1.7, "", "IRFS7430 RDS(on) at TJ ~125 °C vs 25 °C, typical for 40 V trench FETs; datasheet joins with #32")
-R_FUSE = assume(3.4e-3, "Ω", "0297020 cold resistance, typical 20 A mini blade; datasheet joins with #32")
+R_FUSE = assume(2.6e-3, "Ω", "0297025 cold resistance, typical 25 A mini blade; datasheet joins with #32")
 FUSE_CONT = assume(0.75, "", "fuse continuous load ≤ 75 % of rating at 25 °C (Littelfuse fuseology); joins with #32")
 FUSE_HOT = assume(0.9, "", "mini blade thermal rerating at 50 °C; datasheet joins with #32")
 
@@ -216,8 +216,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    "firmware latch within the backstop fuse's continuous rating":
-        "REQ-PB open point 1: 20 A fuse vs 16 A sustained latch",
     "inside air, 16 A thermal design case":
         "REQ-PB open point 2: thermal design case, outdoor ambient and extrusion length",
 }
