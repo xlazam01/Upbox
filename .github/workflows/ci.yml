@@ -23,6 +23,19 @@ jobs:
       - name: Run host tests
         run: pio test -d fw -e native
 
+  pin-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Test the pin map tool
+        run: python -m pytest -q fw/pinmap/tests
+      - name: Check the .ioc against ST's pin data and the generated files (ADR 0009, ADR 0010)
+        run: python fw/pinmap/pinmap.py --check
+
   schematic-rules:
     runs-on: ubuntu-latest
     steps:
