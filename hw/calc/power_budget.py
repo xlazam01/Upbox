@@ -63,8 +63,7 @@ I_CONTACT = decided(3, "A", "#40: contact rating 3 A")
 LINK_IMBALANCE = assume(1.2, "", "current sharing between parallel contacts within ±20 %")
 
 # ---------------------------------------------------------------- box heat (#14, #41)
-AREA_1455N = decided(0.061, "m²", "research/aluminium-enclosures: 1455N1601 outer surface, #14 / #41")
-H_BOX = assume(8, "W/m²K", "natural convection + radiation, low end of 8-10 for anodised aluminium (enclosure research)")
+RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, hot parts gap-padded to the top wall")
 DT_AIR = assume(5, "K", "inside air above the extrusion wall; until the thermal-path work measures it")
 T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the system requirements fix it")
 
@@ -193,11 +192,11 @@ def checks():
     i_vbus = 3.3 * I_3V3_TYP / (ETA_LOGIC * (V_VBUS_MIN - V_SS14))
     out.append(at_most("PB-07", "USB-only VBUS current (typical 3.3 V load)", i_vbus, USB_BUDGET, "A"))
 
-    # PB-08: Base Unit heat in the 1455N
+    # PB-08: Base Unit heat in the 1455L1201
     for name, case in (("typical rig", typical_heat()), ("16 A thermal design case", thermal_case())):
         p_box = sum(case.values())
-        t_air = T_OUTDOOR + p_box / (H_BOX * AREA_1455N) + DT_AIR
-        out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455N"))
+        t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
+        out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
 
     # PB-09: hard short on an output, until the BTS7008 overload trip (ADR 0007)
     t_rise = I_SC_PEAK * L_CABLE / VS_MIN
@@ -210,6 +209,8 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
+    "inside air, 16 A thermal design case":
+        "REQ-PB open point 2: 16 A case in the smaller 1455L1201 (#41)",
 }
 
 
