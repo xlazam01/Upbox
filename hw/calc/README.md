@@ -9,6 +9,7 @@ One module per block derives its component values and checks them against the bl
 ```bash
 python hw/calc/power_output.py          # report for the design note
 python hw/calc/power_budget.py          # power budget report
+python hw/calc/input_protection.py      # input protection report
 python -m pytest -q hw/calc/tests       # what CI runs
 ```
 
@@ -16,3 +17,4 @@ python -m pytest -q hw/calc/tests       # what CI runs
 |---|---|---|
 | `power_output.py` | [REQ-PO](../../docs/requirements/REQ-PO-power-output.md) | [TRACE-PO](../../docs/requirements/TRACE-PO.md) |
 | `power_budget.py` | [REQ-PB](../../docs/requirements/REQ-PB-power-budget.md) | [TRACE-PB](../../docs/requirements/TRACE-PB.md) |
+| `input_protection.py` | [REQ-IP](../../docs/requirements/REQ-IP-input-protection.md) | [TRACE-IP](../../docs/requirements/TRACE-IP.md) |

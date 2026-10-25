@@ -6,7 +6,7 @@ Maps each requirement of [REQ-PB](REQ-PB-power-budget.md) to its check (SCH-CAL-
 |---|---|
 | PB-01 | HR: load table in the report (rating, worst sustained, typical) |
 | PB-02 | calc: typical rig input current |
-| PB-03 | calc: firmware latch below the LM5069 minimum trip; firmware latch within the backstop fuse's continuous rating |
+| PB-03 | calc: firmware latch below the LM5069 minimum trip |
 | PB-04 | calc: shunt power / rating at 11.5 A; FET VDS: TVS clamp / rating |
 | PB-05 | calc: link current per 12 V contact / rating |
 | PB-06 | calc: minimum trip / worst draw for the Base and Extension motor eFuses and the Light eFuse |

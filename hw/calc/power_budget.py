@@ -4,25 +4,20 @@ Run `python hw/calc/power_budget.py` for the report; the tests assert every chec
 for resistive loads; converter loads (Servo Rail, Light Output constant current, logic) are taken at VS min, where
 they draw the most input current."""
 from calc import Param, assume, at_least, at_most, decided
+import input_protection as ip
 import power_output as po
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
-# ---------------------------------------------------------------- input stage (#32)
-I_IN_RATED = decided(15, "A", "#10 / #32: input rating 15 A")
+# ---------------------------------------------------------------- input stage (#32, REQ-IP)
+I_IN_RATED = ip.I_RATED
 I_IN_WARN = decided(11, "A", "#29 decision 2026-10-25: firmware warns at ~11 A (was 14 A in #32)")
-I_IN_LATCH = decided(11.5, "A", "#29 decision 2026-10-25: firmware latches off at > 11.5 A for 2 s (was 16 A in #32), for box heat with the 20 A fuse")
-I_HW_TRIP_MIN = decided(19.4, "A", "#32 round 2-3: LM5069 trip 19.4-24.6 A with the 2.5 mΩ shunt")
-R_SHUNT = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ 4-terminal shunt")
-P_SHUNT_RATED = decided(2.0, "W", "#32 round 2-3: shunt rated ≥ 2 W")
-R_FET = decided(0.75e-3, "Ω", "#32 round 2-3: IRFS7430TRL7PP 0.75 mΩ, one in the ideal diode and one in the hot-swap")
-V_FET = decided(40, "V", "#32 round 2-3: IRFS7430TRL7PP 40 V")
-I_FUSE = decided(20, "A", "#32 round 2-3: Littelfuse 0297020 20 A mini blade backstop (kept on #29, 2026-10-25, with the 12 A latch)")
-VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, po.V_TVS, po.TA_MAX
-FET_HOT = assume(1.7, "", "IRFS7430 RDS(on) at TJ ~125 °C vs 25 °C, typical for 40 V trench FETs; datasheet joins with #32")
-R_FUSE = assume(3.4e-3, "Ω", "0297020 cold resistance, typical 20 A mini blade; datasheet joins with #32")
-FUSE_CONT = assume(0.75, "", "fuse continuous load ≤ 75 % of rating at 25 °C (Littelfuse fuseology); joins with #32")
-FUSE_HOT = assume(0.9, "", "mini blade thermal rerating at 50 °C; datasheet joins with #32")
+I_IN_LATCH = ip.I_LATCH
+I_HW_TRIP_MIN = ip.VCL[0] / ip.r_shunt(+1)  # LM5069 current limit, lowest corner
+R_SHUNT = ip.r_shunt(+1)
+P_SHUNT_RATED = ip.part("RSHUNT")["power_w"]
+V_FET = ip.VDS_IRFS  # the lower-rated of the two input FETs
+VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, ip.VC_TVS, po.TA_MAX
 
 # ---------------------------------------------------------------- outputs (ADR 0006, ADR 0007, #33)
 SLOW_TRIP = decided(1.1, "", "#33: slow firmware trip at 1.1x rating for 2 s, the highest sustained current")
@@ -72,7 +67,7 @@ T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the 
 I_SC_PEAK = po.ds(95, "A", po.S08, "Rev 1.11 p40 Table 17 P_8.7.21.1 IL(OVL0) max at -40 °C")
 L_CABLE = assume(2e-6, "H", "2 m output cable loop, ~1 µH/m; sets dI/dt in a hard short")
 V_RAIL_MIN = assume(9.0, "V", "lowest rail during a short that keeps the 7.4 V Servo Rail in regulation")
-C_RAIL = assume(470e-6, "F", "bulk capacitance on the 12 V rail after the hot-swap; to be fixed by the input block")
+C_RAIL = ip.val("CBULK") * (1 - ip.C_BULK_TOL)  # REQ-IP bulk capacitor at its low tolerance
 
 # ---------------------------------------------------------------- loads: name -> (board, rating A, worst A, typical A)
 # worst = highest sustained input current the protection allows; typical = a full imaging rig (assumptions)
@@ -119,9 +114,7 @@ def total(col, board=None):
     return sum(v[i] for v in loads().values() if board in (None, v[0]))
 
 
-def input_path_loss(i):
-    """Ideal-diode FET + hot-swap FET (hot), shunt, fuse."""
-    return i ** 2 * (2 * R_FET * FET_HOT + R_SHUNT + R_FUSE)
+input_path_loss = ip.input_path_loss  # ideal-diode FET at its regulation drop, shunt, hot-swap FET
 
 
 def switch_loss(i, pwm=False):
@@ -169,8 +162,6 @@ def checks():
     out.append(at_most("PB-02", "typical rig input current", total("typical"), I_IN_WARN, "A"))
     # PB-03: trip ordering on the input
     out.append(at_most("PB-03", "firmware latch below the LM5069 minimum trip", I_IN_LATCH, I_HW_TRIP_MIN, "A"))
-    out.append(at_most("PB-03", "firmware latch within the backstop fuse's continuous rating", I_IN_LATCH,
-                       I_FUSE * FUSE_CONT * FUSE_HOT, "A", "fuse rerated for continuous load at 50 °C"))
 
     # PB-04: input path parts at the sustained limit, SCH-ELE-01 derating
     out.append(at_most("PB-04", f"shunt power / rating at {I_IN_LATCH:g} A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
