@@ -104,6 +104,7 @@ rated_a = 1.0
 rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
 required_a = 1.65
 required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
+accepted_risk = "#30 decision 2026-10-25: RCA kept above its ~1 A typical rating at 1.65 A; strap guidance in CONN-connector-list.md"
 
 [DEW_PROBE_BASE]
 function = "Dew Probes 1-2 (10 kΩ NTC)"
@@ -200,6 +201,7 @@ rated_a = 1.0
 rated_src = "CUI RCJ-01 series datasheet: 1 A (no stocked LCSC RCA jack states a higher rating; AV-5 states none)"
 required_a = 1.65
 required_src = "#30 decision 2026-10-25: Dew Channel rated 1.5 A, x 1.1 slow firmware trip (#33)"
+accepted_risk = "#30 decision 2026-10-25: RCA kept above its ~1 A typical rating at 1.65 A; strap guidance in CONN-connector-list.md"
 
 [DEW_PROBE_EXT]
 function = "Dew Probes 3-4"

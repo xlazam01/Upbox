@@ -1,5 +1,6 @@
 """Checks on the v1 connector list (#30): every connector carries its fields, cited datasheets are in the repo,
-and each contact carries its required current at no more than 80 % of its rating (CONN-01)."""
+and each contact carries its required current at no more than 80 % of its rating (CONN-01), unless the connector
+records an accepted risk (`accepted_risk` in connectors.toml)."""
 import pathlib
 import tomllib
 
@@ -13,8 +14,6 @@ FIELDS = ("function", "board", "panel", "qty", "board_part", "board_lcsc", "cabl
 # connectors that fail CONN-01 on purpose until their open point in CONN-connector-list.md is decided
 OPEN = {
     "PO6_BASE": "open point 1: camera output on a 2-circuit Micro-Fit at 20 AWG",
-    "DEW_BASE": "open point 2: RCA jacks rated ~1 A for 1.65 A sustained",
-    "DEW_EXT": "open point 2: RCA jacks rated ~1 A for 1.65 A sustained",
 }
 
 with open(HERE / "connectors.toml", "rb") as f:
@@ -36,6 +35,8 @@ def test_fields(name):
 @pytest.mark.parametrize("name", _params())
 def test_current_derating(name):
     c = CONNECTORS[name]
+    if "accepted_risk" in c:
+        pytest.skip(f"accepted risk: {c['accepted_risk']}")
     assert c["required_a"] <= DERATE * c["rated_a"], f"{c['required_a']} A > {DERATE} x {c['rated_a']} A"
 
 
@@ -47,3 +48,9 @@ def test_cited_datasheets_are_in_the_repo():
 
 def test_open_entries_exist():
     assert set(OPEN) <= set(CONNECTORS)
+
+
+def test_accepted_risks_name_their_decision():
+    for name, c in CONNECTORS.items():
+        if "accepted_risk" in c:
+            assert "decision" in c["accepted_risk"] and name not in OPEN, name
