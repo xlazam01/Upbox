@@ -13,7 +13,6 @@ FIELDS = ("function", "board", "panel", "qty", "board_part", "board_lcsc", "cabl
           "rated_a", "rated_src", "required_a", "required_src")
 # connectors that fail CONN-01 on purpose until their open point in CONN-connector-list.md is decided
 OPEN = {
-    "PO6_BASE": "open point 1: camera output on a 2-circuit Micro-Fit at 20 AWG",
 }
 
 with open(HERE / "connectors.toml", "rb") as f:
