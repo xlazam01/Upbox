@@ -44,7 +44,6 @@ I_SERVO_PEAK = decided(3, "A", "#35: servo peak, lasts seconds")
 P_SERVO_BUCK_PEAK = decided(1.4, "W", "#35: TPS5430 loss at a sustained 7.4 V / 3 A")
 I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating")
-V_LIGHT_CC = decided(10, "V", "#35: constant-current mode for Vf ≤ about 10 V")
 I_EFUSE_LIGHT_MIN = decided(1.35, "A", "#35: Light eFuse ILIM ~1.5 A, minimum trip 1.35 A")
 ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheets join with the Flat Panel block")
 
@@ -90,10 +89,6 @@ def servo_in(vs):
     return V_SERVO_MAX * I_SERVO_PEAK / (ETA_BUCK * vs)
 
 
-def light_cc_in(vs):
-    return V_LIGHT_CC * I_LIGHT / (ETA_BUCK * vs)
-
-
 def logic_in(i_3v3, vs):
     return 3.3 * i_3v3 / (ETA_LOGIC * vs)
 
@@ -136,16 +131,15 @@ def switch_loss(i, pwm=False):
 
 def thermal_case():
     """Base Unit heat with the input at its sustained limit (16 A). Fixed loads first, then the switched channels
-    fill the rest of the 16 A in rating order, each up to its worst sustained current. Light Output in constant
-    current is the worst loss per amp, so it is on; the motors hold (#34 thermal design case)."""
+    fill the rest of the 16 A in rating order, each up to its worst sustained current. The motors hold (#34 thermal
+    design case). The Light Output is off: flats are not taken with the input at its limit (#29 decision 2026-10-25)."""
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
-        "Light Output CC (LM3409)": V_LIGHT_CC * I_LIGHT * (1 / ETA_BUCK - 1),
         "Servo Rail idle": 0.1,  # buck at tens of mA; the 1.4 W peak lasts seconds (#35)
         "2 TMC2226 holding": 2 * P_TMC_HOLD,
     }
-    left = I_IN_LATCH - light_cc_in(VS_MIN) - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD
+    left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD
     for name, pwm in (("PO6 Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
                       ("Dew 1", True), ("Dew 2", True)):
         i = min(loads()[name][2], max(left, 0.0))
@@ -216,8 +210,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    "inside air, 16 A thermal design case":
-        "REQ-PB open point 2: thermal design case, outdoor ambient and extrusion length",
 }
 
 
