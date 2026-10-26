@@ -50,7 +50,7 @@ def lcsc(code):
 def labels():
     """(name, shape) of every hierarchical label on the sheet."""
     out = [(p["net"], shape(p)) for p in PINS if p["net"]]
-    return out + [("NRST", "bidirectional"), ("DFU_BTN", "input")]
+    return out + [("NRST", "bidirectional"), ("DFU_BTN", "input"), ("VREF_PROBE", "output")]
 
 
 def note():
@@ -59,7 +59,7 @@ def note():
              f'{", ".join(names["bidirectional"])} (bidir); +3V3, GND (system rails)')
     iface = "\n  ".join(textwrap.wrap(iface, 190))   # indented lines continue the heading
     return f"""MCU
-Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
+Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
 Requirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)
 Status: DRAFT
 Interface: {iface}
@@ -140,7 +140,10 @@ def build():
     cref1 = cap("C4", "CREF1", "1uF 25V X5R", (130, 43))
     cref2 = cap("C5", "CREF2", "100nF 16V X7R", (148, 43))
     p.wire((218, 58), fbref.pin(2))
-    p.wire(fbref.pin(1), (218, 40), cref2.pin(1), cref1.pin(1), (124, 40), (124, vref[1]), vref)
+    p.wire(fbref.pin(1), (218, 40), cref2.pin(1), cref1.pin(1), (124, 40), (124, 50), (124, vref[1]), vref)
+    p.wire((124, 50), (112, 50))                                 # VREF+ node to the Dew Probe pull-ups (REQ-SN)
+    p.junction((124, 50))
+    p.hlabel("VREF_PROBE", (112, 50), "output", 180)
     for q in (cref1, cref2):
         p.junction(q.pin(1))
         gnd(q.pin(2))

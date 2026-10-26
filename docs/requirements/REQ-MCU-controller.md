@@ -23,6 +23,7 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 |---|---|---|
 | `DFU_BTN` | input | DFU plunger switch to `+3V3`, at the root; held during reset, it starts the ROM bootloader |
 | `SWDIO`, `SWCLK`, `NRST` | bidirectional | Programming connector (type at the root) |
+| `VREF_PROBE` | output | The VREF+ node, for the Base Unit Dew Probe pull-ups ([REQ-SN](REQ-SN-sensors.md)) |
 | `+3V3`, `GND` | system rails | Supply from REQ-LP; ground |
 
 ## Requirements
