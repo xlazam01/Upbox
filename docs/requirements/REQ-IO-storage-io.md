@@ -79,7 +79,7 @@ The line assignment of both expanders is `fw/pinmap/board_pins.toml` (ADR 0009).
 
 `ext_io`: `+3V3 → FBA (GZ1608D601TF) → AVDD` with CAVDD 1 µF; DVDD on `+3V3` with CDVDD 1 µF; CDECAP 1 µF on DECAP. ADDR has no resistors (0x10). The AVDD node is exported as `VREF_PROBE`. The status LED sinks into AIN6 set as an open-drain output: `+3V3 → DEXT (KT-0603R) → REXT 1.5 kΩ → AIN6`.
 
-The deviations below await approval.
+The deviations below were approved by MartinLaza on 2026-10-26 (PR #64).
 
 | Item | Datasheet / ticket | This design | Reason |
 |---|---|---|---|
