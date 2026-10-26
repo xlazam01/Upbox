@@ -20,3 +20,4 @@ Maps each requirement of [REQ-FP](REQ-FP-flat-panel.md) to its check (SCH-CAL-05
 | FP-14 | HR: firmware mode interlock, Light default off, Servo voltage applied after settings load |
 | FP-15 | HR: topology against TPS5430 Figure 7-1, LM3409 9.2.2 and TPS25947 8.2.2, and the deviation table |
 | FP-16 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
+| FP-17 | calc: DSE standoff, breakdown and ESD rating; DSE clamp vs RSC rating; current into DZ at the DSE clamp; CEO vs 8.3.1 minimum, strike step vs eFuse OUT abs max and VOUT,PLS, CEO rating; strike on CIN1 + CIN2 vs eFuse OUT abs max; strike peak vs Q2 IDM and DOUT IFSM. FP-12 edge includes the DSE capacitance |
