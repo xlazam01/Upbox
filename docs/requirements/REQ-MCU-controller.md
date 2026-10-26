@@ -60,7 +60,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 | DFU entry | #36 open: option bytes | Option bytes nBOOT_SEL = 0, nBOOT1 = 1: the BOOT0 pin selects the boot. 10 kΩ pull-down on PA14-BOOT0, plunger to `+3V3` through 1 kΩ | Uses the #41 plunger. The 1 kΩ protects an SWD probe driving PA14 when the plunger is pressed. Firmware can still jump to system memory |
 | I²C pull-ups | not decided | 2.2 kΩ on PB6/PB7 | Inside the Fast-mode window at an estimated 150 pF |
 | DEN pull-down | pin map open point 3 | 100 kΩ on DEN_BASE | Keeps diagnosis off in reset and in the ROM bootloader. The Extension Module's DEN gets its own on that board |
-| TMC UART (added with REQ-ST, needs approval) | #34: 1 kΩ TX/RX, single wire | 1 kΩ in series from PD5, 4.7 kΩ pull-up to `+3V3` on the bus | TMC2226 Figure 4.1; the MCU pin runs half-duplex open drain, so the bus needs a pull-up |
+| TMC UART (added with REQ-ST, approved 2026-10-26) | #34: 1 kΩ TX/RX, single wire | 1 kΩ in series from PD5, 4.7 kΩ pull-up to `+3V3` on the bus | TMC2226 Figure 4.1; the MCU pin runs half-duplex open drain, so the bus needs a pull-up |
 
 ## Open points
 

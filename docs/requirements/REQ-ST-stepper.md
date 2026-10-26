@@ -68,6 +68,8 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 
 `stepper_supply`: U1 TPS259470L with CIN, RILMA ‖ RILMB on ILM, CDVDT on dVdt, CTMR on ITIMER, REN from EN to GND and RFLT from FLT to `+3V3`. OVLO goes to GND (unused, input OV is REQ-IP's).
 
+The deviations below were approved by MartinLaza on 2026-10-26 (PR #58), including the TMC2209 as primary driver.
+
 | Item | Datasheet / #34 | This design | Reason |
 |---|---|---|---|
 | Driver | TMC2226 (#34) | **TMC2209-LA-T**, TMC2226 as second source | Your stock of TMC2209 chips; 1.4 A is enough for astronomy steppers. Cheaper per part. QFN-28 is harder to hand-solder than the HTSSOP |
@@ -85,6 +87,6 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 2. **Second source:** the TMC2226-SA-T is a different footprint (HTSSOP-28), not a drop-in; using it needs a board change. Your bare TMC2209 chips can be hand-fitted or sent to JLCPCB as consigned parts.
 3. **Bulk capacitor ripple current** is not listed for the 100 µF parts; the chopper ripple at 1.3 A is checked at bring-up.
 4. **JLCPCB assembly** of the 2 × 2 mm VQFN-HR eFuse is to be confirmed in the assembly BOM tool (#34).
-5. **MCU sheet addition:** the UART series resistor and pull-up add MC-15 to REQ-MCU, after its approval. They need your OK with this contract.
+5. **MCU sheet addition (approved 2026-10-26):** the UART series resistor and pull-up add MC-15 to REQ-MCU.
 6. The ENN pull-up value (10 kΩ per sheet, 5 kΩ on the Base Unit with two sheets) settles pin map open point 3 for ENN.
 7. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
