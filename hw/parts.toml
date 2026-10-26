@@ -3,7 +3,8 @@
 # class: basic | preferred | extended, as the JLCPCB parts library lists it ("preferred" is Extended with the
 #   preferred flag). Every unique extended or preferred part costs a setup fee per board order.
 # alternative: a stocked LCSC part that fits the same footprint without a schematic change. Required for
-#   extended and preferred parts and for critical parts.
+#   extended and preferred parts and for critical parts. Where none is stocked, `no_alternative` gives the
+#   reason instead (the connector list's open points).
 # Ratings are what the calculations derate against; `rating_src` says where they come from.
 # Stock is not stored here: hw/tools/parts/jlc_stock.py reads it live.
 
@@ -876,3 +877,140 @@ class = "extended"
 package = "PinHeader_1x02"
 alternative = "C492401"
 rating_src = "JLCPCB/LCSC listing C124375, read 2026-10-25"
+
+# ---------------------------------------------------------------- connectors (Base Unit root, CONN-connector-list.md)
+
+[parts.C98732]
+desc = "XT60PW-M male, right angle, PCB (12 V input)"
+mpn = "XT60PW-M"
+manufacturer = "Changzhou Amass Elec"
+class = "extended"
+package = "XT60PW-M"
+no_alternative = "none stocked on this footprint (CONN-connector-list open point 3)"
+rating_src = "hw/connectors/connectors.toml XT60_IN (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C122431]
+desc = "Micro-Fit 3.0 2x1 right angle (5 A and 3 A Power Outputs)"
+mpn = "430450200"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0200"
+alternative = "C239459"
+rating_src = "hw/connectors/connectors.toml PO6_BASE / PO3_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C239459]
+desc = "Micro-Fit compatible 2x1 right angle (alternative for C122431)"
+mpn = "C3030WR-2x1P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0200"
+alternative = "C122431"
+rating_src = "hw/connectors/connectors.toml PO6_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C127367]
+desc = "Micro-Fit 3.0 2x3 right angle (Stepper Channels)"
+mpn = "430450600"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0600"
+alternative = "C239461"
+rating_src = "hw/connectors/connectors.toml STEPPER_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C239461]
+desc = "Micro-Fit compatible 2x3 right angle (alternative for C127367)"
+mpn = "C3030WR-2x3P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0600"
+alternative = "C127367"
+rating_src = "hw/connectors/connectors.toml STEPPER_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C122413]
+desc = "Micro-Fit 3.0 2x2 right angle (Flat Panel Port, ADR 0004 pinout)"
+mpn = "430450400"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0400"
+alternative = "C5362472"
+rating_src = "hw/connectors/connectors.toml FLAT_PANEL (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C5362472]
+desc = "Micro-Fit compatible 2x2 right angle (alternative for C122413)"
+mpn = "C3030WR-2x2P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0400"
+alternative = "C122413"
+rating_src = "hw/connectors/connectors.toml FLAT_PANEL (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C165948]
+desc = "USB-C receptacle USB 2.0, 16 pin, SMD right angle"
+mpn = "TYPE-C-31-M-12"
+manufacturer = "Korean Hroparts Elec"
+class = "extended"
+package = "TYPE-C-31-M-12"
+alternative = "C5337088"
+rating_src = "hw/connectors/connectors.toml USB_C (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C5337088]
+desc = "USB-C receptacle, same footprint (alternative for C165948)"
+mpn = "TYPE-C-31-M-12A"
+manufacturer = "Korean Hroparts Elec"
+class = "extended"
+package = "TYPE-C-31-M-12"
+alternative = "C165948"
+rating_src = "hw/connectors/connectors.toml USB_C (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C18080]
+desc = "RCA jack right angle, through hole (Dew Channels)"
+mpn = "AV-5"
+manufacturer = "BOOMELE(Boom Precision Elec)"
+class = "extended"
+package = "AV-5"
+no_alternative = "none stocked on this footprint (CONN-connector-list open point 3)"
+rating_src = "hw/connectors/connectors.toml DEW_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C431535]
+desc = "3.5 mm jack PJ-320D, SMD (Dew Probes)"
+mpn = "PJ-320D"
+manufacturer = "SHOU HAN"
+class = "extended"
+package = "PJ320D"
+alternative = "C668606"
+rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C668606]
+desc = "3.5 mm jack PJ-342, rings grounded (alternative for C431535)"
+mpn = "PJ-342"
+manufacturer = "SHOU HAN"
+class = "extended"
+package = "PJ320D"
+alternative = "C431535"
+rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C49284719]
+desc = "2.5 mm TRRS jack PJ-242, SMD (Ambient Sensor)"
+mpn = "PJ-242"
+manufacturer = "XUNPU"
+class = "extended"
+package = "PJ-242"
+alternative = "C19190913"
+rating_src = "hw/connectors/connectors.toml AMBIENT (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C19190913]
+desc = "TRRS jack PJ-242-X (alternative for C49284719; listing says 3.5 mm, check)"
+mpn = "PJ-242-X"
+manufacturer = "HOOYA"
+class = "extended"
+package = "PJ-242"
+alternative = "C49284719"
+rating_src = "hw/connectors/connectors.toml AMBIENT (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C25503128]
+desc = "2x20 2.54 mm socket, through hole (board-to-board link, Base Unit)"
+mpn = "2541FV-2x20P-B"
+manufacturer = "HanElectricity"
+class = "extended"
+package = "PinSocket_2x20_P2.54mm"
+no_alternative = "none verified (#40, CONN open point 3)"
+rating_src = "hw/connectors/connectors.toml LINK_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
