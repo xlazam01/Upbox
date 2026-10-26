@@ -73,8 +73,9 @@ ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
 at = [85.4, 109.932]
 rotation = 180
 [[part]]
-ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support
-at = [90.8, 83.14]
+ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
+             # Courtyard 8.4 mm from the slot root, clear of the bottom corner boss (#92)
+at = [89.3, 83.14]
 side = "bottom"
 [[part]]
 ref = "J15"  # SWD (#77)
