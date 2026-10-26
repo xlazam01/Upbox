@@ -69,6 +69,8 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 
 `dew_probe`: `VREF_PROBE → RPU 10 kΩ → PROBE (jack tip) → RS 1 kΩ → ADC` with CF 100 nF to GND at the ADC end.
 
+The deviations below were approved by MartinLaza on 2026-10-26 (PR #62).
+
 | Item | #38 | This design | Reason |
 |---|---|---|---|
 | I²C pull-ups | to the switched node, before the 100 Ω | **after the 100 Ω**, on AMB_VDD | With the low heater on, the 100 Ω drops about 0.67 V. Pull-ups before it leave SDA/SCL above the SHT40's VDD + 0.3 V absolute maximum (SHT4x Table 5). On AMB_VDD the bus follows the sensor supply, and only the cable's few millivolts remain. Switching the supply off still removes them |
