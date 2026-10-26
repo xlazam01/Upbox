@@ -604,6 +604,28 @@ power_w = 0.0625
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25890, read 2026-10-26"
 
+# Ambient Sensor and Dew Probes (REQ-SN, #38)
+[parts.C7461846]
+desc = "Humidity and temperature sensor, I2C 0x44, PTFE membrane, heater, DFN-4 1.5 x 1.5"
+mpn = "SHT40-AD1F-R2"
+manufacturer = "Sensirion"
+class = "extended"
+package = "DFN-4"
+critical = true
+alternative = "C2909890"  # SHT40-AD1B-R2, same footprint without the membrane
+datasheet = "hw/datasheets/sensirion-sht4x-datasheet.pdf"
+rating_src = "SHT4x datasheet Version 2 (ratings in hw/calc/sensors.py)"
+
+[parts.C17901]
+desc = "Resistor 100 Ω 1 % 1206 thick film"
+mpn = "1206W4F1000T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "1206"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C17901, read 2026-10-26"
+
 # Alternatives named above that are not used on a sheet yet
 [parts.C137973]
 desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
@@ -805,6 +827,17 @@ power_w = 0.5
 tolerance = 0.01
 alternative = "C2929805"
 rating_src = "JLCPCB/LCSC listing C47416387, read 2026-10-26"
+
+[parts.C2909890]
+desc = "Humidity and temperature sensor SHT40, no membrane (alternative for C7461846)"
+mpn = "SHT40-AD1B-R2"
+manufacturer = "Sensirion"
+class = "extended"
+package = "DFN-4"
+critical = true
+alternative = "C7461846"
+datasheet = "hw/datasheets/sensirion-sht4x-datasheet.pdf"
+rating_src = "SHT4x datasheet Version 2"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.
