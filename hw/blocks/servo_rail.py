@@ -3,7 +3,8 @@
 Parts and values are SERVO in hw/calc/flat_panel.py (CODES below must match it), part data from hw/parts.toml.
 Topology: TPS5430 SLVS632L Figure 7-1 p12 and 7.2.1.2; TPS25947 SLVSFC9C 8.2.2 p44-45; REQ-FP. Layout: +12V_IN in at
 the top left, buck, eFuse and shunt along one line to SERVO_VP at the right; the switched feedback under the buck, the
-OVLO divider and EN between buck and eFuse, the INA226 above the shunt, the SERVO_OUT conditioning at the bottom left."""
+OVLO divider and EN between buck and eFuse, the INA226 above the shunt, the output capacitor and clamp right of it, the
+SERVO_OUT conditioning with its ESD clamp at the bottom left."""
 import pathlib
 import tomllib
 
@@ -17,14 +18,15 @@ R0402, C0402, C0805, C1206 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 
 NOTE = """Servo Rail
-Purpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), a 25 mΩ shunt with INA226 at 0x41, and an SS34 clamp on Servo V+. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus.
-Requirements: FP-01, FP-02, FP-03, FP-04, FP-05, FP-06, FP-07, FP-10, FP-11, FP-12, FP-13, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)
+Purpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), a 25 mΩ shunt with INA226 at 0x41, and an SS34 clamp on Servo V+. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on Servo V+ (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin.
+Requirements: FP-01, FP-02, FP-03, FP-04, FP-05, FP-06, FP-07, FP-10, FP-11, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)
 Status: DRAFT
 Interface: VSEL0, VSEL1, SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG, I2C_INT_SDA, I2C_INT_SCL (bidir); +12V_IN, +3V3, GND (system rails)
-Key refs: TPS5430 SLVS632L Figure 7-1 p12, 7.2.1.2; TPS25947 SLVSFC9C 8.2.2, Equation 5; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)
-Package exceptions: C1, C2 (CIN 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R13 (RSH 2512 shunt), R16 (RSC 0603 for the fault power)
+Key refs: TPS5430 SLVS632L Figure 7-1 p12, 7.2.1.2; TPS25947 SLVSFC9C 8.2.2, Equation 5; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63 and #81)
+Package exceptions: C1, C2, C10 (CIN and CEO 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R13 (RSH 2512 shunt), R16 (RSC 0603 for the fault power)
 Project symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.
-Open: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); INA226 VBUS on the eFuse side of the shunt (drop ≤ 75 mV at 3 A); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6)."""
+Symbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.
+Open: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); INA226 VBUS on the eFuse side of the shunt (drop ≤ 75 mV at 3 A); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."""
 
 # role -> LCSC, as in SERVO of hw/calc/flat_panel.py
 CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "D1": "C8678", "L1": "C285792",
@@ -32,7 +34,8 @@ CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "
          "RSELB": "C25744", "QSELA": "C8545", "QSELB": "C8545", "RGSA": "C25741", "RGSB": "C25741",
          "U2": "C3662793", "CEF": "C49678", "ROV1": "C25752", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RSH": "C393084", "U3": "C49851",
-         "CMON": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C94381", "RPU": "C25744", "RSC": "C21190"}
+         "CMON": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C94381", "RPU": "C25744", "RSC": "C21190",
+         "CEO": "C29823", "DSE": "C477994"}
 
 
 def lcsc(code):
@@ -178,9 +181,11 @@ def build():
     dout = part("Diode:SS34", "D2", "DOUT", "SS34", (236, y + 3), 270, "Diode_SMD:D_SMA")
     s1, s2 = rsh.pin(1), rsh.pin(2)
     p.wire(out, (202, out[1]), (202, y), s1)
-    p.wire(s2, dout.pin(1), (290, y))
-    p.junction(dout.pin(1))
-    gnd(dout.pin(2))
+    ceo = cap("C10", "CEO", "4.7uF 50V X7R", (268, y + 3), C1206)    # SLVSFC9C 8.3.1; takes a positive ESD strike (#81)
+    p.wire(s2, dout.pin(1), ceo.pin(1), (290, y))
+    for q in (dout, ceo):
+        p.junction(q.pin(1))
+        gnd(q.pin(2))
     p.hlabel("SERVO_VP", (290, y), "output", 0)
     mon = part("Sensor_Energy:INA226", "U3", "U3", "INA226", (232, 58), 0, "Package_SO:MSOP-10_3x3mm_P0.5mm",
                txt={"Reference": (3, -12, "left"), "Value": (3, -10.5, "left")})
@@ -224,6 +229,9 @@ def build():
     p.junction(rpu.pin(2))
     gnd(dz.pin(2))
     rail("+3V3", "+3V3", rpu.pin(1))
-    p.wire(rsc.pin(2), (90, ys))
+    dse = part("Diode:PESD5V0S1UL", "D4", "DSE", "PESD24VS1UL", (84, ys + 3), 270, "Diode_SMD:D_SOD-882")
+    p.wire(rsc.pin(2), dse.pin(1), (90, ys))
+    p.junction(dse.pin(1))
+    gnd(dse.pin(2))
     p.hlabel("SERVO_SIG", (90, ys), "bidirectional", 0)
     return p

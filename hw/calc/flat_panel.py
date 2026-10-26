@@ -4,11 +4,12 @@ LM3409 constant-current buck in parallel with an AO3401A PWM switch, shunt and I
 
 Run `python hw/calc/flat_panel.py` for the report that goes into the design note; the tests assert every check.
 Application circuits: TPS5430 SLVS632L Figure 7-1 p12 and 7.2.1.2 p13-17; LM3409 SNVS602L 9.2.2 p28-32 (analog
-dimming); TPS25947 SLVSFC9C 8.2.2 p44-45."""
+dimming); TPS25947 SLVSFC9C 8.2.2 p44-45 and 8.3.1 p60-61 (output capacitor); Flat Panel Port ESD #81."""
 import math
 
 import input_protection as ip
 import logic_power as lp
+import esd
 import mcu
 import power_output as po
 import stepper as st
@@ -104,6 +105,7 @@ QG_PFET = ds(7e-9, "C", S_PFET, "Rev 3.1 p2 Qg(4.5 V) typ")
 QGD_PFET = ds(2.5e-9, "C", S_PFET, "Rev 3.1 p2 Qgd typ")
 RTH_PFET = ds(125, "K/W", S_PFET, "Rev 3.1 p1 RθJA steady state max, 1 in² 2 oz board")
 TJ_PFET = ds(150, "°C", S_PFET, "Rev 3.1 p1 TJ max")
+IDM_PFET = ds(27, "A", S_PFET, "Rev 3.1 p1 IDM pulsed drain current -27 A")
 
 # ---------------------------------------------------------------- eFuses: TPS259470L (shared datasheet with REQ-ST)
 VOV_R = (ds(1.183, "V", S_EF, "SLVSFC9C p9 6.5 VOV(R) min"), ds(1.223, "V", S_EF, "SLVSFC9C p9 6.5 VOV(R) max"))
@@ -113,9 +115,15 @@ K_ILIM = ds(3334, "Ω·A", S_EF, "SLVSFC9C p30 Equation 5: RILM = 3334 / ILIM")
 ILIM_3320 = (ds(0.850, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 3.32 kΩ"), ds(1.150, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 3.32 kΩ"))
 RILM_RANGE = (ds(549, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM min"), ds(6650, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM max"))
 VIN_EF_MIN = ds(2.7, "V", S_EF, "SLVSFC9C p8 6.3 VIN min")
+VOUT_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VOUT max: min(28, VIN + 21)")
+VOUT_EF_PLS = ds(-0.8, "V", S_EF, "SLVSFC9C p7 6.1 VOUT,PLS minimum output voltage pulse (< 1 µs)")
+C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
 
 # ---------------------------------------------------------------- monitor: INA226 (datasheet values in REQ-IP)
 V_MON_OP = ds(36, "V", ip.S_MON, "SBOS547C p6 5.5 note 1: input range 36 V, do not apply more")
+
+# ---------------------------------------------------------------- servo signal ESD clamp: PESD24VS1UL (ratings in REQ-ST)
+CD_SE = ds(50e-12, "F", st.S_TVSH, "2 May 2024 p4 Table 6 Cd max at VR = 0 V")
 
 # ---------------------------------------------------------------- MCU DAC (light setpoint on PA4)
 DAC_HEADROOM = ds(0.2, "V", S_MCU, "DS13560 Rev 2 p107 Table 64 VDAC_OUT buffer on: 0.2 V to VREF+ - 0.2 V")
@@ -150,6 +158,7 @@ C_SERVO = assume(470e-6, "F", "largest input capacitance of a supported digital 
 C_LINE = assume(150e-12, "F", "servo signal cable (≤ 1 m) plus servo input capacitance")
 ETA_LED = assume(0.9, "", "LM3409 efficiency for the duty-cycle estimate (datasheet suggests 85-100 %)")
 C_BIAS = assume(0.7, "", "4.7 µF 50 V X7R 1206 capacitance left at 11-16 V DC bias; no capacitor datasheet")
+K_BODY_PLS = assume(1.0, "", "AO3401A body diode takes the IDM pulse for an ESD strike (~50 ns); no diode pulse rating listed")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 SERVO = {  # servo_rail.kicad_sch
@@ -162,6 +171,7 @@ SERVO = {  # servo_rail.kicad_sch
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
     "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
     "RSM": ("C25117", 470), "DZ": ("C94381", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
+    "CEO": ("C29823", 4.7e-6), "DSE": ("C477994", None),  # #81: eFuse OUT capacitor (8.3.1) and servo signal ESD clamp
 }
 LIGHT = {  # light_output.kicad_sch
     "U1": ("C3662793", None), "CEF": ("C49678", 100e-9), "RILM": ("C25879", 2.2e3), "CDVDT": ("C1538", 4.7e-9),
@@ -550,13 +560,40 @@ def checks():
     out.append(at_most("FP-12", "DZ power in that fault / rating", i_f * vz_hi / spart("DZ")["power_w"], 0.8, ""))
     out.append(at_most("FP-12", "MCU pin in that fault vs FT pin abs max", vz_hi, v_lo + po.V_PIN_OVER, "V"))
     out.append(at_most("FP-12", "MCU drive current into DZ when high", (v_hi - vz_lo) / (sval("RSM") * (1 - R_TOL)), 1e-3, "A"))
-    t_50 = math.log(2) * (sval("RSM") + sval("RSC")) * C_LINE
+    t_50 = math.log(2) * (sval("RSM") + sval("RSC")) * (C_LINE + CD_SE)
     out.append(at_most("FP-12", "edge to the 50 % point / 1 Mbaud bit", t_50 * BAUD_SERVO, 0.25, "",
-                       f"{1e9 * t_50:.0f} ns; the UART samples mid-bit"))
+                       f"{1e9 * t_50:.0f} ns with the DSE capacitance; the UART samples mid-bit"))
 
     # FP-13: output clamp diodes (cable inductance on Light+ and Servo V+)
     out.append(at_most("FP-13", "TVS clamp vs DOUT VRRM", V_TVS, VR_D, "V"))
     out.append(at_most("FP-13", "highest eFuse limit / DOUT IFSM", max(servo_ilim()[1], light_ilim()[1]) / IFSM_D, 0.8, ""))
+
+    # FP-17: ESD at the Flat Panel Port (#81, IEC 61000-4-2 level 4). Servo signal: DSE at the connector, RSC behind it
+    out.append(at_least("FP-17", "DSE standoff / Servo Rail OVLO max on pin 4", st.VRWM_H / ov_hi, 1.0, ""))
+    out.append(at_least("FP-17", "DSE breakdown min / TVS clamp", st.VBR_H_MIN / V_TVS, 1.0, "",
+                        "off even with +12V_IN at the TVS clamp on pin 4"))
+    out.append(at_least("FP-17", "DSE ESD rating / level 4 contact", st.VESD_H / esd.V_CONTACT, 1.0, ""))
+    out.append(at_most("FP-17", "DSE clamp / RSC voltage rating", st.VCL_H / spart("RSC")["voltage_v"], 1.0, "",
+                       f"VCL {st.VCL_H:g} V at 3 A across the 0603"))
+    out.append(at_most("FP-17", "current into DZ behind RSC at the DSE clamp", (st.VCL_H - vz_lo) / (sval("RSC") * (1 - R_TOL)),
+                       0.1, "A", f"for ~{1e9 * esd.TAU:.0f} ns; DZ holds the MCU side"))
+    # Servo V+: the eFuse blocks reverse current (SLVSFC9C 7.3.7), so a positive strike lands on CEO; DOUT takes negative ones
+    c_eo = sval("CEO") * (1 - C_TOL) * C_BIAS
+    out.append(at_least("FP-17", "CEO after tolerance and bias / SLVSFC9C 8.3.1 minimum", c_eo, C_OUT_EF, "F"))
+    v_eo = esd.step_on(c_eo)
+    out.append(at_most("FP-17", "Servo Rail OVLO max + positive strike on CEO / eFuse OUT abs max", (ov_hi + v_eo) / VOUT_EF_ABS,
+                       0.8, "", f"step {v_eo:.2f} V"))
+    out.append(at_most("FP-17", "negative strike step on CEO vs eFuse VOUT,PLS", v_eo, -VOUT_EF_PLS, "V", "DOUT conducts as well"))
+    out.append(at_least("FP-17", "CEO rating / TVS clamp", spart("CEO")["voltage_v"] / V_TVS, 2.0, "",
+                        "a failed buck and eFuse"))
+    # Light+: a positive strike goes through the Q2 body diode into CIN1 + CIN2 on the eFuse output; DOUT takes negative ones
+    c_li = (lval("CIN1") + lval("CIN2")) * (1 - C_TOL) * C_BIAS
+    v_li = esd.step_on(c_li)
+    out.append(at_most("FP-17", "rail max + strike on CIN1 + CIN2 (Q2 body diode) / eFuse OUT abs max", (V_RAIL_MAX + v_li) / VOUT_EF_ABS,
+                       0.8, "", f"step {v_li:.2f} V"))
+    out.append(at_most("FP-17", "strike peak / Q2 body diode pulse (IDM)", esd.I_PEAK / (IDM_PFET * K_BODY_PLS), 1.0, "",
+                       f"{esd.I_PEAK:.1f} A for ~{1e9 * esd.TAU:.0f} ns"))
+    out.append(at_most("FP-17", "strike peak / DOUT IFSM (negative strikes, both outputs)", esd.I_PEAK / IFSM_D, 0.8, ""))
     return out
 
 
