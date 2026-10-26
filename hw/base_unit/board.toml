@@ -1,0 +1,124 @@
+# Base Unit board: mechanical baseline (first-pass DRAFT, map #91).
+#
+# Source of truth for hw/tools/pcbgen. Every value marked DRAFT is a starting
+# point for a map #91 ticket, not a decision:
+#   outline / corners / slot bands -> #95, edge arrangement and panel datum -> #96,
+#   link and holes -> #97, keep-outs -> #98. Enclosure facts: #92. Connector facts: #93.
+#
+# Frame: board top view, origin = back-left corner, x across the board (slot to
+# slot), y along it, back edge at y = 0, front edge at y = length.
+
+[board]
+width = 99.0            # DRAFT: max 99.49 in the 100.00 slot-root span, 2.0 mm engagement per side (#92)
+length = 118.0          # DRAFT: max ~119.5 inside the 120 tube (#92)
+corner_radius = 1.0     # DRAFT
+thickness = 1.6
+copper_layers = 4       # #80
+origin = [100.0, 100.0] # where the back-left corner sits on the KiCad sheet
+
+[panel]
+gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
+edge_margin = 4.0       # DRAFT: first and last connector body from the slot edges
+offboard_x = 215.0      # unplaced parts are grouped by sheet from here
+
+# Panel connectors, listed left to right as seen from above. `face` is where the
+# mating face points in the footprint's own frame; `protrude` is how far the
+# footprint's fab outline reaches past the end-plate inner face (barrel or nose
+# through the plate, #93); 0 = body face against the plate.
+[[back]]
+ref = "J1"   # 12 V input, XT60PW-M
+face = "up"
+[[back]]
+ref = "J6"   # Camera output, Micro-Fit 2x1
+face = "up"
+[[back]]
+ref = "J7"   # 3 A Power Output 1
+face = "up"
+[[back]]
+ref = "J8"   # 3 A Power Output 2
+face = "up"
+[[back]]
+ref = "J11"  # Stepper Channel 1, Micro-Fit 2x3
+face = "up"
+[[back]]
+ref = "J12"  # Stepper Channel 2
+face = "up"
+[[back]]
+ref = "J2"   # USB-C; the shell overhangs the board edge by design (#93)
+face = "down"
+
+[[front]]
+ref = "J9"   # Dew Channel 1, RCA: barrel 9.35 past the body face
+face = "up"
+protrude = 9.35
+[[front]]
+ref = "J4"   # Dew Probe 1, PJ-320D: 2.0 nose
+face = "left"
+protrude = 2.0
+[[front]]
+ref = "J10"  # Dew Channel 2
+face = "up"
+protrude = 9.35
+[[front]]
+ref = "J5"   # Dew Probe 2
+face = "left"
+protrude = 2.0
+[[front]]
+ref = "J3"   # Ambient Sensor, PJ-242: 1.5 nose, shorter than the plate (#93)
+face = "up"
+protrude = 1.5
+[[front]]
+ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
+face = "up"
+[[front]]
+ref = "SW1"  # DFU, SKRTLAE010 behind a 2 mm pinhole (#78)
+face = "down"
+
+# Internal parts with a fixed position. at = footprint origin in the board frame.
+[[internal]]
+ref = "J14"  # 2x20 board link, bottom side, > 8.4 mm from the slot root (#92)
+at = [14.0, 34.0]
+rotation = 0
+side = "bottom"
+[[internal]]
+ref = "J15"  # SWD, top side by the front edge (#77)
+at = [44.0, 98.0]
+rotation = 0
+[[internal]]
+ref = "J16"  # Fan, internal (#83)
+at = [78.0, 30.0]
+rotation = 0
+
+# Board-only holes (no schematic symbol). M3 for the 11 mm Extension standoffs,
+# >= 3, asymmetric (#40); centres clear of the bottom corner boss (#92).
+[[hole]]
+ref = "H1"
+at = [11.5, 24.0]
+[[hole]]
+ref = "H2"
+at = [87.5, 24.0]
+[[hole]]
+ref = "H3"
+at = [87.5, 92.0]
+
+[holes]
+footprint = "MountingHole:MountingHole_3.2mm_M3"
+
+# Keep-out rule areas. DRAFT: copper out of the slots, no parts on the
+# aluminium ledge under the board edge (4.72 mm, #92).
+[[keepout]]
+name = "slot band left"
+rect = [0.0, 0.0, 2.5, 118.0]
+layers = "copper"
+[[keepout]]
+name = "slot band right"
+rect = [96.5, 0.0, 99.0, 118.0]
+layers = "copper"
+[[keepout]]
+name = "ledge left, bottom parts"
+rect = [0.0, 0.0, 5.0, 118.0]
+layers = "bottom_parts"
+[[keepout]]
+name = "ledge right, bottom parts"
+rect = [94.0, 0.0, 99.0, 118.0]
+layers = "bottom_parts"
