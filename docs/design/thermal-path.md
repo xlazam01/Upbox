@@ -21,12 +21,18 @@ Decided in [#80](https://github.com/xlazam01/Upbox/issues/80) (user approval 202
 | TMC2209 | 1.3 A run (short moves, #34) | 2.25 W | same | 117 °C | firmware acts on the prewarning |
 | TPS259470L motor eFuse | 2.8 A | 0.35 W | 41.7 K/W, 4-layer with 8 vias (SLVSFC9C p8 6.4) | 65 °C | 100 °C |
 | TPS560430X logic buck | 150 mA out | 0.13 W | 173 K/W (SLVSE22B p4 7.4) | 72 °C | 120 °C |
+| TPS5430 servo buck (PowerPAD = GND) | 1.5 A continuous, 7.4 V | 0.64 W | 45 K/W on the TPS5430EVM (SLVS632L p4 5.4) | 79 °C | 100 °C |
+| TPS5430 | 3 A sustained (firmware ends a stall) | 1.83 W | same | 132 °C | 135 °C shutdown min |
+| SS34 catch diodes (servo and light) | 1.5 A, 5 V servo | 0.58 W | 70 K/W on 5 × 5 mm pads (Rev 2024A5 p1) | 91 °C | 100 °C |
+| AO3401A light P-FET (Q2, PWM) | 1 A, 20 kHz | 0.39 W | 125 K/W, 1 in² 2 oz (Rev 3.1 p1) | 99 °C | 120 °C |
+| TPS259470L servo eFuse | 3 A | 0.40 W | 41.7 K/W, as the motor eFuse | 67 °C | 100 °C |
+| LM3409 light controller | bias and gate drive | small | 54.4 K/W (SNVS602L p5 7.4) | 56 °C | 100 °C |
+
+The Flat Panel figures come from `hw/calc/flat_panel.py` (REQ-FP), which already used datasheet thermal resistances and this junction rule. Its eFuses take the 41.7 K/W figure from `stepper.py`.
 
 TMC2209 losses use RDS(on) +50 % hot (datasheet 3.5 p13), which replaces the assumed +40 %.
 
 Box heat (PB-08) is unchanged: 2.8 W in the 11.5 A design case gives 49.5 °C inside air, with 0.5 K margin. That margin rests on the 5 K inside-air and 35 °C outdoor assumptions, which bring-up measures.
-
-**Pending:** the Flat Panel parts (TPS5430 servo buck, Light Output P-FET) join this table once PR #63 merges.
 
 ## Layout constraints (for the layout gate, #79)
 
@@ -37,4 +43,8 @@ Box heat (PB-08) is unchanged: 2.8 W in the 11.5 A design case gives 49.5 °C in
 5. **Shunt:** the datasheet's (S) large-electrode recommended pads (HoCG2512 p2), each pad flowing into the wide input-path pours. Take the Kelvin taps from the pads (REQ-IP).
 6. **TMC2209 ×2:** exposed pad soldered, with a thermal via array (at least 9 × 0.3 mm) to the L2 GND plane, plus a top-layer GND pour around the driver (datasheet 21.1-21.2). Do not place the two drivers next to each other or next to the switch row.
 7. **TPS259470L:** at least **8 thermal vias** under the device into the inner planes (the condition of the 41.7 K/W figure).
-8. Keep the hot groups (switch row, input path, drivers) spread across the board rather than in one corner, so the inside air and the extrusion share the load. This is the basis of PB-08.
+8. **TPS5430:** PowerPAD soldered, with thermal vias into the GND planes as on the TPS5430EVM (the condition of the 45 K/W figure).
+9. **SS34 diodes:** 5 × 5 mm copper on each pad (the condition of the 70 K/W figure).
+10. **AO3401A light P-FETs:** drain on copper approaching the datasheet's 1 in² test pad. Q2 is the tightest Flat Panel part at 99 °C against 120 °C.
+11. **Servo and light eFuses (TPS259470L):** 8 thermal vias, as in 7.
+12. Keep the hot groups (switch row, input path, drivers, servo buck) spread across the board rather than in one corner, so the inside air and the extrusion share the load. This is the basis of PB-08.
