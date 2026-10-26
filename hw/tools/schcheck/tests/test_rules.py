@@ -167,6 +167,22 @@ def test_unnamed_net_leaving_sheet(design, check):
     assert check(design)[0] == {"SCH-NAM-03"}
 
 
+def test_interface_wraps_on_indented_lines(design, check):
+    edit_note(blk(design), "Interface: IN (in); OUT (out);", "Interface: IN (in);\\n  OUT (out);")
+    assert "SCH-NOT-04" not in check(design)[0]
+
+
+def test_interface_unindented_line_is_not_continued(design, check):
+    edit_note(blk(design), "Interface: IN (in); OUT (out);", "Interface: IN (in);\\nOUT (out);")
+    assert "SCH-NOT-04" in check(design)[0]
+
+def test_no_connect_sheet_pin_needs_no_name(design, check):
+    drop(design.root, "(label", "B1_OUT")
+    drop(design.root, "(wire (pts (xy 132.08 40.64)")
+    design.root.items.append('(no_connect (at 132.08 40.64) (uuid "00000000-0000-0000-0000-0000000000aa"))')
+    assert "SCH-NAM-03" not in check(design)[0]
+
+
 @pytest.mark.parametrize("name,rule", [("~{EN}", "SCH-NAM-04"), ("RESET#", "SCH-NAM-04"), ("out_net", "SCH-NAM-03"),
                                        ("+12V-IN", "SCH-NAM-05"), ("12V", "SCH-NAM-05")])
 def test_net_names(design, check, name, rule):

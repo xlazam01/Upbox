@@ -60,8 +60,9 @@ def _note(sf):
 
 
 def _note_line(note, heading):
-    m = re.search(rf"^\s*{re.escape(heading)}\s*(.*)$", note or "", re.M)
-    return m.group(1).strip() if m else None
+    """The text after a heading, with indented continuation lines joined (long Interface lists wrap)."""
+    m = re.search(rf"^\s*{re.escape(heading)}\s*(.*(?:\n[ \t]+\S.*)*)", note or "", re.M)
+    return " ".join(s.strip() for s in m.group(1).split("\n")) if m else None
 
 
 def _instance_counts(project):
@@ -359,6 +360,8 @@ def check_naming(project):
                 yield Violation("SCH-NAM-05", name, n, "rails are named +<V>V<suffix>, e.g. +12V_SW, +3V3")
         for sh in sf.sheets:
             for sp in sh.pins:
+                if any(same(sp.pos, nc) for nc in sf.no_connects):
+                    continue   # capped with a no-connect: the net does not leave the sheet here
                 grp = g.group(sp.pos)
                 if not g.names(grp):
                     yield Violation("SCH-NAM-03", name, f"{sh.name}.{sp.name}", "net leaving the sheet has no name (add a label)")
