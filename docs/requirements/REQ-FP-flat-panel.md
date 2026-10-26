@@ -78,7 +78,7 @@ The 4-pin Micro-Fit connector (1 GND, 2 Servo V+, 3 Light+, 4 servo signal; ADR 
 
 `light_output`: U1 TPS259470L on `+12V_IN` with RILM 2.2 kΩ, CDVDT/CTMR 4.7 nF, REN, RFLT, OVLO to GND. Its output feeds both paths. Constant current: U2 LM3409 with CIN1/CIN2 (2 × 4.7 µF), CVCC 1 µF from VIN to VCC, RSNS = RSNS1 + (RSNS2 ‖ RSNS3) (100 mΩ parts, 150 mΩ), Q1 AO3401A, D1 SS34, L1 15 µH, ROFF 15 kΩ / COFF 220 pF, RUV2 47 kΩ / RUV1 10 kΩ, RADJ1 22 kΩ / RADJ2 12 kΩ with CADJ 100 nF at IADJ, RENL 100 kΩ pull-down on EN. No output capacitor. PWM: Q2 AO3401A source on the eFuse output and drain on Light+, RG1 1 kΩ 1206 gate–source, RG2 2 kΩ 1206 gate–Q3 drain, Q3 2N7002 driven by LIGHT_PWM with RPWM 100 kΩ pull-down. RSH 25 mΩ and U3 INA226 after the join, and DOUT SS34 from Light+ to GND.
 
-Deviations and design choices, awaiting approval:
+The deviations and design choices below were approved by MartinLaza on 2026-10-26 (PR #63), including the 1.5 A continuous Servo Rail rating and the 9 V servo limit assumed for the OVLO (open point 1 stays open for confirmation on the bench).
 
 | Item | Datasheet / #35 | This design | Reason |
 |---|---|---|---|
