@@ -78,8 +78,8 @@ ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
 at = [89.3, 83.14]
 side = "bottom"
 [[part]]
-ref = "J15"  # SWD (#77)
-at = [76.4, 31.1]
+ref = "J15"  # SWD (#77), clear of the J14 pins
+at = [76.4, 30.1]
 [[part]]
 ref = "J16"  # Fan (#83)
 at = [9.7, 36.8]
