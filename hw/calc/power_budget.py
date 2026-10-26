@@ -7,6 +7,7 @@ from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
 import logic_power as lp
 import power_output as po
+import fan_output as fn
 import flat_panel as fp
 import stepper as st
 
@@ -44,6 +45,11 @@ I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating")
 I_EFUSE_LIGHT_MIN = fp.light_ilim()[0]  # REQ-FP: RILM 2.2 kΩ, Equation 5 with the 3.32 kΩ row's spread
 ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheets join with the Flat Panel block")
+
+# ---------------------------------------------------------------- Fan Output (#83, REQ-FN)
+I_FAN, I_FAN_TYP = fn.I_FAN, fn.I_FAN_TYP  # the fan's heat goes outside: it sits on the outside of the top wall
+I_EFUSE_FAN_MIN = fn.ilim()[0]
+RTH_BOX_FAN = assume(2.0, "K/W", "1455L1201 with a 40 mm fan blowing on the top wall; estimate only, no check rests on it")
 
 # ---------------------------------------------------------------- logic (#37)
 I_3V3_CAP = decided(0.6, "A", "#37: TPS560430X 600 mA")
@@ -97,6 +103,7 @@ def loads():
         "Steppers Base": ("Base", I_EFUSE_STEP_BASE_MIN, I_STEP_BASE, 2 * I_STEP_HOLD),
         "Servo Rail": ("Base", servo_in(VS_MIN), servo_in(VS_MIN), I_SERVO_IDLE * 5 / VS_MIN),
         "Light Output": ("Base", I_LIGHT, I_LIGHT, 0.0),
+        "Fan": ("Base", I_FAN, I_FAN, I_FAN_TYP),
         "Logic 3.3 V": ("Base", logic_in(I_3V3_CAP, VS_MIN), logic_in(I_3V3_MAX, VS_MIN),
                         logic_in(I_3V3_TYP, VS_MIN)),
         "PO6 Ext": ("Ext", I_PO6, I_PO6 * SLOW_TRIP, TYP["PO6 Ext"]),
@@ -123,14 +130,16 @@ def switch_loss(i, pwm=False):
 def thermal_case():
     """Base Unit heat with the input at its sustained limit (the firmware latch). Fixed loads first, then the switched channels
     fill the rest of the latch current in rating order, each up to its worst sustained current. The motors hold (#34 thermal
-    design case). The Light Output is off: flats are not taken with the input at its limit (#29 decision 2026-10-25)."""
+    design case). The Light Output is off: flats are not taken with the input at its limit (#29 decision 2026-10-25). The fan
+    runs at its rating; its own heat is outside the box (#83), and the box gets no cooling credit for it."""
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
         "Servo Rail idle": 0.1,  # buck at tens of mA; the 1.4 W peak lasts seconds (#35)
         "2 TMC2226 holding": 2 * P_TMC_HOLD,
+        "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
-    left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD
+    left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD - I_FAN
     for name, pwm in (("Camera Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
                       ("Dew 1", True), ("Dew 2", True)):
         i = min(loads()[name][2], max(left, 0.0))
@@ -147,6 +156,7 @@ def typical_heat():
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_TYP,
         "Servo Rail idle": 0.1,
         "2 TMC2226 holding": 2 * P_TMC_HOLD,
+        "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
     for name in ("Camera Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
         parts[f"switch {name}"] = switch_loss(ld[name][3], pwm=name.startswith("Dew"))
@@ -174,7 +184,8 @@ def checks():
     # PB-06: branch limits sit above the branch's own worst draw
     for name, worst, trip in (("Base motor eFuse", I_STEP_BASE, I_EFUSE_STEP_BASE_MIN),
                               ("Extension motor eFuse", I_STEP_EXT, I_EFUSE_STEP_EXT_MIN),
-                              ("Light eFuse", I_LIGHT, I_EFUSE_LIGHT_MIN)):
+                              ("Light eFuse", I_LIGHT, I_EFUSE_LIGHT_MIN),
+                              ("Fan eFuse", I_FAN, I_EFUSE_FAN_MIN)):
         out.append(at_least("PB-06", f"{name} minimum trip / worst draw", trip / worst, 1.1, ""))
 
     # PB-07: logic supply
@@ -212,6 +223,9 @@ def report():
     lines += ["| Base Unit heat, typical rig | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in typical_heat().items()]
     lines += [f"| **Total** | {sum(typical_heat().values()):.2f} |", ""]
+    p_case = sum(thermal_case().values())
+    lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
+              f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case.", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() + (" OPEN" if c.name in OPEN else "") for c in checks()]
     lines += ["", "Assumptions still open:"]

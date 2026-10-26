@@ -13,6 +13,7 @@ The v1 power budget: what every load draws, what the input and the board-to-boar
 - Motor branches: 2.8 A worst draw behind a 4.0 A eFuse on the Base Unit, 1.4 A behind 2.0 A on the Extension Module (#34). The eFuse limits (3.96 A / 1.80 A minimum) and the driver loss while holding come from [REQ-ST](REQ-ST-stepper.md).
 - Flat Panel Port: Servo Rail up to 7.4 V / 3 A peaks lasting seconds, Light Output 1 A (#35).
 - Logic: TPS560430X 600 mA buck, 200 mA from VBUS in USB-only operation (bMaxPower raised from #37's 100 mA on PR #56, 2026-10-26). The 3.3 V loads, the buck efficiency and the USB path (PTC, P-FET) come from [REQ-LP](REQ-LP-logic-power.md).
+- Fan Output (decided on #83, 2026-10-26): 0.3 A rating and worst, 0.1 A typical, behind a TPS259470L at 0.45–0.62 A ([REQ-FN](REQ-FN-fan-output.md)). The fan sits outside on the top wall, so its heat leaves the box; only its eFuse loss counts inside. PB-08 takes no cooling credit for it, because the fan is optional.
 - Link: 2×20 socket with 8 contacts of 12 V at a 3 A contact rating (#40; replaces the XT30UPB named in #29 and ADR 0006).
 - Maximum ambient inside the box: 50 °C, as in REQ-PO.
 
@@ -34,14 +35,14 @@ The v1 power budget: what every load draws, what the input and the board-to-boar
 
 At the time of writing (full tables in the report):
 
-- **Currents:** the channel ratings add up to 32 A and the worst sustained currents to 32.9 A, so the outputs are oversubscribed about 2.2:1 against the 15 A input. The firmware input latch decides when it is exceeded. A typical rig draws about **10.4 A**.
+- **Currents:** the channel ratings add up to 32 A and the worst sustained currents to 32.9 A, so the outputs are oversubscribed about 2.2:1 against the 15 A input. The firmware input latch decides when it is exceeded. A typical rig draws about **10.5 A**, with the fan.
 - **Link:** the Extension Module can draw 11.3 A sustained (its 6 A output at 1.1× trip, both Dew Channels at 1.65 A, the Rotator). That is 57 % of the contact rating per pin with ±20 % sharing, and inside the 12 A link limit #40 quotes.
-- **Heat (Base Unit):** about **2.4 W** for a typical rig, so the inside air in the 1455L1201 sits near 48.0 °C at a 35 °C outdoor ambient. The thermal design case at the 11.5 A latch gives **2.8 W** and about **49.5 °C**, inside the 50 °C limit (the TMC2226 holding loss from REQ-ST, 0.18 W each, includes its 7.5 mA supply current). The input path is the largest share (0.98 W at the latch: ideal diode at its 29 mV regulation 0.33 W, shunt 0.33 W, hot-swap FET 0.32 W).
+- **Heat (Base Unit):** about **2.4 W** for a typical rig, so the inside air in the 1455L1201 sits near 48.0 °C at a 35 °C outdoor ambient. The thermal design case at the 11.5 A latch gives **2.8 W** and about **49.4 °C** (with the fan at 0.3 A taking some of the latch current from the switched channels), inside the 50 °C limit (the TMC2226 holding loss from REQ-ST, 0.18 W each, includes its 7.5 mA supply current). The input path is the largest share (0.98 W at the latch: ideal diode at its 29 mV regulation 0.33 W, shunt 0.33 W, hot-swap FET 0.32 W).
 - **Hard short:** the bulk capacitance needed on the 12 V rail is about **330 µF**. The input block fits 470 µF (376 µF at −20 %). Behind the eFuses, the motor drivers' bulk capacitors cannot help, because the eFuses block reverse current.
 
 ## Thermal design case
 
-The input sits at its sustained limit (the 11.5 A latch), all on the Base Unit. The Light Output is off: flats are not taken while the input is at its limit (decided on #29, 2026-10-25). With the Light Output on in constant current at 1 A, the case would add about 1.8 W and exceed 50 °C. Both motors hold, the Servo Rail idles, and the 3.3 V load is at its maximum. The switched channels then take what is left of the 11.5 A in rating order, each up to its 1.1× trip current, with the Dew Channels at 100 Hz PWM. Short peaks (servo moves, motor runs) are left out because they last seconds (#34, #35).
+The input sits at its sustained limit (the 11.5 A latch), all on the Base Unit. The Light Output is off: flats are not taken while the input is at its limit (decided on #29, 2026-10-25). With the Light Output on in constant current at 1 A, the case would add about 1.8 W and exceed 50 °C. Both motors hold, the Servo Rail idles, the fan runs at its 0.3 A rating, and the 3.3 V load is at its maximum. The switched channels then take what is left of the 11.5 A in rating order, each up to its 1.1× trip current, with the Dew Channels at 100 Hz PWM. Short peaks (servo moves, motor runs) are left out because they last seconds (#34, #35).
 
 ## Open points
 
@@ -54,3 +55,4 @@ The input sits at its sustained limit (the 11.5 A latch), all on the Base Unit. 
 4. **Assumptions:** buck losses and efficiencies, the 3.3 V load, the typical-rig currents, cable inductance, outdoor ambient and the box's convection figure. The report lists every one of them. Each one is replaced when its block brings its datasheet, or at bring-up for the box measurements.
 5. **Not covered here:** thermal coupling of the hot parts to the extrusion (the thermal-path work).
 6. **Box heat with the input-stage datasheets (decided 2026-10-25):** REQ-IP's datasheet numbers put the input path at 1.47 W at the 11.5 A latch with the fuse (the LM74700 holds up to 29 mV across the ideal-diode FET; the warm fuse is about 3.7 mΩ), 0.9 K over the limit. The backstop fuse was dropped: 0.98 W and 49.3 °C, 0.7 K of margin.
+7. **Fan (#83, 2026-10-26):** the report adds an estimate with the fan running, at an assumed 2 K/W for the box: about 45.5 °C in the thermal design case. No check rests on it; the bring-up measurement replaces it.

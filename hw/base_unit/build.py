@@ -14,6 +14,7 @@ sys.path[:0] = [str(HW / "tools" / "schgen"), str(HW / "blocks")]
 
 import ambient_sensor  # noqa: E402
 import dew_probe  # noqa: E402
+import fan_output  # noqa: E402
 import input_protection  # noqa: E402
 import logic_power  # noqa: E402
 import mcu  # noqa: E402
@@ -33,7 +34,7 @@ Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
 Status: DRAFT
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)
-Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.
+Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
 Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."""
 
 
@@ -161,6 +162,7 @@ def build():
               {"STEP": f"STEP{c}", "DIR": f"DIR{c}", "ENN": "ENN_BASE", "MS1": ms1, "MS2": "GND",
                "HOME_CONN": f"HOME_CONN{c}", "DIAG": f"DIAG{c}", "HOME": f"HOME{c}",
                **{o: f"STEPPER{c}_{o}" for o in ("OA1", "OA2", "OB1", "OB2")}}, Channel=f"Focuser {c}")
+    sheet("Fan_Output_1", fan_output.build(), (40, 205), {"FAN_EN": "FAN_EFUSE_EN", "FAN_FLT": "FAN_EFUSE_FLT"})
 
     # ---------------------------------------------------------------- connectors (back and front panel, link)
     x = 380
@@ -197,6 +199,9 @@ def build():
     connector("Connector_Generic:Conn_02x02_Top_Bottom", "J13", "Flat Panel", "C122413", (x, 290),
               "Connector_Molex:Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal",
               {"1": "GND", "2": "FP_SERVO_V", "3": "FP_LIGHT", "4": "FP_SERVO_SIG"})        # ADR 0004
+    connector("Connector_Generic:Conn_01x04", "J16", "Fan", "C131334", (x, 305),           # inside, near the front plate
+              "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical",
+              {"1": "GND", "2": "FAN_VP", "3": "FAN_TACH_CONN", "4": "FAN_PWM_CONN"})   # PC fan pinout (#83)
     connector("Connector_Generic:Conn_02x20_Odd_Even", "J14", "Board link", "C25503128", (500, 90),
               "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
               {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})

@@ -37,6 +37,10 @@ bias = "pull-up"  # drivers disabled at reset
 bias = "pull-up"
 [mcu.STEP_EFUSE_EN_EXT]
 bias = "pull-down"  # on the Extension Module (#39)
+[mcu.FAN_PWM]
+bias = "pull-up to +3V3"  # USART2_RX bootloader probe pin held at the UART idle level; fan eFuse off at reset (#83)
+[mcu.FAN_TACH]
+bias = "pull-up to +3V3"  # open-collector fan tach (#83)
 
 # TCA6416A at 0x20 on the internal I2C bus, Base Unit (#39). RESET tied to NRST.
 [expander.base]
@@ -54,10 +58,10 @@ P10 = { net = "LIGHT_CC_EN", dir = "out", bias = "pull-down" }  # LM3409 EN
 P11 = { net = "AMB_PWR_EN_N", dir = "out", bias = "pull-up" }  # AO3401A gate, off at reset (#38)
 P12 = { net = "LED_STATUS_GRN", dir = "out" }
 P13 = { net = "LED_STATUS_RED", dir = "out" }
-P14 = { net = "EXP_SPARE1", dir = "spare" }
-P15 = { net = "EXP_SPARE2", dir = "spare" }
-P16 = { net = "EXP_SPARE3", dir = "spare" }
-P17 = { net = "EXP_SPARE4", dir = "spare" }
+P14 = { net = "FAN_EFUSE_EN", dir = "out", bias = "pull-down" }  # fan off at reset (#83)
+P15 = { net = "FAN_EFUSE_FLT", dir = "in" }
+P16 = { net = "EXP_SPARE1", dir = "spare" }
+P17 = { net = "EXP_SPARE2", dir = "spare" }
 
 # TLA2528 at 0x10 on the internal I2C bus, Extension Module (#39).
 [expander.ext]

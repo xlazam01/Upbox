@@ -48,6 +48,10 @@ _Avoid_: Dashboard, utility, manager
 A switched, metered 12V output for any rig load (camera, mount, small accessories). UpBox powers the camera through a Power Output but never controls the camera itself.
 _Avoid_: Camera Power Port, camera port, HP port, switch port
 
+**Fan Output**:
+The Base Unit's optional connection for a 4-wire fan that cools the box itself: a protected 12 V supply with PWM speed control and tach readback. It is not a Power Output and serves no rig load.
+_Avoid_: Fan port, cooling output
+
 ### Dew control
 
 **Dew Channel**:

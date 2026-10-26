@@ -10,9 +10,9 @@ FLAT_PANEL = ("Flat Panel", "flat_panel", "the Flat Panel contract, PR #63", (
     ["SERVO_EFUSE_FLT", "LIGHT_EFUSE_FLT", "FP_SERVO_V", "FP_LIGHT", "FP_SERVO_SIG"],
     ["I2C_INT_SDA", "I2C_INT_SCL"]))
 STORAGE_IO = ("Storage and I/O", "storage_io", "the storage and I/O contract, PR #64", (
-    ["STEP_EFUSE_FLT", "SERVO_EFUSE_FLT", "LIGHT_EFUSE_FLT"],
+    ["STEP_EFUSE_FLT", "SERVO_EFUSE_FLT", "LIGHT_EFUSE_FLT", "FAN_EFUSE_FLT"],
     ["EXP_INT", "STEP_EFUSE_EN", "SERVO_EFUSE_EN", "LIGHT_EFUSE_EN", "SERVO_VSEL0", "SERVO_VSEL1", "LIGHT_CC_EN",
-     "AMB_PWR_EN_N"],
+     "AMB_PWR_EN_N", "FAN_EFUSE_EN"],
     ["I2C_INT_SDA", "I2C_INT_SCL", "NRST"]))
 
 

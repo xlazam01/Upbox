@@ -29,6 +29,9 @@ inline constexpr Pin kDir3{Port::D, 1};  // PD1 GPIO_Output
 inline constexpr Pin kEnnBase{Port::C, 11};  // PC11 GPIO_Output
 inline constexpr Pin kEnnExt{Port::D, 2};  // PD2 GPIO_Output
 inline constexpr Pin kExpInt{Port::D, 8};  // PD8 GPXTI8
+inline constexpr Pin kFanPwm{Port::A, 3};  // PA3 S_TIM15_CH2
+inline constexpr std::uint8_t kFanPwmAf = 5;  // TIM15_CH2
+inline constexpr Pin kFanTach{Port::B, 10};  // PB10 GPXTI10
 inline constexpr Pin kHome1{Port::C, 15};  // PC15-OSC32_OUT (PC15) GPXTI15
 inline constexpr Pin kHome2{Port::C, 13};  // PC13 GPXTI13
 inline constexpr Pin kHome3{Port::D, 3};  // PD3 GPXTI3
@@ -103,6 +106,8 @@ inline constexpr std::uint8_t kLightCcEn = 8;  // P10, out
 inline constexpr std::uint8_t kAmbPwrEnN = 9;  // P11, out
 inline constexpr std::uint8_t kLedStatusGrn = 10;  // P12, out
 inline constexpr std::uint8_t kLedStatusRed = 11;  // P13, out
+inline constexpr std::uint8_t kFanEfuseEn = 12;  // P14, out
+inline constexpr std::uint8_t kFanEfuseFlt = 13;  // P15, in
 }  // namespace expander_base
 
 // TLA2528 on the Extension Module (TLA2528IRTER), internal I2C bus.

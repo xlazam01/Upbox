@@ -65,7 +65,7 @@ Status: DRAFT
 Interface: {iface}
 Key refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)
 Package exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)
-Open: PA2, PA3, PB10 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets."""
+Open: PA2 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."""
 
 
 def build():
