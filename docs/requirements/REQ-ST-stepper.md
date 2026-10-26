@@ -35,13 +35,14 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 | `HOME` | output | Conditioned home input to an MCU EXTI pin |
 | `HOME_CONN` | input | Home switch at the motor connector, switch to GND |
 | `OA1`, `OA2`, `OB1`, `OB2` | output | Motor coils to the connector |
-| `VMOT`, `+3V3`, `GND` | system rails | Motor rail from `stepper_supply`; logic; ground |
+| `VMOT` | input | Motor rail from `stepper_supply`. A sheet pin, not a power symbol: it is one board's rail, and SCH-HIE-07 keeps power symbols for system nets |
+| `+3V3`, `GND` | system rails | Logic; ground |
 
 `stepper_supply` (per board):
 
 | Label | Direction | Meaning |
 |---|---|---|
-| `+12V_IN` | input | Protected rail |
+| `+12V_IN` | system rail | Protected rail (the `+12V_IN` power symbol, SCH-HIE-07) |
 | `EN` | input | Turn the motor rail on (high); 100 kΩ pull-down keeps it off at power-up |
 | `FLT` | output | Fault, open drain, 10 kΩ pull-up to `+3V3` |
 | `VMOT` | output | Motor rail to the board's Stepper Channels |

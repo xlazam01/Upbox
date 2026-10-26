@@ -52,9 +52,10 @@ class Library:
         self.project = pathlib.Path(project) if project else PROJECT_LIB_DIR
         self._cache, self._files = {}, {}
 
-    def project_lib(self, lib):
-        """The project library directory for `lib`, or None for a standard library."""
-        path = self.project / f"{lib}.kicad_symdir"
+    def project_lib(self, lib, ext="kicad_symdir"):
+        """The project library directory for `lib` (`.kicad_symdir` symbols, `.pretty` footprints), or None for a
+        standard library."""
+        path = self.project / f"{lib}.{ext}"
         return path if path.is_dir() else None
 
     def _raw(self, lib, name):

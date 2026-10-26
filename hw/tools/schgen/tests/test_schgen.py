@@ -80,6 +80,13 @@ def test_project_library_symbol_and_table(tmp_path):
     assert '(name "UpBox")' in table and "UpBox.kicad_symdir" in table
 
 
+def test_project_footprint_table(tmp_path):
+    p = Page("r", "root")
+    p.part("UpBox:TPS259470L", "U1", "x", (40, 40), footprint="UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm")
+    Project("t", p).write(tmp_path)
+    table = (tmp_path / "fp-lib-table").read_text(encoding="utf-8")
+    assert table.startswith("(fp_lib_table") and "UpBox.pretty" in table
+
 def test_no_table_without_project_library(tmp_path):
     example_design.project().write(tmp_path)
     assert not (tmp_path / "sym-lib-table").exists()

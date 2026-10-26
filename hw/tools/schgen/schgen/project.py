@@ -96,17 +96,20 @@ class Project:
             text = sx.dump(self._sheet_file(page)) + "\n"
             (out / f"{self._file_name(page)}").write_text(text, encoding="utf-8", newline="\n")
         (out / f"{self.name}.kicad_pro").write_text(self._project_file(), encoding="utf-8", newline="\n")
-        table = self._sym_lib_table(out)
-        if table:
-            (out / "sym-lib-table").write_text(table, encoding="utf-8", newline="\n")
+        for name, kind, ext, key in (("sym-lib-table", "sym_lib_table", "kicad_symdir", lambda p: p.symbol.lib_id),
+                                     ("fp-lib-table", "fp_lib_table", "pretty", lambda p: p.footprint)):
+            table = self._lib_table(out, kind, ext, key)
+            if table:
+                (out / name).write_text(table, encoding="utf-8", newline="\n")
 
-    def _sym_lib_table(self, out):
-        """The project libraries the pages use (SCH-PRT-01 option 3), relative to the project directory."""
+    def _lib_table(self, out, kind, ext, key):
+        """The project libraries (`hw/lib/<Lib>.<ext>`, SCH-PRT-01 option 3) the pages use, relative to the project
+        directory: symbol libraries by the parts' lib_id, footprint libraries by their footprint field."""
         libs = {}
         for page in self.pages:
             for p in page.parts:
-                lib = p.symbol.lib_id.split(":", 1)[0]
-                d = page.library.project_lib(lib)
+                lib = key(p).split(":", 1)[0]
+                d = page.library.project_lib(lib, ext) if ":" in key(p) else None
                 if d:
                     try:
                         libs[lib] = "${KIPRJMOD}/" + pathlib.Path(os.path.relpath(d.resolve(), out.resolve())).as_posix()
@@ -116,7 +119,7 @@ class Project:
             return ""
         rows = [["lib", ["name", Str(n)], ["type", Str("KiCad")], ["uri", Str(libs[n])],
                  ["options", Str("")], ["descr", Str("UpBox project library")]] for n in sorted(libs)]
-        return sx.dump(["sym_lib_table", ["version", 7], *rows]) + "\n"
+        return sx.dump([kind, ["version", 7], *rows]) + "\n"
 
     def _file_name(self, page):
         return f"{self.name}.kicad_sch" if page is self.root else f"{page.stem}.kicad_sch"
