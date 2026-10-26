@@ -25,6 +25,15 @@ def test_clean_netlist(tmp_path):
     assert partscheck.check(f, PARTS) == ([], {"C534828"})
 
 
+def test_dnp_part_pays_no_fee(tmp_path):
+    f = netlist(tmp_path, ("J15", "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical", "B5B-PH-K-S(LF)(SN)",
+                           "C157993"))
+    assert partscheck.check(f, PARTS) == ([], {"C157993"})
+    f.write_text(f.read_text(encoding="utf-8").replace("</fields>", '</fields><property name="dnp"/>'),
+                 encoding="utf-8")
+    assert partscheck.check(f, PARTS) == ([], set())
+
+
 def test_violations(tmp_path):
     f = netlist(tmp_path, ("R1", "Resistor_SMD:R_0603_1608Metric", "0402WGF4701TCE", "C25900"),
                 ("R2", "Resistor_SMD:R_0402_1005Metric", "WRONG", "C25900"),

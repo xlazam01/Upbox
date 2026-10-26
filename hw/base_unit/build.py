@@ -37,7 +37,8 @@ Status: DRAFT
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.
-Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector yet: SWDIO, SWCLK are no-connects here. DFU plunger SW1 sits behind a front-panel pinhole (#78)."""
+Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). DFU plunger SW1 sits behind a front-panel pinhole (#78).
+SWD (#77): J15 JST PH 1x5 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 +3V3 (probe VTref, never the probe's 3.3 V output on a powered box), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST. SWCLK is PA14-BOOT0: the probe drives it against RBOOT 10k, and RBTN 1k limits the current while the DFU plunger is held (MC-06)."""
 
 
 def build():
@@ -148,7 +149,7 @@ def build():
     sheet("Stepper_Supply_1", stepper_supply.build("Base"), (40, 180),
           {"EN": "STEP_EFUSE_EN", "FLT": "STEP_EFUSE_FLT"})
 
-    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None})  # no SWD part yet
+    sheet("MCU_1", mcu.build(), (140, 50))                       # SWD J15 (#77), DFU SW1 (#78)
     sheet("Servo_Rail_1", servo_rail.build(), (140, 140),
           {"VSEL0": "SERVO_VSEL0", "VSEL1": "SERVO_VSEL1", "SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT",
            "SERVO_TX": "SERVO_OUT", "SERVO_VP": "FP_SERVO_V", "SERVO_SIG": "FP_SERVO_SIG"})
@@ -210,6 +211,10 @@ def build():
               {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})
     connector("Switch:SW_Push", "SW1", "DFU", "C110293", (x, 305),              # DFU plunger, MC-06 (#78)
               "Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", {"1": "DFU_BTN", "2": "+3V3"})
+    swd = connector("Connector_Generic:Conn_01x05", "J15", "SWD (DNP)", "C157993", (500, 150),
+                    "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical",
+                    {"1": "+3V3", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "NRST"})
+    swd.dnp = True                                             # footprint only (#77): no setup fee
     return p
 
 

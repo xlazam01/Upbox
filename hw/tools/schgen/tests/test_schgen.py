@@ -163,6 +163,16 @@ def test_one_file_many_instances(fixture_dir):
     assert [[c[2] for c in sx.children(s, "property") if c[1] == "Channel"] for s in sheets] == [["1"], ["2"]]
 
 
+def test_dnp_part(tmp_path):
+    p = Page("r", "r")
+    p.part("Device:R", "R1", "1k", (10, 10))
+    p.part("Device:R", "R2", "1k", (20, 10)).dnp = True
+    Project("x", p).write(tmp_path)
+    root = sx.parse((tmp_path / "x.kicad_sch").read_text(encoding="utf-8"))
+    dnp = {sx.child(s, "property")[2]: sx.child(s, "dnp")[1] for s in sx.children(root, "symbol")}
+    assert dnp == {"R1": "no", "R2": "yes"}
+
+
 def test_duplicate_reference_rejected(tmp_path):
     p = Page("r", "r")
     p.part("Device:R", "R1", "1k", (10, 10))
