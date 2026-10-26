@@ -20,17 +20,21 @@ Project("base_unit", root).write("hw/base_unit")
 | Item | How |
 |---|---|
 | One sheet file, many instances (SCH-HIE-02) | Each symbol carries one instance path per use of its sheet. Block code numbers a sheet locally (`R1`, `#PWR1`); the root keeps its references, every other sheet instance becomes page × 100 + n (`R1` on page 3 is `R301`), so local numbers must stay within 1–99 |
-| Sheet pins on fixed sides (SCH-HIE-06) | A sheet pin takes its side from the child's hierarchical label: `input` left, `output` right. A missing or extra pin is an error at build time |
+| Sheet pins on fixed sides (SCH-HIE-06) | A sheet pin takes its side from the child's hierarchical label: `input` left, `output` and `bidirectional` (buses such as I²C) right. A missing or extra pin is an error at build time |
 | Grid (SCH-RDB-08) | Positions are 50 mil grid units; a pin that lands off the grid, or a diagonal wire, is an error |
 | Per-instance sheet fields (SCH-NOT-06) | Keyword arguments to `Page.sheet()`, shown with their name |
 | Title block (SCH-NOT-05) | Revision and date are `${REVISION}` and `${ISSUE_DATE}`, set in the project's text variables |
 | ERC severities (SCH-STD-01) | Written into the `.kicad_pro` |
+| ERC exclusions | KiCad reports a label as not connected when its net on that sheet reaches only sheet pins, and as isolated when its whole net has one pin. The generator works out the root's nets and writes an exclusion for exactly those labels, and for the labels of placeholder pages (`Page.placeholder`, interface only). A root label that reaches fewer than two sheet pins, or a one-pin net that does not touch a placeholder, stops the build instead. CI runs ERC on errors and warnings, so exclusions do not fail it |
 | Deterministic output (SCH-STD-02) | UUIDs come from content names (sheet, reference, coordinates), so a rebuild is byte-identical and an edit gives a small diff |
 | Stock symbols | Read from `<Lib>.kicad_symdir/`, derived (`extends`) symbols flattened, embedded as `Lib:Name` |
+| Project symbols (SCH-PRT-01 option 3) | `hw/lib/<Lib>.kicad_symdir/` is searched before the stock library. Footprints named `<Lib>:...` with a `hw/lib/<Lib>.pretty/` are project footprints. A project that uses either gets a `sym-lib-table` / `fp-lib-table` pointing at it through `${KIPRJMOD}`, so KiCad and schcheck see where it comes from |
 
 Symbols are found through `KICAD10_SYMBOL_DIR`, then the default Windows and Linux install paths. The embedded symbols come from that install, so the CI image (`kicad/kicad:10.0.0`) must match the KiCad version used to build; a library update shows up as a diff in the generated files.
 
 ## Text placement
+
+`Part.pin_out(n)` gives the direction pointing out of the body at a pin, taken from the library pin's angle, so stubs and labels can be drawn away from any symbol.
 
 `Page.part(..., txt=...)`: `"auto"` puts reference and value beside a vertical two-pin part and above/below a horizontal one; `"lib"` keeps the library positions (power symbols); `"hide"` shows nothing (flags); a dict `{field: (dx, dy, justify)}` places fields relative to the part. Custom fields (MPN, LCSC) are hidden. `Part.place_text()` moves one field to an absolute position.
 

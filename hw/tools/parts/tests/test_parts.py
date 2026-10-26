@@ -39,7 +39,7 @@ def test_parts_file_is_consistent():
         for key in ("mpn", "manufacturer", "package", "rating_src"):
             assert p.get(key), f"{lcsc} has no {key}"
         if p["class"] != "basic" or p.get("critical"):
-            assert p.get("alternative") in PARTS, f"{lcsc} needs an alternative listed in parts.toml"
+            assert p.get("alternative") in PARTS or p.get("no_alternative"),                 f"{lcsc} needs an alternative listed in parts.toml, or no_alternative with the reason"
 
 
 def test_jlc_class_mapping():

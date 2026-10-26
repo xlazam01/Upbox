@@ -42,6 +42,13 @@ class Part:
                 return (round(gx), round(gy))
         raise KeyError(f"{self.ref} has no pin {number}")
 
+    def pin_out(self, number):
+        """The unit step pointing out of the body at a pin, in sheet grid directions (y down)."""
+        a = math.radians(self.symbol.angles[str(number)])
+        ox, oy = self.to_sheet(0, 0)
+        px, py = self.to_sheet(-math.cos(a) * G, -math.sin(a) * G)
+        return (round(px - ox), round(py - oy))
+
     def to_sheet(self, x, y):
         """A point in library coordinates (mm, y up) to sheet grid units: rotate, then mirror."""
         lx, ly = x / G, -y / G
@@ -68,9 +75,11 @@ class SheetSymbol:
             if pname not in shapes:
                 raise KeyError(f"sheet {name}: {child.stem} has no hierarchical label {pname}")
             shape = shapes[pname]
-            side = "left" if shape == "input" else "right" if shape == "output" else None
+            # bidirectional (buses such as I2C) go right with the outputs: they run towards the controller
+            side = "left" if shape == "input" else "right" if shape in ("output", "bidirectional") else None
             if side is None:
-                raise ValueError(f"sheet {name}: pin {pname} has shape {shape}; only input/output are placed")
+                raise ValueError(f"sheet {name}: pin {pname} has shape {shape}; only input/output/bidirectional "
+                                 "are placed")
             self.pins[pname] = (shape, side, row)
         missing = set(shapes) - set(self.pins)
         if missing:
@@ -93,6 +102,7 @@ class Page:
         self.library = library
         self.parts, self.wires, self.junctions, self.no_connects = [], [], [], []
         self.labels, self.hlabels, self.notes, self.sheets = [], [], [], []
+        self.placeholder = False  # True: interface only (hierarchical labels, no circuit yet); ERC excludes its labels
 
     def part(self, lib_id, ref, value, at, rot=0, footprint=None, mirror=None, unit=1, txt="auto", **fields):
         """Place a symbol. txt: 'auto' (beside a vertical two-pin part, above and below a horizontal one),
@@ -145,7 +155,7 @@ class Page:
 
     def sheet(self, name, child, at, size, pins, **fields):
         """A sheet symbol for `child`. pins: [(label name, row below the top edge)]; the side follows the
-        child's label shape, inputs left and outputs right (SCH-HIE-06). Keyword fields are per-instance
+        child's label shape, inputs left, outputs and bidirectional right (SCH-HIE-06). Keyword fields are per-instance
         sheet fields (SCH-NOT-06): value, or (value, (x, y)) to place it."""
         f = {k: (v, None) if not isinstance(v, tuple) else v for k, v in fields.items()}
         s = SheetSymbol(name, child, at, size, pins, f)

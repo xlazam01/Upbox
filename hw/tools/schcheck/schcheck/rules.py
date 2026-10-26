@@ -24,6 +24,8 @@ NET_TOKEN = re.compile(r"^[A-Z0-9+\-][A-Z0-9_+\-]*$")    # SCH-NAM-03 style
 REQ_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
 EXCEPTION_LINE = "Package exceptions:"                   # SCH-PRT-03 escape hatch, refs listed in the note
 SHARED_LINE = "Shared decoupling:"                       # SCH-RDB-04 escape hatch
+PIN_NAMED_LINE = "Pin-named labels:"                  # SCH-NAM-06: a digit from the part's pin name
+BULK_LINE = "Bulk capacitors:"                           # SCH-RDB-04: rail caps that decouple no IC on the sheet
 
 
 @dataclass(frozen=True)
@@ -59,8 +61,9 @@ def _note(sf):
 
 
 def _note_line(note, heading):
-    m = re.search(rf"^\s*{re.escape(heading)}\s*(.*)$", note or "", re.M)
-    return m.group(1).strip() if m else None
+    """The text after a heading, with indented continuation lines joined (long Interface lists wrap)."""
+    m = re.search(rf"^\s*{re.escape(heading)}\s*(.*(?:\n[ \t]+\S.*)*)", note or "", re.M)
+    return " ".join(s.strip() for s in m.group(1).split("\n")) if m else None
 
 
 def _instance_counts(project):
@@ -219,6 +222,7 @@ def check_decoupling(project):
         note = _note(sf) or ""
         shared = set(REQ_ID.findall(_note_line(note, SHARED_LINE) or "")) | set(
             re.findall(r"\b[A-Z]+\d+\b", _note_line(note, SHARED_LINE) or ""))
+        bulk = set(re.findall(r"\b[A-Z]+\d+\b", _note_line(note, BULK_LINE) or ""))
         ic_supply = {}   # wire group -> set of supply pin positions
 
         def is_supply(grp):   # a named rail, or fed by a regulator output on this sheet
@@ -248,9 +252,10 @@ def check_decoupling(project):
             if on_sheet:
                 yield Violation("SCH-RDB-04", sf.path.name, _at(s.at),
                                 f"{s.ref} reaches its IC supply pin only through a label; draw a direct wire")
-            elif any(RAIL.match(n) for n in names):
+            elif any(RAIL.match(n) for n in names) and s.ref not in bulk:
                 yield Violation("SCH-RDB-04", sf.path.name, _at(s.at),
-                                f"{s.ref} decouples {sorted(names)} but no IC supply pin is on this sheet")
+                                f"{s.ref} decouples {sorted(names)} but no IC supply pin is on this sheet; "
+                                f"list a rail's bulk capacitor under '{BULK_LINE}'")
         for grp, pins in ic_supply.items():
             n = caps_on.get(grp, 0)
             refs = set(pins.values())
@@ -356,6 +361,8 @@ def check_naming(project):
                 yield Violation("SCH-NAM-05", name, n, "rails are named +<V>V<suffix>, e.g. +12V_SW, +3V3")
         for sh in sf.sheets:
             for sp in sh.pins:
+                if any(same(sp.pos, nc) for nc in sf.no_connects):
+                    continue   # capped with a no-connect: the net does not leave the sheet here
                 grp = g.group(sp.pos)
                 if not g.names(grp):
                     yield Violation("SCH-NAM-03", name, f"{sh.name}.{sp.name}", "net leaving the sheet has no name (add a label)")
@@ -365,8 +372,9 @@ def check_naming(project):
                 yield Violation("SCH-NAM-08", name, sh.name, "instances of a repeated sheet end in their number, e.g. Power_Output_1")
     for sf in _children(project):
         if counts.get(sf.path.name, 0) > 1:
+            pin_named = set(re.split(r"[,;\s]+", _note_line(_note(sf) or "", PIN_NAMED_LINE) or ""))
             for lb in sf.labels:
-                if lb.kind == "hierarchical_label" and re.search(r"\d$", lb.name):
+                if lb.kind == "hierarchical_label" and re.search(r"\d$", lb.name) and lb.name not in pin_named:
                     yield Violation("SCH-NAM-06", sf.path.name, lb.name, "labels in a repeated sheet are generic (no channel number)")
     for n in sorted({n for n in all_names if all_names.count(n) > 1}):
         yield Violation("SCH-NAM-08", project.root.path.name, n, "sheet instance name is not unique")

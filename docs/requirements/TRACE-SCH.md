@@ -21,7 +21,7 @@ Maps each rule of [REQ-SCH](REQ-SCH-schematic-rules.md) to the check that verifi
 | SCH-NOT-06 | schcheck `check_instance_fields` |
 | SCH-NOT-07 | HR |
 | SCH-RDB-01, 02, 03 | HR |
-| SCH-RDB-04 | schcheck `check_decoupling` (placement and direct wire); HR (which caps are decoupling) |
+| SCH-RDB-04 | schcheck `check_decoupling` (placement and direct wire; `Bulk capacitors:` note line exempts a rail's bulk capacitor); HR (which caps are decoupling) |
 | SCH-RDB-05 | schcheck `check_text_overlap` (estimated text extents) + HR on the render |
 | SCH-RDB-06 | schcheck `check_wires_through_symbols` |
 | SCH-RDB-07 | ERC (four-way junction) + schcheck `check_junction_dots` (missing dots, overlapping wires) |

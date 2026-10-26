@@ -52,6 +52,54 @@ def test_pin_transform(rot, mirror, pin1):
     assert r.pin(2) == (20 - pin1[0], 20 - pin1[1])
 
 
+@pytest.mark.parametrize("rot,out1", [(0, (0, -1)), (90, (-1, 0)), (180, (0, 1)), (270, (1, 0))])
+def test_pin_out(rot, out1):
+    r = Page("t", "t").part("Device:R", "R1", "1k", (10, 10), rot)
+    assert r.pin_out(1) == out1 and r.pin_out(2) == (-out1[0], -out1[1])
+
+
+def _child(stem, placeholder=False):
+    ch = Page("c", stem)
+    ch.hlabel("A", (10, 10), "input", 180)
+    if placeholder:
+        ch.placeholder = True
+    else:
+        r = ch.part("Device:R", "R1", "1k", (20, 13), 0, "Resistor_SMD:R_0402_1005Metric")
+        ch.wire((10, 10), (20, 10))
+        ch.part("power:GND", "#PWR1", "GND", r.pin(2), txt="lib")
+    return ch
+
+
+def _root(children, label_on):
+    root = Page("r", "root")
+    for i, ch in enumerate(children):
+        s = root.sheet(f"C_{i + 1}", ch, (40, 20 + 20 * i), (20, 6), [("A", 2)])
+        if i in label_on:
+            a = s.pin("A")
+            root.wire(a, (a[0] - 6, a[1]))
+            root.label("N", (a[0] - 6, a[1]), 180)
+        else:
+            root.nc(s.pin("A"))
+    return root
+
+
+def test_sheet_only_root_labels_get_exclusions():
+    ch = _child("c")
+    ex = Project("t", _root([ch, ch], {0, 1}))._erc_exclusions()
+    assert len(ex) == 2 and all(e.startswith("label_dangling|") and e.endswith("||") for e in ex)
+
+
+def test_root_label_on_one_sheet_pin_fails():
+    with pytest.raises(ValueError):
+        Project("t", _root([_child("c"), _child("d")], {0}))._erc_exclusions()
+
+
+def test_placeholder_labels_excluded():
+    ex = Project("t", _root([_child("c"), _child("p", placeholder=True)], {0, 1}))._erc_exclusions()
+    kinds = sorted(e.split("|")[0] for e in ex)
+    # root labels: sheet-only (dangling) and one pin in all (isolated); the real child's own label; the placeholder's
+    assert kinds == ["isolated_pin_label"] * 3 + ["label_dangling"] * 3
+
 def test_diagonal_wire_rejected():
     with pytest.raises(ValueError):
         Page("t", "t").wire((0, 0), (2, 2))
@@ -61,10 +109,35 @@ def test_sheet_pins_follow_label_shape():
     ch = Page("c", "c")
     ch.hlabel("A", (0, 0), "input", 180)
     ch.hlabel("B", (9, 0), "output")
-    s = Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4)])
-    assert s.pin("A") == (10, 12) and s.pin("B") == (30, 14)
+    ch.hlabel("C", (9, 2), "bidirectional")
+    s = Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4), ("C", 6)])
+    assert s.pin("A") == (10, 12) and s.pin("B") == (30, 14) and s.pin("C") == (30, 16)
     with pytest.raises(KeyError):  # every label needs a sheet pin
-        Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2)])
+        Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4)])
+
+
+def test_project_library_symbol_and_table(tmp_path):
+    lib = Library()
+    q = lib.get("UpBox:Q_NMOS_D2PAK7")   # hw/lib, SCH-PRT-01 option 3
+    assert sorted(n for n, _, _ in q.pins()) == ["1", "2", "3", "4", "5", "6", "7"]
+    assert lib.project_lib("Device") is None
+    p = Page("r", "root", library=lib)
+    p.part("UpBox:Q_NMOS_D2PAK7", "Q1", "x", (20, 20), footprint="Package_TO_SOT_SMD:TO-263-7_TabPin4")
+    Project("t", p).write(tmp_path)
+    table = (tmp_path / "sym-lib-table").read_text(encoding="utf-8")
+    assert '(name "UpBox")' in table and "UpBox.kicad_symdir" in table
+
+
+def test_project_footprint_table(tmp_path):
+    p = Page("r", "root")
+    p.part("UpBox:TPS259470L", "U1", "x", (40, 40), footprint="UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm")
+    Project("t", p).write(tmp_path)
+    table = (tmp_path / "fp-lib-table").read_text(encoding="utf-8")
+    assert table.startswith("(fp_lib_table") and "UpBox.pretty" in table
+
+def test_no_table_without_project_library(tmp_path):
+    example_design.project().write(tmp_path)
+    assert not (tmp_path / "sym-lib-table").exists()
 
 
 # ---------------------------------------------------------------- project
