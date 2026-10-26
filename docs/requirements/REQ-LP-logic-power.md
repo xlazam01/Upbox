@@ -10,7 +10,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 - One TPS560430X buck to 3.3 V. It is fed from the 12 V tap after the ideal diode, before the hot-swap, through a 1 A / 63 V fuse and an SS14. When there is no 12 V, it is fed from USB VBUS through a USBLC6-2SC6, a 500 mA PTC and a reverse-blocking element ([#37](https://github.com/xlazam01/Upbox/issues/37)).
 - 12 V has priority. With 12 V present the box draws essentially nothing from the Host and never drives VBUS (#37).
-- USB-only: the whole 3.3 V domain runs, the descriptor declares bMaxPower = 100 mA, and every 12 V function reports unavailable (#37).
+- USB-only: the whole 3.3 V domain runs, the descriptor declares bMaxPower = **200 mA** (raised from #37's 100 mA on PR #56, 2026-10-26), and every 12 V function reports unavailable (#37).
 - One MCU pin senses VBUS. Firmware connects the D+ pull-up only while VBUS is present (#37).
 - CC1 and CC2 each have 5.1 kΩ to GND. The shield goes to GND through 1 MΩ ‖ 4.7 nF. There is no isolation in v1 (#37).
 - The tap sees the input up to the SMCJ15A clamp, 24.4 V ([REQ-IP](REQ-IP-input-protection.md)).
@@ -55,6 +55,8 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 Topology: `+12V_TAP → RTAP → FTAP → DTAP (SS14) → BUCK_IN`; `VBUS_CONN → UESD (VBUS pin) → FUSB → QUSB (drain to VBUS, source to BUCK_IN, gate to +12V_TAP through RQG) → BUCK_IN`. `BUCK_IN → UBUCK` with CIN1 ‖ CIN2, EN tied to VIN, CBOOT, LBUCK and COUT, feedback through RFBT/RFBB. `VBUS_CONN → RVB1/RVB2 → VBUS_SENSE`. RCC1 and RCC2 go from CC1/CC2 to GND, and RSH ‖ CSH from SHIELD to GND.
 
+The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), together with the 200 mA bMaxPower.
+
 | Item | Datasheet / #37 | This design | Reason |
 |---|---|---|---|
 | USB-side reverse blocking | SS14 diode-OR (#37) | **AO3401A P-FET**, gate on `+12V_TAP` through 10 kΩ | An SS14 leaks about 1 mA backwards at 50 °C (0.3 mA at 25 °C, 10 mA at 100 °C). With no Host this lifts VBUS far above vSafe0V and makes `VBUS_SENSE` read high. A bleeder would need about 800 Ω and draw 6 mA from the Host. The P-FET leaks 5 µA at 55 °C. It is already on the Base Unit (#35, #38) and Basic, so it adds no fee. It also drops less than a diode, which helps LP-03 |
@@ -67,7 +69,7 @@ Topology: `+12V_TAP → RTAP → FTAP → DTAP (SS14) → BUCK_IN`; `VBUS_CONN �
 
 ## Open points
 
-1. **USB budget at the worst 3.3 V load:** the typical load fits the 100 mA bMaxPower (59 mA). The worst-case load (150 mA on `+3V3`) draws about 150 mA from VBUS. Either firmware sheds loads in USB-only mode (LEDs, the Ambient Sensor heater, probes), or bMaxPower rises to 200 mA. This is a firmware decision.
+1. **USB budget (decided 2026-10-26):** bMaxPower is 200 mA. The worst 3.3 V load (150 mA on `+3V3`) draws about 150 mA from VBUS, inside it; no load shedding is needed in USB-only mode.
 2. **MCU-side numbers** (VDD max, VIH, VIL) are assumptions until the MCU block (#36) brings its datasheet.
 3. **Buck efficiency** at 3.3 V has no curve in SLVSE22B. 80 % is assumed, as in REQ-PB.
 4. **RTAP pulse energy** comes from a typical 1206 thick-film figure (0.5 J at ~1 ms), with no resistor datasheet. The fuse melts with 0.13 J in it.

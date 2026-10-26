@@ -47,7 +47,7 @@ ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheet
 # ---------------------------------------------------------------- logic (#37)
 I_3V3_CAP = decided(0.6, "A", "#37: TPS560430X 600 mA")
 P_LOGIC_BUCK = decided(0.1, "W", "#37: ~0.1 W in the buck at 150 mA from 15 V")
-USB_BUDGET = decided(0.1, "A", "#37: bMaxPower 100 mA in USB-only operation")
+USB_BUDGET = decided(0.2, "A", "PR #56 decision 2026-10-26: bMaxPower 200 mA in USB-only operation (#37 had 100 mA)")
 ETA_LOGIC, I_3V3_TYP, I_3V3_MAX = lp.ETA, lp.I_3V3_TYP, lp.I_3V3_MAX  # REQ-LP
 
 # ---------------------------------------------------------------- board-to-board link (#40)
@@ -178,8 +178,8 @@ def checks():
 
     # PB-07: logic supply
     out.append(at_most("PB-07", "3.3 V worst load / buck capacity", I_3V3_MAX / I_3V3_CAP, 0.8, ""))
-    i_vbus = lp.vbus_current(I_3V3_TYP)  # USB path through the PTC and the P-FET, VBUS at 4.40 V
-    out.append(at_most("PB-07", "USB-only VBUS current (typical 3.3 V load)", i_vbus, USB_BUDGET, "A"))
+    i_vbus = lp.vbus_current(I_3V3_MAX)  # USB path through the PTC and the P-FET, VBUS at 4.40 V
+    out.append(at_most("PB-07", "USB-only VBUS current (worst 3.3 V load)", i_vbus, USB_BUDGET, "A"))
 
     # PB-08: Base Unit heat in the 1455L1201
     for name, case in (("typical rig", typical_heat()), (f"{I_IN_LATCH:g} A thermal design case", thermal_case())):
