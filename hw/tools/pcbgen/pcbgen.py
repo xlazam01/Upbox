@@ -11,6 +11,7 @@ board for placement. Footprints carry their schematic paths, so "Update PCB
 from Schematic" links to them instead of adding new ones.
 """
 
+import argparse
 import math
 import os
 import subprocess
@@ -24,10 +25,6 @@ import pcbnew
 KICAD_FP = os.environ.get("KICAD10_FOOTPRINT_DIR", "C:/Program Files/KiCad/10.0/share/kicad/footprints")
 KICAD_CLI = os.environ.get("KICAD_CLI", "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe")
 PROJECT_LIB = os.path.join(os.path.dirname(__file__), "..", "..", "lib")
-
-# Direction the mating face points, as a screen angle (counter-clockwise, y up).
-DIRECTION = {"right": 0, "up": 90, "left": 180, "down": 270}
-
 
 def mm(v):
     return pcbnew.FromMM(v)
@@ -174,35 +171,84 @@ def make_footprint(board, ref, comp, nets, netinfo):
     return fp
 
 
-def place_edge(entries, fps, cfg, back):
-    """Spread one edge's connectors evenly; face against the end plate."""
-    b, p = cfg["board"], cfg["panel"]
+def add_counterparts(board, cfg):
+    """Redraw the mating-plug envelopes on the counterparts layer: a top view from
+    each body face outward, and a view of each panel at the axis heights."""
+    b, c = cfg["board"], cfg["counterparts"]
     ox, oy = b["origin"]
-    target = DIRECTION["up" if back else "down"]
-    widths = []
-    for e in entries:
-        fp = fps[e["ref"]]
-        fp.SetOrientationDegrees((target - DIRECTION[e["face"]]) % 360)
-        fp.SetPosition(vec(0, 0))
-        cx0, cx1, _, _ = bbox(fp, pcbnew.F_CrtYd)
-        widths.append(cx1 - cx0)
-    span = b["width"] - 2 * p["edge_margin"]
-    gap = (span - sum(widths)) / (len(entries) - 1)
-    if gap < 0:
-        raise SystemExit(f"{'back' if back else 'front'} edge overfull by {-gap * (len(entries) - 1):.1f} mm")
-    x = ox + p["edge_margin"]
-    report = []
-    for e, w in zip(entries, widths):
-        fp = fps[e["ref"]]
-        cx0, _, _, _ = bbox(fp, pcbnew.F_CrtYd)
-        _, _, fy0, fy1 = bbox(fp, pcbnew.F_Fab)
-        reach = p["gap"] + e.get("protrude", 0.0)
-        dy = (oy - reach - fy0) if back else (oy + b["length"] + reach - fy1)
-        fp.SetPosition(vec(x - cx0, dy))
-        fp.SetLocked(True)
-        report.append((e["ref"], x - ox + w / 2, w))
-        x += w + gap
-    return gap, report
+    layer = board.GetLayerID(c["layer"])
+    board.SetLayerName(layer, c["layer_name"])
+    for d in [d for d in board.GetDrawings() if d.GetLayer() == layer]:
+        board.Delete(d)
+    kinds = {k["footprint"]: k for k in cfg["counterpart"]}
+
+    def shape(kind, a, z):
+        s = pcbnew.PCB_SHAPE(board, kind)
+        s.SetStart(vec(*a))
+        s.SetEnd(vec(*z))
+        s.SetLayer(layer)
+        s.SetWidth(mm(0.1))
+        board.Add(s)
+
+    def text(s, at, size=1.0, angle=0):
+        t = pcbnew.PCB_TEXT(board)
+        t.SetText(s)
+        t.SetPosition(vec(*at))
+        t.SetLayer(layer)
+        t.SetTextSize(vec(size, size))
+        t.SetTextThickness(mm(size * 0.15))
+        t.SetTextAngleDegrees(angle)
+        board.Add(t)
+
+    edges = {"back": [], "front": []}
+    for fp in board.GetFootprints():
+        k = kinds.get(str(fp.GetFPID().GetLibItemName()))
+        if not k:
+            continue
+        x0, x1, y0, y1 = bbox(fp, pcbnew.F_Fab)
+        back = (y0 + y1) / 2 < oy + b["length"] / 2
+        sign = -1 if back else 1
+        face = y0 + k.get("protrude", 0.0) if back else y1 - k.get("protrude", 0.0)
+        ax, w = (x0 + x1) / 2, k["width"]
+        h = w if k.get("round") else k["height"]
+        tip = face + sign * k["length"]
+        shape(pcbnew.SHAPE_T_RECT, (ax - w / 2, face), (ax + w / 2, tip))
+        label = f"{fp.GetReference()} {'Ø' if k.get('round') else ''}{w:g}{'' if k.get('round') else f'×{h:g}'}"
+        text(label, (ax, (face + tip) / 2), 0.8, 90)
+        edges["back" if back else "front"].append((fp.GetReference(), k, ax, w, h))
+
+    # Panel views, projected from the top view (not mirrored), z up the sheet.
+    pw, ph = c["plate"]
+    wall = (ph - c["inside_height"]) / 2
+    cx = ox + b["width"] / 2
+    for side, base in (("front", oy + b["length"] + 85.0), ("back", oy + b["length"] + 125.0)):
+        def z(v):
+            return base - v
+        shape(pcbnew.SHAPE_T_RECT, (cx - pw / 2, z(-wall)), (cx + pw / 2, z(c["inside_height"] + wall)))
+        shape(pcbnew.SHAPE_T_RECT, (cx - 50.0, z(0)), (cx + 50.0, z(c["inside_height"])))
+        shape(pcbnew.SHAPE_T_RECT, (ox, z(c["board_top"] - b["thickness"])), (ox + b["width"], z(c["board_top"])))
+        text(f"{side} panel, seen from inside the box (end plate, inside of the tube, board)",
+             (cx, z(c["inside_height"] + wall + 3.0)))
+        env = []
+        for ref, k, ax, w, h in edges[side]:
+            zc = c["board_top"] + k["axis"]
+            if k.get("round"):
+                s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
+                s.SetCenter(vec(ax, z(zc)))
+                s.SetEnd(vec(ax + w / 2, z(zc)))
+                s.SetLayer(layer)
+                s.SetWidth(mm(0.1))
+                board.Add(s)
+            else:
+                shape(pcbnew.SHAPE_T_RECT, (ax - w / 2, z(zc - h / 2)), (ax + w / 2, z(zc + h / 2)))
+            text(ref, (ax, z(-wall - 2.0)), 0.8)
+            env.append((ref, ax - w / 2, ax + w / 2, zc - h / 2, zc + h / 2))
+        env.sort(key=lambda e: e[1])
+        for i, a in enumerate(env):
+            for e in env[i + 1:]:
+                if e[1] < a[2] and a[3] < e[4] and e[3] < a[4]:
+                    print(f"  {side}: {a[0]} and {e[0]} envelopes overlap by {a[2] - e[1]:.1f} mm")
+            print(f"  {side}: {a[0]:4} x {a[1] - ox:6.2f}..{a[2] - ox:6.2f}  z {a[3]:5.2f}..{a[4]:5.2f}")
 
 
 def place_offboard(board, fps, comps, x0, y0):
@@ -234,15 +280,23 @@ def place_offboard(board, fps, comps, x0, y0):
             x, y, col_w = x + col_w + 8.0, y0, 0.0
 
 
-def main(project_dir):
-    with open(os.path.join(project_dir, "board.toml"), "rb") as f:
-        cfg = tomllib.load(f)
+def place_parts(cfg, fps):
+    ox, oy = cfg["board"]["origin"]
+    for e in cfg["part"]:
+        fp = fps[e["ref"]]
+        if e.get("side") == "bottom":
+            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        fp.SetOrientationDegrees(e.get("rotation", 0))
+        fp.SetPosition(vec(ox + e["at"][0], oy + e["at"][1]))
+        fp.SetLocked(True)
+
+
+def generate(project_dir, cfg, out):
     name = os.path.basename(os.path.normpath(project_dir))
     comps, nets = read_netlist(os.path.join(project_dir, f"{name}.kicad_sch"))
     b = cfg["board"]
     ox, oy = b["origin"]
 
-    out = os.path.abspath(os.path.join(project_dir, f"{name}.kicad_pcb"))
     board = pcbnew.NewBoard(out)
     board.SetCopperLayerCount(b["copper_layers"])
     board.GetDesignSettings().SetBoardThickness(mm(b["thickness"]))
@@ -250,23 +304,7 @@ def main(project_dir):
 
     netinfo = {}
     fps = {ref: make_footprint(board, ref, c, nets, netinfo) for ref, c in sorted(comps.items())}
-
-    placed = set()
-    for key, back in (("back", True), ("front", False)):
-        gap, report = place_edge(cfg[key], fps, cfg, back)
-        print(f"{key} edge: gap {gap:.2f} mm")
-        for ref, cx, w in report:
-            print(f"  {ref:4} centre x {cx:6.2f}  width {w:5.2f}")
-        placed |= {e["ref"] for e in cfg[key]}
-
-    for e in cfg.get("internal", []):
-        fp = fps[e["ref"]]
-        fp.SetOrientationDegrees(e.get("rotation", 0))
-        fp.SetPosition(vec(ox + e["at"][0], oy + e["at"][1]))
-        if e.get("side") == "bottom":
-            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
-        fp.SetLocked(True)
-        placed.add(e["ref"])
+    place_parts(cfg, fps)
 
     for h in cfg.get("hole", []):
         fp = load_footprint(cfg["holes"]["footprint"])
@@ -281,12 +319,30 @@ def main(project_dir):
     for k in cfg.get("keepout", []):
         add_keepout(board, k, ox, oy)
 
+    placed = {e["ref"] for e in cfg["part"]}
     rest = {ref: fp for ref, fp in fps.items() if ref not in placed}
     place_offboard(board, rest, comps, cfg["panel"]["offboard_x"], oy)
+    print(f"{len(fps)} footprints, {len(netinfo)} nets, {len(rest)} off board")
+    return board
 
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("project_dir")
+    ap.add_argument("--counterparts", action="store_true",
+                    help="only redraw the counterparts layer of the existing board, leaving everything else")
+    ap.add_argument("--out", help="write here instead of <project>.kicad_pcb")
+    a = ap.parse_args()
+    with open(os.path.join(a.project_dir, "board.toml"), "rb") as f:
+        cfg = tomllib.load(f)
+    name = os.path.basename(os.path.normpath(a.project_dir))
+    pcb = os.path.abspath(os.path.join(a.project_dir, f"{name}.kicad_pcb"))
+    out = os.path.abspath(a.out) if a.out else pcb
+    board = pcbnew.LoadBoard(pcb) if a.counterparts else generate(a.project_dir, cfg, out)
+    add_counterparts(board, cfg)
     pcbnew.SaveBoard(out, board)
-    print(f"wrote {out}: {len(fps)} footprints, {len(netinfo)} nets, {len(rest)} off board")
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

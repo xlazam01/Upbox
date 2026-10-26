@@ -11,12 +11,12 @@ It needs KiCad 10's Python (`pcbnew`) and `kicad-cli` (override with `KICAD_CLI`
 | What | How |
 |---|---|
 | Outline | `Edge.Cuts` rectangle with rounded corners, from `[board]` |
-| Panel connectors | `[[back]]` / `[[front]]`, left to right; rotated so the mating face points out, spread evenly between `edge_margin`s, fab outline placed `gap + protrude` past the board edge; locked |
-| Internal parts | `[[internal]]` at fixed positions, optionally on the bottom side; locked |
+| Fixed parts | `[[part]]`: panel connectors, link, headers at their footprint origin, rotation and side; locked |
 | Holes | `[[hole]]`, board-only footprints (no symbol), locked |
 | Keep-outs | `[[keepout]]` rule areas: `copper` (no tracks, vias, pads, fills or footprints on any copper layer) or `bottom_parts` (no footprints on the bottom side) |
+| Counterparts | `[[counterpart]]` per connector footprint: mating-plug envelope on the `Counterparts` user layer, as a top view from the body face outward and as a view of each panel at the axis heights; overlapping envelopes are printed |
 | Everything else | every schematic footprint with its nets and fields, in one group per sheet beside the board |
 
 Footprints carry their schematic paths, so `kicad-cli pcb drc --schematic-parity` reports no parity errors and "Update PCB from Schematic" links to them.
 
-**Running it overwrites `<project>.kicad_pcb`.** Use it for the baseline only. Once placement starts in the board file, do not rerun it.
+**A full run overwrites `<project>.kicad_pcb`.** Once placement starts in the board file, run only `--counterparts`, which redraws that layer and leaves everything else; `--out` writes elsewhere (e.g. to compare the toml with the board). Close the board in KiCad first.

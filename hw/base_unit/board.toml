@@ -1,4 +1,4 @@
-# Base Unit board: mechanical baseline (first-pass DRAFT, map #91).
+# Base Unit board: mechanical baseline (DRAFT, map #91).
 #
 # Source of truth for hw/tools/pcbgen. Every value marked DRAFT is a starting
 # point for a map #91 ticket, not a decision:
@@ -14,92 +14,83 @@ length = 118.0          # DRAFT: max ~119.5 inside the 120 tube (#92)
 corner_radius = 1.0     # DRAFT
 thickness = 1.6
 copper_layers = 4       # #80
-origin = [100.0, 100.0] # where the back-left corner sits on the KiCad sheet
+origin = [37.5, 36.3]   # where the back-left corner sits on the KiCad sheet
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
-edge_margin = 4.0       # DRAFT: first and last connector body from the slot edges
-offboard_x = 215.0      # unplaced parts are grouped by sheet from here
+offboard_x = 150.0      # unplaced parts are grouped by sheet from here
 
-# Panel connectors, listed left to right as seen from above. `face` is where the
-# mating face points in the footprint's own frame; `protrude` is how far the
-# footprint's fab outline reaches past the end-plate inner face (barrel or nose
-# through the plate, #93); 0 = body face against the plate.
-[[back]]
+# Fixed parts: footprint origin `at` in the board frame. Edge arrangement set by
+# MartinLaza in KiCad on 2026-10-26: mating faces against the end-plate inner face.
+[[part]]
 ref = "J1"   # 12 V input, XT60PW-M
-face = "up"
-[[back]]
+at = [8.675, 15.4]
+[[part]]
 ref = "J6"   # Camera output, Micro-Fit 2x1
-face = "up"
-[[back]]
+at = [26.44, 8.068]
+[[part]]
 ref = "J7"   # 3 A Power Output 1
-face = "up"
-[[back]]
+at = [36.435, 8.068]
+[[part]]
 ref = "J8"   # 3 A Power Output 2
-face = "up"
-[[back]]
+at = [46.43, 8.068]
+[[part]]
 ref = "J11"  # Stepper Channel 1, Micro-Fit 2x3
-face = "up"
-[[back]]
-ref = "J12"  # Stepper Channel 2
-face = "up"
-[[back]]
-ref = "J2"   # USB-C; the shell overhangs the board edge by design (#93)
-face = "down"
-
-[[front]]
-ref = "J9"   # Dew Channel 1, RCA: barrel 9.35 past the body face
-face = "up"
-protrude = 9.35
-[[front]]
-ref = "J4"   # Dew Probe 1, PJ-320D: 2.0 nose
-face = "left"
-protrude = 2.0
-[[front]]
-ref = "J10"  # Dew Channel 2
-face = "up"
-protrude = 9.35
-[[front]]
-ref = "J5"   # Dew Probe 2
-face = "left"
-protrude = 2.0
-[[front]]
-ref = "J3"   # Ambient Sensor, PJ-242: 1.5 nose, shorter than the plate (#93)
-face = "up"
-protrude = 1.5
-[[front]]
-ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
-face = "up"
-[[front]]
+at = [56.425, 8.068]
+[[part]]
+ref = "J3"   # Ambient Sensor, PJ-242
+at = [72.2, 0.3]
+[[part]]
 ref = "SW1"  # DFU, SKRTLAE010 behind a 2 mm pinhole (#78)
-face = "down"
-
-# Internal parts with a fixed position. at = footprint origin in the board frame.
-[[internal]]
-ref = "J14"  # 2x20 board link, bottom side, > 8.4 mm from the slot root (#92)
-at = [14.0, 34.0]
-rotation = 0
+at = [80.25, 1.25]
+rotation = 180
+[[part]]
+ref = "J2"   # USB-C
+at = [89.655, 2.7]
+rotation = 180
+[[part]]
+ref = "J9"   # Dew Channel 1, RCA
+at = [9.275, 110.7]
+rotation = 180
+[[part]]
+ref = "J4"   # Dew Probe 1, PJ-320D
+at = [23.863, 112.725]
+rotation = 90
+[[part]]
+ref = "J10"  # Dew Channel 2
+at = [38.452, 110.7]
+rotation = 180
+[[part]]
+ref = "J5"   # Dew Probe 2
+at = [53.04, 112.725]
+rotation = 90
+[[part]]
+ref = "J12"  # Stepper Channel 2
+at = [71.5, 110.3]
+rotation = 180
+[[part]]
+ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
+at = [85.4, 109.932]
+rotation = 180
+[[part]]
+ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support
+at = [90.8, 83.14]
 side = "bottom"
-[[internal]]
-ref = "J15"  # SWD, top side by the front edge (#77)
-at = [44.0, 98.0]
-rotation = 0
-[[internal]]
-ref = "J16"  # Fan, internal (#83)
-at = [78.0, 30.0]
-rotation = 0
+[[part]]
+ref = "J15"  # SWD (#77)
+at = [76.4, 31.1]
+[[part]]
+ref = "J16"  # Fan (#83)
+at = [9.7, 36.8]
 
-# Board-only holes (no schematic symbol). M3 for the 11 mm Extension standoffs,
-# >= 3, asymmetric (#40); centres clear of the bottom corner boss (#92).
+# Board-only holes (no schematic symbol): M3 for the 11 mm Extension standoffs.
+# Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
 [[hole]]
-ref = "H1"
+ref = "H3"
 at = [11.5, 24.0]
 [[hole]]
 ref = "H2"
-at = [87.5, 24.0]
-[[hole]]
-ref = "H3"
-at = [87.5, 92.0]
+at = [11.5, 92.0]
 
 [holes]
 footprint = "MountingHole:MountingHole_3.2mm_M3"
@@ -122,3 +113,78 @@ layers = "bottom_parts"
 name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
+
+# Mating counterparts, drawn on the "Counterparts" user layer: a top-view
+# envelope from each connector's body face outward, and a view of each panel
+# with every envelope at its axis height. DRAFT envelopes, sized for the larger
+# plugs on the market; RCA and audio plugs vary most.
+#   width / height: envelope across the edge / vertical; round = cylinder of
+#   diameter `width`. length: from the body face outward. axis: mating axis
+#   above the board top (#93). protrude: how far the footprint's fab outline
+#   reaches past the body face (barrel or nose).
+[counterparts]
+layer = "User.1"
+layer_name = "Counterparts"
+plate = [102.87, 30.48]   # end plate (#92)
+inside_height = 27.36     # 1455L1201 inside height (#92)
+board_top = 7.24          # board top above the inside bottom: lower slot flank 5.64 + 1.6 (#92)
+
+[[counterpart]]
+footprint = "AMASS_XT60PW-M_1x02_P7.20mm_Horizontal"
+name = "XT60H-F plug"
+width = 16.0
+height = 8.6
+length = 30.0
+axis = 4.2
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0200"
+width = 6.6
+height = 11.5      # latch side up
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0400"
+width = 9.6
+height = 11.5
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0600"
+width = 12.6
+height = 11.5
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+name = "USB-C plug overmold (spec max)"
+width = 12.35
+height = 6.5
+length = 30.0
+axis = 1.65
+[[counterpart]]
+footprint = "RCA_BOOMELE_AV-5_Horizontal"
+name = "RCA plug, large metal"
+width = 14.0
+round = true
+length = 40.0
+axis = 8.0
+protrude = 9.35
+[[counterpart]]
+footprint = "Jack_3.5mm_PJ320D_Horizontal"
+name = "3.5 mm plug, large straight"
+width = 10.0
+round = true
+length = 35.0
+axis = 2.5
+protrude = 2.0
+[[counterpart]]
+footprint = "Jack_2.5mm_XUNPU_PJ-242_Horizontal"
+name = "2.5 mm TRRS plug"
+width = 8.0
+round = true
+length = 30.0
+axis = 1.6
+protrude = 1.5
