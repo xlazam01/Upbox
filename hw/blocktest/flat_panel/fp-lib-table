@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "UpBox")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/../../lib/UpBox.pretty")
+		(options "")
+		(descr "UpBox project library")
+	)
+)

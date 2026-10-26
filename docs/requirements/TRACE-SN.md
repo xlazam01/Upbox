@@ -17,3 +17,4 @@ Maps each requirement of [REQ-SN](REQ-SN-sensors.md) to its check (SCH-CAL-05). 
 | SN-11 | calc: resistor power and capacitor ratings |
 | SN-12 | HR: topology against SHT4x Figure 1 and SCH-ELE-05/06, and the deviation table |
 | SN-13 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
+| SN-14 | calc: UESD VBUS vs USBLC6 VRM; optic error from the UESD leakage alone; strike step on CF behind RS at the USBLC6 clamp |

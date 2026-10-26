@@ -35,3 +35,5 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `kento-kt-0603r-datasheet.pdf` | Hubei KENTO KT-0603R | Rev A.0, 2018-12-06 | LCSC (C2286) | 2026-10-26 |
 | `kento-kt-0805g-datasheet.pdf` | Hubei KENTO KT-0805G | Rev A.0, 2018-12-06 | LCSC (C2297) | 2026-10-26 |
 | `xkb-ts-1109s-datasheet.pdf` | XKB TS-1109S-C (vertical long-stem tact, ruled out for the DFU plunger, #78) | A1, 2025-03-14 | LCSC (C318907) | 2026-10-26 |
+| `milliohm-hocg2512-shunt-datasheet.pdf` | Milliohm HoCG2512 series (HoCG251232m50D4 shunt) | A2, 2024-07-29 | LCSC (C48868281) | 2026-10-26 |
+| `nexperia-pesd24vs1ul-datasheet.pdf` | Nexperia PESD24VS1UL | Product data sheet, 2 May 2024 | nexperia.com | 2026-10-26 |
