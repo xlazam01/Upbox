@@ -826,6 +826,171 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Diode:PESD5V0S1UL"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PESD5V0S1UL"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Diode_SMD:D_SOD-882"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1UL.pdf"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unidirectional ESD protection diode, 5V, SOD-882"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "D*SOD?882"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PESD5V0S1UL_0_1"
+				(polyline
+					(pts
+						(xy -1.27 -1.27) (xy -1.27 1.27) (xy -0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PESD5V0S1UL_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Diode:SS34"
 			(pin_numbers
 				(hide yes)
@@ -2628,7 +2793,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Servo Rail\nPurpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), a 25 mΩ shunt with INA226 at 0x41, and an SS34 clamp on Servo V+. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus.\nRequirements: FP-01, FP-02, FP-03, FP-04, FP-05, FP-06, FP-07, FP-10, FP-11, FP-12, FP-13, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: DRAFT\nInterface: VSEL0, VSEL1, SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG, I2C_INT_SDA, I2C_INT_SCL (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS5430 SLVS632L Figure 7-1 p12, 7.2.1.2; TPS25947 SLVSFC9C 8.2.2, Equation 5; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)\nPackage exceptions: C1, C2 (CIN 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R13 (RSH 2512 shunt), R16 (RSC 0603 for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nOpen: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); INA226 VBUS on the eFuse side of the shunt (drop ≤ 75 mV at 3 A); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6)."
+	(text_box "Servo Rail\nPurpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), a 25 mΩ shunt with INA226 at 0x41, and an SS34 clamp on Servo V+. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on Servo V+ (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin.\nRequirements: FP-01, FP-02, FP-03, FP-04, FP-05, FP-06, FP-07, FP-10, FP-11, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: DRAFT\nInterface: VSEL0, VSEL1, SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG, I2C_INT_SDA, I2C_INT_SCL (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS5430 SLVS632L Figure 7-1 p12, 7.2.1.2; TPS25947 SLVSFC9C 8.2.2, Equation 5; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63 and #81)\nPackage exceptions: C1, C2, C10 (CIN and CEO 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R13 (RSH 2512 shunt), R16 (RSC 0603 for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nSymbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); INA226 VBUS on the eFuse side of the shunt (drop ≤ 75 mV at 3 A); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 27.94)
@@ -2695,6 +2860,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "47f6ee86-81b4-5e7f-b9c1-f88477783dbe")
+	)
+	(junction
+		(at 106.68 190.5)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "198bb22b-0353-5cb5-a166-810d5e84e98a")
 	)
 	(junction
 		(at 111.76 101.6)
@@ -2809,6 +2980,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "cbea3725-4f1c-5a39-ac75-767b26b5ae77")
+	)
+	(junction
+		(at 340.36 101.6)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f561efe2-ecd9-574b-a1b9-4f20d3693374")
 	)
 	(no_connect
 		(at 63.5 106.68)
@@ -3332,13 +3509,23 @@
 	)
 	(wire
 		(pts
-			(xy 299.72 101.6) (xy 368.3 101.6)
+			(xy 299.72 101.6) (xy 340.36 101.6)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "25baf7fc-39cf-55e2-8274-6d92be3dfde0")
+		(uuid "c7fff657-a885-59ed-8e4b-025067854b9f")
+	)
+	(wire
+		(pts
+			(xy 340.36 101.6) (xy 368.3 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b1cc7d83-a784-5d0f-a7cc-57e0f3101b45")
 	)
 	(wire
 		(pts
@@ -3522,13 +3709,23 @@
 	)
 	(wire
 		(pts
-			(xy 95.25 190.5) (xy 114.3 190.5)
+			(xy 95.25 190.5) (xy 106.68 190.5)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "37040196-3b8f-5493-9ae2-ee0921ff8ad5")
+		(uuid "bd8743d1-c3a1-5cdd-ab27-0cc8ff79c9c1")
+	)
+	(wire
+		(pts
+			(xy 106.68 190.5) (xy 114.3 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "31ee85d7-124f-5a6d-9759-d1de78351a2c")
 	)
 	(label "SERVO_OVLO"
 		(at 182.88 110.49 180)
@@ -8584,6 +8781,120 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 340.36 105.41 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8809cc62-29fa-5a65-9477-09153ea3b445")
+		(property "Reference" "C10"
+			(at 343.535 104.394 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7uF 50V X7R"
+			(at 343.535 106.426 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CEO"
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1206B475K500NT"
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C29823"
+			(at 340.36 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4e19015b-dd3f-56f7-b747-98cb3c1330b8")
+		)
+		(pin "2"
+			(uuid "8051129c-3ac8-52e8-a7b9-a0759e75b460")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
+					(reference "C210")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 299.72 109.22 0)
 		(unit 1)
@@ -8655,6 +8966,83 @@
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
 					(reference "#PWR222")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 340.36 109.22 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "2970290d-68e2-5650-807c-01d9d387afc4")
+		(property "Reference" "#PWR23"
+			(at 340.36 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 340.36 113.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 340.36 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 340.36 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 340.36 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "74a4c9b2-185f-5355-8f55-48cc56693de9")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
+					(reference "#PWR223")
 					(unit 1)
 				)
 			)
@@ -8922,8 +9310,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "2970290d-68e2-5650-807c-01d9d387afc4")
-		(property "Reference" "#PWR23"
+		(uuid "66f351bc-ef07-532e-9a69-f53204352ea5")
+		(property "Reference" "#PWR24"
 			(at 294.64 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -8978,12 +9366,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "74a4c9b2-185f-5355-8f55-48cc56693de9")
+			(uuid "26b8cc35-9749-5ba2-890b-ed19c6fd2ef9")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR223")
+					(reference "#PWR224")
 					(unit 1)
 				)
 			)
@@ -8999,8 +9387,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "66f351bc-ef07-532e-9a69-f53204352ea5")
-		(property "Reference" "#PWR24"
+		(uuid "b9673316-fe9b-51c3-8a4c-26d03c16ab66")
+		(property "Reference" "#PWR25"
 			(at 276.86 67.31 0)
 			(hide yes)
 			(show_name no)
@@ -9055,12 +9443,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "26b8cc35-9749-5ba2-890b-ed19c6fd2ef9")
+			(uuid "3ffde4ad-7acb-5912-af03-9d441bb9eac3")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR224")
+					(reference "#PWR225")
 					(unit 1)
 				)
 			)
@@ -9076,8 +9464,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b9673316-fe9b-51c3-8a4c-26d03c16ab66")
-		(property "Reference" "#PWR25"
+		(uuid "25a7159e-a4f9-5f1f-ba8a-a470a8bf3a34")
+		(property "Reference" "#PWR26"
 			(at 294.64 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -9132,12 +9520,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ffde4ad-7acb-5912-af03-9d441bb9eac3")
+			(uuid "f13b9cfe-69b4-5bef-b0a5-3208c74bf3e5")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR225")
+					(reference "#PWR226")
 					(unit 1)
 				)
 			)
@@ -9153,8 +9541,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "25a7159e-a4f9-5f1f-ba8a-a470a8bf3a34")
-		(property "Reference" "#PWR26"
+		(uuid "adba7713-fae3-50da-9c48-2a368174ca70")
+		(property "Reference" "#PWR27"
 			(at 313.69 66.04 270)
 			(hide yes)
 			(show_name no)
@@ -9209,12 +9597,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f13b9cfe-69b4-5bef-b0a5-3208c74bf3e5")
+			(uuid "fbf3864c-100d-5cfd-80c5-ef0e5a6bab5d")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR226")
+					(reference "#PWR227")
 					(unit 1)
 				)
 			)
@@ -9230,8 +9618,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "adba7713-fae3-50da-9c48-2a368174ca70")
-		(property "Reference" "#PWR27"
+		(uuid "49877970-1c09-5376-b94c-1b795034c23b")
+		(property "Reference" "#PWR28"
 			(at 317.5 67.31 0)
 			(hide yes)
 			(show_name no)
@@ -9286,12 +9674,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "fbf3864c-100d-5cfd-80c5-ef0e5a6bab5d")
+			(uuid "c137dec5-af3b-55bb-af51-f43d5abbb402")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR227")
+					(reference "#PWR228")
 					(unit 1)
 				)
 			)
@@ -9759,8 +10147,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "49877970-1c09-5376-b94c-1b795034c23b")
-		(property "Reference" "#PWR28"
+		(uuid "bd2a4f97-daa0-55a6-86c9-928c4b4698bd")
+		(property "Reference" "#PWR29"
 			(at 66.04 204.47 0)
 			(hide yes)
 			(show_name no)
@@ -9815,12 +10203,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "c137dec5-af3b-55bb-af51-f43d5abbb402")
+			(uuid "ae1dc32f-1971-5b36-b5e9-7ea7d3d28117")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR228")
+					(reference "#PWR229")
 					(unit 1)
 				)
 			)
@@ -9836,8 +10224,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "bd2a4f97-daa0-55a6-86c9-928c4b4698bd")
-		(property "Reference" "#PWR29"
+		(uuid "a300c1b4-76e2-52a9-bcc3-1b4479d7a61d")
+		(property "Reference" "#PWR30"
 			(at 76.2 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -9892,12 +10280,203 @@
 			)
 		)
 		(pin "1"
-			(uuid "ae1dc32f-1971-5b36-b5e9-7ea7d3d28117")
+			(uuid "8e927799-be70-5845-90ad-74566aa3b372")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "#PWR229")
+					(reference "#PWR230")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Diode:PESD5V0S1UL")
+		(at 106.68 194.31 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cb64b62a-4420-5be7-b0b4-e0d32ce6823a")
+		(property "Reference" "D4"
+			(at 109.22 193.294 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PESD24VS1UL"
+			(at 109.22 195.326 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Diode_SMD:D_SOD-882"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1UL.pdf"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unidirectional ESD protection diode, 5V, SOD-882"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "DSE"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PESD24VS1UL,315"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C477994"
+			(at 106.68 194.31 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "27c224dc-bd87-5227-9a40-f38ec714861f")
+		)
+		(pin "2"
+			(uuid "a01fe30f-d696-5218-b9e8-41e61bf652c1")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
+					(reference "D204")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 106.68 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "fb245a57-5d05-5d70-8347-5f4841b8d7af")
+		(property "Reference" "#PWR31"
+			(at 106.68 204.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 106.68 201.93 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 106.68 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 106.68 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 106.68 198.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f30e0a6b-d87a-526e-8865-276ca2e94f8c")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
+					(reference "#PWR231")
 					(unit 1)
 				)
 			)
