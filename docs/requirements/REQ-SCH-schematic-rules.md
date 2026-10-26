@@ -12,7 +12,7 @@ These are the rules every UpBox schematic follows. The schematic is generated fr
 |---|---|---|
 | SCH-HIE-01 | The design SHALL be hierarchical, with one sheet per functional block (for example MCU, power input and protection, rails, Power Output, Dew Channel, Stepper Channel, Flat Panel Port, sensors). | HR |
 | SCH-HIE-02 | A repeated block SHALL be one sheet file instantiated once per channel, never copied. One sheet SHALL hold exactly **one channel**, even when the part has several channels, so any channel count (including odd) stays possible. | CI |
-| SCH-HIE-03 | The root sheet SHALL contain only connectors, sheet symbols and their interconnect. No passives or ICs. | CI |
+| SCH-HIE-03 | The root sheet SHALL contain only panel parts (connectors and panel switches), sheet symbols and their interconnect. No passives or ICs. | CI |
 | SCH-HIE-04 | Connectors SHALL sit on the root sheet. Connector types are chosen there, never inside a block. | CI |
 | SCH-HIE-05 | Every sheet pin SHALL match exactly one hierarchical label, and vice versa. | CI (ERC) |
 | SCH-HIE-06 | On a sheet symbol, input pins SHALL be on the left edge and output pins on the right edge. | CI |

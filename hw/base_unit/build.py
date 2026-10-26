@@ -37,7 +37,7 @@ Status: DRAFT
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.
-Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."""
+Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector yet: SWDIO, SWCLK are no-connects here. DFU plunger SW1 sits behind a front-panel pinhole (#78)."""
 
 
 def build():
@@ -148,7 +148,7 @@ def build():
     sheet("Stepper_Supply_1", stepper_supply.build("Base"), (40, 180),
           {"EN": "STEP_EFUSE_EN", "FLT": "STEP_EFUSE_FLT"})
 
-    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None, "DFU_BTN": None})  # no SWD/DFU part yet
+    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None})  # no SWD part yet
     sheet("Servo_Rail_1", servo_rail.build(), (140, 140),
           {"VSEL0": "SERVO_VSEL0", "VSEL1": "SERVO_VSEL1", "SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT",
            "SERVO_TX": "SERVO_OUT", "SERVO_VP": "FP_SERVO_V", "SERVO_SIG": "FP_SERVO_SIG"})
@@ -208,6 +208,8 @@ def build():
     connector("Connector_Generic:Conn_02x20_Odd_Even", "J14", "Board link", "C25503128", (500, 90),
               "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
               {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})
+    connector("Switch:SW_Push", "SW1", "DFU", "C110293", (x, 305),              # DFU plunger, MC-06 (#78)
+              "Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", {"1": "DFU_BTN", "2": "+3V3"})
     return p
 
 

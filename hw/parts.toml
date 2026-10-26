@@ -1309,3 +1309,14 @@ class = "extended"
 package = "PinSocket_2x20_P2.54mm"
 no_alternative = "none verified (#40, CONN open point 3)"
 rating_src = "hw/connectors/connectors.toml LINK_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+# ---------------------------------------------------------------- switches (Base Unit root)
+
+[parts.C110293]
+desc = "Tact switch SPST-NO, right angle side push, SMD 4.5 x 3.4 mm (DFU plunger behind the front-panel pinhole, #78)"
+mpn = "SKRTLAE010"
+manufacturer = "ALPSALPINE"
+class = "extended"
+package = "SKRTLAE010"
+no_alternative = "clones on the SKRT outline (G-Switch GT-TC108A-H034-L1 C778156, HX-3x5-CA C49234144) not yet checked against the land pattern (#78)"
+rating_src = "JLCPCB/LCSC listing C110293, read 2026-10-26: 12 V, 50 mA"
