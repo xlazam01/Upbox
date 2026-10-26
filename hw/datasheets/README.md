@@ -25,3 +25,4 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
 | `trinamic-tmc2209-datasheet.pdf` | Trinamic TMC2209 | Rev 1.03, 2019-06-26 | LCSC (C2150710) | 2026-10-26 |
 | `sensirion-sht4x-datasheet.pdf` | Sensirion SHT4x (SHT40) | Version 2, July 2021 | sensirion.com | 2026-10-26 |
+| `milliohm-hocg2512-shunt-datasheet.pdf` | Milliohm HoCG2512 series (HoCG251232m50D4 shunt) | A2, 2024-07-29 | LCSC (C48868281) | 2026-10-26 |

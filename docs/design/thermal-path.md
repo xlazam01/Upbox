@@ -1,0 +1,40 @@
+# Thermal path of the Base Unit hot parts
+
+Decided in [#80](https://github.com/xlazam01/Upbox/issues/80) (user approval 2026-10-26). The numbers live in `hw/calc/`, and every check runs in CI. This replaces the line "hot parts gap-padded to the aluminium top wall" from the enclosure decision (#41).
+
+## Decisions
+
+1. **4-layer board** (L1 signal and pours, L2 solid GND, L3 power pours, L4 signal; 1.6 mm, 1 oz). The calcs use the datasheets' JEDEC 2s2p figures without layer-count guesses.
+2. **Board copper only.** No gap pad or spacer to the housing. The Base Unit sits in the lowest slot of the 1455L1201, about 7.7 mm above the inside bottom, which leaves about 18 mm from the board's top face to the top wall ([Hammond drawing](https://www.hammfg.com/files/parts/pdf/1455L1201.pdf)). A pad there needs a machined spacer, and it shears when the board slides in. The heat reaches the extrusion through the inside air, as REQ-PB PB-08 models it.
+3. **Junction rule:** TJ ≤ 0.8 × TJmax at 50 °C inside air (SCH-ELE-01 as the project applies it). For the TMC2209 the limit is the 100 °C overtemperature prewarning instead.
+4. **Fallbacks** if the bring-up box measurement fails PB-08: a spacer and gap pad over the switch row and drivers, or active cooling through the fan output ([#83](https://github.com/xlazam01/Upbox/issues/83)).
+
+## Hot parts at the worst sustained case, 50 °C inside air
+
+| Part | Case | Loss | Thermal resistance (source) | TJ | Limit |
+|---|---|---|---|---|---|
+| BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base camera 5.5 A) | 0.58 W | 51 K/W, 1s0p at 300 mm² (Rev 1.11 p12 Fig 10) | 79 °C | 120 °C |
+| IRFS7430 ideal diode (tab = drain) | 15 A | 0.43 W | 40 K/W on 1 in² (p2 RθJA) | 67 °C | 100 °C (RDS(on) read point) |
+| IPB017N10N5LF hot-swap (tab = drain) | 15 A | 0.54 W | 40 K/W on 6 cm² (Rev 2.3 p3 Table 3) | 71 °C | 100 °C |
+| HoCG2512 2.5 mΩ shunt | 15 A | 0.57 W | 33.3 K/W from the power curve, 3 W to 70 °C, zero at 170 °C (A2 p3) | 69 °C | 136 °C |
+| TMC2209 (×2, pad = GND) | 0.8 A run, continuous | 0.92 W | 30 K/W, 2s2p (Rev 1.03 p77 Table 20.1) | 78 °C | 100 °C prewarning |
+| TMC2209 | 1.3 A run (short moves, #34) | 2.25 W | same | 117 °C | firmware acts on the prewarning |
+| TPS259470L motor eFuse | 2.8 A | 0.35 W | 41.7 K/W, 4-layer with 8 vias (SLVSFC9C p8 6.4) | 65 °C | 100 °C |
+| TPS560430X logic buck | 150 mA out | 0.13 W | 173 K/W (SLVSE22B p4 7.4) | 72 °C | 120 °C |
+
+TMC2209 losses use RDS(on) +50 % hot (datasheet 3.5 p13), which replaces the assumed +40 %.
+
+Box heat (PB-08) is unchanged: 2.8 W in the 11.5 A design case gives 49.5 °C inside air, with 0.5 K margin. That margin rests on the 5 K inside-air and 35 °C outdoor assumptions, which bring-up measures.
+
+**Pending:** the Flat Panel parts (TPS5430 servo buck, Light Output P-FET) join this table once PR #63 merges.
+
+## Layout constraints (for the layout gate, #79)
+
+1. Stackup as in decision 1, with L2 GND unbroken under the TMC2209s and the TPS259470L.
+2. **BTS7008 ×5:** at least **300 mm²** of top-layer VS (+12V) copper attached to each exposed pad. A shared +12V pour counts only once per switch, so neighbouring switches each need their own 300 mm². Add EP vias to an L3 +12V pour as extra margin.
+3. **IRFS7430 (QRP):** drain tab on at least **645 mm²** (1 in²) of copper.
+4. **IPB017N10N5LF (QHS):** drain tab on at least **600 mm²** (6 cm²) of copper.
+5. **Shunt:** the datasheet's (S) large-electrode recommended pads (HoCG2512 p2), each pad flowing into the wide input-path pours. Take the Kelvin taps from the pads (REQ-IP).
+6. **TMC2209 ×2:** exposed pad soldered, with a thermal via array (at least 9 × 0.3 mm) to the L2 GND plane, plus a top-layer GND pour around the driver (datasheet 21.1-21.2). Do not place the two drivers next to each other or next to the switch row.
+7. **TPS259470L:** at least **8 thermal vias** under the device into the inner planes (the condition of the 41.7 K/W figure).
+8. Keep the hot groups (switch row, input path, drivers) spread across the board rather than in one corner, so the inside air and the extrusion share the load. This is the basis of PB-08.
