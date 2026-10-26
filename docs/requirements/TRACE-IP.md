@@ -16,7 +16,7 @@ Maps each requirement of [REQ-IP](REQ-IP-input-protection.md) to its check (SCH-
 | IP-10 | calc: current error from 3 A to 15 A; current error below 3 A; bus voltage error at the 15.5 V cutoff. HR: VBUS on `+12V_TAP` |
 | IP-11 | calc: TVS clamp vs the clamp REQ-PO derated against; TVS clamp / each rating behind it; cable energy at a circuit-breaker trip / TVS pulse energy |
 | IP-12 | calc: input stage idle draw at 15.5 V |
-| IP-13 | calc: QRP and QHS TJ at 15 A and TJ / TJ max; VGS drive / rating; RSHUNT power; capacitor and resistor ratings |
+| IP-13 | calc: QRP and QHS TJ at 15 A and TJ / TJ max; VGS drive / rating; RSHUNT power, full-power range and body temperature; capacitor and resistor ratings |
 | IP-14 | calc (REQ-PB): `power_budget.input_path_loss` is `input_protection.input_path_loss`, used by PB-08 |
 | IP-15 | HR: topology against SNOSD17G Figure 10-1 and SNVS452G Figure 27 / Option B, and the deviation table |
 | IP-16 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |

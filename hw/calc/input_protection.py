@@ -89,6 +89,11 @@ BUS_GAIN_ERR = ds(0.001, "", S_MON, "SBOS547C p5 5.5 bus voltage gain error max"
 VOS_BUS = ds(7.5e-3, "V", S_MON, "SBOS547C p5 5.5 bus offset voltage max")
 V_MON_ABS = ds(40, "V", S_MON, "SBOS547C p4 5.1 IN+, IN- common mode and VBUS max")
 
+# ---------------------------------------------------------------- shunt: Milliohm HoCG2512 (power curve, #80)
+S_SH = "milliohm-hocg2512-shunt-datasheet.pdf"
+T_SH_FULL = ds(70, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: rated power up to 70 °C ambient")
+T_SH_MAX = ds(170, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: zero power at 170 °C (operating range max)")
+
 # ---------------------------------------------------------------- TVS: SMCJ15A (Brightking)
 VBR_MIN = ds(16.7, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VBR min")
 VC_TVS = ds(24.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VC at IPP")
@@ -112,7 +117,6 @@ T_REV_REQ = decided(1e-6, "s", "REQ-IP IP-02: reverse current blocked within 1 �
 # ---------------------------------------------------------------- no datasheet yet
 C_RAIL_EXTRA = assume(20e-6, "F", "ceramics on +12V_IN besides the bulk capacitor (8 x 100 nF CVS, drivers, bucks)")
 L_IN = assume(2e-6, "H", "2 m input cable loop, ~1 µH/m; energy into the TVS when the circuit breaker opens")
-RTH_SHUNT = assume(40, "K/W", "2512 shunt on input-stage copper; until the thermal-path work")
 C_DERATE = assume(0.8, "", "X7R 0805 50 V capacitance left at 14 V DC bias; no capacitor datasheet")
 V_ON_LOAD = assume(4.0, "V", "rail voltage at which the power-up-on output starts to draw (BTS7008 and load start early)")
 
@@ -134,6 +138,8 @@ R_TOL, C_TOL = 0.01, 0.10  # thick film ±1 %, X7R ±10 % (part listings)
 C_BULK_TOL = 0.20  # aluminium electrolytic ±20 % (part listing)
 
 PARTS = load_parts()
+# body rise at rated power on the recommended (S) large-electrode pads: the power curve reaches zero at T_SH_MAX
+RTH_SHUNT = (T_SH_MAX - T_SH_FULL) / PARTS[DESIGN["RSHUNT"][0]]["power_w"]
 
 
 def part(ref):
@@ -346,6 +352,11 @@ def checks():
     out.append(at_most("IP-13", "QHS VGS drive / rating", VGATE_MAX / VGS_IPB, 0.8, ""))
     out.append(at_most("IP-13", f"RSHUNT power at {I_RATED:g} A / rating", I_RATED ** 2 * r_shunt(+1)
                        / part("RSHUNT")["power_w"], 0.5, ""))
+    out.append(at_most("IP-13", "TA max within the RSHUNT full-power range", po.TA_MAX, T_SH_FULL, "°C",
+                       "power curve: no derating up to 70 °C"))
+    p_sh = I_RATED ** 2 * r_shunt(+1)
+    out.append(at_most("IP-13", f"RSHUNT body temperature at {I_RATED:g} A", po.TA_MAX + p_sh * RTH_SHUNT,
+                       0.8 * T_SH_MAX, "°C", f"P = {p_sh:.2f} W, {RTH_SHUNT:.1f} K/W from the power curve"))
     out.append(at_most("IP-13", "CBULK working voltage / rating", vin_max / part("CBULK")["voltage_v"], 0.8, ""))
     for ref, v_work in (("CIN", vs), ("CCATH", vs), ("CHS", vs), ("CVCAP", VGS_DRIVE_MAX), ("CTIMER", VTMRH[1]),
                         ("CMON", po.V3V3_MAX)):

@@ -31,6 +31,8 @@ RON = ds(0.21, "Ω", S_TMC, "Rev 1.03 p73 RDSon low side and high side max at 25
 I_S_OP = ds(7.5e-3, "A", S_TMC, "Rev 1.03 p73 IS total supply current operating typ")
 V5OUT_MAX = ds(5.25, "V", S_TMC, "Rev 1.03 p74 V5VOUT max")
 VCP_REL = ds(5.25, "V", S_TMC, "Rev 1.03 p73 VVCP - VVS max (= VCC)")
+RTH_TMC = ds(30, "K/W", S_TMC, "Rev 1.03 p77 Table 20.1 RTMJA, 2s2p board (#80: 4-layer, exposed-pad vias to the GND plane)")
+K_RON_HOT = ds(1.5, "", S_TMC, "Rev 1.03 p13 3.5 High Motor Current: about 100 °C of temperature rise increases MOSFET resistance by roughly 50 %")
 T_OTPW = ds(100, "°C", S_TMC, "Rev 1.03 p75 tOTPW overtemperature prewarning min")
 TJ_OP = ds(125, "°C", S_TMC, "Rev 1.03 p72 20.1 TJ max operating")
 C_VS_BULK = ds(100e-6, "F", S_TMC, "Rev 1.03 p11 3.1: minimum capacity of 100 µF near the driver")
@@ -63,7 +65,7 @@ I_DVDT_TYP = ds(2.21e-6, "A", S_EF, "SLVSFC9C p11 6.5 IdVdt typ")
 I_TMR = (ds(1.2e-6, "A", S_EF, "SLVSFC9C p10 6.5 ITIMER min"), ds(2.5e-6, "A", S_EF, "SLVSFC9C p10 6.5 ITIMER max"))
 DV_TMR = (ds(1.286, "V", S_EF, "SLVSFC9C p10 6.5 ΔVITIMER min"), ds(1.741, "V", S_EF, "SLVSFC9C p10 6.5 ΔVITIMER max"))
 P_TSD_100MS = ds(4.0, "W", S_EF, "SLVSFC9C p45 Figure 8-3: about 4 W gives 100 ms to thermal shutdown, read from graph")
-RTH_EF = ds(74.5, "K/W", S_EF, "SLVSFC9C p8 6.4 RθJA, JEDEC 4-layer board without vias (upper of the two)")
+RTH_EF = ds(41.7, "K/W", S_EF, "SLVSFC9C p8 6.4 RθJA, 4-layer board with 8 thermal vias under the device (#80 layout constraint)")
 TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
 
 # ---------------------------------------------------------------- project decisions
@@ -78,8 +80,6 @@ V_RAIL_MAX = ip.ov_window()[1]  # +12V_IN can sit just below the OVLO backstop
 V_TVS = ip.VC_TVS
 
 # ---------------------------------------------------------------- no datasheet yet
-RTH_TMC = assume(45, "K/W", "TMC2209 QFN-28 on a 2-layer board with exposed-pad vias (30 K/W is the 4-layer figure); until layout")
-K_RON_HOT = assume(1.4, "", "TMC2209 RDSon at TJ ~100 °C over 25 °C; no curve in the datasheet")
 C_EXTRA_MOTOR = assume(10e-6, "F", "ceramics on the motor rail besides the bulk capacitors (driver and eFuse decoupling)")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
