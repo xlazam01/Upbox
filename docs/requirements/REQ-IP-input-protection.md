@@ -76,6 +76,7 @@ The deviations below were approved by MartinLaza on 2026-10-25 (PR #55): the hot
 3. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `HSWAP_PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
 4. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
 5. **Height:** the bulk capacitor is 10.2 mm. Under the Extension Module only 9 mm is free (#40), so it goes outside that area.
-6. **No fuse in the box:** a shorted QHS together with a short downstream is limited only by the fuse in the user's supply cable. The user documentation names the fuse to fit (20 A at the battery).
-7. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, shunt thermal resistance, the X7R DC-bias factor, and the voltage at which the power-up load starts to draw. Several FET numbers were read from graphs.
-8. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+6. **Shunt thermal resistance (#80):** 33.3 K/W from the HoCG2512 power curve (3 W to 70 °C, zero at 170 °C), on the recommended large-electrode pads; IP-10 and IP-13 use it.
+7. **No fuse in the box:** a shorted QHS together with a short downstream is limited only by the fuse in the user's supply cable. The user documentation names the fuse to fit (20 A at the battery).
+8. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, the X7R DC-bias factor, and the voltage at which the power-up load starts to draw. Several FET numbers were read from graphs.
+9. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.

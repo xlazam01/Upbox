@@ -84,7 +84,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #58), includi
 
 ## Open points
 
-1. **Driver heat at 1.3 A continuous:** about 2.1 W, which puts TJ near 145 °C on the 2-layer board (45 K/W assumed for the QFN). It is handled as #34 decided: moves are short, and firmware reduces current on the 120 °C prewarning. The thermal path and the copper under the exposed pad decide the real figure.
+1. **Driver heat at 1.3 A continuous:** about 2.25 W (RDS(on) +50 % hot, datasheet 3.5), which puts TJ near 117 °C on the 4-layer board (30 K/W, datasheet Table 20.1; thermal path #80). It is handled as #34 decided and reconfirmed in #80: moves are short, and firmware reduces current on the 120 °C prewarning.
 2. **Second source:** the TMC2226-SA-T is a different footprint (HTSSOP-28), not a drop-in; using it needs a board change. Your bare TMC2209 chips can be hand-fitted or sent to JLCPCB as consigned parts.
 3. **Bulk capacitor ripple current** is not listed for the 100 µF parts; the chopper ripple at 1.3 A is checked at bring-up.
 4. **JLCPCB assembly** of the 2 × 2 mm VQFN-HR eFuse is to be confirmed in the assembly BOM tool (#34).

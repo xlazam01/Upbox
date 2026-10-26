@@ -14,7 +14,7 @@ TJ_MAX = ds(150, "°C", S08, "Rev 1.11 p7 Table 3 P_4.1.0.19 TJ max")
 IL_NOM = ds(11, "A", S08, "Rev 1.11 p28 Table 13 P_7.5.20.8 IL(NOM) at TA = 85 °C")
 TA_IL_NOM = ds(85, "°C", S08, "Rev 1.11 p28 Table 13 P_7.5.20.8 test condition")
 RDS_150 = ds(0.016, "Ω", S08, "Rev 1.11 p27 Table 13 P_7.5.20.2 RDS(ON)_150 max")
-RTH_JA = ds(121, "K/W", S08, "Rev 1.11 p12 Figure 10, 1s0p at 0 mm² cooling area (footprint only), read from graph")
+RTH_JA = ds(51, "K/W", S08, "Rev 1.11 p12 Figure 10, 1s0p at 300 mm² cooling area, read from graph; #80: 300 mm² VS copper per switch")
 E_ON = ds(1.5e-3, "J", S08, "Rev 1.11 p29 P_7.5.20.14 EON typ at VS = 18 V")
 E_OFF = ds(1.65e-3, "J", S08, "Rev 1.11 p29 P_7.5.20.15 EOFF typ at VS = 18 V")
 VDI_TH_MAX = ds(2.0, "V", S08, "Rev 1.11 p14 Table 7 P_5.4.0.1 VDI(TH) max")
@@ -110,14 +110,14 @@ def checks():
     out.append(at_most("PO-02", "TVS clamp vs VS abs max", V_TVS, min(VS_ABS_MAX, VS_ABS_MAX_04), "V", "transient"))
     out.append(at_most("PO-01", "TA max within the IL(NOM) test condition", TA_MAX, TA_IL_NOM, "°C"))
 
-    # PO-10: junction temperature with footprint copper only
+    # PO-10: junction temperature on 300 mm² of VS copper (#80), derated to 0.8 x TJ max (SCH-ELE-01, #80)
     p_dc = I_OUT ** 2 * RDS_150
-    out.append(at_most("PO-10", "TJ at 6 A DC", TA_MAX + p_dc * RTH_JA, TJ_MAX, "°C", f"P = {p_dc:.3f} W"))
+    out.append(at_most("PO-10", "TJ at 6 A DC", TA_MAX + p_dc * RTH_JA, 0.8 * TJ_MAX, "°C", f"P = {p_dc:.3f} W"))
     p_pwm = I_PWM ** 2 * RDS_150 + (E_ON + E_OFF) * F_PWM
-    out.append(at_most("PO-10", "TJ at 3 A PWM 100 Hz", TA_MAX + p_pwm * RTH_JA, TJ_MAX, "°C",
+    out.append(at_most("PO-10", "TJ at 3 A PWM 100 Hz", TA_MAX + p_pwm * RTH_JA, 0.8 * TJ_MAX, "°C",
                        f"P = {p_pwm:.3f} W, switching energy at 18 V (conservative)"))
     p_dc04 = I_OUT ** 2 * RDS_150_04
-    out.append(at_most("PO-09", "BTS7004 TJ at 6 A DC", TA_MAX + p_dc04 * RTH_JA, TJ_MAX, "°C",
+    out.append(at_most("PO-09", "BTS7004 TJ at 6 A DC", TA_MAX + p_dc04 * RTH_JA, 0.8 * TJ_MAX, "°C",
                        "same footprint, RthJA of the BTS7008 graph"))
 
     # PO-04: sense range at the fast trip, for both switches
