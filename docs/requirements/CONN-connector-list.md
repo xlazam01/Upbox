@@ -45,9 +45,9 @@ Stock and class were read on 2026-10-25 from the JLCPCB parts backend. Board-sid
 
 **Fees:** every connector is Extended. That is 9 unique Extended parts on the Base Unit (about $5.40 per box at 5 boxes) and 5 on the Extension Module (about $3.00), on top of the part prices. The PJ-320D, PJ-242 and link fees are already counted in the #38 and #40 costs.
 
-## Pinouts (proposed, awaiting approval)
+## Pinouts
 
-Only the Flat Panel Port pinout is decided (ADR 0004). The others are in the Base Unit root (`hw/base_unit/build.py`) as proposals:
+The Flat Panel Port pinout is ADR 0004's. The XT60, Power Output, Stepper Channel and Dew Channel pinouts were approved by MartinLaza on 2026-10-26 (PR #76). The Base Unit root (`hw/base_unit/build.py`) uses them:
 
 | Connector | Pinout |
 |---|---|
@@ -56,7 +56,7 @@ Only the Flat Panel Port pinout is decided (ADR 0004). The others are in the Bas
 | Stepper Channels, Micro-Fit 2×3 | 1 = A1, 2 = A2, 3 = B1, 4 = B2, 5 = HOME, 6 = GND |
 | Dew Channels, RCA | centre = switched 12 V, shell = GND |
 | Dew Probes, PJ-320D | tip = probe, R1, R2 and sleeve = GND (#38) |
-| Ambient Sensor, PJ-242 | 1G = tip (AMB_VDD), 5 = R1 (AMB_SDA), 2 = R2 (AMB_SCL), 1 = sleeve (GND), 3 and 4 unused. The contact roles are read from the datasheet's schematic; check them on a sample (#19) |
+| Ambient Sensor, PJ-242 | 1G = tip (AMB_VDD), 5 = R1 (AMB_SDA), 2 = R2 (AMB_SCL), 1 = sleeve (GND), 3 and 4 unused. The signals per contact are decided (#38); which footprint pad is which contact is read from the datasheet's schematic and still to be checked on a sample (#19) |
 | Flat Panel, Micro-Fit 2×2 | 1 = GND, 2 = servo V+, 3 = light +, 4 = servo signal (ADR 0004) |
 | Board-to-board link | `fw/pinmap/board_pins.toml`; its `+12V_EXT` block is `+12V_IN` on the Base Unit |
 
