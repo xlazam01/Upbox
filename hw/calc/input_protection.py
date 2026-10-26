@@ -6,6 +6,7 @@ Chain (#32, backstop fuse dropped 2026-10-25): LM74700-Q1 ideal diode (IRFS7430)
 Application circuits: LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
 import math
 
+import esd
 import power_output as po
 from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 
@@ -356,6 +357,14 @@ def checks():
     # IP-17: LM74700 charge pump capacitor
     out.append(at_least("IP-17", "CVCAP (tolerance, DC bias) / 10 x Ciss", val("CVCAP") * (1 - C_TOL) * C_DERATE
                         / (VCAP_PER_CISS * CISS_IRFS), 1.0, ""))
+
+    # IP-18: ESD on the input connector (#81, IEC 61000-4-2 level 4). A positive strike goes through the RP FET's body
+    # diode into the bulk capacitor and the TVS; a negative one lands on CIN alone (the FET blocks)
+    v_neg = esd.step_on(val("CIN") * (1 - C_TOL) * C_DERATE)
+    out.append(at_most("IP-18", "negative strike on VIN_RAW (into CIN) / LM74700 ANODE min", v_neg / -ANODE_MIN, 0.8, "",
+                       f"{v_neg:.1f} V"))
+    out.append(at_most("IP-18", "negative strike on VIN_RAW / MX74700T ANODE min", v_neg / -ANODE_MIN_MX, 0.8, "", "alternative"))
+    out.append(at_least("IP-18", "CIN rating / negative strike", part("CIN")["voltage_v"] / v_neg, 2.0, ""))
     return out
 
 

@@ -21,3 +21,4 @@ Maps each requirement of [REQ-IP](REQ-IP-input-protection.md) to its check (SCH-
 | IP-15 | HR: topology against SNOSD17G Figure 10-1 and SNVS452G Figure 27 / Option B, and the deviation table |
 | IP-16 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
 | IP-17 | calc: CVCAP (tolerance, DC bias) / 10 x Ciss; LM5069 insertion delay min / LM74700 VCAP charge max |
+| IP-18 | calc: negative strike on VIN_RAW (into CIN) / LM74700 and MX74700T ANODE min; CIN rating / strike |

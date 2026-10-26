@@ -2,6 +2,7 @@
 
 Run `python hw/calc/power_output.py` for the report that goes into the design note; the tests assert every check.
 Topology: BTS7008-1EPP datasheet Rev 1.11, Figure 37 p50, Table 22 p51 (see REQ-PO for the deviations)."""
+import esd
 from calc import assume, at_least, at_most, decided, ds, load_parts
 
 S08 = "infineon-bts7008-1epp-datasheet-en.pdf"
@@ -27,6 +28,9 @@ VSIS_K_MAX = ds(1.0, "V", S08, "Rev 1.11 p47 Table 19 P_9.6.0.6 VS - VIS saturat
 K08 = ds(14800, "", S08, "Rev 1.11 p49 Table 21 P_9.7.20.22 kILIS18 typ at IL = 10 A")
 K08_TOL = ds(0.043, "", S08, "Rev 1.11 p49 Table 21 P_9.7.20.22 kILIS18 tolerance ±4.3 %")
 TAU_MIN = ds(1e-6, "s", S08, "Rev 1.11 p51 Table 22 CSENSE: (RADC + RIS_PROT) x CSENSE longer than 1 µs")
+COUT_ESD = ds(10e-9, "F", S08, "Rev 1.11 p51 Table 22 COUT 10 nF: protection of the output during ESD events and BCI")
+V_ESD_OUT = ds(4e3, "V", S08, "Rev 1.11 p8 Table 3 VESD(HBM)_OUT, OUT vs GND and VS connected")
+E_AS = ds(70e-3, "J", S08, "Rev 1.11 p9 P_4.2.1.3 EAS max, single pulse")
 
 # ---------------------------------------------------------------- fallback: BTS7004-1EPP (PO-09)
 VS_ABS_MAX_04 = ds(28, "V", S04, "Rev 1.11 p7 Table 3 P_4.1.0.1 VS max")
@@ -150,6 +154,13 @@ def checks():
     out.append(at_most("PO-11", "RPD power / rating", VS_MAX ** 2 / val("RPD") / part("RPD")["power_w"], 0.5, ""))
     out.append(at_most("PO-11", "RBIAS power / rating", V3V3_MAX ** 2 / val("RBIAS") / part("RBIAS")["power_w"],
                        0.5, "", "MCU pin driving against the bias"))
+
+    # PO-14: ESD on OUT (#81, IEC 61000-4-2 level 4): COUT per Table 22, the body diode (positive) and the output
+    # clamp (negative) take the strike
+    out.append(at_least("PO-14", "COUT vs the Table 22 ESD capacitor", val("COUT"), COUT_ESD, "F",
+                        f"strike {esd.V_CONTACT / 1e3:g} kV against {V_ESD_OUT / 1e3:g} kV HBM on OUT"))
+    out.append(at_most("PO-14", "strike energy / output clamp EAS", esd.E / E_AS, 0.1, "",
+                       f"{1e3 * esd.E:.1f} mJ, most of it in the generator's 330 Ω"))
 
     # PO-11: ceramic capacitors rated ≥ 2x working voltage
     for ref, v_work in (("CVS", VS_MAX), ("CVSGND", VS_MAX), ("COUT", VS_MAX), ("CSENSE", vz_max)):

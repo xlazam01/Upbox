@@ -15,3 +15,4 @@ Maps each requirement of [REQ-ST](REQ-ST-stepper.md) to its check (SCH-CAL-05). 
 | ST-09 | calc: EN with its driver in reset; EN driven high / UVLO rising max; EN / EN max; FLT pull-up current |
 | ST-10 | HR: topology against TMC2209 Figure 3.1 / chapter 8 and TPS25947 8.2.2, and the deviation table |
 | ST-11 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
+| ST-12 | calc: motor output capacitor vs the TMC2209 3.7 range; chopper loss of the 4 output capacitors / driver loss; capacitor rating / working voltage and TVS clamp; DHE standoff, breakdown, ESD rating; current into DH at the DHE clamp; DHE leakage on the pull-up |

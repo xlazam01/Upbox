@@ -60,6 +60,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 | SN-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
 | SN-12 | The external components SHALL follow SHT4x Figure 1 and SCH-ELE-05/06; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | SN-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| SN-14 | Each Dew Probe tip SHALL have an ESD clamp at the jack for IEC 61000-4-2 level 4 (#81) that stays off up to `+3V3`; its leakage SHALL be counted in SN-08, and a strike SHALL not move the ADC pin out of its rails. | CALC |
 
 ## Application circuit and deviations
 
@@ -67,7 +68,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 
 `probe_head`: SHT40 with C1 100 nF across VDD/GND at the chip (SHT4x Figure 1). There are no pull-ups on the head; the box provides them.
 
-`dew_probe`: `VREF_PROBE → RPU 10 kΩ → PROBE (jack tip) → RS 1 kΩ → ADC` with CF 100 nF to GND at the ADC end.
+`dew_probe`: `VREF_PROBE → RPU 10 kΩ → PROBE (jack tip) → RS 1 kΩ → ADC` with CF 100 nF to GND at the ADC end. UESD (USBLC6-2SC6) sits on PROBE with I/O1 (pins 1 and 6), its VBUS pin on `+3V3` and I/O2 not connected (#81).
 
 The deviations below were approved by MartinLaza on 2026-10-26 (PR #62).
 
@@ -76,14 +77,15 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #62).
 | I²C pull-ups | to the switched node, before the 100 Ω | **after the 100 Ω**, on AMB_VDD | With the low heater on, the 100 Ω drops about 0.67 V. Pull-ups before it leave SDA/SCL above the SHT40's VDD + 0.3 V absolute maximum (SHT4x Table 5). On AMB_VDD the bus follows the sensor supply, and only the cable's few millivolts remain. Switching the supply off still removes them |
 | Probe-supply capacitor | not shown | 1 µF on AMB_VDD | Holds the node through the heater's current steps (SHT4x 4.8 warns of dips that reset the sensor) |
 | Dew Probe filter | series R + C (SCH-ELE-06) | 1 kΩ + 100 nF | 11 kΩ source stays under the ADC's 15 kΩ at 39.5 cycles; 100 nF is 20 000 × the sample capacitor |
+| Dew Probe ESD (#81, approved 2026-10-26) | RC only (SCH-ELE-06 before #81) | USBLC6-2SC6 per probe at the jack, one line used | Level 4 on the tip. The part is already on the Base Unit, so no new fee; its 150 nA maximum leakage costs at most 0.09 K (SN-14) and is inside SN-08. PESD5V0S1BL (5 nA) and TPD1E10B06 (100 nA) were rejected for the new fee |
 | Dew Probe reference | ferrite-filtered 3.3 V (#37) | VREF+ node of the MCU sheet, exported as `VREF_PROBE` | Pull-up and ADC share the reference, so supply changes cancel. Two probes add 0.68 mA through the VREF+ ferrite, and VREF+ stays at 3.21 V or above |
 
 ## Open points
 
-1. **Optic temperature (decided 2026-10-26):** SN-08 is judged on the root-sum-square of the tolerances, 0.61 K. With every tolerance stacked at −20 °C, the worst case is 1.10 K; it is accepted and reported, and there is no firmware calibration. A one-point calibration against the Ambient Sensor stays possible as a firmware feature later.
+1. **Optic temperature (decided 2026-10-26):** SN-08 is judged on the root-sum-square of the tolerances, 0.62 K with the ESD clamp's leakage (#81; 0.61 K before). With every tolerance stacked at −20 °C, the worst case is 1.19 K (1.10 K before); it is accepted and reported, and there is no firmware calibration. A one-point calibration against the Ambient Sensor stays possible as a firmware feature later.
 2. **Dew point at the datasheet maxima:** SN-07 passes on the SHT40's typical figures (0.77 K). With the maximum figures (±3.5 %RH, ±0.7 °C at −20 °C) it is 1.52 K. The ±1 °C target is a typical figure.
 3. **NTC tolerances** are the builder's (±1 % assumed). The user documentation names the probe to buy.
-4. **Extension Module Dew Probes:** the same sheet feeds the TLA2528. Its reference and accuracy are checked with the storage and I/O block (#39).
+4. **Extension Module Dew Probes:** the same sheet feeds the TLA2528, so the Extension Module gets the USBLC6 too (one setup fee on that board). Its reference and accuracy are checked with the storage and I/O block (#39).
 5. **MCU sheet:** `VREF_PROBE` adds an exported net on the MCU sheet (the VREF+ node). REQ-MCU's VREF+ check already holds with the probe current (SN-10).
 6. **Cable figures** (100 pF/m, 0.1 Ω/m) are assumptions until the probe cable is chosen.
 7. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
