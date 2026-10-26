@@ -8,7 +8,7 @@ KiCad hardware design for the Base Unit and Extension Module, generated from cod
 | `blocktest/<block>/` | A small project per block: the block instantiated on a root with stand-in connectors; `build.py` regenerates it |
 | `calc/` | Calculations as code per block contract (SCH-CAL-02) |
 | `datasheets/` | Datasheets the calculations cite (SCH-CAL-03) |
-| `lib/` | Project symbol library (`UpBox.kicad_symdir`), only for parts with no fitting stock symbol (SCH-PRT-01 option 3) |
+| `lib/` | Project symbol and footprint libraries (`UpBox.kicad_symdir`, `UpBox.pretty`), only for parts with no fitting stock symbol or footprint (SCH-PRT-01 option 3) |
 | `parts.toml` | Approved parts (ADR 0005) |
 | `tools/` | `schgen` generator, `schcheck` rule checker, `parts` checks |
 

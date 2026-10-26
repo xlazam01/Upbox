@@ -27,7 +27,7 @@ Project("base_unit", root).write("hw/base_unit")
 | ERC severities (SCH-STD-01) | Written into the `.kicad_pro` |
 | Deterministic output (SCH-STD-02) | UUIDs come from content names (sheet, reference, coordinates), so a rebuild is byte-identical and an edit gives a small diff |
 | Stock symbols | Read from `<Lib>.kicad_symdir/`, derived (`extends`) symbols flattened, embedded as `Lib:Name` |
-| Project symbols (SCH-PRT-01 option 3) | `hw/lib/<Lib>.kicad_symdir/` is searched before the stock library. A project that uses one gets a `sym-lib-table` pointing at it through `${KIPRJMOD}`, so KiCad and schcheck see where it comes from |
+| Project symbols (SCH-PRT-01 option 3) | `hw/lib/<Lib>.kicad_symdir/` is searched before the stock library. Footprints named `<Lib>:...` with a `hw/lib/<Lib>.pretty/` are project footprints. A project that uses either gets a `sym-lib-table` / `fp-lib-table` pointing at it through `${KIPRJMOD}`, so KiCad and schcheck see where it comes from |
 
 Symbols are found through `KICAD10_SYMBOL_DIR`, then the default Windows and Linux install paths. The embedded symbols come from that install, so the CI image (`kicad/kicad:10.0.0`) must match the KiCad version used to build; a library update shows up as a diff in the generated files.
 

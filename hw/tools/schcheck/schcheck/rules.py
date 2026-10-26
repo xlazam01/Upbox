@@ -24,6 +24,7 @@ NET_TOKEN = re.compile(r"^[A-Z0-9+\-][A-Z0-9_+\-]*$")    # SCH-NAM-03 style
 REQ_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
 EXCEPTION_LINE = "Package exceptions:"                   # SCH-PRT-03 escape hatch, refs listed in the note
 SHARED_LINE = "Shared decoupling:"                       # SCH-RDB-04 escape hatch
+PIN_NAMED_LINE = "Pin-named labels:"                  # SCH-NAM-06: a digit from the part's pin name
 BULK_LINE = "Bulk capacitors:"                           # SCH-RDB-04: rail caps that decouple no IC on the sheet
 
 
@@ -371,8 +372,9 @@ def check_naming(project):
                 yield Violation("SCH-NAM-08", name, sh.name, "instances of a repeated sheet end in their number, e.g. Power_Output_1")
     for sf in _children(project):
         if counts.get(sf.path.name, 0) > 1:
+            pin_named = set(re.split(r"[,;\s]+", _note_line(_note(sf) or "", PIN_NAMED_LINE) or ""))
             for lb in sf.labels:
-                if lb.kind == "hierarchical_label" and re.search(r"\d$", lb.name):
+                if lb.kind == "hierarchical_label" and re.search(r"\d$", lb.name) and lb.name not in pin_named:
                     yield Violation("SCH-NAM-06", sf.path.name, lb.name, "labels in a repeated sheet are generic (no channel number)")
     for n in sorted({n for n in all_names if all_names.count(n) > 1}):
         yield Violation("SCH-NAM-08", project.root.path.name, n, "sheet instance name is not unique")

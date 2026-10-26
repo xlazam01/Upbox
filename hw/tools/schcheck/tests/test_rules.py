@@ -196,6 +196,13 @@ def test_numbered_label_in_repeated_sheet(design, check):
     assert "SCH-NAM-06" in check(design)[0]
 
 
+def test_pin_named_label_exception(design, check):
+    blk(design).items = [i.replace('(hierarchical_label "OUT"', '(hierarchical_label "OUT1"') for i in blk(design).items]
+    edit_note(blk(design), "OUT (out)", "OUT1 (out)")
+    edit_note(blk(design), "Key refs:", "Pin-named labels: OUT1\\nKey refs:")
+    assert "SCH-NAM-06" not in check(design)[0]
+
+
 def test_instance_names_numbered(design, check):
     design.root = root_sheet(names=("Block_A", "Block_B"))
     assert check(design)[0] == {"SCH-NAM-08"}
