@@ -46,7 +46,7 @@ def code(role):
 
 def build():
     p = Page("Input Protection", "input_protection", paper="A3")
-    p.note(NOTE, (12, 10), (300, 14))
+    p.note(NOTE, (12, 10), (300, 18))
     pwr, flg = iter(range(1, 99)), iter(range(1, 99))
 
     def rail(lib, value, at):
