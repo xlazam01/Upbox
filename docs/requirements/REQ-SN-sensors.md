@@ -85,7 +85,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #62).
 1. **Optic temperature (decided 2026-10-26):** SN-08 is judged on the root-sum-square of the tolerances, 0.62 K with the ESD clamp's leakage (#81; 0.61 K before). With every tolerance stacked at −20 °C, the worst case is 1.19 K (1.10 K before); it is accepted and reported, and there is no firmware calibration. A one-point calibration against the Ambient Sensor stays possible as a firmware feature later.
 2. **Dew point at the datasheet maxima:** SN-07 passes on the SHT40's typical figures (0.77 K). With the maximum figures (±3.5 %RH, ±0.7 °C at −20 °C) it is 1.52 K. The ±1 °C target is a typical figure.
 3. **NTC tolerances** are the builder's (±1 % assumed). The user documentation names the probe to buy.
-4. **Extension Module Dew Probes:** the same sheet feeds the TLA2528, so the Extension Module gets the USBLC6 too (one setup fee on that board). Its reference and accuracy are checked with the storage and I/O block (#39).
+4. **Extension Module Dew Probes:** the same sheet feeds the TLA2528, with `VREF_PROBE` on its filtered AVDD. [REQ-IO](REQ-IO-storage-io.md) IO-09 and IO-10 check its reference, error bound and charge sharing, so SN-08 and SN-09 hold for Dew Probes 3–4. The sheet's USBLC6 (#81) comes along, one setup fee on that board.
 5. **MCU sheet:** `VREF_PROBE` adds an exported net on the MCU sheet (the VREF+ node). REQ-MCU's VREF+ check already holds with the probe current (SN-10).
 6. **Cable figures** (100 pF/m, 0.1 Ω/m) are assumptions until the probe cable is chosen.
 7. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
