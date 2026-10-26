@@ -23,3 +23,4 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI) | no revision | LCSC (C115962) | 2026-10-26 |
 | `trinamic-tmc2226-datasheet.pdf` | Trinamic TMC2226 | Rev 1.06, 2020-05-18 | LCSC (C705366) | 2026-10-26 |
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
+| `trinamic-tmc2209-datasheet.pdf` | Trinamic TMC2209 | Rev 1.03, 2019-06-26 | LCSC (C2150710) | 2026-10-26 |

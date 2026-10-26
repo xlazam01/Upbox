@@ -4,7 +4,7 @@ Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #34
 
 The contract for two sheets (SCH-CAL-01):
 
-- `stepper_channel.kicad_sch`: one TMC2226 Stepper Channel with its sense resistors, decoupling and home input. It is instantiated per channel: Focusers 1–2 on the Base Unit, the Rotator on the Extension Module.
+- `stepper_channel.kicad_sch`: one TMC2209 Stepper Channel with its sense resistors, decoupling and home input. It is instantiated per channel: Focusers 1–2 on the Base Unit, the Rotator on the Extension Module.
 - `stepper_supply.kicad_sch`: one TPS259470L eFuse per board that switches and protects the motor rail of that board's channels.
 
 Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST](TRACE-ST.md); the numbers live in `hw/calc/stepper.py`.
@@ -13,9 +13,9 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 
 ## Decided inputs
 
-- The driver is a TMC2226-SA-T, soldered on the board, with external sense resistors. The TMC2209-LA-T is the second source: a different footprint, capped at 1.4 A RMS ([#34](https://github.com/xlazam01/Upbox/issues/34)).
+- The driver is a **TMC2209-LA-T** (QFN-28), soldered on the board by JLCPCB, with external sense resistors. The TMC2226-SA-T is the second source: same registers, different footprint (decided on PR #58, 2026-10-26; #34 had the TMC2226 primary). The user's shelf stock of TMC2209 chips serves hand-built boards and spares.
 - One single-wire UART bus serves all three drivers, at addresses 0/1/2 strapped by MS1/MS2. The Extension Module's driver joins it over the link. Each board has one shared ENN, and DIAG goes to an MCU EXTI pin (#34, pin map).
-- Run current defaults to 0.8 A RMS and can be set up to 1.5 A RMS. IHOLD defaults to about 30 %. The hardware is sized for all three channels holding plus short moves, and firmware reduces current on the overtemperature prewarning (#34).
+- Run current defaults to 0.8 A RMS. The maximum follows the TMC2209's 1.4 A RMS guideline (#13 lowered from 1.5 A, decided on PR #58: astronomy steppers run at about 1 A); firmware caps the setting at 1.3 A RMS so the tolerance corner stays below 1.4 A. IHOLD defaults to about 30 %. The hardware is sized for all three channels holding plus short moves, and firmware reduces current on the overtemperature prewarning (#34).
 - The motor supply is one TPS259470L per board: 4 A on the Base Unit, 2 A on the Extension Module, off at power-up, latched off on a fault and cleared by the Host. EN and FLT go to the I/O expander on the Base Unit, and to an MCU pin (EN) and the TLA2528 (FLT) on the Extension Module (#34, #39).
 - The worst-case branch draw is 2.8 A on the Base Unit and 1.4 A on the Extension Module (#34).
 - The motor rail is `+12V_IN` up to the OVLO backstop (16.49 V), with transients up to the TVS clamp (24.4 V) ([REQ-IP](REQ-IP-input-protection.md)). Logic runs on `+3V3` ([REQ-LP](REQ-LP-logic-power.md)).
@@ -51,27 +51,28 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 | ID | Requirement | Check |
 |---|---|---|
 | ST-01 | Driver and eFuse SHALL run across the motor rail range and survive the TVS clamp, and the driver's I/O supply SHALL be `+3V3`. | CALC |
-| ST-02 | The full-scale coil current SHALL reach the 1.5 A RMS user maximum at the low tolerance corner. At the high corner, the 1.5 A setting SHALL stay within the 1.6 A RMS guideline and 80 % of the peak output rating. | CALC |
-| ST-03 | The driver junction SHALL stay below the overtemperature prewarning when running continuously at the 0.8 A default and when holding at 30 % of 1.5 A. Above that, firmware acts on the prewarning (#34). | CALC + HR |
-| ST-04 | The sense resistors SHALL stay within 50 % of their rating at 1.5 A RMS running and at standstill with the hold current capped at 1.0 A RMS. | CALC |
-| ST-05 | The driver capacitors SHALL follow TMC2226 Figure 3.1 (≥ 100 µF bulk near the driver, 100 nF on VS, 5VOUT, VCC_IO, the charge pump), rated ≥ 2× working voltage (electrolytics ≤ 80 %). | CALC |
+| ST-02 | The full-scale coil current SHALL reach the 1.3 A RMS firmware maximum at the low tolerance corner. At the high corner, the 1.3 A setting SHALL stay within the 1.4 A RMS guideline and 80 % of the peak output rating. | CALC |
+| ST-03 | The driver junction SHALL stay below the overtemperature prewarning when running continuously at the 0.8 A default and when holding at 30 % of 1.3 A. Above that, firmware acts on the prewarning (#34). | CALC + HR |
+| ST-04 | The sense resistors SHALL stay within 50 % of their rating at 1.3 A RMS running and at standstill with the hold current capped at 1.0 A RMS. | CALC |
+| ST-05 | The driver capacitors SHALL follow TMC2209 Figure 3.1 (≥ 100 µF bulk near the driver, 100 nF on VS, 5VOUT, VCC_IO, the charge pump), rated ≥ 2× working voltage (electrolytics ≤ 80 %). | CALC |
 | ST-06 | STEP, DIR, ENN and DIAG SHALL be 3.3 V logic with no level shifting, and the MCU SHALL sink the ENN pull-ups. | CALC |
 | ST-07 | The home input SHALL read open and closed correctly at the MCU and SHALL survive the motor rail on its connector pin indefinitely. | CALC |
 | ST-08 | Each eFuse SHALL trip above 1.1× its branch's worst draw. It SHALL stay cool at that draw, charge the motor bulk capacitance without current-limiting or overheating, and have the rail up within 200 ms. Its current-limit blanking SHALL ride through a motor start yet cut a jam within 10 ms. | CALC |
 | ST-09 | Each eFuse SHALL be off at power-up and while its driver (expander or MCU pin) is in reset, SHALL turn on from a 3.3 V output, and SHALL report a fault on an open-drain line. | CALC |
-| ST-10 | The external components SHALL follow TMC2226 Figure 3.1 / chapter 8 and TPS25947 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| ST-10 | The external components SHALL follow TMC2209 Figure 3.1 / chapter 8 and TPS25947 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | ST-11 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 
-`stepper_channel`: U1 TMC2226 with RSA/RSB on BRA/BRB to GND (Kelvin to the IC's GND), CVS1 (100 µF) and CVS2/CVS3 (100 nF) on VS, C5V1/C5V2 on 5VOUT, CIO on VCC_IO, CCP between CPO and CPI, CVCP between VCP and VS. VCC_IO goes to `+3V3`, VREF to GND, SPREAD to GND, STDBY to GND and CLK to GND. INDEX is not connected. RENN pulls ENN up. Home: `HOME_CONN` is pulled up to `+3V3` by RHPU (connector side), then goes through RHS to the `HOME` node, which has DH (3.3 V zener) and CH (10 nF) to GND.
+`stepper_channel`: U1 TMC2209 with RSA/RSB on BRA/BRB to GND (Kelvin to the IC's GND), CVS1 (100 µF) and CVS2/CVS3 (100 nF) on VS, C5V1/C5V2 on 5VOUT, CIO on VCC_IO, CCP between CPO and CPI, CVCP between VCP and VS. VCC_IO goes to `+3V3`, VREF to GND, SPREAD to GND, STDBY to GND and CLK to GND. INDEX is not connected. RENN pulls ENN up. Home: `HOME_CONN` is pulled up to `+3V3` by RHPU (connector side), then goes through RHS to the `HOME` node, which has DH (3.3 V zener) and CH (10 nF) to GND.
 
 `stepper_supply`: U1 TPS259470L with CIN, RILMA ‖ RILMB on ILM, CDVDT on dVdt, CTMR on ITIMER, REN from EN to GND and RFLT from FLT to `+3V3`. OVLO goes to GND (unused, input OV is REQ-IP's).
 
 | Item | Datasheet / #34 | This design | Reason |
 |---|---|---|---|
-| Sense resistors | chapter 8: 120 mΩ → 1.64 A | 120 mΩ ±1 % 1 W 1206 | Full scale 1.55–1.74 A over tolerance; 1.5 A is CS = 28. 1 W because 1.5 A exceeds the datasheet's "0.5 W up to 1.2 A" |
-| Hold current cap | IHOLD up to IRUN | Firmware caps hold at 1.0 A RMS | The sense resistors carry the coil's peak current at standstill; 1.0 A keeps them within 50 % |
+| Driver | TMC2226 (#34) | **TMC2209-LA-T**, TMC2226 as second source | Your stock of TMC2209 chips; 1.4 A is enough for astronomy steppers. Cheaper per part. QFN-28 is harder to hand-solder than the HTSSOP |
+| Sense resistors | chapter 8: 110 mΩ → 1.77 A | 100 mΩ ±1 % 0.5 W 0805 | Full scale 1.80–2.03 A over tolerance; 1.3 A is CS = 20 (≤ 1.33 A at the high corner). 0.5 W keeps them under 50 % at 1.3 A running and at the 1.0 A hold cap; no 0.5 W 110 mΩ 0805 is stocked |
+| Hold current cap | IHOLD up to IRUN | Firmware caps hold at 1.0 A RMS | The sense resistors carry the coil's peak current at standstill; 1.0 A keeps them at 40 % |
 | VREF | analog scaling or open | VREF to GND, firmware sets `GCONF.i_scale_analog = 0` | The current comes only from the sense resistors and IRUN/IHOLD. With VREF tied low, a driver that was never configured draws almost no current. ENN is high anyway until firmware enables it |
 | Home input | not specified | 10 kΩ pull-up at the connector, 10 kΩ series, 3.3 V zener and 10 nF at the pin | Survives the motor rail on the home pin (insulation fault or wrong cable); the pin never exceeds the zener |
 | Current limit | 4.0 A / 2.0 A, one Basic resistor each | RILM = 2 × 1.5 kΩ ‖ (750 Ω, Base) and 2 × 3.3 kΩ ‖ (1.65 kΩ, Extension) | No single Basic value gives 4 A; the pairs land exactly on the datasheet's 750 Ω and 1.65 kΩ rows (3.96–4.84 A, 1.80–2.20 A). The schematic generator writes the two board variants of the sheet |
@@ -80,9 +81,9 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 
 ## Open points
 
-1. **Driver heat at 1.5 A continuous:** about 2.8 W, which puts TJ near 160 °C on the 2-layer board (40 K/W assumed). It is handled as #34 decided: moves are short, and firmware reduces current on the 120 °C prewarning. The thermal path and the copper under the exposed pad decide the real figure.
-2. **Second sources:** the TMC2209-LA-T is a different footprint (QFN-28), not a drop-in; using it needs a board change. The 0.5 W sense-resistor alternative needs firmware to cap the run current at about 1.3 A RMS.
-3. **Bulk capacitor ripple current** is not listed for the 100 µF parts; the chopper ripple at 1.5 A is checked at bring-up.
+1. **Driver heat at 1.3 A continuous:** about 2.1 W, which puts TJ near 145 °C on the 2-layer board (45 K/W assumed for the QFN). It is handled as #34 decided: moves are short, and firmware reduces current on the 120 °C prewarning. The thermal path and the copper under the exposed pad decide the real figure.
+2. **Second source:** the TMC2226-SA-T is a different footprint (HTSSOP-28), not a drop-in; using it needs a board change. Your bare TMC2209 chips can be hand-fitted or sent to JLCPCB as consigned parts.
+3. **Bulk capacitor ripple current** is not listed for the 100 µF parts; the chopper ripple at 1.3 A is checked at bring-up.
 4. **JLCPCB assembly** of the 2 × 2 mm VQFN-HR eFuse is to be confirmed in the assembly BOM tool (#34).
 5. **MCU sheet addition:** the UART series resistor and pull-up add MC-15 to REQ-MCU, after its approval. They need your OK with this contract.
 6. The ENN pull-up value (10 kΩ per sheet, 5 kΩ on the Base Unit with two sheets) settles pin map open point 3 for ENN.

@@ -524,16 +524,27 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C11702, read 2026-10-26"
 
 # Stepper Channels and motor supply (REQ-ST, #34)
-[parts.C705366]
-desc = "Stepper driver, 2-phase, UART, StallGuard4, 1.6 A RMS, HTSSOP-28"
-mpn = "TMC2226-SA-T"
+[parts.C2150710]
+desc = "Stepper driver, 2-phase, UART, StallGuard4, 1.4 A RMS, QFN-28 5 x 5"
+mpn = "TMC2209-LA-T"
 manufacturer = "Trinamic (ADI)"
 class = "extended"
-package = "HTSSOP-28"
+package = "QFN-28"
 critical = true
-alternative = "C2150710"
-datasheet = "hw/datasheets/trinamic-tmc2226-datasheet.pdf"
-rating_src = "TMC2226 datasheet Rev 1.06 (ratings in hw/calc/stepper.py)"
+alternative = "C705366"  # TMC2226-SA-T, same registers, different footprint (HTSSOP-28): a board change
+datasheet = "hw/datasheets/trinamic-tmc2209-datasheet.pdf"
+rating_src = "TMC2209 datasheet Rev 1.03 (ratings in hw/calc/stepper.py)"
+
+[parts.C2929805]
+desc = "Current sense resistor 100 mΩ ±1 % 0.5 W 0805"
+mpn = "FBF05FTPR100"
+manufacturer = "FOJAN"
+class = "extended"
+package = "0805"
+power_w = 0.5
+tolerance = 0.01
+alternative = "C47416387"  # YAGEO PE0805FRE470R1L, 100 mΩ 0.5 W 0805
+rating_src = "JLCPCB/LCSC listing C2929805, read 2026-10-26"
 
 [parts.C3662793]
 desc = "eFuse 2.7-23 V, 0.5-6 A adjustable, latch-off, reverse blocking, VQFN-HR 2 x 2"
@@ -545,17 +556,6 @@ critical = true
 alternative = "C3662799"
 datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
 rating_src = "TPS25947 datasheet SLVSFC9C (ratings in hw/calc/stepper.py)"
-
-[parts.C2932846]
-desc = "Current sense resistor 120 mΩ ±1 % 1 W 1206"
-mpn = "HoYH1206-1W-120mR-1%"
-manufacturer = "Milliohm"
-class = "extended"
-package = "1206"
-power_w = 1
-tolerance = 0.01
-alternative = "C160922"
-rating_src = "JLCPCB/LCSC listing C2932846, read 2026-10-26"
 
 [parts.C176683]
 desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 5000 h, SMD D6.3 x 7.7 mm"
@@ -763,16 +763,6 @@ critical = true
 alternative = "C3034735"
 rating_src = "JLCPCB/LCSC listing C3230954, read 2026-10-26; peripheral subset per ADR 0010"
 
-[parts.C2150710]
-desc = "Stepper driver TMC2209, QFN-28 (second source for C705366; different footprint, 1.4 A RMS cap, #34)"
-mpn = "TMC2209-LA-T"
-manufacturer = "Trinamic (ADI)"
-class = "extended"
-package = "QFN-28"
-critical = true
-alternative = "C705366"
-rating_src = "JLCPCB/LCSC listing C2150710, read 2026-10-26"
-
 [parts.C3662799]
 desc = "eFuse TPS259470, auto-retry (alternative for C3662793; firmware latches through EN, #34)"
 mpn = "TPS259470ARPWR"
@@ -784,17 +774,6 @@ alternative = "C3662793"
 datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
 rating_src = "TPS25947 datasheet SLVSFC9C"
 
-[parts.C160922]
-desc = "Current sense resistor 120 mΩ ±1 % 0.5 W 1206 (alternative for C2932846; half the power rating)"
-mpn = "RL12FTNR120"
-manufacturer = "TA-I Tech"
-class = "extended"
-package = "1206"
-power_w = 0.5
-tolerance = 0.01
-alternative = "C2932846"
-rating_src = "JLCPCB/LCSC listing C160922, read 2026-10-26"
-
 [parts.C176666]
 desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 2000 h, SMD D6.3 x 7.7 mm (alternative for C176683)"
 mpn = "VEJ101M1VTR-0607"
@@ -804,6 +783,28 @@ package = "CP_Elec_6.3x7.7"
 voltage_v = 35
 alternative = "C176683"
 rating_src = "JLCPCB/LCSC listing C176666, read 2026-10-26"
+
+[parts.C705366]
+desc = "Stepper driver TMC2226, HTSSOP-28 (second source for C2150710; different footprint, a board change)"
+mpn = "TMC2226-SA-T"
+manufacturer = "Trinamic (ADI)"
+class = "extended"
+package = "HTSSOP-28"
+critical = true
+alternative = "C2150710"
+datasheet = "hw/datasheets/trinamic-tmc2226-datasheet.pdf"
+rating_src = "TMC2226 datasheet Rev 1.06"
+
+[parts.C47416387]
+desc = "Current sense resistor 100 mΩ ±1 % 0.5 W 0805 (alternative for C2929805)"
+mpn = "PE0805FRE470R1L"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0805"
+power_w = 0.5
+tolerance = 0.01
+alternative = "C2929805"
+rating_src = "JLCPCB/LCSC listing C47416387, read 2026-10-26"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.

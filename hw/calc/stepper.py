@@ -1,8 +1,8 @@
-"""Stepper Channels and motor supply (REQ-ST): component values and checks for stepper_channel.kicad_sch (one TMC2226,
+"""Stepper Channels and motor supply (REQ-ST): component values and checks for stepper_channel.kicad_sch (one TMC2209,
 instantiated per channel) and stepper_supply.kicad_sch (one TPS259470L eFuse per board).
 
 Run `python hw/calc/stepper.py` for the report that goes into the design note; the tests assert every check.
-Application circuits: TMC2226 Rev 1.06 Figure 3.1 p11 (standard application), chapter 8 p49 (sense resistors), 4.3 p17
+Application circuits: TMC2209 Rev 1.03 Figure 3.1 p11 (standard application), chapter 8 p49 (sense resistors), 4.3 p17
 (UART); TPS25947 SLVSFC9C 8.2.2 p44-45 (design procedure)."""
 import input_protection as ip
 import logic_power as lp
@@ -12,27 +12,27 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
-S_TMC = "trinamic-tmc2226-datasheet.pdf"
+S_TMC = "trinamic-tmc2209-datasheet.pdf"
 S_EF = "ti-tps25947-datasheet.pdf"
 
-# ---------------------------------------------------------------- driver: TMC2226-SA-T
-VS_ABS = ds(32, "V", S_TMC, "Rev 1.06 p72 19 VVS max")
-VS_OP_MAX = ds(29, "V", S_TMC, "Rev 1.06 p72 20.1 VVS max (internal 5 V regulator)")
-VS_OP_MIN = ds(5.5, "V", S_TMC, "Rev 1.06 p72 20.1 VVS min (internal 5 V regulator)")
-VIO_RANGE = (ds(3.0, "V", S_TMC, "Rev 1.06 p72 20.1 VVIO min"), ds(5.25, "V", S_TMC, "Rev 1.06 p72 20.1 VVIO max"))
-I_RMS_GUIDE = ds(1.6, "A", S_TMC, "Rev 1.06 p72 20.1 IRMS per coil, design guideline")
-I_PEAK = ds(2.8, "A", S_TMC, "Rev 1.06 p72 20.1 IOx peak output current")
-VFS = ds(0.325, "V", S_TMC, "Rev 1.06 p75 VSRTL sense threshold, vsense = 0")
-VFS_TOL = ds(0.05, "", S_TMC, "Rev 1.06 p75 ICOIL tolerance ±5 % with the internal reference")
-R_BRXY = ds(0.020, "Ω", S_TMC, "Rev 1.06 p75 RBRxy internal resistance to the sense comparator")
-RON = ds(0.21, "Ω", S_TMC, "Rev 1.06 p73 RDSon low side and high side max at 25 °C")
-I_S_OP = ds(7.5e-3, "A", S_TMC, "Rev 1.06 p73 IS total supply current operating typ")
-V5OUT_MAX = ds(5.25, "V", S_TMC, "Rev 1.06 p74 V5VOUT max")
-VCP_REL = ds(5.25, "V", S_TMC, "Rev 1.06 p73 VVCP - VVS max (= VCC)")
-T_OTPW = ds(100, "°C", S_TMC, "Rev 1.06 p75 tOTPW overtemperature prewarning min")
-TJ_OP = ds(125, "°C", S_TMC, "Rev 1.06 p72 20.1 TJ max operating")
-C_VS_BULK = ds(100e-6, "F", S_TMC, "Rev 1.06 p11 3.1: minimum capacity of 100 µF near the driver")
-VI_MAX_OVER = ds(0.5, "V", S_TMC, "Rev 1.06 p72 19 logic input voltage max VVIO + 0.5 V")
+# ---------------------------------------------------------------- driver: TMC2209-LA-T (TMC2226-SA-T second source)
+VS_ABS = ds(32, "V", S_TMC, "Rev 1.03 p72 19 VVS max")
+VS_OP_MAX = ds(29, "V", S_TMC, "Rev 1.03 p72 20.1 VVS max (internal 5 V regulator)")
+VS_OP_MIN = ds(5.5, "V", S_TMC, "Rev 1.03 p72 20.1 VVS min (internal 5 V regulator)")
+VIO_RANGE = (ds(3.0, "V", S_TMC, "Rev 1.03 p72 20.1 VVIO min"), ds(5.25, "V", S_TMC, "Rev 1.03 p72 20.1 VVIO max"))
+I_RMS_GUIDE = ds(1.4, "A", S_TMC, "Rev 1.03 p72 20.1 IRMS per coil, design guideline")
+I_PEAK = ds(2.8, "A", S_TMC, "Rev 1.03 p72 20.1 IOx peak output current")
+VFS = ds(0.325, "V", S_TMC, "Rev 1.03 p75 VSRTL sense threshold, vsense = 0")
+VFS_TOL = ds(0.05, "", S_TMC, "Rev 1.03 p75 ICOIL tolerance ±5 % with the internal reference")
+R_BRXY = ds(0.020, "Ω", S_TMC, "Rev 1.03 p75 RBRxy internal resistance to the sense comparator")
+RON = ds(0.21, "Ω", S_TMC, "Rev 1.03 p73 RDSon low side and high side max at 25 °C")
+I_S_OP = ds(7.5e-3, "A", S_TMC, "Rev 1.03 p73 IS total supply current operating typ")
+V5OUT_MAX = ds(5.25, "V", S_TMC, "Rev 1.03 p74 V5VOUT max")
+VCP_REL = ds(5.25, "V", S_TMC, "Rev 1.03 p73 VVCP - VVS max (= VCC)")
+T_OTPW = ds(100, "°C", S_TMC, "Rev 1.03 p75 tOTPW overtemperature prewarning min")
+TJ_OP = ds(125, "°C", S_TMC, "Rev 1.03 p72 20.1 TJ max operating")
+C_VS_BULK = ds(100e-6, "F", S_TMC, "Rev 1.03 p11 3.1: minimum capacity of 100 µF near the driver")
+VI_MAX_OVER = ds(0.5, "V", S_TMC, "Rev 1.03 p72 19 logic input voltage max VVIO + 0.5 V")
 
 # ---------------------------------------------------------------- motor supply eFuse: TPS259470L
 VIN_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VIN max")
@@ -54,7 +54,7 @@ RTH_EF = ds(74.5, "K/W", S_EF, "SLVSFC9C p8 6.4 RθJA, JEDEC 4-layer board witho
 TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
 
 # ---------------------------------------------------------------- project decisions
-I_RUN_MAX = decided(1.5, "A", "#34 / #13: user-settable run current up to 1.5 A RMS")
+I_RUN_MAX = decided(1.3, "A", "PR #58 decision 2026-10-26: TMC2209 primary; firmware caps run current at 1.3 A RMS so the high tolerance corner stays under the 1.4 A guideline (#13 lowered, astronomy steppers run ≤ 1 A)")
 I_RUN_DEFAULT = decided(0.8, "A", "#34: default run current 0.8 A RMS")
 HOLD_FRAC = decided(0.3, "", "#34: IHOLD default about 30 % of run current")
 I_HOLD_CAP = decided(1.0, "A", "REQ-ST ST-04: firmware caps the standstill (hold) current at 1.0 A RMS")
@@ -65,13 +65,13 @@ V_RAIL_MAX = ip.ov_window()[1]  # +12V_IN can sit just below the OVLO backstop
 V_TVS = ip.VC_TVS
 
 # ---------------------------------------------------------------- no datasheet yet
-RTH_TMC = assume(40, "K/W", "TMC2226 on a 2-layer board with exposed-pad vias (26 K/W is the 4-layer figure); until layout")
-K_RON_HOT = assume(1.4, "", "TMC2226 RDSon at TJ ~100 °C over 25 °C; no curve in the datasheet")
+RTH_TMC = assume(45, "K/W", "TMC2209 QFN-28 on a 2-layer board with exposed-pad vias (30 K/W is the 4-layer figure); until layout")
+K_RON_HOT = assume(1.4, "", "TMC2209 RDSon at TJ ~100 °C over 25 °C; no curve in the datasheet")
 C_EXTRA_MOTOR = assume(10e-6, "F", "ceramics on the motor rail besides the bulk capacitors (driver and eFuse decoupling)")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
-    "U1": ("C705366", None), "RSA": ("C2932846", 0.12), "RSB": ("C2932846", 0.12),
+    "U1": ("C2150710", None), "RSA": ("C2929805", 0.10), "RSB": ("C2929805", 0.10),
     "CVS1": ("C176683", 100e-6), "CVS2": ("C49678", 100e-9), "CVS3": ("C49678", 100e-9),
     "C5V1": ("C377773", 2.2e-6), "C5V2": ("C307331", 100e-9), "CIO": ("C1525", 100e-9),
     "CCP": ("C1532", 22e-9), "CVCP": ("C307331", 100e-9),
@@ -109,7 +109,7 @@ def sval(ref):
 
 def i_rms_fs(corner):
     """Full-scale RMS coil current (CS = 31): corner -1 lowest, +1 highest (VFS and sense resistor tolerance).
-    TMC2226 p50: IRMS = (CS+1)/32 x VFS / (RSENSE + 20 mΩ) / √2."""
+    TMC2209 p50: IRMS = (CS+1)/32 x VFS / (RSENSE + 20 mΩ) / √2."""
     vfs = VFS * (1 + corner * VFS_TOL)
     rs = cval("RSA") * (1 - corner * cpart("RSA")["tolerance"])
     return vfs / (rs + R_BRXY) / 2 ** 0.5
@@ -147,30 +147,30 @@ def checks():
     v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
 
     # ST-01: supply ranges
-    out.append(at_most("ST-01", "motor rail (OVLO backstop max) / TMC2226 VS max", V_RAIL_MAX / VS_OP_MAX, 0.8, ""))
-    out.append(at_most("ST-01", "TVS clamp vs TMC2226 VS abs max", V_TVS, VS_ABS, "V", "transient"))
-    out.append(at_least("ST-01", "lowest rail vs TMC2226 VS min", po.VS_MIN - 2 * RON_EF * I_DRAW_BASE, VS_OP_MIN, "V"))
+    out.append(at_most("ST-01", "motor rail (OVLO backstop max) / TMC2209 VS max", V_RAIL_MAX / VS_OP_MAX, 0.8, ""))
+    out.append(at_most("ST-01", "TVS clamp vs TMC2209 VS abs max", V_TVS, VS_ABS, "V", "transient"))
+    out.append(at_least("ST-01", "lowest rail vs TMC2209 VS min", po.VS_MIN - 2 * RON_EF * I_DRAW_BASE, VS_OP_MIN, "V"))
     out.append(at_least("ST-01", "+3V3 min vs VCC_IO min", v_lo, VIO_RANGE[0], "V"))
     out.append(at_most("ST-01", "motor rail (OVLO backstop max) / eFuse VIN max", V_RAIL_MAX / VIN_EF_OP, 0.8, ""))
     out.append(at_most("ST-01", "TVS clamp vs eFuse VIN abs max", V_TVS, VIN_EF_ABS, "V", "transient"))
 
     # ST-02: current setting covers the user range and stays within the guideline
-    out.append(at_least("ST-02", "full-scale current, low corner / 1.5 A user maximum", i_rms_fs(-1) / I_RUN_MAX, 1.0, ""))
+    out.append(at_least("ST-02", f"full-scale current, low corner / {I_RUN_MAX:g} A user maximum", i_rms_fs(-1) / I_RUN_MAX, 1.0, ""))
     cs = cs_for(I_RUN_MAX)
     i_hi = (cs + 1) / 32 * i_rms_fs(+1)
-    out.append(at_most("ST-02", "1.5 A setting at the high corner / IRMS guideline", i_hi / I_RMS_GUIDE, 1.0, "",
+    out.append(at_most("ST-02", f"{I_RUN_MAX:g} A setting at the high corner / IRMS guideline", i_hi / I_RMS_GUIDE, 1.0, "",
                        f"CS = {cs}"))
     out.append(at_most("ST-02", "peak coil current at that setting / IOx peak", i_hi * 2 ** 0.5 / I_PEAK, 0.8, ""))
 
     # ST-03: driver heat (thermal design case of #34: holding plus short moves)
     for name, i in (("default run current 0.8 A, continuous", I_RUN_DEFAULT),
-                    ("holding at 30 % of 1.5 A", HOLD_FRAC * I_RUN_MAX)):
+                    (f"holding at 30 % of {I_RUN_MAX:g} A", HOLD_FRAC * I_RUN_MAX)):
         p = tmc_loss(i)
-        out.append(at_most("ST-03", f"TMC2226 TJ, {name}", po.TA_MAX + p * RTH_TMC, T_OTPW, "°C",
+        out.append(at_most("ST-03", f"TMC2209 TJ, {name}", po.TA_MAX + p * RTH_TMC, T_OTPW, "°C",
                            f"P = {p:.2f} W; below the overtemperature prewarning"))
 
     # ST-04: sense resistors
-    out.append(at_most("ST-04", "RSENSE power at 1.5 A RMS run / rating", I_RUN_MAX ** 2 * cval("RSA")
+    out.append(at_most("ST-04", f"RSENSE power at {I_RUN_MAX:g} A RMS run / rating", I_RUN_MAX ** 2 * cval("RSA")
                        / cpart("RSA")["power_w"], 0.5, ""))
     out.append(at_most("ST-04", "RSENSE power at standstill (hold cap, coil peak) / rating",
                        (I_HOLD_CAP * 2 ** 0.5) ** 2 * cval("RSA") / cpart("RSA")["power_w"], 0.5, ""))
@@ -185,7 +185,7 @@ def checks():
         out.append(at_least("ST-05", f"{ref} rating / working voltage", cpart(ref)["voltage_v"] / v, 2.0, ""))
 
     # ST-06: logic interface (STEP, DIR, ENN, DIAG at 3.3 V; ENN pulled up per channel)
-    out.append(at_most("ST-06", "MCU output high vs TMC2226 logic input max", v_hi, v_hi + VI_MAX_OVER, "V",
+    out.append(at_most("ST-06", "MCU output high vs TMC2209 logic input max", v_hi, v_hi + VI_MAX_OVER, "V",
                        "VCC_IO = +3V3, so the levels match"))
     i_enn = v_hi / (cval("RENN") * (1 - R_TOL) / CHANNELS["Base"])
     out.append(at_most("ST-06", "MCU sink current on ENN (Base: two pull-ups in parallel) / 2 mA", i_enn / 2e-3, 1.0, ""))
@@ -247,8 +247,8 @@ def report():
     lines += ["", "Motor supply (per board; RILM pair: Base 2 x 1.5 kΩ, Extension 2 x 3.3 kΩ):", "",
               "| Ref | Part | Value |", "|---|---|---|"]
     lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in SUPPLY.items()]
-    lines += ["", f"Full-scale coil current {i_rms_fs(-1):.2f}-{i_rms_fs(+1):.2f} A RMS; 1.5 A is CS = {cs_for(I_RUN_MAX)}. "
-                  f"Driver loss at 1.5 A continuous: {tmc_loss(I_RUN_MAX):.2f} W "
+    lines += ["", f"Full-scale coil current {i_rms_fs(-1):.2f}-{i_rms_fs(+1):.2f} A RMS; {I_RUN_MAX:g} A is CS = {cs_for(I_RUN_MAX)}. "
+                  f"Driver loss at {I_RUN_MAX:g} A continuous: {tmc_loss(I_RUN_MAX):.2f} W "
                   f"(TJ {po.TA_MAX + tmc_loss(I_RUN_MAX) * RTH_TMC:.0f} °C: firmware acts on the prewarning).", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
