@@ -39,10 +39,11 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 | PO-07 | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
 | PO-08 | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
 | PO-09 | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
-| PO-10 | The switch junction SHALL stay below 150 °C at the maximum ambient with footprint copper only, for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
+| PO-10 | The switch junction SHALL stay below 0.8 × TJ max (120 °C) at the maximum ambient on 300 mm² of VS copper per switch (thermal path, #80), for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
 | PO-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
 | PO-12 | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | PO-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| PO-14 | OUT SHALL withstand an IEC 61000-4-2 level 4 strike at the connector (#81) with the Table 22 output capacitor and no added part. | CALC |
 
 ## Application circuit and deviations
 

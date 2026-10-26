@@ -62,10 +62,11 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 | ST-09 | Each eFuse SHALL be off at power-up and while its driver (expander or MCU pin) is in reset, SHALL turn on from a 3.3 V output, and SHALL report a fault on an open-drain line. | CALC |
 | ST-10 | The external components SHALL follow TMC2209 Figure 3.1 / chapter 8 and TPS25947 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | ST-11 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ST-12 | The motor connector SHALL be protected for IEC 61000-4-2 level 4 (#81): each motor output SHALL have a capacitor to GND within TMC2209 3.7 (100 pF–1 nF), costing at most 5 % of the driver loss, and the home input an ESD clamp at the connector that stays off with the motor rail on the pin. | CALC |
 
 ## Application circuit and deviations
 
-`stepper_channel`: U1 TMC2209 with RSA/RSB on BRA/BRB to GND (Kelvin to the IC's GND), CVS1 (100 µF) and CVS2/CVS3 (100 nF) on VS, C5V1/C5V2 on 5VOUT, CIO on VCC_IO, CCP between CPO and CPI, CVCP between VCP and VS. VCC_IO goes to `+3V3`, VREF to GND, SPREAD to GND, STDBY to GND and CLK to GND. INDEX is not connected. RENN pulls ENN up. Home: `HOME_CONN` is pulled up to `+3V3` by RHPU (connector side), then goes through RHS to the `HOME` node, which has DH (3.3 V zener) and CH (10 nF) to GND.
+`stepper_channel`: U1 TMC2209 with RSA/RSB on BRA/BRB to GND (Kelvin to the IC's GND), CVS1 (100 µF) and CVS2/CVS3 (100 nF) on VS, C5V1/C5V2 on 5VOUT, CIO on VCC_IO, CCP between CPO and CPI, CVCP between VCP and VS. VCC_IO goes to `+3V3`, VREF to GND, SPREAD to GND, STDBY to GND and CLK to GND. INDEX is not connected. RENN pulls ENN up. Home: `HOME_CONN` is pulled up to `+3V3` by RHPU (connector side), then goes through RHS to the `HOME` node, which has DH (3.3 V zener) and CH (10 nF) to GND. ESD (#81): CMA1/CMA2/CMB1/CMB2 (470 pF) go from OA1/OA2/OB1/OB2 to GND next to the connector, and DHE (PESD24VS1UL, cathode on HOME_CONN) clamps the home pin to GND.
 
 `stepper_supply`: U1 TPS259470L with CIN, RILMA ‖ RILMB on ILM, CDVDT on dVdt, CTMR on ITIMER, REN from EN to GND and RFLT from FLT to `+3V3`. OVLO goes to GND (unused, input OV is REQ-IP's).
 
@@ -78,13 +79,15 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #58), includi
 | Hold current cap | IHOLD up to IRUN | Firmware caps hold at 1.0 A RMS | The sense resistors carry the coil's peak current at standstill; 1.0 A keeps them at 40 % |
 | VREF | analog scaling or open | VREF to GND, firmware sets `GCONF.i_scale_analog = 0` | The current comes only from the sense resistors and IRUN/IHOLD. With VREF tied low, a driver that was never configured draws almost no current. ENN is high anyway until firmware enables it |
 | Home input | not specified | 10 kΩ pull-up at the connector, 10 kΩ series, 3.3 V zener and 10 nF at the pin | Survives the motor rail on the home pin (insulation fault or wrong cable); the pin never exceeds the zener |
+| Motor output ESD (#81, approved 2026-10-26) | Figure 3.4: 470 pF 100 V optional | 470 pF 50 V X7R 0402 (C1537) on each output | 50 V is 2× the TVS clamp, and the body diodes hold the pin within VS + 1 V. The four capacitors cost about 33 mW at the highest PWM_FREQ (4 % of the driver loss at 0.8 A). The ferrite and varistor scheme was rejected: four more unique parts |
+| Home input ESD (#81, approved 2026-10-26) | not specified | PESD24VS1UL at the connector | Standoff 24 V, breakdown ≥ 26.5 V: off at the 24.4 V TVS clamp on the pin. It clamps a level 4 strike to ≤ 70 V, and RHS lets only 7 mA reach the zener. A 1 nF capacitor (only divides the strike to about 1 kV) was rejected |
 | Current limit | 4.0 A / 2.0 A, one Basic resistor each | RILM = 2 × 1.5 kΩ ‖ (750 Ω, Base) and 2 × 3.3 kΩ ‖ (1.65 kΩ, Extension) | No single Basic value gives 4 A; the pairs land exactly on the datasheet's 750 Ω and 1.65 kΩ rows (3.96–4.84 A, 1.80–2.20 A). The schematic generator writes the two board variants of the sheet |
 | dV/dt and blanking | not set | 4.7 nF on both | Rail up in 20–116 ms with ≤ 0.21 A inrush; current-limit blanking 2.2–7.5 ms |
 | UART bus | 1 kΩ TX/RX (#34) | 1 kΩ in series and a 4.7 kΩ pull-up on the MCU sheet (REQ-MCU MC-15) | PD5 runs half-duplex open drain; TMC2226 Figure 4.1 |
 
 ## Open points
 
-1. **Driver heat at 1.3 A continuous:** about 2.1 W, which puts TJ near 145 °C on the 2-layer board (45 K/W assumed for the QFN). It is handled as #34 decided: moves are short, and firmware reduces current on the 120 °C prewarning. The thermal path and the copper under the exposed pad decide the real figure.
+1. **Driver heat at 1.3 A continuous:** about 2.25 W (RDS(on) +50 % hot, datasheet 3.5), which puts TJ near 117 °C on the 4-layer board (30 K/W, datasheet Table 20.1; thermal path #80). It is handled as #34 decided and reconfirmed in #80: moves are short, and firmware reduces current on the 120 °C prewarning.
 2. **Second source:** the TMC2226-SA-T is a different footprint (HTSSOP-28), not a drop-in; using it needs a board change. Your bare TMC2209 chips can be hand-fitted or sent to JLCPCB as consigned parts.
 3. **Bulk capacitor ripple current** is not listed for the 100 µF parts; the chopper ripple at 1.3 A is checked at bring-up.
 4. **JLCPCB assembly** of the 2 × 2 mm VQFN-HR eFuse is to be confirmed in the assembly BOM tool (#34).

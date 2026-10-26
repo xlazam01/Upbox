@@ -50,6 +50,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 | IP-15 | The external components SHALL follow the datasheet application circuits (LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and Option B p23); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | IP-16 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | IP-17 | The LM74700 charge-pump capacitor SHALL be at least 10× the FET input capacitance at its tolerance and DC-bias corner, and SHALL be charged before the LM5069 insertion delay ends, so the load never runs through the body diode. | CALC |
+| IP-18 | A negative IEC 61000-4-2 level 4 strike on the input connector (#81) SHALL stay within 80 % of the ideal-diode controller's ANODE rating with no added part. | CALC |
 
 ## Application circuit and deviations
 
@@ -76,6 +77,7 @@ The deviations below were approved by MartinLaza on 2026-10-25 (PR #55): the hot
 3. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `HSWAP_PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
 4. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
 5. **Height:** the bulk capacitor is 10.2 mm. Under the Extension Module only 9 mm is free (#40), so it goes outside that area.
-6. **No fuse in the box:** a shorted QHS together with a short downstream is limited only by the fuse in the user's supply cable. The user documentation names the fuse to fit (20 A at the battery).
-7. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, shunt thermal resistance, the X7R DC-bias factor, and the voltage at which the power-up load starts to draw. Several FET numbers were read from graphs.
-8. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+6. **Shunt thermal resistance (#80):** 33.3 K/W from the HoCG2512 power curve (3 W to 70 °C, zero at 170 °C), on the recommended large-electrode pads; IP-10 and IP-13 use it.
+7. **No fuse in the box:** a shorted QHS together with a short downstream is limited only by the fuse in the user's supply cable. The user documentation names the fuse to fit (20 A at the battery).
+8. **Assumptions** (listed in the report): rail ceramics besides the bulk capacitor, input cable inductance, the X7R DC-bias factor, and the voltage at which the power-up load starts to draw. Several FET numbers were read from graphs.
+9. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.

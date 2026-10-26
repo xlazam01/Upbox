@@ -12,7 +12,7 @@ The contract for the MCU sheet of the Base Unit (`mcu.kicad_sch`), written befor
 - An 8 MHz HSE crystal on PF0/PF1 is always fitted. The PLL gives 64 MHz SYSCLK and 48 MHz USB (#36).
 - VDD/VDDA (pin 8) and VREF+ (pin 7) are fed through GZ1608D601TF ferrites with ceramic decoupling. VREFBUF is unused, so the Dew Probe dividers stay ratiometric ([#37](https://github.com/xlazam01/Upbox/issues/37)).
 - The internal I²C runs at 400 kHz and carries three INA226, the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
-- A DFU plunger sits on the back panel's upper row ([#41](https://github.com/xlazam01/Upbox/issues/41)). The status LEDs are on the I/O expander (#39).
+- The DFU plunger is an Alps SKRTLAE010 right-angle tact switch behind a Ø2 mm pinhole on the front panel, pressed with a pin ([#78](https://github.com/xlazam01/Upbox/issues/78)). The status LEDs are on the I/O expander (#39).
 - +3V3 is 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
 ## Interface
@@ -66,7 +66,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 ## Open points
 
 1. **I²C bus capacitance** (150 pF) is an estimate. The 2.2 kΩ pull-up sits at 94 % of the rise-time limit. If the link adds more than about 10 pF, drop to 1.5 kΩ, which still passes the 3 mA sink limit.
-2. **Programming connector:** SWD (SWDIO, SWCLK, NRST, +3V3, GND) is a sheet interface. The connector type is chosen at the root; Tag-Connect TC2030 pads add no part and no fee.
+2. **Programming connector:** SWD (SWDIO, SWCLK, NRST, +3V3, GND) is a sheet interface, wired at the root to J15: a JST PH 1×5 2.0 mm footprint (B5B-PH-K-S, C157993), DNP and hand-fitted when needed, so no setup fee. Pinout 1 +3V3 (VTref), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST ([#77](https://github.com/xlazam01/Upbox/issues/77)).
 3. **G0B0 DFU:** the G0B0's ROM DFU runs from the HSE. Its accepted HSE frequencies in AN2606 are still unchecked, and DFU on a G0B0 board must be bench-tested before relying on the second source (#36).
 4. **Current assumptions:** peripheral current (10 mA), GPIO load current (10 mA) and bus capacitance are listed in the report until bring-up.
 5. **The other ENN and IN bias resistors** belong to the stepper (#34) and Power Output sheets. The ENN pull-up value is still undecided (pin map open point 3).

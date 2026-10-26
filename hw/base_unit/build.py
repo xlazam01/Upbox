@@ -1,8 +1,8 @@
 """Base Unit root: every block sheet and every panel connector, joined by net labels.
 
 Connectors and their parts follow docs/requirements/CONN-connector-list.md; the link pinout is fw/pinmap/board_pins.toml.
-Flat Panel and Storage/IO are placeholders (interface only) until their contracts merge. Labels on nets that only join
-sheet pins carry ERC exclusions written by schgen (KiCad reports them as not connected; the netlist is right).
+Labels on nets that only join sheet pins carry ERC exclusions written by schgen (KiCad reports them as not connected;
+the netlist is right).
 Regenerate: python hw/base_unit/build.py"""
 import json
 import pathlib
@@ -14,12 +14,15 @@ sys.path[:0] = [str(HW / "tools" / "schgen"), str(HW / "blocks")]
 
 import ambient_sensor  # noqa: E402
 import dew_probe  # noqa: E402
+import eeprom  # noqa: E402
 import fan_output  # noqa: E402
 import input_protection  # noqa: E402
+import io_expander  # noqa: E402
+import light_output  # noqa: E402
 import logic_power  # noqa: E402
 import mcu  # noqa: E402
-import placeholders  # noqa: E402
 import power_output  # noqa: E402
+import servo_rail  # noqa: E402
 import stepper_channel  # noqa: E402
 import stepper_supply  # noqa: E402
 from schgen import Page, Project  # noqa: E402
@@ -33,9 +36,10 @@ Purpose: root of the Base Unit: every block sheet and every panel connector (CON
 Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
 Status: DRAFT
 Interface: none (root)
-Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)
+Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
-Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."""
+Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). DFU plunger SW1 sits behind a front-panel pinhole (#78).
+SWD (#77): J15 JST PH 1x5 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 +3V3 (probe VTref, never the probe's 3.3 V output on a powered box), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST. SWCLK is PA14-BOOT0: the probe drives it against RBOOT 10k, and RBTN 1k limits the current while the DFU plunger is held (MC-06)."""
 
 
 def build():
@@ -146,9 +150,12 @@ def build():
     sheet("Stepper_Supply_1", stepper_supply.build("Base"), (40, 180),
           {"EN": "STEP_EFUSE_EN", "FLT": "STEP_EFUSE_FLT"})
 
-    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None, "DFU_BTN": None})  # no SWD/DFU part yet
-    sheet("Flat_Panel_1", placeholders.build(placeholders.FLAT_PANEL), (140, 140))
-    sheet("Storage_IO_1", placeholders.build(placeholders.STORAGE_IO), (140, 175))
+    sheet("MCU_1", mcu.build(), (140, 50))                       # SWD J15 (#77), DFU SW1 (#78)
+    sheet("Servo_Rail_1", servo_rail.build(), (140, 140),
+          {"VSEL0": "SERVO_VSEL0", "VSEL1": "SERVO_VSEL1", "SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT",
+           "SERVO_TX": "SERVO_OUT", "SERVO_VP": "FP_SERVO_V", "SERVO_SIG": "FP_SERVO_SIG"})
+    sheet("Light_Output_1", light_output.build(), (140, 162),
+          {"LIGHT_EN": "LIGHT_EFUSE_EN", "LIGHT_FLT": "LIGHT_EFUSE_FLT", "CC_EN": "LIGHT_CC_EN", "LIGHT_P": "FP_LIGHT"})
 
     po = power_output.build()
     for i, (ch, bias) in enumerate((("PO6_BASE", "+3V3"), ("PO3_1", "GND"), ("PO3_2", "GND"), ("DEW1", "GND"),
@@ -163,6 +170,8 @@ def build():
                "HOME_CONN": f"HOME_CONN{c}", "DIAG": f"DIAG{c}", "HOME": f"HOME{c}",
                **{o: f"STEPPER{c}_{o}" for o in ("OA1", "OA2", "OB1", "OB2")}}, Channel=f"Focuser {c}")
     sheet("Fan_Output_1", fan_output.build(), (40, 205), {"FAN_EN": "FAN_EFUSE_EN", "FAN_FLT": "FAN_EFUSE_FLT"})
+    sheet("IO_Expander_1", io_expander.build(), (140, 180))      # last, so the pages above keep their numbers
+    sheet("EEPROM_1", eeprom.build(), (140, 210))
 
     # ---------------------------------------------------------------- connectors (back and front panel, link)
     x = 380
@@ -205,6 +214,12 @@ def build():
     connector("Connector_Generic:Conn_02x20_Odd_Even", "J14", "Board link", "C25503128", (500, 90),
               "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
               {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})
+    connector("Switch:SW_Push", "SW1", "DFU", "C110293", (x, 320),              # DFU plunger, MC-06 (#78)
+              "Button_Switch_SMD:SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", {"1": "DFU_BTN", "2": "+3V3"})
+    swd = connector("Connector_Generic:Conn_01x05", "J15", "SWD (DNP)", "C157993", (500, 150),
+                    "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical",
+                    {"1": "+3V3", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "NRST"})
+    swd.dnp = True                                             # footprint only (#77): no setup fee
     return p
 
 

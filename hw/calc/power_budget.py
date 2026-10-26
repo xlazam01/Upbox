@@ -63,8 +63,8 @@ I_CONTACT = decided(3, "A", "#40: contact rating 3 A")
 LINK_IMBALANCE = assume(1.2, "", "current sharing between parallel contacts within ±20 %")
 
 # ---------------------------------------------------------------- box heat (#14, #41)
-RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, hot parts gap-padded to the top wall")
-DT_AIR = assume(5, "K", "inside air above the extrusion wall; until the thermal-path work measures it")
+RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, extrusion wall to outdoor air")
+DT_AIR = assume(5, "K", "inside air above the extrusion wall; #80: parts sink into board copper only, so all heat crosses the inside air; the bring-up measurement confirms it (fan fallback #83)")
 T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the system requirements fix it")
 
 # ---------------------------------------------------------------- hard short on an output (ADR 0007)
