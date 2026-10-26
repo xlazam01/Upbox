@@ -2818,7 +2818,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DFU_BTN, DIAG1, DIAG2, DIAG3, EXP_INT, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, VBUS_SENSE (in); DEN_BASE,\n  DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_PWM, LIGHT_SET, STEP1, STEP2, STEP3,\n  STEP_EFUSE_EN_EXT (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST, SERVO_OUT, SWCLK, SWDIO, TMC_UART, USB_DM,\n  USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2, PA3, PB10 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets."
+	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DFU_BTN, DIAG1, DIAG2, DIAG3, EXP_INT, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, VBUS_SENSE (in); DEN_BASE,\n  DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_PWM, LIGHT_SET, STEP1, STEP2, STEP3,\n  STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST, SERVO_OUT, SWCLK, SWDIO,\n  TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2, PA3, PB10 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 27.94)
@@ -2849,6 +2849,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "fb003de9-b413-5f77-9c0a-2faeaba0c6e0")
+	)
+	(junction
+		(at 157.48 63.5)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "81366047-3cc7-5a72-91bb-79ad3dfbb31b")
 	)
 	(junction
 		(at 165.1 50.8)
@@ -3652,13 +3658,23 @@
 	)
 	(wire
 		(pts
-			(xy 157.48 50.8) (xy 157.48 99.06)
+			(xy 157.48 50.8) (xy 157.48 63.5)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1bb7af70-1f04-5c0e-ad7e-f9e3e85959fd")
+		(uuid "698b52b3-48be-5122-8fe7-cf718968abe4")
+	)
+	(wire
+		(pts
+			(xy 157.48 63.5) (xy 157.48 99.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7e4c791b-8aed-5a4c-a7ec-c1edebb2e045")
 	)
 	(wire
 		(pts
@@ -3669,6 +3685,16 @@
 			(type default)
 		)
 		(uuid "7c31cef3-8d6e-5fab-98e9-5eb4c11045bd")
+	)
+	(wire
+		(pts
+			(xy 157.48 63.5) (xy 142.24 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6c1254b2-e075-5646-98c6-f4cdc2112046")
 	)
 	(wire
 		(pts
@@ -4504,6 +4530,17 @@
 			(justify right)
 		)
 		(uuid "4dc35b57-37f4-5106-9005-fe11c16dac63")
+	)
+	(hierarchical_label "VREF_PROBE"
+		(shape output)
+		(at 142.24 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c1897899-2fec-5bc3-9cb8-c3e7d76ce1ee")
 	)
 	(hierarchical_label "DFU_BTN"
 		(shape input)

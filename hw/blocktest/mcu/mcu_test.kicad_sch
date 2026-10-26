@@ -1085,6 +1085,10 @@
 		(at 228.6 139.7)
 		(uuid "9800acf0-f4f5-5459-ac4a-b28a61099cf7")
 	)
+	(no_connect
+		(at 228.6 142.24)
+		(uuid "506a4beb-99c5-59c8-85b8-d0606f662e4d")
+	)
 	(wire
 		(pts
 			(xy 177.8 88.9) (xy 162.56 88.9)
@@ -2030,7 +2034,7 @@
 	)
 	(sheet
 		(at 177.8 43.18)
-		(size 50.8 101.6)
+		(size 50.8 104.14)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -2056,7 +2060,7 @@
 			)
 		)
 		(property "Sheetfile" "mcu.kicad_sch"
-			(at 177.8 145.3646 0)
+			(at 177.8 147.9046 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2619,6 +2623,16 @@
 		(pin "TMC_UART" bidirectional
 			(at 228.6 139.7 0)
 			(uuid "6794820b-ec75-5d1a-9d62-dfc7f80f47b9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "VREF_PROBE" output
+			(at 228.6 142.24 0)
+			(uuid "2d8b6df9-4656-51c1-82ce-cf0a05aa6097")
 			(effects
 				(font
 					(size 1.27 1.27)
