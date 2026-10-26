@@ -25,3 +25,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
 | `trinamic-tmc2209-datasheet.pdf` | Trinamic TMC2209 | Rev 1.03, 2019-06-26 | LCSC (C2150710) | 2026-10-26 |
 | `sensirion-sht4x-datasheet.pdf` | Sensirion SHT4x (SHT40) | Version 2, July 2021 | sensirion.com | 2026-10-26 |
+| `microchip-at24c256c-datasheet.pdf` | Microchip (Atmel) AT24C256C | Atmel-8568F, 01/2015 | microchip.com | 2026-10-26 |
+| `ti-tca6416a-datasheet.pdf` | TI TCA6416A | SCPS194F, January 2023 | ti.com | 2026-10-26 |
+| `ti-tla2528-datasheet.pdf` | TI TLA2528 | SBAS961A, April 2020 | ti.com | 2026-10-26 |
+| `kento-kt-0603r-datasheet.pdf` | Hubei KENTO KT-0603R | Rev A.0, 2018-12-06 | LCSC (C2286) | 2026-10-26 |
+| `kento-kt-0805g-datasheet.pdf` | Hubei KENTO KT-0805G | Rev A.0, 2018-12-06 | LCSC (C2297) | 2026-10-26 |
