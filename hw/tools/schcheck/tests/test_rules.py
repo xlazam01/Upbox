@@ -96,6 +96,15 @@ def test_cap_on_rail_without_ic(design, check):
     assert any("no IC supply pin" in v.message for v in found)
 
 
+def test_bulk_capacitor_exception(design, check):
+    s = blk(design)
+    c1, c2 = s.cap("C5", (60.96, 120.65))
+    s.power("+5V", c1, "#PWR10")
+    s.power("GND", c2, "#PWR11")
+    edit_note(s, "Key refs:", "Bulk capacitors: C5\\nKey refs:")
+    assert "SCH-RDB-04" not in check(design)[0]
+
+
 def test_shared_decoupling_exception(design, check):
     drop(blk(design), "(symbol (lib_id \"Device:C\")")
     edit_note(blk(design), "Key refs:", "Shared decoupling: U1\\nKey refs:")

@@ -5,6 +5,7 @@ References: block code numbers each sheet locally (R1, C1, #PWR1); the root keep
 every other sheet instance becomes page x 100 + n (R1 on page 3 is R301). UUIDs are derived from content
 names, so regenerating is byte-identical and a small edit gives a small diff."""
 import json
+import os
 import pathlib
 import re
 import uuid as _uuid
@@ -95,6 +96,27 @@ class Project:
             text = sx.dump(self._sheet_file(page)) + "\n"
             (out / f"{self._file_name(page)}").write_text(text, encoding="utf-8", newline="\n")
         (out / f"{self.name}.kicad_pro").write_text(self._project_file(), encoding="utf-8", newline="\n")
+        table = self._sym_lib_table(out)
+        if table:
+            (out / "sym-lib-table").write_text(table, encoding="utf-8", newline="\n")
+
+    def _sym_lib_table(self, out):
+        """The project libraries the pages use (SCH-PRT-01 option 3), relative to the project directory."""
+        libs = {}
+        for page in self.pages:
+            for p in page.parts:
+                lib = p.symbol.lib_id.split(":", 1)[0]
+                d = page.library.project_lib(lib)
+                if d:
+                    try:
+                        libs[lib] = "${KIPRJMOD}/" + pathlib.Path(os.path.relpath(d.resolve(), out.resolve())).as_posix()
+                    except ValueError:  # another drive (Windows): only outside the repo, e.g. a test's temp dir
+                        libs[lib] = d.resolve().as_posix()
+        if not libs:
+            return ""
+        rows = [["lib", ["name", Str(n)], ["type", Str("KiCad")], ["uri", Str(libs[n])],
+                 ["options", Str("")], ["descr", Str("UpBox project library")]] for n in sorted(libs)]
+        return sx.dump(["sym_lib_table", ["version", 7], *rows]) + "\n"
 
     def _file_name(self, page):
         return f"{self.name}.kicad_sch" if page is self.root else f"{page.stem}.kicad_sch"

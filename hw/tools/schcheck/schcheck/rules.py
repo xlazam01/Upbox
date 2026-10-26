@@ -24,6 +24,7 @@ NET_TOKEN = re.compile(r"^[A-Z0-9+\-][A-Z0-9_+\-]*$")    # SCH-NAM-03 style
 REQ_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
 EXCEPTION_LINE = "Package exceptions:"                   # SCH-PRT-03 escape hatch, refs listed in the note
 SHARED_LINE = "Shared decoupling:"                       # SCH-RDB-04 escape hatch
+BULK_LINE = "Bulk capacitors:"                           # SCH-RDB-04: rail caps that decouple no IC on the sheet
 
 
 @dataclass(frozen=True)
@@ -219,6 +220,7 @@ def check_decoupling(project):
         note = _note(sf) or ""
         shared = set(REQ_ID.findall(_note_line(note, SHARED_LINE) or "")) | set(
             re.findall(r"\b[A-Z]+\d+\b", _note_line(note, SHARED_LINE) or ""))
+        bulk = set(re.findall(r"\b[A-Z]+\d+\b", _note_line(note, BULK_LINE) or ""))
         ic_supply = {}   # wire group -> set of supply pin positions
 
         def is_supply(grp):   # a named rail, or fed by a regulator output on this sheet
@@ -248,9 +250,10 @@ def check_decoupling(project):
             if on_sheet:
                 yield Violation("SCH-RDB-04", sf.path.name, _at(s.at),
                                 f"{s.ref} reaches its IC supply pin only through a label; draw a direct wire")
-            elif any(RAIL.match(n) for n in names):
+            elif any(RAIL.match(n) for n in names) and s.ref not in bulk:
                 yield Violation("SCH-RDB-04", sf.path.name, _at(s.at),
-                                f"{s.ref} decouples {sorted(names)} but no IC supply pin is on this sheet")
+                                f"{s.ref} decouples {sorted(names)} but no IC supply pin is on this sheet; "
+                                f"list a rail's bulk capacitor under '{BULK_LINE}'")
         for grp, pins in ic_supply.items():
             n = caps_on.get(grp, 0)
             refs = set(pins.values())
