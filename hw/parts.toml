@@ -876,3 +876,179 @@ class = "extended"
 package = "PinHeader_1x02"
 alternative = "C492401"
 rating_src = "JLCPCB/LCSC listing C124375, read 2026-10-25"
+
+# ---------------------------------------------------------------- Flat Panel Port (REQ-FP, #60)
+
+[parts.C9864]
+desc = "Buck converter 5.5-36 V, 3 A, 500 kHz, internal high-side FET, HSOIC-8 exposed pad"
+mpn = "TPS5430DDAR"
+manufacturer = "Texas Instruments"
+class = "basic"
+package = "SOIC-8-EP"
+critical = true
+alternative = "C502477"  # TPS5430DDA, same part in tubes
+datasheet = "hw/datasheets/ti-tps5430-datasheet.pdf"
+rating_src = "TPS5430 datasheet SLVS632L (ratings in hw/calc/flat_panel.py)"
+
+[parts.C527401]
+desc = "Constant-current P-FET buck controller 6-42 V, analog and PWM dimming, HVSSOP-10"
+mpn = "LM3409MY/NOPB"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "HVSSOP-10-EP"
+critical = true
+alternative = "C529298"  # LM3409HVMYX/NOPB, same pins and footprint, 75 V version
+datasheet = "hw/datasheets/ti-lm3409-datasheet.pdf"
+rating_src = "LM3409 datasheet SNVS602L (ratings in hw/calc/flat_panel.py)"
+
+[parts.C8678]
+desc = "Schottky diode 40 V 3 A SMA"
+mpn = "SS34"
+manufacturer = "MDD(Microdiode Semiconductor)"
+class = "basic"
+package = "SMA"
+voltage_v = 40
+datasheet = "hw/datasheets/mdd-ss34-datasheet.pdf"
+rating_src = "MDD SS32-SS3200 datasheet Rev 2024A5 (ratings in hw/calc/flat_panel.py)"
+
+[parts.C285792]
+desc = "Inductor 15 µH ±20 % Isat 6 A Irms 6.25 A 45 mΩ molded shielded, 11.6 x 10 mm"
+mpn = "MHCC10040-150M-R7"
+manufacturer = "Chilisin Elec"
+class = "extended"
+package = "L_11.6x10.1"
+tolerance = 0.20
+isat_a = 6.0
+irms_a = 6.25
+dcr_ohm = 0.045
+alternative = "C2903678"  # Chilisin BMRF00101040150MA1, same size and ratings
+datasheet = "hw/datasheets/chilisin-mhcc10040-datasheet.pdf"
+rating_src = "Chilisin MHCC/MHCI series datasheet (Isat at 30 % drop, Irms at 40 K rise)"
+
+[parts.C46550464]
+desc = "Capacitor 220 µF 25 V ±20 % polymer aluminium, 28 mΩ, 2.9 A ripple at 100 kHz, SMD D6.3 x 7.7 mm"
+mpn = "MA25V220M6X8"
+manufacturer = "jieerrui"
+class = "extended"
+package = "CP_Elec_6.3x7.7"
+voltage_v = 25
+esr_ohm = 0.028
+ripple_a = 2.9
+alternative = "C55388452"  # RYM225V220UF6.3*9, 40 mΩ hybrid, same D6.3 footprint (taller)
+rating_src = "JLCPCB/LCSC listing C46550464, read 2026-10-26"
+
+[parts.C393084]
+desc = "Shunt 25 mΩ ±1 % 50 ppm/K 2 W 2512"
+mpn = "RLP25FEER025"
+manufacturer = "TA-I Tech"
+class = "extended"
+package = "2512"
+power_w = 2.0
+tolerance = 0.01
+alternative = "C459683"  # TA-I RLP25FEGR025, 3 W, same 2512
+rating_src = "JLCPCB/LCSC listing C393084, read 2026-10-26"
+
+[parts.C29823]
+desc = "Capacitor 4.7 µF 50 V X7R 1206"
+mpn = "1206B475K500NT"
+manufacturer = "FH (Guangdong Fenghua Advanced Tech)"
+class = "basic"
+package = "1206"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C29823, read 2026-10-26"
+
+[parts.C25752]
+desc = "Resistor 12 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1202TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25752, read 2026-10-26"
+
+[parts.C21190]
+desc = "Resistor 1 kΩ 1 % 0603 thick film"
+mpn = "0603WAF1001T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0603"
+power_w = 0.1
+voltage_v = 75
+rating_src = "JLCPCB/LCSC listing C21190, read 2026-10-26"
+
+[parts.C4410]
+desc = "Resistor 1 kΩ 1 % 1206 thick film"
+mpn = "1206W4F1001T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "1206"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C4410, read 2026-10-26"
+
+[parts.C17944]
+desc = "Resistor 2 kΩ 1 % 1206 thick film"
+mpn = "1206W4F2001T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "1206"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C17944, read 2026-10-26"
+
+[parts.C502477]
+desc = "Buck converter TPS5430 in tubes (alternative for C9864)"
+mpn = "TPS5430DDA"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOIC-8-EP"
+alternative = "C9864"
+datasheet = "hw/datasheets/ti-tps5430-datasheet.pdf"
+rating_src = "TPS5430 datasheet SLVS632L"
+
+[parts.C529298]
+desc = "Constant-current P-FET buck controller LM3409HV, 75 V (alternative for C527401)"
+mpn = "LM3409HVMYX/NOPB"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "HVSSOP-10-EP"
+alternative = "C527401"
+datasheet = "hw/datasheets/ti-lm3409-datasheet.pdf"
+rating_src = "LM3409 datasheet SNVS602L"
+
+[parts.C2903678]
+desc = "Inductor 15 µH ±20 % Isat 6 A Irms 6.25 A 45 mΩ, 11.6 x 10.1 mm (alternative for C285792)"
+mpn = "BMRF00101040150MA1"
+manufacturer = "Chilisin Elec"
+class = "extended"
+package = "L_11.6x10.1"
+tolerance = 0.20
+isat_a = 6.0
+irms_a = 6.25
+dcr_ohm = 0.045
+alternative = "C285792"
+rating_src = "JLCPCB/LCSC listing C2903678, read 2026-10-26"
+
+[parts.C55388452]
+desc = "Capacitor 220 µF 25 V ±20 % hybrid polymer, 40 mΩ, SMD D6.3 x 9 mm (alternative for C46550464)"
+mpn = "RYM225V220UF6.3*9"
+manufacturer = "Honor Elec"
+class = "extended"
+package = "CP_Elec_6.3x7.7"
+voltage_v = 25
+esr_ohm = 0.040
+ripple_a = 2.1
+alternative = "C46550464"
+rating_src = "JLCPCB/LCSC listing C55388452, read 2026-10-26"
+
+[parts.C459683]
+desc = "Shunt 25 mΩ ±1 % 50 ppm/K 3 W 2512 (alternative for C393084)"
+mpn = "RLP25FEGR025"
+manufacturer = "TA-I Tech"
+class = "extended"
+package = "2512"
+power_w = 3.0
+tolerance = 0.01
+alternative = "C393084"
+rating_src = "JLCPCB/LCSC listing C459683, read 2026-10-26"

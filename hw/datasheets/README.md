@@ -25,3 +25,7 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
 | `trinamic-tmc2209-datasheet.pdf` | Trinamic TMC2209 | Rev 1.03, 2019-06-26 | LCSC (C2150710) | 2026-10-26 |
 | `sensirion-sht4x-datasheet.pdf` | Sensirion SHT4x (SHT40) | Version 2, July 2021 | sensirion.com | 2026-10-26 |
+| `ti-tps5430-datasheet.pdf` | TI TPS5430 | SLVS632L, April 2026 | ti.com | 2026-10-26 |
+| `ti-lm3409-datasheet.pdf` | TI LM3409 | SNVS602L, June 2016 | ti.com | 2026-10-26 |
+| `mdd-ss34-datasheet.pdf` | MDD SS32-SS3200 (SS34) | Rev 2024A5 | LCSC (C8678) | 2026-10-26 |
+| `chilisin-mhcc10040-datasheet.pdf` | Chilisin MHCC/MHCI series (MHCC10040-150M) | no revision | LCSC (C285792) | 2026-10-26 |
