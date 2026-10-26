@@ -52,6 +52,54 @@ def test_pin_transform(rot, mirror, pin1):
     assert r.pin(2) == (20 - pin1[0], 20 - pin1[1])
 
 
+@pytest.mark.parametrize("rot,out1", [(0, (0, -1)), (90, (-1, 0)), (180, (0, 1)), (270, (1, 0))])
+def test_pin_out(rot, out1):
+    r = Page("t", "t").part("Device:R", "R1", "1k", (10, 10), rot)
+    assert r.pin_out(1) == out1 and r.pin_out(2) == (-out1[0], -out1[1])
+
+
+def _child(stem, placeholder=False):
+    ch = Page("c", stem)
+    ch.hlabel("A", (10, 10), "input", 180)
+    if placeholder:
+        ch.placeholder = True
+    else:
+        r = ch.part("Device:R", "R1", "1k", (20, 13), 0, "Resistor_SMD:R_0402_1005Metric")
+        ch.wire((10, 10), (20, 10))
+        ch.part("power:GND", "#PWR1", "GND", r.pin(2), txt="lib")
+    return ch
+
+
+def _root(children, label_on):
+    root = Page("r", "root")
+    for i, ch in enumerate(children):
+        s = root.sheet(f"C_{i + 1}", ch, (40, 20 + 20 * i), (20, 6), [("A", 2)])
+        if i in label_on:
+            a = s.pin("A")
+            root.wire(a, (a[0] - 6, a[1]))
+            root.label("N", (a[0] - 6, a[1]), 180)
+        else:
+            root.nc(s.pin("A"))
+    return root
+
+
+def test_sheet_only_root_labels_get_exclusions():
+    ch = _child("c")
+    ex = Project("t", _root([ch, ch], {0, 1}))._erc_exclusions()
+    assert len(ex) == 2 and all(e.startswith("label_dangling|") and e.endswith("||") for e in ex)
+
+
+def test_root_label_on_one_sheet_pin_fails():
+    with pytest.raises(ValueError):
+        Project("t", _root([_child("c"), _child("d")], {0}))._erc_exclusions()
+
+
+def test_placeholder_labels_excluded():
+    ex = Project("t", _root([_child("c"), _child("p", placeholder=True)], {0, 1}))._erc_exclusions()
+    kinds = sorted(e.split("|")[0] for e in ex)
+    # root labels: sheet-only (dangling) and one pin in all (isolated); the real child's own label; the placeholder's
+    assert kinds == ["isolated_pin_label"] * 3 + ["label_dangling"] * 3
+
 def test_diagonal_wire_rejected():
     with pytest.raises(ValueError):
         Page("t", "t").wire((0, 0), (2, 2))

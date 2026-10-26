@@ -28,14 +28,16 @@ class Symbol:
         self.lib_id, self.node = lib_id, node
         name = lib_id.split(":", 1)[1]
         self._pins = {}  # (unit, body_style) -> [(number, x, y)]
+        self.angles = {}  # number -> pin angle in degrees: the direction from the connection point into the body
         for sub in sx.children(node, "symbol"):
             m = re.fullmatch(re.escape(name) + r"_(\d+)_(\d+)", sub[1])
             if not m:
                 raise ValueError(f"{lib_id}: unexpected sub-symbol name {sub[1]!r}")
             for p in sx.children(sub, "pin"):
                 at = sx.child(p, "at")
-                self._pins.setdefault((int(m[1]), int(m[2])), []).append(
-                    (str(sx.child(p, "number")[1]), float(at[1]), float(at[2])))
+                num = str(sx.child(p, "number")[1])
+                self._pins.setdefault((int(m[1]), int(m[2])), []).append((num, float(at[1]), float(at[2])))
+                self.angles[num] = float(at[3]) if len(at) > 3 else 0.0
 
     def pins(self, unit=1, body_style=1):
         """Pins of one unit; unit 0 and body style 0 are shared by all units and styles."""

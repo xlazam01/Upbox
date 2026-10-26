@@ -226,10 +226,127 @@ class Project:
         return node
 
     def _project_file(self):
-        pro = {"erc": {"rule_severities": {k: "error" for k in ERC_ERRORS}},
-               "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
+        erc = {"rule_severities": {k: "error" for k in ERC_ERRORS}}
+        exclusions = self._erc_exclusions()
+        if exclusions:
+            erc["erc_exclusions"] = exclusions
+        pro = {"erc": erc, "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
                "text_variables": self.text_variables}
         return json.dumps(pro, indent=2) + "\n"
+
+    def _erc_exclusions(self):
+        """ERC exclusions for what KiCad flags on a root made of sheets, though the netlist is right:
+        - label_dangling: a root label whose net on the root reaches no symbol pin, only sheet pins. It must reach at
+          least two sheet pins, so a really dangling label still fails the build.
+        - isolated_pin_label: a root label whose whole net has one pin, because the other side is a placeholder
+          sheet. Anywhere else one pin is a design error and fails the build.
+        - label_dangling inside placeholder sheets: their labels have no circuit yet."""
+        root = self.root
+        sheet_pins = [(s, n, s.pin(n)) for s in root.sheets for n in s.pins]
+        pins = [p.pin(n) for p in root.parts for n, _, _ in p.symbol.pins(p.unit)]
+        nets = _page_nets(root)
+        out = []
+        for text, p, _ in root.labels:
+            grp = nets.find(p)
+            n_root = sum(nets.find(q) == grp for q in pins)
+            mine = [(s, n) for s, n, q in sheet_pins if nets.find(q) == grp]
+            if n_root == 0:
+                if len(mine) < 2:
+                    raise ValueError(f"root label {text} at {p} reaches {len(mine)} sheet pin(s) and no symbol pin")
+                out.append(self._exclusion("label_dangling", root.stem, "label", text, p))
+            total = n_root + sum(_pins_behind(s.child, n) for s, n in mine)
+            if total == 1:
+                if not any(s.child.placeholder for s, _ in mine):
+                    raise ValueError(f"root label {text} at {p}: its net has a single pin")
+                out.append(self._exclusion("isolated_pin_label", root.stem, "label", text, p))
+                for s, n in mine:                                     # and the real sheet's own label on that net
+                    if not s.child.placeholder:
+                        path = f"/{self.root_uuid}/{self.sheet_uuid(root, s)}"
+                        out += [self._exclusion("isolated_pin_label", s.child.stem, "hlabel", t, q, path)
+                                for t, q, _, _ in s.child.hlabels if t == n]
+        for inst in self.instances:                                   # placeholder sheets: interface only, no circuit
+            if inst.page.placeholder:
+                for text, p, _, _ in inst.page.hlabels:
+                    out.append(self._exclusion("label_dangling", inst.page.stem, "hlabel", text, p, inst.path_str))
+        return sorted(set(out))
+
+    def _exclusion(self, kind, stem, item, text, p, path=None):
+        uid = _uid(stem, item, text, *p) if item == "label" else _uid(stem, item, text)
+        return (f"{kind}|{round(mm(p[0]) * 10000)}|{round(mm(p[1]) * 10000)}|{uid}|"
+                f"00000000-0000-0000-0000-000000000000|{path or '/' + self.root_uuid}/||")
+
+
+_NETS = {}
+
+
+def _page_nets(page):
+    """The page's wire nets, with every pin, sheet pin and label on them; same-name labels joined."""
+    key = (id(page), len(page.wires), len(page.parts), len(page.labels))
+    if key not in _NETS:
+        _NETS[key] = _build_nets(page)
+    return _NETS[key]
+
+
+def _build_nets(page):
+    nets = _Nets(page.wires)
+    pts = [p.pin(n) for p in page.parts for n, _, _ in p.symbol.pins(p.unit)]
+    pts += [s.pin(n) for s in page.sheets for n in s.pins] + [p for _, p, _ in page.labels]
+    pts += [p for _, p, _, _ in page.hlabels]
+    for pt in pts:
+        nets.add(pt)
+    by_name = {}
+    for text, p, *_ in page.labels + page.hlabels:
+        by_name.setdefault(text, []).append(p)
+    for ps in by_name.values():
+        for p in ps[1:]:
+            nets.union(ps[0], p)
+    return nets
+
+
+def _pins_behind(page, label):
+    """Symbol pins (power symbols included) a sheet pin reaches inside its child page, through nested sheets too."""
+    nets = _page_nets(page)
+    starts = [p for text, p, _, _ in page.hlabels if text == label]
+    if not starts:
+        return 0
+    grp = nets.find(starts[0])
+    n = sum(nets.find(p.pin(k)) == grp for p in page.parts for k, _, _ in p.symbol.pins(p.unit))
+    return n + sum(_pins_behind(s.child, k) for s in page.sheets for k in s.pins if nets.find(s.pin(k)) == grp)
+
+
+class _Nets:
+    """Union-find over grid points joined by wires: a point on a wire (end or interior) belongs to that wire."""
+
+    def __init__(self, wires):
+        self.parent, self.wires = {}, [tuple(sorted(w)) for w in wires]
+        for a, b in self.wires:
+            self.union(a, b)
+        for a, b in self.wires:                                       # a wire end on another wire is a T
+            for c, d in self.wires:
+                for e in (a, b):
+                    if _on(e, c, d):
+                        self.union(e, c)
+
+    def add(self, p):
+        self.find(p)
+        for a, b in self.wires:
+            if _on(p, a, b):
+                self.union(p, a)
+
+    def find(self, p):
+        self.parent.setdefault(p, p)
+        while self.parent[p] != p:
+            self.parent[p] = self.parent[self.parent[p]]
+            p = self.parent[p]
+        return p
+
+    def union(self, a, b):
+        self.parent[self.find(a)] = self.find(b)
+
+
+def _on(p, a, b):
+    return min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= p[1] <= max(a[1], b[1]) and (
+        a[0] == b[0] == p[0] or a[1] == b[1] == p[1])
 
 
 def _hidden(prop):
