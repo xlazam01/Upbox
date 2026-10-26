@@ -10,7 +10,7 @@ The v1 power budget: what every load draws, what the input and the board-to-boar
 
 - Input: 15 A rating, 11–15 V, firmware warning at **11 A** and latch at **> 11.5 A** for 2 s (decided on #29, 2026-10-25, for box heat; #32 had 14 A / 16 A), LM5069 hardware trip at 19.3–24.7 A on a 2.5 mΩ ±0.5 % shunt, IRFS7430 ideal-diode FET and IPB017N10N5LF hot-swap FET, **no backstop fuse** in the box (dropped on PR #55, 2026-10-25, for box heat; #32 had a 20 A mini blade). The input-stage numbers come from [REQ-IP](REQ-IP-input-protection.md) and its datasheets.
 - Outputs: the camera output on the Base Unit (rated **5 A**, decided on #30, 2026-10-25), a 6 A Power Output on the Extension Module, two 3 A Power Outputs and two Dew Channels on the Base Unit, two more Dew Channels on the Extension Module, all BTS7008-1EPP (ADR 0006, ADR 0007). Dew Channels are rated **1.5 A** so they can keep RCA jacks (decided on #30, 2026-10-25; ADR 0007 amended). The highest sustained current per channel is its 1.1× slow firmware trip (#33).
-- Motor branches: 2.8 A worst draw behind a 4.0 A eFuse on the Base Unit, 1.4 A behind 2.0 A on the Extension Module (#34).
+- Motor branches: 2.8 A worst draw behind a 4.0 A eFuse on the Base Unit, 1.4 A behind 2.0 A on the Extension Module (#34). The eFuse limits (3.96 A / 1.80 A minimum) and the driver loss while holding come from [REQ-ST](REQ-ST-stepper.md).
 - Flat Panel Port: Servo Rail up to 7.4 V / 3 A peaks lasting seconds, Light Output 1 A (#35).
 - Logic: TPS560430X 600 mA buck, 200 mA from VBUS in USB-only operation (bMaxPower raised from #37's 100 mA on PR #56, 2026-10-26). The 3.3 V loads, the buck efficiency and the USB path (PTC, P-FET) come from [REQ-LP](REQ-LP-logic-power.md).
 - Link: 2×20 socket with 8 contacts of 12 V at a 3 A contact rating (#40; replaces the XT30UPB named in #29 and ADR 0006).
@@ -36,7 +36,7 @@ At the time of writing (full tables in the report):
 
 - **Currents:** the channel ratings add up to 32 A and the worst sustained currents to 32.9 A, so the outputs are oversubscribed about 2.2:1 against the 15 A input. The firmware input latch decides when it is exceeded. A typical rig draws about **10.4 A**.
 - **Link:** the Extension Module can draw 11.3 A sustained (its 6 A output at 1.1× trip, both Dew Channels at 1.65 A, the Rotator). That is 57 % of the contact rating per pin with ±20 % sharing, and inside the 12 A link limit #40 quotes.
-- **Heat (Base Unit):** about **2.3 W** for a typical rig, so the inside air in the 1455L1201 sits near 47.8 °C at a 35 °C outdoor ambient. The thermal design case at the 11.5 A latch gives **2.7 W** and about **49.3 °C**, inside the 50 °C limit. The input path is the largest share (0.98 W at the latch: ideal diode at its 29 mV regulation 0.33 W, shunt 0.33 W, hot-swap FET 0.32 W).
+- **Heat (Base Unit):** about **2.4 W** for a typical rig, so the inside air in the 1455L1201 sits near 48.0 °C at a 35 °C outdoor ambient. The thermal design case at the 11.5 A latch gives **2.8 W** and about **49.5 °C**, inside the 50 °C limit (the TMC2226 holding loss from REQ-ST, 0.18 W each, includes its 7.5 mA supply current). The input path is the largest share (0.98 W at the latch: ideal diode at its 29 mV regulation 0.33 W, shunt 0.33 W, hot-swap FET 0.32 W).
 - **Hard short:** the bulk capacitance needed on the 12 V rail is about **330 µF**. The input block fits 470 µF (376 µF at −20 %). Behind the eFuses, the motor drivers' bulk capacitors cannot help, because the eFuses block reverse current.
 
 ## Thermal design case
@@ -51,6 +51,6 @@ The input sits at its sustained limit (the 11.5 A latch), all on the Base Unit. 
    - A typical rig (10.4 A) runs 0.6 A below the 11 A warning and 1.1 A below the latch, so many rigs will see the warning. The user documentation should say so.
    - Light Output rule (decided 2026-10-25): the user documentation states it; firmware does not enforce it.
 3. **Link limit (resolved 2026-10-25):** with 1.5 A Dew Channels the Extension Module's worst sustained current is 11.3 A, inside #40's 12 A link limit.
-4. **Assumptions:** TMC2226 and buck losses and efficiencies, the 3.3 V load, the typical-rig currents, cable inductance, outdoor ambient and the box's convection figure. The report lists every one of them. Each one is replaced when its block brings its datasheet, or at bring-up for the box measurements.
+4. **Assumptions:** buck losses and efficiencies, the 3.3 V load, the typical-rig currents, cable inductance, outdoor ambient and the box's convection figure. The report lists every one of them. Each one is replaced when its block brings its datasheet, or at bring-up for the box measurements.
 5. **Not covered here:** thermal coupling of the hot parts to the extrusion (the thermal-path work).
 6. **Box heat with the input-stage datasheets (decided 2026-10-25):** REQ-IP's datasheet numbers put the input path at 1.47 W at the 11.5 A latch with the fuse (the LM74700 holds up to 29 mV across the ideal-diode FET; the warm fuse is about 3.7 mΩ), 0.9 K over the limit. The backstop fuse was dropped: 0.98 W and 49.3 °C, 0.7 K of margin.

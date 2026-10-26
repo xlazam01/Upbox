@@ -12,6 +12,7 @@ python hw/calc/power_budget.py          # power budget report
 python hw/calc/input_protection.py      # input protection report
 python hw/calc/logic_power.py           # logic power report
 python hw/calc/mcu.py                   # MCU report
+python hw/calc/stepper.py               # Stepper Channels and motor supply report
 python -m pytest -q hw/calc/tests       # what CI runs
 ```
 
@@ -22,3 +23,4 @@ python -m pytest -q hw/calc/tests       # what CI runs
 | `input_protection.py` | [REQ-IP](../../docs/requirements/REQ-IP-input-protection.md) | [TRACE-IP](../../docs/requirements/TRACE-IP.md) |
 | `logic_power.py` | [REQ-LP](../../docs/requirements/REQ-LP-logic-power.md) | [TRACE-LP](../../docs/requirements/TRACE-LP.md) |
 | `mcu.py` | [REQ-MCU](../../docs/requirements/REQ-MCU-controller.md) | [TRACE-MCU](../../docs/requirements/TRACE-MCU.md) |
+| `stepper.py` | [REQ-ST](../../docs/requirements/REQ-ST-stepper.md) | [TRACE-ST](../../docs/requirements/TRACE-ST.md) |

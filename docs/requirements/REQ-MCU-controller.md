@@ -40,13 +40,14 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 | MC-09 | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
 | MC-10 | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
 | MC-11 | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
+| MC-15 | The TMC2226 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
 | MC-12 | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
 | MC-13 | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | MC-14 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 
-`+3V3 → FBVDD → VDD/VDDA` (CVDD1 4.7 µF, CVDD2 100 nF) `→ FBREF → VREF+` (CREF1 1 µF, CREF2 100 nF). VBAT goes to `+3V3` with CVBAT. Y1 sits on PF0/PF1 with CX1/CX2 to GND, and NRST has CNRST to GND. On PA14-BOOT0, RBOOT goes to GND and RBTN to `DFU_BTN`. RSCL/RSDA pull PB6/PB7 up to `+3V3`, and RDENPD pulls DEN_BASE down to GND.
+`+3V3 → FBVDD → VDD/VDDA` (CVDD1 4.7 µF, CVDD2 100 nF) `→ FBREF → VREF+` (CREF1 1 µF, CREF2 100 nF). VBAT goes to `+3V3` with CVBAT. Y1 sits on PF0/PF1 with CX1/CX2 to GND, and NRST has CNRST to GND. On PA14-BOOT0, RBOOT goes to GND and RBTN to `DFU_BTN`. RSCL/RSDA pull PB6/PB7 up to `+3V3`, RDENPD pulls DEN_BASE down to GND, and PD5 reaches the `TMC_UART` bus through RUART with RUARTPU to `+3V3`.
 
 The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 
@@ -59,6 +60,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 | DFU entry | #36 open: option bytes | Option bytes nBOOT_SEL = 0, nBOOT1 = 1: the BOOT0 pin selects the boot. 10 kΩ pull-down on PA14-BOOT0, plunger to `+3V3` through 1 kΩ | Uses the #41 plunger. The 1 kΩ protects an SWD probe driving PA14 when the plunger is pressed. Firmware can still jump to system memory |
 | I²C pull-ups | not decided | 2.2 kΩ on PB6/PB7 | Inside the Fast-mode window at an estimated 150 pF |
 | DEN pull-down | pin map open point 3 | 100 kΩ on DEN_BASE | Keeps diagnosis off in reset and in the ROM bootloader. The Extension Module's DEN gets its own on that board |
+| TMC UART (added with REQ-ST, needs approval) | #34: 1 kΩ TX/RX, single wire | 1 kΩ in series from PD5, 4.7 kΩ pull-up to `+3V3` on the bus | TMC2226 Figure 4.1; the MCU pin runs half-duplex open drain, so the bus needs a pull-up |
 
 ## Open points
 

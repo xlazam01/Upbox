@@ -7,6 +7,7 @@ from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
 import logic_power as lp
 import power_output as po
+import stepper as st
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
@@ -28,12 +29,11 @@ I_PO3 = decided(3, "A", "#5 / ADR 0007: 3 A Power Output, two on the Base Unit")
 I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Channel rated 1.5 A for RCA jacks")
 
 # ---------------------------------------------------------------- motors (#34)
-I_STEP_BASE = decided(2.8, "A", "#34: Base Unit motor branch worst-case draw (Focusers 1-2)")
-I_STEP_EXT = decided(1.4, "A", "#34: Extension Module motor branch worst-case draw (Rotator)")
-I_EFUSE_STEP_BASE_MIN = decided(3.6, "A", "#34: Base Unit eFuse 4.0 A, minimum trip 3.6 A")
-I_EFUSE_STEP_EXT_MIN = decided(1.8, "A", "#34: Extension Module eFuse 2.0 A, minimum trip 1.8 A")
+I_STEP_BASE, I_STEP_EXT = st.I_DRAW_BASE, st.I_DRAW_EXT  # #34 worst-case branch draws, via REQ-ST
+I_EFUSE_STEP_BASE_MIN = st.ilim("Base")[0]  # REQ-ST: RILM 750 Ω, datasheet row
+I_EFUSE_STEP_EXT_MIN = st.ilim("Ext")[0]  # REQ-ST: RILM 1.65 kΩ, datasheet row
 I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper at IHOLD ~30 % of 0.8 A; until the stepper block")
-P_TMC_HOLD = assume(0.15, "W", "TMC2226 loss while holding; datasheet joins with the stepper block")
+P_TMC_HOLD = st.tmc_loss(st.HOLD_FRAC * st.I_RUN_DEFAULT)  # REQ-ST: holding at 30 % of the 0.8 A default
 
 # ---------------------------------------------------------------- Flat Panel Port (#35)
 V_SERVO_MAX = decided(7.4, "V", "#35: highest Servo Rail setting")
