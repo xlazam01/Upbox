@@ -80,7 +80,7 @@ These are the rules every UpBox schematic follows. The schematic is generated fr
 | SCH-ELE-03 | Every Power Output and other switched power output SHALL be short-circuit protected. | HR |
 | SCH-ELE-04 | The USB port SHALL have ESD protection. | HR |
 | SCH-ELE-05 | The cabled I2C to the Ambient Sensor SHALL have a low-capacitance ESD array. The block note states the added capacitance against the 400 pF I2C bus limit. | HR |
-| SCH-ELE-06 | NTC inputs (Dew Probes) and stepper home inputs SHALL have a series resistor plus a capacitor at the MCU side. No ESD array required. | HR |
+| SCH-ELE-06 | NTC inputs (Dew Probes) and stepper home inputs SHALL have a series resistor plus a capacitor at the MCU side, plus an ESD clamp at the connector that does not conduct at the line's highest fault voltage; its leakage is counted in the accuracy calc (#81). | HR |
 | SCH-ELE-07 | Internal buses that never leave the box SHALL NOT get ESD parts. | HR |
 
 ## 7. Calculations and traceability

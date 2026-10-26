@@ -7,6 +7,7 @@ Application circuits: TMC2209 Rev 1.03 Figure 3.1 p11 (standard application), ch
 import input_protection as ip
 import logic_power as lp
 import mcu
+import esd
 import power_output as po
 from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 
@@ -14,6 +15,7 @@ FIRST = len(Param.registry)  # this module's own inputs start here (the report l
 
 S_TMC = "trinamic-tmc2209-datasheet.pdf"
 S_EF = "ti-tps25947-datasheet.pdf"
+S_TVSH = "nexperia-pesd24vs1ul-datasheet.pdf"
 
 # ---------------------------------------------------------------- driver: TMC2209-LA-T (TMC2226-SA-T second source)
 VS_ABS = ds(32, "V", S_TMC, "Rev 1.03 p72 19 VVS max")
@@ -35,6 +37,17 @@ T_OTPW = ds(100, "°C", S_TMC, "Rev 1.03 p75 tOTPW overtemperature prewarning mi
 TJ_OP = ds(125, "°C", S_TMC, "Rev 1.03 p72 20.1 TJ max operating")
 C_VS_BULK = ds(100e-6, "F", S_TMC, "Rev 1.03 p11 3.1: minimum capacity of 100 µF near the driver")
 VI_MAX_OVER = ds(0.5, "V", S_TMC, "Rev 1.03 p72 19 logic input voltage max VVIO + 0.5 V")
+V_ESD_AP = ds(4e3, "V", S_TMC, "Rev 1.03 p72 19 VESDAP ESD protection for interface pins in application, HBM")
+C_MOT_RANGE = (ds(100e-12, "F", S_TMC, "Rev 1.03 p14 3.7 / Figure 3.4: motor output capacitors 100 pF to 1 nF"),
+               ds(1e-9, "F", S_TMC, "Rev 1.03 p14 3.7 / Figure 3.4: motor output capacitors 100 pF to 1 nF"))
+F_PWM_MAX = ds(58.5e3, "Hz", S_TMC, "Rev 1.03 p37 Table 6.1 fPWM = 2/410 fCLK at the 12 MHz internal clock (highest setting)")
+
+# ---------------------------------------------------------------- home input ESD clamp: PESD24VS1UL
+VRWM_H = ds(24, "V", S_TVSH, "2 May 2024 p4 Table 6 VRWM max")
+VBR_H_MIN = ds(26.5, "V", S_TVSH, "2 May 2024 p4 Table 6 VBR min at 25 °C")
+IRM_H = ds(50e-9, "A", S_TVSH, "2 May 2024 p4 Table 6 IRM max at VRWM")
+VCL_H = ds(70, "V", S_TVSH, "2 May 2024 p4 Table 6 VCL max at IPPM = 3 A, 8/20 µs")
+VESD_H = ds(23e3, "V", S_TVSH, "2 May 2024 p3 Table 5 VESD IEC 61000-4-2 contact discharge")
 
 # ---------------------------------------------------------------- motor supply eFuse: TPS259470L
 VIN_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VIN max")
@@ -77,6 +90,8 @@ CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
     "CCP": ("C1532", 22e-9), "CVCP": ("C307331", 100e-9),
     "RENN": ("C25744", 10e3),
     "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C94381", 3.3), "CH": ("C15195", 10e-9),
+    "CMA1": ("C1537", 470e-12), "CMA2": ("C1537", 470e-12), "CMB1": ("C1537", 470e-12), "CMB2": ("C1537", 470e-12),
+    "DHE": ("C477994", None),  # #81: motor output capacitors (Figure 3.4) and the home input ESD clamp
 }
 SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in parallel, value per board
     "U1": ("C3662793", None), "CIN": ("C49678", 100e-9),
@@ -203,6 +218,27 @@ def checks():
                        (V_RAIL_MAX - v_lo) ** 2 / cval("RHPU") / cpart("RHPU")["power_w"], 0.5, ""))
     out.append(at_most("ST-07", "home input on the zener vs the FT pin abs max", po.zener_range()[1], v_lo + po.V_PIN_OVER,
                        "V"))
+
+    # ST-12: ESD at the motor connector (#81, IEC 61000-4-2 level 4)
+    c_m = cval("CMA1")
+    out.append(at_least("ST-12", "motor output capacitor vs TMC2209 3.7 minimum", c_m, C_MOT_RANGE[0], "F",
+                        f"strike {esd.V_CONTACT / 1e3:g} kV against {V_ESD_AP / 1e3:g} kV HBM on the pins"))
+    out.append(at_most("ST-12", "motor output capacitor vs TMC2209 3.7 maximum", c_m, C_MOT_RANGE[1], "F"))
+    p_cm = 4 * c_m * (1 + C_TOL) * V_RAIL_MAX ** 2 * F_PWM_MAX
+    out.append(at_most("ST-12", "chopper loss of the 4 output capacitors / driver loss at 0.8 A", p_cm / tmc_loss(I_RUN_DEFAULT),
+                       0.05, "", f"{1e3 * p_cm:.1f} mW at the highest PWM_FREQ"))
+    for v, name in ((V_RAIL_MAX, "working voltage"), (V_TVS, "TVS clamp")):
+        out.append(at_least("ST-12", f"motor output capacitor rating / {name}", cpart("CMA1")["voltage_v"] / v, 2.0, "",
+                            "body diodes hold the pin within VS + 1 V"))
+    out.append(at_least("ST-12", "DHE standoff / motor rail (OVLO backstop max)", VRWM_H / V_RAIL_MAX, 1.0, ""))
+    out.append(at_least("ST-12", "DHE breakdown min / TVS clamp", VBR_H_MIN / V_TVS, 1.0, "",
+                        "off with the motor rail on the home pin, even at the input TVS clamp"))
+    out.append(at_least("ST-12", "DHE ESD rating / level 4 contact", VESD_H / esd.V_CONTACT, 1.0, ""))
+    i_cl = (VCL_H - po.zener_range()[0]) / (cval("RHS") * (1 - R_TOL))
+    out.append(at_most("ST-12", "current into DH behind RHS at the DHE clamp", i_cl, 10e-3, "A",
+                       f"VCL {VCL_H:g} V; the pin stays on the zener"))
+    out.append(at_most("ST-12", "DHE leakage x RHPU / home input high margin", IRM_H * cval("RHPU"),
+                       0.1 * (min(v_lo, po.zener_range()[0]) - mcu.VIH_K * v_hi), "V"))
 
     # ST-08: motor supply eFuse per board
     for board, draw in (("Base", I_DRAW_BASE), ("Ext", I_DRAW_EXT)):

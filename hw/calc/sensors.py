@@ -3,9 +3,10 @@ current limit, I2C pull-ups and ESD for the cabled SHT40), probe_head.kicad_sch 
 dew_probe.kicad_sch (one NTC input, instantiated per Dew Probe).
 
 Run `python hw/calc/sensors.py` for the report that goes into the design note; the tests assert every check.
-Application circuit: SHT4x datasheet Version 2 Figure 1 p3; SCH-ELE-05 / SCH-ELE-06 (REQ-SCH)."""
+Application circuit: SHT4x datasheet Version 2 Figure 1 p3; SCH-ELE-05 / SCH-ELE-06 (REQ-SCH); Dew Probe ESD clamp #81."""
 import math
 
+import esd
 import logic_power as lp
 import mcu
 from calc import Param, assume, at_least, at_most, decided, ds, load_parts
@@ -43,6 +44,8 @@ T_ERR_TYP = {
 # ---------------------------------------------------------------- ESD array and supply switch
 C_ESD = ds(3.5e-12, "F", S_ESD, "Doc ID 11265 Rev 5 p2 Table 2 Ci/o-GND max at VR = 1.65 V")
 RDS_SW = ds(0.085, "Ω", S_PFET, "Rev 3.1 p2 RDS(ON) max at VGS = -2.5 V")
+I_RM_ESD = lp.I_RM_ESD  # USBLC6 leakage, also on each Dew Probe tip (#81)
+VCL_ESD = ds(31.2, "V", S_ESD, "Doc ID 11265 Rev 5 p4 2.1 VCL+ for IEC 61000-4-2 level 4 contact, 8 kV / 330 Ω, VBUS = 5 V")
 C_MCU_PIN = ds(5e-12, "F", S_MCU, "DS13560 Rev 2 p94 Table 55 CIO typ")
 ET_ADC = ds(6.5, "LSB", S_MCU, "DS13560 Rev 2 p103 Table 63 ET max, 2 V < VDDA < 3.6 V, full temperature range")
 
@@ -76,7 +79,8 @@ AMBIENT = {  # ambient_sensor.kicad_sch (Base Unit)
     "RPSDA": ("C25879", 2.2e3), "RPSCL": ("C25879", 2.2e3), "UESD": ("C7519", None),
 }
 PROBE_HEAD = {"U1": ("C7461846", None), "C1": ("C1525", 100e-9)}  # probe_head.kicad_sch (break-off tab)
-DEW = {"RPU": ("C25744", 10e3), "RS": ("C11702", 1e3), "CF": ("C1525", 100e-9)}  # dew_probe.kicad_sch, per probe
+DEW = {"RPU": ("C25744", 10e3), "RS": ("C11702", 1e3), "CF": ("C1525", 100e-9),  # dew_probe.kicad_sch, per probe
+       "UESD": ("C7519", None)}  # #81: ESD clamp on the jack tip, I/O1 only, VBUS on +3V3
 PROBES_ON_VREF = 2  # Dew Probes 1-2 on the Base Unit pull up to VREF+
 R_TOL = 0.01
 
@@ -101,11 +105,13 @@ def t_from_r(r):
     return 1 / (1 / 298.15 + math.log(r / NTC_R25) / NTC_B) - 273.15
 
 
-def code(t_c, r25=None, b=None, rpu=None):
-    """ADC code for a probe temperature (ratiometric: pull-up and ADC share VREF+)."""
+def code(t_c, r25=None, b=None, rpu=None, i_leak=0.0):
+    """ADC code for a probe temperature (ratiometric: pull-up and ADC share VREF+). i_leak is a current drawn from the
+    probe node (the ESD clamp's leakage, either sign); it shifts the node by i_leak x (pull-up ‖ NTC), taken against
+    the lowest VREF+ so the shift in codes is the largest."""
     rpu = val(DEW, "RPU") if rpu is None else rpu
     r = r_ntc(t_c, r25, b)
-    return 2 ** ADC_BITS * r / (r + rpu)
+    return 2 ** ADC_BITS * (r / (r + rpu) - i_leak * r * rpu / (r + rpu) / lp.V3V3_MIN)
 
 
 def t_from_code(c):
@@ -115,13 +121,15 @@ def t_from_code(c):
 
 
 def optic_error(t_c):
-    """Worst-case Dew Probe error at a temperature: NTC R25 and B, pull-up, ADC total error and self-heating."""
+    """Worst-case Dew Probe error at a temperature: NTC R25 and B, pull-up, ADC total error, ESD clamp leakage and
+    self-heating."""
     worst = 0.0
     for r25 in (NTC_R25 * (1 - NTC_R_TOL), NTC_R25 * (1 + NTC_R_TOL)):
         for b in (NTC_B * (1 - NTC_B_TOL), NTC_B * (1 + NTC_B_TOL)):
             for rpu in (val(DEW, "RPU") * (1 - R_TOL), val(DEW, "RPU") * (1 + R_TOL)):
                 for et in (-ET_ADC, ET_ADC):
-                    worst = max(worst, abs(t_from_code(code(t_c, r25, b, rpu) + et) - t_c))
+                    for il in (-I_RM_ESD, I_RM_ESD):
+                        worst = max(worst, abs(t_from_code(code(t_c, r25, b, rpu, il) + et) - t_c))
     r = r_ntc(t_c)
     v_ref = lp.V3V3_MAX
     p_self = (v_ref * r / (r + val(DEW, "RPU"))) ** 2 / r
@@ -129,12 +137,14 @@ def optic_error(t_c):
 
 
 def optic_error_rss(t_c):
-    """Root-sum-square of the independent tolerance terms (NTC R25, NTC B, pull-up, ADC total error) plus self-heating,
+    """Root-sum-square of the independent tolerance terms (NTC R25, NTC B, pull-up, ADC total error, ESD clamp leakage)
+    plus self-heating,
     which is a bias and adds linearly. SN-08 is judged on this; optic_error gives the worst case."""
     terms = [abs(t_from_code(code(t_c, r25=NTC_R25 * (1 + NTC_R_TOL))) - t_c),
              abs(t_from_code(code(t_c, b=NTC_B * (1 + NTC_B_TOL))) - t_c),
              abs(t_from_code(code(t_c, rpu=val(DEW, "RPU") * (1 + R_TOL))) - t_c),
-             abs(t_from_code(code(t_c) + ET_ADC) - t_c)]
+             abs(t_from_code(code(t_c) + ET_ADC) - t_c),
+             abs(t_from_code(code(t_c, i_leak=I_RM_ESD)) - t_c)]
     r = r_ntc(t_c)
     p_self = (lp.V3V3_MAX * r / (r + val(DEW, "RPU"))) ** 2 / r
     return math.sqrt(sum(e * e for e in terms)) + p_self / NTC_DISS
@@ -249,6 +259,15 @@ def checks():
                         - i_vref * mcu.part("FBREF")["dcr_ohm"], mcu.VREF_MIN, "V"))
     out.append(at_most("SN-10", "off-board current per Dew Probe jack (shorted probe)", v_hi / val(DEW, "RPU"), 0.4e-3, "A",
                        "#38: the pull-up limits the 3.3 V leaving the box"))
+
+    # SN-14: Dew Probe ESD clamp (#81, IEC 61000-4-2 level 4)
+    out.append(at_most("SN-14", "UESD VBUS (+3V3 max) vs USBLC6 VRM", v_hi, lp.V_RM_ESD, "V", "the leakage figure holds"))
+    leak = max(abs(t_from_code(code(t, i_leak=I_RM_ESD)) - t) for t in temps)
+    out.append(at_most("SN-14", "optic error from the UESD leakage alone, -20..30 °C", leak, 0.1, "K",
+                       f"{1e9 * I_RM_ESD:.0f} nA max; included in SN-08"))
+    q_rs = (VCL_ESD - v_lo) / (val(DEW, "RS") * (1 - R_TOL)) * 5 * esd.TAU
+    out.append(at_most("SN-14", "strike step on CF behind RS at the USBLC6 clamp", q_rs / (val(DEW, "CF") * (1 - 0.1)),
+                       0.1, "V", "the ADC pin never leaves its rails"))
 
     # SN-11: derating
     for table, ref, v in ((DEW, "RPU", v_hi), (DEW, "RS", v_hi), (AMBIENT, "RPSDA", v_hi)):

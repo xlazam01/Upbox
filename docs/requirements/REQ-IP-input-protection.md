@@ -50,6 +50,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 | IP-15 | The external components SHALL follow the datasheet application circuits (LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and Option B p23); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | IP-16 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | IP-17 | The LM74700 charge-pump capacitor SHALL be at least 10× the FET input capacitance at its tolerance and DC-bias corner, and SHALL be charged before the LM5069 insertion delay ends, so the load never runs through the body diode. | CALC |
+| IP-18 | A negative IEC 61000-4-2 level 4 strike on the input connector (#81) SHALL stay within 80 % of the ideal-diode controller's ANODE rating with no added part. | CALC |
 
 ## Application circuit and deviations
 

@@ -43,6 +43,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 | PO-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
 | PO-12 | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | PO-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| PO-14 | OUT SHALL withstand an IEC 61000-4-2 level 4 strike at the connector (#81) with the Table 22 output capacitor and no added part. | CALC |
 
 ## Application circuit and deviations
 

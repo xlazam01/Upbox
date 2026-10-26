@@ -627,6 +627,27 @@ power_w = 0.25
 voltage_v = 200
 rating_src = "JLCPCB/LCSC listing C17901, read 2026-10-26"
 
+# ESD on the external lines (#81); the Dew Probe clamp reuses the USBLC6-2SC6 (C7519) above
+[parts.C1537]
+desc = "Capacitor 470 pF 50 V X7R 0402"
+mpn = "0402B471K500NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "preferred"
+package = "0402"
+voltage_v = 50
+alternative = "C106207"  # YAGEO CC0402KRX7R9BB471, extended
+rating_src = "JLCPCB/LCSC listing C1537, read 2026-10-26"
+
+[parts.C477994]
+desc = "ESD protection diode, unidirectional, 24 V standoff, 150 W 8/20 µs, DFN1006-2 (SOD-882)"
+mpn = "PESD24VS1UL,315"
+manufacturer = "Nexperia"
+class = "extended"
+package = "SOD-882"
+alternative = "C552477"  # Nexperia PESD24VS1ULD,315, same footprint
+datasheet = "hw/datasheets/nexperia-pesd24vs1ul-datasheet.pdf"
+rating_src = "PESD24VS1UL product data sheet, 2 May 2024 (ratings in hw/calc/stepper.py)"
+
 # Alternatives named above that are not used on a sheet yet
 [parts.C137973]
 desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
@@ -638,6 +659,25 @@ power_w = 0.0625
 voltage_v = 50
 alternative = "C25118"
 rating_src = "JLCPCB/LCSC listing C137973, read 2026-10-25"
+
+[parts.C106207]
+desc = "Capacitor 470 pF 50 V X7R 0402 (alternative for C1537)"
+mpn = "CC0402KRX7R9BB471"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0402"
+voltage_v = 50
+alternative = "C1537"
+rating_src = "JLCPCB/LCSC listing C106207, read 2026-10-26"
+
+[parts.C552477]
+desc = "ESD protection diode, unidirectional, 24 V standoff, DFN1006-2 (SOD-882) (alternative for C477994)"
+mpn = "PESD24VS1ULD,315"
+manufacturer = "Nexperia"
+class = "extended"
+package = "SOD-882"
+alternative = "C477994"
+rating_src = "JLCPCB/LCSC listing C552477, read 2026-10-26 (VRWM 24 V, VBR 26.5 V, VCL 70 V, 23 pF)"
 
 [parts.C353528]
 desc = "Zener 3.3 V 500 mW SOD-123 (alternative for C94381)"
