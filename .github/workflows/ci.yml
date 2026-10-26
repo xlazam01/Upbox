@@ -89,7 +89,9 @@ jobs:
           for pro in $(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' | sort); do
             sch="${pro%.kicad_pro}.kicad_sch"
             echo "== $sch"
-            kicad-cli sch erc --severity-all --exit-code-violations -o /tmp/erc.rpt "$sch" || { cat /tmp/erc.rpt; exit 1; }
+            # errors and warnings only: the ERC exclusions schgen writes (root labels on sheet-only nets,
+            # placeholder sheets) are checked by schgen itself and must not fail the job
+            kicad-cli sch erc --severity-error --severity-warning --exit-code-violations -o /tmp/erc.rpt "$sch"               || { cat /tmp/erc.rpt; exit 1; }
             kicad-cli sch export netlist --format kicadxml -o /tmp/net.xml "$sch"
             python3 hw/tools/parts/partscheck.py /tmp/net.xml
           done

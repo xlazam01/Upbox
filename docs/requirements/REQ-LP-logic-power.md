@@ -27,7 +27,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 | `DP_CONN`, `DM_CONN` | bidirectional | D+ / D− at the receptacle |
 | `USB_DP`, `USB_DM` | bidirectional | D+ / D− to the MCU, behind the USBLC6 |
 | `VBUS_SENSE` | output | Divided VBUS to an MCU GPIO; high while a Host supplies VBUS |
-| `+3V3` | output | 3.3 V logic rail for both boards |
+| `+3V3` | output | 3.3 V logic rail for both boards. On the sheet it is the `+3V3` power symbol (a system net, SCH-HIE-07), not a hierarchical pin |
 | `GND` | system rail | Ground |
 
 ## Requirements

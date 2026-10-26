@@ -1,0 +1,213 @@
+"""Base Unit root: every block sheet and every panel connector, joined by net labels.
+
+Connectors and their parts follow docs/requirements/CONN-connector-list.md; the link pinout is fw/pinmap/board_pins.toml.
+Flat Panel and Storage/IO are placeholders (interface only) until their contracts merge. Labels on nets that only join
+sheet pins carry ERC exclusions written by schgen (KiCad reports them as not connected; the netlist is right).
+Regenerate: python hw/base_unit/build.py"""
+import json
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+HW = HERE.parent
+sys.path[:0] = [str(HW / "tools" / "schgen"), str(HW / "blocks")]
+
+import ambient_sensor  # noqa: E402
+import dew_probe  # noqa: E402
+import input_protection  # noqa: E402
+import logic_power  # noqa: E402
+import mcu  # noqa: E402
+import placeholders  # noqa: E402
+import power_output  # noqa: E402
+import stepper_channel  # noqa: E402
+import stepper_supply  # noqa: E402
+from schgen import Page, Project  # noqa: E402
+
+LINK = json.loads((HW / "pins" / "mcu_pins.json").read_text(encoding="utf-8"))["link"]
+POWER = {"GND", "+3V3", "+12V_IN"}
+LINK_NET = {"+12V_EXT": "+12V_IN"}   # the link's 12 V block is the protected rail (#40, no link fuse)
+
+NOTE = """UpBox Base Unit
+Purpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.
+Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
+Status: DRAFT
+Interface: none (root)
+Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)
+Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.
+Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."""
+
+
+def build():
+    p = Page("UpBox Base Unit", "root", paper="A1")
+    p.note(NOTE, (12, 10), (420, 20))
+    pwr, flg = iter(range(1, 999)), iter(range(1, 99))
+
+    def power(net, at, out_dir):
+        """A power symbol at the end of a stub, turned to point away along the stub (dx, dy)."""
+        if net == "GND":
+            rot = {(-1, 0): 270, (1, 0): 90, (0, 1): 0, (0, -1): 180}[out_dir]
+            lib = "GND"
+        else:
+            rot = {(-1, 0): 90, (1, 0): 270, (0, -1): 0, (0, 1): 180}[out_dir]
+            lib = "+12V" if net == "+12V_IN" else net
+        p.part(f"power:{lib}", f"#PWR{next(pwr)}", net, at, rot, txt="lib")
+
+    def flag(at, rot=0):
+        p.part("power:PWR_FLAG", f"#FLG{next(flg)}", "PWR_FLAG", at, rot, txt="hide")
+
+    def stub(a, d, net, length=6, side=1):
+        """A stub from a pin out along d, ending in a label, a power symbol or a no-connect (net None). A top or bottom
+        pin gets a short leg, then turns towards `side` (away from the symbol's centre) so the label reads level."""
+        if net is None:
+            p.nc(a)
+            return
+        if d[1]:                                                  # top/bottom pin: short leg, then away from centre
+            leg = (a[0], a[1] + 3 * d[1])
+            if net in POWER:
+                p.wire(a, leg)
+                power(net, leg, (0, d[1]))
+                return
+            end = (leg[0] + side * length, leg[1])
+            p.wire(a, leg, end)
+            p.label(net, end, 180 if side < 0 else 0)
+            return
+        end = (a[0] + length * d[0], a[1])
+        p.wire(a, end)
+        if net in POWER:
+            power(net, end, d)
+        else:
+            p.label(net, end, 180 if d[0] < 0 else 0)
+
+    def sheet(name, child, at, nets=None, width=34, **fields):
+        """A sheet symbol sized to its pins; each pin to its root net (default: the label's own name)."""
+        nets = nets or {}
+        labels = child.hlabels_by_name()
+        left = [n for n, s in labels if s == "input"]
+        right = [n for n, s in labels if s != "input"]
+        rows = max(len(left), len(right))
+        pins = [(n, 2 + 2 * i) for i, n in enumerate(left)] + [(n, 2 + 2 * i) for i, n in enumerate(right)]
+        s = p.sheet(name, child, at, (width, 2 * rows + 2), pins, **fields)
+        for n in left:
+            stub(s.pin(n), (-1, 0), nets.get(n, n))
+        for n in right:
+            stub(s.pin(n), (1, 0), nets.get(n, n))
+        return s
+
+    def connector(lib, ref, value, code, at, fp, nets, mirror=None):
+        """A connector with every pin stubbed outward to nets[pin number]; stacked pins are wired once. Adjacent pins
+        on one side that carry the same positive rail share a short bus with one power symbol at its top."""
+        j = p.part(lib, ref, value, at, 0, fp, mirror=mirror, txt="hide", **mcu.lcsc(code))
+        pins = {}
+        for num, _, _ in j.symbol.pins(1):
+            pins.setdefault(j.pin(num), num)
+        side_runs = {}
+        for a, num in pins.items():
+            d, net = j.pin_out(num), nets.get(num)
+            if net in POWER - {"GND"} and d[1] == 0:           # GND keeps one turned symbol per pin
+                side_runs.setdefault((d, a[0]), []).append((a[1], net))
+        bussed = set()
+        for (d, x), rows in side_runs.items():
+            rows.sort()
+            run = [rows[0]]
+            for r in rows[1:] + [(None, None)]:
+                if r[0] is not None and r[0] - run[-1][0] == 2 and r[1] == run[0][1] and (x, r[0] - 1) not in pins:
+                    run.append(r)
+                    continue
+                if len(run) > 1:                                  # bus the run: stubs to x_out, one symbol at the end
+                    xo, net = x + 4 * d[0], run[0][1]
+                    ys = [y for y, _ in run]
+                    for y in ys:
+                        p.wire((x, y), (xo, y))
+                        bussed.add((x, y))
+                    p.wire((xo, ys[0]), *[(xo, y) for y in ys[1:]])
+                    for y in ys[1:-1]:
+                        p.junction((xo, y))
+                    end = (xo, ys[0] - 2) if net != "GND" else (xo, ys[-1] + 2)
+                    p.wire((xo, ys[0] if net != "GND" else ys[-1]), end)
+                    p.junction((xo, ys[0] if net != "GND" else ys[-1]))
+                    power(net, end, (0, -1) if net != "GND" else (0, 1))
+                run = [r]
+        for a, num in pins.items():
+            if a not in bussed:
+                stub(a, j.pin_out(num), nets.get(num), side=-1 if a[0] < at[0] else 1)
+        top = min(y for _, y in pins)                              # name and value above the pins
+        j.place_text("Reference", (at[0] + 1, top - 5), "left")
+        j.place_text("Value", (at[0] + 1, top - 3), "left")
+        return j
+
+    # ---------------------------------------------------------------- sheets
+    ip = sheet("Input_Protection_1", input_protection.build(), (40, 50))
+    lp = sheet("Logic_Power_1", logic_power.build(), (40, 80))
+    amb = sheet("Ambient_Sensor_1", ambient_sensor.build(), (40, 115))
+    dew = dew_probe.build()
+    for c, y in ((1, 145), (2, 160)):
+        sheet(f"Dew_Probe_{c}", dew, (40, y), {"ADC": f"DEW_PROBE{c}", "PROBE": f"PROBE{c}"}, Channel=str(c))
+    sheet("Stepper_Supply_1", stepper_supply.build("Base"), (40, 180),
+          {"EN": "STEP_EFUSE_EN", "FLT": "STEP_EFUSE_FLT"})
+
+    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None, "DFU_BTN": None})  # no SWD/DFU part yet
+    sheet("Flat_Panel_1", placeholders.build(placeholders.FLAT_PANEL), (140, 140))
+    sheet("Storage_IO_1", placeholders.build(placeholders.STORAGE_IO), (140, 175))
+
+    po = power_output.build()
+    for i, (ch, bias) in enumerate((("PO6_BASE", "+3V3"), ("PO3_1", "GND"), ("PO3_2", "GND"), ("DEW1", "GND"),
+                                    ("DEW2", "GND"))):
+        sheet(f"Power_Output_{i + 1}", po, (240, 50 + 20 * i),
+              {"IN": f"IN_{ch}", "SENSE": f"IS_{ch}", "DEN": "DEN_BASE", "IN_BIAS": bias, "OUT": f"OUT_{ch}"},
+              Channel=ch)
+    st = stepper_channel.build()
+    for c, (ms1, y) in enumerate((("GND", 160), ("+3V3", 190)), 1):  # UART addresses 0 and 1
+        sheet(f"Stepper_Channel_{c}", st, (240, y),
+              {"STEP": f"STEP{c}", "DIR": f"DIR{c}", "ENN": "ENN_BASE", "MS1": ms1, "MS2": "GND",
+               "HOME_CONN": f"HOME_CONN{c}", "DIAG": f"DIAG{c}", "HOME": f"HOME{c}",
+               **{o: f"STEPPER{c}_{o}" for o in ("OA1", "OA2", "OB1", "OB2")}}, Channel=f"Focuser {c}")
+
+    # ---------------------------------------------------------------- connectors (back and front panel, link)
+    x = 380
+    j1 = connector("Connector_Generic:Conn_01x02", "J1", "XT60PW-M 12V IN", "C98732", (x, 50),
+                   "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal", {"1": "VIN_RAW", "2": "GND"})
+    for n, dy in (("1", -2), ("2", 2)):                          # the input and GND are driven from here
+        a = j1.pin(n)
+        p.wire((a[0] - 3, a[1]), (a[0] - 3, a[1] + dy))
+        p.junction((a[0] - 3, a[1]))
+        flag((a[0] - 3, a[1] + dy), 0 if dy < 0 else 180)
+    usb = {**{n: "VBUS_CONN" for n in ("A4", "A9", "B4", "B9")}, "A5": "CC1", "B5": "CC2",
+           "A6": "DP_CONN", "B6": "DP_CONN", "A7": "DM_CONN", "B7": "DM_CONN",
+           **{n: "GND" for n in ("A1", "A12", "B1", "B12")}, "SH": "SHIELD"}
+    connector("Connector:USB_C_Receptacle_USB2.0_16P", "J2", "USB-C", "C165948", (x + 20, 80),
+              "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", usb)
+    connector("UpBox:PJ-242", "J3", "Ambient Sensor", "C49284719", (x, 130),
+              "UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal", {"1G": "AMB_VDD", "5": "AMB_SDA", "2": "AMB_SCL", "1": "GND"})
+    for c, y in ((1, 150), (2, 165)):
+        connector("Connector_Audio:AudioJack4", f"J{3 + c}", f"Dew Probe {c}", "C431535", (x, y),
+                  "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
+                  {"T": f"PROBE{c}", "R1": "GND", "R2": "GND", "S": "GND"})
+    for i, (ch, name) in enumerate((("PO6_BASE", "Camera 5A"), ("PO3_1", "3A Output 1"), ("PO3_2", "3A Output 2"))):
+        connector("Connector_Generic:Conn_01x02", f"J{6 + i}", name, "C122431", (x, 185 + 10 * i),
+                  "Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal",
+                  {"1": f"OUT_{ch}", "2": "GND"})
+    for i, ch in enumerate(("DEW1", "DEW2")):
+        connector("Connector:Conn_Coaxial", f"J{9 + i}", f"Dew Channel {i + 1}", "C18080", (x, 220 + 14 * i),
+                  "UpBox:RCA_BOOMELE_AV-5_Horizontal", {"1": f"OUT_{ch}", "2": "GND"})
+    for c in (1, 2):
+        connector("Connector_Generic:Conn_02x03_Top_Bottom", f"J{10 + c}", f"Stepper {c}", "C127367",
+                  (x, 240 + 15 * c), "Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal",
+                  {"1": f"STEPPER{c}_OA1", "2": f"STEPPER{c}_OA2", "3": f"STEPPER{c}_OB1", "4": f"STEPPER{c}_OB2",
+                   "5": f"HOME_CONN{c}", "6": "GND"})
+    connector("Connector_Generic:Conn_02x02_Top_Bottom", "J13", "Flat Panel", "C122413", (x, 290),
+              "Connector_Molex:Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal",
+              {"1": "GND", "2": "FP_SERVO_V", "3": "FP_LIGHT", "4": "FP_SERVO_SIG"})        # ADR 0004
+    connector("Connector_Generic:Conn_02x20_Odd_Even", "J14", "Board link", "C25503128", (500, 90),
+              "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
+              {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})
+    return p
+
+
+def project():
+    return Project("base_unit", build())
+
+
+if __name__ == "__main__":
+    for f in HERE.glob("*.kicad_*"):
+        f.unlink()
+    project().write(HERE)

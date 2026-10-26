@@ -3,7 +3,8 @@
 # class: basic | preferred | extended, as the JLCPCB parts library lists it ("preferred" is Extended with the
 #   preferred flag). Every unique extended or preferred part costs a setup fee per board order.
 # alternative: a stocked LCSC part that fits the same footprint without a schematic change. Required for
-#   extended and preferred parts and for critical parts.
+#   extended and preferred parts and for critical parts. Where none is stocked, `no_alternative` gives the
+#   reason instead (the connector list's open points).
 # Ratings are what the calculations derate against; `rating_src` says where they come from.
 # Stock is not stored here: hw/tools/parts/jlc_stock.py reads it live.
 
@@ -143,7 +144,7 @@ desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
 mpn = "LM5069MM-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VSSOP-10"
+package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
 alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
@@ -154,7 +155,7 @@ desc = "Current and power monitor, 36 V, I2C, VSSOP-10"
 mpn = "INA226AIDGSR"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VSSOP-10"
+package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
 alternative = "C2653870"  # INA226AIDGST, same part on a small reel
 datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
@@ -330,7 +331,7 @@ desc = "Inductor 12 µH ±20 % 2.2 A / 2.8 A 58 mΩ shielded, 6 x 6 mm"
 mpn = "SWPA6045S120MT"
 manufacturer = "Sunlord"
 class = "extended"
-package = "L_6.0x6.0"
+package = "SWPA6045S"  # footprint Inductor_SMD:L_Sunlord_SWPA6045S
 tolerance = 0.20
 isat_a = 2.2  # lower of the two listed currents, so it holds whichever one is saturation
 irms_a = 2.2
@@ -551,7 +552,7 @@ desc = "eFuse 2.7-23 V, 0.5-6 A adjustable, latch-off, reverse blocking, VQFN-HR
 mpn = "TPS259470LRPWR"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VQFN-10"
+package = "RPW0010A"  # TI VQFN-HR-10 2 x 2 mm; project footprint UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm
 critical = true
 alternative = "C3662799"
 datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
@@ -676,7 +677,7 @@ desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative 
 mpn = "LM5069MMX-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VSSOP-10"
+package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
 alternative = "C111822"
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
@@ -687,7 +688,7 @@ desc = "Current and power monitor, 36 V, I2C, VSSOP-10 (alternative for C49851)"
 mpn = "INA226AIDGST"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VSSOP-10"
+package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
 alternative = "C49851"
 datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
@@ -790,7 +791,7 @@ desc = "eFuse TPS259470, auto-retry (alternative for C3662793; firmware latches 
 mpn = "TPS259470ARPWR"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "VQFN-10"
+package = "RPW0010A"  # TI VQFN-HR-10 2 x 2 mm; project footprint UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm
 critical = true
 alternative = "C3662793"
 datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
@@ -1052,3 +1053,140 @@ power_w = 3.0
 tolerance = 0.01
 alternative = "C393084"
 rating_src = "JLCPCB/LCSC listing C459683, read 2026-10-26"
+
+# ---------------------------------------------------------------- connectors (Base Unit root, CONN-connector-list.md)
+
+[parts.C98732]
+desc = "XT60PW-M male, right angle, PCB (12 V input)"
+mpn = "XT60PW-M"
+manufacturer = "Changzhou Amass Elec"
+class = "extended"
+package = "XT60PW-M"
+no_alternative = "none stocked on this footprint (CONN-connector-list open point 3)"
+rating_src = "hw/connectors/connectors.toml XT60_IN (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C122431]
+desc = "Micro-Fit 3.0 2x1 right angle (5 A and 3 A Power Outputs)"
+mpn = "430450200"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0200"
+alternative = "C239459"
+rating_src = "hw/connectors/connectors.toml PO6_BASE / PO3_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C239459]
+desc = "Micro-Fit compatible 2x1 right angle (alternative for C122431)"
+mpn = "C3030WR-2x1P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0200"
+alternative = "C122431"
+rating_src = "hw/connectors/connectors.toml PO6_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C127367]
+desc = "Micro-Fit 3.0 2x3 right angle (Stepper Channels)"
+mpn = "430450600"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0600"
+alternative = "C239461"
+rating_src = "hw/connectors/connectors.toml STEPPER_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C239461]
+desc = "Micro-Fit compatible 2x3 right angle (alternative for C127367)"
+mpn = "C3030WR-2x3P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0600"
+alternative = "C127367"
+rating_src = "hw/connectors/connectors.toml STEPPER_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C122413]
+desc = "Micro-Fit 3.0 2x2 right angle (Flat Panel Port, ADR 0004 pinout)"
+mpn = "430450400"
+manufacturer = "MOLEX"
+class = "extended"
+package = "43045-0400"
+alternative = "C5362472"
+rating_src = "hw/connectors/connectors.toml FLAT_PANEL (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C5362472]
+desc = "Micro-Fit compatible 2x2 right angle (alternative for C122413)"
+mpn = "C3030WR-2x2P"
+manufacturer = "CJT(Changjiang Connectors)"
+class = "extended"
+package = "43045-0400"
+alternative = "C122413"
+rating_src = "hw/connectors/connectors.toml FLAT_PANEL (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C165948]
+desc = "USB-C receptacle USB 2.0, 16 pin, SMD right angle"
+mpn = "TYPE-C-31-M-12"
+manufacturer = "Korean Hroparts Elec"
+class = "extended"
+package = "TYPE-C-31-M-12"
+alternative = "C5337088"
+rating_src = "hw/connectors/connectors.toml USB_C (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C5337088]
+desc = "USB-C receptacle, same footprint (alternative for C165948)"
+mpn = "TYPE-C-31-M-12A"
+manufacturer = "Korean Hroparts Elec"
+class = "extended"
+package = "TYPE-C-31-M-12"
+alternative = "C165948"
+rating_src = "hw/connectors/connectors.toml USB_C (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C18080]
+desc = "RCA jack right angle, through hole (Dew Channels)"
+mpn = "AV-5"
+manufacturer = "BOOMELE(Boom Precision Elec)"
+class = "extended"
+package = "AV-5"
+no_alternative = "none stocked on this footprint (CONN-connector-list open point 3)"
+rating_src = "hw/connectors/connectors.toml DEW_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C431535]
+desc = "3.5 mm jack PJ-320D, SMD (Dew Probes)"
+mpn = "PJ-320D"
+manufacturer = "SHOU HAN"
+class = "extended"
+package = "PJ320D"
+alternative = "C668606"
+rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C668606]
+desc = "3.5 mm jack PJ-342, rings grounded (alternative for C431535)"
+mpn = "PJ-342"
+manufacturer = "SHOU HAN"
+class = "extended"
+package = "PJ320D"
+alternative = "C431535"
+rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C49284719]
+desc = "2.5 mm TRRS jack PJ-242, SMD (Ambient Sensor)"
+mpn = "PJ-242"
+manufacturer = "XUNPU"
+class = "extended"
+package = "PJ-242"
+alternative = "C19190913"
+rating_src = "hw/connectors/connectors.toml AMBIENT (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C19190913]
+desc = "TRRS jack PJ-242-X (alternative for C49284719; listing says 3.5 mm, check)"
+mpn = "PJ-242-X"
+manufacturer = "HOOYA"
+class = "extended"
+package = "PJ-242"
+alternative = "C49284719"
+rating_src = "hw/connectors/connectors.toml AMBIENT (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C25503128]
+desc = "2x20 2.54 mm socket, through hole (board-to-board link, Base Unit)"
+mpn = "2541FV-2x20P-B"
+manufacturer = "HanElectricity"
+class = "extended"
+package = "PinSocket_2x20_P2.54mm"
+no_alternative = "none verified (#40, CONN open point 3)"
+rating_src = "hw/connectors/connectors.toml LINK_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"

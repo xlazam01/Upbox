@@ -96,6 +96,15 @@ def test_cap_on_rail_without_ic(design, check):
     assert any("no IC supply pin" in v.message for v in found)
 
 
+def test_bulk_capacitor_exception(design, check):
+    s = blk(design)
+    c1, c2 = s.cap("C5", (60.96, 120.65))
+    s.power("+5V", c1, "#PWR10")
+    s.power("GND", c2, "#PWR11")
+    edit_note(s, "Key refs:", "Bulk capacitors: C5\\nKey refs:")
+    assert "SCH-RDB-04" not in check(design)[0]
+
+
 def test_shared_decoupling_exception(design, check):
     drop(blk(design), "(symbol (lib_id \"Device:C\")")
     edit_note(blk(design), "Key refs:", "Shared decoupling: U1\\nKey refs:")
@@ -158,6 +167,22 @@ def test_unnamed_net_leaving_sheet(design, check):
     assert check(design)[0] == {"SCH-NAM-03"}
 
 
+def test_interface_wraps_on_indented_lines(design, check):
+    edit_note(blk(design), "Interface: IN (in); OUT (out);", "Interface: IN (in);\\n  OUT (out);")
+    assert "SCH-NOT-04" not in check(design)[0]
+
+
+def test_interface_unindented_line_is_not_continued(design, check):
+    edit_note(blk(design), "Interface: IN (in); OUT (out);", "Interface: IN (in);\\nOUT (out);")
+    assert "SCH-NOT-04" in check(design)[0]
+
+def test_no_connect_sheet_pin_needs_no_name(design, check):
+    drop(design.root, "(label", "B1_OUT")
+    drop(design.root, "(wire (pts (xy 132.08 40.64)")
+    design.root.items.append('(no_connect (at 132.08 40.64) (uuid "00000000-0000-0000-0000-0000000000aa"))')
+    assert "SCH-NAM-03" not in check(design)[0]
+
+
 @pytest.mark.parametrize("name,rule", [("~{EN}", "SCH-NAM-04"), ("RESET#", "SCH-NAM-04"), ("out_net", "SCH-NAM-03"),
                                        ("+12V-IN", "SCH-NAM-05"), ("12V", "SCH-NAM-05")])
 def test_net_names(design, check, name, rule):
@@ -169,6 +194,13 @@ def test_net_names(design, check, name, rule):
 def test_numbered_label_in_repeated_sheet(design, check):
     blk(design).items = [i.replace('(hierarchical_label "OUT"', '(hierarchical_label "OUT1"') for i in blk(design).items]
     assert "SCH-NAM-06" in check(design)[0]
+
+
+def test_pin_named_label_exception(design, check):
+    blk(design).items = [i.replace('(hierarchical_label "OUT"', '(hierarchical_label "OUT1"') for i in blk(design).items]
+    edit_note(blk(design), "OUT (out)", "OUT1 (out)")
+    edit_note(blk(design), "Key refs:", "Pin-named labels: OUT1\\nKey refs:")
+    assert "SCH-NAM-06" not in check(design)[0]
 
 
 def test_instance_names_numbered(design, check):

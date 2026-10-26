@@ -1,0 +1,204 @@
+(kicad_sch
+	(version 20260306)
+	(generator "upbox_schgen")
+	(generator_version "10.0")
+	(uuid "903fac70-b518-57fd-a55e-c7250b3808c4")
+	(paper "A4")
+	(title_block
+		(title "Flat Panel (placeholder)")
+		(date "${ISSUE_DATE}")
+		(rev "${REVISION}")
+	)
+	(lib_symbols)
+	(text_box "Flat Panel (placeholder)\nPurpose: interface only, so the Base Unit root can be wired while the Flat Panel contract, PR #63 is in review; no circuit yet. Replaced by the generated block once the contract merges.\nRequirements: SCH-HIE-03 (docs/requirements/REQ-SCH-schematic-rules.md)\nStatus: DRAFT\nInterface: LIGHT_PWM, LIGHT_SET, SERVO_OUT, SERVO_EFUSE_EN, LIGHT_EFUSE_EN, SERVO_VSEL0, SERVO_VSEL1, LIGHT_CC_EN (in); SERVO_EFUSE_FLT, LIGHT_EFUSE_FLT, FP_SERVO_V, FP_LIGHT, FP_SERVO_SIG (out); I2C_INT_SDA, I2C_INT_SCL (bidir)\nKey refs: hw/pins/mcu_pins.json, fw/pinmap/board_pins.toml, docs/requirements/CONN-connector-list.md\nOpen: every label here dangles on purpose; the project's ERC exclusions cover them (schgen Page.placeholder)."
+		(exclude_from_sim no)
+		(at 15.24 12.7 0)
+		(size 254 20.32)
+		(margins 0.9525 0.9525 0.9525 0.9525)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type none)
+		)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "f37d68b1-c930-5a68-b2b8-2f1af6ab6537")
+	)
+	(hierarchical_label "LIGHT_PWM"
+		(shape input)
+		(at 76.2 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "16cf45b1-6425-5620-9aec-677cb28d3d3d")
+	)
+	(hierarchical_label "LIGHT_SET"
+		(shape input)
+		(at 76.2 66.04 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1bbb8410-db4c-5a84-bd39-4daf7d60d560")
+	)
+	(hierarchical_label "SERVO_OUT"
+		(shape input)
+		(at 76.2 68.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "12b41c1e-c458-5d94-8061-60270d2ed057")
+	)
+	(hierarchical_label "SERVO_EFUSE_EN"
+		(shape input)
+		(at 76.2 71.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9cf01ca3-139d-59f1-8c43-76b53e26e824")
+	)
+	(hierarchical_label "LIGHT_EFUSE_EN"
+		(shape input)
+		(at 76.2 73.66 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "8a3d9cff-7c15-57b0-a6f7-3a2c75c16aec")
+	)
+	(hierarchical_label "SERVO_VSEL0"
+		(shape input)
+		(at 76.2 76.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "388c2386-65a5-5a6e-b14f-92c13fc43edf")
+	)
+	(hierarchical_label "SERVO_VSEL1"
+		(shape input)
+		(at 76.2 78.74 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2fd694b0-63a0-5c78-a572-c4fa0dd8e19e")
+	)
+	(hierarchical_label "LIGHT_CC_EN"
+		(shape input)
+		(at 76.2 81.28 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1a599fdb-bc1b-5283-927e-d4f7665875fc")
+	)
+	(hierarchical_label "SERVO_EFUSE_FLT"
+		(shape output)
+		(at 177.8 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "0fa8ed2b-9e98-597e-a4eb-3ddf8e11a489")
+	)
+	(hierarchical_label "LIGHT_EFUSE_FLT"
+		(shape output)
+		(at 177.8 66.04 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "fdc6e83d-c722-5328-aa50-1bd6bd4131dc")
+	)
+	(hierarchical_label "FP_SERVO_V"
+		(shape output)
+		(at 177.8 68.58 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "47360ab9-61c2-5f1c-b19c-7cc98476d099")
+	)
+	(hierarchical_label "FP_LIGHT"
+		(shape output)
+		(at 177.8 71.12 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "245e4b06-7db1-5d18-9238-19a1a402d19f")
+	)
+	(hierarchical_label "FP_SERVO_SIG"
+		(shape output)
+		(at 177.8 73.66 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "325f29ce-32f2-5fbb-a78f-3de72b567dbe")
+	)
+	(hierarchical_label "I2C_INT_SDA"
+		(shape bidirectional)
+		(at 177.8 76.2 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "e9d942f2-17fc-5d43-ba27-2de9dc810279")
+	)
+	(hierarchical_label "I2C_INT_SCL"
+		(shape bidirectional)
+		(at 177.8 78.74 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bc428aa5-4587-5a75-b261-3265bd563062")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

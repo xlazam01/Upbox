@@ -21,7 +21,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 | Label | Direction | Meaning |
 |---|---|---|
 | `VIN_RAW` | input | 12 V from the input connector (XT60) |
-| `+12V_IN` | output | Protected rail after the hot-swap FET, to every 12 V block |
+| `+12V_IN` | output | Protected rail after the hot-swap FET, to every 12 V block. On the sheet it is the `+12V_IN` power symbol (a system net, SCH-HIE-07), not a hierarchical pin |
 | `+12V_TAP` | output | Protected input after the ideal diode, before the shunt: feeds the logic power block (#37), which has its own fuse |
 | `HSWAP_PGD` | output | Hot-swap power good, open drain pulled up to `+3V3`; high once the rail is up |
 | `HSWAP_UVLO_LATCH` | input | MCU output, high holds the hot-swap off (overcurrent latch, firmware thresholds); low or floating lets it run |

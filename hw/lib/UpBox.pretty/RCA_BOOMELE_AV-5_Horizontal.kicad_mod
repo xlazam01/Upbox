@@ -1,0 +1,158 @@
+(footprint "RCA_BOOMELE_AV-5_Horizontal"
+	(version 20241229)
+	(generator "upbox")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "RCA jack BOOMELE AV-5, right angle, through hole; holes from hw/datasheets/boomele-av-5-rca-datasheet.pdf. Mouth at -y, barrel (Fab) overhangs the board edge. UpBox project footprint: verify before fab.")
+	(property "Reference" "REF**"
+		(at 0 3.2 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "RCA_BOOMELE_AV-5_Horizontal"
+		(at 0 -19.0 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(pad "1" thru_hole oval
+		(at 0 0)
+		(size 1.6 2.8)
+		(drill oval 1.0 2.2)
+		(layers "*.Cu" "*.Mask")
+	)
+	(pad "2" thru_hole oval
+		(at 0 -3.9)
+		(size 3.1 2.1)
+		(drill oval 2.5 1.5)
+		(layers "*.Cu" "*.Mask")
+	)
+	(fp_line
+		(start -5.0 -8.3)
+		(end 5.0 -8.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 5.0 -8.3)
+		(end 5.0 1.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 5.0 1.8)
+		(end -5.0 1.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -5.0 1.8)
+		(end -5.0 -8.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -4.2 -17.6)
+		(end 4.2 -17.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 4.2 -17.6)
+		(end 4.2 -8.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 4.2 -8.3)
+		(end -4.2 -8.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -4.2 -8.3)
+		(end -4.2 -17.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -5.25 -8.55)
+		(end 5.25 -8.55)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 5.25 -8.55)
+		(end 5.25 2.05)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 5.25 2.05)
+		(end -5.25 2.05)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start -5.25 2.05)
+		(end -5.25 -8.55)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start -5.1 1.9)
+		(end 5.1 1.9)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(embedded_fonts no)
+)

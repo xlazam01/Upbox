@@ -5,9 +5,11 @@ KiCad hardware design for the Base Unit and Extension Module, generated from cod
 | Path | Contents |
 |---|---|
 | `blocks/` | One module per sheet (block), e.g. `power_output.py`; the sheet's design note lives in its code |
+| `base_unit/` | The Base Unit root: every block sheet and panel connector, `build.py` regenerates it |
 | `blocktest/<block>/` | A small project per block: the block instantiated on a root with stand-in connectors; `build.py` regenerates it |
 | `calc/` | Calculations as code per block contract (SCH-CAL-02) |
 | `datasheets/` | Datasheets the calculations cite (SCH-CAL-03) |
+| `lib/` | Project symbol and footprint libraries (`UpBox.kicad_symdir`, `UpBox.pretty`), only for parts with no fitting stock symbol or footprint (SCH-PRT-01 option 3) |
 | `parts.toml` | Approved parts (ADR 0005) |
 | `tools/` | `schgen` generator, `schcheck` rule checker, `parts` checks |
 

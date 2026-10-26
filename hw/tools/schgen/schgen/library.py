@@ -10,6 +10,7 @@ import re
 from . import sexpr as sx
 
 _DEFAULT_DIRS = ("C:/Program Files/KiCad/10.0/share/kicad/symbols", "/usr/share/kicad/symbols")
+PROJECT_LIB_DIR = pathlib.Path(__file__).resolve().parents[3] / "lib"  # hw/lib
 
 
 def symbol_dir():
@@ -27,14 +28,16 @@ class Symbol:
         self.lib_id, self.node = lib_id, node
         name = lib_id.split(":", 1)[1]
         self._pins = {}  # (unit, body_style) -> [(number, x, y)]
+        self.angles = {}  # number -> pin angle in degrees: the direction from the connection point into the body
         for sub in sx.children(node, "symbol"):
             m = re.fullmatch(re.escape(name) + r"_(\d+)_(\d+)", sub[1])
             if not m:
                 raise ValueError(f"{lib_id}: unexpected sub-symbol name {sub[1]!r}")
             for p in sx.children(sub, "pin"):
                 at = sx.child(p, "at")
-                self._pins.setdefault((int(m[1]), int(m[2])), []).append(
-                    (str(sx.child(p, "number")[1]), float(at[1]), float(at[2])))
+                num = str(sx.child(p, "number")[1])
+                self._pins.setdefault((int(m[1]), int(m[2])), []).append((num, float(at[1]), float(at[2])))
+                self.angles[num] = float(at[3]) if len(at) > 3 else 0.0
 
     def pins(self, unit=1, body_style=1):
         """Pins of one unit; unit 0 and body style 0 are shared by all units and styles."""
@@ -43,12 +46,22 @@ class Symbol:
 
 
 class Library:
-    def __init__(self, root=None):
+    """Standard library under `root`; `project` is a directory of project libraries (`<Lib>.kicad_symdir/`,
+    SCH-PRT-01 option 3), searched first."""
+
+    def __init__(self, root=None, project=None):
         self.root = pathlib.Path(root) if root else symbol_dir()
+        self.project = pathlib.Path(project) if project else PROJECT_LIB_DIR
         self._cache, self._files = {}, {}
 
+    def project_lib(self, lib, ext="kicad_symdir"):
+        """The project library directory for `lib` (`.kicad_symdir` symbols, `.pretty` footprints), or None for a
+        standard library."""
+        path = self.project / f"{lib}.{ext}"
+        return path if path.is_dir() else None
+
     def _raw(self, lib, name):
-        path = self.root / f"{lib}.kicad_symdir" / f"{name}.kicad_sym"
+        path = (self.project_lib(lib) or self.root / f"{lib}.kicad_symdir") / f"{name}.kicad_sym"
         if path.is_file():
             node = sx.child(sx.parse(path.read_text(encoding="utf-8")), "symbol")
         else:  # single-file library, as some Linux packages ship it
