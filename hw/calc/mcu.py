@@ -56,6 +56,8 @@ T_BOX_MIN = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in
 I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare run current; until bring-up")
 I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
 C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 6 devices on the Base Unit and the link to the TLA2528, ~10 pF each plus wiring")
+C_UART_BUS = assume(60e-12, "F", "TMC UART bus: 3 driver pins and the link to the Extension Module")
+BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2226 adapts to the master)")
 R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
@@ -68,6 +70,7 @@ DESIGN = {
     "RBOOT": ("C25744", 10e3), "RBTN": ("C11702", 1e3),
     "RSCL": ("C25879", 2.2e3), "RSDA": ("C25879", 2.2e3),
     "RDENPD": ("C25741", 100e3),
+    "RUART": ("C11702", 1e3), "RUARTPU": ("C25900", 4.7e3),
 }
 R_TOL, C_TOL = 0.01, 0.10
 
@@ -176,6 +179,12 @@ def checks():
     out.append(at_least("MC-11", "DEN driven high through the pull-down / VDI(TH) max",
                         (v_lo - po.IDI_H_MAX * R_DEN_SERIES) / po.VDI_TH_MAX, 1.25, "",
                         "the pull-down only loads the MCU pin"))
+    # MC-15: TMC2226 single-wire UART (PD5, USART2 half-duplex, open drain), TMC2226 p17 Figure 4.1
+    t_rise = 2.2 * val("RUARTPU") * (1 + R_TOL) * C_UART_BUS
+    out.append(at_most("MC-15", "UART rise time / 10 % of a bit", t_rise / (0.1 / BAUD_UART), 1.0, "",
+                       f"{1e9 * t_rise:.0f} ns"))
+    out.append(at_most("MC-15", "MCU pin current with a TMC2226 driving against it / 8 mA",
+                       v_hi / (val("RUART") * (1 - R_TOL)) / 8e-3, 1.0, "", "the 1 kΩ limits a collision"))
     return out
 
 

@@ -21,3 +21,5 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `aos-ao3401a-datasheet.pdf` | AOS AO3401A | Rev 3.1, December 2023 | LCSC (C15127) | 2026-10-25 |
 | `st-stm32g0b1-datasheet.pdf` | ST STM32G0B1xB/xC/xE | DS13560 Rev 2, November 2021 | LCSC (C3034735) | 2026-10-26 |
 | `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI) | no revision | LCSC (C115962) | 2026-10-26 |
+| `trinamic-tmc2226-datasheet.pdf` | Trinamic TMC2226 | Rev 1.06, 2020-05-18 | LCSC (C705366) | 2026-10-26 |
+| `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |

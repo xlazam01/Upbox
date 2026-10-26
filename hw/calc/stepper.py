@@ -1,0 +1,262 @@
+"""Stepper Channels and motor supply (REQ-ST): component values and checks for stepper_channel.kicad_sch (one TMC2226,
+instantiated per channel) and stepper_supply.kicad_sch (one TPS259470L eFuse per board).
+
+Run `python hw/calc/stepper.py` for the report that goes into the design note; the tests assert every check.
+Application circuits: TMC2226 Rev 1.06 Figure 3.1 p11 (standard application), chapter 8 p49 (sense resistors), 4.3 p17
+(UART); TPS25947 SLVSFC9C 8.2.2 p44-45 (design procedure)."""
+import input_protection as ip
+import logic_power as lp
+import mcu
+import power_output as po
+from calc import Param, assume, at_least, at_most, decided, ds, load_parts
+
+FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
+
+S_TMC = "trinamic-tmc2226-datasheet.pdf"
+S_EF = "ti-tps25947-datasheet.pdf"
+
+# ---------------------------------------------------------------- driver: TMC2226-SA-T
+VS_ABS = ds(32, "V", S_TMC, "Rev 1.06 p72 19 VVS max")
+VS_OP_MAX = ds(29, "V", S_TMC, "Rev 1.06 p72 20.1 VVS max (internal 5 V regulator)")
+VS_OP_MIN = ds(5.5, "V", S_TMC, "Rev 1.06 p72 20.1 VVS min (internal 5 V regulator)")
+VIO_RANGE = (ds(3.0, "V", S_TMC, "Rev 1.06 p72 20.1 VVIO min"), ds(5.25, "V", S_TMC, "Rev 1.06 p72 20.1 VVIO max"))
+I_RMS_GUIDE = ds(1.6, "A", S_TMC, "Rev 1.06 p72 20.1 IRMS per coil, design guideline")
+I_PEAK = ds(2.8, "A", S_TMC, "Rev 1.06 p72 20.1 IOx peak output current")
+VFS = ds(0.325, "V", S_TMC, "Rev 1.06 p75 VSRTL sense threshold, vsense = 0")
+VFS_TOL = ds(0.05, "", S_TMC, "Rev 1.06 p75 ICOIL tolerance ±5 % with the internal reference")
+R_BRXY = ds(0.020, "Ω", S_TMC, "Rev 1.06 p75 RBRxy internal resistance to the sense comparator")
+RON = ds(0.21, "Ω", S_TMC, "Rev 1.06 p73 RDSon low side and high side max at 25 °C")
+I_S_OP = ds(7.5e-3, "A", S_TMC, "Rev 1.06 p73 IS total supply current operating typ")
+V5OUT_MAX = ds(5.25, "V", S_TMC, "Rev 1.06 p74 V5VOUT max")
+VCP_REL = ds(5.25, "V", S_TMC, "Rev 1.06 p73 VVCP - VVS max (= VCC)")
+T_OTPW = ds(100, "°C", S_TMC, "Rev 1.06 p75 tOTPW overtemperature prewarning min")
+TJ_OP = ds(125, "°C", S_TMC, "Rev 1.06 p72 20.1 TJ max operating")
+C_VS_BULK = ds(100e-6, "F", S_TMC, "Rev 1.06 p11 3.1: minimum capacity of 100 µF near the driver")
+VI_MAX_OVER = ds(0.5, "V", S_TMC, "Rev 1.06 p72 19 logic input voltage max VVIO + 0.5 V")
+
+# ---------------------------------------------------------------- motor supply eFuse: TPS259470L
+VIN_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VIN max")
+VIN_EF_OP = ds(23, "V", S_EF, "SLVSFC9C p8 6.3 VIN max")
+EN_MAX = ds(5, "V", S_EF, "SLVSFC9C p8 6.3 VEN/UVLO max")
+V_EN_R = (ds(1.183, "V", S_EF, "SLVSFC9C p9 6.5 VUVLO(R) min"), ds(1.223, "V", S_EF, "SLVSFC9C p9 6.5 VUVLO(R) max"))
+V_SD_F_MIN = ds(0.45, "V", S_EF, "SLVSFC9C p9 6.5 VSD(F) min: below it the device shuts down")
+I_EN_LKG = ds(0.1e-6, "A", S_EF, "SLVSFC9C p9 6.5 IENLKG max")
+RON_EF = ds(0.045, "Ω", S_EF, "SLVSFC9C p9 6.5 RON max, -40 to 125 °C")
+ILIM_750 = (ds(3.960, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 750 Ω"), ds(4.840, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 750 Ω"))
+ILIM_1650 = (ds(1.800, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 1.65 kΩ"), ds(2.200, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 1.65 kΩ"))
+I_DVDT = (ds(0.81e-6, "A", S_EF, "SLVSFC9C p11 6.5 IdVdt min"), ds(3.82e-6, "A", S_EF, "SLVSFC9C p11 6.5 IdVdt max"))
+K_DVDT = ds(2000, "V·pF/ms", S_EF, "SLVSFC9C p44 Equation 13: CdVdt(pF) = 2000 / SR(V/ms), at IdVdt typ")
+I_DVDT_TYP = ds(2.21e-6, "A", S_EF, "SLVSFC9C p11 6.5 IdVdt typ")
+I_TMR = (ds(1.2e-6, "A", S_EF, "SLVSFC9C p10 6.5 ITIMER min"), ds(2.5e-6, "A", S_EF, "SLVSFC9C p10 6.5 ITIMER max"))
+DV_TMR = (ds(1.286, "V", S_EF, "SLVSFC9C p10 6.5 ΔVITIMER min"), ds(1.741, "V", S_EF, "SLVSFC9C p10 6.5 ΔVITIMER max"))
+P_TSD_100MS = ds(4.0, "W", S_EF, "SLVSFC9C p45 Figure 8-3: about 4 W gives 100 ms to thermal shutdown, read from graph")
+RTH_EF = ds(74.5, "K/W", S_EF, "SLVSFC9C p8 6.4 RθJA, JEDEC 4-layer board without vias (upper of the two)")
+TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
+
+# ---------------------------------------------------------------- project decisions
+I_RUN_MAX = decided(1.5, "A", "#34 / #13: user-settable run current up to 1.5 A RMS")
+I_RUN_DEFAULT = decided(0.8, "A", "#34: default run current 0.8 A RMS")
+HOLD_FRAC = decided(0.3, "", "#34: IHOLD default about 30 % of run current")
+I_HOLD_CAP = decided(1.0, "A", "REQ-ST ST-04: firmware caps the standstill (hold) current at 1.0 A RMS")
+I_DRAW_BASE = decided(2.8, "A", "#34: Base Unit motor branch worst-case draw (Focusers 1-2)")
+I_DRAW_EXT = decided(1.4, "A", "#34: Extension Module motor branch worst-case draw (Rotator)")
+TRIP_MARGIN = decided(1.1, "", "REQ-PB PB-06: branch minimum trip ≥ 1.1x its worst draw")
+V_RAIL_MAX = ip.ov_window()[1]  # +12V_IN can sit just below the OVLO backstop
+V_TVS = ip.VC_TVS
+
+# ---------------------------------------------------------------- no datasheet yet
+RTH_TMC = assume(40, "K/W", "TMC2226 on a 2-layer board with exposed-pad vias (26 K/W is the 4-layer figure); until layout")
+K_RON_HOT = assume(1.4, "", "TMC2226 RDSon at TJ ~100 °C over 25 °C; no curve in the datasheet")
+C_EXTRA_MOTOR = assume(10e-6, "F", "ceramics on the motor rail besides the bulk capacitors (driver and eFuse decoupling)")
+
+# ---------------------------------------------------------------- the design: reference -> (LCSC, value)
+CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
+    "U1": ("C705366", None), "RSA": ("C2932846", 0.12), "RSB": ("C2932846", 0.12),
+    "CVS1": ("C176683", 100e-6), "CVS2": ("C49678", 100e-9), "CVS3": ("C49678", 100e-9),
+    "C5V1": ("C377773", 2.2e-6), "C5V2": ("C307331", 100e-9), "CIO": ("C1525", 100e-9),
+    "CCP": ("C1532", 22e-9), "CVCP": ("C307331", 100e-9),
+    "RENN": ("C25744", 10e3),
+    "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C94381", 3.3), "CH": ("C15195", 10e-9),
+}
+SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in parallel, value per board
+    "U1": ("C3662793", None), "CIN": ("C49678", 100e-9),
+    "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3),  # Base: 750 Ω; Extension: 2 x 3.3 kΩ (C25890) = 1.65 kΩ
+    "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
+    "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
+}
+ILIM_EXT_R = ("C25890", 3.3e3)
+CHANNELS = {"Base": 2, "Ext": 1}
+R_TOL, C_TOL, C_EL_TOL = 0.01, 0.10, 0.20
+
+PARTS = load_parts()
+
+
+def cpart(ref):
+    return PARTS[CHANNEL[ref][0]]
+
+
+def cval(ref):
+    return CHANNEL[ref][1]
+
+
+def spart(ref):
+    return PARTS[SUPPLY[ref][0]]
+
+
+def sval(ref):
+    return SUPPLY[ref][1]
+
+
+def i_rms_fs(corner):
+    """Full-scale RMS coil current (CS = 31): corner -1 lowest, +1 highest (VFS and sense resistor tolerance).
+    TMC2226 p50: IRMS = (CS+1)/32 x VFS / (RSENSE + 20 mΩ) / √2."""
+    vfs = VFS * (1 + corner * VFS_TOL)
+    rs = cval("RSA") * (1 - corner * cpart("RSA")["tolerance"])
+    return vfs / (rs + R_BRXY) / 2 ** 0.5
+
+
+def cs_for(i_rms):
+    """Current-scale setting firmware uses for a requested RMS current (nominal), clamped to 0-31."""
+    nominal = VFS / (cval("RSA") + R_BRXY) / 2 ** 0.5
+    return max(0, min(31, int(i_rms / nominal * 32) - 1))
+
+
+def tmc_loss(i_rms):
+    """Driver loss for both coils at an RMS current: each coil current flows through one high-side and one low-side
+    FET (RDSon hot), plus the quiescent supply at the rail."""
+    return 2 * i_rms ** 2 * 2 * RON * K_RON_HOT + I_S_OP * po.VS_MAX
+
+
+def ilim(board):
+    """(min, max) eFuse current limit: the RILM resistor pair hits the datasheet table rows exactly."""
+    return ILIM_750 if board == "Base" else ILIM_1650
+
+
+def r_ilm(board):
+    r = sval("RILMA") if board == "Base" else ILIM_EXT_R[1]
+    return r / 2
+
+
+def c_motor(board):
+    """Highest capacitance the eFuse charges: bulk per channel at +20 % plus ceramics."""
+    return CHANNELS[board] * (cval("CVS1") * (1 + C_EL_TOL) + cval("CVS2") + cval("CVS3")) + C_EXTRA_MOTOR
+
+
+def checks():
+    out = []
+    v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
+
+    # ST-01: supply ranges
+    out.append(at_most("ST-01", "motor rail (OVLO backstop max) / TMC2226 VS max", V_RAIL_MAX / VS_OP_MAX, 0.8, ""))
+    out.append(at_most("ST-01", "TVS clamp vs TMC2226 VS abs max", V_TVS, VS_ABS, "V", "transient"))
+    out.append(at_least("ST-01", "lowest rail vs TMC2226 VS min", po.VS_MIN - 2 * RON_EF * I_DRAW_BASE, VS_OP_MIN, "V"))
+    out.append(at_least("ST-01", "+3V3 min vs VCC_IO min", v_lo, VIO_RANGE[0], "V"))
+    out.append(at_most("ST-01", "motor rail (OVLO backstop max) / eFuse VIN max", V_RAIL_MAX / VIN_EF_OP, 0.8, ""))
+    out.append(at_most("ST-01", "TVS clamp vs eFuse VIN abs max", V_TVS, VIN_EF_ABS, "V", "transient"))
+
+    # ST-02: current setting covers the user range and stays within the guideline
+    out.append(at_least("ST-02", "full-scale current, low corner / 1.5 A user maximum", i_rms_fs(-1) / I_RUN_MAX, 1.0, ""))
+    cs = cs_for(I_RUN_MAX)
+    i_hi = (cs + 1) / 32 * i_rms_fs(+1)
+    out.append(at_most("ST-02", "1.5 A setting at the high corner / IRMS guideline", i_hi / I_RMS_GUIDE, 1.0, "",
+                       f"CS = {cs}"))
+    out.append(at_most("ST-02", "peak coil current at that setting / IOx peak", i_hi * 2 ** 0.5 / I_PEAK, 0.8, ""))
+
+    # ST-03: driver heat (thermal design case of #34: holding plus short moves)
+    for name, i in (("default run current 0.8 A, continuous", I_RUN_DEFAULT),
+                    ("holding at 30 % of 1.5 A", HOLD_FRAC * I_RUN_MAX)):
+        p = tmc_loss(i)
+        out.append(at_most("ST-03", f"TMC2226 TJ, {name}", po.TA_MAX + p * RTH_TMC, T_OTPW, "°C",
+                           f"P = {p:.2f} W; below the overtemperature prewarning"))
+
+    # ST-04: sense resistors
+    out.append(at_most("ST-04", "RSENSE power at 1.5 A RMS run / rating", I_RUN_MAX ** 2 * cval("RSA")
+                       / cpart("RSA")["power_w"], 0.5, ""))
+    out.append(at_most("ST-04", "RSENSE power at standstill (hold cap, coil peak) / rating",
+                       (I_HOLD_CAP * 2 ** 0.5) ** 2 * cval("RSA") / cpart("RSA")["power_w"], 0.5, ""))
+
+    # ST-05: driver capacitors (Figure 3.1)
+    out.append(at_least("ST-05", "VS bulk (low tolerance) / 100 µF minimum", cval("CVS1") * (1 - C_EL_TOL) / C_VS_BULK, 0.8,
+                        "", "100 µF part, -20 % tolerance accepted as the datasheet's nominal"))
+    out.append(at_most("ST-05", "CVS1 working voltage / rating", V_RAIL_MAX / cpart("CVS1")["voltage_v"], 0.8, ""))
+    out.append(at_most("ST-05", "TVS clamp / CVS1 rating", V_TVS / cpart("CVS1")["voltage_v"], 0.8, ""))
+    for ref, v in (("CVS2", V_RAIL_MAX), ("CVS3", V_RAIL_MAX), ("C5V1", V5OUT_MAX), ("C5V2", V5OUT_MAX),
+                   ("CIO", v_hi), ("CCP", V_RAIL_MAX + VCP_REL), ("CVCP", VCP_REL)):
+        out.append(at_least("ST-05", f"{ref} rating / working voltage", cpart(ref)["voltage_v"] / v, 2.0, ""))
+
+    # ST-06: logic interface (STEP, DIR, ENN, DIAG at 3.3 V; ENN pulled up per channel)
+    out.append(at_most("ST-06", "MCU output high vs TMC2226 logic input max", v_hi, v_hi + VI_MAX_OVER, "V",
+                       "VCC_IO = +3V3, so the levels match"))
+    i_enn = v_hi / (cval("RENN") * (1 - R_TOL) / CHANNELS["Base"])
+    out.append(at_most("ST-06", "MCU sink current on ENN (Base: two pull-ups in parallel) / 2 mA", i_enn / 2e-3, 1.0, ""))
+
+    # ST-07: home input, survives the motor rail on the pin
+    # pull-up on the connector side; the zener holds the pin at VZ min at most
+    out.append(at_least("ST-07", "home input open / MCU VIH", min(v_lo, po.zener_range()[0]) / (mcu.VIH_K * v_hi), 1.0, ""))
+    out.append(at_most("ST-07", "home input closed / MCU VIL", 0.0, mcu.VIL_K * v_lo, "V"))
+    i_fault = (V_RAIL_MAX - po.zener_range()[0]) / (cval("RHS") * (1 - R_TOL))
+    out.append(at_most("ST-07", "DH power with the motor rail on the home pin / rating",
+                       i_fault * po.zener_range()[1] / cpart("DH")["power_w"], 0.8, ""))
+    out.append(at_most("ST-07", "RHS power with the motor rail on the home pin / rating",
+                       i_fault ** 2 * cval("RHS") / cpart("RHS")["power_w"], 0.5, ""))
+    out.append(at_most("ST-07", "RHPU power with the motor rail on the home pin / rating",
+                       (V_RAIL_MAX - v_lo) ** 2 / cval("RHPU") / cpart("RHPU")["power_w"], 0.5, ""))
+    out.append(at_most("ST-07", "home input on the zener vs the FT pin abs max", po.zener_range()[1], v_lo + po.V_PIN_OVER,
+                       "V"))
+
+    # ST-08: motor supply eFuse per board
+    for board, draw in (("Base", I_DRAW_BASE), ("Ext", I_DRAW_EXT)):
+        lo, hi = ilim(board)
+        out.append(at_least("ST-08", f"{board} eFuse minimum trip / worst draw", lo / draw, TRIP_MARGIN, "",
+                            f"RILM {r_ilm(board):.0f} Ω, {lo:.2f}-{hi:.2f} A"))
+        p_on = draw ** 2 * RON_EF
+        out.append(at_most("ST-08", f"{board} eFuse TJ at its worst draw", po.TA_MAX + p_on * RTH_EF, 0.8 * TJ_EF, "°C",
+                           f"P = {p_on:.2f} W"))
+        # inrush (Equations 13-15), fastest slew = highest IdVdt, smallest CdVdt
+        sr = K_DVDT / (sval("CDVDT") * 1e12 * (1 - C_TOL)) * I_DVDT[1] / I_DVDT_TYP  # V/ms
+        i_inrush = sr * 1e3 * c_motor(board)
+        p_inrush = i_inrush * V_RAIL_MAX / 2
+        t_rise = V_RAIL_MAX / sr * 1e-3
+        out.append(at_most("ST-08", f"{board} inrush current / minimum trip", i_inrush / lo, 0.5, "",
+                           f"{1e3 * i_inrush:.0f} mA at {sr:.2f} V/ms"))
+        out.append(at_most("ST-08", f"{board} inrush power vs 100 ms-to-shutdown power", p_inrush, P_TSD_100MS, "W",
+                           f"rise {1e3 * t_rise:.0f} ms"))
+        sr_slow = K_DVDT / (sval("CDVDT") * 1e12 * (1 + C_TOL)) * I_DVDT[0] / I_DVDT_TYP
+        out.append(at_most("ST-08", f"{board} slowest rise time", V_RAIL_MAX / sr_slow * 1e-3, 0.2, "s",
+                           "motors ready within 200 ms of enable"))
+    t_tmr_min = sval("CTMR") * (1 - C_TOL) * DV_TMR[0] / I_TMR[1]
+    t_tmr_max = sval("CTMR") * (1 + C_TOL) * DV_TMR[1] / I_TMR[0]
+    out.append(at_least("ST-08", "current-limit blanking, min", t_tmr_min, 1e-3, "s", "rides through a motor start"))
+    out.append(at_most("ST-08", "current-limit blanking, max", t_tmr_max, 10e-3, "s", "a jammed output is cut within 10 ms"))
+    out.append(at_least("ST-08", "CDVDT rating / (VIN + 5 V)", spart("CDVDT")["voltage_v"] / (V_RAIL_MAX + 5), 2.0, ""))
+    out.append(at_least("ST-08", "CIN rating / rail", spart("CIN")["voltage_v"] / V_RAIL_MAX, 2.0, ""))
+
+    # ST-09: enable and fault lines (off at power-up)
+    v_en_reset = I_EN_LKG * sval("REN") * (1 + R_TOL)
+    out.append(at_most("ST-09", "EN with its driver in reset / shutdown threshold", v_en_reset / V_SD_F_MIN, 0.5, "",
+                       "off at power-up"))
+    out.append(at_least("ST-09", "EN driven high / UVLO rising max", v_lo / V_EN_R[1], 1.5, "", "the pull-down only loads the driver"))
+    out.append(at_most("ST-09", "EN driven high / EN max", v_hi / EN_MAX, 1.0, ""))
+    out.append(at_most("ST-09", "FLT pull-up current / 2 mA", v_hi / (sval("RFLT") * (1 - R_TOL)) / 2e-3, 1.0, ""))
+    return out
+
+
+def report():
+    lines = ["Stepper channel (per channel):", "", "| Ref | Part | Value |", "|---|---|---|"]
+    lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in CHANNEL.items()]
+    lines += ["", "Motor supply (per board; RILM pair: Base 2 x 1.5 kΩ, Extension 2 x 3.3 kΩ):", "",
+              "| Ref | Part | Value |", "|---|---|---|"]
+    lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in SUPPLY.items()]
+    lines += ["", f"Full-scale coil current {i_rms_fs(-1):.2f}-{i_rms_fs(+1):.2f} A RMS; 1.5 A is CS = {cs_for(I_RUN_MAX)}. "
+                  f"Driver loss at 1.5 A continuous: {tmc_loss(I_RUN_MAX):.2f} W "
+                  f"(TJ {po.TA_MAX + tmc_loss(I_RUN_MAX) * RTH_TMC:.0f} °C: firmware acts on the prewarning).", ""]
+    lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
+    lines += [c.line() for c in checks()]
+    lines += ["", "Assumptions still open:"]
+    lines += [f"- {p:g} {p.unit}: {p.src[len('ASSUMPTION '):]}" for p in Param.registry[FIRST:]
+              if p.src.startswith("ASSUMPTION")]
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(report())
