@@ -13,3 +13,9 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `infineon-irfs7430-7p-datasheet-en.pdf` | Infineon IRFS7430-7PPbF | 2014-11-06 | infineon.com | 2026-10-25 |
 | `infineon-ipb017n10n5lf-datasheet-en.pdf` | Infineon IPB017N10N5LF | Rev 2.3, 2022-09-09 | LCSC (C3289286) | 2026-10-25 |
 | `brightking-smcj-series-datasheet.pdf` | Brightking SMCJ series (SMCJ15A) | Rev 21-Jul-14 | LCSC (C310016) | 2026-10-25 |
+| `ti-tps560430-datasheet.pdf` | TI TPS560430 | SLVSE22B, June 2018 | ti.com | 2026-10-25 |
+| `mdd-ss12-ss1200-datasheet.pdf` | MDD SS12-SS1200 (SS14) | Rev 2025A5 | LCSC (C2480) | 2026-10-25 |
+| `littelfuse-468-series-fuse-datasheet.pdf` | Littelfuse 468 series 1206 fuses (0468001) | revised 05/22/15 | LCSC (C45157) | 2026-10-25 |
+| `bourns-mf-nsmf-datasheet.pdf` | Bourns MF-NSMF PTC (MF-NSMF050-2) | no revision | LCSC (C75464) | 2026-10-25 |
+| `st-usblc6-2-datasheet.pdf` | ST USBLC6-2 | Doc ID 11265 Rev 5 | LCSC (C7519) | 2026-10-25 |
+| `aos-ao3401a-datasheet.pdf` | AOS AO3401A | Rev 3.1, December 2023 | LCSC (C15127) | 2026-10-25 |

@@ -45,9 +45,9 @@ VS_MAX = decided(15.5, "V", "#15 research section 1 / #32: input over-voltage cu
 V_TVS = decided(24.4, "V", "#32: SMCJ15A clamp VC at IPP (Littelfuse SMCJ series); datasheet joins with the input block")
 TA_MAX = decided(50, "°C", "#28 decision 3: maximum ambient inside the box until the system requirements fix it")
 
-# ---------------------------------------------------------------- MCU side, no datasheet yet
-V3V3_MIN = assume(3.2, "V", "+3V3 rail at -3 %, until the logic power block (#37)")
-V3V3_MAX = assume(3.4, "V", "+3V3 rail at +3 %, until the logic power block (#37)")
+# ---------------------------------------------------------------- +3V3 rail (REQ-LP) and MCU side, no MCU datasheet yet
+V3V3_MIN = decided(3.22, "V", "REQ-LP: +3V3 low limit (TPS560430 VREF -1.5 %, 1 % divider), asserted by LP-01")
+V3V3_MAX = decided(3.42, "V", "REQ-LP: +3V3 high limit (TPS560430 VREF +1.5 %, 1 % divider), asserted by LP-01")
 VDDA = assume(3.3, "V", "STM32G0B1 VDDA tied to +3V3 (ADR 0005), until the MCU block (#36)")
 V_ADC_OVER = assume(0.3, "V", "ADC pin may exceed VDDA by 0.3 V, usual STM32 limit, until #36")
 ADC_BITS = assume(12, "bit", "STM32G0B1 ADC resolution, until #36")

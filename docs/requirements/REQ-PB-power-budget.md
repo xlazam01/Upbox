@@ -12,7 +12,7 @@ The v1 power budget: what every load draws, what the input and the board-to-boar
 - Outputs: the camera output on the Base Unit (rated **5 A**, decided on #30, 2026-10-25), a 6 A Power Output on the Extension Module, two 3 A Power Outputs and two Dew Channels on the Base Unit, two more Dew Channels on the Extension Module, all BTS7008-1EPP (ADR 0006, ADR 0007). Dew Channels are rated **1.5 A** so they can keep RCA jacks (decided on #30, 2026-10-25; ADR 0007 amended). The highest sustained current per channel is its 1.1× slow firmware trip (#33).
 - Motor branches: 2.8 A worst draw behind a 4.0 A eFuse on the Base Unit, 1.4 A behind 2.0 A on the Extension Module (#34).
 - Flat Panel Port: Servo Rail up to 7.4 V / 3 A peaks lasting seconds, Light Output 1 A (#35).
-- Logic: TPS560430X 600 mA buck, 100 mA from VBUS in USB-only operation (#37).
+- Logic: TPS560430X 600 mA buck, 200 mA from VBUS in USB-only operation (bMaxPower raised from #37's 100 mA on PR #56, 2026-10-26). The 3.3 V loads, the buck efficiency and the USB path (PTC, P-FET) come from [REQ-LP](REQ-LP-logic-power.md).
 - Link: 2×20 socket with 8 contacts of 12 V at a 3 A contact rating (#40; replaces the XT30UPB named in #29 and ADR 0006).
 - Maximum ambient inside the box: 50 °C, as in REQ-PO.
 
@@ -26,7 +26,7 @@ The v1 power budget: what every load draws, what the input and the board-to-boar
 | PB-04 | The shunt and the FETs of the input path SHALL meet the SCH-ELE-01 derating at the sustained input limit (the 11.5 A latch) and at the TVS clamp. | CALC |
 | PB-05 | Each 12 V contact of the board-to-board link SHALL carry at most 80 % of its rating at the Extension Module's worst sustained current, with uneven sharing between contacts. | CALC |
 | PB-06 | Each branch eFuse's minimum trip SHALL be at least 1.1× the worst draw of its branch, so a normal load never trips it. | CALC |
-| PB-07 | The 3.3 V load SHALL stay below 80 % of the buck's capacity, and the typical 3.3 V load SHALL fit the 100 mA USB budget when the box runs from USB alone. | CALC |
+| PB-07 | The 3.3 V load SHALL stay below 80 % of the buck's capacity, and the worst 3.3 V load SHALL fit the 200 mA USB budget when the box runs from USB alone. | CALC |
 | PB-08 | The air inside the Base Unit SHALL stay at or below the 50 °C maximum ambient, both for a typical rig and for the thermal design case at the input latch, at the highest outdoor ambient. | CALC |
 | PB-09 | A hard short on any output SHALL NOT pull the 12 V rail below the level that keeps the other loads running before the BTS7008 overload trip opens; the budget states the bulk capacitance that needs. | CALC |
 
@@ -49,7 +49,7 @@ The input sits at its sustained limit (the 11.5 A latch), all on the Base Unit. 
 2. **Box heat in the worst case (decided 2026-10-25):** the firmware input latch drops to 11.5 A sustained (warning 11 A), and the Light Output is off while the input is at its limit. In the 1455L1201 (#41, about 3.4 K/W) the design case gives 2.9 W and about 49.7 °C inside air, at 35 °C outside plus 5 K of air above the wall. The margin is 0.3 K and rests on those assumptions; the box measurement at bring-up confirms or moves it. Consequences:
    - The box is an **11.5 A sustained** box, although the input stage is still built for 15 A (#10, #32). Short loads above 11.5 A (slewing, inrush) are fine for less than 2 s.
    - A typical rig (10.4 A) runs 0.6 A below the 11 A warning and 1.1 A below the latch, so many rigs will see the warning. The user documentation should say so.
-   - Still open: whether firmware enforces the Light Output rule (for example, refusing the Light Output while the input is near 11.5 A) or only the user documentation states it.
+   - Light Output rule (decided 2026-10-25): the user documentation states it; firmware does not enforce it.
 3. **Link limit (resolved 2026-10-25):** with 1.5 A Dew Channels the Extension Module's worst sustained current is 11.3 A, inside #40's 12 A link limit.
 4. **Assumptions:** TMC2226 and buck losses and efficiencies, the 3.3 V load, the typical-rig currents, cable inductance, outdoor ambient and the box's convection figure. The report lists every one of them. Each one is replaced when its block brings its datasheet, or at bring-up for the box measurements.
 5. **Not covered here:** thermal coupling of the hot parts to the extrusion (the thermal-path work).

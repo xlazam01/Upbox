@@ -60,6 +60,6 @@ Topology from Figure 37 (p50): `IS → RSENSE to GND → RIS_PROT → DZ1 to GND
 
 1. Maximum ambient (50 °C) is an assumption; when the system requirements fix it, the thermal and derating checks re-run with the new value.
 2. The exposed pad is VS (12 V). Coupling it to the extrusion needs an insulating interface; that belongs to the thermal-path work, not this sheet.
-3. The MCU-side numbers (3.3 V rail tolerance, VDDA, GPIO output high level) are assumptions until the logic power (#37) and MCU (#36) blocks bring their datasheets.
+3. The 3.3 V rail tolerance now comes from REQ-LP (3.22–3.42 V, asserted by LP-01). VDDA and the GPIO output high level stay assumptions until the MCU block (#36) brings its datasheet.
 4. ~~The SMCJ15A clamp voltage comes from the input-protection decision (#32).~~ Closed by REQ-IP: the Brightking SMCJ15A datasheet gives VC = 24.4 V, the value used here (check IP-11).
 5. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
