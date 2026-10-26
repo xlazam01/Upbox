@@ -35,7 +35,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 | PO-03 | An overload or short on `OUT` SHALL switch the channel off and keep it off until firmware resets it, with no automatic retry (SCH-ELE-03, ADR 0007). | HR (part choice) |
 | PO-04 | `SENSE` SHALL be proportional to the load current from 0 A to at least 9 A (1.5× of 6 A, the fast firmware trip), within the ADC range and below the clamp at all of the BTS7008-1EPP and BTS7004-1EPP sense ratios. | CALC |
 | PO-05 | A latched fault SHALL drive `SENSE` above any value a load of up to 9 A can produce, so firmware can tell a fault from a load. | CALC |
-| PO-06 | `SENSE` SHALL stay at or below VDDA + 0.3 V in every state, including the fault current, so the ADC input needs no further protection. | CALC |
+| PO-06 | `SENSE` SHALL stay below the ADC pin's absolute maximum (FT_a / FT_ea: VDD + 4.0 V, DS13560) in every state, including the fault current, so the ADC input needs no further protection; the injected current is checked in REQ-MCU (MC-08). | CALC |
 | PO-07 | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
 | PO-08 | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
 | PO-09 | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
@@ -60,6 +60,6 @@ Topology from Figure 37 (p50): `IS → RSENSE to GND → RIS_PROT → DZ1 to GND
 
 1. Maximum ambient (50 °C) is an assumption; when the system requirements fix it, the thermal and derating checks re-run with the new value.
 2. The exposed pad is VS (12 V). Coupling it to the extrusion needs an insulating interface; that belongs to the thermal-path work, not this sheet.
-3. The 3.3 V rail tolerance now comes from REQ-LP (3.22–3.42 V, asserted by LP-01). VDDA and the GPIO output high level stay assumptions until the MCU block (#36) brings its datasheet.
+3. The 3.3 V rail tolerance now comes from REQ-LP (3.22–3.42 V, asserted by LP-01). VDDA, the ADC resolution and the pin limit come from REQ-MCU and DS13560.
 4. ~~The SMCJ15A clamp voltage comes from the input-protection decision (#32).~~ Closed by REQ-IP: the Brightking SMCJ15A datasheet gives VC = 24.4 V, the value used here (check IP-11).
 5. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.

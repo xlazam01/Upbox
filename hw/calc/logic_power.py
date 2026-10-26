@@ -16,6 +16,7 @@ S_FUSE = "littelfuse-468-series-fuse-datasheet.pdf"
 S_PTC = "bourns-mf-nsmf-datasheet.pdf"
 S_ESD = "st-usblc6-2-datasheet.pdf"
 S_PFET = "aos-ao3401a-datasheet.pdf"
+S_MCU = "st-stm32g0b1-datasheet.pdf"
 
 # ---------------------------------------------------------------- buck: TPS560430X
 VIN_ABS = ds(38, "V", S_BUCK, "SLVSE22B p4 7.1 VIN to GND max")
@@ -77,10 +78,12 @@ RIPPLE_MAX = decided(0.01, "", "REQ-LP LP-12: +3V3 ripple ≤ 1 % at full load")
 VIN_TAP_MAX = ip.ov_window()[1]  # highest steady tap voltage: the input can sit just below the OVLO backstop
 V_TVS = ip.VC_TVS
 
+# ---------------------------------------------------------------- MCU inputs (REQ-MCU)
+V_DD_MAX = ds(3.6, "V", S_MCU, "DS13560 Rev 2 p67 Table 24 VDD max")
+VIH_K = ds(0.7, "", S_MCU, "DS13560 Rev 2 p94 Table 55 VIH min 0.7 x VDDIO")
+VIL_K = ds(0.3, "", S_MCU, "DS13560 Rev 2 p94 Table 55 VIL max 0.3 x VDDIO")
+
 # ---------------------------------------------------------------- no datasheet yet
-V_DD_MAX = assume(3.6, "V", "STM32G0B1 VDD max; until the MCU block (#36)")
-VIH_K = assume(0.7, "", "STM32 GPIO VIH min as a fraction of VDD; until #36")
-VIL_K = assume(0.3, "", "STM32 GPIO VIL max as a fraction of VDD; until #36")
 ETA = assume(0.8, "", "TPS560430X efficiency at 50-150 mA (no 3.3 V curve in SLVSE22B); as REQ-PB")
 R_PATH = assume(0.03, "Ω", "battery cable, connector, QRP and traces up to the tap in a tap short")
 E_PULSE_RTAP = assume(0.5, "J", "1206 thick-film single-pulse energy at ~1 ms; no resistor datasheet")

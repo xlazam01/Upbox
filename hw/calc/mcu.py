@@ -1,0 +1,198 @@
+"""Controller MCU (REQ-MCU): component values and checks for the STM32G0B1RCT6 sheet of the Base Unit.
+
+Run `python hw/calc/mcu.py` for the report that goes into the design note; the tests assert every check.
+Supply scheme: DS13560 Rev 2 Figure 15 p65; HSE: Figure 20 p84 and Table 42 p83; NRST: Figure 27 p100; ADC: Table 62 p102.
+The pin assignment is fw/pinmap/UpBox.ioc (ADR 0009); this module covers what sits around the pins."""
+import math
+
+import logic_power as lp
+import power_output as po
+from calc import Param, assume, at_least, at_most, decided, ds, load_parts
+
+FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
+
+S_MCU = "st-stm32g0b1-datasheet.pdf"
+S_XTAL = "yxc-ysx530ga-crystal-datasheet.pdf"
+
+# ---------------------------------------------------------------- STM32G0B1 (DS13560 Rev 2)
+VDD_RANGE = (ds(1.7, "V", S_MCU, "DS13560 Rev 2 p67 Table 24 VDD min"), ds(3.6, "V", S_MCU, "DS13560 Rev 2 p67 Table 24 VDD max"))
+VREF_MIN = ds(2.0, "V", S_MCU, "DS13560 Rev 2 p100 Table 61 VREF+ min for VDDA ≥ 2 V (and VREF+ ≤ VDDA)")
+I_INJ_FTE = ds(5e-3, "A", S_MCU, "DS13560 Rev 2 p95 Table 56 FT_e injected current max")
+I_INJ_SUM = ds(25e-3, "A", S_MCU, "DS13560 Rev 2 p67 Table 22 total injected current")
+I_IO_SUM = ds(80e-3, "A", S_MCU, "DS13560 Rev 2 p67 Table 22 total current sourced by all I/Os")
+VIH_K = ds(0.7, "", S_MCU, "DS13560 Rev 2 p94 Table 55 VIH min 0.7 x VDDIO (tested)")
+VIL_K = ds(0.3, "", S_MCU, "DS13560 Rev 2 p94 Table 55 VIL max 0.3 x VDDIO (tested)")
+I_LKG = ds(70e-9, "A", S_MCU, "DS13560 Rev 2 p94 Table 55 input leakage FT_xx max, 0 < VIN ≤ VDDIO")
+R_PD_INT = (ds(25e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 RPD min"), ds(55e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 RPD max"))
+R_PU_NRST = (ds(25e3, "Ω", S_MCU, "DS13560 Rev 2 p99 Table 59 RPU min"), ds(55e3, "Ω", S_MCU, "DS13560 Rev 2 p99 Table 59 RPU max"))
+C_NRST = ds(100e-9, "F", S_MCU, "DS13560 Rev 2 p100 Figure 27 recommended 0.1 µF on NRST")
+C_VDD = (ds(100e-9, "F", S_MCU, "DS13560 Rev 2 p65 Figure 15 VDD/VDDA 1 x 100 nF"),
+         ds(4.7e-6, "F", S_MCU, "DS13560 Rev 2 p65 Figure 15 VDD/VDDA 1 x 4.7 µF"))
+C_VREF = (ds(100e-9, "F", S_MCU, "DS13560 Rev 2 p65 Figure 15 VREF+ 100 nF"), ds(1e-6, "F", S_MCU, "DS13560 Rev 2 p65 Figure 15 VREF+ 1 µF"))
+IDD_RUN = ds(9.9e-3, "A", S_MCU, "DS13560 Rev 2 p72 Table 28 IDD(Run) 64 MHz from flash, max at 130 °C")
+I_REF_ADC = ds(65e-6, "A", S_MCU, "DS13560 Rev 2 p102 Table 61 IDDV(ADC) from VREF+ at 2.5 MSps typ")
+GM_CRIT_MAX = ds(1.5e-3, "A/V", S_MCU, "DS13560 Rev 2 p83 Table 42 Gm maximum critical crystal transconductance")
+C_STRAY = ds(10e-12, "F", S_MCU, "DS13560 Rev 2 p84: PCB and MCU pin capacitance, 10 pF as a rough estimate")
+RAIN_MAX = ds(15e3, "Ω", S_MCU, "DS13560 Rev 2 p102 Table 62 max RAIN, 12 bits, 39.5 sampling cycles")
+F_HSE = ds(8e6, "Hz", S_MCU, "DS13560 Rev 2 p83 Table 42 fOSC_IN typ 8 MHz (4-48 MHz)")
+
+# ---------------------------------------------------------------- HSE crystal: YSX530GA 8 MHz 20 pF
+ESR_XTAL = ds(80, "Ω", S_XTAL, "p1 ESR 8-16 MHz max")
+C0_XTAL = ds(5e-12, "F", S_XTAL, "p1 shunt capacitance C0 max")
+CL_XTAL = ds(20e-12, "F", S_XTAL, "p1 load capacitance CL (20 pF version)")
+DL_XTAL = ds(300e-6, "W", S_XTAL, "p1 level of drive max")
+T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p1 operating temperature min")
+
+# ---------------------------------------------------------------- project decisions
+SAMPLE_CYCLES = decided(39.5, "", "REQ-MCU MC-07: every ADC channel samples for 39.5 ADC cycles at 35 MHz (1.13 µs)")
+R_DEW_PULLUP = decided(10e3, "Ω", "#38: Dew Probe NTC 10 kΩ with a 10 kΩ pull-up, so the source is at most 10 kΩ")
+F_I2C = decided(400e3, "Hz", "#39: internal I2C at 400 kHz (Fast-mode)")
+TR_I2C = decided(300e-9, "s", "I2C-bus spec UM10204 Table 10: Fast-mode rise time max 300 ns")
+IOL_I2C = decided(3e-3, "A", "I2C-bus spec UM10204 Table 9: Fast-mode VOL 0.4 V at 3 mA sink")
+VOL_I2C = decided(0.4, "V", "I2C-bus spec UM10204 Table 9: VOL max at 3 mA")
+T_BOX_MIN = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in (no system requirement yet)")
+
+# ---------------------------------------------------------------- no datasheet yet
+I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare run current; until bring-up")
+I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
+C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 6 devices on the Base Unit and the link to the TLA2528, ~10 pF each plus wiring")
+R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)
+
+# ---------------------------------------------------------------- the design: reference -> (LCSC, value)
+DESIGN = {
+    "U1": ("C3034735", None),
+    "FBVDD": ("C1002", None), "CVDD1": ("C19666", 4.7e-6), "CVDD2": ("C1525", 100e-9), "CVBAT": ("C1525", 100e-9),
+    "FBREF": ("C1002", None), "CREF1": ("C52923", 1e-6), "CREF2": ("C1525", 100e-9),
+    "Y1": ("C115962", None), "CX1": ("C1554", 20e-12), "CX2": ("C1554", 20e-12),
+    "CNRST": ("C1525", 100e-9),
+    "RBOOT": ("C25744", 10e3), "RBTN": ("C11702", 1e3),
+    "RSCL": ("C25879", 2.2e3), "RSDA": ("C25879", 2.2e3),
+    "RDENPD": ("C25741", 100e3),
+}
+R_TOL, C_TOL = 0.01, 0.10
+
+PARTS = load_parts()
+
+
+def part(ref):
+    return PARTS[DESIGN[ref][0]]
+
+
+def val(ref):
+    return DESIGN[ref][1]
+
+
+def i_vdd():
+    """Current through the VDD ferrite: MCU run current, peripherals, HSE and the GPIO loads."""
+    return IDD_RUN + I_PERIPH + I_GPIO_SRC
+
+
+def adc_sources():
+    """Analog source impedance at each ADC pin (upper bounds), name -> Ω."""
+    rs = po.val("RSENSE")
+    return {
+        "Power Output SENSE (RADC + RIS_PROT + RSENSE)": po.val("RADC") + po.val("RIS_PROT") + rs,
+        "Dew Probe (10 kΩ pull-up ‖ NTC)": R_DEW_PULLUP,
+    }
+
+
+def checks():
+    out = []
+    v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
+    r_fb = part("FBVDD")["dcr_ohm"]
+    vdd_lo = v_lo - i_vdd() * r_fb
+
+    # MC-01: supply range and the VDD ferrite
+    out.append(at_least("MC-01", "VDD min (behind the ferrite) / VDD min", vdd_lo / VDD_RANGE[0], 1.0, ""))
+    out.append(at_most("MC-01", "+3V3 max / VDD max", v_hi / VDD_RANGE[1], 1.0, ""))
+    out.append(at_most("MC-01", "VDD ferrite current / rating", i_vdd() / part("FBVDD")["current_a"], 0.8, "",
+                       f"{1e3 * i_vdd():.0f} mA"))
+
+    # MC-02: decoupling as Figure 15
+    for ref, need in (("CVDD1", C_VDD[1]), ("CVDD2", C_VDD[0]), ("CREF1", C_VREF[1]), ("CREF2", C_VREF[0])):
+        out.append(at_least("MC-02", f"{ref} / Figure 15 value", val(ref) / need, 1.0, ""))
+    for ref in ("CVDD1", "CVDD2", "CVBAT", "CREF1", "CREF2", "CNRST"):
+        out.append(at_least("MC-02", f"{ref} rating / +3V3 max", part(ref)["voltage_v"] / v_hi, 2.0, ""))
+
+    # MC-03: VREF+ chained behind the VDD ferrite, so it can never exceed VDDA
+    vref_lo = vdd_lo - I_REF_ADC * part("FBREF")["dcr_ohm"]
+    out.append(at_least("MC-03", "VREF+ min", vref_lo, VREF_MIN, "V"))
+    out.append(at_most("MC-03", "VREF+ minus VDDA (chained ferrites)", -I_REF_ADC * part("FBREF")["dcr_ohm"], 0.0, "V",
+                       "VREF+ ≤ VDDA in every state"))
+
+    # MC-04: HSE crystal (AN2867 method, DS13560 Table 42)
+    gm_crit = 4 * ESR_XTAL * (2 * math.pi * F_HSE) ** 2 * (C0_XTAL + CL_XTAL) ** 2
+    out.append(at_most("MC-04", "crystal gm_crit / Gm critical max", gm_crit / GM_CRIT_MAX, 0.5, "",
+                       f"gm_crit {1e3 * gm_crit:.2f} mA/V"))
+    cl = val("CX1") * val("CX2") / (val("CX1") + val("CX2")) + C_STRAY
+    out.append(at_most("MC-04", "load capacitance error / CL", abs(cl - CL_XTAL) / CL_XTAL, 0.10, "",
+                       f"{1e12 * cl:.1f} pF seen by the crystal"))
+    i_x = 2 * math.pi * F_HSE * (C0_XTAL + cl) * v_hi / (2 * math.sqrt(2))
+    out.append(at_most("MC-04", "crystal drive level / max", ESR_XTAL * i_x ** 2 / DL_XTAL, 0.8, "",
+                       "full-rail swing, upper bound"))
+    out.append(at_most("MC-04", "crystal minimum temperature vs coldest use", T_XTAL_MIN, T_BOX_MIN, "°C"))
+    out.append(at_least("MC-04", "CX1 rating / +3V3 max", part("CX1")["voltage_v"] / v_hi, 2.0, ""))
+
+    # MC-05: NRST with the TCA6416A reset input on it (#39)
+    out.append(at_least("MC-05", "CNRST / Figure 27 value", val("CNRST") / C_NRST, 1.0, ""))
+    v_nrst = v_lo - 2 * 1e-6 * R_PU_NRST[1]  # TCA6416A RESET leakage taken as 1 µA plus the MCU's own
+    out.append(at_least("MC-05", "NRST high with the expander on it / VIH", v_nrst / (VIH_K * v_hi), 1.1, ""))
+
+    # MC-06: DFU entry through PA14-BOOT0 (button on the back panel, #41)
+    v_btn = v_lo * val("RBOOT") * (1 - R_TOL) / (val("RBOOT") * (1 - R_TOL) + val("RBTN") * (1 + R_TOL))
+    out.append(at_least("MC-06", "BOOT0 with the button pressed / VIH", v_btn / (VIH_K * v_hi), 1.1, ""))
+    v_rel = I_LKG * val("RBOOT") * (1 + R_TOL)
+    out.append(at_most("MC-06", "BOOT0 released / VIL", v_rel / (VIL_K * v_lo), 0.5, ""))
+    out.append(at_most("MC-06", "RBTN power with the button held / rating", (v_hi ** 2 / val("RBTN"))
+                       / part("RBTN")["power_w"], 0.5, "", "SWD driving PA14 high against it, upper bound"))
+
+    # MC-07: ADC source impedance at the chosen sampling time
+    for name, r in adc_sources().items():
+        out.append(at_most("MC-07", f"source impedance / RAIN max: {name}", r / RAIN_MAX, 1.0, "", f"{r / 1e3:.1f} kΩ"))
+
+    # MC-08: analog pins in a Power Output fault (SENSE clamped by its zener, REQ-PO PO-06)
+    _, vz_max = po.zener_range()  # the pin's voltage limit itself is REQ-PO PO-06
+    i_inj = max(vz_max - v_lo, 0) / (po.val("RADC") * (1 - R_TOL))
+    out.append(at_most("MC-08", "injected current per FT_ea pin / max", i_inj / I_INJ_FTE, 0.8, "",
+                       "diode drop ignored, upper bound"))
+    out.append(at_most("MC-08", "injected current, 5 IS pins in fault / total", 5 * i_inj / I_INJ_SUM, 0.8, ""))
+
+    # MC-09: internal I2C pull-ups at 400 kHz (UM10204 7.1)
+    rp_max = TR_I2C / (0.8473 * C_I2C_BUS)
+    rp_min = (v_hi - VOL_I2C) / IOL_I2C
+    r = val("RSCL")
+    out.append(at_most("MC-09", "pull-up max (high corner) / rise-time limit", r * (1 + R_TOL) / rp_max, 1.0, "",
+                       f"{rp_max / 1e3:.2f} kΩ at {1e12 * C_I2C_BUS:.0f} pF"))
+    out.append(at_least("MC-09", "pull-up min (low corner) / 3 mA sink limit", r * (1 - R_TOL) / rp_min, 1.0, ""))
+    out.append(at_most("MC-09", "pull-up power / rating", v_hi ** 2 / r / part("RSCL")["power_w"], 0.5, ""))
+
+    # MC-10: I/O current totals
+    out.append(at_most("MC-10", "GPIO sourced current / total", I_GPIO_SRC / I_IO_SUM, 0.8, ""))
+
+    # MC-11: DEN low while the MCU is in reset (one pull-down for the Base Unit's DEN line)
+    v_den = I_LKG * val("RDENPD")
+    out.append(at_most("MC-11", "DEN_BASE in reset / BTS7008 VDI(TH) min", v_den / po.VDI_TH_MIN, 0.5, "",
+                       "diagnosis off until firmware enables it"))
+    out.append(at_least("MC-11", "DEN driven high through the pull-down / VDI(TH) max",
+                        (v_lo - po.IDI_H_MAX * R_DEN_SERIES) / po.VDI_TH_MAX, 1.25, "",
+                        "the pull-down only loads the MCU pin"))
+    return out
+
+
+def report():
+    lines = ["| Ref | Part | Value |", "|---|---|---|"]
+    lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in DESIGN.items()]
+    r_fb = part("FBVDD")["dcr_ohm"]
+    lines += ["", f"VDD ferrite current {1e3 * i_vdd():.0f} mA, drop {1e3 * i_vdd() * r_fb:.0f} mV.",
+              f"Rejected: VREF+ on its own ferrite from +3V3 (#37) sits up to "
+              f"{1e3 * (i_vdd() - I_REF_ADC) * r_fb:.0f} mV above VDDA, against VREF+ ≤ VDDA (DS13560 Table 61).", ""]
+    lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
+    lines += [c.line() for c in checks()]
+    lines += ["", "Assumptions still open:"]
+    lines += [f"- {p:g} {p.unit}: {p.src[len('ASSUMPTION '):]}" for p in Param.registry[FIRST:]
+              if p.src.startswith("ASSUMPTION")]
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    print(report())

@@ -125,7 +125,7 @@ DESIGN = {
     "RPWR": ("C25792", 47e3), "CTIMER": ("C1525", 100e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
     "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2.0e3), "ROV3": ("C25879", 2.2e3),
-    "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3),
+    "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
     "UMON": ("C49851", None), "CMON": ("C1525", 100e-9),
     "CBULK": ("C976030", 470e-6),
 }
@@ -349,7 +349,7 @@ def checks():
     for ref, v_work in (("CIN", vs), ("CCATH", vs), ("CHS", vs), ("CVCAP", VGS_DRIVE_MAX), ("CTIMER", VTMRH[1]),
                         ("CMON", po.V3V3_MAX)):
         out.append(at_least("IP-13", f"{ref} rating / working voltage", part(ref)["voltage_v"] / v_work, 2.0, ""))
-    for ref, v in (("RUV1", vin_max), ("ROV1", vin_max), ("RPGD", po.V3V3_MAX)):
+    for ref, v in (("RUV1", vin_max), ("ROV1", vin_max), ("RPGD", po.V3V3_MAX), ("RALERT", po.V3V3_MAX)):
         out.append(at_most("IP-13", f"{ref} power / rating", v ** 2 / val(ref) / part(ref)["power_w"], 0.5, "",
                            "whole voltage across it, upper bound"))
 

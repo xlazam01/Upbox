@@ -19,3 +19,5 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `bourns-mf-nsmf-datasheet.pdf` | Bourns MF-NSMF PTC (MF-NSMF050-2) | no revision | LCSC (C75464) | 2026-10-25 |
 | `st-usblc6-2-datasheet.pdf` | ST USBLC6-2 | Doc ID 11265 Rev 5 | LCSC (C7519) | 2026-10-25 |
 | `aos-ao3401a-datasheet.pdf` | AOS AO3401A | Rev 3.1, December 2023 | LCSC (C15127) | 2026-10-25 |
+| `st-stm32g0b1-datasheet.pdf` | ST STM32G0B1xB/xC/xE | DS13560 Rev 2, November 2021 | LCSC (C3034735) | 2026-10-26 |
+| `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI) | no revision | LCSC (C115962) | 2026-10-26 |

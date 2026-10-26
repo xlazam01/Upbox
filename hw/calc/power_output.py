@@ -6,6 +6,7 @@ from calc import assume, at_least, at_most, decided, ds, load_parts
 
 S08 = "infineon-bts7008-1epp-datasheet-en.pdf"
 S04 = "infineon-bts7004-1epp-datasheet-en.pdf"
+S_MCU = "st-stm32g0b1-datasheet.pdf"
 
 # ---------------------------------------------------------------- switch: BTS7008-1EPP
 VS_ABS_MAX = ds(28, "V", S08, "Rev 1.11 p7 Table 3 P_4.1.0.1 VS max")
@@ -45,12 +46,12 @@ VS_MAX = decided(15.5, "V", "#15 research section 1 / #32: input over-voltage cu
 V_TVS = decided(24.4, "V", "#32: SMCJ15A clamp VC at IPP (Littelfuse SMCJ series); datasheet joins with the input block")
 TA_MAX = decided(50, "°C", "#28 decision 3: maximum ambient inside the box until the system requirements fix it")
 
-# ---------------------------------------------------------------- +3V3 rail (REQ-LP) and MCU side, no MCU datasheet yet
+# ---------------------------------------------------------------- +3V3 rail (REQ-LP) and MCU side (REQ-MCU)
 V3V3_MIN = decided(3.22, "V", "REQ-LP: +3V3 low limit (TPS560430 VREF -1.5 %, 1 % divider), asserted by LP-01")
 V3V3_MAX = decided(3.42, "V", "REQ-LP: +3V3 high limit (TPS560430 VREF +1.5 %, 1 % divider), asserted by LP-01")
-VDDA = assume(3.3, "V", "STM32G0B1 VDDA tied to +3V3 (ADR 0005), until the MCU block (#36)")
-V_ADC_OVER = assume(0.3, "V", "ADC pin may exceed VDDA by 0.3 V, usual STM32 limit, until #36")
-ADC_BITS = assume(12, "bit", "STM32G0B1 ADC resolution, until #36")
+VDDA = decided(3.3, "V", "REQ-MCU: VDDA is VDD, +3V3 behind the VDD ferrite (nominal, sets the ADC step)")
+V_PIN_OVER = ds(4.0, "V", S_MCU, "DS13560 Rev 2 p66 Table 21 VIN on FT_xx pins ≤ VDD + 4.0 V (the IS pins are FT_a / FT_ea)")
+ADC_BITS = ds(12, "bit", S_MCU, "DS13560 Rev 2 p101 Table 61 12-bit resolution")
 V_IN_MARGIN = assume(0.5, "V", "design margin on the IN high level above VDI(TH) max")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
@@ -132,7 +133,8 @@ def checks():
     v_fault_adc = vz_min if IIS_FAULT_MIN * val("RSENSE") * (1 - R_TOL) > vz_min else IIS_FAULT_MIN * val("RSENSE")
     out.append(at_least("PO-05", "SENSE in fault minus SENSE at trip", v_fault_adc - v_sense(i_trip, K08, K08_TOL),
                         1.0, "V", "firmware threshold between them"))
-    out.append(at_most("PO-06", "SENSE max (zener max)", vz_max, VDDA + V_ADC_OVER, "V"))
+    out.append(at_most("PO-06", "SENSE max (zener max) vs ADC pin abs max", vz_max, V3V3_MIN + V_PIN_OVER, "V",
+                       "REQ-MCU MC-08 checks the injected current"))
 
     # PO-11: resistor power ≤ 50 % at the worst fault (highest current, either zener limit)
     i_f = max(IIS_FAULT_MAX, IIS_FAULT_MAX_04)
