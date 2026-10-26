@@ -9,7 +9,7 @@ Maps each requirement of [REQ-PB](REQ-PB-power-budget.md) to its check (SCH-CAL-
 | PB-03 | calc: firmware latch below the LM5069 minimum trip |
 | PB-04 | calc: shunt power / rating at 11.5 A; FET VDS: TVS clamp / rating |
 | PB-05 | calc: link current per 12 V contact / rating |
-| PB-06 | calc: minimum trip / worst draw for the Base and Extension motor eFuses and the Light eFuse |
+| PB-06 | calc: minimum trip / worst draw for the Base and Extension motor eFuses, the Light eFuse and the Fan eFuse |
 | PB-07 | calc: 3.3 V worst load / buck capacity; USB-only VBUS current (worst 3.3 V load) |
 | PB-08 | calc: inside air, typical rig; inside air, 11.5 A thermal design case |
 | PB-09 | calc: rail bulk capacitance needed during a hard short |

@@ -27,6 +27,7 @@ Panels are 1.6 mm FR4 end plates on the 1455L1201 (#41).
 | Dew Probes 1-2 | front | 2 | PJ-320D 3.5 mm (C431535, Ext, 74.7k) | PJ-342 (C668606) | 3.5 mm plug on the probe | 1 A / 0.3 mA |
 | Ambient Sensor | front | 1 | XUNPU PJ-242 2.5 mm TRRS (C49284719, Ext, 1.9k) | Hooya PJ-242-X (C19190913) | TRRS cable to the probe head | 0.5 A / 33 mA |
 | Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 3 A peak |
+| Fan Output | inside, front | 1 | JST PH B4B-PH-K-S, 1×4 2.0 mm vertical (C131334, Ext, 175.7k) | HCTL WAFER-PH2.0-4PZZ (C5359601) | PHR-4 + SPH-002T-P0.5S on the shortened fan cable | 2 A / 0.62 A |
 | Board-to-board link | inside | 1 | HanElectricity 2541FV-2x20P-B socket (C25503128, Ext, 4.7k) | none verified (#40) | — | 3 A / 2.2 A |
 
 ## Extension Module
@@ -43,7 +44,7 @@ Panels are part of the printed belly (ADR 0006).
 
 Stock and class were read on 2026-10-25 from the JLCPCB parts backend. Board-side power connectors are male where a powered cable plugs in (input) and female or shrouded where the box supplies power (outputs). The Micro-Fit header pins are shrouded.
 
-**Fees:** every connector is Extended. That is 9 unique Extended parts on the Base Unit (about $5.40 per box at 5 boxes) and 5 on the Extension Module (about $3.00), on top of the part prices. The PJ-320D, PJ-242 and link fees are already counted in the #38 and #40 costs.
+**Fees:** every connector is Extended. That is 10 unique Extended parts on the Base Unit with the fan header (about $6.00 per box at 5 boxes) and 5 on the Extension Module (about $3.00), on top of the part prices. The PJ-320D, PJ-242 and link fees are already counted in the #38 and #40 costs.
 
 ## Pinouts
 
@@ -58,6 +59,7 @@ The Flat Panel Port pinout is ADR 0004's. The XT60, Power Output, Stepper Channe
 | Dew Probes, PJ-320D | tip = probe, R1, R2 and sleeve = GND (#38) |
 | Ambient Sensor, PJ-242 | 1G = tip (AMB_VDD), 5 = R1 (AMB_SDA), 2 = R2 (AMB_SCL), 1 = sleeve (GND), 3 and 4 unused. The signals per contact are decided (#38); which footprint pad is which contact is read from the datasheet's schematic and still to be checked on a sample (#19) |
 | Flat Panel, Micro-Fit 2×2 | 1 = GND, 2 = servo V+, 3 = light +, 4 = servo signal (ADR 0004) |
+| Fan Output, JST PH 1×4 | 1 = GND, 2 = +12 V, 3 = tach, 4 = PWM (PC fan pinout, decided on #83, 2026-10-26) |
 | Board-to-board link | `fw/pinmap/board_pins.toml`; its `+12V_EXT` block is `+12V_IN` on the Base Unit |
 
 The RCA (AV-5) and PJ-242 footprints are project footprints drawn from their datasheets (`hw/lib/UpBox.pretty`). Check them against the drawings before fab.

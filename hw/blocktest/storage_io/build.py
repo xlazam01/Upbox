@@ -68,6 +68,9 @@ def root(ee, exp):
         j = header(ref, 7, HDR7, "C492406", (20, y), value)
         for i, net in enumerate(nets, 1):
             to_label(j.pin(i), net, 20)
+    j4 = header("J4", 2, HDR2, "C492401", (20, 135), "FAN")      # the fan eFuse lines (#83)
+    for i, net in enumerate(("FAN_EFUSE_EN", "FAN_EFUSE_FLT"), 1):
+        to_label(j4.pin(i), net, 20)
 
     # sheets by label
     for n in left:

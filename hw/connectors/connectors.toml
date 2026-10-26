@@ -154,6 +154,22 @@ rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2
 required_a = 3.0
 required_src = "#35: servo peak 3 A on Servo V+ and its GND return (seconds); Light Output 1 A"
 
+[FAN]
+function = "Fan Output: GND, +12 V, tach, PWM (PC fan pinout; REQ-FN)"
+board = "base"
+panel = "internal"
+qty = 1
+board_part = "JST PH B4B-PH-K-S, 1x4 2.0 mm, vertical; near the front plate, cable out through a front-plate notch (#83)"
+board_lcsc = "C131334"
+alt_lcsc = "C5359601"  # HCTL WAFER-PH2.0-4PZZ
+cable_part = "JST PHR-4 housing + SPH-002T-P0.5S crimps on the shortened fan cable, 24-26 AWG"
+class = "extended"
+stock = 175727
+rated_a = 2.0
+rated_src = "JLCPCB listing C131334, read 2026-10-26: 2 A per contact"
+required_a = 0.62
+required_src = "REQ-FN FN-07: fan eFuse limit maximum (0.3 A fan rating)"
+
 [LINK_BASE]
 function = "Board-to-board link, Base Unit side (12 V, 3.3 V, signals)"
 board = "base"

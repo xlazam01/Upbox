@@ -2818,7 +2818,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DFU_BTN, DIAG1, DIAG2, DIAG3, EXP_INT, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, VBUS_SENSE (in); DEN_BASE,\n  DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_PWM, LIGHT_SET, STEP1, STEP2, STEP3,\n  STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST, SERVO_OUT, SWCLK, SWDIO,\n  TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2, PA3, PB10 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets."
+	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DFU_BTN, DIAG1, DIAG2, DIAG3, EXP_INT, FAN_TACH, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, VBUS_SENSE (in);\n  DEN_BASE, DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, FAN_PWM, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_PWM, LIGHT_SET,\n  STEP1, STEP2, STEP3, STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST,\n  SERVO_OUT, SWCLK, SWDIO, TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 27.94)
@@ -2907,14 +2907,6 @@
 	(no_connect
 		(at 218.44 104.14)
 		(uuid "b0ac3de7-b3b6-5c8a-938e-83de3591abb4")
-	)
-	(no_connect
-		(at 218.44 106.68)
-		(uuid "4c2111dc-05a5-5a9d-a358-0f2d2671b26c")
-	)
-	(no_connect
-		(at 218.44 167.64)
-		(uuid "13c49145-9e38-5160-9708-e10d0259d560")
 	)
 	(wire
 		(pts
@@ -3038,6 +3030,16 @@
 	)
 	(wire
 		(pts
+			(xy 218.44 106.68) (xy 243.84 106.68)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "762b2851-d840-5fb2-af98-fe7e7c3297b6")
+	)
+	(wire
+		(pts
 			(xy 218.44 109.22) (xy 243.84 109.22)
 		)
 		(stroke
@@ -3125,6 +3127,16 @@
 			(type default)
 		)
 		(uuid "c5998ff2-44fa-5326-9296-2f2b92f21a0b")
+	)
+	(wire
+		(pts
+			(xy 218.44 167.64) (xy 243.84 167.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2753f3cd-ade5-511b-9e4f-063cbbd3ae96")
 	)
 	(wire
 		(pts
@@ -4058,6 +4070,17 @@
 		)
 		(uuid "9bb5667f-dd90-5274-8f63-e82deccf7dea")
 	)
+	(hierarchical_label "FAN_PWM"
+		(shape output)
+		(at 243.84 106.68 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c6d4a9cd-4ef6-579a-985c-f0e36e8c1103")
+	)
 	(hierarchical_label "LIGHT_SET"
 		(shape output)
 		(at 243.84 109.22 0)
@@ -4156,6 +4179,17 @@
 			(justify left)
 		)
 		(uuid "7350b1b6-9546-5234-abf3-4600509299e3")
+	)
+	(hierarchical_label "FAN_TACH"
+		(shape input)
+		(at 243.84 167.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "c8a8a599-fbae-5479-b0c8-b41be051ecbe")
 	)
 	(hierarchical_label "LINK_SPARE4"
 		(shape bidirectional)

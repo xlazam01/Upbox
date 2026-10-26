@@ -159,9 +159,9 @@
    "number": 20,
    "name": "PA3",
    "type": "I/O",
-   "net": null,
-   "signal": null,
-   "bias": null
+   "net": "FAN_PWM",
+   "signal": "S_TIM15_CH2",
+   "bias": "pull-up to +3V3"
   },
   {
    "number": 21,
@@ -239,9 +239,9 @@
    "number": 30,
    "name": "PB10",
    "type": "I/O",
-   "net": null,
-   "signal": null,
-   "bias": null
+   "net": "FAN_TACH",
+   "signal": "GPXTI10",
+   "bias": "pull-up to +3V3"
   },
   {
    "number": 31,

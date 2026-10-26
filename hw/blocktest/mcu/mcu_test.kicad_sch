@@ -946,6 +946,10 @@
 		(uuid "2f266f24-ef87-5e5a-b9df-58aa70cf8e72")
 	)
 	(no_connect
+		(at 177.8 88.9)
+		(uuid "184567d5-57bc-5996-a42c-b1142d930020")
+	)
+	(no_connect
 		(at 228.6 45.72)
 		(uuid "f7a4e238-46bc-56aa-bb24-ff8328cd621d")
 	)
@@ -1022,8 +1026,8 @@
 		(uuid "f9cfe4aa-48c1-5f4b-be28-4c93eb07f4dd")
 	)
 	(no_connect
-		(at 228.6 101.6)
-		(uuid "609ec8d8-7fc7-50ca-9397-11233db77e43")
+		(at 228.6 96.52)
+		(uuid "ad454813-8bf1-5c62-86e6-79c7ac0309ef")
 	)
 	(no_connect
 		(at 228.6 104.14)
@@ -1089,15 +1093,19 @@
 		(at 228.6 142.24)
 		(uuid "506a4beb-99c5-59c8-85b8-d0606f662e4d")
 	)
+	(no_connect
+		(at 228.6 144.78)
+		(uuid "f3a53314-2246-5d78-9722-8d727f2fb96f")
+	)
 	(wire
 		(pts
-			(xy 177.8 88.9) (xy 162.56 88.9)
+			(xy 177.8 91.44) (xy 162.56 91.44)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2b4dd43d-c6f7-5c2c-a8ea-c42375dbfb5f")
+		(uuid "041b1cb4-1a03-510b-9818-475c7022d00b")
 	)
 	(wire
 		(pts
@@ -1111,16 +1119,6 @@
 	)
 	(wire
 		(pts
-			(xy 228.6 96.52) (xy 243.84 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6024462f-a821-5e6f-a96d-aa29132c0ccc")
-	)
-	(wire
-		(pts
 			(xy 228.6 99.06) (xy 243.84 99.06)
 		)
 		(stroke
@@ -1128,6 +1126,16 @@
 			(type default)
 		)
 		(uuid "5da48564-78df-57f2-952e-5271a0b4978b")
+	)
+	(wire
+		(pts
+			(xy 228.6 101.6) (xy 243.84 101.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ed1f1812-08df-58af-875a-0cd78807de87")
 	)
 	(wire
 		(pts
@@ -1270,14 +1278,14 @@
 		(uuid "8dba8e0a-a4eb-5867-b7ae-66f2835f1c01")
 	)
 	(label "DFU_BTN"
-		(at 162.56 88.9 180)
+		(at 162.56 91.44 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "69b7a0f5-b243-5755-a242-5ab8d4763d8c")
+		(uuid "7fd0da8c-d671-54a0-a619-c70a8de8d15d")
 	)
 	(label "NRST"
 		(at 243.84 48.26 0)
@@ -1290,16 +1298,6 @@
 		(uuid "cbce09b9-b3ce-5742-8fc5-77bcf16d0b67")
 	)
 	(label "SWDIO"
-		(at 243.84 96.52 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "318738b3-0594-5183-9155-3e62b2b5c23f")
-	)
-	(label "SWCLK"
 		(at 243.84 99.06 0)
 		(effects
 			(font
@@ -1307,7 +1305,17 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "60a2c322-d483-555f-b03c-6baa40b49012")
+		(uuid "e07b0013-ab27-56aa-9f5b-81aef942b5fd")
+	)
+	(label "SWCLK"
+		(at 243.84 101.6 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "058c80e3-c768-577d-810c-ea64768ef967")
 	)
 	(label "SWDIO"
 		(at 50.8 96.52 0)
@@ -2034,7 +2042,7 @@
 	)
 	(sheet
 		(at 177.8 43.18)
-		(size 50.8 104.14)
+		(size 50.8 106.68)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -2060,7 +2068,7 @@
 			)
 		)
 		(property "Sheetfile" "mcu.kicad_sch"
-			(at 177.8 147.9046 0)
+			(at 177.8 150.4446 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2200,8 +2208,18 @@
 				(justify left)
 			)
 		)
-		(pin "EXP_INT" input
+		(pin "FAN_TACH" input
 			(at 177.8 78.74 180)
+			(uuid "8d879018-a1f9-53dc-9b39-cb0a5b6b35d3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "EXP_INT" input
+			(at 177.8 81.28 180)
 			(uuid "f41dcd22-c34b-5ffb-984d-e4b136fadae3")
 			(effects
 				(font
@@ -2211,7 +2229,7 @@
 			)
 		)
 		(pin "INA_ALERT" input
-			(at 177.8 81.28 180)
+			(at 177.8 83.82 180)
 			(uuid "1e03e808-463f-5a02-926d-ab4b071bc305")
 			(effects
 				(font
@@ -2221,7 +2239,7 @@
 			)
 		)
 		(pin "HOME3" input
-			(at 177.8 83.82 180)
+			(at 177.8 86.36 180)
 			(uuid "70dbefd4-1ecd-5dae-8c91-9a72a814c6f3")
 			(effects
 				(font
@@ -2231,7 +2249,7 @@
 			)
 		)
 		(pin "DIAG3" input
-			(at 177.8 86.36 180)
+			(at 177.8 88.9 180)
 			(uuid "47ded2ea-6fb6-501c-965b-8760731b2d01")
 			(effects
 				(font
@@ -2241,7 +2259,7 @@
 			)
 		)
 		(pin "DFU_BTN" input
-			(at 177.8 88.9 180)
+			(at 177.8 91.44 180)
 			(uuid "5541d900-d59f-514e-842e-38a54c0c7090")
 			(effects
 				(font
@@ -2290,8 +2308,18 @@
 				(justify right)
 			)
 		)
-		(pin "LIGHT_SET" output
+		(pin "FAN_PWM" output
 			(at 228.6 55.88 0)
+			(uuid "9100ae17-2f45-570f-93b0-0d8e45ed97fe")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "LIGHT_SET" output
+			(at 228.6 58.42 0)
 			(uuid "73d1d8dd-0db2-5e69-b134-4cbdb2b5523e")
 			(effects
 				(font
@@ -2301,7 +2329,7 @@
 			)
 		)
 		(pin "LINK_SPARE1" bidirectional
-			(at 228.6 58.42 0)
+			(at 228.6 60.96 0)
 			(uuid "8c9f1c52-0c2b-5c17-ba1d-0134a0784744")
 			(effects
 				(font
@@ -2311,7 +2339,7 @@
 			)
 		)
 		(pin "LINK_SPARE2" bidirectional
-			(at 228.6 60.96 0)
+			(at 228.6 63.5 0)
 			(uuid "04ae17d6-c96f-5a14-8775-3c8f1727f524")
 			(effects
 				(font
@@ -2321,7 +2349,7 @@
 			)
 		)
 		(pin "LINK_SPARE3" bidirectional
-			(at 228.6 63.5 0)
+			(at 228.6 66.04 0)
 			(uuid "5e1e81ea-8902-51e9-8347-1166fc450962")
 			(effects
 				(font
@@ -2331,7 +2359,7 @@
 			)
 		)
 		(pin "LINK_SPARE4" bidirectional
-			(at 228.6 66.04 0)
+			(at 228.6 68.58 0)
 			(uuid "d2aa69e7-61d9-525d-85bd-13b8941d6ce4")
 			(effects
 				(font
@@ -2341,7 +2369,7 @@
 			)
 		)
 		(pin "LINK_SPARE5" bidirectional
-			(at 228.6 68.58 0)
+			(at 228.6 71.12 0)
 			(uuid "ed9570ab-7bf5-56fa-8924-3619a5577a05")
 			(effects
 				(font
@@ -2351,7 +2379,7 @@
 			)
 		)
 		(pin "IN_PO6_EXT" output
-			(at 228.6 71.12 0)
+			(at 228.6 73.66 0)
 			(uuid "1c17e898-0542-55d1-a8a2-bfc72c16aee7")
 			(effects
 				(font
@@ -2361,7 +2389,7 @@
 			)
 		)
 		(pin "IN_DEW3" output
-			(at 228.6 73.66 0)
+			(at 228.6 76.2 0)
 			(uuid "da957799-eace-568e-9c2b-1d1fb1c127dc")
 			(effects
 				(font
@@ -2371,7 +2399,7 @@
 			)
 		)
 		(pin "IN_DEW4" output
-			(at 228.6 76.2 0)
+			(at 228.6 78.74 0)
 			(uuid "ded3ae8a-2053-5727-aa2f-d59e80181e5b")
 			(effects
 				(font
@@ -2381,7 +2409,7 @@
 			)
 		)
 		(pin "STEP3" output
-			(at 228.6 78.74 0)
+			(at 228.6 81.28 0)
 			(uuid "9c93eb70-1373-5616-b130-b84bb59c7be1")
 			(effects
 				(font
@@ -2391,7 +2419,7 @@
 			)
 		)
 		(pin "IN_PO3_1" output
-			(at 228.6 81.28 0)
+			(at 228.6 83.82 0)
 			(uuid "72e0e12e-20a3-53be-b970-b5f9e5517ca2")
 			(effects
 				(font
@@ -2401,7 +2429,7 @@
 			)
 		)
 		(pin "STEP1" output
-			(at 228.6 83.82 0)
+			(at 228.6 86.36 0)
 			(uuid "da175414-5f4a-58f1-af58-e799c4c8e2e8")
 			(effects
 				(font
@@ -2411,7 +2439,7 @@
 			)
 		)
 		(pin "DEN_BASE" output
-			(at 228.6 86.36 0)
+			(at 228.6 88.9 0)
 			(uuid "da9ddd2a-8a78-5afb-935c-5b2ae1aaaa5a")
 			(effects
 				(font
@@ -2421,7 +2449,7 @@
 			)
 		)
 		(pin "IN_PO6_BASE" output
-			(at 228.6 88.9 0)
+			(at 228.6 91.44 0)
 			(uuid "c5a7a8c4-8d2a-579a-bed6-f390b983348b")
 			(effects
 				(font
@@ -2431,7 +2459,7 @@
 			)
 		)
 		(pin "USB_DM" bidirectional
-			(at 228.6 91.44 0)
+			(at 228.6 93.98 0)
 			(uuid "385777c2-333d-59ff-8b6b-2761d2e6495d")
 			(effects
 				(font
@@ -2441,7 +2469,7 @@
 			)
 		)
 		(pin "USB_DP" bidirectional
-			(at 228.6 93.98 0)
+			(at 228.6 96.52 0)
 			(uuid "fad8904c-fca9-595f-8636-b13e7a391753")
 			(effects
 				(font
@@ -2451,7 +2479,7 @@
 			)
 		)
 		(pin "SWDIO" bidirectional
-			(at 228.6 96.52 0)
+			(at 228.6 99.06 0)
 			(uuid "fb4ad6b5-3db7-5e8a-b331-afe69607cba1")
 			(effects
 				(font
@@ -2461,7 +2489,7 @@
 			)
 		)
 		(pin "SWCLK" bidirectional
-			(at 228.6 99.06 0)
+			(at 228.6 101.6 0)
 			(uuid "dac13291-e138-5309-b050-42a3ab7b8602")
 			(effects
 				(font
@@ -2471,7 +2499,7 @@
 			)
 		)
 		(pin "IN_PO3_2" output
-			(at 228.6 101.6 0)
+			(at 228.6 104.14 0)
 			(uuid "dbc0d1b9-3004-56eb-bd2b-a3d1c1aaaf8e")
 			(effects
 				(font
@@ -2481,7 +2509,7 @@
 			)
 		)
 		(pin "HSWAP_UVLO_LATCH" output
-			(at 228.6 104.14 0)
+			(at 228.6 106.68 0)
 			(uuid "d5194b06-d83c-5349-a6e5-3f72acb83dd8")
 			(effects
 				(font
@@ -2491,7 +2519,7 @@
 			)
 		)
 		(pin "DIR1" output
-			(at 228.6 106.68 0)
+			(at 228.6 109.22 0)
 			(uuid "155f525a-170a-5df4-823a-879ee4bb84f4")
 			(effects
 				(font
@@ -2501,7 +2529,7 @@
 			)
 		)
 		(pin "DEN_EXT" output
-			(at 228.6 109.22 0)
+			(at 228.6 111.76 0)
 			(uuid "7704190e-0276-539c-99b9-c42120e57676")
 			(effects
 				(font
@@ -2511,7 +2539,7 @@
 			)
 		)
 		(pin "DIR3" output
-			(at 228.6 111.76 0)
+			(at 228.6 114.3 0)
 			(uuid "d6d6f428-ad2c-53d2-9779-358687cc20e8")
 			(effects
 				(font
@@ -2521,7 +2549,7 @@
 			)
 		)
 		(pin "ENN_EXT" output
-			(at 228.6 114.3 0)
+			(at 228.6 116.84 0)
 			(uuid "cc723822-f5e1-5d33-ad35-67eabf8ea72d")
 			(effects
 				(font
@@ -2531,7 +2559,7 @@
 			)
 		)
 		(pin "STEP_EFUSE_EN_EXT" output
-			(at 228.6 116.84 0)
+			(at 228.6 119.38 0)
 			(uuid "a55f801d-ec41-556b-a250-1e2c2f7bdd9c")
 			(effects
 				(font
@@ -2541,7 +2569,7 @@
 			)
 		)
 		(pin "I2C_AMB_SCL" bidirectional
-			(at 228.6 119.38 0)
+			(at 228.6 121.92 0)
 			(uuid "efef0cb6-6298-5572-9560-bf61b55e9d26")
 			(effects
 				(font
@@ -2551,7 +2579,7 @@
 			)
 		)
 		(pin "I2C_AMB_SDA" bidirectional
-			(at 228.6 121.92 0)
+			(at 228.6 124.46 0)
 			(uuid "25339c22-c15a-5140-9f41-b49df76106b3")
 			(effects
 				(font
@@ -2561,7 +2589,7 @@
 			)
 		)
 		(pin "IN_DEW1" output
-			(at 228.6 124.46 0)
+			(at 228.6 127 0)
 			(uuid "99107a78-7338-5f77-817c-579dd6a95e1b")
 			(effects
 				(font
@@ -2571,7 +2599,7 @@
 			)
 		)
 		(pin "I2C_INT_SCL" bidirectional
-			(at 228.6 127 0)
+			(at 228.6 129.54 0)
 			(uuid "31420eca-51ab-5a52-b86e-61cf579d4724")
 			(effects
 				(font
@@ -2581,7 +2609,7 @@
 			)
 		)
 		(pin "I2C_INT_SDA" bidirectional
-			(at 228.6 129.54 0)
+			(at 228.6 132.08 0)
 			(uuid "a049a30b-ee6b-531d-a4d7-ac967fdd55da")
 			(effects
 				(font
@@ -2591,7 +2619,7 @@
 			)
 		)
 		(pin "SERVO_OUT" bidirectional
-			(at 228.6 132.08 0)
+			(at 228.6 134.62 0)
 			(uuid "9205a3d2-4fbb-50d4-852f-7561358cde90")
 			(effects
 				(font
@@ -2601,7 +2629,7 @@
 			)
 		)
 		(pin "STEP2" output
-			(at 228.6 134.62 0)
+			(at 228.6 137.16 0)
 			(uuid "7cc6917a-9265-5815-90a0-a3e148fb97bf")
 			(effects
 				(font
@@ -2611,7 +2639,7 @@
 			)
 		)
 		(pin "DIR2" output
-			(at 228.6 137.16 0)
+			(at 228.6 139.7 0)
 			(uuid "05aef1b5-fbd7-56f0-80a0-24dd363d97b9")
 			(effects
 				(font
@@ -2621,7 +2649,7 @@
 			)
 		)
 		(pin "TMC_UART" bidirectional
-			(at 228.6 139.7 0)
+			(at 228.6 142.24 0)
 			(uuid "6794820b-ec75-5d1a-9d62-dfc7f80f47b9")
 			(effects
 				(font
@@ -2631,7 +2659,7 @@
 			)
 		)
 		(pin "VREF_PROBE" output
-			(at 228.6 142.24 0)
+			(at 228.6 144.78 0)
 			(uuid "2d8b6df9-4656-51c1-82ce-cf0a05aa6097")
 			(effects
 				(font

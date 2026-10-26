@@ -586,6 +586,16 @@ package = "0402"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C1532, read 2026-10-26"
 
+[parts.C25104]
+desc = "Resistor 330 Ω 1 % 0402 thick film (fan PWM sink source resistor)"
+mpn = "0402WGF3300TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C25104, read 2026-10-26"
+
 [parts.C15195]
 desc = "Capacitor 10 nF 50 V X7R 0402"
 mpn = "CL05B103KB5NNNC"
@@ -1309,6 +1319,25 @@ class = "extended"
 package = "PinSocket_2x20_P2.54mm"
 no_alternative = "none verified (#40, CONN open point 3)"
 rating_src = "hw/connectors/connectors.toml LINK_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+# Fan connector (REQ-FN, #83)
+[parts.C131334]
+desc = "JST PH 2.0 mm 1x4 vertical header (fan: 1 GND, 2 +12 V, 3 tach, 4 PWM)"
+mpn = "B4B-PH-K-S(LF)(SN)"
+manufacturer = "JST"
+class = "extended"
+package = "B4B-PH-K"
+alternative = "C5359601"
+rating_src = "hw/connectors/connectors.toml FAN (JLCPCB listing C131334, read 2026-10-26: 2 A, 100 V)"
+
+[parts.C5359601]
+desc = "PH 2.0 mm compatible 1x4 vertical header (alternative for C131334)"
+mpn = "WAFER-PH2.0-4PZZ"
+manufacturer = "HCTL"
+class = "extended"
+package = "B4B-PH-K"
+alternative = "C131334"
+rating_src = "hw/connectors/connectors.toml FAN (JLCPCB listing C5359601, read 2026-10-26: 2 A, 250 V)"
 
 [parts.C157993]
 desc = "JST PH 1x5 2.0 mm vertical header, through hole (SWD, footprint only: DNP, hand-fitted, #77)"

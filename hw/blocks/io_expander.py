@@ -113,8 +113,9 @@ def build():
 
     # status LEDs: +3V3 -> LED -> resistor -> expander pin (sinks; off while the pins are high-Z)
     for port, (dref, drole, dval, dfp), (rref, rrole, rval), x, xd, y in (
-            ("P12", ("D1", "DSTG", "KT-0805G", LED0805), ("R2", "RSTG", "470R"), 164, 180, 133),
-            ("P13", ("D2", "DSTR", "KT-0603R", LED0603), ("R3", "RSTR", "1.5k"), 162, 192, 141)):
+            ("P12", ("D1", "DSTG", "KT-0805G", LED0805), ("R2", "RSTG", "470R"), 200, 204, 133),
+            ("P13", ("D2", "DSTR", "KT-0603R", LED0603), ("R3", "RSTR", "1.5k"), 196, 216, 141)):
+        # the LED wires run right of the line labels (x 172 on) so the lines below P13 stay free
         a = u.pin(PIN[port])
         d = part("Device:LED", dref, drole, dval, (xd, y - 9), 90, dfp)
         r = res(rref, rrole, rval, (xd, y - 3))                    # pin to pin under the LED's cathode
@@ -122,8 +123,8 @@ def build():
         rail("+3V3", "+3V3", d.pin(2))
 
     # power LED, hard-wired: +3V3 -> LED -> resistor -> GND
-    dp = part("Device:LED", "D3", "DPWR", "KT-0805G", (214, 133), 90, LED0805)
-    rp = res("R4", "RPWR", "470R", (214, 139))
+    dp = part("Device:LED", "D3", "DPWR", "KT-0805G", (228, 133), 90, LED0805)
+    rp = res("R4", "RPWR", "470R", (228, 139))
     rail("+3V3", "+3V3", dp.pin(2))
     gnd(rp.pin(2))
     return p

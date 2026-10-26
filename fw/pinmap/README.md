@@ -45,17 +45,18 @@ Fixed: HSE crystal on PF0/PF1, USB on PA11/PA12, SWD on PA13/PA14 (PA14 is also 
 | Input protection | PC12 PGD (EXTI), PC8 UVLO latch, PD9 INA226 ALERT (EXTI) |
 | Steppers, Base Unit | PC6 STEP1 (TIM3_CH1), PC9 DIR1, PC0 DIAG1, PC15 HOME1; PB9 STEP2 (TIM4_CH4), PC10 DIR2, PC2 DIAG2, PC13 HOME2; PC11 ENN |
 | Flat Panel Port | PB8 servo (USART3 half-duplex, TIM16_CH1 for RC PWM), PC1 Light PWM (TIM15_CH1), PA4 light setpoint |
+| Fan Output (#83) | PA3 PWM (TIM15_CH2, 25 kHz with the Light PWM), PB10 tach (EXTI10); eFuse EN and FLT on expander P14, P15 |
 | Expander INT, VBUS sense | PD8, PC14 |
 | Extension Module, over the link | PB13 IN PO6, PB14 IN Dew 3, PB15 IN Dew 4, PD0 DEN, PA8 STEP3 (TIM1_CH1), PD1 DIR3, PD4 DIAG3, PD3 HOME3, PD2 ENN, PD6 stepper eFuse EN |
 | Spare, to the link | PA5, PA6, PA7, PB11, PB12 (all ADC-capable) |
-| Spare, not routed | PA2, PA3, PB10 (ADC-capable). Decided on #21, 2026-10-25: the #40 link keeps its 12 GND pins, so it has room for only 5 spare signals, and these three stay unconnected on the Base Unit. |
+| Spare, not routed | PA2 (ADC-capable). Decided on #21, 2026-10-25: the #40 link keeps its 12 GND pins, so it has room for only 5 spare signals, and the pins left over stay unconnected on the Base Unit. PA3 and PB10 went to the Fan Output (#83, 2026-10-26). |
 
 How the choices were made:
 
-- **Steppers** each get their own timer (TIM3, TIM4, TIM1), so step rates are independent. The Light Output PWM is on TIM15 and the servo RC PWM on TIM16. TIM14 stays free for the G0B0 light setpoint.
+- **Steppers** each get their own timer (TIM3, TIM4, TIM1), so step rates are independent. The Light Output PWM is on TIM15_CH1 and the fan PWM on TIM15_CH2, so both run at one frequency (25 kHz); the servo RC PWM is on TIM16. TIM14 stays free for the G0B0 light setpoint.
 - **Analog inputs** use the seven ADC pins that are not ROM-bootloader probe pins (PA0, PA1, PB0, PB1, PB2, PC4, PC5).
-- **Interrupt inputs** (PGD, ALERT, expander INT, DIAG ×3, HOME ×3, VBUS) are on ten different pin numbers, so each has its own EXTI line.
-- **Bootloader probe pins** (AN2606 via #36: PA2/PA3, PA9/PA10, PC10/PC11, PB6/PB7, PB10/PB11, PA4–PA7, PB12–PB15, PD0/PD1) carry only MCU outputs with a defined bias, the internal I2C bus (no device at 0x5D), analog inputs or spare pins. The two USART RX probe pins carry outputs pulled **high**, the UART idle level: PA10 (IN of the 6 A Base output) and PC11 (ENN).
+- **Interrupt inputs** (PGD, ALERT, expander INT, DIAG ×3, HOME ×3, VBUS, fan tach) are on eleven different pin numbers, so each has its own EXTI line.
+- **Bootloader probe pins** (AN2606 via #36: PA2/PA3, PA9/PA10, PC10/PC11, PB6/PB7, PB10/PB11, PA4–PA7, PB12–PB15, PD0/PD1) carry only MCU outputs with a defined bias, the internal I2C bus (no device at 0x5D), analog inputs or spare pins. The USART RX probe pins carry outputs pulled **high**, the UART idle level: PA10 (IN of the 6 A Base output), PC11 (ENN) and PA3 (fan PWM; the fan eFuse is off at reset). PB10 (USART3_TX probe pin) carries the fan tach input behind its 10 kΩ series resistor, so a bootloader driving it meets only that resistor.
 - **Extension signals** sit together on pins 33–56 (PB13–PB15, PA8, PD0–PD6), the side the link socket should face.
 
 ## Open before approval

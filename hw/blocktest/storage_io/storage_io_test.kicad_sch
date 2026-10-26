@@ -1075,6 +1075,26 @@
 	)
 	(wire
 		(pts
+			(xy 30.48 171.45) (xy 55.88 171.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7ef1d775-a72f-5265-9503-c3fa34ae8888")
+	)
+	(wire
+		(pts
+			(xy 30.48 173.99) (xy 55.88 173.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bc9492fa-cd1f-5495-9c0b-dd4183e92787")
+	)
+	(wire
+		(pts
 			(xy 152.4 53.34) (xy 137.16 53.34)
 		)
 		(stroke
@@ -1112,6 +1132,16 @@
 			(type default)
 		)
 		(uuid "f448fa9a-91a3-5549-8ea8-17a56ea9464a")
+	)
+	(wire
+		(pts
+			(xy 152.4 63.5) (xy 137.16 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dba97d5b-6525-50e3-99be-88d3c85c7254")
 	)
 	(wire
 		(pts
@@ -1212,6 +1242,16 @@
 			(type default)
 		)
 		(uuid "e6234a6c-5e86-51ce-80bf-a560f868055e")
+	)
+	(wire
+		(pts
+			(xy 195.58 78.74) (xy 210.82 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "65f3a293-1861-582c-94d9-d39b7443a562")
 	)
 	(wire
 		(pts
@@ -1373,6 +1413,26 @@
 		)
 		(uuid "a8a102e8-854b-55ec-b1ef-72aadb14aa61")
 	)
+	(label "FAN_EFUSE_EN"
+		(at 55.88 171.45 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1391afec-7b27-5b34-9ae4-41cec76226a1")
+	)
+	(label "FAN_EFUSE_FLT"
+		(at 55.88 173.99 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "1f7b8957-14a5-535c-9b89-dbf5e3c42373")
+	)
 	(label "NRST"
 		(at 137.16 53.34 180)
 		(effects
@@ -1412,6 +1472,16 @@
 			(justify right bottom)
 		)
 		(uuid "2425b8ba-28a7-58e0-a5b5-ef1364730c41")
+	)
+	(label "FAN_EFUSE_FLT"
+		(at 137.16 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "182c1b97-daf0-545e-a850-f42280625ba2")
 	)
 	(label "EXP_INT"
 		(at 210.82 53.34 0)
@@ -1512,6 +1582,16 @@
 			(justify left bottom)
 		)
 		(uuid "0e285530-2023-51cd-ac16-3d9965a86522")
+	)
+	(label "FAN_EFUSE_EN"
+		(at 210.82 78.74 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "6e390445-8e0a-5f1e-a942-83b53d23cafa")
 	)
 	(label "I2C_INT_SDA"
 		(at 205.74 104.14 0)
@@ -2179,9 +2259,111 @@
 			)
 		)
 	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 25.4 171.45 0)
+		(mirror y)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "48a43233-5440-511c-9f48-6cd3a15a598f")
+		(property "Reference" "J4"
+			(at 25.4 168.275 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "FAN"
+			(at 25.4 177.165 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 25.4 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 25.4 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 25.4 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PZ254V-11-02P"
+			(at 25.4 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C492401"
+			(at 25.4 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f954b4a1-c671-53cb-9bec-2d9791ad940b")
+		)
+		(pin "2"
+			(uuid "36bf0376-3baf-595a-b909-f6f8da4a00ef")
+		)
+		(instances
+			(project "storage_io_test"
+				(path "/8aa3b4eb-04dd-5be6-bfc6-b33b836fcf07"
+					(reference "J4")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(sheet
 		(at 152.4 50.8)
-		(size 43.18 27.94)
+		(size 43.18 30.48)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -2207,7 +2389,7 @@
 			)
 		)
 		(property "Sheetfile" "io_expander.kicad_sch"
-			(at 152.4 79.3246 0)
+			(at 152.4 81.8646 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2250,6 +2432,16 @@
 		(pin "LIGHT_EFUSE_FLT" input
 			(at 152.4 60.96 180)
 			(uuid "2e0d6581-b475-5b00-b262-679a6cc6641b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "FAN_EFUSE_FLT" input
+			(at 152.4 63.5 180)
+			(uuid "98b84ffe-5f30-5293-b7b5-e2e6d8d33265")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2350,6 +2542,16 @@
 		(pin "AMB_PWR_EN_N" output
 			(at 195.58 76.2 0)
 			(uuid "c8277ea7-08be-58d1-b2b6-6a1a141516cd")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "FAN_EFUSE_EN" output
+			(at 195.58 78.74 0)
+			(uuid "cd261d4b-2347-5c85-b804-9fb594a42747")
 			(effects
 				(font
 					(size 1.27 1.27)
