@@ -1296,6 +1296,251 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x05"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x05"
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x05_1_1"
+				(rectangle
+					(start -1.27 6.35)
+					(end 1.27 -6.35)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 5.207)
+					(end 0 4.953)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -4.953)
+					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 5.08 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -5.08 0)
+					(length 3.81)
+					(name "Pin_5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic:Conn_02x02_Top_Bottom"
 			(pin_names
 				(offset 1.016)
@@ -3741,7 +3986,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: DRAFT\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.\nOpen: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."
+	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: DRAFT\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.\nOpen: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No DFU plunger part yet: DFU_BTN is a no-connect here.\nSWD (#77): J15 JST PH 1x5 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 +3V3 (probe VTref, never the probe's 3.3 V output on a powered box), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST. SWCLK is PA14-BOOT0: the probe drives it against RBOOT 10k, and RBTN 1k limits the current while the DFU plunger is held (MC-06)."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 533.4 25.4)
@@ -3812,14 +4057,6 @@
 	(no_connect
 		(at 177.8 109.22)
 		(uuid "df19391a-f941-5d4b-876f-1c9a1a19691a")
-	)
-	(no_connect
-		(at 220.98 116.84)
-		(uuid "1d3664a0-3072-53ab-ae68-79511fead92c")
-	)
-	(no_connect
-		(at 220.98 119.38)
-		(uuid "18132111-f998-5c3c-a4d6-78e78207a034")
 	)
 	(no_connect
 		(at 474.98 170.18)
@@ -4526,6 +4763,26 @@
 			(type default)
 		)
 		(uuid "b1ba0619-a973-5a80-a3e0-f5c79943b0b0")
+	)
+	(wire
+		(pts
+			(xy 220.98 116.84) (xy 228.6 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "15601a64-2fc6-51b4-aa27-1e507183796e")
+	)
+	(wire
+		(pts
+			(xy 220.98 119.38) (xy 228.6 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f43fe6eb-4134-5793-9dcb-ccbc8436362a")
 	)
 	(wire
 		(pts
@@ -6517,6 +6774,56 @@
 		)
 		(uuid "a96e3887-5d1f-52a1-a939-46c9358d4f77")
 	)
+	(wire
+		(pts
+			(xy 629.92 185.42) (xy 622.3 185.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b288613a-9041-5bb0-859f-268f99202218")
+	)
+	(wire
+		(pts
+			(xy 629.92 187.96) (xy 622.3 187.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9d03a1f3-6fdb-5ee3-b9c8-5fd4879128fc")
+	)
+	(wire
+		(pts
+			(xy 629.92 190.5) (xy 622.3 190.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "81eea4c2-432b-56c7-8702-73bfa3875cf1")
+	)
+	(wire
+		(pts
+			(xy 629.92 193.04) (xy 622.3 193.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1ea4b8b3-788c-5929-95cb-134c96860e76")
+	)
+	(wire
+		(pts
+			(xy 629.92 195.58) (xy 622.3 195.58)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "02bdd831-49bb-5a22-b6fd-b148eb331895")
+	)
 	(label "VIN_RAW"
 		(at 43.18 66.04 180)
 		(effects
@@ -7206,6 +7513,26 @@
 			(justify left bottom)
 		)
 		(uuid "82c4b1d5-c6c4-5379-b587-cb6637fed1b7")
+	)
+	(label "SWDIO"
+		(at 228.6 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "addd118b-c938-5cd0-9756-924038e28207")
+	)
+	(label "SWCLK"
+		(at 228.6 119.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "cd418af2-e0df-5b82-8773-19a23e40e940")
 	)
 	(label "IN_PO3_2"
 		(at 228.6 121.92 0)
@@ -8606,6 +8933,36 @@
 			(justify right bottom)
 		)
 		(uuid "ba2f1325-616e-54fc-a983-5de616b0bb22")
+	)
+	(label "SWCLK"
+		(at 622.3 187.96 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "19164cf6-18c5-5945-9ef6-11e2da9fff56")
+	)
+	(label "SWDIO"
+		(at 622.3 193.04 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "75202816-8ee3-5965-99a8-910526ab1fa2")
+	)
+	(label "NRST"
+		(at 622.3 195.58 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7d4ab150-0ddc-5ed2-af55-ce9861095bb6")
 	)
 	(symbol
 		(lib_id "power:+3V3")
@@ -13647,6 +14004,272 @@
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783"
 					(reference "#PWR42")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x05")
+		(at 635 190.5 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp yes)
+		(uuid "9b925253-6017-539d-9de9-dae48dcb3c48")
+		(property "Reference" "J15"
+			(at 636.27 179.07 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "SWD (DNP)"
+			(at 636.27 181.61 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical"
+			(at 635 190.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 635 190.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 635 190.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "B5B-PH-K-S(LF)(SN)"
+			(at 635 190.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C157993"
+			(at 635 190.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "90b04017-6f30-5bba-ab81-ef46fd66c133")
+		)
+		(pin "2"
+			(uuid "97fc5422-20c6-57ff-8e9c-2a53c80fc7b3")
+		)
+		(pin "3"
+			(uuid "7ec517d0-20d4-5a83-a840-6b806779347c")
+		)
+		(pin "4"
+			(uuid "7c5e1d2b-92f1-5cc7-96e1-da18a790055b")
+		)
+		(pin "5"
+			(uuid "cdbf5cb7-ec99-5405-9e88-a72289fefb2e")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783"
+					(reference "J15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 622.3 185.42 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "993a957b-5e57-5ea7-b665-f980f49fb0fe")
+		(property "Reference" "#PWR43"
+			(at 626.11 185.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 618.744 185.42 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 622.3 185.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 622.3 185.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3V3\""
+			(at 622.3 185.42 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "36722348-8a02-5ecc-9136-e3c4ae30a880")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783"
+					(reference "#PWR43")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 622.3 190.5 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "76fe272c-a54d-5be7-8780-a7cff1091cb0")
+		(property "Reference" "#PWR44"
+			(at 615.95 190.5 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 618.49 190.5 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 622.3 190.5 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 622.3 190.5 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 622.3 190.5 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a1193e47-070f-5fd9-8234-8af85cb1489b")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783"
+					(reference "#PWR44")
 					(unit 1)
 				)
 			)

@@ -1,5 +1,6 @@
 """SCH-PRT-02 / ADR 0005 against hw/parts.toml: every part in a KiCad netlist names an approved LCSC part, with
-the matching MPN and a footprint of the approved package. Prints the setup-fee parts of the board.
+the matching MPN and a footprint of the approved package. Prints the setup-fee parts of the board (DNP parts are
+not assembled and pay no fee).
 
     python hw/tools/parts/partscheck.py <netlist.xml> [...]
 
@@ -35,7 +36,8 @@ def check(netlist, parts):
             bad.append(f"{ref}: MPN '{fields.get('MPN')}' does not match {lcsc} ({p['mpn']})")
         if p["package"] not in fp:
             bad.append(f"{ref}: footprint '{fp}' is not package {p['package']} of {lcsc}")
-        if p["class"] != "basic":
+        dnp = any(q.get("name") == "dnp" for q in c.iter("property"))  # footprint only: not assembled, no fee
+        if p["class"] != "basic" and not dnp:
             fee.add(lcsc)
     return bad, fee
 

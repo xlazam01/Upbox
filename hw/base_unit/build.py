@@ -34,7 +34,8 @@ Status: DRAFT
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; placeholders for Flat Panel (PR #63) and Storage/IO (PR #64)
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004.
-Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No SWD connector or DFU plunger part yet: SWDIO, SWCLK, DFU_BTN are no-connects here."""
+Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19). No DFU plunger part yet: DFU_BTN is a no-connect here.
+SWD (#77): J15 JST PH 1x5 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 +3V3 (probe VTref, never the probe's 3.3 V output on a powered box), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST. SWCLK is PA14-BOOT0: the probe drives it against RBOOT 10k, and RBTN 1k limits the current while the DFU plunger is held (MC-06)."""
 
 
 def build():
@@ -145,7 +146,7 @@ def build():
     sheet("Stepper_Supply_1", stepper_supply.build("Base"), (40, 180),
           {"EN": "STEP_EFUSE_EN", "FLT": "STEP_EFUSE_FLT"})
 
-    sheet("MCU_1", mcu.build(), (140, 50), {"SWDIO": None, "SWCLK": None, "DFU_BTN": None})  # no SWD/DFU part yet
+    sheet("MCU_1", mcu.build(), (140, 50), {"DFU_BTN": None})  # no DFU part yet
     sheet("Flat_Panel_1", placeholders.build(placeholders.FLAT_PANEL), (140, 140))
     sheet("Storage_IO_1", placeholders.build(placeholders.STORAGE_IO), (140, 175))
 
@@ -200,6 +201,10 @@ def build():
     connector("Connector_Generic:Conn_02x20_Odd_Even", "J14", "Board link", "C25503128", (500, 90),
               "Connector_PinSocket_2.54mm:PinSocket_2x20_P2.54mm_Vertical",
               {str(e["pin"]): LINK_NET.get(e["net"], e["net"]) for e in LINK})
+    swd = connector("Connector_Generic:Conn_01x05", "J15", "SWD (DNP)", "C157993", (500, 150),
+                    "Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical",
+                    {"1": "+3V3", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "NRST"})
+    swd.dnp = True                                             # footprint only (#77): no setup fee
     return p
 
 

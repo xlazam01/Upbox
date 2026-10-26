@@ -173,7 +173,7 @@ class Project:
             node.append(["mirror", p.mirror])
         uid = _uid(p.page.stem, "symbol", p.ref)
         node += [["unit", p.unit], ["body_style", 1], ["exclude_from_sim", "no"], ["in_bom", "yes"],
-                 ["on_board", "yes"], ["in_pos_files", "yes"], ["dnp", "no"], ["uuid", uid]]
+                 ["on_board", "yes"], ["in_pos_files", "yes"], ["dnp", "yes" if p.dnp else "no"], ["uuid", uid]]
         lib = {c[1]: c for c in sx.children(p.symbol.node, "property")}
         vals = {"Reference": p.ref, "Value": p.value, "Footprint": p.footprint,
                 "Datasheet": lib["Datasheet"][2] if "Datasheet" in lib else "",

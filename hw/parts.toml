@@ -1014,3 +1014,21 @@ class = "extended"
 package = "PinSocket_2x20_P2.54mm"
 no_alternative = "none verified (#40, CONN open point 3)"
 rating_src = "hw/connectors/connectors.toml LINK_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C157993]
+desc = "JST PH 1x5 2.0 mm vertical header, through hole (SWD, footprint only: DNP, hand-fitted, #77)"
+mpn = "B5B-PH-K-S(LF)(SN)"
+manufacturer = "JST"
+class = "extended"
+package = "B5B-PH-K"
+alternative = "C54582901"
+rating_src = "JLCPCB listing C157993, read 2026-10-26 (2 A, 100 V)"
+
+[parts.C54582901]
+desc = "JST PH compatible 1x5 2.0 mm vertical header (alternative for C157993)"
+mpn = "XY-B5B-PH-K-S"
+manufacturer = "XYECONN"
+class = "extended"
+package = "B5B-PH-K"
+alternative = "C157993"
+rating_src = "JLCPCB listing C54582901, read 2026-10-26"
