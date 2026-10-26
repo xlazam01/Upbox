@@ -48,6 +48,8 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 
 `+3V3 → FBVDD → VDD/VDDA` (CVDD1 4.7 µF, CVDD2 100 nF) `→ FBREF → VREF+` (CREF1 1 µF, CREF2 100 nF). VBAT goes to `+3V3` with CVBAT. Y1 sits on PF0/PF1 with CX1/CX2 to GND, and NRST has CNRST to GND. On PA14-BOOT0, RBOOT goes to GND and RBTN to `DFU_BTN`. RSCL/RSDA pull PB6/PB7 up to `+3V3`, and RDENPD pulls DEN_BASE down to GND.
 
+The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
+
 | Item | Datasheet / ticket | This design | Reason |
 |---|---|---|---|
 | VREF+ feed | #37: VDD/VDDA and VREF+ each on a ferrite from `+3V3` | **FBREF fed from the VDD/VDDA node**, behind FBVDD | With two ferrites in parallel from `+3V3`, the MCU current through FBVDD leaves VREF+ up to about 13 mV above VDDA. DS13560 Table 61 requires VREF+ ≤ VDDA. Chained, VREF+ is always the lower one |
