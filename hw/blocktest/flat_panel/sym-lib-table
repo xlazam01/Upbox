@@ -1,0 +1,10 @@
+(sym_lib_table
+	(version 7)
+	(lib
+		(name "UpBox")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/../../lib/UpBox.kicad_symdir")
+		(options "")
+		(descr "UpBox project library")
+	)
+)
