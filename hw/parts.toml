@@ -1054,6 +1054,85 @@ tolerance = 0.01
 alternative = "C393084"
 rating_src = "JLCPCB/LCSC listing C459683, read 2026-10-26"
 
+[parts.C6482]
+desc = "EEPROM 256 Kbit (32 KB) I2C, 1 MHz, 1 M cycles, SOIC-8"
+mpn = "AT24C256C-SSHL-T"
+manufacturer = "Microchip (Atmel)"
+class = "preferred"
+package = "SOIC-8"
+alternative = "C90485"  # BL24C256A-PARC; CAT24C256WI (C79987) and 24LC256 (C5458) fit too (#39)
+datasheet = "hw/datasheets/microchip-at24c256c-datasheet.pdf"
+rating_src = "AT24C256C datasheet Atmel-8568F (ratings in hw/calc/storage_io.py)"
+
+[parts.C90485]
+desc = "EEPROM 256 Kbit (32 KB) I2C, 1 MHz, 1 M cycles, SOP-8 (alternative for C6482)"
+mpn = "BL24C256A-PARC"
+manufacturer = "BL (Shanghai Belling)"
+class = "extended"
+package = "SOIC-8"
+alternative = "C6482"
+rating_src = "JLCPCB/LCSC listing C90485, read 2026-10-26"
+
+[parts.C182336]
+desc = "I/O expander 16-bit I2C 400 kHz, RESET and INT, 1.65-5.5 V, WQFN-24 4 x 4"
+mpn = "TCA6416ARTWR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "WQFN-24"
+critical = true
+alternative = "C2652287"  # PCAL6416AHF, pin-compatible with RESET (#39); TCA6416APWR (C130203) is the TSSOP for hand builds
+datasheet = "hw/datasheets/ti-tca6416a-datasheet.pdf"
+rating_src = "TCA6416A datasheet SCPS194F (ratings in hw/calc/storage_io.py)"
+
+[parts.C2652287]
+desc = "I/O expander 16-bit I2C, RESET and INT, HWQFN-24 4 x 4 (alternative for C182336)"
+mpn = "PCAL6416AHF,128"
+manufacturer = "NXP"
+class = "extended"
+package = "WQFN-24"
+critical = true
+alternative = "C182336"
+rating_src = "JLCPCB/LCSC listing C2652287, read 2026-10-26"
+
+[parts.C2866175]
+desc = "ADC 12-bit 8-channel I2C with GPIO, AVDD reference, WQFN-16 3 x 3"
+mpn = "TLA2528IRTER"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "WQFN-16"
+critical = true
+alternative = "C2869856"  # ADS7138IRTER, same pins and registers (#39)
+datasheet = "hw/datasheets/ti-tla2528-datasheet.pdf"
+rating_src = "TLA2528 datasheet SBAS961A (ratings in hw/calc/storage_io.py)"
+
+[parts.C2869856]
+desc = "ADC 12-bit 8-channel I2C with GPIO, WQFN-16 3 x 3 (alternative for C2866175)"
+mpn = "ADS7138IRTER"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "WQFN-16"
+critical = true
+alternative = "C2866175"
+rating_src = "JLCPCB/LCSC listing C2869856, read 2026-10-26"
+
+[parts.C2286]
+desc = "LED red 0603, 1.8-2.4 V at 20 mA"
+mpn = "KT-0603R"
+manufacturer = "Hubei KENTO Elec"
+class = "basic"
+package = "0603"
+datasheet = "hw/datasheets/kento-kt-0603r-datasheet.pdf"
+rating_src = "KT-0603R specification Rev A.0 (ratings in hw/calc/storage_io.py)"
+
+[parts.C2297]
+desc = "LED emerald green 0805, 2.6-3.1 V at 5 mA"
+mpn = "KT-0805G"
+manufacturer = "Hubei KENTO Elec"
+class = "basic"
+package = "0805"
+datasheet = "hw/datasheets/kento-kt-0805g-datasheet.pdf"
+rating_src = "KT-0805G specification Rev A.0 (ratings in hw/calc/storage_io.py)"
+
 # ---------------------------------------------------------------- connectors (Base Unit root, CONN-connector-list.md)
 
 [parts.C98732]

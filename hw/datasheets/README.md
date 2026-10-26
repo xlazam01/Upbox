@@ -29,3 +29,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `ti-lm3409-datasheet.pdf` | TI LM3409 | SNVS602L, June 2016 | ti.com | 2026-10-26 |
 | `mdd-ss34-datasheet.pdf` | MDD SS32-SS3200 (SS34) | Rev 2024A5 | LCSC (C8678) | 2026-10-26 |
 | `chilisin-mhcc10040-datasheet.pdf` | Chilisin MHCC/MHCI series (MHCC10040-150M) | no revision | LCSC (C285792) | 2026-10-26 |
+| `microchip-at24c256c-datasheet.pdf` | Microchip (Atmel) AT24C256C | Atmel-8568F, 01/2015 | microchip.com | 2026-10-26 |
+| `ti-tca6416a-datasheet.pdf` | TI TCA6416A | SCPS194F, January 2023 | ti.com | 2026-10-26 |
+| `ti-tla2528-datasheet.pdf` | TI TLA2528 | SBAS961A, April 2020 | ti.com | 2026-10-26 |
+| `kento-kt-0603r-datasheet.pdf` | Hubei KENTO KT-0603R | Rev A.0, 2018-12-06 | LCSC (C2286) | 2026-10-26 |
+| `kento-kt-0805g-datasheet.pdf` | Hubei KENTO KT-0805G | Rev A.0, 2018-12-06 | LCSC (C2297) | 2026-10-26 |
