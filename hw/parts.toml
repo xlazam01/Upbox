@@ -455,6 +455,74 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25794, read 2026-10-25"
 
 
+# Controller MCU (REQ-MCU, #36)
+[parts.C3034735]
+desc = "MCU STM32G0B1, Cortex-M0+ 64 MHz, 256 KB flash, 144 KB RAM, LQFP64"
+mpn = "STM32G0B1RCT6"
+manufacturer = "STMicroelectronics"
+class = "extended"
+package = "LQFP-64"
+critical = true
+alternative = "C3230954"  # STM32G0B0RET6, same footprint (ADR 0010); STM32G0B1RET6 C2829307 fits too when stocked
+datasheet = "hw/datasheets/st-stm32g0b1-datasheet.pdf"
+rating_src = "STM32G0B1 datasheet DS13560 Rev 2 (ratings in hw/calc/mcu.py)"
+
+[parts.C115962]
+desc = "Crystal 8 MHz 20 pF ±10 ppm, -40 to 85 °C, SMD 5032"
+mpn = "X50328MSB2GI"
+manufacturer = "YXC"
+class = "basic"
+package = "5032"
+datasheet = "hw/datasheets/yxc-ysx530ga-crystal-datasheet.pdf"
+rating_src = "YXC YSX530GA datasheet (ratings in hw/calc/mcu.py)"
+
+[parts.C1002]
+desc = "Ferrite bead 600 Ω at 100 MHz, 200 mA, 0.45 Ω, 0603"
+mpn = "GZ1608D601TF"
+manufacturer = "Sunlord"
+class = "basic"
+package = "0603"
+current_a = 0.2
+dcr_ohm = 0.45
+rating_src = "JLCPCB/LCSC listing C1002, read 2026-10-26"
+
+[parts.C19666]
+desc = "Capacitor 4.7 µF 16 V X5R 0603"
+mpn = "CL10A475KO8NNNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0603"
+voltage_v = 16
+rating_src = "JLCPCB/LCSC listing C19666, read 2026-10-26"
+
+[parts.C52923]
+desc = "Capacitor 1 µF 25 V X5R 0402"
+mpn = "CL05A105KA5NQNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0402"
+voltage_v = 25
+rating_src = "JLCPCB/LCSC listing C52923, read 2026-10-26"
+
+[parts.C1554]
+desc = "Capacitor 20 pF 50 V C0G 0402"
+mpn = "0402CG200J500NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "basic"
+package = "0402"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C1554, read 2026-10-26"
+
+[parts.C11702]
+desc = "Resistor 1 kΩ 1 % 0402 thick film"
+mpn = "0402WGF1001TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C11702, read 2026-10-26"
+
 # Alternatives named above that are not used on a sheet yet
 [parts.C137973]
 desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
@@ -603,6 +671,16 @@ class = "extended"
 package = "SOT-23-6"
 alternative = "C7519"
 rating_src = "JLCPCB/LCSC listing C2687116, read 2026-10-25"
+
+[parts.C3230954]
+desc = "MCU STM32G0B0, Cortex-M0+ 64 MHz, 512 KB flash, LQFP64 (alternative for C3034735, ADR 0010)"
+mpn = "STM32G0B0RET6"
+manufacturer = "STMicroelectronics"
+class = "extended"
+package = "LQFP-64"
+critical = true
+alternative = "C3034735"
+rating_src = "JLCPCB/LCSC listing C3230954, read 2026-10-26; peripheral subset per ADR 0010"
 
 # Block-test stand-in connectors (hw/blocktest/): not on a product board, connector types are chosen at the root
 # of the real boards (SCH-HIE-04, #30). No Basic 2.54 mm headers exist at JLCPCB.

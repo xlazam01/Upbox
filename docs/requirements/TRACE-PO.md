@@ -9,7 +9,7 @@ Maps each requirement of [REQ-PO](REQ-PO-power-output.md) to its check (SCH-CAL-
 | PO-03 | HR: part choice (ADR 0007, latch without retry) |
 | PO-04 | calc: SENSE at 9 A and IS headroom for BTS7008 and BTS7004; load current per ADC count |
 | PO-05 | calc: SENSE in fault minus SENSE at trip |
-| PO-06 | calc: SENSE max (zener max) |
+| PO-06 | calc: SENSE max (zener max) vs ADC pin abs max |
 | PO-07 | calc: IN with IN_BIAS at +3V3 |
 | PO-08 | HR: one RDEN per sheet |
 | PO-09 | calc: BTS7004 load current, TJ and sense range; HR: footprint serves both parts |

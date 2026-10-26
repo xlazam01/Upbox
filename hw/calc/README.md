@@ -11,6 +11,7 @@ python hw/calc/power_output.py          # report for the design note
 python hw/calc/power_budget.py          # power budget report
 python hw/calc/input_protection.py      # input protection report
 python hw/calc/logic_power.py           # logic power report
+python hw/calc/mcu.py                   # MCU report
 python -m pytest -q hw/calc/tests       # what CI runs
 ```
 
@@ -20,3 +21,4 @@ python -m pytest -q hw/calc/tests       # what CI runs
 | `power_budget.py` | [REQ-PB](../../docs/requirements/REQ-PB-power-budget.md) | [TRACE-PB](../../docs/requirements/TRACE-PB.md) |
 | `input_protection.py` | [REQ-IP](../../docs/requirements/REQ-IP-input-protection.md) | [TRACE-IP](../../docs/requirements/TRACE-IP.md) |
 | `logic_power.py` | [REQ-LP](../../docs/requirements/REQ-LP-logic-power.md) | [TRACE-LP](../../docs/requirements/TRACE-LP.md) |
+| `mcu.py` | [REQ-MCU](../../docs/requirements/REQ-MCU-controller.md) | [TRACE-MCU](../../docs/requirements/TRACE-MCU.md) |
