@@ -83,6 +83,18 @@ at = [76.4, 30.1]
 [[part]]
 ref = "J16"  # Fan (#83)
 at = [9.7, 36.8]
+[[part]]
+ref = "D1903"  # power LED, behind its own front-panel light pipe
+at = [91.0, 115.8]
+rotation = 90
+[[part]]
+ref = "D1901"  # status green; shares one light pipe with D1902
+at = [93.6, 115.8]
+rotation = 90
+[[part]]
+ref = "D1902"  # status red
+at = [95.4, 115.8]
+rotation = 90
 
 # Board-only holes (no schematic symbol): M3 for the 11 mm Extension standoffs.
 # Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
