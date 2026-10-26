@@ -14,7 +14,7 @@ Each violation prints as `RULE  file  where  message`, and the exit code is 1 wh
 |---|---|---|
 | Annotation | SCH-RDB-10 (reference and value shown, capacitor voltage, IC and connector pin numbers) | `check_annotation_visible` |
 | Geometry | SCH-RDB-05 (text overlap, horizontal labels), RDB-06 (wire through symbol or over pin), RDB-07 (T without junction dot, overlapping wires), RDB-09 (wires > 100 mm), HIE-09 (inside the frame) | `check_text_overlap`, `check_wires_through_symbols`, `check_junction_dots`, `check_wire_length`, `check_border` |
-| Decoupling | SCH-RDB-04 (cap on its IC's sheet, direct wire to the supply pin, one per pin; `Shared decoupling:` note line for datasheet-approved sharing) | `check_decoupling` |
+| Decoupling | SCH-RDB-04 (cap on its IC's sheet, direct wire to the supply pin, one per pin; `Shared decoupling:` note line for datasheet-approved sharing, `Bulk capacitors:` for a rail's bulk capacitor with no IC supply pin on the sheet) | `check_decoupling` |
 | Notes | SCH-NOT-01..05 (headings, requirement IDs exist, status, interface = hierarchical labels, no typed revision/date), NOT-06 (per-instance sheet fields) | `check_notes`, `check_instance_fields` |
 | Naming | SCH-NAM-02, 03, 04, 05, 06, 08 | `check_naming` |
 | Parts | SCH-PRT-02 (MPN + LCSC, no placeholders), PRT-03 (0402; 0805 caps on +12V nets or rated ≥ 25 V; others listed under `Package exceptions:` in the note) | `check_part_fields`, `check_packages` |

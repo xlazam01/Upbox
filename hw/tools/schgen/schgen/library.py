@@ -10,6 +10,7 @@ import re
 from . import sexpr as sx
 
 _DEFAULT_DIRS = ("C:/Program Files/KiCad/10.0/share/kicad/symbols", "/usr/share/kicad/symbols")
+PROJECT_LIB_DIR = pathlib.Path(__file__).resolve().parents[3] / "lib"  # hw/lib
 
 
 def symbol_dir():
@@ -43,12 +44,21 @@ class Symbol:
 
 
 class Library:
-    def __init__(self, root=None):
+    """Standard library under `root`; `project` is a directory of project libraries (`<Lib>.kicad_symdir/`,
+    SCH-PRT-01 option 3), searched first."""
+
+    def __init__(self, root=None, project=None):
         self.root = pathlib.Path(root) if root else symbol_dir()
+        self.project = pathlib.Path(project) if project else PROJECT_LIB_DIR
         self._cache, self._files = {}, {}
 
+    def project_lib(self, lib):
+        """The project library directory for `lib`, or None for a standard library."""
+        path = self.project / f"{lib}.kicad_symdir"
+        return path if path.is_dir() else None
+
     def _raw(self, lib, name):
-        path = self.root / f"{lib}.kicad_symdir" / f"{name}.kicad_sym"
+        path = (self.project_lib(lib) or self.root / f"{lib}.kicad_symdir") / f"{name}.kicad_sym"
         if path.is_file():
             node = sx.child(sx.parse(path.read_text(encoding="utf-8")), "symbol")
         else:  # single-file library, as some Linux packages ship it

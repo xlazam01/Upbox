@@ -61,10 +61,28 @@ def test_sheet_pins_follow_label_shape():
     ch = Page("c", "c")
     ch.hlabel("A", (0, 0), "input", 180)
     ch.hlabel("B", (9, 0), "output")
-    s = Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4)])
-    assert s.pin("A") == (10, 12) and s.pin("B") == (30, 14)
+    ch.hlabel("C", (9, 2), "bidirectional")
+    s = Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4), ("C", 6)])
+    assert s.pin("A") == (10, 12) and s.pin("B") == (30, 14) and s.pin("C") == (30, 16)
     with pytest.raises(KeyError):  # every label needs a sheet pin
-        Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2)])
+        Page("r", "r").sheet("C_1", ch, (10, 10), (20, 10), [("A", 2), ("B", 4)])
+
+
+def test_project_library_symbol_and_table(tmp_path):
+    lib = Library()
+    q = lib.get("UpBox:Q_NMOS_D2PAK7")   # hw/lib, SCH-PRT-01 option 3
+    assert sorted(n for n, _, _ in q.pins()) == ["1", "2", "3", "4", "5", "6", "7"]
+    assert lib.project_lib("Device") is None
+    p = Page("r", "root", library=lib)
+    p.part("UpBox:Q_NMOS_D2PAK7", "Q1", "x", (20, 20), footprint="Package_TO_SOT_SMD:TO-263-7_TabPin4")
+    Project("t", p).write(tmp_path)
+    table = (tmp_path / "sym-lib-table").read_text(encoding="utf-8")
+    assert '(name "UpBox")' in table and "UpBox.kicad_symdir" in table
+
+
+def test_no_table_without_project_library(tmp_path):
+    example_design.project().write(tmp_path)
+    assert not (tmp_path / "sym-lib-table").exists()
 
 
 # ---------------------------------------------------------------- project

@@ -20,13 +20,14 @@ Project("base_unit", root).write("hw/base_unit")
 | Item | How |
 |---|---|
 | One sheet file, many instances (SCH-HIE-02) | Each symbol carries one instance path per use of its sheet. Block code numbers a sheet locally (`R1`, `#PWR1`); the root keeps its references, every other sheet instance becomes page × 100 + n (`R1` on page 3 is `R301`), so local numbers must stay within 1–99 |
-| Sheet pins on fixed sides (SCH-HIE-06) | A sheet pin takes its side from the child's hierarchical label: `input` left, `output` right. A missing or extra pin is an error at build time |
+| Sheet pins on fixed sides (SCH-HIE-06) | A sheet pin takes its side from the child's hierarchical label: `input` left, `output` and `bidirectional` (buses such as I²C) right. A missing or extra pin is an error at build time |
 | Grid (SCH-RDB-08) | Positions are 50 mil grid units; a pin that lands off the grid, or a diagonal wire, is an error |
 | Per-instance sheet fields (SCH-NOT-06) | Keyword arguments to `Page.sheet()`, shown with their name |
 | Title block (SCH-NOT-05) | Revision and date are `${REVISION}` and `${ISSUE_DATE}`, set in the project's text variables |
 | ERC severities (SCH-STD-01) | Written into the `.kicad_pro` |
 | Deterministic output (SCH-STD-02) | UUIDs come from content names (sheet, reference, coordinates), so a rebuild is byte-identical and an edit gives a small diff |
 | Stock symbols | Read from `<Lib>.kicad_symdir/`, derived (`extends`) symbols flattened, embedded as `Lib:Name` |
+| Project symbols (SCH-PRT-01 option 3) | `hw/lib/<Lib>.kicad_symdir/` is searched before the stock library. A project that uses one gets a `sym-lib-table` pointing at it through `${KIPRJMOD}`, so KiCad and schcheck see where it comes from |
 
 Symbols are found through `KICAD10_SYMBOL_DIR`, then the default Windows and Linux install paths. The embedded symbols come from that install, so the CI image (`kicad/kicad:10.0.0`) must match the KiCad version used to build; a library update shows up as a diff in the generated files.
 
