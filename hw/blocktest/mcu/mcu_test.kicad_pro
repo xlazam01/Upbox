@@ -1,0 +1,19 @@
+{
+  "erc": {
+    "rule_severities": {
+      "four_way_junction": "error",
+      "endpoint_off_grid": "error",
+      "similar_labels": "error",
+      "similar_label_and_power": "error",
+      "similar_power": "error"
+    }
+  },
+  "meta": {
+    "filename": "mcu_test.kicad_pro",
+    "version": 3
+  },
+  "text_variables": {
+    "REVISION": "0",
+    "ISSUE_DATE": ""
+  }
+}
