@@ -430,8 +430,8 @@ def check_hierarchy(project):
     """SCH-HIE-02, 03, 04, 06, 07, 08."""
     root = project.root
     for s in _refs(root):
-        if _prefix(s.ref) != "J":
-            yield Violation("SCH-HIE-03", root.path.name, s.ref, "root holds only connectors and sheet symbols")
+        if _prefix(s.ref) not in ("J", "SW"):                      # panel parts: connectors and panel switches
+            yield Violation("SCH-HIE-03", root.path.name, s.ref, "root holds only panel parts and sheet symbols")
     for sf in _children(project):
         for s in _refs(sf):
             if _prefix(s.ref) == "J":

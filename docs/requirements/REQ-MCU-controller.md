@@ -12,7 +12,7 @@ The contract for the MCU sheet of the Base Unit (`mcu.kicad_sch`), written befor
 - An 8 MHz HSE crystal on PF0/PF1 is always fitted. The PLL gives 64 MHz SYSCLK and 48 MHz USB (#36).
 - VDD/VDDA (pin 8) and VREF+ (pin 7) are fed through GZ1608D601TF ferrites with ceramic decoupling. VREFBUF is unused, so the Dew Probe dividers stay ratiometric ([#37](https://github.com/xlazam01/Upbox/issues/37)).
 - The internal I²C runs at 400 kHz and carries three INA226, the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
-- A DFU plunger sits on the back panel's upper row ([#41](https://github.com/xlazam01/Upbox/issues/41)). The status LEDs are on the I/O expander (#39).
+- The DFU plunger is an Alps SKRTLAE010 right-angle tact switch behind a Ø2 mm pinhole on the front panel, pressed with a pin ([#78](https://github.com/xlazam01/Upbox/issues/78)). The status LEDs are on the I/O expander (#39).
 - +3V3 is 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
 ## Interface

@@ -648,6 +648,171 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Diode:PESD5V0S1UL"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PESD5V0S1UL"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Diode_SMD:D_SOD-882"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1UL.pdf"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unidirectional ESD protection diode, 5V, SOD-882"
+				(at 0 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "D*SOD?882"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PESD5V0S1UL_0_1"
+				(polyline
+					(pts
+						(xy -1.27 -1.27) (xy -1.27 1.27) (xy -0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.27) (xy 1.27 1.27) (xy -1.27 0) (xy 1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PESD5V0S1UL_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Driver_Motor:TMC2209-LA"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -1526,7 +1691,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Stepper Channel (one channel)\nPurpose: TMC2209-LA-T stepper driver (TMC2226-SA-T second source on another footprint): 100 mΩ sense resistors, VS bulk and ceramics, 5VOUT, VCC_IO and charge-pump capacitors, VREF/SPREAD/STDBY/CLK to GND, single-wire UART, ENN pull-up, home input protected against the motor rail.\nRequirements: ST-01, ST-02, ST-03, ST-04, ST-05, ST-06, ST-07, ST-10, ST-11 (docs/requirements/REQ-ST-stepper.md)\nStatus: DRAFT\nInterface: STEP, DIR, ENN, MS1, MS2, HOME_CONN, VMOT (in); DIAG, HOME, OA1, OA2, OB1, OB2 (out); TMC_UART (bidir); +3V3, GND (system rails)\nKey refs: TMC2209 datasheet Fig 3.1, chapter 8; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58)\nPackage exceptions: R1, R2 (0.5 W 0805 sense), C1 (100 µF electrolytic, 6.3 x 7.7 mm)\nPin-named labels: MS1, MS2, OA1, OA2, OB1, OB2 (TMC2209 pin names, not channel numbers)\nOpen: R1/R2 Kelvin to the driver GND and the exposed pad copper at layout; VMOT is a sheet pin (per-board rail, SCH-HIE-07)."
+	(text_box "Stepper Channel (one channel)\nPurpose: TMC2209-LA-T stepper driver (TMC2226-SA-T second source on another footprint): 100 mΩ sense resistors, VS bulk and ceramics, 5VOUT, VCC_IO and charge-pump capacitors, VREF/SPREAD/STDBY/CLK to GND, single-wire UART, ENN pull-up, home input protected against the motor rail; ESD (#81, IEC 61000-4-2 level 4): 470 pF on each motor output (Figure 3.4), PESD24VS1UL on the home pin.\nRequirements: ST-01, ST-02, ST-03, ST-04, ST-05, ST-06, ST-07, ST-10, ST-11, ST-12 (docs/requirements/REQ-ST-stepper.md)\nStatus: DRAFT\nInterface: STEP, DIR, ENN, MS1, MS2, HOME_CONN, VMOT (in); DIAG, HOME, OA1, OA2, OB1, OB2 (out); TMC_UART (bidir); +3V3, GND (system rails)\nKey refs: TMC2209 datasheet Fig 3.1, Fig 3.4, chapter 8; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58 and #81)\nPackage exceptions: R1, R2 (0.5 W 0805 sense), C1 (100 µF electrolytic, 6.3 x 7.7 mm)\nPin-named labels: MS1, MS2, OA1, OA2, OB1, OB2 (TMC2209 pin names, not channel numbers)\nSymbol stand-in: D2 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: R1/R2 Kelvin to the driver GND and the exposed pad copper at layout; C10-C13 and D2 next to the motor connector; VMOT is a sheet pin (per-board rail, SCH-HIE-07)."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 22.86)
@@ -1545,6 +1710,12 @@
 			(justify left top)
 		)
 		(uuid "80e7e46a-477b-54f0-9645-f07d60159e79")
+	)
+	(junction
+		(at 63.5 203.2)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b237219c-3af6-5a2d-b0b2-e349c248b09c")
 	)
 	(junction
 		(at 76.2 203.2)
@@ -1950,13 +2121,103 @@
 	)
 	(wire
 		(pts
-			(xy 50.8 203.2) (xy 76.2 203.2)
+			(xy 248.92 173.99) (xy 248.92 170.18)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "653a539c-6dae-553c-a635-5bffe83f8002")
+		(uuid "6cbee8ff-e499-5324-a1ca-774910307969")
+	)
+	(wire
+		(pts
+			(xy 248.92 170.18) (xy 256.54 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "07714543-3336-584b-9b77-b963c80280a0")
+	)
+	(wire
+		(pts
+			(xy 276.86 173.99) (xy 276.86 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9ff12ca6-af1b-523e-829e-ef5b4da3a682")
+	)
+	(wire
+		(pts
+			(xy 276.86 170.18) (xy 284.48 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2202da73-2cf4-5926-b12a-02da960b26fd")
+	)
+	(wire
+		(pts
+			(xy 304.8 173.99) (xy 304.8 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b6042dd5-f674-582d-ac00-fb4ff9dde526")
+	)
+	(wire
+		(pts
+			(xy 304.8 170.18) (xy 312.42 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93d511df-a89e-5c46-bdb3-f41e93ec667a")
+	)
+	(wire
+		(pts
+			(xy 332.74 173.99) (xy 332.74 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b19975f8-f4cc-5f41-b449-2d01ed57c69e")
+	)
+	(wire
+		(pts
+			(xy 332.74 170.18) (xy 340.36 170.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e1d9973f-0808-5858-880a-e4b53c05da6e")
+	)
+	(wire
+		(pts
+			(xy 50.8 203.2) (xy 63.5 203.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2cacce25-7aaa-5e66-9b7c-befa17bc2ddd")
+	)
+	(wire
+		(pts
+			(xy 63.5 203.2) (xy 76.2 203.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a7297cc2-1055-50e2-98e7-9f953b2302bf")
 	)
 	(wire
 		(pts
@@ -2007,6 +2268,46 @@
 			(type default)
 		)
 		(uuid "f64e9dfc-c637-5dd5-bd74-99d12c806991")
+	)
+	(label "OA1"
+		(at 256.54 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c18f314a-4a73-5b59-86aa-820fa419ed44")
+	)
+	(label "OA2"
+		(at 284.48 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "08159acf-4acd-5fe3-86b1-25cc2fe5e588")
+	)
+	(label "OB1"
+		(at 312.42 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "74e4dfe6-23ad-51a8-9a25-5841cc75d8f2")
+	)
+	(label "OB2"
+		(at 340.36 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9e3eb770-c830-571b-9850-a755d98386c9")
 	)
 	(label "ENN"
 		(at 167.64 203.2 180)
@@ -4686,6 +4987,802 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 248.92 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1b81ac09-c6dc-5f56-b521-18466301722c")
+		(property "Reference" "C10"
+			(at 252.095 176.784 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "470pF 50V X7R"
+			(at 252.095 178.816 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CMA1"
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402B471K500NT"
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1537"
+			(at 248.92 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "084593dc-adbe-5ef0-9ffb-4aaf3f5fcee2")
+		)
+		(pin "2"
+			(uuid "b6ac89c3-2a3b-5fac-aab1-698a26ae24db")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "C310")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "C410")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 248.92 181.61 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "65edd412-0748-54a2-882e-ad8dd234b394")
+		(property "Reference" "#PWR15"
+			(at 248.92 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 248.92 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 248.92 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 248.92 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 248.92 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "56877cf9-a855-5fff-99dc-9627ebe86793")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "#PWR315")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "#PWR415")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 276.86 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ade5933b-6067-54bd-bc6b-9f7953e457da")
+		(property "Reference" "C11"
+			(at 280.035 176.784 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "470pF 50V X7R"
+			(at 280.035 178.816 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CMA2"
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402B471K500NT"
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1537"
+			(at 276.86 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ffeadfda-839a-540d-8e9c-8ec3e29de82c")
+		)
+		(pin "2"
+			(uuid "e45b083f-c7ff-5f00-9a53-05e48119e177")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "C311")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "C411")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 276.86 181.61 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "652938ff-151c-53c6-a4e2-fa7f436318e5")
+		(property "Reference" "#PWR16"
+			(at 276.86 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 276.86 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 276.86 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 276.86 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 276.86 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3ab2518d-fc6b-50e5-9c91-61ec80694900")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "#PWR316")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "#PWR416")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 304.8 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "bfccfb03-af35-5a61-8f33-f9b6431ff24c")
+		(property "Reference" "C12"
+			(at 307.975 176.784 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "470pF 50V X7R"
+			(at 307.975 178.816 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CMB1"
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402B471K500NT"
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1537"
+			(at 304.8 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "fd037aaf-5777-52f7-a8bf-c7ef6fe06350")
+		)
+		(pin "2"
+			(uuid "ee39a813-06eb-521f-b182-ac0587df1da8")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "C312")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "C412")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 304.8 181.61 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "719253a1-6df4-53af-ab74-28a595ef77dd")
+		(property "Reference" "#PWR17"
+			(at 304.8 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 304.8 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 304.8 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 304.8 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 304.8 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "57ab28ac-7868-5398-b906-de917c35c355")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "#PWR317")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "#PWR417")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 332.74 177.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "5232cf93-6bef-5b6a-96c0-7c1d5820dbc2")
+		(property "Reference" "C13"
+			(at 335.915 176.784 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "470pF 50V X7R"
+			(at 335.915 178.816 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CMB2"
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402B471K500NT"
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1537"
+			(at 332.74 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "14c58c79-cebf-5535-8bf8-8306c21ed8dd")
+		)
+		(pin "2"
+			(uuid "7ce57e28-fb32-5b25-9ce9-bdf066a6e3a7")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "C313")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "C413")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 332.74 181.61 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4c286760-fd16-50cb-985e-856a04ff75ce")
+		(property "Reference" "#PWR18"
+			(at 332.74 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 332.74 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 332.74 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 332.74 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 332.74 181.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "da62a838-a829-5007-8b2b-1c961bde0f13")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "#PWR318")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "#PWR418")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:R")
 		(at 76.2 199.39 0)
 		(unit 1)
@@ -5156,6 +6253,205 @@
 		)
 	)
 	(symbol
+		(lib_id "Diode:PESD5V0S1UL")
+		(at 63.5 207.01 270)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "d168cd97-a5e2-5c6e-93fd-8e70de0d0ef2")
+		(property "Reference" "D2"
+			(at 66.04 205.994 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PESD24VS1UL"
+			(at 66.04 208.026 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Diode_SMD:D_SOD-882"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1UL.pdf"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unidirectional ESD protection diode, 5V, SOD-882"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "DHE"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PESD24VS1UL,315"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C477994"
+			(at 63.5 207.01 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "98c08e00-e1ec-507c-88f6-2f06f0d54b8a")
+		)
+		(pin "2"
+			(uuid "17f97ae3-c4b5-521d-8717-582f07c4aa70")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "D302")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "D402")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 63.5 210.82 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "2f0b165f-9818-5669-8b97-654ae1498a1b")
+		(property "Reference" "#PWR19"
+			(at 63.5 217.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 63.5 214.63 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 63.5 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 63.5 210.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "664fbd55-af4f-5084-a1b2-63ac249d2288")
+		)
+		(instances
+			(project "stepper_test"
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
+					(reference "#PWR319")
+					(unit 1)
+				)
+				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
+					(reference "#PWR419")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
 		(at 76.2 195.58 0)
 		(unit 1)
@@ -5165,8 +6461,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "65edd412-0748-54a2-882e-ad8dd234b394")
-		(property "Reference" "#PWR15"
+		(uuid "df96d5e7-4357-52c7-9f58-785ab04df76d")
+		(property "Reference" "#PWR20"
 			(at 76.2 199.39 0)
 			(hide yes)
 			(show_name no)
@@ -5221,16 +6517,16 @@
 			)
 		)
 		(pin "1"
-			(uuid "56877cf9-a855-5fff-99dc-9627ebe86793")
+			(uuid "7f86311c-e3a0-5098-9eb9-2ff060cfe805")
 		)
 		(instances
 			(project "stepper_test"
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
-					(reference "#PWR315")
+					(reference "#PWR320")
 					(unit 1)
 				)
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
-					(reference "#PWR415")
+					(reference "#PWR420")
 					(unit 1)
 				)
 			)
@@ -5246,8 +6542,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "652938ff-151c-53c6-a4e2-fa7f436318e5")
-		(property "Reference" "#PWR16"
+		(uuid "6c66e3bf-888d-50e3-8dae-03d188c33f1e")
+		(property "Reference" "#PWR21"
 			(at 101.6 217.17 0)
 			(hide yes)
 			(show_name no)
@@ -5302,16 +6598,16 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ab2518d-fc6b-50e5-9c91-61ec80694900")
+			(uuid "5ae6ee01-1eb1-5905-9c00-a4fa48dd6c89")
 		)
 		(instances
 			(project "stepper_test"
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
-					(reference "#PWR316")
+					(reference "#PWR321")
 					(unit 1)
 				)
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
-					(reference "#PWR416")
+					(reference "#PWR421")
 					(unit 1)
 				)
 			)
@@ -5327,8 +6623,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "719253a1-6df4-53af-ab74-28a595ef77dd")
-		(property "Reference" "#PWR17"
+		(uuid "a9be937b-958d-57e9-b515-276124889e40")
+		(property "Reference" "#PWR22"
 			(at 116.84 217.17 0)
 			(hide yes)
 			(show_name no)
@@ -5383,16 +6679,16 @@
 			)
 		)
 		(pin "1"
-			(uuid "57ab28ac-7868-5398-b906-de917c35c355")
+			(uuid "87b6fca2-a17e-5522-868b-22435624bf36")
 		)
 		(instances
 			(project "stepper_test"
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
-					(reference "#PWR317")
+					(reference "#PWR322")
 					(unit 1)
 				)
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
-					(reference "#PWR417")
+					(reference "#PWR422")
 					(unit 1)
 				)
 			)
@@ -5526,8 +6822,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4c286760-fd16-50cb-985e-856a04ff75ce")
-		(property "Reference" "#PWR18"
+		(uuid "0682834e-c540-5ffc-9624-cf1e8abbf592")
+		(property "Reference" "#PWR23"
 			(at 177.8 199.39 0)
 			(hide yes)
 			(show_name no)
@@ -5582,16 +6878,16 @@
 			)
 		)
 		(pin "1"
-			(uuid "da62a838-a829-5007-8b2b-1c961bde0f13")
+			(uuid "5028f0d4-fc99-5f77-a31c-50dba07f0e2a")
 		)
 		(instances
 			(project "stepper_test"
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/cedd3780-6561-5b2a-aed2-5666909515ce"
-					(reference "#PWR318")
+					(reference "#PWR323")
 					(unit 1)
 				)
 				(path "/6d152b5d-f958-5716-ade0-7201ad976369/f59bf1e0-bc3c-5769-94f2-38c4e846df21"
-					(reference "#PWR418")
+					(reference "#PWR423")
 					(unit 1)
 				)
 			)

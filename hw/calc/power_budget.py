@@ -7,6 +7,7 @@ from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
 import logic_power as lp
 import power_output as po
+import flat_panel as fp
 import stepper as st
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
@@ -41,7 +42,7 @@ I_SERVO_PEAK = decided(3, "A", "#35: servo peak, lasts seconds")
 P_SERVO_BUCK_PEAK = decided(1.4, "W", "#35: TPS5430 loss at a sustained 7.4 V / 3 A")
 I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating")
-I_EFUSE_LIGHT_MIN = decided(1.35, "A", "#35: Light eFuse ILIM ~1.5 A, minimum trip 1.35 A")
+I_EFUSE_LIGHT_MIN = fp.light_ilim()[0]  # REQ-FP: RILM 2.2 kΩ, Equation 5 with the 3.32 kΩ row's spread
 ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheets join with the Flat Panel block")
 
 # ---------------------------------------------------------------- logic (#37)
@@ -56,8 +57,8 @@ I_CONTACT = decided(3, "A", "#40: contact rating 3 A")
 LINK_IMBALANCE = assume(1.2, "", "current sharing between parallel contacts within ±20 %")
 
 # ---------------------------------------------------------------- box heat (#14, #41)
-RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, hot parts gap-padded to the top wall")
-DT_AIR = assume(5, "K", "inside air above the extrusion wall; until the thermal-path work measures it")
+RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, extrusion wall to outdoor air")
+DT_AIR = assume(5, "K", "inside air above the extrusion wall; #80: parts sink into board copper only, so all heat crosses the inside air; the bring-up measurement confirms it (fan fallback #83)")
 T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the system requirements fix it")
 
 # ---------------------------------------------------------------- hard short on an output (ADR 0007)

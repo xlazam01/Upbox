@@ -252,6 +252,12 @@ def test_part_on_root(design, check):
     assert check(design)[0] == {"SCH-HIE-03"}
 
 
+def test_panel_switch_on_root(design, check):
+    design.root.symbol("Connector_Generic:Conn_01x02", "SW1", "DFU", (60.96, 180.34), 0, {"MPN": "a", "LCSC": "C1"}, "x",
+                       {"Reference": (60.96, 175.26, 0, None), "Value": (60.96, 185.42, 0, None)})
+    assert "SCH-HIE-03" not in check(design)[0]
+
+
 def test_connector_in_block(design, check):
     blk(design).symbol("Connector_Generic:Conn_01x02", "J5", "LOAD", (60.96, 120.65), 0,
                        {"MPN": "a", "LCSC": "C1"}, "x", {"Reference": (60.96, 115.57, 0, None),

@@ -4,6 +4,8 @@ The full v1 connector set needs about 280 mm of panel edge, but a 100 mm-wide bo
 
 _Amended 2026-10-25 by [Confirm the enclosure](https://github.com/xlazam01/Upbox/issues/41#issuecomment-6401913292): 1455N → 1455L1201 (the smallest 100 mm profile that clears the Base Unit's parts); mounting moved to the belly side; board link per ADR 0011 instead of an XT30UPB pair._
 
+_Amended 2026-10-26 by [Choose the DFU plunger switch](https://github.com/xlazam01/Upbox/issues/78): the DFU plunger moves from the back panel's upper row to a pinhole on the front panel, at board level; the back panel's upper row keeps the LED light pipes._
+
 ## Considered Options
 
 - **One board, connectors on all four sides (like the earlier ~8 × 8 cm box) in a die-cast Hammond 1590XX**: closest to the existing box, but every builder hand-drills cast walls.
@@ -16,7 +18,7 @@ _Amended 2026-10-25 by [Confirm the enclosure](https://github.com/xlazam01/Upbox
 
 - The Base Unit board is about 118 mm long, outside JLCPCB's 100 × 100 mm tier, so its connectors sit right behind both end plates.
 - The Base Unit's bottom side carries nothing but the board-link socket, so it is single-sided SMT and the Extension can sit close below it.
-- End plates are 1.6 mm JLCPCB FR4 panels (printed plates as an option). The back panel needs two rows: power, stepper and USB-C connectors below, LED light pipes and the DFU plunger above. The camera output and both 3 A outputs use the right-angle dual-row 2-circuit Micro-Fit 3.0 to fit.
+- End plates are 1.6 mm JLCPCB FR4 panels (printed plates as an option). The back panel needs two rows: power, stepper and USB-C connectors below, LED light pipes above (the DFU pinhole is on the front panel). The camera output and both 3 A outputs use the right-angle dual-row 2-circuit Micro-Fit 3.0 to fit.
 - The 1/4"-20 + M6 mounting pattern is in the printed belly or plate (heat-set inserts); the aluminium top stays undrilled as the heat wall.
 - Plug forces on the Extension go into its board and standoffs; the printed panels only locate the connectors.
 - The Extension Module's heat has no aluminium path inside the printed belly.
