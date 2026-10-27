@@ -4,9 +4,9 @@ Maps each requirement of [REQ-FP](REQ-FP-flat-panel.md) to its check (SCH-CAL-05
 
 | Req | Check |
 |---|---|
-| FP-01 | calc: rail max / TPS5430, LM3409, eFuse VIN max; TVS clamp vs each abs max and the Servo INA226 common mode; lowest rail vs TPS5430 VIN min; lowest setting vs eFuse VIN min |
+| FP-01 | calc: rail max / TPS5430, LM3409, eFuse VIN max; TVS clamp vs each abs max; lowest rail vs TPS5430 VIN min; lowest setting vs eFuse VIN min |
 | FP-02 | calc: each setting, low and high corner / nominal; highest voltage over any select-line combination. Test `test_servo_settings_rise_monotonically` |
-| FP-03 | calc: OVLO trip min vs 7.4 V setting + overshoot; OVLO trip max vs servo limit; divider current vs leakage. HR: firmware OVLO detection and latch |
+| FP-03 | calc: OVLO trip min vs 7.4 V setting + overshoot; OVLO trip max vs servo limit; lowest Servo V+ reading vs the 2 V detect threshold; OVLO max on PA2 vs ADC full scale; divider current vs leakage. HR: firmware OVLO detection and latch |
 | FP-04 | calc: L1 range, KIND per setting, L1 peak at the eFuse limit / Isat, L1 RMS, L1 voltage; Equations 13 and 14 limits; crossover per setting; COUT ESR zero (part and alternative), ESR at minimum vs fp2, COUT voltage and ripple; CIN value and rating; CBOOT; D1 VRRM and current |
 | FP-05 | calc: TPS5430 and D1 TJ at 1.5 A per setting; TPS5430 at 3 A sustained vs shutdown. HR: firmware 10 s limit above 1.5 A |
 | FP-06 | calc: Servo eFuse minimum trip, TJ, inrush current and power, slowest rise. Test `test_servo_ilim_is_the_datasheet_row` |
@@ -14,7 +14,7 @@ Maps each requirement of [REQ-FP](REQ-FP-flat-panel.md) to its check (SCH-CAL-05
 | FP-08 | calc: ripple vs Equation 11; IADJ at DAC full scale vs clamp; LED current at DAC full scale (worst corner ≤ 1.1 A, low corner ≥ 0.65 A) and with the DAC floating; clamped peak vs Isat; DAC load; setpoint PWM ripple; switching frequency and on-time; CIN; CVCC; Q1 VDS, gate swing, gate drive, Qg, TJ; D1 TJ and VRRM; RSNS1 power; LM3409 TJ; UVLO turn-on |
 | FP-09 | calc: PWM gate at rail max, TVS clamp and VS min; Q2 TJ; Q2 edges; RG1 / RG2 power; Q3 VDS and gate drive |
 | FP-10 | calc: eFuse EN in reset and driven high; LM3409 EN in reset and driven high; select FET gate in reset and driven; FLT pull-up |
-| FP-11 | calc: INA226 full scale vs the Servo peak; Servo idle error; shunt power; bus voltage error; Servo shunt common mode with a failed buck. Test `test_ina226_addresses_are_unique`. HR: averaging setting |
+| FP-11 | calc: Servo V+ readback error at 5 V; CVS vs ADC sample capacitor; PA2 injected current and voltage with the TVS clamp on Servo V+; RVS1 power |
 | FP-12 | calc: RSC and DZ power with the Servo Rail on pin 4; MCU pin vs FT abs max; MCU drive into DZ; edge to the 50 % point |
 | FP-13 | calc: TVS clamp vs DOUT VRRM; highest eFuse limit / DOUT IFSM |
 | FP-14 | HR: firmware mode interlock, Light default off, Servo voltage applied after settings load |

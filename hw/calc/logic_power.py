@@ -89,7 +89,7 @@ R_PATH = assume(0.03, "Ω", "battery cable, connector, QRP and traces up to the 
 E_PULSE_RTAP = assume(0.5, "J", "1206 thick-film single-pulse energy at ~1 ms; no resistor datasheet")
 K_RDS_HS_HOT = assume(1.5, "", "TPS560430 high-side RDS(on) at 125 °C over 25 °C (only typ at 25 °C given)")
 C_BIAS_OUT = assume(0.5, "", "22 µF 25 V 0805 X5R capacitance left at 3.3 V DC bias; no capacitor datasheet")
-I_3V3_TYP = assume(0.06, "A", "MCU ~20 mA + 2 INA226 + expander + EEPROM + TMC VIO + LEDs + dividers; until #36")
+I_3V3_TYP = assume(0.06, "A", "MCU ~20 mA + 1 INA226 + expander + EEPROM + TMC VIO + LEDs + dividers; until #36")
 I_3V3_MAX = assume(0.15, "A", "both boards, all LEDs, Ambient Sensor heater pulse, 3.3 V leaving the box; until #36")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
