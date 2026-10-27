@@ -65,7 +65,7 @@ The deviations and design choices below were approved by MartinLaza on 2026-10-2
 
 ## Open points
 
-1. **2N7002 datasheet:** stored (`jcet-2n7002-datasheet.pdf`, STRICT-14). It gives no RDS(on) limit below VGS = 5 V, so the calc scales the 5 V maximum (7.5 Ω) by the overdrive over VGS(th) max. With the gate at +3V3 min less the RS drop, that is about 100 Ω, and FN-04 is at 0.68 V of 0.8 V (was 0.54 V with 7.5 Ω). Measure the low level at bring-up with the strongest fan pull-up.
+1. **2N7002 datasheet:** stored (`jcet-2n7002-datasheet.pdf`, STRICT-14). It gives no RDS(on) limit below VGS = 5 V, so the calc scales the 5 V maximum (7.5 Ω) by the overdrive over VGS(th) max. With the gate at +3V3 min less the RS drop, that is about 100 Ω, and FN-04 is at 0.68 V of 0.8 V (was 0.54 V with 7.5 Ω). Approved by MartinLaza 2026-10-28; measure the low level at bring-up with the strongest fan pull-up.
 2. **Fan PWM pull-up:** the ≥ 3.3 kΩ assumption covers typical fans. Measure the fans you intend to use (PWM pin short-circuit current ≤ 1.6 mA at 5.25 V).
 3. **ESD on the fan cable:** the cable leaves the box. The tach series resistor and zener, the 60 V sink and COUT are the only measures. Align them with the #81 approach (PR #87) once it merges.
 4. **Cooling effect:** the 2 K/W box resistance with the fan is an estimate (REQ-PB report, 45.5 °C in the design case). The bring-up measurement replaces it.

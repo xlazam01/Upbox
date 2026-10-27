@@ -154,10 +154,12 @@ V_RAIL_MAX = ip.ov_window()[1]  # +12V_IN can sit just below the input OVLO back
 V_RAIL_NOM = (po.VS_MIN + po.VS_MAX) / 2
 V_TVS = ip.VC_TVS
 
+ESR_MIN_K = decided(0.5, "", "STRICT-14 (MartinLaza, 2026-10-28): polymer COUT ESR taken as low as half the 100 kHz "
+                             "maximum; jieerrui-ma-series-datasheet.pdf Rev 2.0 p3 lists the maximum only")
+
 # ---------------------------------------------------------------- no source yet
 V_SERVO_ABS = assume(9.0, "V", "highest Servo Rail voltage an HV (2S, 8.4 V) servo tolerates while the OVLO acts; to confirm")
 V_OVERSHOOT = assume(0.2, "V", "TPS5430 overshoot on a 3 A load release with 2 x 220 µF (~ΔI / (2π fCO C)); bench")
-ESR_MIN_K = assume(0.5, "", "polymer capacitor ESR can be half the listed 100 kHz maximum; jieerrui-ma-series-datasheet.pdf Rev 2.0 p3 lists the maximum only")
 K_RON_HOT = assume(1.25, "", "AO3401A RDS(on) at TJ ~100 °C over 25 °C (Figure 4 shape; 75 vs 50 mΩ at -10 V)")
 V_PLATEAU = assume(2.0, "V", "AO3401A Miller plateau magnitude (no curve value read)")
 C_SERVO = assume(470e-6, "F", "largest input capacitance of a supported digital servo")
