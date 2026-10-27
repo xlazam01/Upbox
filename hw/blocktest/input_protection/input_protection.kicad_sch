@@ -8080,7 +8080,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V X7R"
+		(property "Value" "220nF 50V X7R"
 			(at 247.015 171.196 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8091,7 +8091,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 243.84 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -8135,7 +8135,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CL21B224KBFNNNE"
 			(at 243.84 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -8146,7 +8146,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C5378"
 			(at 243.84 170.18 0)
 			(hide yes)
 			(show_name no)

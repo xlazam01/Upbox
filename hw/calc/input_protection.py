@@ -50,6 +50,7 @@ CISS_IRFS = ds(13975e-12, "F", S_IRFS, "2014-11-06 p3 Dynamic Ciss typ")
 RG_IRFS = ds(2.2, "Ω", S_IRFS, "2014-11-06 p2 Static RG typ")
 VTH_IRFS_MIN = ds(2.2, "V", S_IRFS, "2014-11-06 p2 Static VGS(th) min")
 RTH_JA_IRFS = ds(40, "K/W", S_IRFS, "2014-11-06 p2 Thermal RθJA, 1 in² FR4 (note 10)")
+SOA_IRFS_1MS = ds(40, "A", S_IRFS, "2014-11-06 p5 Fig 10 SOA 1 ms line at VDS = 16 V, TC = 25 °C, read from graph")
 SOA_IRFS_10MS = ds(2.4, "A", S_IRFS, "2014-11-06 p5 Fig 10 SOA 10 ms line at VDS = 16 V, TC = 25 °C, read from graph")
 
 # ---------------------------------------------------------------- hot-swap controller: LM5069-2
@@ -117,7 +118,8 @@ I_LATCH = decided(11.5, "A", "#29 decision 2026-10-25: firmware latches off at >
 R_SHUNT_NOM = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ shunt with Kelvin traces to the LM5069 and the INA226")
 V_LIFEPO4_FULL = decided(14.6, "V", "#32 facts: OV cutoff must not trip at 14.6 V (full LiFePO4)")
 V_FLOAT = decided(13.8, "V", "LiFePO4 float level: a box on a charger reconnects after an OV event")
-I_DEFAULT = decided(po.I_OUT * 1.1, "A", "#33: the 6 A mount output is on at power-up, up to its 1.1x slow trip")
+I_DEFAULT = decided(po.I_OUT * 1.1, "A", "#33 / #125: the Host Output is on at power-up; 6.6 A as margin over its 5.5 A")
+C_HOST = decided(1e-3, "F", "#124 decision 2026-10-28: the Host Output starts a Host with up to 1 mF input capacitance")
 ACC_REL = decided(0.01, "", "#32 behaviour round 1: input current monitoring at ±1 %")
 I_ACC_MIN = decided(3, "A", "REQ-IP IP-10: the ±1 % holds from 3 A; below it the offset sets an absolute limit")
 ACC_ABS = decided(0.03, "A", "REQ-IP IP-10: absolute error below 3 A")
@@ -131,7 +133,7 @@ K_TRANSIENT = decided(0.85, "", "#123 decision 2026-10-27: QRP / QOV VDS at the 
 C_RAIL_EXTRA = assume(20e-6, "F", "ceramics on +12V_IN besides the bulk capacitor (8 x 100 nF CVS, drivers, bucks)")
 L_IN = assume(2e-6, "H", "2 m input cable loop, ~1 µH/m; energy into the TVS when the circuit breaker opens")
 C_DERATE = assume(0.8, "", "X7R 0805 50 V capacitance left at 14 V DC bias; no capacitor datasheet")
-V_ON_LOAD = assume(4.0, "V", "rail voltage at which the power-up-on output starts to draw (BTS7008 and load start early)")
+V_ON_LOAD = assume(4.0, "V", "rail voltage at which the Host Output and the Host start to draw (BTS7008 turns on early)")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
@@ -142,7 +144,7 @@ DESIGN = {
     "CCATH": ("C49678", 100e-9), "DTVS": ("C310016", None),
     "RSHUNT": ("C48868281", 2.5e-3),
     "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
-    "RPWR": ("C25792", 47e3), "CTIMER": ("C1525", 100e-9),
+    "RPWR": ("C25792", 47e3), "CTIMER": ("C5378", 220e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
     "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2.0e3), "ROV3": ("C25879", 2.2e3),
     "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
@@ -215,17 +217,20 @@ def plim(vds, k=1.0):
     return k * (val("RPWR") / (K_PWR * rs) + V_PWR_OFS * vds / rs)
 
 
-def start_time(vin, k_plim, i_lim, c_rail, i_load, dt=1e-6):
+def start_time(vin, k_plim, i_lim, c_rail, i_load, c_load=0.0, dt=1e-6):
     """Charge the rail from 0 V until PGD (VDS < PGD threshold) under power and current limit, with a constant-current
-    load that starts at V_ON_LOAD. Returns the time in s, or None if the rail stalls (load takes all the FET current)."""
+    load that starts at V_ON_LOAD. The power-up-on output follows the rail from V_ON_LOAD, so its load capacitance
+    c_load charges with the rail from there (#124). Returns the time in s, or None if the rail stalls (load takes all
+    the FET current)."""
     v, t = 0.0, 0.0
     while vin - v > V_PGD_DROP:
         vds = vin - v
         i_fet = min(i_lim, plim(vds, k_plim) / vds)
-        i_c = i_fet - (i_load if v >= V_ON_LOAD else 0.0)
+        on = v >= V_ON_LOAD
+        i_c = i_fet - (i_load if on else 0.0)
         if i_c <= 0 or t > 1.0:
             return None
-        v += i_c / c_rail * dt
+        v += i_c / (c_rail + (c_load if on else 0.0)) * dt
         t += dt
     return t
 
@@ -242,6 +247,40 @@ def soa_ipb(t, tc):
     m = math.log(SOA_IPB_1MS / SOA_IPB_10MS) / math.log(1e-3 / 10e-3)
     i25 = SOA_IPB_1MS * (t / 1e-3) ** m
     return i25 * (TJ_IPB - tc) / (TJ_IPB - 25)
+
+
+def soa_irfs(t, tc):
+    """IRFS7430 SOA current at 16 V, the same power law between its 1 ms and 10 ms lines (DIY-02, rejected #124)."""
+    m = math.log(SOA_IRFS_1MS / SOA_IRFS_10MS) / math.log(1e-3 / 10e-3)
+    return SOA_IRFS_1MS * (t / 1e-3) ** m * (TJ_IRFS - tc) / (TJ_IRFS - 25)
+
+
+def diy02():
+    """DIY-02 (#124): the IRFS7430 as the hot-swap FET, at the best case for it. The power-up-on output gated by PGD
+    takes the load out of the start; for each power limit, CTIMER is the smallest E6 value that keeps the start margin.
+    Returns (RPWR, CTIMER, short current A, fault time max s, SOA A, ratio) of the lowest SOA ratio."""
+    saved = dict(DESIGN)
+    vin = ov_window()[1]
+    i_lim_min, i_lim_max = VCL[0] / r_shunt(+1), VCL[1] / r_shunt(-1)
+    c_rail = val("CBULK") * (1 + C_BULK_TOL) + C_RAIL_EXTRA
+    tc = po.TA_MAX + I_RATED ** 2 * RDS_IRFS * K100_IRFS * RTH_JA_IRFS
+    best = None
+    try:
+        for rpwr in (10e3, 15e3, 22e3, 33e3, 47e3, 68e3, 100e3):
+            DESIGN["RPWR"] = (DESIGN["RPWR"][0], rpwr)
+            t_start = start_time(vin, 1 - PLIM_TOL, i_lim_min, c_rail, 0.0, dt=2e-6)
+            for ct in (10e-9, 15e-9, 22e-9, 33e-9, 47e-9, 68e-9, 100e-9, 150e-9, 220e-9, 330e-9, 470e-9):
+                DESIGN["CTIMER"] = (DESIGN["CTIMER"][0], ct)
+                if fault_time(-1) / t_start >= START_MARGIN:
+                    break
+            i_short = min(plim(vin, 1 + PLIM_TOL) / vin, i_lim_max)
+            t_f = fault_time(+1)
+            row = (rpwr, ct, i_short, t_f, soa_irfs(t_f, tc), i_short / soa_irfs(t_f, tc))
+            best = row if best is None or row[-1] < best[-1] else best
+    finally:
+        DESIGN.clear()
+        DESIGN.update(saved)
+    return best
 
 
 # ---------------------------------------------------------------- conduction losses
@@ -306,13 +345,15 @@ def checks():
     out.append(at_least("IP-05", "INA226 full scale / LM5069 current limit max", V_SH_FS / (i_lim_max * r_shunt(+1)),
                         1.0, "", "the monitor reads the whole limited range"))
 
-    # IP-06: start-up into the power-up-on output, worst case (low power and current limit, high capacitance)
-    t_start = start_time(vin_max, 1 - PLIM_TOL, i_lim_min, c_rail_max, I_DEFAULT)
+    # IP-06: start-up into the power-up-on output with the Host's input capacitance (#124, STRICT-02), worst case
+    # (low power and current limit, high capacitance)
+    t_start = start_time(vin_max, 1 - PLIM_TOL, i_lim_min, c_rail_max, I_DEFAULT, C_HOST)
     out.append(at_least("IP-06", "power limit sense voltage at the highest VIN", plim(vin_max) * val("RSHUNT") / vin_max,
                         VSNS_MIN, "V"))
     out.append(at_least("IP-06", "fault time min / start time with the power-up load",
                         fault_time(-1) / (t_start or float("inf")), START_MARGIN, "",
-                        f"start {1e3 * (t_start or float('nan')):.2f} ms with {I_DEFAULT:g} A from {V_ON_LOAD:g} V"))
+                        f"start {1e3 * (t_start or float('nan')):.2f} ms with {I_DEFAULT:g} A and "
+                        f"{1e6 * C_HOST:.0f} µF from {V_ON_LOAD:g} V"))
     t_ins_min = val("CTIMER") * (1 - C_TOL) * VTMRH[0] / I_TMR_INS_MAX
     t_vcap = val("CCAP") * (1 + C_TOL) * V_CAP_UV_MAX / I_CAP_MIN
     out.append(at_least("IP-17", "LM5069 insertion delay min / LM74800 CAP charge max", t_ins_min / t_vcap, 1.5, "",
@@ -447,7 +488,7 @@ def TJ_steady(i, which="hs"):
 def report():
     lines = ["| Ref | Part | Value |", "|---|---|---|"]
     lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in DESIGN.items()]
-    uv, ov, sv = uv_window(), ov_window(), sv_window()
+    uv, ov, sv, d = uv_window(), ov_window(), sv_window(), diy02()
     lines += ["", f"UVLO: off {uv[0]:.2f}-{uv[1]:.2f} V, on {uv[2]:.2f}-{uv[3]:.2f} V. "
                   f"OVLO: off {ov[0]:.2f}-{ov[1]:.2f} V, on {ov[2]:.2f}-{ov[3]:.2f} V. "
                   f"LM74800 OV cut-off: off {sv[0]:.2f}-{sv[1]:.2f} V, on from {sv[2]:.2f} V.",
@@ -456,7 +497,10 @@ def report():
               f"Input path heat at {I_LATCH:g} A: {input_path_loss(I_LATCH):.2f} W.",
               f"Rejected for QHS: the IRFS7430 SOA at 16 V / 10 ms is {SOA_IRFS_10MS:g} A at 25 °C before derating; "
               f"even the lowest usable power limit (5 mV sense, +24 %) puts "
-              f"{VSNS_MIN / val('RSHUNT') * (1 + PLIM_TOL):.1f} A on it.", ""]
+              f"{VSNS_MIN / val('RSHUNT') * (1 + PLIM_TOL):.1f} A on it.",
+              "DIY-02 (rejected #124): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
+              "{:.1f} A for {:.1f} ms against {:.2f} A SOA, ratio {:.2f} (limit 0.8).".format(
+                  d[0] / 1e3, d[1] * 1e9, d[2], 1e3 * d[3], d[4], d[5]), ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
     lines += ["", "Assumptions still open:"]

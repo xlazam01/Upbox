@@ -37,7 +37,7 @@ def lcsc(code):
 CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C49678",
          "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C49678",
          "DTVS": "C310016", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
-         "RPWR": "C25792", "CTIMER": "C1525", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
+         "RPWR": "C25792", "CTIMER": "C5378", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
          "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
          "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}
 
@@ -208,7 +208,7 @@ def build():
 
     # PGD pull-up, power limit, fault timer
     pgd, pw, tmr = uhs.pin(8), uhs.pin(7), uhs.pin(6)
-    ctimer = cap("C5", "CTIMER", "100nF 16V X7R", (192, tmr[1] + 3), C0402)
+    ctimer = cap("C5", "CTIMER", "220nF 50V X7R", (192, tmr[1] + 3), C0805)
     rpwr = res("R10", "RPWR", "47k", (210, pw[1] + 3))
     rpgd = res("R11", "RPGD", "10k", (222, pgd[1] - 3))
     p.wire(tmr, ctimer.pin(1))
