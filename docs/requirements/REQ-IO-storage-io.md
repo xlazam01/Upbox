@@ -37,7 +37,7 @@ The line assignment of both expanders is `fw/pinmap/board_pins.toml` (ADR 0009).
 | `I2C_INT_SCL`, `I2C_INT_SDA` | bidirectional | Internal I²C |
 | `NRST` | input | MCU reset to the TCA6416A RESET |
 | `EXP_INT` | output | Open-drain interrupt to PD8, 10 kΩ pull-up on this sheet |
-| P00–P17 nets | output / input | As `board_pins.toml` `[expander.base]`: eFuse EN/FLT ×3, `SERVO_VSEL0/1`, `LIGHT_CC_EN`, `AMB_PWR_EN_N`, four spares. The two LED lines stay on this sheet |
+| P00–P17 nets | output / input | As `board_pins.toml` `[expander.base]`: eFuse EN/FLT ×3, `SERVO_VSEL0/1`, `LIGHT_CC_EN`, `AMB_PWR_EN_N`, `FAN_EFUSE_EN/FLT`, two spares (P16, P17) pulled down by 100 kΩ so they do not float while NRST holds the reset (SCPS194F Figure 9-1 note E; review STRICT-08). The two LED lines stay on this sheet |
 | `+3V3`, `GND` | system rails | |
 
 `ext_io`:

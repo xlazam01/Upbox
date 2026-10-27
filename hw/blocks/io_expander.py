@@ -28,11 +28,13 @@ Status: DRAFT
 Interface: NRST, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "in")} (in); EXP_INT, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "out")} (out); I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)
 Key refs: TCA6416A SCPS194F Figure 9-1 p26, Table 5-1; values and checks hw/calc/storage_io.py; lines fw/pinmap/board_pins.toml [expander.base]; deviations in REQ-IO (approved on PR #64)
 Project symbol: UpBox:TCA6416A for U1: no stock symbol (the TCA9555/PCA9555 symbols have A0-A2 where the TCA6416A has RESET, ADDR and VCCI). Pins from SCPS194F Table 5-1 (RTW column); the stock WQFN-24 4x4 mm footprint has the RTW0024B land (EP 2.45 mm, pad 25), tied to GND.
-Open: P14-P17 are spares with no bias: firmware sets them as outputs low (Figure 9-1 note E); two LEDs under one light pipe (REQ-IO open point 3)."""
+Spares: P16, P17 pulled down by 100 kΩ (Figure 9-1 note E: P-port inputs that may float need resistors; they float while NRST holds the expander in reset).
+Open: two LEDs under one light pipe (REQ-IO open point 3)."""
 
 # role -> LCSC, as in EXPANDER of hw/calc/storage_io.py
 CODES = {"U1": "C182336", "CVCCI": "C1525", "CVCCP": "C1525", "RINT": "C25744", "DSTG": "C2297", "RSTG": "C25117",
-         "DSTR": "C2286", "RSTR": "C25867", "DPWR": "C2297", "RPWR": "C25117"}
+         "DSTR": "C2286", "RSTR": "C25867", "DPWR": "C2297", "RPWR": "C25117",
+         "RSP1": "C25741", "RSP2": "C25741"}
 
 # expander port -> TCA6416A RTW pin number (SCPS194F Table 5-1)
 PIN = {**{f"P0{i}": str(1 + i) for i in range(8)}, **{f"P1{i}": str(10 + i) for i in range(8)}}
@@ -102,11 +104,17 @@ def build():
     p.wire(addr, (136, addr[1]), (136, addr[1] + 4))
     gnd((136, addr[1] + 4))
 
-    # expander lines: each to its hierarchical label; spares capped
+    # expander lines: each to its hierarchical label; spares pulled down (they float while NRST holds the reset)
+    # (hanging down from the line, the lower spare's resistor nearer the pin so the two wires never cross)
+    spare = [k for k, v in LINES.items() if v["dir"] == "spare"]
+    spare_at = {port: (ref, role, dx) for port, ref, role, dx in zip(spare, ("R5", "R6"), ("RSP1", "RSP2"), (14, 6))}
     for port, line in LINES.items():
         a = u.pin(PIN[port])
         if line["dir"] == "spare":
-            p.nc(a)
+            ref, role, dx = spare_at[port]
+            r = res(ref, role, "100k", (a[0] + dx, a[1] + 3))
+            p.wire(a, r.pin(1))
+            gnd(r.pin(2))
         elif port in PORT:
             p.wire(a, (172, a[1]))
             p.hlabel(line["net"], (172, a[1]), "input" if line["dir"] == "in" else "output", 0)

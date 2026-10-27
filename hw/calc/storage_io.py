@@ -124,6 +124,7 @@ EXPANDER = {  # io_expander.kicad_sch (Base Unit)
     "U1": ("C182336", None), "CVCCI": ("C1525", 100e-9), "CVCCP": ("C1525", 100e-9), "RINT": ("C25744", 10e3),
     "DSTG": ("C2297", None), "RSTG": ("C25117", 470.0), "DSTR": ("C2286", None), "RSTR": ("C25867", 1.5e3),
     "DPWR": ("C2297", None), "RPWR": ("C25117", 470.0),
+    "RSP1": ("C25741", 100e3), "RSP2": ("C25741", 100e3),  # spare-line pull-downs (SCPS194F Figure 9-1 note E)
 }
 EXT = {  # ext_io.kicad_sch (Extension Module)
     "U1": ("C2866175", None), "FBA": ("C1002", None), "CAVDD": ("C52923", 1e-6), "CDVDD": ("C52923", 1e-6),
