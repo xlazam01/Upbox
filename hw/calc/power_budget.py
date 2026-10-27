@@ -36,6 +36,8 @@ I_EFUSE_STEP_BASE_MIN = st.ilim("Base")[0]  # REQ-ST: RILM 750 Ω, datasheet row
 I_EFUSE_STEP_EXT_MIN = st.ilim("Ext")[0]  # REQ-ST: RILM 1.65 kΩ, datasheet row
 I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper at IHOLD ~30 % of 0.8 A; until the stepper block")
 P_TMC_HOLD = st.tmc_loss(st.HOLD_FRAC * st.I_RUN_DEFAULT)  # REQ-ST: holding at 30 % of the 0.8 A default
+P_TMC_RUN = st.tmc_loss(st.I_RUN_MAX)  # REQ-ST ST-03 (#127, STRICT-05): moving at the 1.1 A run current cap
+P_RSENSE_RUN = 2 * st.I_RUN_MAX ** 2 * st.cval("RSA")  # REQ-ST ST-04: both sense resistors of one channel at the cap
 
 # ---------------------------------------------------------------- Flat Panel Port (#35)
 V_SERVO_MAX = decided(7.4, "V", "#35: highest Servo Rail setting")
@@ -170,6 +172,18 @@ def thermal_case():
     return parts
 
 
+def moving_case():
+    """The thermal design case with both Base Unit motors moving continuously at the 1.1 A run current cap (#127): the
+    drivers at their ST-03 loss and the sense resistors at the cap instead of holding. The switched channels fill the latch
+    as in the thermal design case, with the motors at their holding draw; a moving motor draws more, which only takes
+    current (and heat) from the switched channels, so this overstates the switch loss by a few tens of mW."""
+    parts = thermal_case()
+    hold = parts.pop("2 TMC2209 holding")
+    moving = {f"2 TMC2209 moving at {st.I_RUN_MAX:g} A": 2 * P_TMC_RUN,
+              f"4 sense resistors at {st.I_RUN_MAX:g} A": 2 * P_RSENSE_RUN}
+    return {**moving, **parts}, sum(moving.values()) - hold
+
+
 def fixed_base_in():
     """Input current of the Base Unit loads that run in every heat case: 3.3 V at its maximum, both motors holding, the fan."""
     return logic_in(I_3V3_MAX, VS_MIN) + 2 * I_STEP_HOLD + I_FAN
@@ -268,6 +282,10 @@ def checks():
         p_box = sum(case.values())
         t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
         out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
+    mov, _ = moving_case()
+    p_box = sum(mov.values())
+    out.append(at_most("PB-08", f"inside air, motors moving at the {st.I_RUN_MAX:g} A cap, thermal design case",
+                       T_OUTDOOR + p_box * RTH_BOX + DT_AIR, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
     ext, i_link = extension_case()
     p_box = sum(ext.values())
     out.append(at_most("PB-08", "inside air, Extension heat case", T_OUTDOOR + p_box * RTH_BOX + DT_AIR,
@@ -290,6 +308,8 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
+    f"inside air, motors moving at the {st.I_RUN_MAX:g} A cap, thermal design case":
+        "REQ-PB open point 9: moving motors at the 1.1 A cap exceed the box margin (#127)",
 }
 
 
@@ -303,6 +323,14 @@ def report():
     lines += ["| Base Unit heat, typical rig | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in typical_heat().items()]
     lines += [f"| **Total** | {sum(typical_heat().values()):.2f} |", ""]
+    mov, dp = moving_case()
+    lines += [f"| Base Unit heat, motors moving at {st.I_RUN_MAX:g} A, thermal design case | W |", "|---|---|"]
+    lines += [f"| {n} | {p:.2f} |" for n, p in mov.items()]
+    lines += [f"| **Total** | {sum(mov.values()):.2f} |", ""]
+    room = (TA_MAX - T_OUTDOOR - DT_AIR) / RTH_BOX - sum(thermal_case().values())
+    lines += [f"Moving adds {dp:.2f} W to the thermal design case, which has {room:.2f} W of room: both motors may move "
+              f"at the cap for at most {100 * room / dp:.1f} % of the time on average (one motor: {200 * room / dp:.1f} %), "
+              f"if the box's time constant is long against the window.", ""]
     ext, i_link = extension_case()
     lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
@@ -312,7 +340,8 @@ def report():
               f"The board check (#109) also holds every spine segment to the IPC-2221 10 K floor.", ""]
     p_case = sum(thermal_case().values())
     lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
-              f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case.", ""]
+              f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case, "
+              f"{T_OUTDOOR + sum(mov.values()) * RTH_BOX_FAN + DT_AIR:.1f} °C with the motors moving at {st.I_RUN_MAX:g} A.", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() + (" OPEN" if c.name in OPEN else "") for c in checks()]
     lines += ["", "Assumptions still open:"]
