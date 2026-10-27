@@ -136,7 +136,7 @@ def thermal_case():
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
         "Servo Rail idle": 0.1,  # buck at tens of mA; the 1.4 W peak lasts seconds (#35)
-        "2 TMC2226 holding": 2 * P_TMC_HOLD,
+        "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
     left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD - I_FAN
@@ -155,7 +155,7 @@ def typical_heat():
         "input path": input_path_loss(total("typical")),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_TYP,
         "Servo Rail idle": 0.1,
-        "2 TMC2226 holding": 2 * P_TMC_HOLD,
+        "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
     for name in ("Camera Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):

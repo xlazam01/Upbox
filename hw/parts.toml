@@ -182,6 +182,7 @@ tolerance = 0.005
 tcr_ppm = 25
 alternative = "C2908364"  # Milliohm HoLR2512 ±1 %, REQ-IP open point 5
 rating_src = "JLCPCB/LCSC listing C48868281, read 2026-10-25"
+datasheet = "hw/datasheets/milliohm-hocg2512-shunt-datasheet.pdf"
 
 [parts.C976030]
 desc = "Capacitor 470 µF 35 V ±20 % aluminium electrolytic, SMD D10 x 10.2 mm"

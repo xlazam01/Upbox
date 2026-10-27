@@ -10,6 +10,7 @@ import math
 import input_protection as ip
 import logic_power as lp
 import esd
+import fan_output as fan
 import mcu
 import power_output as po
 import stepper as st
@@ -138,7 +139,7 @@ I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
 VF_LED = (decided(3, "V", "REQ-FP FP-08: constant-current panels from one white LED (3 V)"),
           decided(10, "V", "#35: constant-current panels up to Vf about 10 V"))
-F_PWM = decided(20e3, "Hz", "#35: Light Output PWM at 20 kHz or more")
+F_PWM = fan.F_PWM  # #83: TIM15 drives FAN_PWM and LIGHT_PWM at one frequency (#35 needs >= 20 kHz)
 F_SET_PWM = decided(40e3, "Hz", "ADR 0010: on a G0B0 the light setpoint is TIM14 PWM; REQ-FP: firmware runs it at ≥ 40 kHz (1600 steps)")
 BAUD_SERVO = decided(1e6, "bit/s", "#12: Feetech STS/SCS bus at 1 Mbaud (RC PWM is far slower)")
 TRIP_MARGIN = st.TRIP_MARGIN
@@ -335,7 +336,7 @@ def pwm_vgs(vin):
 
 
 def pwm_switch_loss(vin):
-    """Switching loss of the PWM P-FET at 1 A and 20 kHz: Miller charge through the divider (on) or RG1 (off)."""
+    """Switching loss of the PWM P-FET at 1 A and F_PWM: Miller charge through the divider (on) or RG1 (off)."""
     r_on = par(lval("RG1"), lval("RG2"))
     t_on = QGD_PFET * r_on / (pwm_vgs(vin) - V_PLATEAU)
     t_off = QGD_PFET * lval("RG1") / V_PLATEAU
@@ -518,9 +519,9 @@ def checks():
     out.append(at_least("FP-09", "PWM gate at VS min vs the 2.5 V RDS(on) point", pwm_vgs(VS_MIN), V_RDS_25, "V"))
     p_sw, t_on, t_off_ = pwm_switch_loss(V_RAIL_MAX)
     p_q2 = I_LIGHT ** 2 * RDS_PFET_25 * K_RON_HOT + p_sw
-    out.append(at_most("FP-09", "Q2 TJ at 1 A, 20 kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
+    out.append(at_most("FP-09", f"Q2 TJ at 1 A, {F_PWM / 1e3:.0f} kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
                        f"P = {p_q2:.2f} W (switching {p_sw:.2f} W)"))
-    out.append(at_most("FP-09", "Q2 edges / 20 kHz period", (t_on + t_off_) * F_PWM, 0.1, "",
+    out.append(at_most("FP-09", "Q2 edges / PWM period", (t_on + t_off_) * F_PWM, 0.1, "",
                        f"on {1e6 * t_on:.2f} µs, off {1e6 * t_off_:.2f} µs"))
     i_div = V_RAIL_MAX / (lval("RG1") + lval("RG2"))
     out.append(at_most("FP-09", "RG2 power at rail max (100 % duty) / rating", i_div ** 2 * lval("RG2") / lpart("RG2")["power_w"], 0.5, ""))
