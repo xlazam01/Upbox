@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="Segoe UI, sans-serif">
 <rect width="900" height="420" fill="white"/>
-<text x="60" y="24" font-size="18" font-weight="600">UpBox: four days from idea to v1 schematic</text>
+<text x="60" y="24" font-size="18" font-weight="600">UpBox activity per day</text>
 <line x1="60" x2="880" y1="360.0" y2="360.0" stroke="#ddd"/><text x="52" y="364.0" font-size="12" text-anchor="end" fill="#666">0</text>
 <line x1="60" x2="880" y1="275.7894736842105" y2="275.7894736842105" stroke="#ddd"/><text x="52" y="279.7894736842105" font-size="12" text-anchor="end" fill="#666">10</text>
 <line x1="60" x2="880" y1="191.57894736842104" y2="191.57894736842104" stroke="#ddd"/><text x="52" y="195.57894736842104" font-size="12" text-anchor="end" fill="#666">20</text>

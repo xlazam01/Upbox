@@ -1,6 +1,8 @@
 """Export schematic and PCB snapshots for the presentation.
 
-python docs/presentation/make_assets.py [--pcb PATH]
+python docs/presentation/make_assets.py SNAPSHOT [--pcb PATH]
+
+Writes docs/presentation/snapshots/SNAPSHOT/ (name it YYYY-MM-DD-<gate or milestone>, see log.md).
 
 Schematic sheets come from this checkout's hw/base_unit. The board is still on the open baseline PR (#101),
 so --pcb points at a checkout of that branch. Needs kicad-cli (KiCad 10) and PyMuPDF for the PNGs."""
@@ -12,7 +14,7 @@ import subprocess
 import pymupdf as fitz
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = pathlib.Path(__file__).resolve().parent / "assets"
+SNAPSHOTS = pathlib.Path(__file__).resolve().parent / "snapshots"
 KICAD = shutil.which("kicad-cli") or r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 
 
@@ -49,8 +51,10 @@ def board(pcb, out_dir):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("snapshot")
     ap.add_argument("--pcb", type=pathlib.Path)
     a = ap.parse_args()
+    OUT = SNAPSHOTS / a.snapshot
     schematic(ROOT / "hw/base_unit/base_unit.kicad_sch", OUT / "schematic")
     schematic(ROOT / "hw/blocktest/power_output/power_output_test.kicad_sch", OUT / "blocktest_power_output")
     if a.pcb:

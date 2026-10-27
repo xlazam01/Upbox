@@ -1,6 +1,6 @@
 # How we built UpBox: an AI-agent hardware workflow
 
-Material for a ~20 minute talk to colleagues. The main theme is the agent workflow: how Claude Code was set up and how the work was split between agents and a human. UpBox is the worked example. Numbers are from the repository on 2026-10-27; `data/` holds the raw exports and `assets/` the images.
+Material for a ~20 minute talk to colleagues. The main theme is the agent workflow: how Claude Code was set up and how the work was split between agents and a human. UpBox is the worked example. Numbers are from the repository on 2026-10-27. [log.md](log.md) records each gate as it happens; `snapshots/<date>-<name>/` holds the images taken at that point and `data/` the raw exports.
 
 ## The one-line story
 
@@ -22,9 +22,9 @@ Between **23 and 26 October 2026**, one engineer and Claude Code agents took UpB
 | Claude sessions | ~31 sessions, 21 git worktrees for parallel work |
 | Schematic | 20 sheets: 1 root + 19 block instances (Power Output ×5, Stepper ×2, Dew Probe ×2…) |
 
-`lines_added` in `data/timeline.csv` is mostly generated KiCad files, so don't use it as a "lines of code" figure.
+`lines_added` in `snapshots/2026-10-27-schematic-v1/timeline.csv` is mostly generated KiCad files, so don't use it as a "lines of code" figure.
 
-Chart: `assets/timeline.svg` (commits, issues closed and PRs merged per day).
+Chart: `snapshots/2026-10-27-schematic-v1/timeline.svg` (commits, issues closed and PRs merged per day).
 
 ---
 
@@ -34,7 +34,7 @@ Chart: `assets/timeline.svg` (commits, issues closed and PRs merged per day).
 
 An open-source controller box for one astronomy rig: 12 V in, switched and metered power outputs, dew heaters, two stepper focusers, a flat panel port, sensors, all over one USB link to the PC (ASCOM Alpaca / INDI). It replaces my V3 box, which ran as plugins on OnStepX at 93% flash.
 
-- Visual: `assets/schematic/base_unit-01.png` (root sheet: every block on one page) or `assets/pcb/render_top.png`.
+- Visual: `snapshots/2026-10-27-schematic-v1/schematic/base_unit-01.png` (root sheet: every block on one page) or `snapshots/2026-10-27-schematic-v1/pcb/render_top.png`.
 
 ### 2. The experiment (1 min)
 
@@ -96,7 +96,7 @@ Speaker note: "grilling" means the agent asks me questions one at a time until t
 - **Schematic readability research → 55 rules** (`REQ-SCH`), then a **rule checker** in CI that enforces them (text overlap, decoupling cap on its IC's sheet, MPN + LCSC on every part, hierarchy…).
 - **Part research**: BTS7008-1EPP for all eight switched outputs (ADR 0007), MCU second source when JLCPCB stock ran out (ADR 0010).
 
-Visual: code from `hw/blocks/power_output.py` next to `assets/blocktest_power_output/power_output_test-02.png`.
+Visual: code from `hw/blocks/power_output.py` next to `snapshots/2026-10-27-schematic-v1/blocktest_power_output/power_output_test-02.png`.
 
 ### 7. Phase 3: block contracts and calculations as code, days 3–4 (3 min)
 
@@ -116,13 +116,13 @@ Speaker note: this is "design by contract" from software, moved onto a schematic
 
 On 26 Oct, six sessions generated their sheets in parallel (PRs opened 16:41–18:22), and all were merged within two minutes of each other (18:37–18:38) once CI was green and I had reviewed them. Then another seven parallel PRs (ESD, fan output, DFU button, SWD connector, thermal path, flat panel / storage sheets) landed by 20:07.
 
-Visuals: `assets/schematic/base_unit-*.png` (all 20 sheets), the full `assets/schematic/base_unit.pdf`, `assets/timeline.svg`.
+Visuals: `snapshots/2026-10-27-schematic-v1/schematic/base_unit-*.png` (all 20 sheets), the full `snapshots/2026-10-27-schematic-v1/schematic/base_unit.pdf`, `snapshots/2026-10-27-schematic-v1/timeline.svg`.
 
 ### 9. Phase 5: PCB baseline, ongoing (1.5 min)
 
 Same method, one level down: a map issue ("Base Unit PCB mechanical baseline (G3)"), research tickets on the Hammond 1455L1201 slot geometry and the connectors' mechanical data, then a generator (`pcbgen` + `board.toml`) that places the edge connectors, holes and board link. Interior placement is still to do, and a printed dummy board will be fit-checked in the real enclosure.
 
-Visuals: `assets/pcb/render_top.png`, `render_iso.png` (unplaced parts still waiting beside the board), `outline_fab-01.png`.
+Visuals: `snapshots/2026-10-27-schematic-v1/pcb/render_top.png`, `render_iso.png` (unplaced parts still waiting beside the board), `outline_fab-01.png`.
 
 ### 10. What worked, what didn't (2 min)
 
@@ -150,17 +150,17 @@ Q&A.
 
 ---
 
-## Asset index
+## Asset index (snapshot 2026-10-27-schematic-v1)
 
 | File | Use |
 |---|---|
-| `assets/timeline.svg` | Activity per day (slide 8) |
-| `assets/schematic/base_unit-01.png` | Root sheet, the whole system on one page |
-| `assets/schematic/base_unit-NN.png` | One PNG per sheet instance, 200 dpi; order follows the PDF |
-| `assets/schematic/base_unit.pdf` | Full vector schematic |
-| `assets/blocktest_power_output/*` | Power Output block test project: root + 2 channel instances |
-| `assets/pcb/render_top.png`, `render_bottom.png`, `render_iso.png` | 3D renders of the board baseline (draft, PR #101) |
-| `assets/pcb/outline_fab-01.png`, `outline_fab.pdf` | Outline, fab and silkscreen: placed edge parts vs parts not placed yet |
-| `data/issues.json`, `data/prs.json`, `data/timeline.csv` | Raw numbers |
+| `snapshots/2026-10-27-schematic-v1/timeline.svg` | Activity per day (slide 8) |
+| `snapshots/2026-10-27-schematic-v1/schematic/base_unit-01.png` | Root sheet, the whole system on one page |
+| `snapshots/2026-10-27-schematic-v1/schematic/base_unit-NN.png` | One PNG per sheet instance, 200 dpi; order follows the PDF |
+| `snapshots/2026-10-27-schematic-v1/schematic/base_unit.pdf` | Full vector schematic |
+| `snapshots/2026-10-27-schematic-v1/blocktest_power_output/*` | Power Output block test project: root + 2 channel instances |
+| `snapshots/2026-10-27-schematic-v1/pcb/render_top.png`, `render_bottom.png`, `render_iso.png` | 3D renders of the board baseline (draft, PR #101) |
+| `snapshots/2026-10-27-schematic-v1/pcb/outline_fab-01.png`, `outline_fab.pdf` | Outline, fab and silkscreen: placed edge parts vs parts not placed yet |
+| `data/issues.json`, `data/prs.json`, `snapshots/2026-10-27-schematic-v1/timeline.csv` | Raw numbers |
 
-Regenerate: `python docs/presentation/make_assets.py --pcb <path to base_unit.kicad_pcb>` and `python docs/presentation/make_timeline.py`. The PCB snapshot was taken from `feat/pcb-baseline-draft` at 954c4c1.
+Regenerate: `python docs/presentation/make_assets.py <snapshot> --pcb <path to base_unit.kicad_pcb>` and `python docs/presentation/make_timeline.py <snapshot>`. The PCB snapshot was taken from `feat/pcb-baseline-draft` at 954c4c1.

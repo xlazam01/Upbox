@@ -1,13 +1,16 @@
 """Timeline data and chart for the presentation, from data/issues.json, data/prs.json and git history.
 
-python docs/presentation/make_timeline.py   (refresh the JSON first with gh, see data/README.md)"""
+python docs/presentation/make_timeline.py SNAPSHOT   (refresh the JSON first with gh, see data/README.md)"""
 import collections
 import json
 import pathlib
 import subprocess
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE / "data"
+OUT = HERE / "snapshots" / sys.argv[1]
+OUT.mkdir(parents=True, exist_ok=True)
 issues = json.loads((DATA / "issues.json").read_text())
 prs = json.loads((DATA / "prs.json").read_text())
 log = subprocess.run(["git", "log", "origin/main", "--no-merges", "--format=%ad", "--date=short"],
@@ -27,7 +30,7 @@ for p in prs:
 
 cols = ["commits", "issues_opened", "issues_closed", "prs_merged", "lines_added"]
 rows = sorted(d for d in days if d >= "2026-10-01")
-with open(DATA / "timeline.csv", "w") as f:
+with open(OUT / "timeline.csv", "w") as f:
     f.write("date," + ",".join(cols) + "\n")
     for d in rows:
         f.write(d + "," + ",".join(str(days[d][c]) for c in cols) + "\n")
@@ -42,7 +45,7 @@ bw = gw / (len(series) + 1)
 y = lambda v: H - B - (H - B - T) * v / top
 svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Segoe UI, sans-serif">',
        f'<rect width="{W}" height="{H}" fill="white"/>',
-       f'<text x="{L}" y="24" font-size="18" font-weight="600">UpBox: four days from idea to v1 schematic</text>']
+       f'<text x="{L}" y="24" font-size="18" font-weight="600">UpBox activity per day</text>']
 for v in range(0, top + 1, 10):
     svg.append(f'<line x1="{L}" x2="{W - 20}" y1="{y(v)}" y2="{y(v)}" stroke="#ddd"/>'
                f'<text x="{L - 8}" y="{y(v) + 4}" font-size="12" text-anchor="end" fill="#666">{v}</text>')
@@ -57,5 +60,5 @@ for k, (_, label, col) in enumerate(series):
     svg.append(f'<rect x="{L + k * 150}" y="{H - 22}" width="12" height="12" fill="{col}"/>'
                f'<text x="{L + k * 150 + 18}" y="{H - 12}" font-size="13">{label}</text>')
 svg.append("</svg>")
-(HERE / "assets" / "timeline.svg").write_text("\n".join(svg))
-print(open(DATA / "timeline.csv").read())
+(OUT / "timeline.svg").write_text("\n".join(svg))
+print(open(OUT / "timeline.csv").read())
