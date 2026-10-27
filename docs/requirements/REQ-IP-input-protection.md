@@ -12,7 +12,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 - **No backstop fuse** in the box (decided 2026-10-25 on PR #55, for box heat): the LM5069 current limit and circuit breaker, the MCU-held latch and the firmware trip protect the box. The supply cable must be fused at the battery or power supply; the user documentation says so.
 - Input rating 15 A, window 11–15 V. Firmware warns at 11 A and latches off above 11.5 A for 2 s (decided on #29, 2026-10-25).
 - The overcurrent latch is made by the MCU: it holds UVLO low through a small transistor until the Host clears it. With the MCU down, the LM5069-2 falls back to auto-retry (#32).
-- The 6 A mount output is on at power-up (#33), so the hot-swap starts into that load.
+- The Host Output (J6, 5 A) is on at power-up (#33, #125), so the hot-swap starts into that load. The start-up check keeps #33's 6.6 A, the 1.1× slow trip of a 6 A output, as margin over the Host Output's 5.5 A.
 - The rail bulk capacitance must cover PB-09 (about 330 µF, REQ-PB).
 - Maximum ambient inside the box is **50 °C**, as in REQ-PO.
 
@@ -38,7 +38,7 @@ The contract for the input stage of the Base Unit (`input_protection.kicad_sch`)
 | IP-03 | The hardware SHALL connect at or below 11.0 V and SHALL disconnect by UVLO, never by the controller's own power-on reset, with positive hysteresis at every tolerance corner. | CALC |
 | IP-04 | The hardware over-voltage cutoff SHALL never trip at or below 14.7 V (a full LiFePO4 at 14.6 V plus margin), SHALL trip before the TVS reaches its minimum breakdown, and SHALL reconnect once the input is back at or above the 13.8 V float level. | CALC |
 | IP-05 | The hardware current limit SHALL sit above the input rating and well above the firmware latch, and the INA226 SHALL read the whole limited current range. | CALC |
-| IP-06 | From plug-in, the hot-swap SHALL bring the rail up with the power-up-on output drawing its 6.6 A, at the worst tolerance corner, within the shortest fault time with the datasheet's 50 % margin. | CALC |
+| IP-06 | From plug-in, the hot-swap SHALL bring the rail up with the Host Output, on at power-up, drawing 6.6 A (above its 5.5 A slow trip), at the worst tolerance corner, within the shortest fault time with the datasheet's 50 % margin. | CALC |
 | IP-07 | The hot-swap FET SHALL stay within its safe operating area, derated to its case temperature, when it restarts into a short at the highest input voltage for the longest fault time, and when it retries forever into a short with the MCU down. | CALC |
 | IP-08 | The MCU SHALL be able to hold the hot-swap off from a 3.3 V output through UVLO; with the MCU unpowered, the stage SHALL run (auto-retry). | CALC + HR |
 | IP-09 | `HSWAP_PGD` SHALL be a valid 3.3 V logic level for an MCU input. | CALC |
@@ -74,7 +74,7 @@ The deviations below were approved by MartinLaza on 2026-10-25 (PR #55): the hot
 
 1. **Hot-swap FET swap (approved 2026-10-25):** IPB017N10N5LF replaces the IRFS7430 in the hot-swap position. It adds one Extended part ($3 per order) and about 0.2 W at the latch compared with the IRFS7430.
 2. **Hot-swap FET alternative:** the listed alternative (IPB017N10N5, same footprint) has a much smaller linear-mode SOA. No stocked part with a Linear-FET SOA on the D2PAK-7 footprint was found. Falling back to it needs the SOA rechecked and probably a lower power limit together with gating the power-up-on output by `HSWAP_PGD`.
-3. **Power-up output gated by PGD (proposal):** if the 6 A mount output took its `IN_BIAS` from `HSWAP_PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
+3. **Power-up output gated by PGD (proposal):** if the Host Output took its `IN_BIAS` from `HSWAP_PGD` instead of `+3V3`, it would switch on only after the rail is up. The power limit could then drop to the minimum, and the hot-swap FET choice would loosen. It touches the root sheet and #33's power-up default.
 4. **Shunt alternative:** the ±1 % alternative fails IP-10 by about 0.5 %. With it fitted, the ±1 % needs a one-point calibration in firmware.
 5. **Height:** the bulk capacitor is 10.2 mm. Under the Extension Module only 9 mm is free (#40), so it goes outside that area.
 6. **Shunt thermal resistance (#80):** 33.3 K/W from the HoCG2512 power curve (3 W to 70 °C, zero at 170 °C), on the recommended large-electrode pads; IP-10 and IP-13 use it.

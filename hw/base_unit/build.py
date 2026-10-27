@@ -193,7 +193,7 @@ def build():
         connector("Connector_Audio:AudioJack4", f"J{3 + c}", f"Dew Probe {c}", "C431535", (x, y),
                   "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
                   {"T": f"PROBE{c}", "R1": "GND", "R2": "GND", "S": "GND"})
-    for i, (ch, name) in enumerate((("PO6_BASE", "Camera 5A"), ("PO3_1", "3A Output 1"), ("PO3_2", "3A Output 2"))):
+    for i, (ch, name) in enumerate((("PO6_BASE", "Host 5A"), ("PO3_1", "3A Output 1"), ("PO3_2", "3A Output 2"))):
         connector("Connector_Generic:Conn_01x02", f"J{6 + i}", name, "C122431", (x, 185 + 10 * i),
                   "Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal",
                   {"1": f"OUT_{ch}", "2": "GND"})
