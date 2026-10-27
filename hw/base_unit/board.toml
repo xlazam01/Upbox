@@ -41,10 +41,6 @@ at = [56.425, 8.068]
 ref = "J3"   # Ambient Sensor, PJ-242
 at = [72.2, 0.3]
 [[part]]
-ref = "SW1"  # DFU, SKRTLAE010 behind a 2 mm pinhole (#78)
-at = [80.25, 1.25]
-rotation = 180
-[[part]]
 ref = "J2"   # USB-C
 at = [89.655, 2.7]
 rotation = 180
@@ -78,11 +74,11 @@ ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
 at = [89.3, 83.14]
 side = "bottom"
 [[part]]
-ref = "J15"  # SWD (#77), clear of the J14 pins
+ref = "J15"  # SWD, JST PH 3-pin: 1 GND, 2 SWCLK, 3 SWDIO (#103), clear of the J14 pins
 at = [76.4, 30.1]
 [[part]]
-ref = "J16"  # Fan (#83)
-at = [9.7, 36.8]
+ref = "J16"  # Fan (#83), moved by MartinLaza in KiCad on 2026-10-27
+at = [35.3, 58.2]
 [[part]]
 ref = "D1903"  # power LED, behind its own front-panel light pipe
 at = [91.0, 115.8]

@@ -67,7 +67,7 @@ DESIGN = {
     "FBREF": ("C1002", None), "CREF1": ("C52923", 1e-6), "CREF2": ("C1525", 100e-9),
     "Y1": ("C115962", None), "CX1": ("C1554", 20e-12), "CX2": ("C1554", 20e-12),
     "CNRST": ("C1525", 100e-9),
-    "RBOOT": ("C25744", 10e3), "RBTN": ("C11702", 1e3),
+    "RBOOT": ("C25744", 10e3),
     "RSCL": ("C25879", 2.2e3), "RSDA": ("C25879", 2.2e3),
     "RDENPD": ("C25741", 100e3),
     "RUART": ("C11702", 1e3), "RUARTPU": ("C25900", 4.7e3),
@@ -141,13 +141,9 @@ def checks():
     v_nrst = v_lo - 2 * 1e-6 * R_PU_NRST[1]  # TCA6416A RESET leakage taken as 1 µA plus the MCU's own
     out.append(at_least("MC-05", "NRST high with the expander on it / VIH", v_nrst / (VIH_K * v_hi), 1.1, ""))
 
-    # MC-06: DFU entry through PA14-BOOT0 (button on the back panel, #41)
-    v_btn = v_lo * val("RBOOT") * (1 - R_TOL) / (val("RBOOT") * (1 - R_TOL) + val("RBTN") * (1 + R_TOL))
-    out.append(at_least("MC-06", "BOOT0 with the button pressed / VIH", v_btn / (VIH_K * v_hi), 1.1, ""))
+    # MC-06: PA14-BOOT0 held low by RBOOT, boot from flash; no DFU button (#102)
     v_rel = I_LKG * val("RBOOT") * (1 + R_TOL)
-    out.append(at_most("MC-06", "BOOT0 released / VIL", v_rel / (VIL_K * v_lo), 0.5, ""))
-    out.append(at_most("MC-06", "RBTN power with the button held / rating", (v_hi ** 2 / val("RBTN"))
-                       / part("RBTN")["power_w"], 0.5, "", "SWD driving PA14 high against it, upper bound"))
+    out.append(at_most("MC-06", "BOOT0 without a probe / VIL", v_rel / (VIL_K * v_lo), 0.5, ""))
 
     # MC-07: ADC source impedance at the chosen sampling time
     for name, r in adc_sources().items():

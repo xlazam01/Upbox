@@ -1339,6 +1339,24 @@ package = "B4B-PH-K"
 alternative = "C131334"
 rating_src = "hw/connectors/connectors.toml FAN (JLCPCB listing C5359601, read 2026-10-26: 2 A, 250 V)"
 
+[parts.C131339]
+desc = "JST PH 1x3 2.0 mm vertical header, through hole (SWD GND/SWDIO/SWCLK, footprint only: DNP, hand-fitted, #103)"
+mpn = "B3B-PH-K-S(LF)(SN)"
+manufacturer = "JST"
+class = "extended"
+package = "B3B-PH-K"
+alternative = "C51940127"
+rating_src = "JLCPCB listing C131339, read 2026-10-27"
+
+[parts.C51940127]
+desc = "JST PH compatible 1x3 2.0 mm vertical header (alternative for C131339; low stock, the part is DNP)"
+mpn = "XY-B3B-PH-K-S"
+manufacturer = "XYECONN"
+class = "extended"
+package = "B3B-PH-K"
+alternative = "C131339"
+rating_src = "JLCPCB listing C51940127, read 2026-10-27"
+
 [parts.C157993]
 desc = "JST PH 1x5 2.0 mm vertical header, through hole (SWD, footprint only: DNP, hand-fitted, #77)"
 mpn = "B5B-PH-K-S(LF)(SN)"

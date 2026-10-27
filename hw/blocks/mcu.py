@@ -25,7 +25,7 @@ FB_TXT = {"Reference": (4, -0.8, "left"), "Value": (4, 0.8, "left")}
 # role -> LCSC, as in DESIGN of hw/calc/mcu.py
 CODES = {"U1": "C3034735", "FBVDD": "C1002", "CVDD1": "C19666", "CVDD2": "C1525", "CVBAT": "C1525",
          "FBREF": "C1002", "CREF1": "C52923", "CREF2": "C1525", "Y1": "C115962", "CX1": "C1554", "CX2": "C1554",
-         "CNRST": "C1525", "RBOOT": "C25744", "RBTN": "C11702", "RSCL": "C25879", "RSDA": "C25879",
+         "CNRST": "C1525", "RBOOT": "C25744", "RSCL": "C25879", "RSDA": "C25879",
          "RDENPD": "C25741", "RUART": "C11702", "RUARTPU": "C25900"}
 
 # pin number -> handled by its own circuit below, not by a plain stub
@@ -50,7 +50,7 @@ def lcsc(code):
 def labels():
     """(name, shape) of every hierarchical label on the sheet."""
     out = [(p["net"], shape(p)) for p in PINS if p["net"]]
-    return out + [("NRST", "bidirectional"), ("DFU_BTN", "input"), ("VREF_PROBE", "output")]
+    return out + [("NRST", "bidirectional"), ("VREF_PROBE", "output")]
 
 
 def note():
@@ -59,7 +59,7 @@ def note():
              f'{", ".join(names["bidirectional"])} (bidir); +3V3, GND (system rails)')
     iface = "\n  ".join(textwrap.wrap(iface, 190))   # indented lines continue the heading
     return f"""MCU
-Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
+Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
 Requirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)
 Status: DRAFT
 Interface: {iface}
@@ -187,10 +187,4 @@ def build():
     p.wire(cn.pin(1), (202, cn.pin(1)[1]))
     p.label("NRST", (202, cn.pin(1)[1]), 180)
     gnd(cn.pin(2))
-
-    rbtn = res("R2", "RBTN", "1k", (240, 172), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    p.wire(rbtn.pin(1), (230, 172))
-    p.label("SWCLK", (230, 172), 180)
-    p.wire(rbtn.pin(2), (252, 172))
-    p.hlabel("DFU_BTN", (252, 172), "input", 0)               # plunger to +3V3 at the root (MC-06)
     return p
