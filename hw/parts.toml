@@ -223,6 +223,26 @@ package = "0805"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
 
+[parts.C1615]
+desc = "Capacitor 330 nF 25 V X7R 0603"
+mpn = "0603B334K250NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "preferred"
+package = "0603"
+voltage_v = 25
+alternative = "C107070"  # YAGEO CC0603KRX7R8BB334, extended
+rating_src = "JLCPCB/LCSC listing C1615, read 2026-10-28"
+
+[parts.C107070]
+desc = "Capacitor 330 nF 25 V X7R 0603 (alternative for C1615)"
+mpn = "CC0603KRX7R8BB334"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0603"
+voltage_v = 25
+alternative = "C1615"
+rating_src = "JLCPCB/LCSC listing C107070, read 2026-10-28"
+
 [parts.C13967]
 desc = "Capacitor 470 nF 50 V X7R 0805"
 mpn = "CL21B474KBFNNNE"

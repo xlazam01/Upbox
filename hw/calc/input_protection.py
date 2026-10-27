@@ -119,7 +119,7 @@ R_SHUNT_NOM = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ shunt with Ke
 V_LIFEPO4_FULL = decided(14.6, "V", "#32 facts: OV cutoff must not trip at 14.6 V (full LiFePO4)")
 V_FLOAT = decided(13.8, "V", "LiFePO4 float level: a box on a charger reconnects after an OV event")
 I_DEFAULT = decided(po.I_OUT * 1.1, "A", "#33 / #125: the Host Output is on at power-up; 6.6 A as margin over its 5.5 A")
-C_HOST = decided(1e-3, "F", "#124 decision 2026-10-28: the Host Output starts a Host with up to 1 mF input capacitance")
+C_HOST = decided(2.2e-3, "F", "#124 decision 2026-10-28: the Host Output starts a Host with up to 2.2 mF input capacitance")
 ACC_REL = decided(0.01, "", "#32 behaviour round 1: input current monitoring at ±1 %")
 I_ACC_MIN = decided(3, "A", "REQ-IP IP-10: the ±1 % holds from 3 A; below it the offset sets an absolute limit")
 ACC_ABS = decided(0.03, "A", "REQ-IP IP-10: absolute error below 3 A")
@@ -144,7 +144,7 @@ DESIGN = {
     "CCATH": ("C49678", 100e-9), "DTVS": ("C310016", None),
     "RSHUNT": ("C48868281", 2.5e-3),
     "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
-    "RPWR": ("C25792", 47e3), "CTIMER": ("C5378", 220e-9),
+    "RPWR": ("C25792", 47e3), "CTIMER": ("C1615", 330e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
     "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2.0e3), "ROV3": ("C25879", 2.2e3),
     "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
@@ -250,13 +250,13 @@ def soa_ipb(t, tc):
 
 
 def soa_irfs(t, tc):
-    """IRFS7430 SOA current at 16 V, the same power law between its 1 ms and 10 ms lines (DIY-02, rejected #124)."""
+    """IRFS7430 SOA current at 16 V, the same power law between its 1 ms and 10 ms lines (DIY-02, #124)."""
     m = math.log(SOA_IRFS_1MS / SOA_IRFS_10MS) / math.log(1e-3 / 10e-3)
     return SOA_IRFS_1MS * (t / 1e-3) ** m * (TJ_IRFS - tc) / (TJ_IRFS - 25)
 
 
 def diy02():
-    """DIY-02 (#124): the IRFS7430 as the hot-swap FET, at the best case for it. The power-up-on output gated by PGD
+    """DIY-02 (#124, open): the IRFS7430 as the hot-swap FET, at the best case for it. The power-up-on output gated by PGD
     takes the load out of the start; for each power limit, CTIMER is the smallest E6 value that keeps the start margin.
     Returns (RPWR, CTIMER, short current A, fault time max s, SOA A, ratio) of the lowest SOA ratio."""
     saved = dict(DESIGN)
@@ -498,7 +498,7 @@ def report():
               f"Rejected for QHS: the IRFS7430 SOA at 16 V / 10 ms is {SOA_IRFS_10MS:g} A at 25 °C before derating; "
               f"even the lowest usable power limit (5 mV sense, +24 %) puts "
               f"{VSNS_MIN / val('RSHUNT') * (1 + PLIM_TOL):.1f} A on it.",
-              "DIY-02 (rejected #124): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
+              "DIY-02 (open, #124; recommendation: reject): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
               "{:.1f} A for {:.1f} ms against {:.2f} A SOA, ratio {:.2f} (limit 0.8).".format(
                   d[0] / 1e3, d[1] * 1e9, d[2], 1e3 * d[3], d[4], d[5]), ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
