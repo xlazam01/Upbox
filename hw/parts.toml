@@ -602,14 +602,15 @@ datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
 rating_src = "TPS25947 datasheet SLVSFC9C (ratings in hw/calc/stepper.py)"
 
 [parts.C176683]
-desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 5000 h, SMD D6.3 x 7.7 mm"
+desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 2000 h at 105 °C (VZH series, φD ≤ 6.3 mm), SMD D6.3 x 7.7 mm"
 mpn = "VZH101M1VTR-0607"
 manufacturer = "Lelon"
 class = "extended"
 package = "CP_Elec_6.3x7.7"
 voltage_v = 35
 alternative = "C176666"
-rating_src = "JLCPCB/LCSC listing C176683, read 2026-10-26"
+datasheet = "hw/datasheets/lelon-vzh-series-datasheet.pdf"
+rating_src = "Lelon VZH series datasheet Cat. 2025E3 (ratings in hw/calc/stepper.py); LCSC lists 5000 h"
 
 [parts.C307331]
 desc = "Capacitor 100 nF 50 V X7R 0402"
