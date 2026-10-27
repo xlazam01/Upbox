@@ -10,7 +10,7 @@ alt = ["TIM16_CH1"]  # RC PWM; USART3 half-duplex for Feetech serial servos (#12
 [mcu.LIGHT_SET]
 g0b0 = "TIM14_CH1"   # filtered PWM instead of DAC1_OUT1 (ADR 0010)
 [mcu.IN_PO6_BASE]
-bias = "pull-up to +3V3"  # 6 A Base Unit Power Output on at power-up (#33)
+bias = "pull-up to +3V3"  # Host Output (5 A, J6), on at power-up (#33, #125)
 [mcu.IN_PO3_1]
 bias = "pull-down"
 [mcu.IN_PO3_2]

@@ -26,7 +26,7 @@ VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, ip.VC_TVS, po.TA_MAX
 # ---------------------------------------------------------------- outputs (ADR 0006, ADR 0007, #33)
 SLOW_TRIP = decided(1.1, "", "#33: slow firmware trip at 1.1x rating for 2 s, the highest sustained current")
 I_PO6 = decided(6, "A", "#5 / ADR 0007: 6 A Power Output on the Extension Module")
-I_CAM = decided(5, "A", "#30 decision 2026-10-25: Base Unit camera output rated 5 A (ADR 0007 amended)")
+I_HOST = decided(5, "A", "#30 decision 2026-10-25: Base Unit 5 A output (ADR 0007 amended); the Host output since #125")
 I_PO3 = decided(3, "A", "#5 / ADR 0007: 3 A Power Output, two on the Base Unit")
 I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Channel rated 1.5 A for RCA jacks")
 
@@ -95,10 +95,10 @@ C_RAIL = ip.val("CBULK") * (1 - ip.C_BULK_TOL)  # REQ-IP bulk capacitor at its l
 # ---------------------------------------------------------------- loads: name -> (board, rating A, worst A, typical A)
 # worst = highest sustained input current the protection allows; typical = a full imaging rig (assumptions)
 TYP = {
-    "Camera Base": assume(2.0, "A", "typical rig: cooled camera at full TEC"),
-    "PO3 Base 1": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
-    "PO3 Base 2": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
-    "PO6 Ext": assume(3.0, "A", "typical rig: mini PC"),
+    "Host Base": assume(3.0, "A", "typical rig: mini PC as the Host (#125)"),
+    "PO3 Base 1": assume(2.0, "A", "typical rig: cooled camera at full TEC (#125)"),
+    "PO3 Base 2": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
+    "PO6 Ext": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
     "Dew": assume(0.6, "A", "typical rig: 1 A strap at 60 % duty, per channel"),
 }
 
@@ -114,7 +114,7 @@ def logic_in(i_3v3, vs):
 def loads():
     """name -> (board, rating, worst sustained, typical), all input currents in A."""
     out = {
-        "Camera Base": ("Base", I_CAM, I_CAM * SLOW_TRIP, TYP["Camera Base"]),
+        "Host Base": ("Base", I_HOST, I_HOST * SLOW_TRIP, TYP["Host Base"]),
         "PO3 Base 1": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 1"]),
         "PO3 Base 2": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 2"]),
         "Dew 1": ("Base", I_DEW, I_DEW * SLOW_TRIP, TYP["Dew"]),
@@ -160,7 +160,7 @@ def thermal_case():
     }
     left = I_IN_LATCH - fixed_base_in()
     switched = 0.0
-    for name, pwm in (("Camera Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
+    for name, pwm in (("Host Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
                       ("Dew 1", True), ("Dew 2", True)):
         i = min(loads()[name][2], max(left, 0.0))
         left -= i
@@ -226,7 +226,7 @@ def typical_heat():
         "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
     switched = 0.0
-    for name in ("Camera Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
+    for name in ("Host Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
         parts[f"switch {name}"] = switch_loss(ld[name][3], pwm=name.startswith("Dew"))
         switched += ld[name][3]
     parts.update(spine_loss(total("typical"), switched, total("typical", "Ext")))
