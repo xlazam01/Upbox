@@ -1,0 +1,166 @@
+# How we built UpBox: an AI-agent hardware workflow
+
+Material for a ~20 minute talk to colleagues. The main theme is the agent workflow: how Claude Code was set up and how the work was split between agents and a human. UpBox is the worked example. Numbers are from the repository on 2026-10-27; `data/` holds the raw exports and `assets/` the images.
+
+## The one-line story
+
+Between **23 and 26 October 2026**, one engineer and Claude Code agents took UpBox from "loose idea" to a **complete, CI-checked v1 Base Unit schematic** (20 sheets) and started the PCB. The engineer made the decisions and approved them. Agents did the research, the writing, the calculations and the code that generates the schematic.
+
+## Key numbers
+
+| | |
+|---|---|
+| Active days | 4 (23–26 Oct), PCB baseline started on the 26th |
+| Issues | 67 (46 closed), most of them decision tickets |
+| Pull requests | 36 (35 merged) |
+| Commits on main | 92 non-merge, 103 co-authored by Claude across all branches |
+| ADRs | 11 architecture decisions |
+| Block contracts | 10 (`REQ-*`) with 10 traceability tables (`TRACE-*`) |
+| Schematic style rules | 55 (`REQ-SCH`), checked in CI by our own checker |
+| Python written for hardware | ~2,000 lines of block code, ~3,000 tools, ~3,500 calculations |
+| Datasheets cited by calculations | 37, stored in the repo |
+| Claude sessions | ~31 sessions, 21 git worktrees for parallel work |
+| Schematic | 20 sheets: 1 root + 19 block instances (Power Output ×5, Stepper ×2, Dew Probe ×2…) |
+
+`lines_added` in `data/timeline.csv` is mostly generated KiCad files, so don't use it as a "lines of code" figure.
+
+Chart: `assets/timeline.svg` (commits, issues closed and PRs merged per day).
+
+---
+
+## Slide plan (≈20 min)
+
+### 1. What is UpBox? (1.5 min)
+
+An open-source controller box for one astronomy rig: 12 V in, switched and metered power outputs, dew heaters, two stepper focusers, a flat panel port, sensors, all over one USB link to the PC (ASCOM Alpaca / INDI). It replaces my V3 box, which ran as plugins on OnStepX at 93% flash.
+
+- Visual: `assets/schematic/base_unit-01.png` (root sheet: every block on one page) or `assets/pcb/render_top.png`.
+
+### 2. The experiment (1 min)
+
+Can a single engineer run a hardware project like a small team, with AI agents doing most of the typing, *without* losing engineering rigour?
+
+The answer we aimed for: yes, if **the process is in the repo** and **every claim has a check**.
+
+### 3. How Claude Code is set up (3 min)
+
+Three layers of instructions, all plain files:
+
+| Layer | Where | What it holds |
+|---|---|---|
+| Global | `~/.claude/CLAUDE.md` | Anti-patterns (no speculative changes, verify before done, no tool-call loops), code conventions for STM32/KiCad, git conventions, model strategy (Opus for architecture, Sonnet for implementation, Haiku for small edits), agents always in an isolated worktree |
+| Project | `CLAUDE.md` + `docs/agents/` | Issue tracker is GitHub via `gh`, the five triage labels, read `GLOSSARY.md` and `docs/adr/` before working |
+| Memory | `~/.claude/projects/<repo>/memory/` | ~20 short notes Claude writes itself: decisions, approvals ("deviations approved"), lessons learned, what is next |
+
+Plus tooling:
+
+- **Skills** (`.claude/skills/`, 27 project skills from Matt Pocock's skill set): `wayfinder` (plan big work as a map of decision tickets), `grilling` (interview the human until a decision is made), `research`, `prototype`, `domain-modeling` (glossary + ADRs), `to-tickets`, `tdd`, `code-review`, `pr`, `handoff`. Global skills add KiCad, STM32, brainstorming and plan writing; commands add `/kicad-bom`, `/commit`, `/journal`.
+- **Hooks** (`~/.claude/settings.json`): every shell command is logged, and `rm -rf` / force-push / Home-Assistant-config edits raise a warning.
+- **Claude Code desktop app**: sessions in parallel, each in its own git worktree, a task list the human can follow, and new sessions started from a running one.
+- **GitHub** is the shared memory between sessions: issues are the plan, PRs are the work, CI is the referee.
+
+Speaker note: the important part is not any one tool. Everything an agent needs to know lives in files it reads at the start, so a fresh session with no history can pick up any ticket.
+
+### 4. How the project is set up (2 min)
+
+```
+docs/adr/            11 decisions (why X over Y)
+docs/requirements/   REQ-* block contracts + TRACE-* tables, REQ-SCH style rules
+docs/process/        block-contract.md: the method, reusable in other projects
+GLOSSARY.md          one name per concept, agents must use it
+hw/blocks/*.py       one Python module per schematic sheet
+hw/calc/*.py         calculations as code, every number cites a datasheet page
+hw/parts.toml        approved parts with LCSC numbers and stocked alternatives
+hw/tools/            schgen (generator), schcheck (rule checker), parts checks, pcbgen
+fw/  sw/  cad/       firmware, host software, enclosure
+.github/workflows/   CI: firmware, pin map, schematic-rules, schematic-generator, host-software
+```
+
+Gates G0–G6 are GitHub milestones: foundations → architecture freeze → schematic freeze → mechanical freeze → fab release → bring-up → release. A gate issue is closed by the human, never by an agent.
+
+### 5. Phase 1: wayfinding, day 1 (2.5 min)
+
+One **map issue** ("UpBox v1 architecture") with 13 child tickets, each a *decision*, not a task:
+
+- `wayfinder:research`: mine the V3 design, survey prior art, ASCOM and INDI facts, aluminium enclosures
+- `wayfinder:grilling`: scope and port counts, firmware framework, MCU, driver architecture, host protocol, power topology, licences, steppers, enclosure
+- `wayfinder:prototype`: flat panel mechanism (a smart RS-485 panel was prototyped and *rejected*, see ADR 0004)
+
+All 13 closed the same day. The output is ADRs 0001–0006: own STM32Cube firmware instead of OnStepX, Alpaca + native INDI, licences per directory, a dumb flat panel port, JLCPCB drives part choice, Base Unit + Extension Module.
+
+Speaker note: "grilling" means the agent asks me questions one at a time until there is nothing left to decide, then writes the ADR. I answered a lot of them by voice from the car.
+
+### 6. Phase 2: foundations (G0), day 2 (2.5 min)
+
+- **Tool spike** (#18): the same two-channel Power Output was built in five code-first schematic tools (atopile, SKiDL, circuit-synth, tscircuit, kicad-sch-api). Only explicit placement met our readability rules, and even that needed six text patches on the output. Decision (ADR 0008): **our own generator**, ~300 lines of S-expression writer, byte-identical rebuilds.
+- **Schematic readability research → 55 rules** (`REQ-SCH`), then a **rule checker** in CI that enforces them (text overlap, decoupling cap on its IC's sheet, MPN + LCSC on every part, hierarchy…).
+- **Part research**: BTS7008-1EPP for all eight switched outputs (ADR 0007), MCU second source when JLCPCB stock ran out (ADR 0010).
+
+Visual: code from `hw/blocks/power_output.py` next to `assets/blocktest_power_output/power_output_test-02.png`.
+
+### 7. Phase 3: block contracts and calculations as code, days 3–4 (3 min)
+
+A second map ("UpBox v1 block design") with 10 grilling tickets, one per block. Each block then goes through the same pipeline (`docs/process/block-contract.md`):
+
+1. **Contract** `REQ-PO`: numbered SHALL lines at the block's boundary, e.g. *PO-01: carry 6 A continuous at max ambient*, each with a check type (CALC, CI, human review).
+2. **Calculations as code** `hw/calc/power_output.py`: every input is a `Param` citing datasheet, revision, page and parameter; every requirement is an assertion. No SPICE.
+3. **Parts** in `parts.toml`, checked against live JLCPCB stock.
+4. **Generated sheet**: the design note on the sheet cites the contract IDs.
+5. **CI**: KiCad ERC (0 errors, 0 warnings), schcheck, calculations, parts check, regenerate-and-diff.
+6. **Human approval**: I approve the contract and any *deviation*; the agent records that in memory.
+7. **Bring-up**: the same lines become the measurement checklist.
+
+Speaker note: this is "design by contract" from software, moved onto a schematic sheet. Review becomes "does it meet PO-01?" instead of "does it look right?".
+
+### 8. Phase 4: the schematic in one afternoon, day 4 (2 min)
+
+On 26 Oct, six sessions generated their sheets in parallel (PRs opened 16:41–18:22), and all were merged within two minutes of each other (18:37–18:38) once CI was green and I had reviewed them. Then another seven parallel PRs (ESD, fan output, DFU button, SWD connector, thermal path, flat panel / storage sheets) landed by 20:07.
+
+Visuals: `assets/schematic/base_unit-*.png` (all 20 sheets), the full `assets/schematic/base_unit.pdf`, `assets/timeline.svg`.
+
+### 9. Phase 5: PCB baseline, ongoing (1.5 min)
+
+Same method, one level down: a map issue ("Base Unit PCB mechanical baseline (G3)"), research tickets on the Hammond 1455L1201 slot geometry and the connectors' mechanical data, then a generator (`pcbgen` + `board.toml`) that places the edge connectors, holes and board link. Interior placement is still to do, and a printed dummy board will be fit-checked in the real enclosure.
+
+Visuals: `assets/pcb/render_top.png`, `render_iso.png` (unplaced parts still waiting beside the board), `outline_fab-01.png`.
+
+### 10. What worked, what didn't (2 min)
+
+Worked:
+
+- **Decisions as tickets.** Small, closable questions kept the agents from inventing scope.
+- **Everything checkable in CI.** Agents are fast and confident; CI makes them honest.
+- **Parallel sessions in worktrees.** Independent blocks really were independent.
+- **Memory + ADRs.** A new session reads the decisions instead of reopening them.
+
+Didn't, or needed a fix:
+
+- Sessions sharing one checkout overwrite each other's work → separate worktree per session, always check the branch before committing.
+- Stacked PRs merged out of order left one branch behind its base (#58/#61) → explicit merge order.
+- Agents can't download most datasheets (sites block scripts) → the human fetches them, the agent cites them.
+- Footprints and pad mappings for new parts still need a human check before layout (#79). Agents verify against datasheets, but nobody has held the part yet.
+
+### 11. Takeaways (1 min)
+
+1. Put the process in the repo, not in your head: agents follow files.
+2. Turn every requirement into a check that can fail.
+3. Keep the human on the decisions and the gates, and let agents do the volume.
+
+Q&A.
+
+---
+
+## Asset index
+
+| File | Use |
+|---|---|
+| `assets/timeline.svg` | Activity per day (slide 8) |
+| `assets/schematic/base_unit-01.png` | Root sheet, the whole system on one page |
+| `assets/schematic/base_unit-NN.png` | One PNG per sheet instance, 200 dpi; order follows the PDF |
+| `assets/schematic/base_unit.pdf` | Full vector schematic |
+| `assets/blocktest_power_output/*` | Power Output block test project: root + 2 channel instances |
+| `assets/pcb/render_top.png`, `render_bottom.png`, `render_iso.png` | 3D renders of the board baseline (draft, PR #101) |
+| `assets/pcb/outline_fab-01.png`, `outline_fab.pdf` | Outline, fab and silkscreen: placed edge parts vs parts not placed yet |
+| `data/issues.json`, `data/prs.json`, `data/timeline.csv` | Raw numbers |
+
+Regenerate: `python docs/presentation/make_assets.py --pcb <path to base_unit.kicad_pcb>` and `python docs/presentation/make_timeline.py`. The PCB snapshot was taken from `feat/pcb-baseline-draft` at 954c4c1.
