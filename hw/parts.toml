@@ -106,19 +106,29 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C1530, read 2026-10-25"
 
 # Input protection (REQ-IP, #32)
-[parts.C2941042]
-desc = "Ideal-diode controller, external N-FET, 20 mV regulation, SOT-23-6"
-mpn = "LM74700QDBVRQ1"
+[parts.C3215600]
+desc = "Ideal-diode controller with OV cut-off, back-to-back N-FETs, 10.5 mV regulation, WSON-12 3x3"
+mpn = "LM74800QDRRRQ1"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "SOT-23-6"
+package = "WSON-12-1EP_3x3mm"
 critical = true
-alternative = "C22468156"  # Maxinmicro MX74700T, same pinout and characteristics
-datasheet = "hw/datasheets/ti-lm74700-q1-datasheet.pdf"
-rating_src = "LM74700-Q1 datasheet SNOSD17G (ratings in hw/calc/input_protection.py)"
+alternative = "C7216630"  # LM74800MDRRR, same die and pinout, -55..150 °C grade
+datasheet = "hw/datasheets/ti-lm7480-q1-datasheet.pdf"
+rating_src = "LM7480-Q1 datasheet SNOSD95C (ratings in hw/calc/input_protection.py)"
+
+[parts.C94463]
+desc = "TVS 20 V standoff, 1.5 kW, bidirectional, SMC (input, ahead of the FETs)"
+mpn = "SMCJ20CA/TR13"
+manufacturer = "Brightking"
+class = "extended"
+package = "D_SMC"
+alternative = "C152086"  # BORN SMCJ20CA
+datasheet = "hw/datasheets/brightking-smcj-series-datasheet.pdf"
+rating_src = "Brightking SMCJ series datasheet Rev 21-Jul-14 (ratings in hw/calc/input_protection.py)"
 
 [parts.C500543]
-desc = "N-MOSFET 40 V 0.75 mΩ, D2PAK-7 (ideal-diode FET)"
+desc = "N-MOSFET 40 V 0.75 mΩ, D2PAK-7 (ideal-diode and OV cut-off FETs)"
 mpn = "IRFS7430TRL7PP"
 manufacturer = "Infineon"
 class = "extended"
@@ -204,14 +214,14 @@ voltage_v = 60
 vgs_th_max_v = 2.5
 rating_src = "JLCPCB/LCSC listing C8545, read 2026-10-25"
 
-[parts.C5378]
-desc = "Capacitor 220 nF 50 V X7R 0805"
-mpn = "CL21B224KBFNNNE"
+[parts.C13967]
+desc = "Capacitor 470 nF 50 V X7R 0805"
+mpn = "CL21B474KBFNNNE"
 manufacturer = "Samsung Electro-Mechanics"
 class = "basic"
 package = "0805"
 voltage_v = 50
-rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
+rating_src = "JLCPCB/LCSC listing C13967, read 2026-10-28"
 
 [parts.C1525]
 desc = "Capacitor 100 nF 16 V X7R 0402"
@@ -713,16 +723,6 @@ package = "SOD-882"
 alternative = "C477994"
 rating_src = "JLCPCB/LCSC listing C552477, read 2026-10-26 (VRWM 24 V, VBR 26.5 V, VCL 70 V, 23 pF)"
 
-[parts.C22468156]
-desc = "Ideal-diode controller, external N-FET, SOT-23-6 (alternative for C2941042)"
-mpn = "MX74700T"
-manufacturer = "Wuxi Maxinmicro"
-class = "extended"
-package = "SOT-23-6"
-critical = true
-alternative = "C2941042"
-datasheet = "hw/datasheets/maxinmicro-mx74700t-datasheet.pdf"
-rating_src = "MX74700T datasheet V10"
 
 [parts.C536479]
 desc = "N-MOSFET 100 V 1.7 mΩ, D2PAK-7 (alternative for C3289286; SOA not checked)"
@@ -755,6 +755,25 @@ critical = true
 alternative = "C49851"
 datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
 rating_src = "INA226 datasheet SBOS547C"
+
+[parts.C7216630]
+desc = "Ideal-diode controller with OV cut-off, WSON-12 3x3 (alternative for C3215600)"
+mpn = "LM74800MDRRR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "WSON-12-1EP_3x3mm"
+critical = true
+alternative = "C3215600"
+rating_src = "JLCPCB/LCSC listing C7216630, read 2026-10-27 (10.5 mV regulation, 3-65 V, same pinout as LM74800-Q1)"
+
+[parts.C152086]
+desc = "TVS 20 V standoff, 1.5 kW, bidirectional, SMC (alternative for C94463)"
+mpn = "SMCJ20CA"
+manufacturer = "BORN"
+class = "extended"
+package = "D_SMC"
+alternative = "C94463"
+rating_src = "JLCPCB/LCSC listing C152086, read 2026-10-28 (20 V standoff, 32.4 V clamp, 1.5 kW)"
 
 [parts.C438099]
 desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC (alternative for C310016)"
