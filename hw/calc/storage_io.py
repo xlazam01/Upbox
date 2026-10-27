@@ -96,10 +96,9 @@ ADDR = {  # internal I2C bus, 7-bit addresses (#39)
     "TLA2528 (Extension Module)": decided(0x10, "", "#39: TLA2528 at 0x10, ADDR resistors not fitted (SBAS961A Table 2 p15)"),
     "TCA6416A": decided(0x20, "", "#39: TCA6416A at 0x20, ADDR to GND (SCPS194F Figure 9-1 note A)"),
     "INA226 input": decided(0x40, "", "#39: INA226 input 0x40"),
-    "INA226 Servo Rail": decided(0x41, "", "#39: INA226 Servo Rail 0x41"),
     "AT24C256C": decided(0x50, "", "#39: AT24C256C at 0x50, A2-A0 to GND (Atmel-8568F section 7 p9)"),
 }
-N_INA = sum(name.startswith("INA226") for name in ADDR)  # input and Servo Rail (#126 dropped the Light Output one)
+N_INA = sum(name.startswith("INA226") for name in ADDR)  # the input one only (#126 and its follow-up dropped the Light and Servo ones)
 ADDR_BOOT = decided(0x5D, "", "#39: STM32 ROM bootloader I2C address on I2C1 (AN2606), must stay free")
 IS_RATE = decided(1e3, "Hz", "#39: the TLA2528 auto-sequence reads the 3 Extension IS channels at 1 kHz")
 

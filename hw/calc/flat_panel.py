@@ -1,5 +1,5 @@
 """Flat Panel Port (REQ-FP): component values and checks for servo_rail.kicad_sch (TPS5430 buck with switched feedback,
-TPS259470L eFuse with OVLO, shunt and INA226, SERVO_OUT conditioning) and light_output.kicad_sch (TPS259470L eFuse,
+TPS259470L eFuse with OVLO, Servo V+ divider to the MCU ADC, SERVO_OUT conditioning) and light_output.kicad_sch (TPS259470L eFuse,
 LM3409 constant-current buck in parallel with an AO3401A PWM switch; no current monitor, #126). Both are on the Base Unit.
 
 Run `python hw/calc/flat_panel.py` for the report that goes into the design note; the tests assert every check.
@@ -122,8 +122,9 @@ VOUT_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VOUT max: min(28, VIN + 21)")
 VOUT_EF_PLS = ds(-0.8, "V", S_EF, "SLVSFC9C p7 6.1 VOUT,PLS minimum output voltage pulse (< 1 µs)")
 C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
 
-# ---------------------------------------------------------------- monitor: INA226 (datasheet values in REQ-IP)
-V_MON_OP = ds(36, "V", ip.S_MON, "SBOS547C p6 5.5 note 1: input range 36 V, do not apply more")
+# ---------------------------------------------------------------- Servo V+ sense on PA2 (MCU ADC)
+ET_ADC = ds(6.5, "LSB", S_MCU, "DS13560 Rev 2 p103 Table 63 ET max, 2 V < VDDA < 3.6 V, full temperature range")
+C_ADC = ds(5e-12, "F", S_MCU, "DS13560 Rev 2 p102 Table 62 CADC internal sample and hold capacitor typ")
 
 # ---------------------------------------------------------------- servo signal ESD clamp: PESD24VS1UL (ratings in REQ-ST)
 CD_SE = ds(50e-12, "F", st.S_TVSH, "2 May 2024 p4 Table 6 Cd max at VR = 0 V")
@@ -134,10 +135,11 @@ DAC_RL_MIN = ds(5e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RL min with the b
 
 # ---------------------------------------------------------------- project decisions
 SETTINGS = {"5 V": (5.0, ()), "6 V": (6.0, ("RSELA",)), "7.4 V": (7.4, ("RSELA", "RSELB"))}  # select lines on
-SETTING_TOL = decided(0.07, "", "REQ-FP FP-02: each Servo Rail setting within ±7 % over tolerance; the INA226 reports the real value")
+SETTING_TOL = decided(0.07, "", "REQ-FP FP-02: each Servo Rail setting within ±7 % over tolerance; PA2 reads the real value (FP-11)")
 I_SERVO_PEAK = decided(3, "A", "#35: Servo Rail about 3 A peak")
 I_SERVO_CONT = decided(1.5, "A", "PR #63 decision 2026-10-26: continuous Servo Rail rating; above it firmware limits to 10 s")
-I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
+READBACK_TOL = decided(0.07, "", "Servo V+ readback without VREFINT correction, as wide as the FP-02 setting tolerance (#126 follow-up)")
+V_OVLO_DET = decided(2.0, "V", "firmware: Servo eFuse EN high and Servo V+ below 2 V means OVLO (or a short); latch EN off (FP-03)")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
 I_LIGHT_FS_MAX = decided(1.1, "A", "review decision A5 (#126): DAC full scale gives at most 1.1 A at the worst corner")
 I_LIGHT_FS_MIN = decided(0.65, "A", "#126 option 1 (MartinLaza 2026-10-27): 15 k / 5.1 k, 0.65 A accepted at the low corner")
@@ -173,8 +175,8 @@ SERVO = {  # servo_rail.kicad_sch
     "QSELA": ("C8545", None), "QSELB": ("C8545", None), "RGSA": ("C25741", 100e3), "RGSB": ("C25741", 100e3),
     "U2": ("C3662793", None), "CEF": ("C49678", 100e-9), "ROV1": ("C25752", 12e3), "ROV2": ("C4109", 2e3),
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
-    "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
-    "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
+    "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3), "DOUT": ("C8678", None),
+    "RVS1": ("C25741", 100e3), "RVS2": ("C25779", 33e3), "CVS": ("C307331", 100e-9),  # Servo V+ to PA2, no INA226
     "RSM": ("C25117", 470), "DZ": ("C94381", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
     "CEO": ("C29823", 4.7e-6), "DSE": ("C477994", None),  # #81: eFuse OUT capacitor (8.3.1) and servo signal ESD clamp
 }
@@ -189,7 +191,6 @@ LIGHT = {  # light_output.kicad_sch
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
     "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
 }
-INA_ADDR = {"Servo Rail": 0x41}  # #39; input INA226 is 0x40 (REQ-IP); the Light Output one (0x44) went with #126
 R_TOL, C_TOL = 0.01, 0.10
 
 PARTS = load_parts()
@@ -265,6 +266,25 @@ def buck_loss(vout, vin, iout):
 
 def diode_loss(vout, vin, iout):
     return (1 - vout / vin) * iout * VF_D
+
+
+def vs_ratio(corner=0):
+    """Servo V+ divider ratio RVS2 / (RVS1 + RVS2); corner +1 highest."""
+    r1 = sval("RVS1") * (1 - corner * R_TOL)
+    r2 = sval("RVS2") * (1 + corner * R_TOL)
+    return r2 / (r1 + r2)
+
+
+def readback_err(v):
+    """Worst relative Servo V+ readback error: divider tolerance, VDDA anywhere in its range against the nominal
+    3.3 V the firmware assumes, and the ADC total error."""
+    out = 0.0
+    for c in (-1, 1):
+        for vref in (lp.V3V3_MIN, lp.V3V3_MAX):
+            for et in (-ET_ADC, ET_ADC):
+                code = v * vs_ratio(c) / vref * 2 ** po.ADC_BITS + et
+                out = max(out, abs(code * po.VDDA / 2 ** po.ADC_BITS / vs_ratio() / v - 1))
+    return out
 
 
 def servo_ilim():
@@ -369,7 +389,6 @@ def checks():
     out.append(at_most("FP-01", "rail max / eFuse VIN max (Light, and Servo with a failed buck)", V_RAIL_MAX / st.VIN_EF_OP, 0.8, ""))
     out.append(at_most("FP-01", "TVS clamp vs eFuse VIN abs max", V_TVS, st.VIN_EF_ABS, "V", "transient"))
     out.append(at_least("FP-01", "lowest Servo Rail setting vs eFuse VIN min", v_setting("5 V", -1), VIN_EF_MIN, "V"))
-    out.append(at_most("FP-01", "TVS clamp vs INA226 common mode abs max", V_TVS, ip.V_MON_ABS, "V", "Servo Rail shunt, failed buck"))
 
     # FP-02: Servo Rail settings
     for name, (nom, _) in SETTINGS.items():
@@ -383,6 +402,10 @@ def checks():
     out.append(at_least("FP-03", "OVLO trip min vs 7.4 V setting high corner + overshoot", ov_lo,
                         v_setting("7.4 V", +1) + V_OVERSHOOT, "V"))
     out.append(at_most("FP-03", "OVLO trip max vs servo limit", ov_hi, V_SERVO_ABS, "V"))
+    out.append(at_least("FP-03", "lowest Servo V+ reading (5 V setting, low corner) / OVLO detect threshold",
+                        v_setting("5 V", -1) * (1 - READBACK_TOL) / V_OVLO_DET, 1.5, "", "EN high and below 2 V: OVLO, latch off"))
+    out.append(at_most("FP-03", "OVLO max on PA2 / ADC full scale (VDDA min)", ov_hi * vs_ratio(+1) / v_lo, 0.8, "",
+                       f"reads up to {v_lo / vs_ratio(+1):.1f} V"))
     out.append(at_most("FP-03", "OVLO divider current at the trip / eFuse leakage x 100", I_OV_LKG * 100,
                        ov_lo / (sval("ROV1") + sval("ROV2")), "A", "leakage does not move the trip"))
 
@@ -555,16 +578,16 @@ def checks():
     out.append(at_least("FP-10", "select FET gate driven high vs VGS(th) max", v_lo, spart("QSELA")["vgs_th_max_v"], "V"))
     out.append(at_most("FP-10", "FLT pull-up current / 2 mA", v_hi / (sval("RFLT") * (1 - R_TOL)) / 2e-3, 1.0, ""))
 
-    # FP-11: Servo Rail current and voltage sensing (INA226)
-    i_fs = ip.V_SH_FS / sval("RSH")
-    out.append(at_least("FP-11", "INA226 full scale / 3 A Servo peak", i_fs / I_SERVO_PEAK, 1.0, "", f"{i_fs:.2f} A"))
-    err = (ip.VOS_SH / (sval("RSH") * (1 - R_TOL)) + I_SERVO_IDLE * (ip.GAIN_ERR + R_TOL)) / I_SERVO_IDLE
-    out.append(at_most("FP-11", "Servo idle current error at 50 mA", err, 0.05, "", "stall detection from the idle level"))
-    out.append(at_most("FP-11", "Servo shunt power at 3 A / rating", I_SERVO_PEAK ** 2 * sval("RSH") / spart("RSH")["power_w"], 0.5, ""))
-    v = v_setting("7.4 V")
-    out.append(at_most("FP-11", "bus voltage error at 7.4 V (setting readback, OVLO detection)",
-                       (ip.VOS_BUS + v * ip.BUS_GAIN_ERR) / v, 0.01, ""))
-    out.append(at_most("FP-11", "Servo shunt common mode with a failed buck / INA226 input range", V_RAIL_MAX / V_MON_OP, 0.8, ""))
+    # FP-11: Servo V+ readback on PA2 (no current monitor: bus servos report their own load)
+    out.append(at_most("FP-11", "Servo V+ readback error at 5 V", readback_err(v_setting("5 V")), READBACK_TOL, "",
+                       "divider, VDDA range, ADC total error; VREFINT tightens it"))
+    out.append(at_least("FP-11", "CVS / ADC sample capacitor", sval("CVS") / C_ADC, 1000, "",
+                        f"source {par(sval('RVS1'), sval('RVS2')) / 1e3:.1f} kΩ is above RAIN max; CVS supplies the sample"))
+    i_inj = (V_TVS * vs_ratio(+1) - v_lo) / par(sval("RVS1"), sval("RVS2")) / (1 - R_TOL)
+    out.append(at_most("FP-11", "PA2 injected current with the TVS clamp on Servo V+ / FT max", i_inj / mcu.I_INJ_FTE, 0.8, "",
+                       "failed buck and eFuse together; diode drop ignored"))
+    out.append(at_most("FP-11", "PA2 at the TVS clamp, unclamped, vs FT pin abs max", V_TVS * vs_ratio(+1), v_lo + po.V_PIN_OVER, "V"))
+    out.append(at_most("FP-11", "RVS1 power at the TVS clamp / rating", V_TVS ** 2 / sval("RVS1") / spart("RVS1")["power_w"], 0.5, ""))
 
     # FP-12: SERVO_OUT survives the Servo Rail on its pin
     vz_lo, vz_hi = po.zener_range()
@@ -623,7 +646,7 @@ def report():
               f"Light eFuse {light_ilim()[0]:.2f}-{light_ilim()[1]:.2f} A; LM3409 RSNS {r_sns():.3f} Ω, ripple "
               f"{ripple_range()[0]:.2f}-{ripple_range()[1]:.2f} A; full-scale LED current "
               f"{i_led(adj_divider(dac_full_scale(-1), -1), -1):.2f}-{i_led(adj_divider(dac_full_scale(+1), +1), +1):.2f} A.",
-              "INA226 addresses: " + ", ".join(f"{k} 0x{v:02X}" for k, v in INA_ADDR.items()) + ".", ""]
+              f"Servo V+ sense: {vs_ratio(-1):.4f}-{vs_ratio(+1):.4f} of Servo V+ on PA2; no INA226 on this sheet.", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
     lines += ["", "Assumptions still open:"]

@@ -18,7 +18,7 @@ The line assignment of both expanders is `fw/pinmap/board_pins.toml` (ADR 0009).
 - Base Unit expander **TCA6416ARTWR** at 0x20, RESET tied to NRST, INT to an MCU pin (`EXP_INT`, PD8). 12 of 16 lines used. PCAL6416AHF is the second source (#39).
 - Extension Module I/O is one **TLA2528IRTER** at 0x10: three Power Output IS inputs, two Dew Probe inputs, the stepper eFuse FLT polled as a digital input, the status LED as a digital output, one spare. ADS7138 is the second source. The Extension stepper eFuse EN comes from an MCU pin over the link, pulled down on the Extension Module (#39, REQ-ST ST-09).
 - LEDs: on the Base Unit a hard-wired power LED and a red/green status indication on the expander; on the Extension Module one status LED. No per-output LEDs. They sit behind the back panel's light pipes ([#41](https://github.com/xlazam01/Upbox/issues/41)). No presence-sense lines (#39).
-- Internal I²C at 400 kHz with 2.2 kΩ pull-ups on the MCU sheet. Addresses: TLA2528 0x10, TCA6416A 0x20, INA226 0x40 / 0x41 (0x44 free since #126), AT24C256C 0x50; the ROM bootloader's 0x5D stays free. The TLA2528 reads the three Extension IS channels in auto-sequence at 1 kHz (#39).
+- Internal I²C at 400 kHz with 2.2 kΩ pull-ups on the MCU sheet. Addresses: TLA2528 0x10, TCA6416A 0x20, INA226 0x40 (0x41 and 0x44 free since #126), AT24C256C 0x50; the ROM bootloader's 0x5D stays free. The TLA2528 reads the three Extension IS channels in auto-sequence at 1 kHz (#39).
 - `+3V3` is 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)), and it reaches the Extension Module over the link. Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
 ## Interface

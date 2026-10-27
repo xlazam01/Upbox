@@ -36,9 +36,3 @@ def test_servo_settings_rise_monotonically():
 
 def test_servo_ilim_is_the_datasheet_row():
     assert fp.par(fp.sval("RILMA"), fp.sval("RILMB")) == 750
-
-
-def test_ina226_addresses_are_unique():
-    """The input INA226 sits at 0x40 (REQ-IP); the expander is 0x20, the EEPROM 0x50, the TLA2528 0x10 (#39)."""
-    used = [0x40, 0x20, 0x50, 0x10, *fp.INA_ADDR.values()]
-    assert len(used) == len(set(used))
