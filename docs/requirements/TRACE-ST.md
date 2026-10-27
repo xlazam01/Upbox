@@ -5,10 +5,10 @@ Maps each requirement of [REQ-ST](REQ-ST-stepper.md) to its check (SCH-CAL-05). 
 | Req | Check |
 |---|---|
 | ST-01 | calc: motor rail / TMC2209 VS max; TVS clamp vs TMC2209 VS abs max; lowest rail vs TMC2209 VS min; +3V3 min vs VCC_IO min; motor rail / eFuse VIN max; TVS clamp vs eFuse VIN abs max |
-| ST-02 | calc: full-scale current, low corner / 1.3 A user maximum; 1.3 A setting at the high corner / IRMS guideline; peak coil current / IOx peak |
-| ST-03 | calc: TMC2209 TJ at the 0.8 A default and holding. HR: firmware acts on the overtemperature prewarning |
-| ST-04 | calc: RSENSE power at 1.3 A RMS run; RSENSE power at standstill (hold cap) |
-| ST-05 | calc: VS bulk / 100 µF minimum; CVS1 working voltage and TVS clamp / rating; ceramic ratings |
+| ST-02 | calc: full-scale current, low corner / 1.1 A user maximum; 1.1 A setting at the high corner / IRMS guideline; peak coil current / IOx peak |
+| ST-03 | calc: TMC2209 TJ at the 1.1 A run current cap (vs 0.8 × TJ max), at the 0.8 A default and holding. HR: firmware acts on the overtemperature prewarning |
+| ST-04 | calc: RSENSE power at 1.1 A RMS run; RSENSE power at standstill (hold cap) |
+| ST-05 | calc: VS bulk (CVS1 + CVS4, low tolerance, end of life) / 100 µF minimum; CVS1 and CVS4 working voltage and TVS clamp / rating; ceramic ratings |
 | ST-06 | calc: MCU output high vs TMC2209 logic input max; MCU sink current on ENN |
 | ST-07 | calc: home input open / VIH; closed / VIL; DH, RHS, RHPU power with the motor rail on the home pin; home input vs FT pin abs max |
 | ST-08 | calc: per board eFuse minimum trip / worst draw, TJ, inrush current, inrush power, slowest rise; current-limit blanking min / max; CDVDT and CIN ratings |
@@ -16,3 +16,4 @@ Maps each requirement of [REQ-ST](REQ-ST-stepper.md) to its check (SCH-CAL-05). 
 | ST-10 | HR: topology against TMC2209 Figure 3.1 / chapter 8 and TPS25947 8.2.2, and the deviation table |
 | ST-11 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
 | ST-12 | calc: motor output capacitor vs the TMC2209 3.7 range; chopper loss of the 4 output capacitors / driver loss; capacitor rating / working voltage and TVS clamp; DHE standoff, breakdown, ESD rating; current into DH at the DHE clamp; DHE leakage on the pull-up |
+| ST-13 | calc: the ST-02, ST-03 and ST-04 checks run at the 1.1 A cap (`I_RUN_MAX`). HR: the firmware current setting clamps IRUN to CS ≤ 17 and IHOLD to 1.0 A |
