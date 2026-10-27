@@ -950,6 +950,10 @@
 		(uuid "184567d5-57bc-5996-a42c-b1142d930020")
 	)
 	(no_connect
+		(at 177.8 91.44)
+		(uuid "96adba3d-9d4a-5743-932f-3483a5aa1197")
+	)
+	(no_connect
 		(at 228.6 45.72)
 		(uuid "f7a4e238-46bc-56aa-bb24-ff8328cd621d")
 	)
@@ -1099,13 +1103,13 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 91.44) (xy 162.56 91.44)
+			(xy 177.8 93.98) (xy 162.56 93.98)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "041b1cb4-1a03-510b-9818-475c7022d00b")
+		(uuid "1e01893e-982b-5af9-a716-9b408c50820f")
 	)
 	(wire
 		(pts
@@ -1278,14 +1282,14 @@
 		(uuid "8dba8e0a-a4eb-5867-b7ae-66f2835f1c01")
 	)
 	(label "DFU_BTN"
-		(at 162.56 91.44 180)
+		(at 162.56 93.98 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "7fd0da8c-d671-54a0-a619-c70a8de8d15d")
+		(uuid "fd35d18b-4503-5c76-b257-c7cffe0b0650")
 	)
 	(label "NRST"
 		(at 243.84 48.26 0)
@@ -2158,8 +2162,18 @@
 				(justify left)
 			)
 		)
-		(pin "DEW_PROBE1" input
+		(pin "SERVO_VSENSE" input
 			(at 177.8 66.04 180)
+			(uuid "21938358-28bf-52b8-9e93-7e928ec9f964")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "DEW_PROBE1" input
+			(at 177.8 68.58 180)
 			(uuid "492b0153-3000-5c5d-a8ed-a5b376599ed6")
 			(effects
 				(font
@@ -2169,7 +2183,7 @@
 			)
 		)
 		(pin "DEW_PROBE2" input
-			(at 177.8 68.58 180)
+			(at 177.8 71.12 180)
 			(uuid "612a9a90-f126-50a7-badf-fd7930982020")
 			(effects
 				(font
@@ -2179,7 +2193,7 @@
 			)
 		)
 		(pin "IS_PO3_2" input
-			(at 177.8 71.12 180)
+			(at 177.8 73.66 180)
 			(uuid "daa01c92-fbbb-5ad5-bac0-bd8325fe6ef9")
 			(effects
 				(font
@@ -2189,7 +2203,7 @@
 			)
 		)
 		(pin "IS_DEW1" input
-			(at 177.8 73.66 180)
+			(at 177.8 76.2 180)
 			(uuid "ea3ffce5-01fb-536e-9e4e-24eeb24bf716")
 			(effects
 				(font
@@ -2199,7 +2213,7 @@
 			)
 		)
 		(pin "IS_DEW2" input
-			(at 177.8 76.2 180)
+			(at 177.8 78.74 180)
 			(uuid "e51edb5f-3064-52e8-8f43-15152b995a91")
 			(effects
 				(font
@@ -2209,7 +2223,7 @@
 			)
 		)
 		(pin "FAN_TACH" input
-			(at 177.8 78.74 180)
+			(at 177.8 81.28 180)
 			(uuid "8d879018-a1f9-53dc-9b39-cb0a5b6b35d3")
 			(effects
 				(font
@@ -2219,7 +2233,7 @@
 			)
 		)
 		(pin "EXP_INT" input
-			(at 177.8 81.28 180)
+			(at 177.8 83.82 180)
 			(uuid "f41dcd22-c34b-5ffb-984d-e4b136fadae3")
 			(effects
 				(font
@@ -2229,7 +2243,7 @@
 			)
 		)
 		(pin "INA_ALERT" input
-			(at 177.8 83.82 180)
+			(at 177.8 86.36 180)
 			(uuid "1e03e808-463f-5a02-926d-ab4b071bc305")
 			(effects
 				(font
@@ -2239,7 +2253,7 @@
 			)
 		)
 		(pin "HOME3" input
-			(at 177.8 86.36 180)
+			(at 177.8 88.9 180)
 			(uuid "70dbefd4-1ecd-5dae-8c91-9a72a814c6f3")
 			(effects
 				(font
@@ -2249,7 +2263,7 @@
 			)
 		)
 		(pin "DIAG3" input
-			(at 177.8 88.9 180)
+			(at 177.8 91.44 180)
 			(uuid "47ded2ea-6fb6-501c-965b-8760731b2d01")
 			(effects
 				(font
@@ -2259,7 +2273,7 @@
 			)
 		)
 		(pin "DFU_BTN" input
-			(at 177.8 91.44 180)
+			(at 177.8 93.98 180)
 			(uuid "5541d900-d59f-514e-842e-38a54c0c7090")
 			(effects
 				(font

@@ -214,6 +214,15 @@ voltage_v = 60
 vgs_th_max_v = 2.5
 rating_src = "JLCPCB/LCSC listing C8545, read 2026-10-25"
 
+[parts.C5378]
+desc = "Capacitor 220 nF 50 V X7R 0805"
+mpn = "CL21B224KBFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
+
 [parts.C13967]
 desc = "Capacitor 470 nF 50 V X7R 0805"
 mpn = "CL21B474KBFNNNE"
