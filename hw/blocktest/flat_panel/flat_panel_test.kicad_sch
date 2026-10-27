@@ -1450,26 +1450,6 @@
 		)
 		(uuid "b2649e9f-34b4-57a1-bcd8-64af2a61e807")
 	)
-	(wire
-		(pts
-			(xy 190.5 121.92) (xy 205.74 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "74fd4596-ab6f-5b9b-bb2d-f3fe09fc21c8")
-	)
-	(wire
-		(pts
-			(xy 190.5 124.46) (xy 205.74 124.46)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5b4b6200-6610-5a75-b56a-19a5f0e6a344")
-	)
 	(label "I2C_INT_SDA"
 		(at 55.88 83.82 0)
 		(effects
@@ -1769,26 +1749,6 @@
 			(justify left bottom)
 		)
 		(uuid "f315f925-fbdd-5b7f-9952-2652b5b43ea5")
-	)
-	(label "I2C_INT_SDA"
-		(at 205.74 121.92 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "d8242818-6155-505f-bd92-417b820d3c4f")
-	)
-	(label "I2C_INT_SCL"
-		(at 205.74 124.46 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8c1924ab-e5a8-5642-aec5-3dbcb683e3b9")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
@@ -3089,26 +3049,6 @@
 		(pin "LIGHT_P" output
 			(at 190.5 119.38 0)
 			(uuid "6207aa44-3d02-5417-9155-dd213d3a4d5b")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SDA" bidirectional
-			(at 190.5 121.92 0)
-			(uuid "183293ef-3320-57b8-9755-c70756849187")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 190.5 124.46 0)
-			(uuid "0962860e-0508-5f9e-8769-75907485a13a")
 			(effects
 				(font
 					(size 1.27 1.27)

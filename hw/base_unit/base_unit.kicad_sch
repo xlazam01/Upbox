@@ -5512,26 +5512,6 @@
 	)
 	(wire
 		(pts
-			(xy 220.98 213.36) (xy 228.6 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3dd01869-ad60-53c5-93d3-9ce0472bda40")
-	)
-	(wire
-		(pts
-			(xy 220.98 215.9) (xy 228.6 215.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "834c5763-c404-54fd-8db7-e3681587634d")
-	)
-	(wire
-		(pts
 			(xy 304.8 66.04) (xy 297.18 66.04)
 		)
 		(stroke
@@ -8479,26 +8459,6 @@
 			(justify left bottom)
 		)
 		(uuid "eaffb5c0-c14a-5d26-94b8-33cfc8922ed2")
-	)
-	(label "I2C_INT_SDA"
-		(at 228.6 213.36 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "de85236d-a6e7-5660-83ca-69c8a6f14d9b")
-	)
-	(label "I2C_INT_SCL"
-		(at 228.6 215.9 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "2b672bb8-a23f-5f52-806a-d288a16ded60")
 	)
 	(label "IN_PO6_BASE"
 		(at 297.18 68.58 180)
@@ -16918,26 +16878,6 @@
 		(pin "LIGHT_P" output
 			(at 220.98 210.82 0)
 			(uuid "6207aa44-3d02-5417-9155-dd213d3a4d5b")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SDA" bidirectional
-			(at 220.98 213.36 0)
-			(uuid "183293ef-3320-57b8-9755-c70756849187")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 220.98 215.9 0)
-			(uuid "0962860e-0508-5f9e-8769-75907485a13a")
 			(effects
 				(font
 					(size 1.27 1.27)

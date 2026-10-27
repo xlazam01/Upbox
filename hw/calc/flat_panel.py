@@ -1,6 +1,6 @@
 """Flat Panel Port (REQ-FP): component values and checks for servo_rail.kicad_sch (TPS5430 buck with switched feedback,
 TPS259470L eFuse with OVLO, shunt and INA226, SERVO_OUT conditioning) and light_output.kicad_sch (TPS259470L eFuse,
-LM3409 constant-current buck in parallel with an AO3401A PWM switch, shunt and INA226). Both are on the Base Unit.
+LM3409 constant-current buck in parallel with an AO3401A PWM switch; no current monitor, #126). Both are on the Base Unit.
 
 Run `python hw/calc/flat_panel.py` for the report that goes into the design note; the tests assert every check.
 Application circuits: TPS5430 SLVS632L Figure 7-1 p12 and 7.2.1.2 p13-17; LM3409 SNVS602L 9.2.2 p28-32 (analog
@@ -10,6 +10,7 @@ import math
 import input_protection as ip
 import logic_power as lp
 import esd
+import fan_output as fn
 import mcu
 import power_output as po
 import stepper as st
@@ -138,7 +139,7 @@ I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
 VF_LED = (decided(3, "V", "REQ-FP FP-08: constant-current panels from one white LED (3 V)"),
           decided(10, "V", "#35: constant-current panels up to Vf about 10 V"))
-F_PWM = decided(20e3, "Hz", "#35: Light Output PWM at 20 kHz or more")
+F_PWM = fn.F_PWM  # one timer (TIM15) for FAN_PWM and LIGHT_PWM, #83 and review decision A6 (STRICT-09)
 F_SET_PWM = decided(40e3, "Hz", "ADR 0010: on a G0B0 the light setpoint is TIM14 PWM; REQ-FP: firmware runs it at ≥ 40 kHz (1600 steps)")
 BAUD_SERVO = decided(1e6, "bit/s", "#12: Feetech STS/SCS bus at 1 Mbaud (RC PWM is far slower)")
 TRIP_MARGIN = st.TRIP_MARGIN
@@ -182,10 +183,9 @@ LIGHT = {  # light_output.kicad_sch
     "ROFF": ("C25756", 15e3), "COFF": ("C1530", 220e-12), "RUV1": ("C25744", 10e3), "RUV2": ("C25792", 47e3),
     "RADJ1": ("C25768", 22e3), "RADJ2": ("C25752", 12e3), "CADJ": ("C307331", 100e-9), "RENL": ("C25741", 100e3),
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
-    "RPWM": ("C25741", 100e3),
-    "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
+    "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
 }
-INA_ADDR = {"Servo Rail": 0x41, "Light Output": 0x44}  # #39; input INA226 is 0x40 (REQ-IP)
+INA_ADDR = {"Servo Rail": 0x41}  # #39; input INA226 is 0x40 (REQ-IP); the Light Output one (0x44) went with #126
 R_TOL, C_TOL = 0.01, 0.10
 
 PARTS = load_parts()
@@ -335,7 +335,7 @@ def pwm_vgs(vin):
 
 
 def pwm_switch_loss(vin):
-    """Switching loss of the PWM P-FET at 1 A and 20 kHz: Miller charge through the divider (on) or RG1 (off)."""
+    """Switching loss of the PWM P-FET at 1 A and F_PWM: Miller charge through the divider (on) or RG1 (off)."""
     r_on = par(lval("RG1"), lval("RG2"))
     t_on = QGD_PFET * r_on / (pwm_vgs(vin) - V_PLATEAU)
     t_off = QGD_PFET * lval("RG1") / V_PLATEAU
@@ -356,7 +356,7 @@ def checks():
     out.append(at_most("FP-01", "rail max / eFuse VIN max (Light, and Servo with a failed buck)", V_RAIL_MAX / st.VIN_EF_OP, 0.8, ""))
     out.append(at_most("FP-01", "TVS clamp vs eFuse VIN abs max", V_TVS, st.VIN_EF_ABS, "V", "transient"))
     out.append(at_least("FP-01", "lowest Servo Rail setting vs eFuse VIN min", v_setting("5 V", -1), VIN_EF_MIN, "V"))
-    out.append(at_most("FP-01", "TVS clamp vs INA226 common mode abs max", V_TVS, ip.V_MON_ABS, "V", "Light Output shunt"))
+    out.append(at_most("FP-01", "TVS clamp vs INA226 common mode abs max", V_TVS, ip.V_MON_ABS, "V", "Servo Rail shunt, failed buck"))
 
     # FP-02: Servo Rail settings
     for name, (nom, _) in SETTINGS.items():
@@ -518,9 +518,9 @@ def checks():
     out.append(at_least("FP-09", "PWM gate at VS min vs the 2.5 V RDS(on) point", pwm_vgs(VS_MIN), V_RDS_25, "V"))
     p_sw, t_on, t_off_ = pwm_switch_loss(V_RAIL_MAX)
     p_q2 = I_LIGHT ** 2 * RDS_PFET_25 * K_RON_HOT + p_sw
-    out.append(at_most("FP-09", "Q2 TJ at 1 A, 20 kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
+    out.append(at_most("FP-09", f"Q2 TJ at 1 A, {F_PWM / 1e3:g} kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
                        f"P = {p_q2:.2f} W (switching {p_sw:.2f} W)"))
-    out.append(at_most("FP-09", "Q2 edges / 20 kHz period", (t_on + t_off_) * F_PWM, 0.1, "",
+    out.append(at_most("FP-09", f"Q2 edges / {F_PWM / 1e3:g} kHz PWM period", (t_on + t_off_) * F_PWM, 0.1, "",
                        f"on {1e6 * t_on:.2f} µs, off {1e6 * t_off_:.2f} µs"))
     i_div = V_RAIL_MAX / (lval("RG1") + lval("RG2"))
     out.append(at_most("FP-09", "RG2 power at rail max (100 % duty) / rating", i_div ** 2 * lval("RG2") / lpart("RG2")["power_w"], 0.5, ""))
@@ -540,17 +540,16 @@ def checks():
     out.append(at_least("FP-10", "select FET gate driven high vs VGS(th) max", v_lo, spart("QSELA")["vgs_th_max_v"], "V"))
     out.append(at_most("FP-10", "FLT pull-up current / 2 mA", v_hi / (sval("RFLT") * (1 - R_TOL)) / 2e-3, 1.0, ""))
 
-    # FP-11: current and voltage sensing (INA226 x 2)
+    # FP-11: Servo Rail current and voltage sensing (INA226)
     i_fs = ip.V_SH_FS / sval("RSH")
     out.append(at_least("FP-11", "INA226 full scale / 3 A Servo peak", i_fs / I_SERVO_PEAK, 1.0, "", f"{i_fs:.2f} A"))
-    out.append(at_least("FP-11", "INA226 full scale / 1 A Light rating", i_fs / I_LIGHT, 1.5, ""))
     err = (ip.VOS_SH / (sval("RSH") * (1 - R_TOL)) + I_SERVO_IDLE * (ip.GAIN_ERR + R_TOL)) / I_SERVO_IDLE
     out.append(at_most("FP-11", "Servo idle current error at 50 mA", err, 0.05, "", "stall detection from the idle level"))
     out.append(at_most("FP-11", "Servo shunt power at 3 A / rating", I_SERVO_PEAK ** 2 * sval("RSH") / spart("RSH")["power_w"], 0.5, ""))
     v = v_setting("7.4 V")
     out.append(at_most("FP-11", "bus voltage error at 7.4 V (setting readback, OVLO detection)",
                        (ip.VOS_BUS + v * ip.BUS_GAIN_ERR) / v, 0.01, ""))
-    out.append(at_most("FP-11", "Light shunt common mode at rail max / INA226 input range", V_RAIL_MAX / V_MON_OP, 0.8, ""))
+    out.append(at_most("FP-11", "Servo shunt common mode with a failed buck / INA226 input range", V_RAIL_MAX / V_MON_OP, 0.8, ""))
 
     # FP-12: SERVO_OUT survives the Servo Rail on its pin
     vz_lo, vz_hi = po.zener_range()

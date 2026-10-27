@@ -36,7 +36,7 @@ Fixed: HSE crystal on PF0/PF1, USB on PA11/PA12, SWD on PA13/PA14 (PA14 is also 
 
 | Function | Pins |
 |---|---|
-| Internal I2C (I2C1, 400 kHz): INA226 ×3, AT24C256C, TCA6416A, Extension TLA2528 | PB6 SCL, PB7 SDA |
+| Internal I2C (I2C1, 400 kHz): INA226 ×2, AT24C256C, TCA6416A, Extension TLA2528 | PB6 SCL, PB7 SDA |
 | Ambient Sensor I2C (I2C2, 100 kHz) | PB3 SCL, PB4 SDA |
 | TMC2226 single-wire UART (USART2 half-duplex) | PD5 |
 | IS sense, Base Unit (ADC) | PA0 PO6, PA1 PO3-1, PB0 PO3-2, PB1 Dew 1, PB2 Dew 2 |
