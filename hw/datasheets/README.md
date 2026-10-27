@@ -39,3 +39,4 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `milliohm-hocg2512-shunt-datasheet.pdf` | Milliohm HoCG2512 series (HoCG251232m50D4 shunt) | A2, 2024-07-29 | LCSC (C48868281) | 2026-10-26 |
 | `lelon-vzh-series-datasheet.pdf` | Lelon VZH series (VZH101M1VTR-0607, C176683) | Cat. 2025E3, p115-117 | LCSC (C176683) | 2026-10-27 |
 | `nexperia-pesd24vs1ul-datasheet.pdf` | Nexperia PESD24VS1UL | Product data sheet, 2 May 2024 | nexperia.com | 2026-10-26 |
+| `onsemi-mmsz5221bt1-series-datasheet.pdf` | onsemi MMSZ52xxBT1G series (MMSZ5237BT1G, alternative of C22395557 MMSZ5237B) | MMSZ5221BT1/D Rev 17, March 2024 | onsemi.com | 2026-10-28 |

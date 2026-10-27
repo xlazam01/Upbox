@@ -8,7 +8,7 @@ Maps each requirement of [REQ-LP](REQ-LP-logic-power.md) to its check (SCH-CAL-0
 | LP-02 | calc: tap voltage (OVLO backstop max) / buck VIN max; TVS clamp vs buck VIN abs max; +3V3 max / (VS min - DTAP - RTAP drop) duty |
 | LP-03 | calc: buck input from VBUS min / UVLO rising max; buck input from VBUS min / dropout limit |
 | LP-04 | calc (REQ-PB): PB-07 uses `logic_power.vbus_current` |
-| LP-05 | calc: QUSB turn-on margin with 12 V present; Host current with 12 V present; QUSB VDS, VGS and turn-on checks, including the gate lifted by DTAP leakage on USB alone |
+| LP-05 | calc: QUSB turn-on margin with 12 V present; Host current with 12 V present; QUSB VDS, VGS and turn-on checks, including the gate lifted by DTAP and DQG leakage on USB alone; QUSB VGS on USB vs DQG leakage test point; QUSB \|VGS\| on a 12 V hot-plug / DQG VZ min; QUSB VGS clamped by DQG (VZ max at TA max, and forward) / rating; DQG current at the TVS clamp through RQG / VF test current |
 | LP-06 | calc: VBUS with no Host (P-FET leakage into the sense divider) |
 | LP-07 | calc: VBUS sense high at VBUS min / VIH; VBUS sense at VBUS max / +3V3 min; VBUS sense with no Host / VIL |
 | LP-08 | calc: tap current / fuse continuous rating at 50 °C; plug-in charge of CIN / fuse melting I²t; tap short current / fuse interrupting rating; RTAP energy and power; TVS clamp / fuse voltage rating |
