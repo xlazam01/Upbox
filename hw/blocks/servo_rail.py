@@ -34,7 +34,7 @@ CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "
          "RSELB": "C25744", "QSELA": "C8545", "QSELB": "C8545", "RGSA": "C25741", "RGSB": "C25741",
          "U2": "C3662793", "CEF": "C49678", "ROV1": "C25752", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RSH": "C393084", "U3": "C49851",
-         "CMON": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C94381", "RPU": "C25744", "RSC": "C21190",
+         "CMON": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C353528", "RPU": "C25744", "RSC": "C21190",
          "CEO": "C29823", "DSE": "C477994"}
 
 
@@ -218,7 +218,7 @@ def build():
     # ---------------------------------------------------------------- SERVO_OUT conditioning (FP-12)
     ys = 150
     rsm = res("R14", "RSM", "470R", (40, ys), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    dz = part("Device:D_Zener", "D3", "DZ", "MMSZ3V3", (52, ys + 3), 270, "Diode_SMD:D_SOD-123")
+    dz = part("Device:D_Zener", "D3", "DZ", "3.3V", (52, ys + 3), 270, "Diode_SMD:D_SOD-123")
     rpu = res("R15", "RPU", "10k", (60, ys - 3))
     rsc = res("R16", "RSC", "1k", (72, ys), 90, "Resistor_SMD:R_0603_1608Metric",
               txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})

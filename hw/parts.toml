@@ -140,13 +140,13 @@ datasheet = "hw/datasheets/infineon-ipb017n10n5lf-datasheet-en.pdf"
 rating_src = "IPB017N10N5LF datasheet Rev 2.3 (ratings in hw/calc/input_protection.py)"
 
 [parts.C111822]
-desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative for C2653582)"
 mpn = "LM5069MM-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
 package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
-alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel
+alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel (fitted: cheaper at LCSC)
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
 rating_src = "LM5069 datasheet SNVS452G (ratings in hw/calc/input_protection.py)"
 
@@ -283,7 +283,7 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25741, read 2026-10-25"
 
 [parts.C94381]
-desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V)"
+desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V) (alternative for C353528)"
 mpn = "MMSZ3V3T1G"
 manufacturer = "onsemi"
 class = "extended"
@@ -292,7 +292,21 @@ power_w = 0.5
 vz_min_v = 3.14
 vz_max_v = 3.47
 alternative = "C353528"  # Jingdao BZT52C3V3, SOD-123, 3.1-3.5 V
-rating_src = "JLCPCB/LCSC listing C94381, read 2026-10-25"
+datasheet = "hw/datasheets/onsemi-mmsz3v3t1g-datasheet.pdf"
+rating_src = "onsemi MMSZ2V4T1/D Rev 11 p2: MMSZ3V3T1G row, VZ 3.14-3.47 V at 5 mA, IR 5 µA at 1 V"
+
+[parts.C353528]
+desc = "Zener 3.3 V 500 mW SOD-123 (3.1-3.5 V, 5 µA at 1 V)"
+mpn = "BZT52C3V3"
+manufacturer = "Shandong Jingdao Microelectronics"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 3.1
+vz_max_v = 3.5
+alternative = "C94381"  # onsemi MMSZ3V3T1G, SOD-123, 3.14-3.47 V
+datasheet = "hw/datasheets/jingdao-bzt52c-series-datasheet.pdf"
+rating_src = "Jingdao BZT52C2V0-C39 datasheet 2017.08 p2: BZT52C3V3 VZ 3.1-3.5 V at 5 mA, IR 5 µA at 1 V; p1 PD 500 mW"
 
 [parts.C534828]
 desc = "Smart high-side switch, single channel, 8.8 mΩ, PG-TSDSO-14"
@@ -699,18 +713,6 @@ package = "SOD-882"
 alternative = "C477994"
 rating_src = "JLCPCB/LCSC listing C552477, read 2026-10-26 (VRWM 24 V, VBR 26.5 V, VCL 70 V, 23 pF)"
 
-[parts.C353528]
-desc = "Zener 3.3 V 500 mW SOD-123 (alternative for C94381)"
-mpn = "BZT52C3V3"
-manufacturer = "Shandong Jingdao Microelectronics"
-class = "extended"
-package = "SOD-123"
-power_w = 0.5
-vz_min_v = 3.1
-vz_max_v = 3.5
-alternative = "C94381"
-rating_src = "JLCPCB/LCSC listing C353528, read 2026-10-25"
-
 [parts.C22468156]
 desc = "Ideal-diode controller, external N-FET, SOT-23-6 (alternative for C2941042)"
 mpn = "MX74700T"
@@ -733,15 +735,15 @@ alternative = "C3289286"
 rating_src = "JLCPCB/LCSC listing C536479, read 2026-10-25"
 
 [parts.C2653582]
-desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative for C111822)"
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
 mpn = "LM5069MMX-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
 package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
-alternative = "C111822"
+alternative = "C111822"  # LM5069MM-2/NOPB, same part on a smaller reel
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
-rating_src = "LM5069 datasheet SNVS452G"
+rating_src = "LM5069 datasheet SNVS452G (ratings in hw/calc/input_protection.py)"
 
 [parts.C2653870]
 desc = "Current and power monitor, 36 V, I2C, VSSOP-10 (alternative for C49851)"

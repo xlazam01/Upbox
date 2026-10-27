@@ -171,7 +171,7 @@ SERVO = {  # servo_rail.kicad_sch
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
     "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
-    "RSM": ("C25117", 470), "DZ": ("C94381", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
+    "RSM": ("C25117", 470), "DZ": ("C353528", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
     "CEO": ("C29823", 4.7e-6), "DSE": ("C477994", None),  # #81: eFuse OUT capacitor (8.3.1) and servo signal ESD clamp
 }
 LIGHT = {  # light_output.kicad_sch
