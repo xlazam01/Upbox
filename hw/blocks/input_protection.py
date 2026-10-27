@@ -34,7 +34,7 @@ def lcsc(code):
 
 # role -> LCSC, as in DESIGN of hw/calc/input_protection.py
 CODES = {"URP": "C2941042", "QRP": "C500543", "CIN": "C49678", "CVCAP": "C5378", "CCATH": "C49678",
-         "DTVS": "C310016", "RSHUNT": "C48868281", "UHS": "C111822", "QHS": "C3289286", "CHS": "C49678",
+         "DTVS": "C310016", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
          "RPWR": "C25792", "CTIMER": "C1525", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
          "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
          "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}

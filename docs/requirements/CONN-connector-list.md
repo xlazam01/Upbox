@@ -26,7 +26,7 @@ Panels are 1.6 mm FR4 end plates on the 1455L1201 (#41).
 | Dew Channels 1-2 | front | 2 | RCA jack RA, BOOMELE AV-5 (C18080, Ext, 3.3k) | none found | RCA plug on the strap | ~1 A / 1.65 A (accepted) |
 | Dew Probes 1-2 | front | 2 | PJ-320D 3.5 mm (C431535, Ext, 74.7k) | PJ-342 (C668606) | 3.5 mm plug on the probe | 1 A / 0.3 mA |
 | Ambient Sensor | front | 1 | XUNPU PJ-242 2.5 mm TRRS (C49284719, Ext, 1.9k) | Hooya PJ-242-X (C19190913) | TRRS cable to the probe head | 0.5 A / 33 mA |
-| Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 3 A peak |
+| Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 4 A peak (GND pin: servo 3 A + light 1 A) |
 | Fan Output | inside, front | 1 | JST PH B4B-PH-K-S, 1×4 2.0 mm vertical (C131334, Ext, 175.7k) | HCTL WAFER-PH2.0-4PZZ (C5359601) | PHR-4 + SPH-002T-P0.5S on the shortened fan cable | 2 A / 0.62 A |
 | Board-to-board link | inside | 1 | HanElectricity 2541FV-2x20P-B socket (C25503128, Ext, 4.7k) | none verified (#40) | — | 3 A / 2.2 A |
 

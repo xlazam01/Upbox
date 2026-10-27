@@ -17,18 +17,18 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 F1206 = "Fuse:Fuse_1206_3216Metric"
 
 NOTE = """Logic Power
-Purpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, SS14) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.
+Purpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.
 Requirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)
 Status: DRAFT
 Interface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)
 Key refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)
 Package exceptions: R1 (RTAP 1206, tap-short pulse), L1 (6 x 6 mm inductor)
 Bulk capacitors: C5 (COUT, buck output on +3V3)
-Symbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6).
+Symbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).
 Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."""
 
 # role -> LCSC, as in DESIGN of hw/calc/logic_power.py
-CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C2480", "UESD": "C7519", "FUSB": "C75464", "QUSB": "C15127",
+CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "FUSB": "C75464", "QUSB": "C15127",
          "RQG": "C25744", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538", "RVB1": "C25779",
          "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
          "LBUCK": "C96951", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
@@ -63,17 +63,17 @@ def build():
 
     yt, yv, bus = 60, 100, 84  # 12 V tap line, VBUS line, BUCK_IN bus
 
-    # ---------------------------------------------------------------- 12 V tap: RTAP, FTAP, SS14 into BUCK_IN
+    # ---------------------------------------------------------------- 12 V tap: RTAP, FTAP, M7 into BUCK_IN
     p.hlabel("+12V_TAP", (20, yt), "input", 180)
     rtap = res("R1", "RTAP", "1R", (32, yt), 90, "Resistor_SMD:R_1206_3216Metric")
     ftap = part("Device:Fuse", "F1", "FTAP", "1A 63V", (44, yt), 90, F1206,
                 txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    dtap = part("Diode:SS14", "D1", "DTAP", "SS14", (56, yt), 180, "Diode_SMD:D_SMA",
+    dtap = part("Diode:SS14", "D1", "DTAP", "M7", (56, yt), 180, "Diode_SMD:D_SMA",
                 txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
     p.wire((20, yt), (24, yt), rtap.pin(1))
     p.junction((24, yt))
     p.wire(rtap.pin(2), ftap.pin(1))
-    p.wire(ftap.pin(2), dtap.pin(2))                              # SS14 anode on the fuse side
+    p.wire(ftap.pin(2), dtap.pin(2))                              # M7 anode on the fuse side
     p.wire(dtap.pin(1), (bus, yt), (bus, 70), (bus, yv))
     p.wire((bus, yt), (bus, yt - 4))
     p.junction((bus, yt))

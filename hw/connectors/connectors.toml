@@ -151,8 +151,8 @@ class = "extended"
 stock = 5521
 rated_a = 5.5
 rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 6-circuit wire-to-board, 20 AWG (4 circuits taken at the 6-circuit value)"
-required_a = 3.0
-required_src = "#35: servo peak 3 A on Servo V+ and its GND return (seconds); Light Output 1 A"
+required_a = 4.0
+required_src = "#35: pin 1 GND returns both outputs: servo peak 3 A (seconds) + Light Output 1 A (review STRICT-19)"
 
 [FAN]
 function = "Fan Output: GND, +12 V, tach, PWM (PC fan pinout; REQ-FN)"

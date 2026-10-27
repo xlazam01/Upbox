@@ -5778,7 +5778,7 @@
 				)
 			)
 		)
-		(property "MPN" "LM5069MM-2/NOPB"
+		(property "MPN" "LM5069MMX-2/NOPB"
 			(at 226.06 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -5789,7 +5789,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C111822"
+		(property "LCSC" "C2653582"
 			(at 226.06 158.75 0)
 			(hide yes)
 			(show_name no)

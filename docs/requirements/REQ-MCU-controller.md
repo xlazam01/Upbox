@@ -41,7 +41,7 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 | MC-09 | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
 | MC-10 | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
 | MC-11 | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
-| MC-15 | The TMC2226 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
+| MC-15 | The TMC2209 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
 | MC-12 | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
 | MC-13 | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | MC-14 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |

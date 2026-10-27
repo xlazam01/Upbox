@@ -63,9 +63,9 @@ The 4-pin Micro-Fit connector (1 GND, 2 Servo V+, 3 Light+, 4 servo signal; ADR 
 | FP-06 | The Servo eFuse SHALL trip above 1.1× the 3 A peak, stay cool at 3 A, charge a servo's input capacitance without current-limiting, and have the rail up within 200 ms. | CALC |
 | FP-07 | The Light eFuse SHALL trip above 1.1× the 1 A rating and below the ratings of the parts after it, stay cool at 1 A, and blank for 1–10 ms (both eFuses). | CALC |
 | FP-08 | Constant-current mode SHALL reach 1 A at the low corner within the DAC range and below the IADJ clamp. It SHALL give near-zero current with the DAC floating, and keep the LM3409 ripple, timing, PFET, diode, sense resistor, input capacitor and UVLO within SNVS602L 9.1–9.2 for Vf 3–10 V. The setpoint filter SHALL keep a ≥ 40 kHz PWM setpoint (G0B0) within 1 % ripple. | CALC |
-| FP-09 | PWM mode SHALL keep the AO3401A gate within its rating at the rail maximum and the TVS clamp, fully on at the rail minimum, below 80 % of TJ max at 1 A and 20 kHz, with edges under 10 % of the period. | CALC |
+| FP-09 | PWM mode SHALL keep the AO3401A gate within its rating at the rail maximum and the TVS clamp, fully on at the rail minimum, below 80 % of TJ max at 1 A and the 25 kHz TIM15 frequency it shares with the Fan Output (#83), with edges under 10 % of the period. | CALC |
 | FP-10 | With the expander and the MCU in reset, both eFuses, the LM3409 and the PWM switch SHALL be off and the Servo Rail selection SHALL be 5 V. Each SHALL turn on from a 3.3 V output. | CALC |
-| FP-11 | Each INA226 SHALL measure its output's peak current, the Servo Rail idle current within ±5 % at 50 mA, and the rail voltage within ±1 %. Firmware SHALL average over ≥ 140 µs conversions, at least 2.8 periods of the 20 kHz PWM. | CALC + HR |
+| FP-11 | Each INA226 SHALL measure its output's peak current, the Servo Rail idle current within ±5 % at 50 mA, and the rail voltage within ±1 %. Firmware SHALL average over ≥ 140 µs conversions, at least 3.5 periods of the 25 kHz PWM. | CALC + HR |
 | FP-12 | SERVO_OUT SHALL survive the Servo Rail (up to the OVLO maximum) on pin 4 indefinitely, keep the MCU pin within its rating, and reach the 50 % point within a quarter bit at 1 Mbaud. | CALC |
 | FP-13 | Clamp diodes from Light+ and Servo V+ to GND SHALL take the eFuse limit current from cable inductance at turn-off. | CALC |
 | FP-14 | Firmware SHALL enable one Light path at a time, keep the Light Output off until commanded, and apply the saved Servo Rail voltage only after settings load. | HR |
@@ -98,6 +98,8 @@ The deviations and design choices below were approved by MartinLaza on 2026-10-2
 | Output clamp diodes | not specified | SS34 from Light+ and Servo V+ to GND | Keeps the eFuse outputs and the INA226 inputs from swinging far negative when cable inductance is cut |
 | Servo eFuse output capacitor | 8.3.1: > 1 µF at OUT | CEO 4.7 µF 50 V 1206 (added 2026-10-26, #81) | Missing from the first contract. The eFuse blocks reverse current, so it is also where a positive ESD strike on Servo V+ lands: step ~0.4 V. The Light eFuse OUT already has CIN1/CIN2 |
 | ESD at the connector (#81) | not specified | DSE PESD24VS1UL on the servo signal; CEO on Servo V+; no part on Light+ | Approved by MartinLaza 2026-10-26 on #81. Light+ uses the Q2 body diode into CIN1/CIN2 (step ~0.2 V, 24 A vs IDM 27 A) |
+
+**Transient checks at 100 % (proposed 2026-10-27, schematic review STRICT-20; awaiting approval).** These checks compare a µs or ns event with an absolute maximum rating, so they are judged at 100 % instead of the 80 % derating (SCH-ELE-01 covers continuous stress): FP-04 TVS clamp / COUT rating 0.98 (failed buck only), FP-17 DSE clamp / RSC voltage rating 0.93 (ESD strike), FP-17 strike peak / Q2 body-diode IDM 0.90 (~50 ns).
 
 ## Open points
 

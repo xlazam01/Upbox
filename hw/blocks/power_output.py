@@ -98,7 +98,7 @@ def build():
     rs = res("R6", "RSENSE", "1.5k", "C25867", (104, 103), 0)
     rp = res("R7", "RIS_PROT", "470R", "C25117", (114, 100), 90)
     dz = p.part("Device:D_Zener", "D1", "3.3V", (124, 103), 270, "Diode_SMD:D_SOD-123", Role="DZ1",
-                **lcsc("C94381"))
+                **lcsc("C353528"))
     rad = res("R8", "RADC", "4.7k", "C25900", (134, 100), 90)
     cse = cap("C4", "CSENSE", "220pF 50V X7R", "C1530", (144, 103), C0402)
     p.wire(u.pin(4), (98, 72), (98, 100), rs.pin(1), rp.pin(1))
