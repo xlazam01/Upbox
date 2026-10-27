@@ -26,7 +26,7 @@ required_a = 16
 required_src = "#32 / REQ-PB: firmware input latch at 16 A sustained"
 
 [PO6_BASE]
-function = "Camera output: 5 A Power Output, Base Unit"
+function = "Host Output: 5 A Power Output, Base Unit, on at power-up"
 board = "base"
 panel = "back"
 qty = 1
@@ -39,7 +39,7 @@ stock = 15180
 rated_a = 7.0
 rated_src = "DS molex-ps-43045-micro-fit-dual-row.pdf: PS-43045 rev N p2 sec 4.2, 2-circuit wire-to-board, 20 AWG, 30 °C rise, reference only"
 required_a = 5.5
-required_src = "#30 decision 2026-10-25: camera output rated 5 A (the camera never draws more), x 1.1 slow firmware trip (#33); #41 puts it on Micro-Fit"
+required_src = "#30 decision 2026-10-25: 5 A output, x 1.1 slow firmware trip (#33); #41 puts it on Micro-Fit; the Host Output since #125"
 
 [PO3_BASE]
 function = "3 A Power Output, Base Unit"

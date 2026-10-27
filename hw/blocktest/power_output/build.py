@@ -1,5 +1,5 @@
 """Block-test project for the Power Output sheet: two instances on a root with stand-in pin headers.
-Instance 1 is off at power-up (IN_BIAS to GND), instance 2 on (IN_BIAS to +3V3, the mount output, #33);
+Instance 1 is off at power-up (IN_BIAS to GND), instance 2 on (IN_BIAS to +3V3, the Host Output, #33, #125);
 both share one DEN line, as a board does. Regenerate: python hw/blocktest/power_output/build.py"""
 import pathlib
 import sys

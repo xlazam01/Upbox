@@ -26,7 +26,7 @@ VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, ip.VC_TVS, po.TA_MAX
 # ---------------------------------------------------------------- outputs (ADR 0006, ADR 0007, #33)
 SLOW_TRIP = decided(1.1, "", "#33: slow firmware trip at 1.1x rating for 2 s, the highest sustained current")
 I_PO6 = decided(6, "A", "#5 / ADR 0007: 6 A Power Output on the Extension Module")
-I_CAM = decided(5, "A", "#30 decision 2026-10-25: Base Unit camera output rated 5 A (ADR 0007 amended)")
+I_HOST = decided(5, "A", "#30 decision 2026-10-25: Base Unit 5 A output (ADR 0007 amended); the Host output since #125")
 I_PO3 = decided(3, "A", "#5 / ADR 0007: 3 A Power Output, two on the Base Unit")
 I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Channel rated 1.5 A for RCA jacks")
 
@@ -67,6 +67,25 @@ RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, e
 DT_AIR = assume(5, "K", "inside air above the extrusion wall; #80: parts sink into board copper only, so all heat crosses the inside air; the bring-up measurement confirms it (fan fallback #83)")
 T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the system requirements fix it")
 
+# ---------------------------------------------------------------- PCB copper of the 12 V spine (#111, #121)
+RHO_CU_20 = decided(1.7241e-8, "Ω·m", "#111: annealed copper at 20 °C, IEC 60028 (1/58 Ω·mm²/m)")
+ALPHA_CU = decided(0.00393, "1/K", "#111: annealed copper temperature coefficient at 20 °C, IEC 60028")
+T_CU = decided(60, "°C", "#111: spine copper taken at 60 °C, 10 K above the 50 °C inside air")
+T_OZ = decided(35e-6, "m", "#105: JLC 4-layer 1 oz outer / 0.5 oz inner; 1 oz finished copper ~35 µm")
+SPINE = decided(60, "oz·mm", "#111: spine cross-section Σ(width × oz) on L1+L3+L4, J1 → bulk → output switches")
+P_SPINE_MAX = decided(0.10, "W", "#111: spine copper loss allowance in the thermal design case")
+DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
+SPINE_LINK = assume(60, "oz·mm", "J14 branch cross-section, the spine's until the board spec takes the minimum the report gives")
+L_SPINE_IN = assume(35e-3, "m", "spine J1 → input protection → bulk; until the floorplan (#113)")
+L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the floorplan (#113)")
+L_SPINE_LINK = assume(100e-3, "m", "branch bulk → J14 link socket; until the floorplan (#113)")
+
+
+def spine_r(length, oz_mm):
+    """Resistance of a spine segment: copper at T_CU, cross-section Σ(width × oz) in oz·mm."""
+    return RHO_CU_20 * (1 + ALPHA_CU * (T_CU - 20)) * length / (oz_mm * T_OZ * 1e-3)
+
+
 # ---------------------------------------------------------------- hard short on an output (ADR 0007)
 I_SC_PEAK = po.ds(95, "A", po.S08, "Rev 1.11 p40 Table 17 P_8.7.21.1 IL(OVL0) max at -40 °C")
 L_CABLE = assume(2e-6, "H", "2 m output cable loop, ~1 µH/m; sets dI/dt in a hard short")
@@ -76,10 +95,10 @@ C_RAIL = ip.val("CBULK") * (1 - ip.C_BULK_TOL)  # REQ-IP bulk capacitor at its l
 # ---------------------------------------------------------------- loads: name -> (board, rating A, worst A, typical A)
 # worst = highest sustained input current the protection allows; typical = a full imaging rig (assumptions)
 TYP = {
-    "Camera Base": assume(2.0, "A", "typical rig: cooled camera at full TEC"),
-    "PO3 Base 1": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
-    "PO3 Base 2": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
-    "PO6 Ext": assume(3.0, "A", "typical rig: mini PC"),
+    "Host Base": assume(3.0, "A", "typical rig: mini PC as the Host (#125)"),
+    "PO3 Base 1": assume(2.0, "A", "typical rig: cooled camera at full TEC (#125)"),
+    "PO3 Base 2": assume(1.5, "A", "typical rig: mount tracking with some slewing"),
+    "PO6 Ext": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
     "Dew": assume(0.6, "A", "typical rig: 1 A strap at 60 % duty, per channel"),
 }
 
@@ -95,7 +114,7 @@ def logic_in(i_3v3, vs):
 def loads():
     """name -> (board, rating, worst sustained, typical), all input currents in A."""
     out = {
-        "Camera Base": ("Base", I_CAM, I_CAM * SLOW_TRIP, TYP["Camera Base"]),
+        "Host Base": ("Base", I_HOST, I_HOST * SLOW_TRIP, TYP["Host Base"]),
         "PO3 Base 1": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 1"]),
         "PO3 Base 2": ("Base", I_PO3, I_PO3 * SLOW_TRIP, TYP["PO3 Base 2"]),
         "Dew 1": ("Base", I_DEW, I_DEW * SLOW_TRIP, TYP["Dew"]),
@@ -139,13 +158,61 @@ def thermal_case():
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
-    left = I_IN_LATCH - logic_in(I_3V3_MAX, VS_MIN) - 2 * I_STEP_HOLD - I_FAN
-    for name, pwm in (("Camera Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
+    left = I_IN_LATCH - fixed_base_in()
+    switched = 0.0
+    for name, pwm in (("Host Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
                       ("Dew 1", True), ("Dew 2", True)):
         i = min(loads()[name][2], max(left, 0.0))
         left -= i
+        switched += i
         parts[f"switch {name} at {i:.2f} A"] = switch_loss(i, pwm)
+    parts.update(spine_loss(I_IN_LATCH, switched, 0.0))
     return parts
+
+
+def fixed_base_in():
+    """Input current of the Base Unit loads that run in every heat case: 3.3 V at its maximum, both motors holding, the fan."""
+    return logic_in(I_3V3_MAX, VS_MIN) + 2 * I_STEP_HOLD + I_FAN
+
+
+def spine_loss(i_in, i_out, i_link):
+    """Copper loss of the 12 V spine (#111): J1 → bulk at the input current, bulk → output switches at their sum,
+    bulk → J14 at the Extension Module's current."""
+    return {
+        f"spine J1 → bulk at {i_in:.2f} A": i_in ** 2 * spine_r(L_SPINE_IN, SPINE),
+        f"spine bulk → output switches at {i_out:.2f} A": i_out ** 2 * spine_r(L_SPINE_OUT, SPINE),
+        f"spine bulk → J14 at {i_link:.2f} A": i_link ** 2 * spine_r(L_SPINE_LINK, SPINE_LINK),
+    }
+
+
+def is_spine(name):
+    return name.startswith("spine ")
+
+
+def extension_case():
+    """Base Unit heat with the input at its latch and the Extension Module taking all it can through the link (#111): the
+    fixed Base Unit loads as in the thermal design case, the Base Unit's switched channels off, the Extension Module at
+    its worst sustained current or the rest of the latch, whichever is less."""
+    i_link = min(total("worst", "Ext"), I_IN_LATCH - fixed_base_in())
+    parts = {
+        "input path": input_path_loss(I_IN_LATCH),
+        "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
+        "Servo Rail idle": 0.1,
+        "2 TMC2209 holding": 2 * P_TMC_HOLD,
+        "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
+    }
+    parts.update(spine_loss(I_IN_LATCH, 0.0, i_link))
+    return parts, i_link
+
+
+def link_branch_min():
+    """Smallest J14 branch cross-section (oz·mm) that keeps the Extension heat case DT_EXT_MARGIN below the limit."""
+    parts, i_link = extension_case()
+    rest = sum(p for n, p in parts.items() if not n.startswith("spine bulk → J14"))
+    p_room = (TA_MAX - DT_EXT_MARGIN - T_OUTDOOR - DT_AIR) / RTH_BOX - rest
+    if p_room <= 0:
+        return float("inf")
+    return spine_r(L_SPINE_LINK, 1.0) * i_link ** 2 / p_room
 
 
 def typical_heat():
@@ -158,8 +225,11 @@ def typical_heat():
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
-    for name in ("Camera Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
+    switched = 0.0
+    for name in ("Host Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
         parts[f"switch {name}"] = switch_loss(ld[name][3], pwm=name.startswith("Dew"))
+        switched += ld[name][3]
+    parts.update(spine_loss(total("typical"), switched, total("typical", "Ext")))
     return parts
 
 
@@ -198,6 +268,11 @@ def checks():
         p_box = sum(case.values())
         t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
         out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
+    ext, i_link = extension_case()
+    p_box = sum(ext.values())
+    out.append(at_most("PB-08", "inside air, Extension heat case", T_OUTDOOR + p_box * RTH_BOX + DT_AIR,
+                       TA_MAX - DT_EXT_MARGIN, "°C",
+                       f"P = {p_box:.2f} W, {i_link:.2f} A to the Extension Module, limit {DT_EXT_MARGIN:g} K under {TA_MAX:g} °C"))
 
     # PB-09: hard short on an output, until the BTS7008 overload trip (ADR 0007)
     t_rise = I_SC_PEAK * L_CABLE / VS_MIN
@@ -205,6 +280,11 @@ def checks():
     c_min = q / (VS_MIN - V_RAIL_MIN)
     out.append(at_most("PB-09", "rail bulk capacitance needed during a hard short", c_min, C_RAIL, "F",
                        f"{t_rise * 1e6:.0f} µs to {I_SC_PEAK:g} A; the LM5069 carries {I_HW_TRIP_MIN:g} A"))
+
+    # PB-10: spine copper loss in the thermal design case (#111)
+    p_spine = sum(p for n, p in thermal_case().items() if is_spine(n))
+    out.append(at_most("PB-10", "spine copper loss, thermal design case", p_spine, P_SPINE_MAX, "W",
+                       f"{SPINE:g} oz·mm, copper at {T_CU:g} °C"))
     return out
 
 
@@ -223,6 +303,13 @@ def report():
     lines += ["| Base Unit heat, typical rig | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in typical_heat().items()]
     lines += [f"| **Total** | {sum(typical_heat().values()):.2f} |", ""]
+    ext, i_link = extension_case()
+    lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
+    lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
+    lines += [f"| **Total** | {sum(ext.values()):.2f} |", ""]
+    lines += [f"J14 branch: at least **{link_branch_min():.0f} oz·mm** keeps the Extension heat case {DT_EXT_MARGIN:g} K "
+              f"under {TA_MAX:g} °C ({i_link:.2f} A over {L_SPINE_LINK * 1e3:.0f} mm); the check uses {SPINE_LINK:g} oz·mm. "
+              f"The board check (#109) also holds every spine segment to the IPC-2221 10 K floor.", ""]
     p_case = sum(thermal_case().values())
     lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
               f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case.", ""]

@@ -2,6 +2,8 @@
 
 All eight switched outputs (the four Power Outputs and the four Dew Channels) use the Infineon BTS7008-1EPP (LCSC C534828), a single-channel PROFET+2 smart high-side switch in PG-TSDSO-14, with the BTS7004-1EPP (LCSC C534825) as the footprint- and pin-compatible fallback. This replaces the BTS7008-2EPA dual assumed when the power topology was decided. A single-channel part keeps one channel per schematic sheet with no wasted half chip when a count is odd, and one part number keeps JLCPCB to a single Extended setup fee. Its 11 A nominal rating covers the ~6 A outputs at 55% and the ~3 A channels at 27%, and on overload or over-temperature it latches off with no automatic retry, which is exactly the decided fault policy. Research: `docs/research/high-side-switch.md` on branch `research/high-side-switch`.
 
+_Amended 2026-10-27 by [#125](https://github.com/xlazam01/Upbox/issues/125): the Base Unit's 5 A output (J6), the camera output of the 2026-10-25 note below, is now the **Host Output**, because a 3 A output cannot run a thin client. The camera moves to a 3 A Power Output. No circuit change._
+
 _Amended 2026-10-25 by the v1 connector list (#30): Dew Channels are rated **1.5 A** (was ~3 A), because they keep RCA jacks, which are typically rated about 1 A. The Base Unit's camera output is rated **5 A** (was 6 A), because the camera never draws more and its 2-circuit Micro-Fit carries 5.5 A at the slow trip only just. The Extension Module's Power Output stays at 6 A. The switch stage is unchanged._
 
 ## Considered Options

@@ -13,7 +13,7 @@ Decided in [#80](https://github.com/xlazam01/Upbox/issues/80) (user approval 202
 
 | Part | Case | Loss | Thermal resistance (source) | TJ | Limit |
 |---|---|---|---|---|---|
-| BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base camera 5.5 A) | 0.58 W | 51 K/W, 1s0p at 300 mm² (Rev 1.11 p12 Fig 10) | 79 °C | 120 °C |
+| BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base Host Output 5.5 A) | 0.58 W | 51 K/W, 1s0p at 300 mm² (Rev 1.11 p12 Fig 10) | 79 °C | 120 °C |
 | IRFS7430 ideal diode (tab = drain) | 15 A | 0.43 W | 40 K/W on 1 in² (p2 RθJA) | 67 °C | 100 °C (RDS(on) read point) |
 | IPB017N10N5LF hot-swap (tab = drain) | 15 A | 0.54 W | 40 K/W on 6 cm² (Rev 2.3 p3 Table 3) | 71 °C | 100 °C |
 | HoCG2512 2.5 mΩ shunt | 15 A | 0.57 W | 33.3 K/W from the power curve, 3 W to 70 °C, zero at 170 °C (A2 p3) | 69 °C | 136 °C |
