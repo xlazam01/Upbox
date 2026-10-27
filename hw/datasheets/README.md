@@ -6,7 +6,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 |---|---|---|---|---|
 | `infineon-bts7008-1epp-datasheet-en.pdf` | Infineon BTS7008-1EPP | Rev 1.11, 2024-07-29 | infineon.com | 2026-10-25 |
 | `infineon-bts7004-1epp-datasheet-en.pdf` | Infineon BTS7004-1EPP | Rev 1.11 | infineon.com | 2026-10-25 |
-| `ti-lm74700-q1-datasheet.pdf` | TI LM74700-Q1 | SNOSD17G, December 2020 | ti.com | 2026-10-25 |
+| `ti-lm74700-q1-datasheet.pdf` | TI LM74700-Q1 (replaced by the LM74800-Q1, #123) | SNOSD17G, December 2020 | ti.com | 2026-10-25 |
+| `ti-lm7480-q1-datasheet.pdf` | TI LM7480-Q1 (LM74800-Q1, LM74801-Q1) | SNOSD95C, December 2020 | ti.com | 2026-10-28 |
 | `maxinmicro-mx74700t-datasheet.pdf` | Wuxi Maxinmicro MX74700T | V10 | LCSC (C22468156) | 2026-10-25 |
 | `ti-lm5069-datasheet.pdf` | TI LM5069 | SNVS452G, January 2020 | ti.com | 2026-10-25 |
 | `ti-ina226-datasheet.pdf` | TI INA226 | SBOS547C, August 2026 | ti.com | 2026-10-25 |

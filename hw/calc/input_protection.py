@@ -1,9 +1,10 @@
 """Input protection and monitoring (REQ-IP): component values and checks for the input stage of the Base Unit.
 
 Run `python hw/calc/input_protection.py` for the report that goes into the design note; the tests assert every check.
-Chain (#32, backstop fuse dropped 2026-10-25): LM74700-Q1 ideal diode (IRFS7430) -> SMCJ15A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap
-(IPB017N10N5LF) -> +12V_IN with the rail bulk capacitor; INA226 on the same shunt.
-Application circuits: LM74700-Q1 SNOSD17G Figure 10-1 p16; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
+Chain (#32, backstop fuse dropped 2026-10-25, OV cut-off #123): SMCJ20CA -> LM74800-Q1 back-to-back FETs (IRFS7430 ideal
+diode, IRFS7430 OV cut-off, common drain) -> SMCJ15A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap (IPB017N10N5LF) -> +12V_IN
+with the rail bulk capacitor; INA226 on the same shunt.
+Application circuits: LM74800-Q1 SNOSD95C Figure 10-1 p19; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
 import math
 
 import esd
@@ -12,32 +13,38 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
-S_RP = "ti-lm74700-q1-datasheet.pdf"
-S_MX = "maxinmicro-mx74700t-datasheet.pdf"
+S_RP = "ti-lm7480-q1-datasheet.pdf"
 S_HS = "ti-lm5069-datasheet.pdf"
 S_MON = "ti-ina226-datasheet.pdf"
 S_IRFS = "infineon-irfs7430-7p-datasheet-en.pdf"
 S_IPB = "infineon-ipb017n10n5lf-datasheet-en.pdf"
 S_TVS = "brightking-smcj-series-datasheet.pdf"
 
-# ---------------------------------------------------------------- ideal diode: LM74700-Q1 (MX74700T alternative)
-ANODE_MIN = ds(-65, "V", S_RP, "SNOSD17G p5 6.1 ANODE to GND min")
-CATHODE_MAX = ds(60, "V", S_RP, "SNOSD17G p5 6.3 CATHODE to GND max (recommended)")
-ANODE_MIN_MX = ds(-90, "V", S_MX, "V10 p1 ANODE to GND (-90 to 90 V)")
-VAK_REG_MAX = ds(0.029, "V", S_RP, "SNOSD17G p6 6.5 V(AK REG) regulated forward threshold max")
-T_REV_MAX = ds(0.75e-6, "s", S_RP, "SNOSD17G p7 6.6 tReverse delay max")
-R_DIS_MAX = ds(2.0, "Ω", S_RP, "SNOSD17G p6 6.5 discharge switch RDSON max")
-VGS_DRIVE_MAX = ds(13.9, "V", S_RP, "SNOSD17G p7 6.5 V(VCAP)-V(ANODE) charge pump turn-off max")
-I_VCAP_MIN = ds(162e-6, "A", S_RP, "SNOSD17G p7 6.5 I(VCAP) charge pump source min")
-V_VCAP_UV_MAX = ds(7.7, "V", S_RP, "SNOSD17G p7 6.5 V(VCAP)-V(ANODE) UV release at rising edge max")
-VCAP_PER_CISS = ds(10, "", S_RP, "SNOSD17G p17 10.1.1.2.3 VCAP >= 10 x CISS(MOSFET)")
-IQ_RP_MAX = ds(130e-6, "A", S_RP, "SNOSD17G p6 6.5 I(Q) max")
+# ---------------------------------------------------------------- ideal diode + OV cut-off: LM74800-Q1 (#123)
+ANODE_MIN = ds(-60, "V", S_RP, "SNOSD95C p4 7.3 A to GND min (recommended)")
+VS_RP_MAX = ds(65, "V", S_RP, "SNOSD95C p4 7.3 VS to GND max (recommended); A, C, OUT share it")
+VAK_REG_MAX = ds(0.0134, "V", S_RP, "SNOSD95C p6 7.5 V(AC_REG) regulated forward threshold max, LM74800-Q1")
+T_REV_MAX = ds(0.875e-6, "s", S_RP, "SNOSD95C p6 7.6 tDGATE_OFF(dly) max, to V(DGATE-A) < 1 V with 10 nF on DGATE")
+C_TREV_TEST = ds(10e-9, "F", S_RP, "SNOSD95C p6 7.6 tDGATE_OFF(dly) test load C(DGATE-A)")
+I_DGATE_SINK = ds(2.67, "A", S_RP, "SNOSD95C p6 7.5 I(DGATE) peak gate sink current typ (no min given)")
+VGS_DRIVE_MAX = ds(13, "V", S_RP, "SNOSD95C p6 7.5 V(DGATE)-V(A) gate drive max")
+VGS_HGATE_MAX = ds(14.5, "V", S_RP, "SNOSD95C p6 7.5 V(HGATE)-V(OUT) gate drive max")
+I_CAP_MIN = ds(1.3e-3, "A", S_RP, "SNOSD95C p6 7.5 I(CAP) charge pump source min")
+V_CAP_UV_MAX = ds(7.9, "V", S_RP, "SNOSD95C p6 7.5 V(CAP UVLO) rising max")
+V_CAP_OFF_MAX = ds(14.1, "V", S_RP, "SNOSD95C p6 7.5 VCAP-VS charge pump turn-off max")
+CAP_PER_CISS = ds(10, "", S_RP, "SNOSD95C p23 10.2.3 VCAP >= 10 x (CISS(Q1) + CISS(Q2))")
+IQ_RP_MAX = ds(495e-6, "A", S_RP, "SNOSD95C p5 7.5 I(Q) total system quiescent max at 24 V")
+VOVR = (ds(1.195, "V", S_RP, "SNOSD95C p5 7.5 V(OVR) rising min"), ds(1.267, "V", S_RP, "SNOSD95C p5 7.5 V(OVR) rising max"))
+VOVF_MIN = ds(1.091, "V", S_RP, "SNOSD95C p5 7.5 V(OVF) falling min")
+T_OV_OFF_MAX = ds(5.4e-6, "s", S_RP, "SNOSD95C p7 7.6 tOVP_OFF(deg)_HGATE max, LM74800-Q1")
+I_HGATE_SINK_MIN = ds(0.168, "A", S_RP, "SNOSD95C p6 7.5 I(HGATE) sink current min, V(OV) > V(OVR)")
 
 # ---------------------------------------------------------------- ideal-diode FET: IRFS7430-7PPbF
 VDS_IRFS = ds(40, "V", S_IRFS, "2014-11-06 p2 Static V(BR)DSS min")
 VGS_IRFS = ds(20, "V", S_IRFS, "2014-11-06 p2 Absolute Maximum VGS")
 TJ_IRFS = ds(175, "°C", S_IRFS, "2014-11-06 p2 Absolute Maximum TJ")
 RDS_IRFS = ds(0.75e-3, "Ω", S_IRFS, "2014-11-06 p2 Static RDS(on) max at VGS = 10 V")
+QG_IRFS_MAX = ds(460e-9, "C", S_IRFS, "2014-11-06 p3 Dynamic Qg total gate charge max at VGS = 10 V")
 K100_IRFS = ds(1.33, "", S_IRFS, "2014-11-06 p4 Fig 6 normalized RDS(on) at TJ = 100 °C, read from graph")
 CISS_IRFS = ds(13975e-12, "F", S_IRFS, "2014-11-06 p3 Dynamic Ciss typ")
 RG_IRFS = ds(2.2, "Ω", S_IRFS, "2014-11-06 p2 Static RG typ")
@@ -94,7 +101,11 @@ S_SH = "milliohm-hocg2512-shunt-datasheet.pdf"
 T_SH_FULL = ds(70, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: rated power up to 70 °C ambient")
 T_SH_MAX = ds(170, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: zero power at 170 °C (operating range max)")
 
-# ---------------------------------------------------------------- TVS: SMCJ15A (Brightking)
+# ---------------------------------------------------------------- input TVS: SMCJ20CA (Brightking), ahead of the FETs (#123)
+VR_IN = ds(20, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VRWM (bidirectional)")
+VC_IN = ds(32.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VC at IPP")
+
+# ---------------------------------------------------------------- TVS: SMCJ15A (Brightking), behind the OV cut-off
 VBR_MIN = ds(16.7, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VBR min")
 VC_TVS = ds(24.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VC at IPP")
 P_TVS = ds(1500, "W", S_TVS, "Rev 21-Jul-14 p1 PPPM 10/1000 µs minimum")
@@ -113,6 +124,8 @@ ACC_ABS = decided(0.03, "A", "REQ-IP IP-10: absolute error below 3 A")
 I_IDLE_MAX = decided(20e-3, "A", "#32 behaviour round 1: input stage idle draw < ~20 mA at 12 V")
 V_OV_MARGIN = decided(0.1, "V", "REQ-IP IP-04: margin above 14.6 V for wiring and meter error")
 T_REV_REQ = decided(1e-6, "s", "REQ-IP IP-02: reverse current blocked within 1 µs")
+V_SURVIVE = decided(20, "V", "#123 decision 2026-10-27: the box survives a sustained 20 V input (19.5 V laptop bricks), outputs off")
+K_TRANSIENT = decided(0.85, "", "#123 decision 2026-10-27: QRP / QOV VDS at the SMCJ20CA clamp, approved transient exception to SCH-ELE-01 0.8")
 
 # ---------------------------------------------------------------- no datasheet yet
 C_RAIL_EXTRA = assume(20e-6, "F", "ceramics on +12V_IN besides the bulk capacitor (8 x 100 nF CVS, drivers, bucks)")
@@ -122,9 +135,11 @@ V_ON_LOAD = assume(4.0, "V", "rail voltage at which the power-up-on output start
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "URP": ("C2941042", None), "QRP": ("C500543", None),
-    "CIN": ("C49678", 100e-9), "CVCAP": ("C5378", 220e-9), "CCATH": ("C49678", 100e-9),
-    "DTVS": ("C310016", None),
+    "DTVSIN": ("C94463", None), "CIN": ("C49678", 100e-9),
+    "URP": ("C3215600", None), "QRP": ("C500543", None), "QOV": ("C500543", None),
+    "CVS": ("C49678", 100e-9), "CCAP": ("C13967", 470e-9),
+    "RSVT1": ("C25794", 51e3), "RSVT2": ("C25867", 1.5e3), "RSVB1": ("C25879", 2.2e3), "RSVB2": ("C25879", 2.2e3),
+    "CCATH": ("C49678", 100e-9), "DTVS": ("C310016", None),
     "RSHUNT": ("C48868281", 2.5e-3),
     "UHS": ("C111822", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
     "RPWR": ("C25792", 47e3), "CTIMER": ("C1525", 100e-9),
@@ -182,6 +197,17 @@ def ov_window():
     return min(off), max(off), min(on), max(on)
 
 
+def sv_window():
+    """(off min, off max, on min) of the LM74800 OV ladder: SW → RSVT1 + RSVT2 → OV → RSVB1 + RSVB2 → GND (SNOSD95C
+    p23 Equation 3). No hysteresis current: the falling threshold V(OVF) sets the reconnect."""
+    refs = ("RSVT1", "RSVT2", "RSVB1", "RSVB2")
+    ks = []
+    for signs in ((a, b, c, d) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1) for d in (-1, 1)):
+        rt1, rt2, rb1, rb2 = (val(r) * (1 + s * R_TOL) for r, s in zip(refs, signs))
+        ks.append((rt1 + rt2 + rb1 + rb2) / (rb1 + rb2))
+    return VOVR[0] * min(ks), VOVR[1] * max(ks), VOVF_MIN * min(ks)
+
+
 # ---------------------------------------------------------------- power limit, start-up, fault timer, SOA
 def plim(vds, k=1.0):
     """Power limit at a FET VDS (SNVS452G Equation 9 solved for PLIM), k scales it to a tolerance corner."""
@@ -220,14 +246,19 @@ def soa_ipb(t, tc):
 
 # ---------------------------------------------------------------- conduction losses
 def rp_loss(i, rds=RDS_IRFS * K100_IRFS, vreg=VAK_REG_MAX):
-    """Ideal-diode loss: the LM74700 holds V(AK REG) across the FET until I x RDS(on) exceeds it (SNOSD17G p17)."""
+    """Ideal-diode loss: the LM74800 holds V(AC_REG) across the FET until I x RDS(on) exceeds it (SNOSD95C p6)."""
     return max(vreg * i, i ** 2 * rds)
 
 
+def ov_loss(i):
+    """OV cut-off FET loss: HGATE drives it fully on, RDS(on) at 100 °C."""
+    return i ** 2 * RDS_IRFS * K100_IRFS
+
+
 def input_path_loss(i):
-    """Heat of the input path at a sustained input current: ideal-diode FET, shunt (high corner), hot-swap FET.
-    The power budget (REQ-PB) uses this for the box heat."""
-    return rp_loss(i) + i ** 2 * r_shunt(+1) + i ** 2 * RDS_IPB * K100_IPB
+    """Heat of the input path at a sustained input current: ideal-diode FET, OV cut-off FET, shunt (high corner),
+    hot-swap FET. The power budget (REQ-PB) uses this for the box heat."""
+    return rp_loss(i) + ov_loss(i) + i ** 2 * r_shunt(+1) + i ** 2 * RDS_IPB * K100_IPB
 
 
 def checks():
@@ -239,15 +270,17 @@ def checks():
     c_rail_max = val("CBULK") * (1 + C_BULK_TOL) + C_RAIL_EXTRA
 
     # IP-01: reverse polarity
-    out.append(at_most("IP-01", "reversed input / LM74700 ANODE min", po.VS_MAX / -ANODE_MIN, 0.8, ""))
-    out.append(at_most("IP-01", "reversed input / MX74700T ANODE min", po.VS_MAX / -ANODE_MIN_MX, 0.8, "", "alternative"))
+    out.append(at_most("IP-01", "reversed input / LM74800 A min", po.VS_MAX / -ANODE_MIN, 0.8, ""))
     out.append(at_most("IP-01", "QRP VDS reversed / rating", po.VS_MAX / VDS_IRFS, 0.8, ""))
+    out.append(at_least("IP-01", "input TVS reverse standoff / reversed input", VR_IN / po.VS_MAX, 1.0, "",
+                        "bidirectional SMCJ20CA ahead of the FETs does not conduct"))
 
-    # IP-02: reverse current blocked within 1 µs
-    vgs_on = VGS_DRIVE_MAX
-    t_off = T_REV_MAX + (R_DIS_MAX + RG_IRFS) * CISS_IRFS * math.log(vgs_on / VTH_IRFS_MIN)
+    # IP-02: reverse current blocked within 1 µs. The delay is specified into 10 nF; the rest of Ciss discharges at
+    # the peak sink current
+    t_off = T_REV_MAX + max(CISS_IRFS - C_TREV_TEST, 0) * VGS_DRIVE_MAX / I_DGATE_SINK
     out.append(at_most("IP-02", "reverse turn-off: detection + gate discharge", t_off, T_REV_REQ, "s",
-                       f"gate {vgs_on:g} V -> VGS(th) {VTH_IRFS_MIN:g} V through {R_DIS_MAX + RG_IRFS:g} Ω"))
+                       f"tDGATE_OFF into 10 nF, then {1e9 * (CISS_IRFS - C_TREV_TEST):.0f} nF more at "
+                       f"{I_DGATE_SINK:g} A typ"))
 
     # IP-03: under-voltage window
     out.append(at_most("IP-03", "UVLO turn-on, max", uv_on_max, po.VS_MIN, "V", "box starts at the 11 V low end"))
@@ -260,6 +293,11 @@ def checks():
     out.append(at_least("IP-04", "OVLO turn-off, min", ov_off_min, V_LIFEPO4_FULL + V_OV_MARGIN, "V"))
     out.append(at_most("IP-04", "OVLO turn-off, max", ov_off_max, VBR_MIN, "V", "TVS still below its breakdown"))
     out.append(at_least("IP-04", "OVLO reconnect, min", ov_on_min, V_FLOAT, "V"))
+    sv_off_min, sv_off_max, sv_on_min = sv_window()
+    out.append(at_least("IP-04", "LM74800 OV cut-off, min", sv_off_min, V_LIFEPO4_FULL + V_OV_MARGIN, "V"))
+    out.append(at_most("IP-04", "LM74800 OV cut-off, max", sv_off_max, VBR_MIN, "V",
+                       "the SMCJ15A behind it never conducts steadily"))
+    out.append(at_least("IP-04", "LM74800 OV reconnect, min", sv_on_min, V_FLOAT, "V"))
 
     # IP-05: current limit above the firmware latch and the rating
     out.append(at_least("IP-05", "LM5069 current limit min / input rating", i_lim_min / I_RATED, 1.2, "",
@@ -276,9 +314,9 @@ def checks():
                         fault_time(-1) / (t_start or float("inf")), START_MARGIN, "",
                         f"start {1e3 * (t_start or float('nan')):.2f} ms with {I_DEFAULT:g} A from {V_ON_LOAD:g} V"))
     t_ins_min = val("CTIMER") * (1 - C_TOL) * VTMRH[0] / I_TMR_INS_MAX
-    t_vcap = val("CVCAP") * (1 + C_TOL) * V_VCAP_UV_MAX / I_VCAP_MIN
-    out.append(at_least("IP-17", "LM5069 insertion delay min / LM74700 VCAP charge max", t_ins_min / t_vcap, 1.5, "",
-                        "no load current through the body diode at plug-in"))
+    t_vcap = val("CCAP") * (1 + C_TOL) * V_CAP_UV_MAX / I_CAP_MIN
+    out.append(at_least("IP-17", "LM5069 insertion delay min / LM74800 CAP charge max", t_ins_min / t_vcap, 1.5, "",
+                        "no load current through the body diodes at plug-in"))
 
     # IP-07: hot-swap FET SOA, restart into a short at the highest VIN for the longest fault time
     p_max = plim(vin_max, 1 + PLIM_TOL)
@@ -326,10 +364,15 @@ def checks():
     # IP-11: the TVS and what sits behind it
     out.append(at_most("IP-11", "TVS clamp vs the clamp REQ-PO derated against", VC_TVS, po.V_TVS, "V",
                        "closes REQ-PO open point 4"))
-    for name, rating in (("QRP VDS", VDS_IRFS), ("QHS VDS", VDS_IPB), ("LM74700 CATHODE", CATHODE_MAX),
-                         ("LM5069 VIN", VIN_HS_MAX), ("CBULK", part("CBULK")["voltage_v"]),
-                         ("CIN / CCATH / CHS", part("CIN")["voltage_v"])):
+    for name, rating in (("QHS VDS", VDS_IPB), ("LM74800 OUT", VS_RP_MAX), ("LM5069 VIN", VIN_HS_MAX),
+                         ("CBULK", part("CBULK")["voltage_v"]), ("CCATH / CHS", part("CCATH")["voltage_v"])):
         out.append(at_most("IP-11", f"TVS clamp / {name} rating", VC_TVS / rating, 0.8, ""))
+    # ahead of the OV cut-off only the input TVS clamps
+    for name, rating in (("LM74800 A / VS / C", VS_RP_MAX), ("CIN / CVS", part("CIN")["voltage_v"])):
+        out.append(at_most("IP-11", f"input TVS clamp / {name} rating", VC_IN / rating, 0.8, ""))
+    for name in ("QRP", "QOV"):
+        out.append(at_most("IP-11", f"input TVS clamp / {name} VDS rating", VC_IN / VDS_IRFS, K_TRANSIENT, "",
+                           "approved transient exception (#123): 0.8 in SCH-ELE-01"))
     i_cb = VCB_MAX / r_shunt(-1)
     e_cb = 0.5 * L_IN * i_cb ** 2
     out.append(at_most("IP-11", "cable energy at a circuit-breaker trip / TVS pulse energy", e_cb / (P_TVS * T_TVS), 0.8,
@@ -338,17 +381,20 @@ def checks():
     # IP-12: idle draw at 12 V with the outputs off
     vs = po.VS_MAX
     i_idle = (I_HS_EN_MAX + IQ_RP_MAX + vs / (val("RUV1") + val("RUV2"))
-              + vs / (val("ROV1") + val("ROV2") + val("ROV3")))
+              + vs / (val("ROV1") + val("ROV2") + val("ROV3"))
+              + vs / sum(val(r) for r in ("RSVT1", "RSVT2", "RSVB1", "RSVB2")))
     out.append(at_most("IP-12", "input stage idle draw at 15.5 V", i_idle, I_IDLE_MAX, "A",
-                       "LM5069, LM74700, both dividers"))
+                       "LM5069, LM74800, three dividers"))
 
     # IP-13: derating at the maximum ambient (SCH-ELE-01)
     for name, (p, tj), tj_max in (("QRP", TJ_steady(I_RATED, which="rp"), TJ_IRFS),
+                                  ("QOV", TJ_steady(I_RATED, which="ov"), TJ_IRFS),
                                   ("QHS", TJ_steady(I_RATED), TJ_IPB)):
         out.append(at_most("IP-13", f"{name} TJ at {I_RATED:g} A", tj, 100, "°C",
                            f"P = {p:.2f} W; 100 °C is where RDS(on) was read"))
         out.append(at_most("IP-13", f"{name} TJ / TJ max", tj / tj_max, 0.8, ""))
     out.append(at_most("IP-13", "QRP VGS drive / rating", VGS_DRIVE_MAX / VGS_IRFS, 0.8, ""))
+    out.append(at_most("IP-13", "QOV VGS drive / rating", VGS_HGATE_MAX / VGS_IRFS, 0.8, ""))
     out.append(at_most("IP-13", "QHS VGS drive / rating", VGATE_MAX / VGS_IPB, 0.8, ""))
     out.append(at_most("IP-13", f"RSHUNT power at {I_RATED:g} A / rating", I_RATED ** 2 * r_shunt(+1)
                        / part("RSHUNT")["power_w"], 0.5, ""))
@@ -358,40 +404,53 @@ def checks():
     out.append(at_most("IP-13", f"RSHUNT body temperature at {I_RATED:g} A", po.TA_MAX + p_sh * RTH_SHUNT,
                        0.8 * T_SH_MAX, "°C", f"P = {p_sh:.2f} W, {RTH_SHUNT:.1f} K/W from the power curve"))
     out.append(at_most("IP-13", "CBULK working voltage / rating", vin_max / part("CBULK")["voltage_v"], 0.8, ""))
-    for ref, v_work in (("CIN", vs), ("CCATH", vs), ("CHS", vs), ("CVCAP", VGS_DRIVE_MAX), ("CTIMER", VTMRH[1]),
-                        ("CMON", po.V3V3_MAX)):
+    for ref, v_work in (("CIN", vs), ("CVS", vs), ("CCATH", vs), ("CHS", vs), ("CCAP", V_CAP_OFF_MAX),
+                        ("CTIMER", VTMRH[1]), ("CMON", po.V3V3_MAX)):
         out.append(at_least("IP-13", f"{ref} rating / working voltage", part(ref)["voltage_v"] / v_work, 2.0, ""))
-    for ref, v in (("RUV1", vin_max), ("ROV1", vin_max), ("RPGD", po.V3V3_MAX), ("RALERT", po.V3V3_MAX)):
+    for ref, v in (("RUV1", vin_max), ("ROV1", vin_max), ("RSVT1", V_SURVIVE), ("RPGD", po.V3V3_MAX),
+                   ("RALERT", po.V3V3_MAX)):
         out.append(at_most("IP-13", f"{ref} power / rating", v ** 2 / val(ref) / part(ref)["power_w"], 0.5, "",
                            "whole voltage across it, upper bound"))
 
-    # IP-17: LM74700 charge pump capacitor
-    out.append(at_least("IP-17", "CVCAP (tolerance, DC bias) / 10 x Ciss", val("CVCAP") * (1 - C_TOL) * C_DERATE
-                        / (VCAP_PER_CISS * CISS_IRFS), 1.0, ""))
+    # IP-17: LM74800 charge pump capacitor, for both FETs
+    out.append(at_least("IP-17", "CCAP (tolerance, DC bias) / 10 x (Ciss QRP + QOV)", val("CCAP") * (1 - C_TOL) * C_DERATE
+                        / (CAP_PER_CISS * 2 * CISS_IRFS), 1.0, ""))
 
     # IP-18: ESD on the input connector (#81, IEC 61000-4-2 level 4). A positive strike goes through the RP FET's body
-    # diode into the bulk capacitor and the TVS; a negative one lands on CIN alone (the FET blocks)
+    # diode into the bulk capacitor and the TVS; a negative one lands on CIN (the FET blocks). The SMCJ20CA ahead of the
+    # FETs now clamps both polarities, but the check still takes CIN alone
     v_neg = esd.step_on(val("CIN") * (1 - C_TOL) * C_DERATE)
-    out.append(at_most("IP-18", "negative strike on VIN_RAW (into CIN) / LM74700 ANODE min", v_neg / -ANODE_MIN, 0.8, "",
+    out.append(at_most("IP-18", "negative strike on VIN_RAW (into CIN) / LM74800 A min", v_neg / -ANODE_MIN, 0.8, "",
                        f"{v_neg:.1f} V"))
-    out.append(at_most("IP-18", "negative strike on VIN_RAW / MX74700T ANODE min", v_neg / -ANODE_MIN_MX, 0.8, "", "alternative"))
     out.append(at_least("IP-18", "CIN rating / negative strike", part("CIN")["voltage_v"] / v_neg, 2.0, ""))
+
+    # IP-19: sustained overvoltage up to V_SURVIVE with the outputs off (#123)
+    out.append(at_least("IP-19", f"input TVS standoff / {V_SURVIVE:g} V", VR_IN / V_SURVIVE, 1.0, "",
+                        "SMCJ20CA leaks ≤ 1 µA at its standoff"))
+    out.append(at_most("IP-19", f"QOV VDS at {V_SURVIVE:g} V, cut off / rating", V_SURVIVE / VDS_IRFS, 0.8, ""))
+    out.append(at_most("IP-19", f"LM74800 A / VS at {V_SURVIVE:g} V / rating", V_SURVIVE / VS_RP_MAX, 0.8, ""))
+    out.append(at_least("IP-19", f"CIN / CVS rating / {V_SURVIVE:g} V", part("CIN")["voltage_v"] / V_SURVIVE, 2.0, ""))
+    t_cut = T_OV_OFF_MAX + QG_IRFS_MAX / I_HGATE_SINK_MIN
+    out.append(at_most("IP-19", "SMCJ15A clamping until the OV cut-off opens / its pulse rating", t_cut / T_TVS, 0.8, "",
+                       f"cut-off in {1e6 * t_cut:.1f} µs (deglitch + Qg at the HGATE sink min), TVS at its 10/1000 µs power"))
     return out
 
 
 def TJ_steady(i, which="hs"):
-    """(loss W, junction °C) of the ideal-diode (rp) or hot-swap (hs) FET at a sustained current, RDS(on) at 100 °C."""
-    p = rp_loss(i) if which == "rp" else i ** 2 * RDS_IPB * K100_IPB
-    rth = RTH_JA_IRFS if which == "rp" else RTH_JA_IPB
+    """(loss W, junction °C) of the ideal-diode (rp), OV cut-off (ov) or hot-swap (hs) FET at a sustained current,
+    RDS(on) at 100 °C."""
+    p = {"rp": rp_loss, "ov": ov_loss}.get(which, lambda c: c ** 2 * RDS_IPB * K100_IPB)(i)
+    rth = RTH_JA_IPB if which == "hs" else RTH_JA_IRFS
     return p, po.TA_MAX + p * rth
 
 
 def report():
     lines = ["| Ref | Part | Value |", "|---|---|---|"]
     lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in DESIGN.items()]
-    uv, ov = uv_window(), ov_window()
+    uv, ov, sv = uv_window(), ov_window(), sv_window()
     lines += ["", f"UVLO: off {uv[0]:.2f}-{uv[1]:.2f} V, on {uv[2]:.2f}-{uv[3]:.2f} V. "
-                  f"OVLO: off {ov[0]:.2f}-{ov[1]:.2f} V, on {ov[2]:.2f}-{ov[3]:.2f} V.",
+                  f"OVLO: off {ov[0]:.2f}-{ov[1]:.2f} V, on {ov[2]:.2f}-{ov[3]:.2f} V. "
+                  f"LM74800 OV cut-off: off {sv[0]:.2f}-{sv[1]:.2f} V, on from {sv[2]:.2f} V.",
               f"Power limit at {ov[1]:.1f} V: {plim(ov[1], 1 - PLIM_TOL):.0f}-{plim(ov[1], 1 + PLIM_TOL):.0f} W. "
               f"Fault time {1e3 * fault_time(-1):.1f}-{1e3 * fault_time(+1):.1f} ms. "
               f"Input path heat at {I_LATCH:g} A: {input_path_loss(I_LATCH):.2f} W.",
