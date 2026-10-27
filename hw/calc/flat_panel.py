@@ -157,10 +157,9 @@ V_TVS = ip.VC_TVS
 # ---------------------------------------------------------------- no source yet
 V_SERVO_ABS = assume(9.0, "V", "highest Servo Rail voltage an HV (2S, 8.4 V) servo tolerates while the OVLO acts; to confirm")
 V_OVERSHOOT = assume(0.2, "V", "TPS5430 overshoot on a 3 A load release with 2 x 220 µF (~ΔI / (2π fCO C)); bench")
-ESR_MIN_K = assume(0.5, "", "polymer capacitor ESR can be half the listed 100 kHz maximum; no minimum listed")
+ESR_MIN_K = assume(0.5, "", "polymer capacitor ESR can be half the listed 100 kHz maximum; jieerrui-ma-series-datasheet.pdf Rev 2.0 p3 lists the maximum only")
 K_RON_HOT = assume(1.25, "", "AO3401A RDS(on) at TJ ~100 °C over 25 °C (Figure 4 shape; 75 vs 50 mΩ at -10 V)")
 V_PLATEAU = assume(2.0, "V", "AO3401A Miller plateau magnitude (no curve value read)")
-RDS_SEL = assume(7.5, "Ω", "2N7002 RDS(on) at VGS = 3.3 V; listing gives 7.5 Ω at 5 V")
 C_SERVO = assume(470e-6, "F", "largest input capacitance of a supported digital servo")
 C_LINE = assume(150e-12, "F", "servo signal cable (≤ 1 m) plus servo input capacitance")
 ETA_LED = assume(0.9, "", "LM3409 efficiency for the duty-cycle estimate (datasheet suggests 85-100 %)")
@@ -223,7 +222,8 @@ def v_setting(name, corner=0):
     vref = VREF_BUCK[corner + 1]
     r1 = sval("RFB1") * (1 + corner * R_TOL)
     legs = [sval("RFB2") * (1 - corner * R_TOL)]
-    legs += [sval(r) * (1 - corner * R_TOL) + (RDS_SEL if corner < 0 else 0) for r in sel]
+    rds = fn.rds_q(lp.V3V3_MIN)  # select FET gate driven from +3V3, source at ground
+    legs += [sval(r) * (1 - corner * R_TOL) + (rds if corner < 0 else 0) for r in sel]
     return vref * (1 + r1 / par(*legs))
 
 
