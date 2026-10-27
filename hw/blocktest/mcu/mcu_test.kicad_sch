@@ -841,7 +841,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "MCU block test\nPurpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND and for SWD + DFU.\nRequirements: MC-06, MC-12\nStatus: DRAFT\nInterface: none (root)\nKey refs: REQ-MCU; the other blocks' sheets connect to these nets on the Base Unit root"
+	(text_box "MCU block test\nPurpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND and for SWD.\nRequirements: MC-06, MC-12\nStatus: DRAFT\nInterface: none (root)\nKey refs: REQ-MCU; the other blocks' sheets connect to these nets on the Base Unit root"
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 203.2 12.7)
@@ -872,6 +872,10 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "2fe7fefb-eb2e-5be9-8614-5b2fa2cebcde")
+	)
+	(no_connect
+		(at 30.48 104.14)
+		(uuid "35734a5b-c9a4-5ec0-8d14-00057a494a43")
 	)
 	(no_connect
 		(at 30.48 109.22)
@@ -1103,16 +1107,6 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 93.98) (xy 162.56 93.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1e01893e-982b-5af9-a716-9b408c50820f")
-	)
-	(wire
-		(pts
 			(xy 228.6 48.26) (xy 243.84 48.26)
 		)
 		(stroke
@@ -1253,16 +1247,6 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 104.14) (xy 50.8 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b712fc57-5cba-5920-92b9-380f8954cb6a")
-	)
-	(wire
-		(pts
 			(xy 30.48 106.68) (xy 38.1 106.68)
 		)
 		(stroke
@@ -1280,16 +1264,6 @@
 			(type default)
 		)
 		(uuid "8dba8e0a-a4eb-5867-b7ae-66f2835f1c01")
-	)
-	(label "DFU_BTN"
-		(at 162.56 93.98 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "fd35d18b-4503-5c76-b257-c7cffe0b0650")
 	)
 	(label "NRST"
 		(at 243.84 48.26 0)
@@ -1350,16 +1324,6 @@
 			(justify left bottom)
 		)
 		(uuid "a3f1105e-f8a6-585c-a043-7e737340b91c")
-	)
-	(label "DFU_BTN"
-		(at 50.8 104.14 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "7746cd24-97c0-5735-a15f-9b9dac9f2685")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
@@ -1795,7 +1759,7 @@
 				)
 			)
 		)
-		(property "Value" "SWD DFU"
+		(property "Value" "SWD"
 			(at 25.4 112.395 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2265,16 +2229,6 @@
 		(pin "DIAG3" input
 			(at 177.8 91.44 180)
 			(uuid "47ded2ea-6fb6-501c-965b-8760731b2d01")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "DFU_BTN" input
-			(at 177.8 93.98 180)
-			(uuid "5541d900-d59f-514e-842e-38a54c0c7090")
 			(effects
 				(font
 					(size 1.27 1.27)

@@ -187,6 +187,21 @@ def test_project_file_sets_erc_severities(fixture_dir):
     assert '"REVISION"' in text
 
 
+def test_project_file_keeps_board_setup(tmp_path):
+    import json
+    p = Page("r", "r")
+    p.part("Device:R", "R1", "1k", (10, 10))
+    (tmp_path / "x.kicad_pro").write_text(json.dumps(
+        {"board": {"design_settings": {"rules": {"min_clearance": 0.15}}},
+         "erc": {"erc_exclusions": ["stale"], "rule_severities": {"bus_definition_conflict": "warning"}}}))
+    Project("x", p).write(tmp_path)
+    pro = json.loads((tmp_path / "x.kicad_pro").read_text(encoding="utf-8"))
+    assert pro["board"]["design_settings"]["rules"]["min_clearance"] == 0.15
+    assert "erc_exclusions" not in pro["erc"]
+    assert pro["erc"]["rule_severities"]["bus_definition_conflict"] == "warning"
+    assert pro["erc"]["rule_severities"]["four_way_junction"] == "error"
+
+
 # ---------------------------------------------------------------- checks on the output
 def test_schcheck_clean(fixture_dir):
     from schcheck import model, rules

@@ -95,7 +95,9 @@ class Project:
         for page in self.pages:
             text = sx.dump(self._sheet_file(page)) + "\n"
             (out / f"{self._file_name(page)}").write_text(text, encoding="utf-8", newline="\n")
-        (out / f"{self.name}.kicad_pro").write_text(self._project_file(), encoding="utf-8", newline="\n")
+        pro = out / f"{self.name}.kicad_pro"
+        old = json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else {}
+        pro.write_text(self._project_file(old), encoding="utf-8", newline="\n")
         for name, kind, ext, key in (("sym-lib-table", "sym_lib_table", "kicad_symdir", lambda p: p.symbol.lib_id),
                                      ("fp-lib-table", "fp_lib_table", "pretty", lambda p: p.footprint)):
             table = self._lib_table(out, kind, ext, key)
@@ -225,12 +227,15 @@ class Project:
         node.append(["instances", ["project", Str(self.name), *paths]])
         return node
 
-    def _project_file(self):
-        erc = {"rule_severities": {k: "error" for k in ERC_ERRORS}}
+    def _project_file(self, old=None):
+        """The project file. What the generator does not own (board setup and net classes saved by KiCad) is kept
+        from the existing file `old`; ERC severities and exclusions, meta and text variables are rewritten."""
+        erc = {k: v for k, v in (old or {}).get("erc", {}).items() if k != "erc_exclusions"}
+        erc["rule_severities"] = {**erc.get("rule_severities", {}), **{k: "error" for k in ERC_ERRORS}}
         exclusions = self._erc_exclusions()
         if exclusions:
             erc["erc_exclusions"] = exclusions
-        pro = {"erc": erc, "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
+        pro = {**(old or {}), "erc": erc, "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
                "text_variables": self.text_variables}
         return json.dumps(pro, indent=2) + "\n"
 

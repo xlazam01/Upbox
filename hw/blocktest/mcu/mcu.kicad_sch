@@ -2818,7 +2818,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DFU_BTN, DIAG1, DIAG2, DIAG3, EXP_INT, FAN_TACH, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, SERVO_VSENSE,\n  VBUS_SENSE (in); DEN_BASE, DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, FAN_PWM, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT,\n  LIGHT_PWM, LIGHT_SET, STEP1, STEP2, STEP3, STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4,\n  LINK_SPARE5, NRST, SERVO_OUT, SWCLK, SWDIO, TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2 is SERVO_VSENSE, an analog input on a bootloader USART2_TX probe pin (the divider on the Servo Rail sheet takes a bootloader drive); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."
+	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: DRAFT\nInterface: DEW_PROBE1, DEW_PROBE2, DIAG1, DIAG2, DIAG3, EXP_INT, FAN_TACH, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, SERVO_VSENSE, VBUS_SENSE (in);\n  DEN_BASE, DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, FAN_PWM, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_PWM, LIGHT_SET,\n  STEP1, STEP2, STEP3, STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST,\n  SERVO_OUT, SWCLK, SWDIO, TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2 is SERVO_VSENSE, an analog input on a bootloader USART2_TX probe pin (the divider on the Servo Rail sheet takes a bootloader drive); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 27.94)
@@ -3854,26 +3854,6 @@
 		)
 		(uuid "9b8c3bcb-c80e-5765-9fdb-c29416372058")
 	)
-	(wire
-		(pts
-			(xy 300.99 218.44) (xy 292.1 218.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f83d2cee-a804-587f-ad1d-a3d5b66985cc")
-	)
-	(wire
-		(pts
-			(xy 308.61 218.44) (xy 320.04 218.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6dec176a-6b0f-54a9-9559-2e72498d4bd0")
-	)
 	(label "I2C_INT_SCL"
 		(at 66.04 226.06 180)
 		(effects
@@ -3933,16 +3913,6 @@
 			(justify right bottom)
 		)
 		(uuid "c82740f5-6181-537c-a28f-ca7637409eff")
-	)
-	(label "SWCLK"
-		(at 292.1 218.44 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "29f7da0f-4703-5df6-98d5-b4cd953056a1")
 	)
 	(hierarchical_label "ENN_BASE"
 		(shape output)
@@ -4592,17 +4562,6 @@
 			(justify right)
 		)
 		(uuid "c1897899-2fec-5bc3-9cb8-c3e7d76ce1ee")
-	)
-	(hierarchical_label "DFU_BTN"
-		(shape input)
-		(at 320.04 218.44 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "084dd7cc-37c5-58a8-a714-a7052ecb7eb5")
 	)
 	(symbol
 		(lib_id "MCU_ST_STM32G0:STM32G0B1RCTx")
@@ -8066,118 +8025,6 @@
 			(project "mcu_test"
 				(path "/25d0f728-1f0d-5672-910c-da60200a30da/b2310104-aa54-5d96-809f-123c6226b680"
 					(reference "#PWR215")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 304.8 218.44 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a69baffe-fc31-55db-8c81-3d92061e94f8")
-		(property "Reference" "R2"
-			(at 304.8 215.392 270)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "1k"
-			(at 304.8 221.488 270)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Role" "RBTN"
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "0402WGF1001TCE"
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C11702"
-			(at 304.8 218.44 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "beda82e7-fc8d-51f5-9c8a-64bece5b12c0")
-		)
-		(pin "2"
-			(uuid "aee11968-940c-517a-9362-a2b147876918")
-		)
-		(instances
-			(project "mcu_test"
-				(path "/25d0f728-1f0d-5672-910c-da60200a30da/b2310104-aa54-5d96-809f-123c6226b680"
-					(reference "R202")
 					(unit 1)
 				)
 			)

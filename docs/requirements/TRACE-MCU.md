@@ -9,7 +9,7 @@ Maps each requirement of [REQ-MCU](REQ-MCU-controller.md) to its check (SCH-CAL-
 | MC-03 | calc: VREF+ min; VREF+ minus VDDA (chained ferrites) |
 | MC-04 | calc: crystal gm_crit / Gm critical max; load capacitance error / CL; crystal drive level / max; crystal minimum temperature vs coldest use; CX1 rating |
 | MC-05 | calc: CNRST / Figure 27 value; NRST high with the expander on it / VIH |
-| MC-06 | calc: BOOT0 with the button pressed / VIH; BOOT0 released / VIL; RBTN power. HR: option bytes nBOOT_SEL = 0, nBOOT1 = 1 in the firmware's option-byte image |
+| MC-06 | calc: BOOT0 without a probe / VIL. HR: option bytes nBOOT_SEL = 0, nBOOT1 = 1 in the firmware's option-byte image; the firmware's update command jumps to the ROM bootloader and never remaps PA13/PA14 |
 | MC-07 | calc: source impedance / RAIN max for the Power Output SENSE and the Dew Probe |
 | MC-08 | calc: injected current per FT_ea pin / max; injected current, 5 IS pins in fault / total (the pin voltage itself: REQ-PO PO-06) |
 | MC-09 | calc: pull-up max / rise-time limit; pull-up min / 3 mA sink limit; pull-up power |
