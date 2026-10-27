@@ -49,8 +49,8 @@ ref = "J2"   # USB-C
 at = [89.655, 2.7]
 rotation = 180
 [[part]]
-ref = "J9"   # Dew Channel 1, RCA
-at = [9.275, 110.7]
+ref = "J9"   # Dew Channel 1, RCA. Body face flush with the board edge, only the barrel crosses the gap and the plate
+at = [9.275, 109.7]
 rotation = 180
 [[part]]
 ref = "J4"   # Dew Probe 1, PJ-320D
@@ -58,7 +58,7 @@ at = [23.863, 112.725]
 rotation = 90
 [[part]]
 ref = "J10"  # Dew Channel 2
-at = [38.452, 110.7]
+at = [38.452, 109.7]
 rotation = 180
 [[part]]
 ref = "J5"   # Dew Probe 2
