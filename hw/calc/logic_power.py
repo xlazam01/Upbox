@@ -1,7 +1,7 @@
 """Logic power and USB interface protection (REQ-LP): component values and checks for the 3.3 V supply of the Base Unit.
 
 Run `python hw/calc/logic_power.py` for the report that goes into the design note; the tests assert every check.
-Chain (#37): +12V_TAP -> RTAP -> 1 A fuse -> SS14 ─┐
+Chain (#37): +12V_TAP -> RTAP -> 1 A fuse -> M7 ───┐
              USB VBUS -> USBLC6 -> 500 mA PTC -> AO3401A (gate on +12V_TAP) ─┴─ TPS560430X -> +3V3
 Application circuit: TPS560430 SLVSE22B Figure 18 p15, Table 1 p15 (3.3 V at 1.1 MHz), design procedure p16-19."""
 import input_protection as ip
@@ -11,7 +11,7 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
 S_BUCK = "ti-tps560430-datasheet.pdf"
-S_D = "mdd-ss12-ss1200-datasheet.pdf"
+S_D = "mdd-m1-m7-datasheet.pdf"
 S_FUSE = "littelfuse-468-series-fuse-datasheet.pdf"
 S_PTC = "bourns-mf-nsmf-datasheet.pdf"
 S_ESD = "st-usblc6-2-datasheet.pdf"
@@ -35,10 +35,12 @@ RTH_BUCK = ds(173, "K/W", S_BUCK, "SLVSE22B p4 7.4 RθJA (JEDEC board, upper bou
 TJ_BUCK = ds(150, "°C", S_BUCK, "SLVSE22B p4 7.1 TJ max")
 IQ_BUCK = ds(120e-6, "A", S_BUCK, "SLVSE22B p5 7.5 IQ max, PFM")
 
-# ---------------------------------------------------------------- 12 V side diode: SS14 (MDD)
-VRRM_D = ds(40, "V", S_D, "Rev 2025A5 p1 SS14 VRRM")
-VF_D = ds(0.55, "V", S_D, "Rev 2025A5 p1 SS14 VF max at 1 A")
-IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 SS14 IF(AV)")
+# ---------------------------------------------------------------- 12 V side diode: M7 (MDD), silicon for low leakage
+# (review STRICT-04: an SS14 here leaks enough in USB-only mode to lift +12V_TAP and with it the QUSB gate)
+VRRM_D = ds(1000, "V", S_D, "Rev 2025A5 p1 M7 VRRM")
+VF_D = ds(1.1, "V", S_D, "Rev 2025A5 p1 M7 VF max at 1 A")
+IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 M7 I(AV)")
+IR_D = ds(50e-6, "A", S_D, "Rev 2025A5 p1 M7 IR max at rated VDC, TA 125 °C (bounds 50 °C at 5 V)")
 
 # ---------------------------------------------------------------- tap fuse: Littelfuse 0468001
 I_FUSE = ds(1.0, "A", S_FUSE, "2015 p1 0468 001 ampere rating")
@@ -94,7 +96,7 @@ I_3V3_MAX = assume(0.15, "A", "both boards, all LEDs, Ambient Sensor heater puls
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "RTAP": ("C17928", 1.0), "FTAP": ("C45157", None), "DTAP": ("C2480", None),
+    "RTAP": ("C17928", 1.0), "FTAP": ("C45157", None), "DTAP": ("C95872", None),
     "UESD": ("C7519", None), "FUSB": ("C75464", None), "QUSB": ("C15127", None), "RQG": ("C25744", 10e3),
     "RCC1": ("C25905", 5.1e3), "RCC2": ("C25905", 5.1e3), "RSH": ("C26083", 1e6), "CSH": ("C1538", 4.7e-9),
     "RVB1": ("C25779", 33e3), "RVB2": ("C25794", 51e3),
@@ -155,7 +157,7 @@ def checks():
     # LP-02: input range from the 12 V tap
     out.append(at_most("LP-02", "tap voltage (OVLO backstop max) / buck VIN max", VIN_TAP_MAX / VIN_OP_MAX, 0.8, ""))
     out.append(at_most("LP-02", "TVS clamp vs buck VIN abs max", V_TVS, VIN_ABS, "V", "transient"))
-    out.append(at_most("LP-02", "+3V3 max / (VS min - SS14 - RTAP drop) duty", hi / (po.VS_MIN - VF_D - val("RTAP")
+    out.append(at_most("LP-02", "+3V3 max / (VS min - DTAP - RTAP drop) duty", hi / (po.VS_MIN - VF_D - val("RTAP")
                        * tap_current(I_3V3_DESIGN, po.VS_MIN)), D_MAX, ""))
 
     # LP-03: starts and regulates from USB alone
@@ -177,8 +179,10 @@ def checks():
                        "VBUS absent, tap at the OVLO backstop"))
     out.append(at_most("LP-05", "TVS clamp vs QUSB VDS rating", V_TVS, VDS_PFET, "V", "transient"))
     out.append(at_most("LP-05", "QUSB VGS on USB / rating", V_VBUS_MAX / VGS_PFET, 0.8, ""))
-    out.append(at_least("LP-05", "QUSB VGS on USB minus VGS(th) max", V_VBUS_MIN - usb_path_r() * i_usb - VTH_PFET[1],
-                        2.0, "V", "fully on"))
+    # on USB alone the gate sits on the undriven +12V_TAP, lifted by DTAP's reverse leakage into the tap's dividers
+    v_gate = IR_D * tap_load_r()
+    out.append(at_least("LP-05", "QUSB VGS on USB minus VGS(th) max", V_VBUS_MIN - usb_path_r() * i_usb - v_gate
+                        - VTH_PFET[1], 2.0, "V", f"fully on; gate at {1e3 * v_gate:.0f} mV from DTAP leakage"))
 
     # LP-06: no backfeed onto VBUS with no Host attached
     v_back = IDSS_PFET * (val("RVB1") + val("RVB2"))
@@ -241,11 +245,18 @@ def checks():
     p_buck = V3V3_MAX * I_3V3_MAX * (1 / ETA - 1)
     out.append(at_most("LP-14", f"buck TJ at {1e3 * I_3V3_MAX:.0f} mA", po.TA_MAX + p_buck * RTH_BUCK, 0.8 * TJ_BUCK, "°C",
                        f"P = {p_buck:.3f} W"))
-    out.append(at_most("LP-14", "SS14 current at the full buck rating / IF", i_tap / IF_D, 0.8, ""))
-    out.append(at_most("LP-14", "SS14 reverse voltage on USB / VRRM", V_VBUS_MAX / VRRM_D, 0.8, ""))
+    out.append(at_most("LP-14", "DTAP current at the full buck rating / IF", i_tap / IF_D, 0.8, ""))
+    out.append(at_most("LP-14", "DTAP reverse voltage on USB / VRRM", V_VBUS_MAX / VRRM_D, 0.8, ""))
     out.append(at_most("LP-14", "VBUS divider resistor power / rating", V_VBUS_MAX ** 2 / val("RVB1")
                        / part("RVB1")["power_w"], 0.5, "", "whole VBUS across the top resistor, upper bound"))
     return out
+
+
+def tap_load_r():
+    """DC load on +12V_TAP with no 12 V: the LM5069 UVLO and OVLO dividers in parallel (upper bound, Ω)."""
+    r_uv = ip.val("RUV1") + ip.val("RUV2")
+    r_ov = ip.val("ROV1") + ip.val("ROV2") + ip.val("ROV3")
+    return r_uv * r_ov / (r_uv + r_ov)
 
 
 def report():

@@ -379,6 +379,15 @@ package = "SMA"
 datasheet = "hw/datasheets/mdd-ss12-ss1200-datasheet.pdf"
 rating_src = "MDD SS12-SS1200 datasheet Rev 2025A5 (ratings in hw/calc/logic_power.py)"
 
+[parts.C95872]
+desc = "Rectifier diode 1000 V 1 A SMA, glass passivated (12 V tap OR diode, low reverse leakage)"
+mpn = "M7"
+manufacturer = "MDD (Microdiode Semiconductor)"
+class = "basic"
+package = "SMA"
+datasheet = "hw/datasheets/mdd-m1-m7-datasheet.pdf"
+rating_src = "MDD M1-M7 datasheet Rev 2025A5 (ratings in hw/calc/logic_power.py)"
+
 [parts.C15127]
 desc = "P-MOSFET -30 V 4 A SOT-23 (VBUS switch)"
 mpn = "AO3401A"

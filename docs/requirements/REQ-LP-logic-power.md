@@ -8,7 +8,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 ## Decided inputs
 
-- One TPS560430X buck to 3.3 V. It is fed from the 12 V tap after the ideal diode, before the hot-swap, through a 1 A / 63 V fuse and an SS14. When there is no 12 V, it is fed from USB VBUS through a USBLC6-2SC6, a 500 mA PTC and a reverse-blocking element ([#37](https://github.com/xlazam01/Upbox/issues/37)).
+- One TPS560430X buck to 3.3 V. It is fed from the 12 V tap after the ideal diode, before the hot-swap, through a 1 A / 63 V fuse and an M7 silicon rectifier. When there is no 12 V, it is fed from USB VBUS through a USBLC6-2SC6, a 500 mA PTC and a reverse-blocking element ([#37](https://github.com/xlazam01/Upbox/issues/37)).
 - 12 V has priority. With 12 V present the box draws essentially nothing from the Host and never drives VBUS (#37).
 - USB-only: the whole 3.3 V domain runs, the descriptor declares bMaxPower = **200 mA** (raised from #37's 100 mA on PR #56, 2026-10-26), and every 12 V function reports unavailable (#37).
 - One MCU pin senses VBUS. Firmware connects the D+ pull-up only while VBUS is present (#37).
@@ -53,7 +53,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 ## Application circuit and deviations
 
-Topology: `+12V_TAP → RTAP → FTAP → DTAP (SS14) → BUCK_IN`; `VBUS_CONN → UESD (VBUS pin) → FUSB → QUSB (drain to VBUS, source to BUCK_IN, gate to +12V_TAP through RQG) → BUCK_IN`. `BUCK_IN → UBUCK` with CIN1 ‖ CIN2, EN tied to VIN, CBOOT, LBUCK and COUT, feedback through RFBT/RFBB. `VBUS_CONN → RVB1/RVB2 → VBUS_SENSE`. RCC1 and RCC2 go from CC1/CC2 to GND, and RSH ‖ CSH from SHIELD to GND.
+Topology: `+12V_TAP → RTAP → FTAP → DTAP (M7) → BUCK_IN`; `VBUS_CONN → UESD (VBUS pin) → FUSB → QUSB (drain to VBUS, source to BUCK_IN, gate to +12V_TAP through RQG) → BUCK_IN`. `BUCK_IN → UBUCK` with CIN1 ‖ CIN2, EN tied to VIN, CBOOT, LBUCK and COUT, feedback through RFBT/RFBB. `VBUS_CONN → RVB1/RVB2 → VBUS_SENSE`. RCC1 and RCC2 go from CC1/CC2 to GND, and RSH ‖ CSH from SHIELD to GND.
 
 The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), together with the 200 mA bMaxPower.
 
@@ -65,6 +65,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), togethe
 | Feedback divider | 51 k / 22.1 k (Table 1) | 51 k / 22 k | Basic values; 3.32 V nominal |
 | Inductor | 12 µH (Table 1) | 12 µH, 6 × 6 mm, 2.2 A | Saturation above the 1.4 A peak current limit, so an output short does not saturate it |
 | Output capacitor | 22 µF 10 V | 22 µF 25 V X5R 0805 | Basic part |
+| Tap diode (proposed 2026-10-27, schematic review STRICT-04; awaiting approval) | SS14 diode-OR (#37) | **M7** 1 A 1000 V silicon rectifier, SMA, Basic | On USB alone `+12V_TAP` is undriven and holds QUSB's gate; an SS14 leaking ~1 mA at 50 °C into the tap's 11.4 kΩ divider load lifts the gate to ~3.4 V and the P-FET drops to its body diode. The M7 leaks ≤ 50 µA even at 125 °C (gate ≤ 0.57 V). Costs 0.55 V more drop on the 12 V path (duty 0.35 of 0.95) |
 | Input capacitor | 2.2 µF, 2× max input | 2.2 µF 50 V X5R 0805 + 100 nF 50 V | Rated for the tap at the OVLO backstop with 2× margin |
 
 ## Open points

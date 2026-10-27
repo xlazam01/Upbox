@@ -13,12 +13,17 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
 S_EF = st.S_EF
+S_D = "mdd-ss12-ss1200-datasheet.pdf"
 
 # ---------------------------------------------------------------- eFuse: TPS259470L (ratings shared with REQ-ST)
 ILIM_6650 = (ds(0.425, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 6.65 kΩ"),
              ds(0.575, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 6.65 kΩ"))
 K_ILIM = ds(3334, "Ω·A", S_EF, "SLVSFC9C p30 Equation 5: RILM = 3334 / ILIM")
 RILM_MAX = ds(6650, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM max")
+
+# ---------------------------------------------------------------- output clamp: SS14 (MDD)
+VRRM_D = ds(40, "V", S_D, "Rev 2025A5 p1 SS14 VRRM")
+IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 SS14 IF(AV)")
 
 # ---------------------------------------------------------------- project decisions (#83, 2026-10-26)
 I_FAN = decided(0.3, "A", "#83 decision 2026-10-26: fan output rated 0.3 A run current (40-80 mm 12 V fans draw 0.05-0.2 A)")
@@ -146,8 +151,8 @@ def checks():
                        (V_RAIL_MAX - V_LO) ** 2 / val("RTPU") / part("RTPU")["power_w"], 0.5, ""))
     out.append(at_most("FN-05", "tach input on the zener vs the FT pin abs max", po.zener_range()[1], V_LO + po.V_PIN_OVER,
                        "V"))
-    out.append(at_most("FN-05", "TVS clamp / DOUT VRRM", V_TVS / lp.VRRM_D, 0.8, ""))
-    out.append(at_most("FN-05", "eFuse limit max / DOUT IF (cable inductance at turn-off)", hi / lp.IF_D, 0.8, ""))
+    out.append(at_most("FN-05", "TVS clamp / DOUT VRRM", V_TVS / VRRM_D, 0.8, ""))
+    out.append(at_most("FN-05", "eFuse limit max / DOUT IF (cable inductance at turn-off)", hi / IF_D, 0.8, ""))
 
     # FN-06: tach input
     out.append(at_least("FN-06", "tach open / MCU VIH", min(V_LO, po.zener_range()[0]) / (mcu.VIH_K * V_HI), 1.0, ""))
