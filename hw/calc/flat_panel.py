@@ -68,6 +68,8 @@ V_L_ABS = ds(30, "V", S_L, "MHCC/MHCI series p4 note: absolute maximum voltage 3
 # ---------------------------------------------------------------- Light Output driver: LM3409MY
 VIN_LED_ABS = ds(45, "V", S_LED, "SNVS602L p4 7.1 VIN, EN, UVLO to GND max (LM3409)")
 VIN_LED_OP = (ds(6, "V", S_LED, "SNVS602L p4 7.3 VIN min"), ds(42, "V", S_LED, "SNVS602L p4 7.3 VIN max (LM3409)"))
+A_ADJ_TYP = ds(0.198, "", S_LED, "SNVS602L p6 7.5 VCST typ 198 mV at VADJ = 1 V")
+I_ADJ_TYP = ds(5e-6, "A", S_LED, "SNVS602L p6 7.5 IADJ typ")
 A_ADJ = (ds(0.188, "", S_LED, "SNVS602L p6 7.5 VCST min 188 mV at VADJ = 1 V"),
          ds(0.208, "", S_LED, "SNVS602L p6 7.5 VCST max 208 mV at VADJ = 1 V"))
 VCST_OC_MAX = ds(0.261, "V", S_LED, "SNVS602L p6 7.5 VCST max at VADJ = VADJ-OC (IADJ clamped)")
@@ -137,6 +139,8 @@ I_SERVO_PEAK = decided(3, "A", "#35: Servo Rail about 3 A peak")
 I_SERVO_CONT = decided(1.5, "A", "PR #63 decision 2026-10-26: continuous Servo Rail rating; above it firmware limits to 10 s")
 I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
+I_LIGHT_FS_MAX = decided(1.1, "A", "review decision A5 (#126): DAC full scale gives at most 1.1 A at the worst corner")
+I_LIGHT_FS_MIN = decided(0.65, "A", "#126 option 1 (MartinLaza 2026-10-27): 15 k / 5.1 k, 0.65 A accepted at the low corner")
 VF_LED = (decided(3, "V", "REQ-FP FP-08: constant-current panels from one white LED (3 V)"),
           decided(10, "V", "#35: constant-current panels up to Vf about 10 V"))
 F_PWM = fn.F_PWM  # one timer (TIM15) for FAN_PWM and LIGHT_PWM, #83 and review decision A6 (STRICT-09)
@@ -181,7 +185,7 @@ LIGHT = {  # light_output.kicad_sch
     "RSNS1": ("C2929805", 0.1), "RSNS2": ("C2929805", 0.1), "RSNS3": ("C2929805", 0.1),  # RSNS1 + (RSNS2 ‖ RSNS3)
     "Q1": ("C15127", None), "D1": ("C8678", None), "L1": ("C285792", 15e-6),
     "ROFF": ("C25756", 15e3), "COFF": ("C1530", 220e-12), "RUV1": ("C25744", 10e3), "RUV2": ("C25792", 47e3),
-    "RADJ1": ("C25768", 22e3), "RADJ2": ("C25752", 12e3), "CADJ": ("C307331", 100e-9), "RENL": ("C25741", 100e3),
+    "RADJ1": ("C25756", 15e3), "RADJ2": ("C25905", 5.1e3), "CADJ": ("C5378", 220e-9), "RENL": ("C25741", 100e3),  # #126
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
     "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
 }
@@ -320,6 +324,15 @@ def i_led(vadj, corner):
     rip_min, _ = ripple_range()
     il_max = vcst / r_sns(-corner)
     return max(0.0, il_max - (rip_max if corner < 0 else rip_min) / 2)
+
+
+def i_led_typ():
+    """LED current at DAC full scale on a typical part: nominal 3.3 V, resistors and VCST, the largest nominal ripple."""
+    v_dac = (lp.V3V3_MIN + lp.V3V3_MAX) / 2 - DAC_HEADROOM
+    r1, r2 = lval("RADJ1"), lval("RADJ2")
+    vadj = v_dac * r2 / (r1 + r2) + I_ADJ_TYP * par(r1, r2)
+    vos = [VF_LED[0] + i * (VF_LED[1] - VF_LED[0]) / 10 for i in range(11)]
+    return vadj * A_ADJ_TYP / r_sns() - max(ripple(v) for v in vos) / 2
 
 
 def led_point(vo, vin):
@@ -465,11 +478,13 @@ def checks():
     out.append(at_least("FP-08", "smallest ripple vs 24 mV / RSNS", rip_min, V_RIPPLE_MIN / r_sns(-1), "A", "Equation 11"))
     vadj_lo = adj_divider(dac_full_scale(-1), -1)
     vadj_hi = adj_divider(dac_full_scale(+1), +1)
-    vadj_need = (I_LIGHT + rip_max / 2) * r_sns(+1) / A_ADJ[0]
-    out.append(at_most("FP-08", "IADJ needed for 1 A at the low corner / IADJ clamp min", vadj_need / VADJ_OC_MIN, 1.0, "",
-                       f"DAC full scale gives {vadj_lo:.2f}-{vadj_hi:.2f} V; above the clamp the current just stops rising"))
-    i_fs_lo = i_led(vadj_lo, -1)
-    out.append(at_least("FP-08", "LED current at DAC full scale, low corner / 1 A", i_fs_lo / I_LIGHT, 1.0, "", f"{i_fs_lo:.2f} A"))
+    out.append(at_most("FP-08", "IADJ at DAC full scale, high corner / IADJ clamp min", vadj_hi / VADJ_OC_MIN, 1.0, "",
+                       f"DAC full scale gives {vadj_lo:.2f}-{vadj_hi:.2f} V; the current follows the DAC up to full scale"))
+    i_fs_lo, i_fs_hi = i_led(vadj_lo, -1), i_led(vadj_hi, +1)
+    out.append(at_most("FP-08", "LED current at DAC full scale, worst corner / 1.1 A", i_fs_hi / I_LIGHT_FS_MAX, 1.0, "",
+                       f"{i_fs_hi:.2f} A (STRICT-13)"))
+    out.append(at_least("FP-08", "LED current at DAC full scale, low corner", i_fs_lo, I_LIGHT_FS_MIN, "A",
+                        f"typical part {i_led_typ():.2f} A (3 V panel); 1 A is not reached on every part (#126 option 1)"))
     out.append(at_most("FP-08", "LED current with the DAC floating / rating", i_led(I_ADJ[1] * lval("RADJ2") * (1 + R_TOL), +1)
                        / I_LIGHT, 0.05, "", "and EN is pulled low anyway"))
     il_fault = VCST_OC_MAX / r_sns(-1)

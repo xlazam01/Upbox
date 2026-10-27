@@ -11,7 +11,7 @@ Maps each requirement of [REQ-FP](REQ-FP-flat-panel.md) to its check (SCH-CAL-05
 | FP-05 | calc: TPS5430 and D1 TJ at 1.5 A per setting; TPS5430 at 3 A sustained vs shutdown. HR: firmware 10 s limit above 1.5 A |
 | FP-06 | calc: Servo eFuse minimum trip, TJ, inrush current and power, slowest rise. Test `test_servo_ilim_is_the_datasheet_row` |
 | FP-07 | calc: Light eFuse minimum trip, RILM range, limit max vs P-FET and SS34, TJ, inrush; current-limit blanking min / max |
-| FP-08 | calc: ripple vs Equation 11; IADJ needed for 1 A vs clamp; LED current at DAC full scale and with the DAC floating; clamped peak vs Isat; DAC load; setpoint PWM ripple; switching frequency and on-time; CIN; CVCC; Q1 VDS, gate swing, gate drive, Qg, TJ; D1 TJ and VRRM; RSNS1 power; LM3409 TJ; UVLO turn-on |
+| FP-08 | calc: ripple vs Equation 11; IADJ at DAC full scale vs clamp; LED current at DAC full scale (worst corner ≤ 1.1 A, low corner ≥ 0.65 A) and with the DAC floating; clamped peak vs Isat; DAC load; setpoint PWM ripple; switching frequency and on-time; CIN; CVCC; Q1 VDS, gate swing, gate drive, Qg, TJ; D1 TJ and VRRM; RSNS1 power; LM3409 TJ; UVLO turn-on |
 | FP-09 | calc: PWM gate at rail max, TVS clamp and VS min; Q2 TJ; Q2 edges; RG1 / RG2 power; Q3 VDS and gate drive |
 | FP-10 | calc: eFuse EN in reset and driven high; LM3409 EN in reset and driven high; select FET gate in reset and driven; FLT pull-up |
 | FP-11 | calc: INA226 full scale vs the Servo peak; Servo idle error; shunt power; bus voltage error; Servo shunt common mode with a failed buck. Test `test_ina226_addresses_are_unique`. HR: averaging setting |
