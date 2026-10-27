@@ -99,6 +99,8 @@ The deviations and design choices below were approved by MartinLaza on 2026-10-2
 | Servo eFuse output capacitor | 8.3.1: > 1 µF at OUT | CEO 4.7 µF 50 V 1206 (added 2026-10-26, #81) | Missing from the first contract. The eFuse blocks reverse current, so it is also where a positive ESD strike on Servo V+ lands: step ~0.4 V. The Light eFuse OUT already has CIN1/CIN2 |
 | ESD at the connector (#81) | not specified | DSE PESD24VS1UL on the servo signal; CEO on Servo V+; no part on Light+ | Approved by MartinLaza 2026-10-26 on #81. Light+ uses the Q2 body diode into CIN1/CIN2 (step ~0.2 V, 24 A vs IDM 27 A) |
 
+**Transient checks at 100 % (proposed 2026-10-27, schematic review STRICT-20; awaiting approval).** These checks compare a µs or ns event with an absolute maximum rating, so they are judged at 100 % instead of the 80 % derating (SCH-ELE-01 covers continuous stress): FP-04 TVS clamp / COUT rating 0.98 (failed buck only), FP-17 DSE clamp / RSC voltage rating 0.93 (ESD strike), FP-17 strike peak / Q2 body-diode IDM 0.90 (~50 ns).
+
 ## Open points
 
 1. **Servo limit for the OVLO:** an OVLO maximum of 8.71 V is accepted against an assumed 9 V servo limit. HV servos are rated for 8.4 V (2S LiPo, fully charged). Confirm, or tighten the divider: 8.4 V would need 0.1 % resistors or a lower 7.4 V setting.
