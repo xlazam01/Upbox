@@ -140,7 +140,7 @@ Two moments worth telling:
 - **A decision reversed by its own calculation.** A2 ("gate the Host start from the hot-swap power-good") was approved, then the calculation showed it would fail above about 75 µF of Host capacitance. The human reversed it and the start stays ungated, sized for a 2.2 mF Host.
 - **The second round still found a blocker:** the BTS7008 turn-on into a large Host capacitance. It was accepted as a named risk, to be measured at bring-up, rather than redesigned blind.
 
-The G2 gate issue is a checklist the human closes. Freezing means every later circuit change needs a change-request issue.
+The G2 gate issue is a checklist the human closes; G2 was approved on 28 Oct, six days after the first ticket. Freezing means every later circuit change needs a change-request issue.
 
 Visuals:
 - The Input Protection sheet before and after the review: `snapshots/2026-10-27-schematic-v1/schematic/base_unit-02.png` against `snapshots/2026-10-28-g2-review/schematic/base_unit-02.png`. The after version shows the overvoltage cut-off and the new Function / Requirements side columns.

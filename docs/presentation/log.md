@@ -61,7 +61,7 @@ Template:
 
 ## 2026-10-27 to 28: G2 Schematic freeze, review by agent reviewers
 
-- **Gate:** G2 Base Unit schematic freeze, gate issue "G2: Base Unit schematic freeze" (#128), **awaiting the human's approval**. Two checklist items are left: accept the known open items into layout (I²C rise time at 97 %, the PJ-242 pad mapping that needs a sample), and set every sheet's status from DRAFT to FROZEN. _When #128 is closed, add the date here._
+- **Gate:** G2 Base Unit schematic freeze, gate issue "G2: Base Unit schematic freeze" (#128), **approved by the human on 2026-10-28** (closed 19:22 UTC, right after PR #162 set every sheet and block contract to REVIEW). From here a circuit change needs a `change-request` issue. Carried into layout as accepted open items: the I²C rise time at 97 %, and the PJ-242 pad mapping, which needs a sample (#79).
 - **What the human decided:**
   - Round 1 (27 Oct), decisions A1–A9 in `docs/reviews/2026-10-27-triage.md`:
     - add an input overvoltage cut-off;
@@ -112,4 +112,4 @@ Template:
   - The approved floorplan (option A) is in `board.toml` (PR #145).
   - Placement and routing has its own map, "Base Unit placement and routing (G4 entry)" (#108), with 12 tickets.
   - Still open from G3: the enclosure fit check (#99, #100).
-- **Next entry:** when G2 #128 is closed (one line in the entry above), then at G3: the placed board, the fit check, and the printed dummy board in the Hammond 1455L1201.
+- **Next entry:** at G3: the placed board, the fit check, and the printed dummy board in the Hammond 1455L1201.
