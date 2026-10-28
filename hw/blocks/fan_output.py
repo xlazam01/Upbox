@@ -30,6 +30,19 @@ Key refs: TPS25947 SLVSFC9C 8.2.2, 6.5 ILIM row 6.65 kΩ; Intel 4-wire PWM fan s
 Project symbol: UpBox:TPS259470L for U1 (as Stepper Supply). Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm.
 Open: PWM duty is inverted (FAN_PWM high = fan PWM pin low); 2N7002 ratings from the listing (REQ-FN open point 1); ESD on the fan cable to align with #81."""
 
+FUNCTION = """An optional 4-wire PC fan for cooling the box (#83): switched 12 V, PWM speed control and tach readback.
+
+NORMAL OPERATION
+- FAN_EN turns on the fan's 12 V through an eFuse. The fan is off at power-up, and while the expander is in reset.
+- FAN_PWM runs at 21–28 kHz into the fan's PWM pin through an open-drain sink. The duty is inverted: FAN_PWM high pulls the fan's PWM pin low.
+- The tach input reads the fan's open-collector pulses, for fans up to 12 000 rpm.
+- Firmware keeps the fan off unless "fan fitted" is set. By default it ramps the duty from 40 °C to 100 % at 48 °C, and runs at full speed on a stepper driver overtemperature prewarning.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Overload or short: the eFuse limits at 0.45–0.62 A, latches off and reports on FAN_FLT. Firmware restarts it at most three times, then reports the fan failed.
+- Stalled fan: tach below 10 % of nominal for 2 s raises an alarm.
+- A miswired cable with 12 V on any fan pin is survived indefinitely, and the MCU pins stay protected."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -138,4 +151,5 @@ def build():
         p.junction(q.pin(1))
         gnd(q.pin(2))
     p.hlabel("FAN_TACH", (180, yt), "output", 0)
+    p.sides(FUNCTION)
     return p

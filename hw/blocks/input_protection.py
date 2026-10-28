@@ -29,6 +29,29 @@ Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)
 Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.
 Open: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."""
 
+FUNCTION = """Takes the 12 V supply from the XT60 and gives the box its protected rail +12V_IN, which feeds every 12 V block, and +12V_TAP for the logic power block (a tap ahead of the current limit).
+
+NORMAL OPERATION
+- Accepts 11–15 V at up to 15 A.
+- On plug-in the hot-swap brings the rail up with limited inrush. The Host Output is already on and starts with the rail, including a Host with up to 2.2 mF of input capacitance.
+- HSWAP_PGD goes high once the rail is up.
+- The INA226 measures the input current (±1 % from 3 to 15 A, ±30 mA below 3 A, no calibration) and the input voltage ahead of the hot-swap, so the input can be read while the stage is off.
+- With every output off the stage draws less than 20 mA.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Reversed input: no current flows, nothing is damaged.
+- Input collapses or is shorted: reverse current is blocked within 1 µs.
+- Undervoltage: the hardware disconnects at 9.5–10.2 V and reconnects at or below 11.0 V. Firmware applies the exact levels through the latch.
+- Overvoltage: never trips at or below 14.7 V (a full LiFePO4 is fine), cuts off above about 15.2–16.5 V and reconnects at or above 13.8 V.
+- Sustained 20 V: survived indefinitely with the outputs off. Above 20 V the input TVS fails short and the fuse in the supply cable clears it.
+- Overcurrent: firmware warns at 11 A and above 11.5 A for 2 s latches the stage off through HSWAP_UVLO_LATCH until the Host clears it. The hardware current limit above 15 A is the backstop.
+- Short on the rail: the power limit and the fault timer keep the hot-swap FET inside its safe operating area, also in endless retry with the MCU down.
+- MCU unpowered: the stage still runs and retries on its own.
+- ESD: IEC 61000-4-2 level 4 on the input connector.
+
+NOT IN THIS BLOCK
+- No fuse in the box: the supply cable must be fused (20 A at the battery)."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -251,4 +274,5 @@ def build():
     p.wire((86, ly + 36), rlat.pin(1), qlat.pin(1))
     p.junction(rlat.pin(1))
     gnd(rlat.pin(2))
+    p.sides(FUNCTION)
     return p

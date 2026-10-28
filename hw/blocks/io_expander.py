@@ -39,6 +39,18 @@ CODES = {"U1": "C182336", "CVCCI": "C1525", "CVCCP": "C1525", "RINT": "C25744", 
 # expander port -> TCA6416A RTW pin number (SCPS194F Table 5-1)
 PIN = {**{f"P0{i}": str(1 + i) for i in range(8)}, **{f"P1{i}": str(10 + i) for i in range(8)}}
 
+FUNCTION = """The TCA6416A I/O expander on the internal I²C bus. It switches the loads the MCU has no spare pins for, and lights the status LEDs.
+
+NORMAL OPERATION
+- Drives the eFuse enables of the stepper, servo, light and fan rails, the Servo Rail select lines, the LM3409 enable and the Ambient Sensor supply.
+- Reads the eFuse fault lines and signals a change on EXP_INT.
+- Drives the green and red status LEDs; the power LED is on +3V3 directly.
+- Keeps at least 2 spare lines.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Every MCU reset also resets the expander (from NRST). All its lines become inputs, and the bias resistor on each line holds every switched load off.
+- Before jumping to the ROM bootloader without a reset, firmware returns the expander lines to inputs."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -135,4 +147,5 @@ def build():
     rp = res("R4", "RPWR", "470R", (228, 139))
     rail("+3V3", "+3V3", dp.pin(2))
     gnd(rp.pin(2))
+    p.sides(FUNCTION)
     return p

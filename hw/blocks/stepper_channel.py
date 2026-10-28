@@ -34,6 +34,22 @@ CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C17668
          "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C353528", "CH": "C15195",
          "CMA1": "C1537", "CMA2": "C1537", "CMB1": "C1537", "CMB2": "C1537", "DHE": "C477994"}
 
+FUNCTION = """One stepper motor channel, such as a focuser or a filter wheel: a TMC2209 driver, its motor connector and a home switch input. The sheet is used once per motor.
+
+NORMAL OPERATION
+- The MCU drives STEP, DIR and ENN at 3.3 V logic, and configures the driver over the single-wire UART.
+- Coil current up to 1.1 A RMS running (firmware cap), 0.8 A by default, and up to 1.0 A RMS holding.
+- The driver stays cool enough to run continuously at the cap. Firmware moves one Base Unit motor at a time, for at most 3 minutes at the cap, then rests at holding.
+- DIAG reports driver events. The home input reads an open or closed switch on the motor connector.
+
+FAULTS AND HOW THE BLOCK REACTS
+- The driver's own protection handles short and overtemperature. Firmware acts on its overtemperature prewarning.
+- The motor rail wired onto the home pin is survived indefinitely.
+- ESD of IEC 61000-4-2 level 4 on the motor outputs (capacitors) and on the home pin (clamp).
+
+NOT IN THIS BLOCK
+- The motor supply and its eFuse: Stepper Supply sheet."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -163,4 +179,5 @@ def build():
     rail("+3V3", "+3V3", renn.pin(1))
     p.wire(renn.pin(2), (132, renn.pin(2)[1]))
     p.label("ENN", (132, renn.pin(2)[1]), 180)
+    p.sides(FUNCTION)
     return p

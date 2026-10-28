@@ -3,7 +3,7 @@
 	(generator "upbox_schgen")
 	(generator_version "10.0")
 	(uuid "5a8a6257-82b9-5ce0-99ac-4029be835228")
-	(paper "A4")
+	(paper "A3")
 	(title_block
 		(title "Dew Probe")
 		(date "${ISSUE_DATE}")
@@ -1024,8 +1024,8 @@
 	)
 	(text_box "Dew Probe (one probe)\nPurpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3, ≤ 150 nA counted in SN-08.\nRequirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements/REQ-SN-sensors.md)\nStatus: DRAFT\nInterface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)\nKey refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)\nOpen: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."
 		(exclude_from_sim no)
-		(at 15.24 12.7 0)
-		(size 254 19.05)
+		(at 120.65 12.7 0)
+		(size 127 21.59)
 		(margins 0.9525 0.9525 0.9525 0.9525)
 		(stroke
 			(width 0)
@@ -1042,109 +1042,606 @@
 		)
 		(uuid "1484ccc5-0794-515c-8e19-9dfd8d038d39")
 	)
+	(text_box "One Dew Probe input: a 10 kΩ NTC thermistor on a 3.5 mm jack, for the\ntemperature the dew control works from.\n\nNORMAL OPERATION\n• The NTC and a 1 % pull-up form a divider from the ADC's own reference\n   (VREF_PROBE), so the reading is ratiometric.\n• A filter at the ADC input keeps the sampling accurate.\n• The temperature is within ±1 °C from −20 to +30 °C.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Unplugged or shorted probe: reads far outside any real temperature, so\n   firmware can report it.\n• ESD of IEC 61000-4-2 level 4 on the probe tip, clamped at the jack.\n• The jack limits the 3.3 V leaving the box."
+		(exclude_from_sim no)
+		(at 11.43 16.79 0)
+		(size 101.6 36.06)
+		(margins 1.125 1.125 1.125 1.125)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type none)
+		)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left top)
+		)
+		(uuid "76c60e59-9473-589c-bf9a-626f29ad5876")
+	)
+	(text_box "Full text: docs/requirements/REQ-SN-sensors.md. Check: CALC = asserted in hw/calc, CI = script or\nERC in CI, HR = human review."
+		(exclude_from_sim no)
+		(at 275.65 69.61 0)
+		(size 133.35 7.08)
+		(margins 1.125 1.125 1.125 1.125)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(type none)
+		)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left top)
+		)
+		(uuid "6508e1ea-952f-5963-8e04-f4c6161b277f")
+	)
+	(text "Function"
+		(exclude_from_sim no)
+		(at 11.43 12.7 0)
+		(effects
+			(font
+				(size 2.54 2.54)
+				(thickness 0.508)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "95b98de4-044a-5b6a-9c62-7aa40cf16e1a")
+	)
+	(text "Requirements"
+		(exclude_from_sim no)
+		(at 275.65 12.7 0)
+		(effects
+			(font
+				(size 2.54 2.54)
+				(thickness 0.508)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "96d7e186-9bec-5e30-ae54-688f0cbc4b56")
+	)
+	(table
+		(column_count 3)
+		(border
+			(external yes)
+			(header yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(separators
+			(rows yes)
+			(cols yes)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+		)
+		(column_widths 16.51 96.52 20.32)
+		(row_heights 4.67 7.08 7.08 7.08 4.67 7.08 7.08 7.08)
+		(cells
+			(table_cell "ID"
+				(exclude_from_sim no)
+				(at 275.65 16.79 0)
+				(size 16.51 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "38117c63-b169-556f-8182-cfdeb5d6dae3")
+			)
+			(table_cell "Requirement (summary)"
+				(exclude_from_sim no)
+				(at 292.16 16.79 0)
+				(size 96.52 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "da8ac605-91e2-5141-afd4-afcb82c38e29")
+			)
+			(table_cell "Check"
+				(exclude_from_sim no)
+				(at 388.68 16.79 0)
+				(size 20.32 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "f1c0efdb-0073-5329-a80a-c7b8f563bc13")
+			)
+			(table_cell "SN-08"
+				(exclude_from_sim no)
+				(at 275.65 21.46 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "e8f6c906-eea5-5e04-89ba-53a0bd4bf941")
+			)
+			(table_cell "Dew Probe temperature within ±1 °C from −20 to +30 °C\n(root-sum-square of the tolerances)."
+				(exclude_from_sim no)
+				(at 292.16 21.46 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "94dc73b9-8e74-58c3-b943-5f44fc01b86e")
+			)
+			(table_cell "CALC"
+				(exclude_from_sim no)
+				(at 388.68 21.46 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "ae03566f-4ab6-5a7d-b8ae-70ee4be09a0d")
+			)
+			(table_cell "SN-09"
+				(exclude_from_sim no)
+				(at 275.65 28.54 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "7969c348-0b34-5974-b7ea-07e7db68d94a")
+			)
+			(table_cell "Unplugged and shorted Dew Probes read at least 4 × the ADC error away\nfrom any real reading."
+				(exclude_from_sim no)
+				(at 292.16 28.54 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "bc98be32-ff18-503b-b73c-b39cd1ac4e14")
+			)
+			(table_cell "CALC"
+				(exclude_from_sim no)
+				(at 388.68 28.54 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "a2a8eb98-9b15-5770-b238-364bb9c2a214")
+			)
+			(table_cell "SN-10"
+				(exclude_from_sim no)
+				(at 275.65 35.62 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "a678cabd-2f8f-5e7f-bc6d-516cf4c284bb")
+			)
+			(table_cell "Dew Probe input within the ADC source-impedance limit; VREF+ stays valid;\njack current limited."
+				(exclude_from_sim no)
+				(at 292.16 35.62 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "9e842dcf-efdf-5923-902f-29e725fd666c")
+			)
+			(table_cell "CALC"
+				(exclude_from_sim no)
+				(at 388.68 35.62 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "116c5e23-7313-5e1f-98df-061c3ce8d6cb")
+			)
+			(table_cell "SN-11"
+				(exclude_from_sim no)
+				(at 275.65 42.7 0)
+				(size 16.51 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "edebc7c4-589c-5765-80b3-e6f858d8e18d")
+			)
+			(table_cell "Every part meets the SCH-ELE-01 derating at 50 °C ambient."
+				(exclude_from_sim no)
+				(at 292.16 42.7 0)
+				(size 96.52 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "78deca59-c16d-5089-9908-41e3b313caca")
+			)
+			(table_cell "CALC"
+				(exclude_from_sim no)
+				(at 388.68 42.7 0)
+				(size 20.32 4.67)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "97ef19c9-a14d-5771-ba85-9bd4b15e37ef")
+			)
+			(table_cell "SN-12"
+				(exclude_from_sim no)
+				(at 275.65 47.37 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "8d15c52f-6428-5e88-a0a5-5d0a3227b91b")
+			)
+			(table_cell "External parts follow SHT4x Figure 1 and SCH-ELE-05/06; deviations listed\nwith reasons."
+				(exclude_from_sim no)
+				(at 292.16 47.37 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "185f5ba2-959c-5741-8423-fcded46ad963")
+			)
+			(table_cell "HR\n(SCH-CAL-04)"
+				(exclude_from_sim no)
+				(at 388.68 47.37 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "8fc42d27-feac-5d29-94f9-ec3a46a9224f")
+			)
+			(table_cell "SN-13"
+				(exclude_from_sim no)
+				(at 275.65 54.45 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "377290fc-ea1f-5741-813f-cdfb0aea294a")
+			)
+			(table_cell "Every part in hw/parts.toml with a stocked LCSC number; each Extended\npart names a stocked alternative."
+				(exclude_from_sim no)
+				(at 292.16 54.45 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "2821dd0a-9640-5df6-aecc-df9cd6453093")
+			)
+			(table_cell "CI"
+				(exclude_from_sim no)
+				(at 388.68 54.45 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "41208009-675d-5d92-aec7-de89d165ef6a")
+			)
+			(table_cell "SN-14"
+				(exclude_from_sim no)
+				(at 275.65 61.53 0)
+				(size 16.51 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "985ead67-a466-568a-b321-dcea51b7a25f")
+			)
+			(table_cell "Dew Probe tip ESD clamp for IEC 61000-4-2 level 4, off up to +3V3,\nleakage counted in SN-08."
+				(exclude_from_sim no)
+				(at 292.16 61.53 0)
+				(size 96.52 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "a48dcda1-2142-5ba0-850c-2db81db582ae")
+			)
+			(table_cell "CALC"
+				(exclude_from_sim no)
+				(at 388.68 61.53 0)
+				(size 20.32 7.08)
+				(margins 1.125 1.125 1.125 1.125)
+				(span 1 1)
+				(fill
+					(type none)
+				)
+				(effects
+					(font
+						(size 1.5 1.5)
+					)
+					(justify left top)
+				)
+				(uuid "8311cd34-44e9-51b9-acd4-d3d4206f096a")
+			)
+		)
+	)
 	(junction
-		(at 63.5 76.2)
+		(at 167.64 45.72)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "5cd884d8-78f6-5605-8806-65ca4cc6aea7")
+		(uuid "0de86167-ae3b-559a-afae-2192fb33c880")
 	)
 	(junction
-		(at 63.5 96.52)
+		(at 167.64 66.04)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "c2aa58eb-3d8c-575d-bd8a-e941eb54f2b7")
+		(uuid "9e61ac3f-fd5c-5a04-980d-1975efa575cf")
 	)
 	(junction
-		(at 91.44 76.2)
+		(at 195.58 45.72)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "1cb840c1-df56-5cb6-9ea1-af3d292b4c90")
+		(uuid "1d83fd0c-618e-58a2-b7de-d79d81af867b")
 	)
 	(no_connect
-		(at 71.12 99.06)
-		(uuid "608cf901-32c7-566d-b019-d9f5666e6ce6")
+		(at 175.26 68.58)
+		(uuid "d8e37fe8-daae-5014-8ea5-ff94c09cca57")
 	)
 	(no_connect
-		(at 81.28 96.52)
-		(uuid "2888facf-03bc-5b73-b04b-0e47c9658f67")
+		(at 185.42 66.04)
+		(uuid "b599b184-c833-5ef0-844c-298bf9d4a18b")
 	)
 	(no_connect
-		(at 81.28 99.06)
-		(uuid "bd629240-5133-500d-862a-137349ab2b2c")
+		(at 185.42 68.58)
+		(uuid "06fc0a7d-d20a-521c-900a-59bc4a913244")
 	)
 	(wire
 		(pts
-			(xy 33.02 76.2) (xy 46.99 76.2)
+			(xy 137.16 45.72) (xy 151.13 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "40c7dda5-9e89-587e-851b-43c439bbffa4")
+		(uuid "a8f85e2b-68b5-5b03-b97b-e4652953c567")
 	)
 	(wire
 		(pts
-			(xy 54.61 76.2) (xy 63.5 76.2)
+			(xy 158.75 45.72) (xy 167.64 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "439aa6f3-0bf5-5a43-b4b0-97dfb73633a8")
+		(uuid "81252ec2-9fe8-52b8-9b3f-184e65563b60")
 	)
 	(wire
 		(pts
-			(xy 63.5 76.2) (xy 72.39 76.2)
+			(xy 167.64 45.72) (xy 176.53 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "07ce7521-9dc5-5ab7-a61f-a03e91e405b0")
+		(uuid "6483e3e4-3aa7-5252-811b-199101fba595")
 	)
 	(wire
 		(pts
-			(xy 63.5 76.2) (xy 63.5 96.52)
+			(xy 167.64 45.72) (xy 167.64 66.04)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5ec8ea75-43f7-568d-8c5e-f8c58a2c96ff")
+		(uuid "74ff6abc-f28e-5bd9-8b1c-e88a3834e4d7")
 	)
 	(wire
 		(pts
-			(xy 55.88 96.52) (xy 71.12 96.52)
+			(xy 160.02 66.04) (xy 175.26 66.04)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8f6cf2fb-0791-5e55-bbb5-7a4fd5d33a7c")
+		(uuid "5c9c1258-e59e-5d3e-ac96-f7fa0d49d059")
 	)
 	(wire
 		(pts
-			(xy 80.01 76.2) (xy 91.44 76.2)
+			(xy 184.15 45.72) (xy 195.58 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e6383614-321a-544f-97bc-60383d49e91c")
+		(uuid "670d3a45-9267-5a79-aeac-677618ef0375")
 	)
 	(wire
 		(pts
-			(xy 91.44 76.2) (xy 109.22 76.2)
+			(xy 195.58 45.72) (xy 213.36 45.72)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c88f3846-6252-5114-9f40-4096eadde63e")
+		(uuid "f89e342a-41b1-5191-b603-bcc9ebe2f51b")
 	)
 	(hierarchical_label "VREF_PROBE"
 		(shape input)
-		(at 33.02 76.2 180)
+		(at 137.16 45.72 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1155,7 +1652,7 @@
 	)
 	(hierarchical_label "PROBE"
 		(shape bidirectional)
-		(at 55.88 96.52 180)
+		(at 160.02 66.04 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1166,7 +1663,7 @@
 	)
 	(hierarchical_label "ADC"
 		(shape output)
-		(at 109.22 76.2 0)
+		(at 213.36 45.72 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1177,7 +1674,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 50.8 76.2 90)
+		(at 154.94 45.72 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1187,7 +1684,7 @@
 		(dnp no)
 		(uuid "1daaec9e-7540-5d20-80f2-99a6909336dd")
 		(property "Reference" "R1"
-			(at 50.8 73.152 270)
+			(at 154.94 42.672 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1197,7 +1694,7 @@
 			)
 		)
 		(property "Value" "10k 1%"
-			(at 50.8 79.248 270)
+			(at 154.94 48.768 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1207,7 +1704,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1218,7 +1715,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1229,7 +1726,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1240,7 +1737,7 @@
 			)
 		)
 		(property "Role" "RPU"
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1251,7 +1748,7 @@
 			)
 		)
 		(property "MPN" "0402WGF1002TCE"
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1262,7 +1759,7 @@
 			)
 		)
 		(property "LCSC" "C25744"
-			(at 50.8 76.2 270)
+			(at 154.94 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1293,7 +1790,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 76.2 76.2 90)
+		(at 180.34 45.72 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1303,7 +1800,7 @@
 		(dnp no)
 		(uuid "49d99bbb-9462-51b2-9bfc-113f85bbae2f")
 		(property "Reference" "R2"
-			(at 76.2 73.152 270)
+			(at 180.34 42.672 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1313,7 +1810,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 76.2 79.248 270)
+			(at 180.34 48.768 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1323,7 +1820,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1334,7 +1831,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1345,7 +1842,7 @@
 			)
 		)
 		(property "Description" "Resistor"
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1356,7 +1853,7 @@
 			)
 		)
 		(property "Role" "RS"
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1367,7 +1864,7 @@
 			)
 		)
 		(property "MPN" "0402WGF1001TCE"
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1378,7 +1875,7 @@
 			)
 		)
 		(property "LCSC" "C11702"
-			(at 76.2 76.2 270)
+			(at 180.34 45.72 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1409,7 +1906,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 91.44 80.01 0)
+		(at 195.58 49.53 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1419,7 +1916,7 @@
 		(dnp no)
 		(uuid "655d96d7-7a53-59c0-a584-de082aa34421")
 		(property "Reference" "C1"
-			(at 94.615 78.994 0)
+			(at 198.755 48.514 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1430,7 +1927,7 @@
 			)
 		)
 		(property "Value" "100nF 16V X7R"
-			(at 94.615 81.026 0)
+			(at 198.755 50.546 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1441,7 +1938,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1452,7 +1949,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1463,7 +1960,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1474,7 +1971,7 @@
 			)
 		)
 		(property "Role" "CF"
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1485,7 +1982,7 @@
 			)
 		)
 		(property "MPN" "CL05B104KO5NNNC"
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1496,7 +1993,7 @@
 			)
 		)
 		(property "LCSC" "C1525"
-			(at 91.44 80.01 0)
+			(at 195.58 49.53 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1527,7 +2024,7 @@
 	)
 	(symbol
 		(lib_id "Power_Protection:USBLC6-2SC6")
-		(at 76.2 96.52 0)
+		(at 180.34 66.04 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1537,7 +2034,7 @@
 		(dnp no)
 		(uuid "4dc2749e-b73d-51c8-aaa2-0489960e24ee")
 		(property "Reference" "U1"
-			(at 82.55 101.6 0)
+			(at 186.69 71.12 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1548,7 +2045,7 @@
 			)
 		)
 		(property "Value" "USBLC6-2SC6"
-			(at 82.55 103.505 0)
+			(at 186.69 73.025 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1559,7 +2056,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1570,7 +2067,7 @@
 			)
 		)
 		(property "Datasheet" "https://www.st.com/resource/en/datasheet/usblc6-2.pdf"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1581,7 +2078,7 @@
 			)
 		)
 		(property "Description" "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1592,7 +2089,7 @@
 			)
 		)
 		(property "Role" "UESD"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1603,7 +2100,7 @@
 			)
 		)
 		(property "MPN" "USBLC6-2SC6"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1614,7 +2111,7 @@
 			)
 		)
 		(property "LCSC" "C7519"
-			(at 76.2 96.52 0)
+			(at 180.34 66.04 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1657,7 +2154,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 76.2 91.44 0)
+		(at 180.34 60.96 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1667,7 +2164,7 @@
 		(dnp no)
 		(uuid "ae13eb23-26f1-5e24-b454-e287868f032d")
 		(property "Reference" "#PWR2"
-			(at 76.2 95.25 0)
+			(at 180.34 64.77 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1678,7 +2175,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 76.2 87.884 0)
+			(at 180.34 57.404 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1688,7 +2185,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 76.2 91.44 0)
+			(at 180.34 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1699,7 +2196,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 76.2 91.44 0)
+			(at 180.34 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1710,7 +2207,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 76.2 91.44 0)
+			(at 180.34 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1738,7 +2235,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 76.2 104.14 0)
+		(at 180.34 73.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1748,7 +2245,7 @@
 		(dnp no)
 		(uuid "c110dea8-face-53a3-927c-94d42d419896")
 		(property "Reference" "#PWR3"
-			(at 76.2 110.49 0)
+			(at 180.34 80.01 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1759,7 +2256,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 76.2 107.95 0)
+			(at 180.34 77.47 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1769,7 +2266,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 76.2 104.14 0)
+			(at 180.34 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1780,7 +2277,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 76.2 104.14 0)
+			(at 180.34 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1791,7 +2288,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 76.2 104.14 0)
+			(at 180.34 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1819,7 +2316,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 91.44 83.82 0)
+		(at 195.58 53.34 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1829,7 +2326,7 @@
 		(dnp no)
 		(uuid "b292f1f0-33d2-5b39-b575-72dca4ea4537")
 		(property "Reference" "#PWR1"
-			(at 91.44 90.17 0)
+			(at 195.58 59.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1840,7 +2337,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 91.44 87.63 0)
+			(at 195.58 57.15 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1850,7 +2347,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 91.44 83.82 0)
+			(at 195.58 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1861,7 +2358,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 91.44 83.82 0)
+			(at 195.58 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1872,7 +2369,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 91.44 83.82 0)
+			(at 195.58 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

@@ -39,6 +39,26 @@ class Symbol:
                 self._pins.setdefault((int(m[1]), int(m[2])), []).append((num, float(at[1]), float(at[2])))
                 self.angles[num] = float(at[3]) if len(at) > 3 else 0.0
 
+    def body(self, unit=1, body_style=1):
+        """Points that bound the graphics of one unit, symbol coordinates (y up)."""
+        name = self.lib_id.split(":", 1)[1]
+        pts = []
+        for sub in sx.children(self.node, "symbol"):
+            u, b = (int(v) for v in sub[1][len(name) + 1:].split("_"))
+            if u not in (0, unit) or b not in (0, body_style):
+                continue
+            for g in sx.children(sub, "rectangle"):
+                pts += [(float(sx.child(g, k)[1]), float(sx.child(g, k)[2])) for k in ("start", "end")]
+            for g in sx.children(sub, "polyline") + sx.children(sub, "bezier"):
+                pts += [(float(p[1]), float(p[2])) for p in sx.children(sx.child(g, "pts"), "xy")]
+            for g in sx.children(sub, "arc"):
+                pts += [(float(sx.child(g, k)[1]), float(sx.child(g, k)[2])) for k in ("start", "mid", "end")]
+            for g in sx.children(sub, "circle"):
+                cx, cy = (float(v) for v in sx.child(g, "center")[1:3])
+                r = float(sx.child(g, "radius")[1])
+                pts += [(cx - r, cy - r), (cx + r, cy + r)]
+        return pts
+
     def pins(self, unit=1, body_style=1):
         """Pins of one unit; unit 0 and body style 0 are shared by all units and styles."""
         return [p for (u, b), ps in sorted(self._pins.items()) if u in (0, unit) and b in (0, body_style)

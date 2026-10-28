@@ -32,6 +32,22 @@ CODES = {"U1": "C3034735", "FBVDD": "C1002", "CVDD1": "C19666", "CVDD2": "C1525"
 SPECIAL = {7: "VREF+", 10: "PF0", 11: "PF1", 55: "PD5"}
 BIDIR = ("I2C", "USB", "SYS_SW", "USART", "GPIO_Analog")
 
+FUNCTION = """The STM32G0B1 controller and the parts it needs to run: supply filtering, clock, reset, boot and the shared pull-ups.
+
+NORMAL OPERATION
+- Runs from +3V3 through a ferrite, with the decoupling DS13560 shows. VREF+ is filtered and also feeds the Dew Probes (VREF_PROBE).
+- An 8 MHz crystal gives the clock, starting reliably down to −20 °C.
+- Boots from flash. A firmware update starts from the Host's command, which enters the ROM bootloader; SWD on the 3-pin header stays available.
+- NRST also resets the I/O expander, so every MCU reset puts all switched loads off.
+- Holds the internal I²C pull-ups (EEPROM, I/O expander, INA226), the TMC2209 UART pull-up and series resistor, and the DEN pull-down.
+
+FAULTS AND HOW THE BLOCK REACTS
+- In reset: DEN is held low, so no current-sense output is driven, and every expander line returns to an input.
+- A Power Output fault drives current into the IS pins; it stays within the pin limits.
+
+SECOND SOURCES
+- STM32G0B1RET6 is a drop-in; STM32G0B0RET6 fits the same footprint unchanged."""
+
 
 def shape(pin):
     """Sheet-pin direction of a pin-map net, from the MCU's side (SCH-HIE-06)."""
@@ -187,4 +203,5 @@ def build():
     p.wire(cn.pin(1), (202, cn.pin(1)[1]))
     p.label("NRST", (202, cn.pin(1)[1]), 180)
     gnd(cn.pin(2))
+    p.sides(FUNCTION)
     return p

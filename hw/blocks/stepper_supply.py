@@ -19,6 +19,17 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 CODES = {"U1": "C3662793", "CIN": "C49678", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
 RILM = {"Base": ("C25867", "1.5k", "4 A"), "Ext": ("C25890", "3.3k", "2 A")}
 
+FUNCTION = """The switched motor supply VMOT for this board's stepper drivers.
+
+NORMAL OPERATION
+- EN turns on VMOT from +12V_IN through an eFuse. It is off at power-up and while its driver (the expander or an MCU pin) is in reset.
+- At turn-on it charges the drivers' bulk capacitors without current-limiting, and VMOT is up within 200 ms.
+- The current limit rides through a motor start.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Overload or jammed motor: the eFuse cuts it within 10 ms, latches off and reports on FLT (open drain).
+- Input overvoltage is handled by the Input Protection, not here."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -105,4 +116,5 @@ def build(board="Base"):
     for q in (ctmr, ra, rb, cdv):
         gnd(q.pin(2))
     gnd(u.pin(8))
+    p.sides(FUNCTION)
     return p

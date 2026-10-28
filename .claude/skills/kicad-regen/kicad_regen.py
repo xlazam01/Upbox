@@ -29,7 +29,8 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
 HW = REPO / "hw"
-EXTRA_INPUTS = ("fw/pinmap",)   # read by hw/blocks (board_pins.toml), copied beside hw/ for the build
+EXTRA_INPUTS = ("fw/pinmap", "docs/requirements")  # read by hw/blocks (board_pins.toml) and schgen (sheet requirement
+#                                                     tables), copied beside hw/ for the build
 KICAD_CLI = os.environ.get("KICAD_CLI", str(Path(sys.executable).parent / "kicad-cli.exe"))
 EDGE = os.environ.get("EDGE", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
 SKIP = shutil.ignore_patterns("datasheets", "*-backups", ".history", "__pycache__", ".pytest_cache", "*.lck",

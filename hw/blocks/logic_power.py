@@ -33,6 +33,21 @@ CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", 
          "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
          "LBUCK": "C96951", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
 
+FUNCTION = """Makes the 3.3 V logic rail +3V3 for both boards, and takes the USB-C connection to the Host.
+
+NORMAL OPERATION
+- With 12 V present, a buck converter makes +3V3 (3.22–3.42 V) from +12V_TAP, through its own fuse.
+- With 12 V absent but USB attached, the same buck runs from VBUS (down to 4.40 V), so the MCU, sensors and settings work over USB alone. A switch connects VBUS only when 12 V is absent.
+- With 12 V present the box draws less than 0.1 mA from the Host's VBUS.
+- VBUS_SENSE tells the MCU that a Host is attached.
+- USB-C: a sink with Rd on both CC pins, ESD protection on the data lines, and a filtered shield.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Short on the 12 V tap: the tap fuse opens.
+- Overload from USB: a PTC limits the VBUS current.
+- No Host attached: VBUS is held below 0.8 V, as USB Type-C requires.
+- 12 V hot-plugged with USB attached: the VBUS switch stays within its gate rating."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -173,4 +188,5 @@ def build():
     p.junction((202, 74))
     flag((202, 70))                                               # +3V3 is made here
     rail("+3V3", "+3V3", (206, 74))
+    p.sides(FUNCTION)
     return p

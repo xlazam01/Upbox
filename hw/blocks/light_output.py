@@ -38,6 +38,22 @@ CODES = {"U1": "C3662793", "CEF": "C49678", "RILM": "C25879", "CDVDT": "C1538", 
 
 LEFT = {"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")}
 
+FUNCTION = """The Light Output for the Flat Panel: up to 1 A to the panel's LEDs, either at constant current or as switched 12 V with PWM dimming.
+
+NORMAL OPERATION
+- The LIGHT_EN eFuse feeds both paths. Firmware turns on only one path at a time.
+- Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from PA4 (DAC or filtered PWM) sets it, from near zero up to 0.65–1.09 A at full scale. CC_EN enables it.
+- PWM: a P-FET switches the 12 V rail onto Light+ at the LIGHT_PWM rate (25 kHz, shared timer).
+- Everything is off at power-up and while the MCU or the expander is in reset. The light stays off until a command turns it on.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Overload or short: the eFuse limits at 1.27–1.75 A, latches off and reports on LIGHT_FLT.
+- Turn-off with a long cable: a clamp diode on Light+ takes the cable's inductive current.
+- ESD of IEC 61000-4-2 level 4 on Light+, absorbed by the switch's body diode into the input capacitors.
+
+NOT IN THIS BLOCK
+- No current monitor on the Light Output (review decision A5, #126)."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -207,4 +223,5 @@ def build():
     p.junction(dout.pin(1))
     gnd(dout.pin(2))
     p.hlabel("LIGHT_P", (304, 142), "output", 0)
+    p.sides(FUNCTION)
     return p

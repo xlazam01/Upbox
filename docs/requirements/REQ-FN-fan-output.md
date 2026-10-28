@@ -35,18 +35,18 @@ Decided on #83, 2026-10-26:
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| FN-01 | The eFuse SHALL run across the rail range and survive the TVS clamp. | CALC |
-| FN-02 | The eFuse SHALL trip above 1.1× the 0.3 A rating, let a fan start at up to 1.5× its rating without tripping, stay cool at its limit, survive the start ramp, bring the fan up within 200 ms and cut a short within 10 ms. | CALC |
-| FN-03 | With the expander in reset the fan SHALL be off; EN SHALL turn it on from a 3.3 V output; FLT SHALL be readable by the expander. | CALC |
-| FN-04 | The PWM SHALL run at 21–28 kHz (Intel 4-wire fan spec) and hold the fan's PWM pin at ≤ 0.8 V when sinking for a fan whose pull-up is ≥ 3.3 kΩ to 5.25 V. | CALC |
-| FN-05 | Every fan pin SHALL survive the fan's 12 V (up to the OVLO maximum) on it indefinitely, for example a cable crimped with pins swapped, with every part inside its rating and the MCU pins within the FT pin limit. | CALC |
-| FN-06 | The tach input SHALL read the fan's open collector at the MCU thresholds and follow the fastest supported fan (12 000 rpm, 2 pulses per revolution). | CALC |
-| FN-07 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient, and each connector contact SHALL carry the eFuse limit at ≤ 80 % of its rating (CONN-01). | CALC |
-| FN-08 | Firmware SHALL keep the fan off unless the setting "fan fitted" is on (default off). With it on, by default: fan off below 40 °C board temperature (MCU sensor), duty ramping to 100 % at 48 °C, full speed on a TMC2209 overtemperature prewarning; a stall alarm when the tach reads below 10 % of nominal for 2 s while the duty is above the minimum; after an eFuse latch, at most three restarts through EN before the fan is reported failed. Every threshold is a setting. The PWM duty is inverted (high = sink on). | HR |
-| FN-09 | The external components SHALL follow TPS25947 SLVSFC9C 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| FN-10 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FN-01 | eFuse runs across the rail range and survives the TVS clamp. | The eFuse SHALL run across the rail range and survive the TVS clamp. | CALC |
+| FN-02 | eFuse trips above 1.1 × 0.3 A, lets a fan start at 1.5 × its rating, fan up within 200 ms, short cut within 10 ms. | The eFuse SHALL trip above 1.1× the 0.3 A rating, let a fan start at up to 1.5× its rating without tripping, stay cool at its limit, survive the start ramp, bring the fan up within 200 ms and cut a short within 10 ms. | CALC |
+| FN-03 | Fan off with the expander in reset; EN turns it on from 3.3 V; FLT readable by the expander. | With the expander in reset the fan SHALL be off; EN SHALL turn it on from a 3.3 V output; FLT SHALL be readable by the expander. | CALC |
+| FN-04 | PWM at 21–28 kHz (Intel 4-wire spec); the fan's PWM pin held at ≤ 0.8 V when sinking. | The PWM SHALL run at 21–28 kHz (Intel 4-wire fan spec) and hold the fan's PWM pin at ≤ 0.8 V when sinking for a fan whose pull-up is ≥ 3.3 kΩ to 5.25 V. | CALC |
+| FN-05 | Every fan pin survives 12 V on it indefinitely (miswired cable), MCU pins within their limits. | Every fan pin SHALL survive the fan's 12 V (up to the OVLO maximum) on it indefinitely, for example a cable crimped with pins swapped, with every part inside its rating and the MCU pins within the FT pin limit. | CALC |
+| FN-06 | Tach input reads the fan's open collector and follows fans up to 12 000 rpm. | The tach input SHALL read the fan's open collector at the MCU thresholds and follow the fastest supported fan (12 000 rpm, 2 pulses per revolution). | CALC |
+| FN-07 | SCH-ELE-01 derating at 50 °C; each connector contact carries the eFuse limit at ≤ 80 %. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient, and each connector contact SHALL carry the eFuse limit at ≤ 80 % of its rating (CONN-01). | CALC |
+| FN-08 | Firmware: fan off unless fitted; temperature ramp, stall alarm, at most three restarts after a latch. | Firmware SHALL keep the fan off unless the setting "fan fitted" is on (default off). With it on, by default: fan off below 40 °C board temperature (MCU sensor), duty ramping to 100 % at 48 °C, full speed on a TMC2209 overtemperature prewarning; a stall alarm when the tach reads below 10 % of nominal for 2 s while the duty is above the minimum; after an eFuse latch, at most three restarts through EN before the fan is reported failed. Every threshold is a setting. The PWM duty is inverted (high = sink on). | HR |
+| FN-09 | External parts follow the TPS25947 application circuit; deviations listed with reasons. | The external components SHALL follow TPS25947 SLVSFC9C 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| FN-10 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 

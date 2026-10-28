@@ -22,6 +22,18 @@ Open: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the 
 CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 
+FUNCTION = """One Dew Probe input: a 10 kΩ NTC thermistor on a 3.5 mm jack, for the temperature the dew control works from.
+
+NORMAL OPERATION
+- The NTC and a 1 % pull-up form a divider from the ADC's own reference (VREF_PROBE), so the reading is ratiometric.
+- A filter at the ADC input keeps the sampling accurate.
+- The temperature is within ±1 °C from −20 to +30 °C.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Unplugged or shorted probe: reads far outside any real temperature, so firmware can report it.
+- ESD of IEC 61000-4-2 level 4 on the probe tip, clamped at the jack.
+- The jack limits the 3.3 V leaving the box."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -53,4 +65,5 @@ def build():
     p.junction(cf.pin(1))
     p.part("power:GND", "#PWR1", "GND", cf.pin(2), txt="lib")
     p.hlabel("ADC", (86, 60), "output", 0)
+    p.sides(FUNCTION)
     return p

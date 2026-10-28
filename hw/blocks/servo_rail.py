@@ -37,6 +37,24 @@ CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "
          "CVS": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C353528", "RPU": "C25744", "RSC": "C21190",
          "CEO": "C29823", "DSE": "C477994"}
 
+FUNCTION = """The Servo Rail and servo signal for the Flat Panel: a selectable 5, 6 or 7.4 V supply for the cover servo, and its control line.
+
+NORMAL OPERATION
+- A buck converter makes the rail. VSEL0 and VSEL1 select 5 V (both low), 6 V or 7.4 V. No state of the select lines, a stuck line included, gives more than 7.4 V.
+- SERVO_EN switches the rail onto Servo V+ through an eFuse. At power-up and in reset the rail is off and set to 5 V; firmware applies the saved voltage after the settings load.
+- The rail carries 1.5 A continuously and up to 3 A peaks. Firmware ends anything above 1.5 A after 10 s as a stall.
+- The MCU reads Servo V+ on PA2 (SERVO_VSENSE) within ±7 %, to confirm the setting.
+- SERVO_OUT carries RC PWM or the half-duplex Feetech serial bus at up to 1 Mbaud.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Overload or short: the eFuse limits at about 4 A, latches off and reports on SERVO_FLT.
+- Failed (shorted) buck: the rail must never reach 12 V. The eFuse cuts off at 8.1–8.7 V, and firmware sees the voltage on PA2 and latches the rail off.
+- Servo supply wired onto the signal pin: survived indefinitely, and the MCU pin stays protected.
+- ESD of IEC 61000-4-2 level 4 on the servo signal and on Servo V+.
+
+NOT IN THIS BLOCK
+- No current monitor on the Servo Rail (#126 follow-up)."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -215,4 +233,5 @@ def build():
     p.junction(dse.pin(1))
     gnd(dse.pin(2))
     p.hlabel("SERVO_SIG", (90, ys), "bidirectional", 0)
+    p.sides(FUNCTION)
     return p

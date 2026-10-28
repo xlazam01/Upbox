@@ -300,6 +300,17 @@ def read_sheet(path):
         w, h = (float(v) for v in sx.child(tb, "size")[1:3])
         sf.notes.append(str(tb[1]))
         sf.texts.append(Text("text_box", str(tb[1]), Box(x, y, x + w, y + h)))
+    for tbl in sx.children(tree, "table"):                # a table is checked as one box, its outline
+        cells = sx.children(sx.child(tbl, "cells"), "table_cell")
+        boxes = []
+        for c in cells:
+            x, y, _ = sx.xy(c)
+            w, h = (float(v) for v in sx.child(c, "size")[1:3])
+            boxes.append(Box(x, y, x + w, y + h))
+        if boxes:
+            outline = Box(min(b.x1 for b in boxes), min(b.y1 for b in boxes), max(b.x2 for b in boxes),
+                          max(b.y2 for b in boxes))
+            sf.texts.append(Text("table", str(cells[0][1]), outline))
     for t in sx.children(tree, "text"):
         x, y, a = sx.xy(t)
         sf.notes.append(str(t[1]))

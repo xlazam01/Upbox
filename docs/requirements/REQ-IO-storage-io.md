@@ -53,23 +53,23 @@ The line assignment of both expanders is `fw/pinmap/board_pins.toml` (ADR 0009).
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| IO-01 | The EEPROM ring SHALL reach at least 1 million moves at 2 writes per move, counting every record write as a full page cycle, and SHALL outlast the product life at heavy use; data retention SHALL exceed the product life. | CALC |
-| IO-02 | A move interrupted by power loss SHALL be detectable: firmware commits the "moving" marker before the first step, within the move-start budget. A torn record SHALL fall back to the previous one (CRC and sequence number). | CALC + HR |
-| IO-03 | The EEPROM SHALL run within its supply range on `+3V3`. | CALC |
-| IO-04 | Every MCU reset SHALL reset the TCA6416A (all lines high-Z inputs): the shortest reset the MCU acts on SHALL exceed the expander's reset pulse width, and the expander's RESET leakage SHALL stay within the MC-05 allowance. | CALC |
-| IO-05 | While the expander is in reset, every power-switching line SHALL be held off by its bias resistor against the expander's leakage, and every expander output except the LEDs SHALL have a bias. Before jumping to the ROM bootloader without a reset, firmware SHALL return the expander lines to inputs. | CALC + HR |
-| IO-06 | Fault inputs SHALL read high and low with margin at the expander, and the INT pull-up SHALL stay within the INT sink and rise well inside 10 µs. | CALC |
-| IO-07 | Every panel LED SHALL be visible at the low corner and dim enough for night use at the high corner, within the LED's and its driver's ratings. | CALC |
-| IO-08 | The TCA6416A SHALL keep at least 2 spare lines (`board_pins.toml`). | CALC |
-| IO-09 | The TLA2528 AVDD (its reference) SHALL stay in range behind its filter, be decoupled as Figure 51 shows, and the TLA2528's total error SHALL be taken no better than the MCU ADC's, so SN-08 and SN-09 hold for the Extension Dew Probes. | CALC |
-| IO-10 | Each TLA2528 IS input SHALL settle to ½ LSB within the auto-sequence acquisition window; each Dew Probe input SHALL lose less than 1 LSB to charge sharing; the IS fault clamp SHALL keep the pin within its voltage and current limits. | CALC |
-| IO-11 | The Extension stepper eFuse FLT SHALL read high and low with margin at the TLA2528 GPIO and stay within AVDD + 0.3 V. The TLA2528 has no reset pin: firmware SHALL reset it (RST bit) when it starts. | CALC + HR |
-| IO-12 | The internal I²C SHALL have unique addresses, none at 0x5D; run no faster than its slowest device; stay within MC-09's bus capacitance; meet the strictest device's rise time; keep the pull-up current within the weakest sink; and stay below 50 % bus load. | CALC |
-| IO-13 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
-| IO-14 | The external components SHALL follow TCA6416A Figure 9-1, TLA2528 Figure 51 and AT24C256C section 4; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| IO-15 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| IO-01 | EEPROM ring lasts at least 1 million moves and outlasts the product life; retention beyond it. | The EEPROM ring SHALL reach at least 1 million moves at 2 writes per move, counting every record write as a full page cycle, and SHALL outlast the product life at heavy use; data retention SHALL exceed the product life. | CALC |
+| IO-02 | A move cut by power loss is detectable; a torn record falls back to the previous one (CRC, sequence). | A move interrupted by power loss SHALL be detectable: firmware commits the "moving" marker before the first step, within the move-start budget. A torn record SHALL fall back to the previous one (CRC and sequence number). | CALC + HR |
+| IO-03 | EEPROM runs within its supply range on +3V3. | The EEPROM SHALL run within its supply range on `+3V3`. | CALC |
+| IO-04 | Every MCU reset also resets the TCA6416A, so all its lines return to high-Z inputs. | Every MCU reset SHALL reset the TCA6416A (all lines high-Z inputs): the shortest reset the MCU acts on SHALL exceed the expander's reset pulse width, and the expander's RESET leakage SHALL stay within the MC-05 allowance. | CALC |
+| IO-05 | In expander reset every power-switching line is held off by its bias resistor. | While the expander is in reset, every power-switching line SHALL be held off by its bias resistor against the expander's leakage, and every expander output except the LEDs SHALL have a bias. Before jumping to the ROM bootloader without a reset, firmware SHALL return the expander lines to inputs. | CALC + HR |
+| IO-06 | Fault inputs read with margin at the expander; the INT pull-up rises well inside 10 µs. | Fault inputs SHALL read high and low with margin at the expander, and the INT pull-up SHALL stay within the INT sink and rise well inside 10 µs. | CALC |
+| IO-07 | Panel LEDs visible at the low corner and dim enough for night use at the high corner. | Every panel LED SHALL be visible at the low corner and dim enough for night use at the high corner, within the LED's and its driver's ratings. | CALC |
+| IO-08 | The TCA6416A keeps at least 2 spare lines. | The TCA6416A SHALL keep at least 2 spare lines (`board_pins.toml`). | CALC |
+| IO-09 | TLA2528 reference in range and decoupled; its error counted no better than the MCU ADC's. | The TLA2528 AVDD (its reference) SHALL stay in range behind its filter, be decoupled as Figure 51 shows, and the TLA2528's total error SHALL be taken no better than the MCU ADC's, so SN-08 and SN-09 hold for the Extension Dew Probes. | CALC |
+| IO-10 | TLA2528 inputs settle within the acquisition window; the IS fault clamp keeps the pins in their limits. | Each TLA2528 IS input SHALL settle to ½ LSB within the auto-sequence acquisition window; each Dew Probe input SHALL lose less than 1 LSB to charge sharing; the IS fault clamp SHALL keep the pin within its voltage and current limits. | CALC |
+| IO-11 | Extension stepper eFuse FLT reads with margin at the TLA2528; firmware resets the TLA2528 at start. | The Extension stepper eFuse FLT SHALL read high and low with margin at the TLA2528 GPIO and stay within AVDD + 0.3 V. The TLA2528 has no reset pin: firmware SHALL reset it (RST bit) when it starts. | CALC + HR |
+| IO-12 | Internal I²C: unique addresses, speed, capacitance, rise time and sink current within every device's limits. | The internal I²C SHALL have unique addresses, none at 0x5D; run no faster than its slowest device; stay within MC-09's bus capacitance; meet the strictest device's rise time; keep the pull-up current within the weakest sink; and stay below 50 % bus load. | CALC |
+| IO-13 | Every part meets the SCH-ELE-01 derating at 50 °C ambient. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
+| IO-14 | External parts follow the TCA6416A, TLA2528 and AT24C256C application circuits; deviations listed. | The external components SHALL follow TCA6416A Figure 9-1, TLA2528 Figure 51 and AT24C256C section 4; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| IO-15 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 

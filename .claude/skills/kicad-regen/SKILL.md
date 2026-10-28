@@ -1,6 +1,6 @@
 ---
 name: kicad-regen
-description: Stale check for UpBox's generated KiCad files (schematics, Base Unit board). Use after editing a generator input (hw/blocks, hw/calc, hw/parts.toml, board.toml, hw/lib, schgen, pcbgen, fw/pinmap), when asked whether the KiCad files are up to date, or to regenerate them and show what changed.
+description: Stale check for UpBox's generated KiCad files (schematics, Base Unit board). Use after editing a generator input (hw/blocks, hw/calc, hw/parts.toml, board.toml, hw/lib, schgen, pcbgen, fw/pinmap, docs/requirements), when asked whether the KiCad files are up to date, or to regenerate them and show what changed.
 ---
 
 The schematics come from each `hw/**/build.py` and the Base Unit board from `hw/tools/pcbgen/pcbgen.py` with `board.toml`. [`kicad_regen.py`](kicad_regen.py) rebuilds `hw/` in a scratch copy and compares the result with the files in `hw/`. Schematic and project files are compared byte for byte, because schgen is deterministic. The board is compared by content (footprints, nets, outline, zones, drawings), so pcbgen's UUID churn is ignored. Its output is a text summary, before/after/diff PNGs of only the changed pages, and an HTML report.
@@ -25,6 +25,6 @@ PY="C:/Program Files/KiCad/10.0/bin/python.exe"
 
 ## Notes
 
-- The check also copies `fw/pinmap/` (blocks read `board_pins.toml`) and hashes it with `hw/` as inputs.
+- The check also copies `fw/pinmap/` (blocks read `board_pins.toml`) and `docs/requirements/` (schgen reads the Summary column for the requirement table on each block sheet) and hashes them with `hw/` as inputs.
 - A board difference can be either a changed input or a hand edit made in KiCad. The text summary lists each moved footprint, so ask the user which one it is when the move isn't explained by the edit.
 - Rendering uses `kicad-cli` SVG export and headless Edge (override with `KICAD_CLI` / `EDGE`). The board image shows `Edge.Cuts, F/B.Fab, F/B.Courtyard` and the Counterparts layer (`User.1`).
