@@ -313,7 +313,7 @@ def generate(project_dir, cfg, out):
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                          | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         fp.SetPosition(vec(ox + h["at"][0], oy + h["at"][1]))
-        fp.SetLocked(True)
+        fp.SetLocked(h.get("locked", True))
         board.Add(fp)
 
     for k in cfg.get("keepout", []):
