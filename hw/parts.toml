@@ -202,7 +202,8 @@ class = "extended"
 package = "CP_Elec_10x10"
 voltage_v = 35
 alternative = "C46550413"  # jieerrui JVJ35V470M10x10, same size
-rating_src = "JLCPCB/LCSC listing C976030, read 2026-10-25"
+datasheet = "hw/datasheets/dmbj-rvt-series-datasheet.pdf"
+rating_src = "DMBJ RVT series No. 2018062601 p14: 35 V 470 µF D10 x 10.2, 286 mA ripple at 105 °C 120 Hz"
 
 [parts.C8545]
 desc = "N-MOSFET 60 V 115 mA SOT-23 (UVLO latch switch)"
@@ -212,7 +213,8 @@ class = "basic"
 package = "SOT-23"
 voltage_v = 60
 vgs_th_max_v = 2.5
-rating_src = "JLCPCB/LCSC listing C8545, read 2026-10-25"
+datasheet = "hw/datasheets/jcet-2n7002-datasheet.pdf"
+rating_src = "JCET 2N7002 Rev J Sep 2016 p1 VDS 60 V; p2 Vth(GS) 1.0-2.5 V (ratings in hw/calc/fan_output.py)"
 
 [parts.C5378]
 desc = "Capacitor 220 nF 50 V X7R 0805"
@@ -222,6 +224,26 @@ class = "basic"
 package = "0805"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
+
+[parts.C1615]
+desc = "Capacitor 330 nF 25 V X7R 0603"
+mpn = "0603B334K250NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "preferred"
+package = "0603"
+voltage_v = 25
+alternative = "C107070"  # YAGEO CC0603KRX7R8BB334, extended
+rating_src = "JLCPCB/LCSC listing C1615, read 2026-10-28"
+
+[parts.C107070]
+desc = "Capacitor 330 nF 25 V X7R 0603 (alternative for C1615)"
+mpn = "CC0603KRX7R8BB334"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0603"
+voltage_v = 25
+alternative = "C1615"
+rating_src = "JLCPCB/LCSC listing C107070, read 2026-10-28"
 
 [parts.C13967]
 desc = "Capacitor 470 nF 50 V X7R 0805"
@@ -554,7 +576,8 @@ class = "basic"
 package = "0603"
 current_a = 0.2
 dcr_ohm = 0.45
-rating_src = "JLCPCB/LCSC listing C1002, read 2026-10-26"
+datasheet = "hw/datasheets/sunlord-gz-series-datasheet.pdf"
+rating_src = "Sunlord GZ series (revised 2024-06-19) p3 GZ1608D601TF row: 600 Ω ±25 % at 100 MHz, DCR max 0.45 Ω, Ir 200 mA"
 
 [parts.C19666]
 desc = "Capacitor 4.7 µF 16 V X5R 0603"
@@ -1053,7 +1076,8 @@ voltage_v = 25
 esr_ohm = 0.028
 ripple_a = 2.9
 alternative = "C55388452"  # RYM225V220UF6.3*9, 40 mΩ hybrid, same D6.3 footprint (taller)
-rating_src = "JLCPCB/LCSC listing C46550464, read 2026-10-26"
+datasheet = "hw/datasheets/jieerrui-ma-series-datasheet.pdf"
+rating_src = "jieerrui MA series Rev 2.0 p3 MA25V220M6X8 row: ESR 28 mΩ max and 2900 mA ripple at 105 °C 100 kHz"
 
 [parts.C393084]
 desc = "Shunt 25 mΩ ±1 % 50 ppm/K 2 W 2512"

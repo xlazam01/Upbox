@@ -20,6 +20,7 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 - The worst-case branch draw is 2.8 A on the Base Unit and 1.4 A on the Extension Module (#34).
 - The motor rail is `+12V_IN` up to the OVLO backstop (16.49 V), with transients up to the TVS clamp (24.4 V) ([REQ-IP](REQ-IP-input-protection.md)). Logic runs on `+3V3` ([REQ-LP](REQ-LP-logic-power.md)).
 - Maximum ambient inside the box is 50 °C, as in REQ-PO.
+- Motor moves (decided by MartinLaza on #127, 2026-10-28; [REQ-PB](REQ-PB-power-budget.md) open point 9): the motors never move continuously. Firmware moves one Base Unit motor at a time, for at most 3 minutes per move at the cap, during imaging. Both motors moving continuously at the cap would heat the box to about 61 °C.
 
 ## Interface
 
@@ -64,6 +65,7 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 | ST-11 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | ST-12 | The motor connector SHALL be protected for IEC 61000-4-2 level 4 (#81): each motor output SHALL have a capacitor to GND within TMC2209 3.7 (100 pF–1 nF), costing at most 5 % of the driver loss, and the home input an ESD clamp at the connector that stays off with the motor rail on the pin. | CALC |
 | ST-13 | Firmware SHALL cap the run current (IRUN with the current scale) at 1.1 A RMS, CS ≤ 17 with the 100 mΩ sense resistors, and the hold current at 1.0 A RMS (#127). | CALC + HR |
+| ST-14 | Firmware SHALL move at most one Base Unit motor at a time at a current above holding. A move at the 1.1 A run current cap SHALL end after at most 3 minutes (`T_MOVE`), and the motors SHALL then rest at holding for at least `move_rest_min()` (about 26 min) before the next move (`hw/calc/power_budget.py`, #127). A firmware thermal-budget model MAY replace the fixed rest if it keeps the inside air within the same PB-08 limit (open point 8). | CALC + HR |
 
 ## Application circuit and deviations
 
@@ -97,3 +99,4 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #58), includi
 5. **MCU sheet addition (approved 2026-10-26):** the UART series resistor and pull-up add MC-15 to REQ-MCU.
 6. The ENN pull-up value (10 kΩ per sheet, 5 kΩ on the Base Unit with two sheets) settles pin map open point 3 for ENN.
 7. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+8. **Move limits rest on an assumed box heat capacity (#127, ST-14):** one motor moving at the cap adds 1.69 W to the box. REQ-PB PB-08 checks a 3-minute move from the typical rig: it ends at 49.9 °C, a 0.1 K margin, with the box heat capacity `C_BOX` assumed at 200 J/K (time constant about 11 min). The longest move is about 197 s at 200 J/K and 148 s at 150 J/K, because the limit is proportional to the heat capacity. The bring-up measurement of the box time constant replaces the assumption; if it comes out lower, `T_MOVE` and the rest change with it, and so does ST-14. A move at the cap with the input at its 11.5 A latch may last only about 49 s and is not covered (REQ-PB open point 9). The ripple bring-up check (open point 3) may limit move time at the cap further.

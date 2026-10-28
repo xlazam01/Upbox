@@ -40,3 +40,7 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `lelon-vzh-series-datasheet.pdf` | Lelon VZH series (VZH101M1VTR-0607, C176683) | Cat. 2025E3, p115-117 | LCSC (C176683) | 2026-10-27 |
 | `nexperia-pesd24vs1ul-datasheet.pdf` | Nexperia PESD24VS1UL | Product data sheet, 2 May 2024 | nexperia.com | 2026-10-26 |
 | `onsemi-mmsz5221bt1-series-datasheet.pdf` | onsemi MMSZ52xxBT1G series (MMSZ5237BT1G, alternative of C22395557 MMSZ5237B) | MMSZ5221BT1/D Rev 17, March 2024 | onsemi.com | 2026-10-28 |
+| `jcet-2n7002-datasheet.pdf` | JCET (Jiangsu Changjiang) 2N7002 | Rev J, Sep 2016 | JLCPCB (C8545) | 2026-10-28 |
+| `dmbj-rvt-series-datasheet.pdf` | DMBJ RVT series (RVT1V471M1010, C976030) | No. 2018062601, 2018-06-26 | LCSC (C976030) | 2026-10-28 |
+| `jieerrui-ma-series-datasheet.pdf` | jieerrui (JIERR) MA series (MA25V220M6X8, C46550464) | Rev 2.0 | JLCPCB (C46550464) | 2026-10-28 |
+| `sunlord-gz-series-datasheet.pdf` | Sunlord GZ series (GZ1608D601TF, C1002) | revised 2024-06-19 | JLCPCB (C1002) | 2026-10-28 |
