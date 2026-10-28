@@ -44,13 +44,13 @@ Decided on #83, 2026-10-26:
 | FN-05 | Every fan pin SHALL survive the fan's 12 V (up to the OVLO maximum) on it indefinitely, for example a cable crimped with pins swapped, with every part inside its rating and the MCU pins within the FT pin limit. | CALC |
 | FN-06 | The tach input SHALL read the fan's open collector at the MCU thresholds and follow the fastest supported fan (12 000 rpm, 2 pulses per revolution). | CALC |
 | FN-07 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient, and each connector contact SHALL carry the eFuse limit at ≤ 80 % of its rating (CONN-01). | CALC |
-| FN-08 | Firmware SHALL keep the fan off unless the setting "fan fitted" is on (default off). With it on, by default: fan off below 40 °C board temperature (MCU sensor), duty ramping to 100 % at 48 °C, full speed on a TMC2226 overtemperature prewarning; a stall alarm when the tach reads below 10 % of nominal for 2 s while the duty is above the minimum; after an eFuse latch, at most three restarts through EN before the fan is reported failed. Every threshold is a setting. The PWM duty is inverted (high = sink on). | HR |
+| FN-08 | Firmware SHALL keep the fan off unless the setting "fan fitted" is on (default off). With it on, by default: fan off below 40 °C board temperature (MCU sensor), duty ramping to 100 % at 48 °C, full speed on a TMC2209 overtemperature prewarning; a stall alarm when the tach reads below 10 % of nominal for 2 s while the duty is above the minimum; after an eFuse latch, at most three restarts through EN before the fan is reported failed. Every threshold is a setting. The PWM duty is inverted (high = sink on). | HR |
 | FN-09 | The external components SHALL follow TPS25947 SLVSFC9C 8.2.2; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | FN-10 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 
-U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 100 nF 50 V 0805 and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ3V3 and CT 10 nF at the MCU side, `FAN_TACH` out.
+U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 100 nF 50 V 0805 and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT BZT52C3V3 (MMSZ3V3T1G alternative) and CT 10 nF at the MCU side, `FAN_TACH` out.
 
 The deviations and design choices below were approved by MartinLaza on 2026-10-26 (#83), including the current-limited PWM sink (option 1) and its ≥ 3.3 kΩ fan pull-up limit.
 
@@ -65,7 +65,7 @@ The deviations and design choices below were approved by MartinLaza on 2026-10-2
 
 ## Open points
 
-1. **2N7002 datasheet:** VGS(th) min, RDS(on) at 3.3 V, RθJA and TJ max come from the LCSC listing (assumptions in the report). Store the CJ datasheet and replace them; the FN-04 and FN-05 margins depend on them.
+1. **2N7002 datasheet:** stored (`jcet-2n7002-datasheet.pdf`, STRICT-14). It gives no RDS(on) limit below VGS = 5 V, so the calc scales the 5 V maximum (7.5 Ω) by the overdrive over VGS(th) max. With the gate at +3V3 min less the RS drop, that is about 100 Ω, and FN-04 is at 0.68 V of 0.8 V (was 0.54 V with 7.5 Ω). Approved by MartinLaza 2026-10-28; measure the low level at bring-up with the strongest fan pull-up.
 2. **Fan PWM pull-up:** the ≥ 3.3 kΩ assumption covers typical fans. Measure the fans you intend to use (PWM pin short-circuit current ≤ 1.6 mA at 5.25 V).
 3. **ESD on the fan cable:** the cable leaves the box. The tach series resistor and zener, the 60 V sink and COUT are the only measures. Align them with the #81 approach (PR #87) once it merges.
 4. **Cooling effect:** the 2 K/W box resistance with the fan is an estimate (REQ-PB report, 45.5 °C in the design case). The bring-up measurement replaces it.

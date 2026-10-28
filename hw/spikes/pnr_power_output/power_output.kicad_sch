@@ -3573,7 +3573,7 @@
 				)
 			)
 		)
-		(property "MPN" "MMSZ3V3T1G"
+		(property "MPN" "BZT52C3V3"
 			(at 157.48 130.81 90)
 			(hide yes)
 			(show_name no)
@@ -3584,7 +3584,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C94381"
+		(property "LCSC" "C353528"
 			(at 157.48 130.81 90)
 			(hide yes)
 			(show_name no)

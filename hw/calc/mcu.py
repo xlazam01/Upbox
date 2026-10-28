@@ -45,7 +45,8 @@ T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p1 operating temperature min")
 
 # ---------------------------------------------------------------- project decisions
 SAMPLE_CYCLES = decided(39.5, "", "REQ-MCU MC-07: every ADC channel samples for 39.5 ADC cycles at 35 MHz (1.13 µs)")
-R_DEW_PULLUP = decided(10e3, "Ω", "#38: Dew Probe NTC 10 kΩ with a 10 kΩ pull-up, so the source is at most 10 kΩ")
+R_DEW_PULLUP = decided(10e3, "Ω", "#38: Dew Probe NTC 10 kΩ with a 10 kΩ pull-up")
+R_DEW_SERIES = decided(1e3, "Ω", "#38: 1 kΩ RS in series with the Dew Probe ADC input (sensors.py DEW RS, SN-10)")
 F_I2C = decided(400e3, "Hz", "#39: internal I2C at 400 kHz (Fast-mode)")
 TR_I2C = decided(300e-9, "s", "I2C-bus spec UM10204 Table 10: Fast-mode rise time max 300 ns")
 IOL_I2C = decided(3e-3, "A", "I2C-bus spec UM10204 Table 9: Fast-mode VOL 0.4 V at 3 mA sink")
@@ -57,7 +58,7 @@ I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare 
 I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
 C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 6 devices on the Base Unit and the link to the TLA2528, ~10 pF each plus wiring")
 C_UART_BUS = assume(60e-12, "F", "TMC UART bus: 3 driver pins and the link to the Extension Module")
-BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2226 adapts to the master)")
+BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2209 adapts to the master)")
 R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
@@ -95,7 +96,7 @@ def adc_sources():
     rs = po.val("RSENSE")
     return {
         "Power Output SENSE (RADC + RIS_PROT + RSENSE)": po.val("RADC") + po.val("RIS_PROT") + rs,
-        "Dew Probe (10 kΩ pull-up ‖ NTC)": R_DEW_PULLUP,
+        "Dew Probe (10 kΩ pull-up ‖ NTC, + 1 kΩ RS)": R_DEW_PULLUP + R_DEW_SERIES,
     }
 
 

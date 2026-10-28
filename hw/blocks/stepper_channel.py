@@ -18,20 +18,20 @@ R0402, R0805, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_
                               "Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_2012Metric")
 
 NOTE = """Stepper Channel (one channel)
-Purpose: TMC2209-LA-T stepper driver (TMC2226-SA-T second source on another footprint): 100 mΩ sense resistors, VS bulk and ceramics, 5VOUT, VCC_IO and charge-pump capacitors, VREF/SPREAD/STDBY/CLK to GND, single-wire UART, ENN pull-up, home input protected against the motor rail; ESD (#81, IEC 61000-4-2 level 4): 470 pF on each motor output (Figure 3.4), PESD24VS1UL on the home pin.
+Purpose: TMC2209-LA-T stepper driver (TMC2226-SA-T second source on another footprint): 100 mΩ sense resistors, VS bulk (2 x 100 µF, #127) and ceramics, 5VOUT, VCC_IO and charge-pump capacitors, VREF/SPREAD/STDBY/CLK to GND, single-wire UART, ENN pull-up, home input protected against the motor rail; ESD (#81, IEC 61000-4-2 level 4): 470 pF on each motor output (Figure 3.4), PESD24VS1UL on the home pin.
 Requirements: ST-01, ST-02, ST-03, ST-04, ST-05, ST-06, ST-07, ST-10, ST-11, ST-12 (docs/requirements/REQ-ST-stepper.md)
 Status: DRAFT
 Interface: STEP, DIR, ENN, MS1, MS2, HOME_CONN, VMOT (in); DIAG, HOME, OA1, OA2, OB1, OB2 (out); TMC_UART (bidir); +3V3, GND (system rails)
 Key refs: TMC2209 datasheet Fig 3.1, Fig 3.4, chapter 8; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58 and #81)
-Package exceptions: R1, R2 (0.5 W 0805 sense), C1 (100 µF electrolytic, 6.3 x 7.7 mm)
+Package exceptions: R1, R2 (0.5 W 0805 sense), C1, C14 (100 µF electrolytic, 6.3 x 7.7 mm)
 Pin-named labels: MS1, MS2, OA1, OA2, OB1, OB2 (TMC2209 pin names, not channel numbers)
 Symbol stand-in: D2 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.
 Open: R1/R2 Kelvin to the driver GND and the exposed pad copper at layout; C10-C13 and D2 next to the motor connector; VMOT is a sheet pin (per-board rail, SCH-HIE-07)."""
 
 # role -> LCSC, as in CHANNEL of hw/calc/stepper.py
-CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C176683", "CVS2": "C49678",
+CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C176683", "CVS4": "C176683", "CVS2": "C49678",
          "CVS3": "C49678", "C5V1": "C377773", "C5V2": "C307331", "CIO": "C1525", "CCP": "C1532", "CVCP": "C307331",
-         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C94381", "CH": "C15195",
+         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C353528", "CH": "C15195",
          "CMA1": "C1537", "CMA2": "C1537", "CMB1": "C1537", "CMB2": "C1537", "DHE": "C477994"}
 
 
@@ -79,14 +79,15 @@ def build():
     # ---------------------------------------------------------------- supplies (top): VMOT on VS, VCP, VCC_IO
     vs, vcp, vio = u.pin(22), u.pin(6), u.pin(15)
     cvs1 = part("Device:C_Polarized", "C1", "CVS1", "100uF 35V", (170, 73), 0, "Capacitor_SMD:CP_Elec_6.3x7.7")
-    cvs2 = cap("C2", "CVS2", "100nF 50V X7R", (186, 73), C0805)
-    cvs3 = cap("C3", "CVS3", "100nF 50V X7R", (202, 73), C0805)
+    cvs4 = part("Device:C_Polarized", "C14", "CVS4", "100uF 35V", (186, 73), 0, "Capacitor_SMD:CP_Elec_6.3x7.7")
+    cvs2 = cap("C2", "CVS2", "100nF 50V X7R", (202, 73), C0805)
+    cvs3 = cap("C3", "CVS3", "100nF 50V X7R", (218, 73), C0805)
     p.hlabel("VMOT", (118, 70), "input", 180)
-    p.wire((118, 70), (vs[0], 70), (vcp[0], 70), cvs1.pin(1), cvs2.pin(1), cvs3.pin(1))
+    p.wire((118, 70), (vs[0], 70), (vcp[0], 70), cvs1.pin(1), cvs4.pin(1), cvs2.pin(1), cvs3.pin(1))
     p.wire((vs[0], 70), vs)
-    for q in ((vs[0], 70), (vcp[0], 70), cvs1.pin(1), cvs2.pin(1)):
+    for q in ((vs[0], 70), (vcp[0], 70), cvs1.pin(1), cvs4.pin(1), cvs2.pin(1)):
         p.junction(q)
-    for q in (cvs1, cvs2, cvs3):
+    for q in (cvs1, cvs4, cvs2, cvs3):
         gnd(q.pin(2))
     cvcp = cap("C8", "CVCP", "100nF 50V X7R", (vcp[0], 77))       # VCP to VS
     p.wire((vcp[0], 70), cvcp.pin(1))

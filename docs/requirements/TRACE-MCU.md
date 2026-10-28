@@ -15,7 +15,7 @@ Maps each requirement of [REQ-MCU](REQ-MCU-controller.md) to its check (SCH-CAL-
 | MC-09 | calc: pull-up max / rise-time limit; pull-up min / 3 mA sink limit; pull-up power |
 | MC-10 | calc: GPIO sourced current / total. pin map: PC13–PC15 slow inputs only |
 | MC-11 | calc: DEN_BASE in reset / BTS7008 VDI(TH) min; DEN driven high through the pull-down / VDI(TH) max |
-| MC-15 | calc: UART rise time / 10 % of a bit; MCU pin current with a TMC2226 driving against it |
+| MC-15 | calc: UART rise time / 10 % of a bit; MCU pin current with a TMC2209 driving against it |
 | MC-12 | pin map: every signal exists on the G0B0, pin 12 never PF2, no PA9/PA10 remap. HR: Y1 fitted on every build |
 | MC-13 | HR: topology against DS13560 Figures 15, 20 and 27 and the deviation table |
 | MC-14 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |

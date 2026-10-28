@@ -151,8 +151,8 @@
    "number": 19,
    "name": "PA2",
    "type": "I/O",
-   "net": null,
-   "signal": null,
+   "net": "SERVO_VSENSE",
+   "signal": "ADC1_IN2",
    "bias": null
   },
   {

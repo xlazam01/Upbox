@@ -1299,7 +1299,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "I/O Expander\nPurpose: TCA6416A at 0x20 on the internal I2C (ADDR to GND): eFuse EN/FLT for the stepper, servo and light rails, the Servo Rail select lines, the LM3409 enable and the Ambient Sensor supply switch; RESET from NRST, so every MCU reset returns all lines to high-Z inputs. Each line's bias resistor is on the sheet of the part it drives. Status LEDs (green, red) sink into P12 and P13; the power LED is hard-wired on +3V3.\nRequirements: IO-04, IO-05, IO-06, IO-07, IO-08, IO-12, IO-13, IO-14, IO-15 (docs/requirements/REQ-IO-storage-io.md)\nStatus: DRAFT\nInterface: NRST, STEP_EFUSE_FLT, SERVO_EFUSE_FLT, LIGHT_EFUSE_FLT, FAN_EFUSE_FLT (in); EXP_INT, STEP_EFUSE_EN, SERVO_EFUSE_EN, LIGHT_EFUSE_EN, SERVO_VSEL0, SERVO_VSEL1, LIGHT_CC_EN, AMB_PWR_EN_N, FAN_EFUSE_EN (out); I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)\nKey refs: TCA6416A SCPS194F Figure 9-1 p26, Table 5-1; values and checks hw/calc/storage_io.py; lines fw/pinmap/board_pins.toml [expander.base]; deviations in REQ-IO (approved on PR #64)\nProject symbol: UpBox:TCA6416A for U1: no stock symbol (the TCA9555/PCA9555 symbols have A0-A2 where the TCA6416A has RESET, ADDR and VCCI). Pins from SCPS194F Table 5-1 (RTW column); the stock WQFN-24 4x4 mm footprint has the RTW0024B land (EP 2.45 mm, pad 25), tied to GND.\nOpen: P14-P17 are spares with no bias: firmware sets them as outputs low (Figure 9-1 note E); two LEDs under one light pipe (REQ-IO open point 3)."
+	(text_box "I/O Expander\nPurpose: TCA6416A at 0x20 on the internal I2C (ADDR to GND): eFuse EN/FLT for the stepper, servo and light rails, the Servo Rail select lines, the LM3409 enable and the Ambient Sensor supply switch; RESET from NRST, so every MCU reset returns all lines to high-Z inputs. Each line's bias resistor is on the sheet of the part it drives. Status LEDs (green, red) sink into P12 and P13; the power LED is hard-wired on +3V3.\nRequirements: IO-04, IO-05, IO-06, IO-07, IO-08, IO-12, IO-13, IO-14, IO-15 (docs/requirements/REQ-IO-storage-io.md)\nStatus: DRAFT\nInterface: NRST, STEP_EFUSE_FLT, SERVO_EFUSE_FLT, LIGHT_EFUSE_FLT, FAN_EFUSE_FLT (in); EXP_INT, STEP_EFUSE_EN, SERVO_EFUSE_EN, LIGHT_EFUSE_EN, SERVO_VSEL0, SERVO_VSEL1, LIGHT_CC_EN, AMB_PWR_EN_N, FAN_EFUSE_EN (out); I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)\nKey refs: TCA6416A SCPS194F Figure 9-1 p26, Table 5-1; values and checks hw/calc/storage_io.py; lines fw/pinmap/board_pins.toml [expander.base]; deviations in REQ-IO (approved on PR #64)\nProject symbol: UpBox:TCA6416A for U1: no stock symbol (the TCA9555/PCA9555 symbols have A0-A2 where the TCA6416A has RESET, ADDR and VCCI). Pins from SCPS194F Table 5-1 (RTW column); the stock WQFN-24 4x4 mm footprint has the RTW0024B land (EP 2.45 mm, pad 25), tied to GND.\nSpares: P16, P17 pulled down by 100 kΩ (Figure 9-1 note E: P-port inputs that may float need resistors; they float while NRST holds the expander in reset).\nOpen: two LEDs under one light pipe (REQ-IO open point 3)."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 381 25.4)
@@ -1342,14 +1342,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "702d8552-097b-503d-8741-e93950e0e201")
-	)
-	(no_connect
-		(at 203.2 157.48)
-		(uuid "a0226b1e-e0a2-5a01-9fa9-b8f7d0733617")
-	)
-	(no_connect
-		(at 203.2 160.02)
-		(uuid "72a44401-7648-5fd1-948a-aa976da609ba")
 	)
 	(wire
 		(pts
@@ -1630,6 +1622,26 @@
 			(type default)
 		)
 		(uuid "02d9ae51-6cde-5597-bda3-3f28db13a454")
+	)
+	(wire
+		(pts
+			(xy 203.2 157.48) (xy 220.98 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fb5b4485-b301-5823-b7d1-5b6b530627e2")
+	)
+	(wire
+		(pts
+			(xy 203.2 160.02) (xy 210.82 160.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "674548d8-d281-5513-a5dd-db09ea0a6bc9")
 	)
 	(wire
 		(pts
@@ -2932,6 +2944,388 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 220.98 161.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3d1398d3-a139-5c6b-a459-a32ee734e11b")
+		(property "Reference" "R5"
+			(at 223.52 160.274 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 223.52 162.306 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "RSP1"
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402WGF1003TCE"
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 220.98 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "37b591ae-5750-58a9-8dce-26802b0582d2")
+		)
+		(pin "2"
+			(uuid "9ba7f02e-a2f1-5318-ac85-3c91be495ca0")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
+					(reference "R1905")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 220.98 165.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3352e908-41f9-599e-8972-039457af2b8f")
+		(property "Reference" "#PWR8"
+			(at 220.98 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 220.98 168.91 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 220.98 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 220.98 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 220.98 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1f5d2fec-a43b-53e4-85a4-17540eb4e04d")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
+					(reference "#PWR1908")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 210.82 163.83 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "3adc1174-2f8b-5bca-b42b-959dcc0ba3cb")
+		(property "Reference" "R6"
+			(at 213.36 162.814 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 213.36 164.846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "RSP2"
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402WGF1003TCE"
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 210.82 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "67ea03c8-c959-5ea4-9d96-b10d6012de57")
+		)
+		(pin "2"
+			(uuid "838df906-734d-5b43-b636-da6e9e30c97d")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
+					(reference "R1906")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 210.82 167.64 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b699b1b6-b2a7-5019-a3dc-e4ea95a1a5ed")
+		(property "Reference" "#PWR9"
+			(at 210.82 173.99 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 210.82 171.45 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 210.82 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 210.82 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 210.82 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1cecf23e-66ea-5335-8f8f-054f9952b83e")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
+					(reference "#PWR1909")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:LED")
 		(at 259.08 157.48 90)
 		(unit 1)
@@ -3169,8 +3563,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "3352e908-41f9-599e-8972-039457af2b8f")
-		(property "Reference" "#PWR8"
+		(uuid "5abdcfbc-f986-5a88-8573-2db1f020db48")
+		(property "Reference" "#PWR10"
 			(at 259.08 157.48 0)
 			(hide yes)
 			(show_name no)
@@ -3225,12 +3619,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "1f5d2fec-a43b-53e4-85a4-17540eb4e04d")
+			(uuid "e05a83f3-d52f-5b73-a660-5019323d0956")
 		)
 		(instances
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
-					(reference "#PWR1908")
+					(reference "#PWR1910")
 					(unit 1)
 				)
 			)
@@ -3474,8 +3868,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b699b1b6-b2a7-5019-a3dc-e4ea95a1a5ed")
-		(property "Reference" "#PWR9"
+		(uuid "656ac27f-11e6-54aa-ba1d-1b57d733d1a6")
+		(property "Reference" "#PWR11"
 			(at 274.32 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -3530,12 +3924,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "1cecf23e-66ea-5335-8f8f-054f9952b83e")
+			(uuid "90faa5fd-e260-5166-9afb-efb0379e840a")
 		)
 		(instances
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
-					(reference "#PWR1909")
+					(reference "#PWR1911")
 					(unit 1)
 				)
 			)
@@ -3779,8 +4173,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "5abdcfbc-f986-5a88-8573-2db1f020db48")
-		(property "Reference" "#PWR10"
+		(uuid "0076857e-0275-5602-893a-18c20d0e5f44")
+		(property "Reference" "#PWR12"
 			(at 289.56 168.91 0)
 			(hide yes)
 			(show_name no)
@@ -3835,12 +4229,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e05a83f3-d52f-5b73-a660-5019323d0956")
+			(uuid "c4b5e68e-ada6-52d2-823e-c42ef5fc2293")
 		)
 		(instances
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
-					(reference "#PWR1910")
+					(reference "#PWR1912")
 					(unit 1)
 				)
 			)
@@ -3856,8 +4250,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "656ac27f-11e6-54aa-ba1d-1b57d733d1a6")
-		(property "Reference" "#PWR11"
+		(uuid "13e0fbf5-eded-5e44-88d0-e46d8ed8051e")
+		(property "Reference" "#PWR13"
 			(at 289.56 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -3912,12 +4306,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "90faa5fd-e260-5166-9afb-efb0379e840a")
+			(uuid "af7e800e-adeb-568e-8f15-4ade16787728")
 		)
 		(instances
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/69bd8db6-e4a2-547c-9d98-5cd2b7f51d92"
-					(reference "#PWR1911")
+					(reference "#PWR1913")
 					(unit 1)
 				)
 			)

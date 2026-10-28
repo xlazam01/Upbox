@@ -10,7 +10,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 
 - Switch: Infineon BTS7008-1EPP, with the BTS7004-1EPP as the footprint- and pin-compatible fallback ([ADR 0007](../adr/0007-single-channel-bts7008-1epp-for-all-switched-outputs.md)).
 - Current sense is indicative; firmware does the overcurrent trip: fast 1.5× rating for 10 ms, slow 1.1× for 2 s ([#33](https://github.com/xlazam01/Upbox/issues/33)).
-- One DEN line per board; every IN has a bias resistor, pull-down by default, pull-up to +3V3 on the 6 A mount output (#33).
+- One DEN line per board; every IN has a bias resistor, pull-down by default, pull-up to +3V3 on the Base Unit's 5 A Host Output (J6), so the Host boots with the box (#33, #125).
 - The supply comes from the input protection: 11–15 V window, over-voltage cutoff about 15.5 V, SMCJ15A clamp ([#32](https://github.com/xlazam01/Upbox/issues/32)).
 - Derating counts the 28 V absolute maximum of VS as the switch's rated voltage; transients up to the TVS clamp must stay below it (decision 2 on #28).
 - Maximum ambient inside the box is taken as **50 °C** until the system requirements fix it (decision 3 on #28, REQ-SCH open point 2).

@@ -8,7 +8,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 ## Decided inputs
 
-- One TPS560430X buck to 3.3 V. It is fed from the 12 V tap after the ideal diode, before the hot-swap, through a 1 A / 63 V fuse and an SS14. When there is no 12 V, it is fed from USB VBUS through a USBLC6-2SC6, a 500 mA PTC and a reverse-blocking element ([#37](https://github.com/xlazam01/Upbox/issues/37)).
+- One TPS560430X buck to 3.3 V. It is fed from the 12 V tap after the ideal diode, before the hot-swap, through a 1 A / 63 V fuse and an M7 silicon rectifier. When there is no 12 V, it is fed from USB VBUS through a USBLC6-2SC6, a 500 mA PTC and a reverse-blocking element ([#37](https://github.com/xlazam01/Upbox/issues/37)).
 - 12 V has priority. With 12 V present the box draws essentially nothing from the Host and never drives VBUS (#37).
 - USB-only: the whole 3.3 V domain runs, the descriptor declares bMaxPower = **200 mA** (raised from #37's 100 mA on PR #56, 2026-10-26), and every 12 V function reports unavailable (#37).
 - One MCU pin senses VBUS. Firmware connects the D+ pull-up only while VBUS is present (#37).
@@ -38,7 +38,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 | LP-02 | The buck SHALL run from the 12 V tap across the whole input window and survive the TVS clamp voltage. | CALC |
 | LP-03 | With only USB present, the buck SHALL start and regulate at the lowest VBUS (4.40 V) at the worst 3.3 V load. | CALC |
 | LP-04 | The USB-only VBUS current SHALL be computed for the power budget (REQ-PB PB-07). | CALC (in REQ-PB) |
-| LP-05 | With 12 V present, the VBUS switch SHALL stay off, the box SHALL draw less than 0.1 mA from the Host, and every part SHALL withstand the tap voltage. | CALC |
+| LP-05 | With 12 V present, the VBUS switch SHALL stay off, the box SHALL draw less than 0.1 mA from the Host, and every part SHALL withstand the tap voltage. The VBUS switch's gate–source voltage SHALL stay within its rating on any edge of the tap, including a 12 V hot-plug with USB attached and a surge to the TVS clamp. | CALC |
 | LP-06 | With no Host attached, the box SHALL hold VBUS below 0.8 V (USB Type-C vSafe0V). | CALC |
 | LP-07 | `VBUS_SENSE` SHALL read high at VBUS ≥ 4.40 V, SHALL not exceed the `+3V3` rail at the highest VBUS, and SHALL read low with no Host attached. | CALC |
 | LP-08 | The tap fuse SHALL carry the buck's full-rating input current continuously at the maximum ambient, SHALL not open on plug-in, and SHALL interrupt a short on the tap within its rating. | CALC |
@@ -53,7 +53,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 ## Application circuit and deviations
 
-Topology: `+12V_TAP → RTAP → FTAP → DTAP (SS14) → BUCK_IN`; `VBUS_CONN → UESD (VBUS pin) → FUSB → QUSB (drain to VBUS, source to BUCK_IN, gate to +12V_TAP through RQG) → BUCK_IN`. `BUCK_IN → UBUCK` with CIN1 ‖ CIN2, EN tied to VIN, CBOOT, LBUCK and COUT, feedback through RFBT/RFBB. `VBUS_CONN → RVB1/RVB2 → VBUS_SENSE`. RCC1 and RCC2 go from CC1/CC2 to GND, and RSH ‖ CSH from SHIELD to GND.
+Topology: `+12V_TAP → RTAP → FTAP → DTAP (M7) → BUCK_IN`; `VBUS_CONN → UESD (VBUS pin) → FUSB → QUSB (drain to VBUS, source to BUCK_IN, gate to +12V_TAP through RQG, DQG from gate (anode) to BUCK_IN (cathode)) → BUCK_IN`. `BUCK_IN → UBUCK` with CIN1 ‖ CIN2, EN tied to VIN, CBOOT, LBUCK and COUT, feedback through RFBT/RFBB. `VBUS_CONN → RVB1/RVB2 → VBUS_SENSE`. RCC1 and RCC2 go from CC1/CC2 to GND, and RSH ‖ CSH from SHIELD to GND.
 
 The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), together with the 200 mA bMaxPower.
 
@@ -65,7 +65,9 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), togethe
 | Feedback divider | 51 k / 22.1 k (Table 1) | 51 k / 22 k | Basic values; 3.32 V nominal |
 | Inductor | 12 µH (Table 1) | 12 µH, 6 × 6 mm, 2.2 A | Saturation above the 1.4 A peak current limit, so an output short does not saturate it |
 | Output capacitor | 22 µF 10 V | 22 µF 25 V X5R 0805 | Basic part |
+| Tap diode (proposed 2026-10-27, schematic review STRICT-04; awaiting approval) | SS14 diode-OR (#37) | **M7** 1 A 1000 V silicon rectifier, SMA, Basic | On USB alone `+12V_TAP` is undriven and holds QUSB's gate; an SS14 leaking ~1 mA at 50 °C into the tap's 11.4 kΩ divider load lifts the gate to ~3.4 V and the P-FET drops to its body diode. The M7 leaks ≤ 50 µA even at 125 °C (gate ≤ 0.57 V). Costs 0.55 V more drop on the 12 V path (duty 0.35 of 0.95) |
 | Input capacitor | 2.2 µF, 2× max input | 2.2 µF 50 V X5R 0805 + 100 nF 50 V | Rated for the tap at the OVLO backstop with 2× margin |
+| QUSB gate clamp (decided by MartinLaza 2026-10-28, schematic review STRICT-12) | none (#37) | **DQG MMSZ5237B 8.2 V zener** (hongjiacheng, C22395557, Preferred, no setup fee, $0.02), anode on the gate, cathode on `BUCK_IN`; alternative onsemi MMSZ5237BT1G | The gate follows the tap through RQG into Ciss (τ ≈ 6.5 µs). The source follows it through RTAP into CIN (τ ≈ 1–2.5 µs, depending on CIN1's DC bias). On a fast tap edge the two drift apart. A 12 V hot-plug is not fast: HGATE turns QOV on at ≤ 75 µA into ≥ 1.44 nF Crss, so the tap rises at ≤ 0.052 V/µs and \|VGS\| stays ≤ 5.6 V. A surge to the 24.4 V clamp from a low input has no such limit: an ideal edge gives 11–13 V, beyond the ±12 V rating. The zener holds VGS between +0.9 V and −8.8 V (VZ max at 50 °C) on any edge. A 9.1 V MMSZ5239B was 0.81 of the rating at 50 °C. A G–S resistor would cut the USB-on drive below LP-05's 2 V margin. Changing RQG only moves the overshoot to the positive side. Its leakage adds about 0.36 V to the gate on USB alone (margin 2.05 V) |
 
 ## Open points
 
@@ -75,3 +77,4 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #56), togethe
 4. **RTAP pulse energy** comes from a typical 1206 thick-film figure (0.5 J at ~1 ms), with no resistor datasheet. The fuse melts with 0.13 J in it.
 5. **Alternatives:** TPS560430XF (forced PWM) draws more at light load, which matters in USB-only mode. The PTC and fuse alternatives have only listing ratings.
 6. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+7. **DQG datasheet:** the fitted hongjiacheng MMSZ5237B's own datasheet is not stored (LCSC blocks scripted downloads). LP-05 uses the onsemi MMSZ5237BT1G figures (the alternative, same JEDEC 1N5237B limits, which the LCSC listing repeats). Its leakage at 50 °C is assumed to be 5.7× the 25 °C maximum.

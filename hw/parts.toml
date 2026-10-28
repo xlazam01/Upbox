@@ -1,7 +1,8 @@
 # UpBox approved parts (ADR 0005). Every schematic symbol's LCSC field must name a part here (checked in CI).
 #
 # class: basic | preferred | extended, as the JLCPCB parts library lists it ("preferred" is Extended with the
-#   preferred flag). Every unique extended or preferred part costs a setup fee per board order.
+#   preferred flag). On JLCPCB Economic PCBA (the assumed assembly) every unique extended part costs a
+#   feeder-loading fee ($3.07, read 2026-10-27) per board order; preferred parts are exempt.
 # alternative: a stocked LCSC part that fits the same footprint without a schematic change. Required for
 #   extended and preferred parts and for critical parts. Where none is stocked, `no_alternative` gives the
 #   reason instead (the connector list's open points).
@@ -106,19 +107,29 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C1530, read 2026-10-25"
 
 # Input protection (REQ-IP, #32)
-[parts.C2941042]
-desc = "Ideal-diode controller, external N-FET, 20 mV regulation, SOT-23-6"
-mpn = "LM74700QDBVRQ1"
+[parts.C3215600]
+desc = "Ideal-diode controller with OV cut-off, back-to-back N-FETs, 10.5 mV regulation, WSON-12 3x3"
+mpn = "LM74800QDRRRQ1"
 manufacturer = "Texas Instruments"
 class = "extended"
-package = "SOT-23-6"
+package = "WSON-12-1EP_3x3mm"
 critical = true
-alternative = "C22468156"  # Maxinmicro MX74700T, same pinout and characteristics
-datasheet = "hw/datasheets/ti-lm74700-q1-datasheet.pdf"
-rating_src = "LM74700-Q1 datasheet SNOSD17G (ratings in hw/calc/input_protection.py)"
+alternative = "C7216630"  # LM74800MDRRR, same die and pinout, -55..150 °C grade
+datasheet = "hw/datasheets/ti-lm7480-q1-datasheet.pdf"
+rating_src = "LM7480-Q1 datasheet SNOSD95C (ratings in hw/calc/input_protection.py)"
+
+[parts.C94463]
+desc = "TVS 20 V standoff, 1.5 kW, bidirectional, SMC (input, ahead of the FETs)"
+mpn = "SMCJ20CA/TR13"
+manufacturer = "Brightking"
+class = "extended"
+package = "D_SMC"
+alternative = "C152086"  # BORN SMCJ20CA
+datasheet = "hw/datasheets/brightking-smcj-series-datasheet.pdf"
+rating_src = "Brightking SMCJ series datasheet Rev 21-Jul-14 (ratings in hw/calc/input_protection.py)"
 
 [parts.C500543]
-desc = "N-MOSFET 40 V 0.75 mΩ, D2PAK-7 (ideal-diode FET)"
+desc = "N-MOSFET 40 V 0.75 mΩ, D2PAK-7 (ideal-diode and OV cut-off FETs)"
 mpn = "IRFS7430TRL7PP"
 manufacturer = "Infineon"
 class = "extended"
@@ -140,13 +151,13 @@ datasheet = "hw/datasheets/infineon-ipb017n10n5lf-datasheet-en.pdf"
 rating_src = "IPB017N10N5LF datasheet Rev 2.3 (ratings in hw/calc/input_protection.py)"
 
 [parts.C111822]
-desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative for C2653582)"
 mpn = "LM5069MM-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
 package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
-alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel
+alternative = "C2653582"  # LM5069MMX-2/NOPB, same part on a larger reel (fitted: cheaper at LCSC)
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
 rating_src = "LM5069 datasheet SNVS452G (ratings in hw/calc/input_protection.py)"
 
@@ -182,6 +193,7 @@ tolerance = 0.005
 tcr_ppm = 25
 alternative = "C2908364"  # Milliohm HoLR2512 ±1 %, REQ-IP open point 5
 rating_src = "JLCPCB/LCSC listing C48868281, read 2026-10-25"
+datasheet = "hw/datasheets/milliohm-hocg2512-shunt-datasheet.pdf"
 
 [parts.C976030]
 desc = "Capacitor 470 µF 35 V ±20 % aluminium electrolytic, SMD D10 x 10.2 mm"
@@ -191,7 +203,8 @@ class = "extended"
 package = "CP_Elec_10x10"
 voltage_v = 35
 alternative = "C46550413"  # jieerrui JVJ35V470M10x10, same size
-rating_src = "JLCPCB/LCSC listing C976030, read 2026-10-25"
+datasheet = "hw/datasheets/dmbj-rvt-series-datasheet.pdf"
+rating_src = "DMBJ RVT series No. 2018062601 p14: 35 V 470 µF D10 x 10.2, 286 mA ripple at 105 °C 120 Hz"
 
 [parts.C8545]
 desc = "N-MOSFET 60 V 115 mA SOT-23 (UVLO latch switch)"
@@ -201,7 +214,8 @@ class = "basic"
 package = "SOT-23"
 voltage_v = 60
 vgs_th_max_v = 2.5
-rating_src = "JLCPCB/LCSC listing C8545, read 2026-10-25"
+datasheet = "hw/datasheets/jcet-2n7002-datasheet.pdf"
+rating_src = "JCET 2N7002 Rev J Sep 2016 p1 VDS 60 V; p2 Vth(GS) 1.0-2.5 V (ratings in hw/calc/fan_output.py)"
 
 [parts.C5378]
 desc = "Capacitor 220 nF 50 V X7R 0805"
@@ -211,6 +225,35 @@ class = "basic"
 package = "0805"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C5378, read 2026-10-25"
+
+[parts.C1615]
+desc = "Capacitor 330 nF 25 V X7R 0603"
+mpn = "0603B334K250NT"
+manufacturer = "FH (Guangdong Fenghua)"
+class = "preferred"
+package = "0603"
+voltage_v = 25
+alternative = "C107070"  # YAGEO CC0603KRX7R8BB334, extended
+rating_src = "JLCPCB/LCSC listing C1615, read 2026-10-28"
+
+[parts.C107070]
+desc = "Capacitor 330 nF 25 V X7R 0603 (alternative for C1615)"
+mpn = "CC0603KRX7R8BB334"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0603"
+voltage_v = 25
+alternative = "C1615"
+rating_src = "JLCPCB/LCSC listing C107070, read 2026-10-28"
+
+[parts.C13967]
+desc = "Capacitor 470 nF 50 V X7R 0805"
+mpn = "CL21B474KBFNNNE"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0805"
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C13967, read 2026-10-28"
 
 [parts.C1525]
 desc = "Capacitor 100 nF 16 V X7R 0402"
@@ -282,7 +325,7 @@ voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25741, read 2026-10-25"
 
 [parts.C94381]
-desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V)"
+desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 5 µA at 1 V) (alternative for C353528)"
 mpn = "MMSZ3V3T1G"
 manufacturer = "onsemi"
 class = "extended"
@@ -291,7 +334,47 @@ power_w = 0.5
 vz_min_v = 3.14
 vz_max_v = 3.47
 alternative = "C353528"  # Jingdao BZT52C3V3, SOD-123, 3.1-3.5 V
-rating_src = "JLCPCB/LCSC listing C94381, read 2026-10-25"
+datasheet = "hw/datasheets/onsemi-mmsz3v3t1g-datasheet.pdf"
+rating_src = "onsemi MMSZ2V4T1/D Rev 11 p2: MMSZ3V3T1G row, VZ 3.14-3.47 V at 5 mA, IR 5 µA at 1 V"
+
+[parts.C353528]
+desc = "Zener 3.3 V 500 mW SOD-123 (3.1-3.5 V, 5 µA at 1 V)"
+mpn = "BZT52C3V3"
+manufacturer = "Shandong Jingdao Microelectronics"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 3.1
+vz_max_v = 3.5
+alternative = "C94381"  # onsemi MMSZ3V3T1G, SOD-123, 3.14-3.47 V
+datasheet = "hw/datasheets/jingdao-bzt52c-series-datasheet.pdf"
+rating_src = "Jingdao BZT52C2V0-C39 datasheet 2017.08 p2: BZT52C3V3 VZ 3.1-3.5 V at 5 mA, IR 5 µA at 1 V; p1 PD 500 mW"
+
+[parts.C22395557]
+desc = "Zener 8.2 V 500 mW SOD-123 (7.79-8.61 V, 3 µA at 6.5 V) (QUSB gate-source clamp)"
+mpn = "MMSZ5237B"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 7.79
+vz_max_v = 8.61
+alternative = "C236103"  # onsemi MMSZ5237BT1G, SOD-123, same JEDEC 1N5237B limits
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p3: MMSZ5237BT1G VZ 7.79-8.61 V at 20 mA, IR 3 µA at 6.5 V; the LCSC listing of C22395557 gives the same limits (its datasheet is not stored: LCSC blocks scripted downloads)"
+
+[parts.C236103]
+desc = "Zener 8.2 V 500 mW SOD-123 (7.79-8.61 V, 3 µA at 6.5 V) (alternative for C22395557)"
+mpn = "MMSZ5237BT1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 7.79
+vz_max_v = 8.61
+alternative = "C22395557"  # hongjiacheng MMSZ5237B, SOD-123, same limits
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p3: MMSZ5237BT1G VZ 7.79-8.61 V at 20 mA, IR 3 µA at 6.5 V; p1 PD 500 mW"
 
 [parts.C534828]
 desc = "Smart high-side switch, single channel, 8.8 mΩ, PG-TSDSO-14"
@@ -377,6 +460,15 @@ class = "basic"
 package = "SMA"
 datasheet = "hw/datasheets/mdd-ss12-ss1200-datasheet.pdf"
 rating_src = "MDD SS12-SS1200 datasheet Rev 2025A5 (ratings in hw/calc/logic_power.py)"
+
+[parts.C95872]
+desc = "Rectifier diode 1000 V 1 A SMA, glass passivated (12 V tap OR diode, low reverse leakage)"
+mpn = "M7"
+manufacturer = "MDD (Microdiode Semiconductor)"
+class = "basic"
+package = "SMA"
+datasheet = "hw/datasheets/mdd-m1-m7-datasheet.pdf"
+rating_src = "MDD M1-M7 datasheet Rev 2025A5 (ratings in hw/calc/logic_power.py)"
 
 [parts.C15127]
 desc = "P-MOSFET -30 V 4 A SOT-23 (VBUS switch)"
@@ -485,7 +577,8 @@ class = "basic"
 package = "0603"
 current_a = 0.2
 dcr_ohm = 0.45
-rating_src = "JLCPCB/LCSC listing C1002, read 2026-10-26"
+datasheet = "hw/datasheets/sunlord-gz-series-datasheet.pdf"
+rating_src = "Sunlord GZ series (revised 2024-06-19) p3 GZ1608D601TF row: 600 Ω ±25 % at 100 MHz, DCR max 0.45 Ω, Ir 200 mA"
 
 [parts.C19666]
 desc = "Capacitor 4.7 µF 16 V X5R 0603"
@@ -559,14 +652,15 @@ datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
 rating_src = "TPS25947 datasheet SLVSFC9C (ratings in hw/calc/stepper.py)"
 
 [parts.C176683]
-desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 5000 h, SMD D6.3 x 7.7 mm"
+desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 2000 h at 105 °C (VZH series, φD ≤ 6.3 mm), SMD D6.3 x 7.7 mm"
 mpn = "VZH101M1VTR-0607"
 manufacturer = "Lelon"
 class = "extended"
 package = "CP_Elec_6.3x7.7"
 voltage_v = 35
 alternative = "C176666"
-rating_src = "JLCPCB/LCSC listing C176683, read 2026-10-26"
+datasheet = "hw/datasheets/lelon-vzh-series-datasheet.pdf"
+rating_src = "Lelon VZH series datasheet Cat. 2025E3 (ratings in hw/calc/stepper.py); LCSC lists 5000 h"
 
 [parts.C307331]
 desc = "Capacitor 100 nF 50 V X7R 0402"
@@ -689,28 +783,6 @@ package = "SOD-882"
 alternative = "C477994"
 rating_src = "JLCPCB/LCSC listing C552477, read 2026-10-26 (VRWM 24 V, VBR 26.5 V, VCL 70 V, 23 pF)"
 
-[parts.C353528]
-desc = "Zener 3.3 V 500 mW SOD-123 (alternative for C94381)"
-mpn = "BZT52C3V3"
-manufacturer = "Shandong Jingdao Microelectronics"
-class = "extended"
-package = "SOD-123"
-power_w = 0.5
-vz_min_v = 3.1
-vz_max_v = 3.5
-alternative = "C94381"
-rating_src = "JLCPCB/LCSC listing C353528, read 2026-10-25"
-
-[parts.C22468156]
-desc = "Ideal-diode controller, external N-FET, SOT-23-6 (alternative for C2941042)"
-mpn = "MX74700T"
-manufacturer = "Wuxi Maxinmicro"
-class = "extended"
-package = "SOT-23-6"
-critical = true
-alternative = "C2941042"
-datasheet = "hw/datasheets/maxinmicro-mx74700t-datasheet.pdf"
-rating_src = "MX74700T datasheet V10"
 
 [parts.C536479]
 desc = "N-MOSFET 100 V 1.7 mΩ, D2PAK-7 (alternative for C3289286; SOA not checked)"
@@ -723,15 +795,15 @@ alternative = "C3289286"
 rating_src = "JLCPCB/LCSC listing C536479, read 2026-10-25"
 
 [parts.C2653582]
-desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10 (alternative for C111822)"
+desc = "Hot-swap controller with power limit, auto-retry, VSSOP-10"
 mpn = "LM5069MMX-2/NOPB"
 manufacturer = "Texas Instruments"
 class = "extended"
 package = "MSOP-10"  # TI VSSOP-10 (DGS) is the MSOP-10 3x3 mm footprint
 critical = true
-alternative = "C111822"
+alternative = "C111822"  # LM5069MM-2/NOPB, same part on a smaller reel
 datasheet = "hw/datasheets/ti-lm5069-datasheet.pdf"
-rating_src = "LM5069 datasheet SNVS452G"
+rating_src = "LM5069 datasheet SNVS452G (ratings in hw/calc/input_protection.py)"
 
 [parts.C2653870]
 desc = "Current and power monitor, 36 V, I2C, VSSOP-10 (alternative for C49851)"
@@ -743,6 +815,25 @@ critical = true
 alternative = "C49851"
 datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
 rating_src = "INA226 datasheet SBOS547C"
+
+[parts.C7216630]
+desc = "Ideal-diode controller with OV cut-off, WSON-12 3x3 (alternative for C3215600)"
+mpn = "LM74800MDRRR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "WSON-12-1EP_3x3mm"
+critical = true
+alternative = "C3215600"
+rating_src = "JLCPCB/LCSC listing C7216630, read 2026-10-27 (10.5 mV regulation, 3-65 V, same pinout as LM74800-Q1)"
+
+[parts.C152086]
+desc = "TVS 20 V standoff, 1.5 kW, bidirectional, SMC (alternative for C94463)"
+mpn = "SMCJ20CA"
+manufacturer = "BORN"
+class = "extended"
+package = "D_SMC"
+alternative = "C94463"
+rating_src = "JLCPCB/LCSC listing C152086, read 2026-10-28 (20 V standoff, 32.4 V clamp, 1.5 kW)"
 
 [parts.C438099]
 desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC (alternative for C310016)"
@@ -986,7 +1077,8 @@ voltage_v = 25
 esr_ohm = 0.028
 ripple_a = 2.9
 alternative = "C55388452"  # RYM225V220UF6.3*9, 40 mΩ hybrid, same D6.3 footprint (taller)
-rating_src = "JLCPCB/LCSC listing C46550464, read 2026-10-26"
+datasheet = "hw/datasheets/jieerrui-ma-series-datasheet.pdf"
+rating_src = "jieerrui MA series Rev 2.0 p3 MA25V220M6X8 row: ESR 28 mΩ max and 2900 mA ripple at 105 °C 100 kHz"
 
 [parts.C393084]
 desc = "Shunt 25 mΩ ±1 % 50 ppm/K 2 W 2512"

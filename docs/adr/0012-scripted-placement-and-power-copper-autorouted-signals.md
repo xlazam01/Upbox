@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Scripted placement and power copper, autorouted signals, checked in code

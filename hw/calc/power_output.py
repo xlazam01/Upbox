@@ -64,7 +64,7 @@ DESIGN = {
     "RGND": ("C25118", 47), "RPD": ("C25792", 47000),
     "RSENSE": ("C25867", 1500), "RIS_PROT": ("C25117", 470), "RADC": ("C25900", 4700),
     "CVS": ("C49678", 100e-9), "CVSGND": ("C53134", 47e-9), "COUT": ("C1710", 10e-9), "CSENSE": ("C1530", 220e-12),
-    "DZ1": ("C94381", 3.3), "U1": ("C534828", None),
+    "DZ1": ("C353528", 3.3), "U1": ("C534828", None),
 }
 R_TOL, C_TOL = 0.01, 0.10  # from the part listings: thick film ±1 %, X7R ±10 %
 

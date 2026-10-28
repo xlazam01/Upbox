@@ -4730,6 +4730,16 @@
 	)
 	(wire
 		(pts
+			(xy 177.8 111.76) (xy 170.18 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cafb7f65-65e7-5413-8e54-8d8ca450a630")
+	)
+	(wire
+		(pts
 			(xy 220.98 66.04) (xy 228.6 66.04)
 		)
 		(stroke
@@ -5210,16 +5220,6 @@
 	)
 	(wire
 		(pts
-			(xy 220.98 193.04) (xy 228.6 193.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ca14f66d-e14e-5fbb-802a-1cecd8a110ae")
-	)
-	(wire
-		(pts
 			(xy 177.8 208.28) (xy 170.18 208.28)
 		)
 		(stroke
@@ -5277,26 +5277,6 @@
 			(type default)
 		)
 		(uuid "649f02ba-d844-5398-95dd-821fe4cc4bee")
-	)
-	(wire
-		(pts
-			(xy 220.98 213.36) (xy 228.6 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3dd01869-ad60-53c5-93d3-9ce0472bda40")
-	)
-	(wire
-		(pts
-			(xy 220.98 215.9) (xy 228.6 215.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "834c5763-c404-54fd-8db7-e3681587634d")
 	)
 	(wire
 		(pts
@@ -7548,7 +7528,7 @@
 		)
 		(uuid "25734fa4-4d26-5368-b2a9-21cdac30ac0e")
 	)
-	(label "DEW_PROBE1"
+	(label "SERVO_VSENSE"
 		(at 170.18 86.36 180)
 		(effects
 			(font
@@ -7556,9 +7536,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "93525078-f01b-506e-b222-561187f22ffc")
+		(uuid "2be2643b-a5d2-58a4-bfa6-84a32454d60c")
 	)
-	(label "DEW_PROBE2"
+	(label "DEW_PROBE1"
 		(at 170.18 88.9 180)
 		(effects
 			(font
@@ -7566,9 +7546,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "8de90f0e-0abb-5455-b5f5-351c632edb07")
+		(uuid "7d55a12e-c597-5f5c-beba-c1d2d5caf667")
 	)
-	(label "IS_PO3_2"
+	(label "DEW_PROBE2"
 		(at 170.18 91.44 180)
 		(effects
 			(font
@@ -7576,9 +7556,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "1a716fe4-94aa-5f02-9c0a-13dc8250a638")
+		(uuid "60c3cd25-e683-5844-a5c5-bff2c27bf8ac")
 	)
-	(label "IS_DEW1"
+	(label "IS_PO3_2"
 		(at 170.18 93.98 180)
 		(effects
 			(font
@@ -7586,9 +7566,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "9038202e-52ed-504a-b4a8-4890db56fbb8")
+		(uuid "43b96660-76ae-584d-9d71-c7b18502e110")
 	)
-	(label "IS_DEW2"
+	(label "IS_DEW1"
 		(at 170.18 96.52 180)
 		(effects
 			(font
@@ -7596,9 +7576,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "97e28031-aaae-5bea-9ed0-4254eb8e491b")
+		(uuid "4bc02503-52c4-584b-8962-22af471a7702")
 	)
-	(label "FAN_TACH"
+	(label "IS_DEW2"
 		(at 170.18 99.06 180)
 		(effects
 			(font
@@ -7606,9 +7586,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "03bcaf4e-f91c-5f2b-88e3-553145e8db99")
+		(uuid "321ead87-5855-5586-b8f0-c979cd85b485")
 	)
-	(label "EXP_INT"
+	(label "FAN_TACH"
 		(at 170.18 101.6 180)
 		(effects
 			(font
@@ -7616,9 +7596,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "a948acfd-3602-5b6c-ba12-cebc98f3fcba")
+		(uuid "8ec436ed-3ca9-50a0-bd2f-3a6001189c47")
 	)
-	(label "INA_ALERT"
+	(label "EXP_INT"
 		(at 170.18 104.14 180)
 		(effects
 			(font
@@ -7626,9 +7606,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "807affd2-bf84-584f-ac72-0a1170f775a4")
+		(uuid "5ed0e6e7-6228-53f4-9e5f-55a352180637")
 	)
-	(label "HOME3"
+	(label "INA_ALERT"
 		(at 170.18 106.68 180)
 		(effects
 			(font
@@ -7636,9 +7616,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "d8fb3f86-7f4e-539d-ab33-17d25e7fe173")
+		(uuid "41ebaca6-ceea-50ba-b26b-ec9f92adf9a3")
 	)
-	(label "DIAG3"
+	(label "HOME3"
 		(at 170.18 109.22 180)
 		(effects
 			(font
@@ -7646,7 +7626,17 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "f17c7739-aeff-5eda-8e3d-2005744f01e9")
+		(uuid "4015703a-edb4-53eb-bf66-cf4e0bb1bbc9")
+	)
+	(label "DIAG3"
+		(at 170.18 111.76 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "193969c6-8608-547f-86a9-fc2d321b29c8")
 	)
 	(label "ENN_BASE"
 		(at 228.6 66.04 0)
@@ -8098,7 +8088,7 @@
 		)
 		(uuid "2f9836ad-c9ad-5f7b-8165-d480f2e86516")
 	)
-	(label "I2C_INT_SDA"
+	(label "SERVO_VSENSE"
 		(at 228.6 185.42 0)
 		(effects
 			(font
@@ -8106,9 +8096,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a61fac9e-a9a0-5158-9657-c587d3ed8358")
+		(uuid "607772c2-96c1-592a-9993-ebd806eaf39a")
 	)
-	(label "I2C_INT_SCL"
+	(label "SERVO_OUT"
 		(at 228.6 187.96 0)
 		(effects
 			(font
@@ -8116,9 +8106,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0f2f561c-0c50-54a6-aeb8-b8162be96e8c")
+		(uuid "4629bef3-7991-5008-9671-2a33903af9bc")
 	)
-	(label "SERVO_OUT"
+	(label "FP_SERVO_SIG"
 		(at 228.6 190.5 0)
 		(effects
 			(font
@@ -8126,17 +8116,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "38786b2d-d075-5393-b1a1-c129caf305f8")
-	)
-	(label "FP_SERVO_SIG"
-		(at 228.6 193.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "df358182-533d-586a-ae15-05ab1f08167d")
+		(uuid "e0d5e29d-505b-5d35-8b1d-71911413b966")
 	)
 	(label "LIGHT_EFUSE_EN"
 		(at 170.18 208.28 180)
@@ -8197,26 +8177,6 @@
 			(justify left bottom)
 		)
 		(uuid "eaffb5c0-c14a-5d26-94b8-33cfc8922ed2")
-	)
-	(label "I2C_INT_SDA"
-		(at 228.6 213.36 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "de85236d-a6e7-5660-83ca-69c8a6f14d9b")
-	)
-	(label "I2C_INT_SCL"
-		(at 228.6 215.9 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "2b672bb8-a23f-5f52-806a-d288a16ded60")
 	)
 	(label "IN_PO6_BASE"
 		(at 297.18 68.58 180)
@@ -11606,7 +11566,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Camera 5A"
+		(property "Value" "Host 5A"
 			(at 483.87 231.14 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15608,8 +15568,18 @@
 				(justify left)
 			)
 		)
-		(pin "DEW_PROBE1" input
+		(pin "SERVO_VSENSE" input
 			(at 177.8 86.36 180)
+			(uuid "21938358-28bf-52b8-9e93-7e928ec9f964")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "DEW_PROBE1" input
+			(at 177.8 88.9 180)
 			(uuid "492b0153-3000-5c5d-a8ed-a5b376599ed6")
 			(effects
 				(font
@@ -15619,7 +15589,7 @@
 			)
 		)
 		(pin "DEW_PROBE2" input
-			(at 177.8 88.9 180)
+			(at 177.8 91.44 180)
 			(uuid "612a9a90-f126-50a7-badf-fd7930982020")
 			(effects
 				(font
@@ -15629,7 +15599,7 @@
 			)
 		)
 		(pin "IS_PO3_2" input
-			(at 177.8 91.44 180)
+			(at 177.8 93.98 180)
 			(uuid "daa01c92-fbbb-5ad5-bac0-bd8325fe6ef9")
 			(effects
 				(font
@@ -15639,7 +15609,7 @@
 			)
 		)
 		(pin "IS_DEW1" input
-			(at 177.8 93.98 180)
+			(at 177.8 96.52 180)
 			(uuid "ea3ffce5-01fb-536e-9e4e-24eeb24bf716")
 			(effects
 				(font
@@ -15649,7 +15619,7 @@
 			)
 		)
 		(pin "IS_DEW2" input
-			(at 177.8 96.52 180)
+			(at 177.8 99.06 180)
 			(uuid "e51edb5f-3064-52e8-8f43-15152b995a91")
 			(effects
 				(font
@@ -15659,7 +15629,7 @@
 			)
 		)
 		(pin "FAN_TACH" input
-			(at 177.8 99.06 180)
+			(at 177.8 101.6 180)
 			(uuid "8d879018-a1f9-53dc-9b39-cb0a5b6b35d3")
 			(effects
 				(font
@@ -15669,7 +15639,7 @@
 			)
 		)
 		(pin "EXP_INT" input
-			(at 177.8 101.6 180)
+			(at 177.8 104.14 180)
 			(uuid "f41dcd22-c34b-5ffb-984d-e4b136fadae3")
 			(effects
 				(font
@@ -15679,7 +15649,7 @@
 			)
 		)
 		(pin "INA_ALERT" input
-			(at 177.8 104.14 180)
+			(at 177.8 106.68 180)
 			(uuid "1e03e808-463f-5a02-926d-ab4b071bc305")
 			(effects
 				(font
@@ -15689,7 +15659,7 @@
 			)
 		)
 		(pin "HOME3" input
-			(at 177.8 106.68 180)
+			(at 177.8 109.22 180)
 			(uuid "70dbefd4-1ecd-5dae-8c91-9a72a814c6f3")
 			(effects
 				(font
@@ -15699,7 +15669,7 @@
 			)
 		)
 		(pin "DIAG3" input
-			(at 177.8 109.22 180)
+			(at 177.8 111.76 180)
 			(uuid "47ded2ea-6fb6-501c-965b-8760731b2d01")
 			(effects
 				(font
@@ -16118,7 +16088,7 @@
 	)
 	(sheet
 		(at 177.8 177.8)
-		(size 43.18 17.78)
+		(size 43.18 15.24)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -16144,7 +16114,7 @@
 			)
 		)
 		(property "Sheetfile" "servo_rail.kicad_sch"
-			(at 177.8 196.1646 0)
+			(at 177.8 193.6246 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -16204,19 +16174,9 @@
 				(justify right)
 			)
 		)
-		(pin "I2C_INT_SDA" bidirectional
+		(pin "SERVO_VSENSE" output
 			(at 220.98 185.42 0)
-			(uuid "ebf2f98f-d51d-5e12-bc60-b37bca209e6c")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 220.98 187.96 0)
-			(uuid "cd2ca4e9-672c-5684-a710-bfc1e7d1b968")
+			(uuid "3326fbf7-7b2f-543b-bbc5-921e8032f280")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -16225,7 +16185,7 @@
 			)
 		)
 		(pin "SERVO_TX" bidirectional
-			(at 220.98 190.5 0)
+			(at 220.98 187.96 0)
 			(uuid "b4de0336-ee15-57c9-b7c8-709a9d84ff0d")
 			(effects
 				(font
@@ -16235,7 +16195,7 @@
 			)
 		)
 		(pin "SERVO_SIG" bidirectional
-			(at 220.98 193.04 0)
+			(at 220.98 190.5 0)
 			(uuid "2c8194ad-1edd-52da-a47e-0f5259b127c6")
 			(effects
 				(font
@@ -16343,26 +16303,6 @@
 		(pin "LIGHT_P" output
 			(at 220.98 210.82 0)
 			(uuid "6207aa44-3d02-5417-9155-dd213d3a4d5b")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SDA" bidirectional
-			(at 220.98 213.36 0)
-			(uuid "183293ef-3320-57b8-9755-c70756849187")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 220.98 215.9 0)
-			(uuid "0962860e-0508-5f9e-8769-75907485a13a")
 			(effects
 				(font
 					(size 1.27 1.27)

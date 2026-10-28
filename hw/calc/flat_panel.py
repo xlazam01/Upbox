@@ -1,6 +1,6 @@
 """Flat Panel Port (REQ-FP): component values and checks for servo_rail.kicad_sch (TPS5430 buck with switched feedback,
-TPS259470L eFuse with OVLO, shunt and INA226, SERVO_OUT conditioning) and light_output.kicad_sch (TPS259470L eFuse,
-LM3409 constant-current buck in parallel with an AO3401A PWM switch, shunt and INA226). Both are on the Base Unit.
+TPS259470L eFuse with OVLO, Servo V+ divider to the MCU ADC, SERVO_OUT conditioning) and light_output.kicad_sch (TPS259470L eFuse,
+LM3409 constant-current buck in parallel with an AO3401A PWM switch; no current monitor, #126). Both are on the Base Unit.
 
 Run `python hw/calc/flat_panel.py` for the report that goes into the design note; the tests assert every check.
 Application circuits: TPS5430 SLVS632L Figure 7-1 p12 and 7.2.1.2 p13-17; LM3409 SNVS602L 9.2.2 p28-32 (analog
@@ -10,6 +10,7 @@ import math
 import input_protection as ip
 import logic_power as lp
 import esd
+import fan_output as fn
 import mcu
 import power_output as po
 import stepper as st
@@ -67,6 +68,8 @@ V_L_ABS = ds(30, "V", S_L, "MHCC/MHCI series p4 note: absolute maximum voltage 3
 # ---------------------------------------------------------------- Light Output driver: LM3409MY
 VIN_LED_ABS = ds(45, "V", S_LED, "SNVS602L p4 7.1 VIN, EN, UVLO to GND max (LM3409)")
 VIN_LED_OP = (ds(6, "V", S_LED, "SNVS602L p4 7.3 VIN min"), ds(42, "V", S_LED, "SNVS602L p4 7.3 VIN max (LM3409)"))
+A_ADJ_TYP = ds(0.198, "", S_LED, "SNVS602L p6 7.5 VCST typ 198 mV at VADJ = 1 V")
+I_ADJ_TYP = ds(5e-6, "A", S_LED, "SNVS602L p6 7.5 IADJ typ")
 A_ADJ = (ds(0.188, "", S_LED, "SNVS602L p6 7.5 VCST min 188 mV at VADJ = 1 V"),
          ds(0.208, "", S_LED, "SNVS602L p6 7.5 VCST max 208 mV at VADJ = 1 V"))
 VCST_OC_MAX = ds(0.261, "V", S_LED, "SNVS602L p6 7.5 VCST max at VADJ = VADJ-OC (IADJ clamped)")
@@ -119,8 +122,9 @@ VOUT_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VOUT max: min(28, VIN + 21)")
 VOUT_EF_PLS = ds(-0.8, "V", S_EF, "SLVSFC9C p7 6.1 VOUT,PLS minimum output voltage pulse (< 1 µs)")
 C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
 
-# ---------------------------------------------------------------- monitor: INA226 (datasheet values in REQ-IP)
-V_MON_OP = ds(36, "V", ip.S_MON, "SBOS547C p6 5.5 note 1: input range 36 V, do not apply more")
+# ---------------------------------------------------------------- Servo V+ sense on PA2 (MCU ADC)
+ET_ADC = ds(6.5, "LSB", S_MCU, "DS13560 Rev 2 p103 Table 63 ET max, 2 V < VDDA < 3.6 V, full temperature range")
+C_ADC = ds(5e-12, "F", S_MCU, "DS13560 Rev 2 p102 Table 62 CADC internal sample and hold capacitor typ")
 
 # ---------------------------------------------------------------- servo signal ESD clamp: PESD24VS1UL (ratings in REQ-ST)
 CD_SE = ds(50e-12, "F", st.S_TVSH, "2 May 2024 p4 Table 6 Cd max at VR = 0 V")
@@ -131,14 +135,17 @@ DAC_RL_MIN = ds(5e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RL min with the b
 
 # ---------------------------------------------------------------- project decisions
 SETTINGS = {"5 V": (5.0, ()), "6 V": (6.0, ("RSELA",)), "7.4 V": (7.4, ("RSELA", "RSELB"))}  # select lines on
-SETTING_TOL = decided(0.07, "", "REQ-FP FP-02: each Servo Rail setting within ±7 % over tolerance; the INA226 reports the real value")
+SETTING_TOL = decided(0.07, "", "REQ-FP FP-02: each Servo Rail setting within ±7 % over tolerance; PA2 reads the real value (FP-11)")
 I_SERVO_PEAK = decided(3, "A", "#35: Servo Rail about 3 A peak")
 I_SERVO_CONT = decided(1.5, "A", "PR #63 decision 2026-10-26: continuous Servo Rail rating; above it firmware limits to 10 s")
-I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
+READBACK_TOL = decided(0.07, "", "Servo V+ readback without VREFINT correction, as wide as the FP-02 setting tolerance (#126 follow-up)")
+V_OVLO_DET = decided(2.0, "V", "firmware: Servo eFuse EN high and Servo V+ below 2 V means OVLO (or a short); latch EN off (FP-03)")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
+I_LIGHT_FS_MAX = decided(1.1, "A", "review decision A5 (#126): DAC full scale gives at most 1.1 A at the worst corner")
+I_LIGHT_FS_MIN = decided(0.65, "A", "#126 option 1 (MartinLaza 2026-10-27): 15 k / 5.1 k, 0.65 A accepted at the low corner")
 VF_LED = (decided(3, "V", "REQ-FP FP-08: constant-current panels from one white LED (3 V)"),
           decided(10, "V", "#35: constant-current panels up to Vf about 10 V"))
-F_PWM = decided(20e3, "Hz", "#35: Light Output PWM at 20 kHz or more")
+F_PWM = fn.F_PWM  # one timer (TIM15) for FAN_PWM and LIGHT_PWM, #83 and review decision A6 (STRICT-09)
 F_SET_PWM = decided(40e3, "Hz", "ADR 0010: on a G0B0 the light setpoint is TIM14 PWM; REQ-FP: firmware runs it at ≥ 40 kHz (1600 steps)")
 BAUD_SERVO = decided(1e6, "bit/s", "#12: Feetech STS/SCS bus at 1 Mbaud (RC PWM is far slower)")
 TRIP_MARGIN = st.TRIP_MARGIN
@@ -147,13 +154,14 @@ V_RAIL_MAX = ip.ov_window()[1]  # +12V_IN can sit just below the input OVLO back
 V_RAIL_NOM = (po.VS_MIN + po.VS_MAX) / 2
 V_TVS = ip.VC_TVS
 
+ESR_MIN_K = decided(0.5, "", "STRICT-14 (MartinLaza, 2026-10-28): polymer COUT ESR taken as low as half the 100 kHz "
+                             "maximum; jieerrui-ma-series-datasheet.pdf Rev 2.0 p3 lists the maximum only")
+
 # ---------------------------------------------------------------- no source yet
 V_SERVO_ABS = assume(9.0, "V", "highest Servo Rail voltage an HV (2S, 8.4 V) servo tolerates while the OVLO acts; to confirm")
 V_OVERSHOOT = assume(0.2, "V", "TPS5430 overshoot on a 3 A load release with 2 x 220 µF (~ΔI / (2π fCO C)); bench")
-ESR_MIN_K = assume(0.5, "", "polymer capacitor ESR can be half the listed 100 kHz maximum; no minimum listed")
 K_RON_HOT = assume(1.25, "", "AO3401A RDS(on) at TJ ~100 °C over 25 °C (Figure 4 shape; 75 vs 50 mΩ at -10 V)")
 V_PLATEAU = assume(2.0, "V", "AO3401A Miller plateau magnitude (no curve value read)")
-RDS_SEL = assume(7.5, "Ω", "2N7002 RDS(on) at VGS = 3.3 V; listing gives 7.5 Ω at 5 V")
 C_SERVO = assume(470e-6, "F", "largest input capacitance of a supported digital servo")
 C_LINE = assume(150e-12, "F", "servo signal cable (≤ 1 m) plus servo input capacitance")
 ETA_LED = assume(0.9, "", "LM3409 efficiency for the duty-cycle estimate (datasheet suggests 85-100 %)")
@@ -168,9 +176,9 @@ SERVO = {  # servo_rail.kicad_sch
     "QSELA": ("C8545", None), "QSELB": ("C8545", None), "RGSA": ("C25741", 100e3), "RGSB": ("C25741", 100e3),
     "U2": ("C3662793", None), "CEF": ("C49678", 100e-9), "ROV1": ("C25752", 12e3), "ROV2": ("C4109", 2e3),
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
-    "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
-    "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
-    "RSM": ("C25117", 470), "DZ": ("C94381", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
+    "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3), "DOUT": ("C8678", None),
+    "RVS1": ("C25741", 100e3), "RVS2": ("C25779", 33e3), "CVS": ("C307331", 100e-9),  # Servo V+ to PA2, no INA226
+    "RSM": ("C25117", 470), "DZ": ("C353528", None), "RPU": ("C25744", 10e3), "RSC": ("C21190", 1e3),
     "CEO": ("C29823", 4.7e-6), "DSE": ("C477994", None),  # #81: eFuse OUT capacitor (8.3.1) and servo signal ESD clamp
 }
 LIGHT = {  # light_output.kicad_sch
@@ -180,12 +188,10 @@ LIGHT = {  # light_output.kicad_sch
     "RSNS1": ("C2929805", 0.1), "RSNS2": ("C2929805", 0.1), "RSNS3": ("C2929805", 0.1),  # RSNS1 + (RSNS2 ‖ RSNS3)
     "Q1": ("C15127", None), "D1": ("C8678", None), "L1": ("C285792", 15e-6),
     "ROFF": ("C25756", 15e3), "COFF": ("C1530", 220e-12), "RUV1": ("C25744", 10e3), "RUV2": ("C25792", 47e3),
-    "RADJ1": ("C25768", 22e3), "RADJ2": ("C25752", 12e3), "CADJ": ("C307331", 100e-9), "RENL": ("C25741", 100e3),
+    "RADJ1": ("C25756", 15e3), "RADJ2": ("C25905", 5.1e3), "CADJ": ("C5378", 220e-9), "RENL": ("C25741", 100e3),  # #126
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
-    "RPWM": ("C25741", 100e3),
-    "RSH": ("C393084", 0.025), "U3": ("C49851", None), "CMON": ("C307331", 100e-9), "DOUT": ("C8678", None),
+    "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
 }
-INA_ADDR = {"Servo Rail": 0x41, "Light Output": 0x44}  # #39; input INA226 is 0x40 (REQ-IP)
 R_TOL, C_TOL = 0.01, 0.10
 
 PARTS = load_parts()
@@ -218,7 +224,8 @@ def v_setting(name, corner=0):
     vref = VREF_BUCK[corner + 1]
     r1 = sval("RFB1") * (1 + corner * R_TOL)
     legs = [sval("RFB2") * (1 - corner * R_TOL)]
-    legs += [sval(r) * (1 - corner * R_TOL) + (RDS_SEL if corner < 0 else 0) for r in sel]
+    rds = fn.rds_q(lp.V3V3_MIN)  # select FET gate driven from +3V3, source at ground
+    legs += [sval(r) * (1 - corner * R_TOL) + (rds if corner < 0 else 0) for r in sel]
     return vref * (1 + r1 / par(*legs))
 
 
@@ -261,6 +268,25 @@ def buck_loss(vout, vin, iout):
 
 def diode_loss(vout, vin, iout):
     return (1 - vout / vin) * iout * VF_D
+
+
+def vs_ratio(corner=0):
+    """Servo V+ divider ratio RVS2 / (RVS1 + RVS2); corner +1 highest."""
+    r1 = sval("RVS1") * (1 - corner * R_TOL)
+    r2 = sval("RVS2") * (1 + corner * R_TOL)
+    return r2 / (r1 + r2)
+
+
+def readback_err(v):
+    """Worst relative Servo V+ readback error: divider tolerance, VDDA anywhere in its range against the nominal
+    3.3 V the firmware assumes, and the ADC total error."""
+    out = 0.0
+    for c in (-1, 1):
+        for vref in (lp.V3V3_MIN, lp.V3V3_MAX):
+            for et in (-ET_ADC, ET_ADC):
+                code = v * vs_ratio(c) / vref * 2 ** po.ADC_BITS + et
+                out = max(out, abs(code * po.VDDA / 2 ** po.ADC_BITS / vs_ratio() / v - 1))
+    return out
 
 
 def servo_ilim():
@@ -322,6 +348,15 @@ def i_led(vadj, corner):
     return max(0.0, il_max - (rip_max if corner < 0 else rip_min) / 2)
 
 
+def i_led_typ():
+    """LED current at DAC full scale on a typical part: nominal 3.3 V, resistors and VCST, the largest nominal ripple."""
+    v_dac = (lp.V3V3_MIN + lp.V3V3_MAX) / 2 - DAC_HEADROOM
+    r1, r2 = lval("RADJ1"), lval("RADJ2")
+    vadj = v_dac * r2 / (r1 + r2) + I_ADJ_TYP * par(r1, r2)
+    vos = [VF_LED[0] + i * (VF_LED[1] - VF_LED[0]) / 10 for i in range(11)]
+    return vadj * A_ADJ_TYP / r_sns() - max(ripple(v) for v in vos) / 2
+
+
 def led_point(vo, vin):
     """(duty, fsw, tON) of the LM3409 at an LED voltage and input voltage (SNVS602L Equation 12), nominal tOFF."""
     d = min(1.0, vo / (ETA_LED * vin))
@@ -335,7 +370,7 @@ def pwm_vgs(vin):
 
 
 def pwm_switch_loss(vin):
-    """Switching loss of the PWM P-FET at 1 A and 20 kHz: Miller charge through the divider (on) or RG1 (off)."""
+    """Switching loss of the PWM P-FET at 1 A and F_PWM: Miller charge through the divider (on) or RG1 (off)."""
     r_on = par(lval("RG1"), lval("RG2"))
     t_on = QGD_PFET * r_on / (pwm_vgs(vin) - V_PLATEAU)
     t_off = QGD_PFET * lval("RG1") / V_PLATEAU
@@ -356,7 +391,6 @@ def checks():
     out.append(at_most("FP-01", "rail max / eFuse VIN max (Light, and Servo with a failed buck)", V_RAIL_MAX / st.VIN_EF_OP, 0.8, ""))
     out.append(at_most("FP-01", "TVS clamp vs eFuse VIN abs max", V_TVS, st.VIN_EF_ABS, "V", "transient"))
     out.append(at_least("FP-01", "lowest Servo Rail setting vs eFuse VIN min", v_setting("5 V", -1), VIN_EF_MIN, "V"))
-    out.append(at_most("FP-01", "TVS clamp vs INA226 common mode abs max", V_TVS, ip.V_MON_ABS, "V", "Light Output shunt"))
 
     # FP-02: Servo Rail settings
     for name, (nom, _) in SETTINGS.items():
@@ -370,6 +404,10 @@ def checks():
     out.append(at_least("FP-03", "OVLO trip min vs 7.4 V setting high corner + overshoot", ov_lo,
                         v_setting("7.4 V", +1) + V_OVERSHOOT, "V"))
     out.append(at_most("FP-03", "OVLO trip max vs servo limit", ov_hi, V_SERVO_ABS, "V"))
+    out.append(at_least("FP-03", "lowest Servo V+ reading (5 V setting, low corner) / OVLO detect threshold",
+                        v_setting("5 V", -1) * (1 - READBACK_TOL) / V_OVLO_DET, 1.5, "", "EN high and below 2 V: OVLO, latch off"))
+    out.append(at_most("FP-03", "OVLO max on PA2 / ADC full scale (VDDA min)", ov_hi * vs_ratio(+1) / v_lo, 0.8, "",
+                       f"reads up to {v_lo / vs_ratio(+1):.1f} V"))
     out.append(at_most("FP-03", "OVLO divider current at the trip / eFuse leakage x 100", I_OV_LKG * 100,
                        ov_lo / (sval("ROV1") + sval("ROV2")), "A", "leakage does not move the trip"))
 
@@ -465,11 +503,13 @@ def checks():
     out.append(at_least("FP-08", "smallest ripple vs 24 mV / RSNS", rip_min, V_RIPPLE_MIN / r_sns(-1), "A", "Equation 11"))
     vadj_lo = adj_divider(dac_full_scale(-1), -1)
     vadj_hi = adj_divider(dac_full_scale(+1), +1)
-    vadj_need = (I_LIGHT + rip_max / 2) * r_sns(+1) / A_ADJ[0]
-    out.append(at_most("FP-08", "IADJ needed for 1 A at the low corner / IADJ clamp min", vadj_need / VADJ_OC_MIN, 1.0, "",
-                       f"DAC full scale gives {vadj_lo:.2f}-{vadj_hi:.2f} V; above the clamp the current just stops rising"))
-    i_fs_lo = i_led(vadj_lo, -1)
-    out.append(at_least("FP-08", "LED current at DAC full scale, low corner / 1 A", i_fs_lo / I_LIGHT, 1.0, "", f"{i_fs_lo:.2f} A"))
+    out.append(at_most("FP-08", "IADJ at DAC full scale, high corner / IADJ clamp min", vadj_hi / VADJ_OC_MIN, 1.0, "",
+                       f"DAC full scale gives {vadj_lo:.2f}-{vadj_hi:.2f} V; the current follows the DAC up to full scale"))
+    i_fs_lo, i_fs_hi = i_led(vadj_lo, -1), i_led(vadj_hi, +1)
+    out.append(at_most("FP-08", "LED current at DAC full scale, worst corner / 1.1 A", i_fs_hi / I_LIGHT_FS_MAX, 1.0, "",
+                       f"{i_fs_hi:.2f} A (STRICT-13)"))
+    out.append(at_least("FP-08", "LED current at DAC full scale, low corner", i_fs_lo, I_LIGHT_FS_MIN, "A",
+                        f"typical part {i_led_typ():.2f} A (3 V panel); 1 A is not reached on every part (#126 option 1)"))
     out.append(at_most("FP-08", "LED current with the DAC floating / rating", i_led(I_ADJ[1] * lval("RADJ2") * (1 + R_TOL), +1)
                        / I_LIGHT, 0.05, "", "and EN is pulled low anyway"))
     il_fault = VCST_OC_MAX / r_sns(-1)
@@ -518,9 +558,9 @@ def checks():
     out.append(at_least("FP-09", "PWM gate at VS min vs the 2.5 V RDS(on) point", pwm_vgs(VS_MIN), V_RDS_25, "V"))
     p_sw, t_on, t_off_ = pwm_switch_loss(V_RAIL_MAX)
     p_q2 = I_LIGHT ** 2 * RDS_PFET_25 * K_RON_HOT + p_sw
-    out.append(at_most("FP-09", "Q2 TJ at 1 A, 20 kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
+    out.append(at_most("FP-09", f"Q2 TJ at 1 A, {F_PWM / 1e3:g} kHz, rail max", TA_MAX + p_q2 * RTH_PFET, 0.8 * TJ_PFET, "°C",
                        f"P = {p_q2:.2f} W (switching {p_sw:.2f} W)"))
-    out.append(at_most("FP-09", "Q2 edges / 20 kHz period", (t_on + t_off_) * F_PWM, 0.1, "",
+    out.append(at_most("FP-09", f"Q2 edges / {F_PWM / 1e3:g} kHz PWM period", (t_on + t_off_) * F_PWM, 0.1, "",
                        f"on {1e6 * t_on:.2f} µs, off {1e6 * t_off_:.2f} µs"))
     i_div = V_RAIL_MAX / (lval("RG1") + lval("RG2"))
     out.append(at_most("FP-09", "RG2 power at rail max (100 % duty) / rating", i_div ** 2 * lval("RG2") / lpart("RG2")["power_w"], 0.5, ""))
@@ -540,17 +580,16 @@ def checks():
     out.append(at_least("FP-10", "select FET gate driven high vs VGS(th) max", v_lo, spart("QSELA")["vgs_th_max_v"], "V"))
     out.append(at_most("FP-10", "FLT pull-up current / 2 mA", v_hi / (sval("RFLT") * (1 - R_TOL)) / 2e-3, 1.0, ""))
 
-    # FP-11: current and voltage sensing (INA226 x 2)
-    i_fs = ip.V_SH_FS / sval("RSH")
-    out.append(at_least("FP-11", "INA226 full scale / 3 A Servo peak", i_fs / I_SERVO_PEAK, 1.0, "", f"{i_fs:.2f} A"))
-    out.append(at_least("FP-11", "INA226 full scale / 1 A Light rating", i_fs / I_LIGHT, 1.5, ""))
-    err = (ip.VOS_SH / (sval("RSH") * (1 - R_TOL)) + I_SERVO_IDLE * (ip.GAIN_ERR + R_TOL)) / I_SERVO_IDLE
-    out.append(at_most("FP-11", "Servo idle current error at 50 mA", err, 0.05, "", "stall detection from the idle level"))
-    out.append(at_most("FP-11", "Servo shunt power at 3 A / rating", I_SERVO_PEAK ** 2 * sval("RSH") / spart("RSH")["power_w"], 0.5, ""))
-    v = v_setting("7.4 V")
-    out.append(at_most("FP-11", "bus voltage error at 7.4 V (setting readback, OVLO detection)",
-                       (ip.VOS_BUS + v * ip.BUS_GAIN_ERR) / v, 0.01, ""))
-    out.append(at_most("FP-11", "Light shunt common mode at rail max / INA226 input range", V_RAIL_MAX / V_MON_OP, 0.8, ""))
+    # FP-11: Servo V+ readback on PA2 (no current monitor: bus servos report their own load)
+    out.append(at_most("FP-11", "Servo V+ readback error at 5 V", readback_err(v_setting("5 V")), READBACK_TOL, "",
+                       "divider, VDDA range, ADC total error; VREFINT tightens it"))
+    out.append(at_least("FP-11", "CVS / ADC sample capacitor", sval("CVS") / C_ADC, 1000, "",
+                        f"source {par(sval('RVS1'), sval('RVS2')) / 1e3:.1f} kΩ is above RAIN max; CVS supplies the sample"))
+    i_inj = (V_TVS * vs_ratio(+1) - v_lo) / par(sval("RVS1"), sval("RVS2")) / (1 - R_TOL)
+    out.append(at_most("FP-11", "PA2 injected current with the TVS clamp on Servo V+ / FT max", i_inj / mcu.I_INJ_FTE, 0.8, "",
+                       "failed buck and eFuse together; diode drop ignored"))
+    out.append(at_most("FP-11", "PA2 at the TVS clamp, unclamped, vs FT pin abs max", V_TVS * vs_ratio(+1), v_lo + po.V_PIN_OVER, "V"))
+    out.append(at_most("FP-11", "RVS1 power at the TVS clamp / rating", V_TVS ** 2 / sval("RVS1") / spart("RVS1")["power_w"], 0.5, ""))
 
     # FP-12: SERVO_OUT survives the Servo Rail on its pin
     vz_lo, vz_hi = po.zener_range()
@@ -609,7 +648,7 @@ def report():
               f"Light eFuse {light_ilim()[0]:.2f}-{light_ilim()[1]:.2f} A; LM3409 RSNS {r_sns():.3f} Ω, ripple "
               f"{ripple_range()[0]:.2f}-{ripple_range()[1]:.2f} A; full-scale LED current "
               f"{i_led(adj_divider(dac_full_scale(-1), -1), -1):.2f}-{i_led(adj_divider(dac_full_scale(+1), +1), +1):.2f} A.",
-              "INA226 addresses: " + ", ".join(f"{k} 0x{v:02X}" for k, v in INA_ADDR.items()) + ".", ""]
+              f"Servo V+ sense: {vs_ratio(-1):.4f}-{vs_ratio(+1):.4f} of Servo V+ on PA2; no INA226 on this sheet.", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
     lines += ["", "Assumptions still open:"]

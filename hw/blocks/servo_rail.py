@@ -2,9 +2,9 @@
 
 Parts and values are SERVO in hw/calc/flat_panel.py (CODES below must match it), part data from hw/parts.toml.
 Topology: TPS5430 SLVS632L Figure 7-1 p12 and 7.2.1.2; TPS25947 SLVSFC9C 8.2.2 p44-45; REQ-FP. Layout: +12V_IN in at
-the top left, buck, eFuse and shunt along one line to SERVO_VP at the right; the switched feedback under the buck, the
-OVLO divider and EN between buck and eFuse, the INA226 above the shunt, the output capacitor and clamp right of it, the
-SERVO_OUT conditioning with its ESD clamp at the bottom left."""
+the top left, buck and eFuse along one line to SERVO_VP at the right; the switched feedback under the buck, the
+OVLO divider and EN between buck and eFuse, the Servo V+ sense divider above the line, the output capacitor and clamp
+under it, the SERVO_OUT conditioning with its ESD clamp at the bottom left."""
 import pathlib
 import tomllib
 
@@ -18,23 +18,23 @@ R0402, C0402, C0805, C1206 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 
 NOTE = """Servo Rail
-Purpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), a 25 mΩ shunt with INA226 at 0x41, and an SS34 clamp on Servo V+. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on Servo V+ (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin.
+Purpose: Servo Rail for the Flat Panel servo: TPS5430 buck with FET-switched feedback (VSEL0, VSEL1 both low = 5 V, VSEL0 = 6 V, both = 7.4 V), then a TPS259470L eFuse (about 4 A limit, OVLO at 8.1-8.7 V as the backstop against a failed buck, off at power-up), an SS34 clamp on Servo V+, and a 100 k / 33 k divider with 100 nF from Servo V+ to PA2 (SERVO_VSENSE) for the setting readback and OVLO detection; no current monitor (#126 follow-up). SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1 kΩ to the connector pin, carrying RC PWM or the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on Servo V+ (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin.
 Requirements: FP-01, FP-02, FP-03, FP-04, FP-05, FP-06, FP-07, FP-10, FP-11, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)
 Status: DRAFT
-Interface: VSEL0, VSEL1, SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG, I2C_INT_SDA, I2C_INT_SCL (bidir); +12V_IN, +3V3, GND (system rails)
+Interface: VSEL0, VSEL1, SERVO_EN (in); SERVO_FLT, SERVO_VP, SERVO_VSENSE (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS5430 SLVS632L Figure 7-1 p12, 7.2.1.2; TPS25947 SLVSFC9C 8.2.2, Equation 5; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63 and #81)
-Package exceptions: C1, C2, C10 (CIN and CEO 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R13 (RSH 2512 shunt), R16 (RSC 0603 for the fault power)
+Package exceptions: C1, C2, C10 (CIN and CEO 1206, 4.7 µF 50 V), C4, C5 (COUT polymer), L1 (15 µH 6 A), R16 (RSC 0603 for the fault power)
 Project symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.
 Symbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.
-Open: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); INA226 VBUS on the eFuse side of the shunt (drop ≤ 75 mV at 3 A); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."""
+Open: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as active-low, SCH-NAM-04); ENA open (internal pull-up, the buck always runs); the OVLO node is joined by its SERVO_OVLO label because EN sits between IN and OVLO; TPS5430 pad and SS34s need copper (REQ-FP open point 6); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."""
 
 # role -> LCSC, as in SERVO of hw/calc/flat_panel.py
 CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "D1": "C8678", "L1": "C285792",
          "COUT1": "C46550464", "COUT2": "C46550464", "RFB1": "C25744", "RFB2": "C25890", "RSELA": "C25744",
          "RSELB": "C25744", "QSELA": "C8545", "QSELB": "C8545", "RGSA": "C25741", "RGSB": "C25741",
          "U2": "C3662793", "CEF": "C49678", "ROV1": "C25752", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
-         "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RSH": "C393084", "U3": "C49851",
-         "CMON": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C94381", "RPU": "C25744", "RSC": "C21190",
+         "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RVS1": "C25741", "RVS2": "C25779",
+         "CVS": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C353528", "RPU": "C25744", "RSC": "C21190",
          "CEO": "C29823", "DSE": "C477994"}
 
 
@@ -175,50 +175,31 @@ def build():
         gnd(q.pin(2))
     gnd(u2.pin(8))
 
-    # ---------------------------------------------------------------- shunt, INA226 at 0x41 (A1 GND, A0 VS), clamp
-    rsh = res("R13", "RSH", "25mR 1%", (214, y), 90, "Resistor_SMD:R_2512_6332Metric",
-              txt={"Reference": (0, 2.4, None), "Value": (0, 4, None)})
+    # ---------------------------------------------------------------- Servo V+: clamp, CEO, sense divider to PA2
     dout = part("Diode:SS34", "D2", "DOUT", "SS34", (236, y + 3), 270, "Diode_SMD:D_SMA")
-    s1, s2 = rsh.pin(1), rsh.pin(2)
-    p.wire(out, (202, out[1]), (202, y), s1)
     ceo = cap("C10", "CEO", "4.7uF 50V X7R", (268, y + 3), C1206)    # SLVSFC9C 8.3.1; takes a positive ESD strike (#81)
-    p.wire(s2, dout.pin(1), ceo.pin(1), (290, y))
+    p.wire(out, (202, out[1]), (202, y), (214, y), dout.pin(1), ceo.pin(1), (290, y))
     for q in (dout, ceo):
         p.junction(q.pin(1))
         gnd(q.pin(2))
     p.hlabel("SERVO_VP", (290, y), "output", 0)
-    mon = part("Sensor_Energy:INA226", "U3", "U3", "INA226", (232, 58), 0, "Package_SO:MSOP-10_3x3mm_P0.5mm",
-               txt={"Reference": (3, -12, "left"), "Value": (3, -10.5, "left")})
-    inp, inn, vbus, vs = mon.pin(10), mon.pin(9), mon.pin(8), mon.pin(6)
-    p.wire(s1, (s1[0], inp[1]), inp)                             # IN+ at the eFuse end
-    p.wire(vbus, (s1[0], vbus[1]), (s1[0], inp[1]))
-    p.junction(s1)
-    p.junction((s1[0], inp[1]))
-    p.wire(s2, (s2[0], inn[1]), inn)                             # IN- at the load end
-    p.junction(s2)
-    cmon = cap("C9", "CMON", "100nF 50V X7R", (218, 45),
-               txt={"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")})
-    p.wire(vs, (vs[0], 42), (vs[0], 40))
-    rail("+3V3", "+3V3", (vs[0], 40))
-    p.wire((vs[0], 42), cmon.pin(1))
-    p.junction((vs[0], 42))
-    gnd(cmon.pin(2))
-    gnd(mon.pin(7))
-    a1, a0 = mon.pin(1), mon.pin(2)
-    p.wire(a1, (a1[0] + 2, a1[1]))
-    gnd((a1[0] + 2, a1[1]), 90)
-    p.wire(a0, (a0[0] + 10, a0[1]), (a0[0] + 10, a0[1] - 4))
-    rail("+3V3", "+3V3", (a0[0] + 10, a0[1] - 4))
-    for pin, name in ((4, "I2C_INT_SDA"), (5, "I2C_INT_SCL")):
-        a = mon.pin(pin)
-        p.wire(a, (290, a[1]))
-        p.hlabel(name, (290, a[1]), "bidirectional", 0)
-    p.nc(mon.pin(3))
+    yb = y - 16                                                   # no INA226 (#126 follow-up): PA2 reads Servo V+
+    rvs1 = res("R13", "RVS1", "100k", (222, yb), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
+    rvs2 = res("R17", "RVS2", "33k", (232, yb + 3))
+    cvs = cap("C9", "CVS", "100nF 50V X7R", (240, yb + 3))
+    p.wire((214, y), (214, yb), rvs1.pin(1))
+    p.junction((214, y))
+    p.wire(rvs1.pin(2), rvs2.pin(1), cvs.pin(1), (250, yb))
+    p.junction(rvs2.pin(1))
+    p.junction(cvs.pin(1))
+    for q in (rvs2, cvs):
+        gnd(q.pin(2))
+    p.hlabel("SERVO_VSENSE", (250, yb), "output", 0)
 
     # ---------------------------------------------------------------- SERVO_OUT conditioning (FP-12)
     ys = 150
     rsm = res("R14", "RSM", "470R", (40, ys), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    dz = part("Device:D_Zener", "D3", "DZ", "MMSZ3V3", (52, ys + 3), 270, "Diode_SMD:D_SOD-123")
+    dz = part("Device:D_Zener", "D3", "DZ", "3.3V", (52, ys + 3), 270, "Diode_SMD:D_SOD-123")
     rpu = res("R15", "RPU", "10k", (60, ys - 3))
     rsc = res("R16", "RSC", "1k", (72, ys), 90, "Resistor_SMD:R_0603_1608Metric",
               txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})

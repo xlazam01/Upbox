@@ -11,7 +11,7 @@ The contract for the MCU sheet of the Base Unit (`mcu.kicad_sch`), written befor
 - STM32G0B1RCT6 in LQFP64. The G0B1RET6 fits unchanged, and the STM32G0B0RET6 is the second source on the same footprint. Firmware uses only peripherals both parts have, and stays ≤ 256 KB ([#36](https://github.com/xlazam01/Upbox/issues/36), ADR 0010).
 - An 8 MHz HSE crystal on PF0/PF1 is always fitted. The PLL gives 64 MHz SYSCLK and 48 MHz USB (#36).
 - VDD/VDDA (pin 8) and VREF+ (pin 7) are fed through GZ1608D601TF ferrites with ceramic decoupling. VREFBUF is unused, so the Dew Probe dividers stay ratiometric ([#37](https://github.com/xlazam01/Upbox/issues/37)).
-- The internal I²C runs at 400 kHz and carries three INA226, the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
+- The internal I²C runs at 400 kHz and carries one INA226 (input; the Light Output and Servo Rail ones went with #126 and its follow-up), the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
 - There is no DFU button ([Decide whether the DFU plunger can be removed](https://github.com/xlazam01/Upbox/issues/102), replacing #78): the first firmware goes on over SWD, and later updates start from the host's update command over USB, on which the firmware jumps to the ROM bootloader. The status LEDs are on the I/O expander (#39).
 - +3V3 is 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
@@ -40,7 +40,7 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 | MC-09 | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
 | MC-10 | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
 | MC-11 | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
-| MC-15 | The TMC2226 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
+| MC-15 | The TMC2209 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
 | MC-12 | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
 | MC-13 | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | MC-14 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |

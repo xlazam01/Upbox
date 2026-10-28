@@ -19,14 +19,14 @@ Panels are 1.6 mm FR4 end plates on the 1455L1201 (#41).
 | Connector | Panel | Qty | Board part (LCSC, class, stock) | Alternative | Cable side | Rated / required per contact |
 |---|---|---|---|---|---|---|
 | 12 V input | back | 1 | Amass XT60PW-M (C98732, Ext, 13.0k) | none found | XT60H-F, 12 AWG | 30 A / 16 A |
-| Camera output (5 A Power Output) | back | 1 | Molex 43045-0200, Micro-Fit 2×1 RA (C122431, Ext, 15.2k) | CJT C3030WR-2x1P (C239459) | 43025-0200 + 43030-0007, **20 AWG** | 7 A / 5.5 A |
+| Host Output (5 A Power Output) | back | 1 | Molex 43045-0200, Micro-Fit 2×1 RA (C122431, Ext, 15.2k) | CJT C3030WR-2x1P (C239459) | 43025-0200 + 43030-0007, **20 AWG** | 7 A / 5.5 A |
 | 3 A Power Outputs | back | 2 | Molex 43045-0200 (C122431) | C239459 | 43025-0200 + 43030-0007 | 7 A / 3.3 A |
 | Stepper Channels 1-2 | back | 2 | Molex 43045-0600, Micro-Fit 2×3 RA (C127367, Ext, 33.5k) | CJT C3030WR-2x3P (C239461) | 43025-0600 + 43030-0007, 22-24 AWG | 4.5 A / 1.5 A |
 | USB-C | back | 1 | Hroparts TYPE-C-31-M-12 (C165948, Ext, 324k) | TYPE-C-31-M-12A (C5337088) | standard USB-C cable | 5 A / 0.5 A |
 | Dew Channels 1-2 | front | 2 | RCA jack RA, BOOMELE AV-5 (C18080, Ext, 3.3k) | none found | RCA plug on the strap | ~1 A / 1.65 A (accepted) |
 | Dew Probes 1-2 | front | 2 | PJ-320D 3.5 mm (C431535, Ext, 74.7k) | PJ-342 (C668606) | 3.5 mm plug on the probe | 1 A / 0.3 mA |
 | Ambient Sensor | front | 1 | XUNPU PJ-242 2.5 mm TRRS (C49284719, Ext, 1.9k) | Hooya PJ-242-X (C19190913) | TRRS cable to the probe head | 0.5 A / 33 mA |
-| Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 3 A peak |
+| Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 4 A peak (GND pin: servo 3 A + light 1 A) |
 | Fan Output | inside, front | 1 | JST PH B4B-PH-K-S, 1×4 2.0 mm vertical (C131334, Ext, 175.7k) | HCTL WAFER-PH2.0-4PZZ (C5359601) | PHR-4 + SPH-002T-P0.5S on the shortened fan cable | 2 A / 0.62 A |
 | Board-to-board link | inside | 1 | HanElectricity 2541FV-2x20P-B socket (C25503128, Ext, 4.7k) | none verified (#40) | — | 3 A / 2.2 A |
 
@@ -81,7 +81,7 @@ The RCA (AV-5) and PJ-242 footprints are project footprints drawn from their dat
 
 ## Open points
 
-1. **Camera output (decided 2026-10-25):** rated **5 A**, because the camera never draws more. Firmware defaults per #33: slow trip 5.5 A for 2 s, fast trip 7.5 A for 10 ms. 5.5 A sits just under 80 % of the Micro-Fit's 7 A (5.6 A), and only with **20 AWG** wire, so the user documentation must call for 20 AWG on the camera cable. The Extension Module's 6 A Power Output keeps its XT30.
+1. **Host Output (decided 2026-10-25, renamed 2026-10-27):** rated **5 A**. It was the camera output; since #125 it powers the Host, because a 3 A output cannot run a thin client, and the camera moves to a 3 A Power Output. Firmware defaults per #33: slow trip 5.5 A for 2 s, fast trip 7.5 A for 10 ms. 5.5 A sits just under 80 % of the Micro-Fit's 7 A (5.6 A), and only with **20 AWG** wire, so the user documentation must call for 20 AWG on the Host cable. The Extension Module's 6 A Power Output keeps its XT30. The Host Output is on at power-up and starts a Host with up to **2.2 mF** of input capacitance (#124, REQ-IP IP-06). The user documentation states this limit; a Host with more may stop the box from starting.
 2. **Dew Channels on RCA (accepted risk, decided 2026-10-25):** RCA stays (the astronomy convention for dew straps, #10). The Dew Channels are rated **1.5 A**, down from 3 A, with firmware defaults per #33: fast trip 2.25 A for 10 ms, slow trip 1.65 A for 2 s. The 1.65 A sustained current is above the roughly 1 A typical RCA rating, and that risk is accepted with the strap guidance below. The CI check records it as `accepted_risk` instead of failing.
 3. **No second source** for the XT60PW-M, the RCA jack or either link part. The link alternatives are noted on #40 as unverified.
 4. **Fit check** against the samples from #19 when they arrive: panel cutouts, plug clearances, the 2×20 stack height.
