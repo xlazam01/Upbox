@@ -464,15 +464,24 @@ def write_rules(project_dir, name, cfg):
     default.update(clearance=r["min_clearance"], track_width=r.get("track", 0.2), via_diameter=r["via"][0],
                    via_drill=r["via"][1])
     classes = cfg.get("netclass", [])
-    ns["classes"] = [default] + [dict(default, name=c["name"], clearance=c["clearance"], track_width=c["track"],
-                                      priority=i) for i, c in enumerate(classes)]
+    named = [dict(default, name=c["name"], clearance=c["clearance"], track_width=c["track"], priority=i)
+             for i, c in enumerate(classes)]
+    ns["classes"] = [default] + sorted(named, key=lambda c: c["name"])  # KiCad saves them by name
     ns["netclass_patterns"] = [{"netclass": c["name"], "pattern": c["pattern"]} for c in classes]
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(pro, indent=2) + "\n")
-    dru = os.path.join(project_dir, f"{name}.kicad_dru")
+    write_if_changed(path, json.dumps(pro, indent=2) + "\n")
     if r.get("custom"):
-        with open(dru, "w", encoding="utf-8", newline="\n") as f:
-            f.write(r["custom"])
+        write_if_changed(os.path.join(project_dir, f"{name}.kicad_dru"), r["custom"])
+
+
+def write_if_changed(path, text):
+    """Leave a file alone when its content is already `text` (line endings aside: git may have checked it out
+    with CRLF)."""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
 
 
 # --- guard: the board changes only through the tool or a commit --------------------------------------------------

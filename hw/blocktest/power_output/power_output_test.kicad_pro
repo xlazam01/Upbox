@@ -383,8 +383,8 @@
   },
   "sheets": [],
   "text_variables": {
-    "ISSUE_DATE": "",
-    "REVISION": "0"
+    "REVISION": "0",
+    "ISSUE_DATE": ""
   },
   "tuning_profiles": {
     "meta": {
