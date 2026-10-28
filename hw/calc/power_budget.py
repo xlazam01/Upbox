@@ -86,10 +86,11 @@ T_OZ = decided(35e-6, "m", "#105: JLC 4-layer 1 oz outer / 0.5 oz inner; 1 oz fi
 SPINE = decided(60, "oz·mm", "#111: spine cross-section Σ(width × oz) on L1+L3+L4, J1 → bulk → output switches")
 P_SPINE_MAX = decided(0.10, "W", "#111: spine copper loss allowance in the thermal design case")
 DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
-SPINE_LINK = assume(60, "oz·mm", "J14 branch cross-section, the spine's until the board spec takes the minimum the report gives")
-L_SPINE_IN = assume(35e-3, "m", "spine J1 → input protection → bulk; until the floorplan (#113)")
-L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the floorplan (#113)")
-L_SPINE_LINK = assume(100e-3, "m", "branch bulk → J14 link socket; until the floorplan (#113)")
+# The board check (pcbgen --check, #115) samples the spine's copper and reports each segment as the length of a
+# 60 oz·mm spine with the same resistance; these lengths are that figure, so spine_r(length, SPINE) is the board's.
+L_SPINE_IN = decided(35.2e-3, "m", "#115: board, J1 → input protection → bulk, as length at 60 oz·mm (pcbgen --check)")
+L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the switch row is placed (#116)")
+L_SPINE_LINK = decided(282.3e-3, "m", "#115: board, CBULK → J14 on the L3 plane (about 10 oz·mm over 47 mm), as length at 60 oz·mm (pcbgen --check)")
 
 
 def spine_r(length, oz_mm):
@@ -223,7 +224,7 @@ def spine_loss(i_in, i_out, i_link):
     return {
         f"spine J1 → bulk at {i_in:.2f} A": i_in ** 2 * spine_r(L_SPINE_IN, SPINE),
         f"spine bulk → output switches at {i_out:.2f} A": i_out ** 2 * spine_r(L_SPINE_OUT, SPINE),
-        f"spine bulk → J14 at {i_link:.2f} A": i_link ** 2 * spine_r(L_SPINE_LINK, SPINE_LINK),
+        f"spine bulk → J14 at {i_link:.2f} A": i_link ** 2 * spine_r(L_SPINE_LINK, SPINE),
     }
 
 
@@ -247,14 +248,15 @@ def extension_case():
     return parts, i_link
 
 
-def link_branch_min():
-    """Smallest J14 branch cross-section (oz·mm) that keeps the Extension heat case DT_EXT_MARGIN below the limit."""
+def link_branch_max():
+    """Longest J14 branch, as length (m) at 60 oz·mm, that keeps the Extension heat case DT_EXT_MARGIN below the
+    limit."""
     parts, i_link = extension_case()
     rest = sum(p for n, p in parts.items() if not n.startswith("spine bulk → J14"))
     p_room = (TA_MAX - DT_EXT_MARGIN - T_OUTDOOR - DT_AIR) / RTH_BOX - rest
     if p_room <= 0:
-        return float("inf")
-    return spine_r(L_SPINE_LINK, 1.0) * i_link ** 2 / p_room
+        return 0.0
+    return p_room / (i_link ** 2 * spine_r(1.0, SPINE))
 
 
 def typical_heat():
@@ -364,9 +366,10 @@ def report():
     lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
     lines += [f"| **Total** | {sum(ext.values()):.2f} |", ""]
-    lines += [f"J14 branch: at least **{link_branch_min():.0f} oz·mm** keeps the Extension heat case {DT_EXT_MARGIN:g} K "
-              f"under {TA_MAX:g} °C ({i_link:.2f} A over {L_SPINE_LINK * 1e3:.0f} mm); the check uses {SPINE_LINK:g} oz·mm. "
-              f"The board check (#109) also holds every spine segment to the IPC-2221 10 K floor.", ""]
+    lines += [f"J14 branch: the board's is **{L_SPINE_LINK * 1e3:.0f} mm** at {SPINE:g} oz·mm (pcbgen --check, #115); "
+              f"up to **{link_branch_max() * 1e3:.0f} mm** keeps the Extension heat case {DT_EXT_MARGIN:g} K under "
+              f"{TA_MAX:g} °C at {i_link:.2f} A. The board check (#109) also holds every spine section to the IPC-2221 "
+              f"10 K floor.", ""]
     p_case = sum(thermal_case().values())
     lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
               f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case, "

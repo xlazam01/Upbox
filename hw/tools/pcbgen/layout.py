@@ -15,6 +15,7 @@ import subprocess
 import time
 
 import pcbnew
+import pcbgen
 from pcbgen import mm, to_mm, vec
 
 COPPER = "pcbgen copper"
@@ -143,7 +144,7 @@ def instances(cfg, comps, fps):
         if "at" not in blk:
             continue
         path = f"/{blk['sheet']}/"
-        refs = [r for r in fps if comps[r]["sheet"] == path]
+        refs = [r for r in fps if r in comps and comps[r]["sheet"] == path]  # holes are board-only
         if not refs:
             raise SystemExit(f"[[block]] {blk['sheet']}: no parts on that sheet")
         stem = os.path.splitext(os.path.basename(comps[refs[0]]["sheetfile"]))[0]
@@ -166,7 +167,8 @@ def instances(cfg, comps, fps):
 def place_blocks(board, cfg, comps, fps):
     """Stamp every block instance from its role-relative placement. Locked footprints stay where they are."""
     for blk, spec, by_role, xf, rot in instances(cfg, comps, fps):
-        roles = [(spec["anchor"], (0.0, 0.0), 0)] + [(p["role"], p["at"], p.get("rotation", 0)) for p in spec["place"]]
+        roles = [(spec["anchor"], (0.0, 0.0), spec.get("anchor_rotation", 0))] + [
+            (p["role"], p["at"], p.get("rotation", 0)) for p in spec["place"]]
         missing = [r for r, _, _ in roles if r not in by_role]
         if missing:
             raise SystemExit(f"[[block]] {blk['sheet']}: no part with role {', '.join(missing)}")
@@ -216,7 +218,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
     for blk, spec, by_role, xf, rot in instances(cfg, comps, fps):
         anchor = by_role[spec["anchor"]]
         for c in spec.get("copper", []):
-            net = anchor.FindPadByNumber(c["pad"]).GetNetname()
+            net = by_role[c.get("role", spec["anchor"])].FindPadByNumber(c["pad"]).GetNetname()
             if c["kind"] == "zone":
                 (x0, y0), (x1, y1) = xf(*c["rect"][:2]), xf(*c["rect"][2:])
                 x0, x1 = max(min(x0, x1), bx0), min(max(x0, x1), bx1)
@@ -274,7 +276,7 @@ class Obstacles:
         self.vias = []
 
     def clearance(self, net):
-        c = next((c for c in self.classes if fnmatch.fnmatch(net, c["pattern"])), None)
+        c = next((c for c in self.classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
         return c["clearance"] if c else self.min_clear
 
     def free(self, x, y, net, size=None, own=None, path=()):
@@ -301,8 +303,7 @@ class Obstacles:
             if x0 - rad < x < x1 + rad and y0 - rad < y < y1 + rad:
                 return False
             for sx, sy, w in path:  # sample points of the track to the via, with its half width
-                if (p.GetNetname() != net or own is None or p.GetParent() is not own.GetParent()) \
-                        and x0 - w < sx < x1 + w and y0 - w < sy < y1 + w:
+                if x0 - w < sx < x1 + w and y0 - w < sy < y1 + w:  # any other pad, same net included
                     return False
         return True
 
@@ -311,17 +312,23 @@ def fanout(board, cfg, add, obs):
     """A via per SMD pad of the plane nets, next to the pad and clear of every other pad and via, with a short
     track: the plane connections are placed, not left to the autorouter."""
     nets = cfg.get("fanout", {}).get("nets", [])
+    g = group(board, COPPER)
+    pours = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE) and z.GetFirstLayer() == pcbnew.F_Cu]
     width = 0.3
     rad = obs.rad
     placed = 0
     for pad in obs.pads:  # the same proxies as the obstacle boxes: `own` is compared by identity
-        fp = pad.GetParent()
+        fp = pad.GetParentFootprint()
         net = pad.GetNetname()
         if net not in nets or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD or not pad.IsOnLayer(pcbnew.F_Cu):
             continue
+        px, py = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
+        if not (obs.edge[0] < px < obs.edge[2] and obs.edge[1] < py < obs.edge[3]):
+            continue  # a part still off board, waiting for its block
         if any(pad.HitTest(vec(vx, vy)) for vx, vy in obs.vias):
             continue  # thermal or spine vias already in the pad
-        px, py = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
+        if any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours):
+            continue  # inside a pour of its own net, which has its own vias
         dx, dy = px - to_mm(fp.GetPosition().x), py - to_mm(fp.GetPosition().y)
         n = math.hypot(dx, dy) or 1.0
         base = math.atan2(dy / n, dx / n)
@@ -360,7 +367,18 @@ def spine(board, cfg, s, add, obs):
     for layer, width in s["layers"].items():
         h = width / 2
         poly = None
-        for (x0, y0), (x1, y1) in segments(path):
+        pour = s.get("pour", [])
+        pour = pour.get(layer, []) if isinstance(pour, dict) else pour
+        for x0, y0, x1, y1 in pour:  # explicit rects, per layer or for all: a wide, short stretch
+            seg = pcbnew.SHAPE_POLY_SET()
+            seg.NewOutline()
+            for x, y in rect(ox + x0, oy + y0, ox + x1, oy + y1):
+                seg.Append(mm(x), mm(y))
+            if poly is None:
+                poly = seg
+            else:
+                poly.BooleanAdd(seg)
+        for (x0, y0), (x1, y1) in segments(path) if "pour" not in s else []:
             ln = math.hypot(x1 - x0, y1 - y0)
             ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
             nx, ny = -uy, ux
@@ -374,13 +392,15 @@ def spine(board, cfg, s, add, obs):
                 poly = seg
             else:
                 poly.BooleanAdd(seg)
+        if poly is None:  # `pour = []`: checked only, the copper is a plane's
+            continue
         add(zone(board, s["net"], board.GetLayerID(layer), None, priority=s.get("priority", 1),
                  name=f"{s['name']} L{LAYER_NO[layer]}", solid=True, poly=poly))
     v = s.get("vias")
     if not v or len(s["layers"]) < 2:
         return
     size = cfg["rules"]["via"]
-    half = min(s["layers"].values()) / 2 - size[0] / 2 - 0.3
+    half = v.get("half", min(s["layers"].values()) / 2 - size[0] / 2 - 0.3)
     placed = 0
     for (x0, y0), (x1, y1) in segments(path):
         ln = math.hypot(x1 - x0, y1 - y0)
