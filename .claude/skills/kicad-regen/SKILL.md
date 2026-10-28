@@ -1,0 +1,30 @@
+---
+name: kicad-regen
+description: Stale check for UpBox's generated KiCad files (schematics, Base Unit board). Use after editing a generator input (hw/blocks, hw/calc, hw/parts.toml, board.toml, hw/lib, schgen, pcbgen, fw/pinmap), when asked whether the KiCad files are up to date, or to regenerate them and show what changed.
+---
+
+The schematics come from each `hw/**/build.py` and the Base Unit board from `hw/tools/pcbgen/pcbgen.py` with `board.toml`. [`kicad_regen.py`](kicad_regen.py) rebuilds `hw/` in a scratch copy and compares the result with the files in `hw/`. Schematic and project files are compared byte for byte, because schgen is deterministic. The board is compared by content (footprints, nets, outline, zones, drawings), so pcbgen's UUID churn is ignored. Its output is a text summary, before/after/diff PNGs of only the changed pages, and an HTML report.
+
+```
+PY="C:/Program Files/KiCad/10.0/bin/python.exe"
+"$PY" .claude/skills/kicad-regen/kicad_regen.py check --work <scratchpad>/kicad-regen
+"$PY" .claude/skills/kicad-regen/kicad_regen.py apply <scratchpad>/kicad-regen
+```
+
+## Steps
+
+1. **Check.** Run `check` from the repo root with a timeout of at least 5 minutes. It takes 20 to 60 s. Exit 0 means up to date, 1 means stale. The text summary is printed and also saved as `<work>/report.md`. Done when the summary is in hand.
+2. **Show.** Post the summary in the chat: stale files, board and netlist changes, warnings. Send `<work>/report.html` with SendUserFile (`display: render`). For each changed page, send its `*-zoom.png` (before | diff | after, cropped to the change), or its `*-diff.png` when there is no zoom. In the diff, green is added, red is removed and orange is changed. Done when every changed sheet and the board have an image in the chat, or the report says up to date.
+3. **Read the warnings** before asking:
+   - *equals HEAD*: the file in `hw/` was edited outside the generator. Usually KiCad saved the open project's `.kicad_pro`. No input changed, so say that instead of calling it stale.
+   - *hand placement at risk*: footprints that sit on the board now would go back off board. A full pcbgen run overwrites placement (`hw/tools/pcbgen/README.md`), so name them in the question.
+   - *mcu_pins.json out of date*: the pin map in `fw/pinmap/UpBox.ioc` is ahead of the json. That step comes first (`python fw/pinmap/pinmap.py`) and is the user's call.
+4. **Ask once** whether to apply, listing the files. Regenerate only on a yes.
+5. **Apply.** `apply` copies the previewed outputs into `hw/`, so they are byte-identical to what was shown. It skips any file KiCad has open (`~<file>.lck` beside it) and lists the skips. Tell the user to close that editor and run `apply` again. If a generator input changed since the check, it refuses: run `check` again. Done when every stale file is listed as applied or skipped with its lock.
+6. **Leave it uncommitted.** Report what was written. The user commits with a conventional message.
+
+## Notes
+
+- The check also copies `fw/pinmap/` (blocks read `board_pins.toml`) and hashes it with `hw/` as inputs.
+- A board difference can be either a changed input or a hand edit made in KiCad. The text summary lists each moved footprint, so ask the user which one it is when the move isn't explained by the edit.
+- Rendering uses `kicad-cli` SVG export and headless Edge (override with `KICAD_CLI` / `EDGE`). The board image shows `Edge.Cuts, F/B.Fab, F/B.Courtyard` and the Counterparts layer (`User.1`).

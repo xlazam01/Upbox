@@ -49,8 +49,8 @@ ref = "J9"   # Dew Channel 1, RCA. Body face flush with the board edge, only the
 at = [9.275, 109.7]
 rotation = 180
 [[part]]
-ref = "J4"   # Dew Probe 1, PJ-320D
-at = [23.863, 112.725]
+ref = "J4"   # Dew Probe 1, PJ-320D. Nose tip in line with the Micro-Fit body faces (cosmetic, MartinLaza 2026-10-28)
+at = [23.863, 110.725]
 rotation = 90
 [[part]]
 ref = "J10"  # Dew Channel 2
@@ -58,11 +58,11 @@ at = [38.452, 109.7]
 rotation = 180
 [[part]]
 ref = "J5"   # Dew Probe 2
-at = [53.04, 112.725]
+at = [53.04, 110.725]
 rotation = 90
 [[part]]
 ref = "J12"  # Stepper Channel 2
-at = [71.5, 110.3]
+at = [71.5, 109.932]
 rotation = 180
 [[part]]
 ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
