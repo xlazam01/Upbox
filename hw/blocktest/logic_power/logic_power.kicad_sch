@@ -2490,7 +2490,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Logic Power\nPurpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.\nRequirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)\nStatus: DRAFT\nInterface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)\nKey refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)\nPackage exceptions: R1 (RTAP 1206, tap-short pulse), L1 (6 x 6 mm inductor)\nBulk capacitors: C5 (COUT, buck output on +3V3)\nSymbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).\nOpen: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."
+	(text_box "Logic Power\nPurpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.\nRequirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)\nStatus: DRAFT\nInterface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)\nKey refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)\nPackage exceptions: R1 (RTAP 1206, tap-short pulse), L1 (11.6 x 10 mm inductor, the Servo Rail and Light Output part, #152)\nBulk capacitors: C5 (COUT, buck output on +3V3)\nSymbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).\nOpen: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 257.81 26.67)
@@ -6979,7 +6979,7 @@
 				)
 			)
 		)
-		(property "Value" "12uH"
+		(property "Value" "15uH 6A"
 			(at 320.04 74.168 270)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6989,7 +6989,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_Sunlord_SWPA6045S"
+		(property "Footprint" "Inductor_SMD:L_Chilisin_BMRF00101040"
 			(at 320.04 71.12 270)
 			(hide yes)
 			(show_name no)
@@ -7033,7 +7033,7 @@
 				)
 			)
 		)
-		(property "MPN" "SWPA6045S120MT"
+		(property "MPN" "MHCC10040-150M-R7"
 			(at 320.04 71.12 270)
 			(hide yes)
 			(show_name no)
@@ -7044,7 +7044,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C96951"
+		(property "LCSC" "C285792"
 			(at 320.04 71.12 270)
 			(hide yes)
 			(show_name no)

@@ -22,7 +22,7 @@ Requirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-
 Status: DRAFT
 Interface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)
 Key refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)
-Package exceptions: R1 (RTAP 1206, tap-short pulse), L1 (6 x 6 mm inductor)
+Package exceptions: R1 (RTAP 1206, tap-short pulse), L1 (11.6 x 10 mm inductor, the Servo Rail and Light Output part, #152)
 Bulk capacitors: C5 (COUT, buck output on +3V3)
 Symbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).
 Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."""
@@ -31,7 +31,7 @@ Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the 
 CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "FUSB": "C75464", "QUSB": "C15127",
          "RQG": "C25744", "DQG": "C22395557", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538",
          "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
-         "LBUCK": "C96951", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
+         "LBUCK": "C285792", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
 
 FUNCTION = """Makes the 3.3 V logic rail +3V3 for both boards, and takes the USB-C connection to the Host.
 
@@ -169,7 +169,7 @@ def build():
                 txt={"Reference": (6, -0.8, "left"), "Value": (6, 0.8, "left")})
     p.wire(cb, cboot.pin(2))
     p.wire(cboot.pin(1), (154, 64), (154, sw[1]))
-    lb = part("Device:L", "L1", "LBUCK", "12uH", (164, sw[1]), 90, "Inductor_SMD:L_Sunlord_SWPA6045S",
+    lb = part("Device:L", "L1", "LBUCK", "15uH 6A", (164, sw[1]), 90, "Inductor_SMD:L_Chilisin_BMRF00101040",
               txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
     p.wire(sw, (154, sw[1]), lb.pin(1))
     p.junction((154, sw[1]))

@@ -34,7 +34,7 @@ CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "
          "RSELB": "C25744", "QSELA": "C8545", "QSELB": "C8545", "RGSA": "C25741", "RGSB": "C25741",
          "U2": "C3662793", "CEF": "C49678", "ROV1": "C25752", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RVS1": "C25741", "RVS2": "C25779",
-         "CVS": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C353528", "RPU": "C25744", "RSC": "C21190",
+         "CVS": "C307331", "DOUT": "C8678", "RSM": "C25117", "DZ": "C19077421", "RPU": "C25744", "RSC": "C21190",
          "CEO": "C29823", "DSE": "C477994"}
 
 FUNCTION = """The Servo Rail and servo signal for the Flat Panel: a selectable 5, 6 or 7.4 V supply for the cover servo, and its control line.

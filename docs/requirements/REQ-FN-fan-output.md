@@ -50,7 +50,7 @@ Decided on #83, 2026-10-26:
 
 ## Application circuit and deviations
 
-U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 100 nF 50 V 0805 and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT BZT52C3V3 (MMSZ3V3T1G alternative) and CT 10 nF at the MCU side, `FAN_TACH` out.
+U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 100 nF 50 V 0805 and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ5226B (C19077421, Preferred; BZT52C3V3 alternative, #152) and CT 10 nF at the MCU side, `FAN_TACH` out.
 
 The deviations and design choices below were approved by MartinLaza on 2026-10-26 (#83), including the current-limited PWM sink (option 1) and its ≥ 3.3 kΩ fan pull-up limit.
 

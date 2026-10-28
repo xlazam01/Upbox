@@ -19,7 +19,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 CODES = {"U1": "C3662793", "CIN": "C49678", "RILMA": "C25900", "RILMB": "C25867", "CDVDT": "C1538", "CTMR": "C1538",
          "REN": "C25741", "RFLT": "C25744", "COUT": "C49678", "DOUT": "C2480",
          "RPU": "C25744", "Q1": "C8545", "RS": "C25104",
-         "RTPU": "C25744", "RTS": "C25744", "DT": "C353528", "CT": "C15195"}
+         "RTPU": "C25744", "RTS": "C25744", "DT": "C19077421", "CT": "C15195"}
 
 NOTE = """Fan Output
 Purpose: optional 4-wire fan (#83): TPS259470L eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, latched off on a fault, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 3.3 V zener and filter.

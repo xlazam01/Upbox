@@ -31,7 +31,7 @@ Open: R1/R2 Kelvin to the driver GND and the exposed pad copper at layout; C10-C
 # role -> LCSC, as in CHANNEL of hw/calc/stepper.py
 CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C176683", "CVS4": "C176683", "CVS2": "C49678",
          "CVS3": "C49678", "C5V1": "C377773", "C5V2": "C307331", "CIO": "C1525", "CCP": "C1532", "CVCP": "C307331",
-         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C353528", "CH": "C15195",
+         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C19077421", "CH": "C15195",
          "CMA1": "C1537", "CMA2": "C1537", "CMB1": "C1537", "CMB2": "C1537", "DHE": "C477994"}
 
 FUNCTION = """One stepper motor channel, such as a focuser or a filter wheel: a TMC2209 driver, its motor connector and a home switch input. The sheet is used once per motor.

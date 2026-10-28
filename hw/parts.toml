@@ -317,8 +317,22 @@ alternative = "C353528"  # Jingdao BZT52C3V3, SOD-123, 3.1-3.5 V
 datasheet = "hw/datasheets/onsemi-mmsz3v3t1g-datasheet.pdf"
 rating_src = "onsemi MMSZ2V4T1/D Rev 11 p2: MMSZ3V3T1G row, VZ 3.14-3.47 V at 5 mA, IR 5 µA at 1 V"
 
+[parts.C19077421]
+desc = "Zener 3.3 V 500 mW SOD-123 (3.14-3.47 V, 25 µA at 1 V)"
+mpn = "MMSZ5226B"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 3.14
+vz_max_v = 3.47
+ir_a = 25e-6
+alternative = "C353528"  # Jingdao BZT52C3V3, SOD-123, 3.1-3.5 V, 5 µA at 1 V (the part before #152)
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p2: MMSZ5226BT1G VZ 3.14-3.47 V at 20 mA, ZZT 28 Ω, IR 25 µA at 1 V; the LCSC listing of C19077421 gives the same limits (its datasheet is not stored: LCSC blocks scripted downloads) (#152, DIY2-01)"
+
 [parts.C353528]
-desc = "Zener 3.3 V 500 mW SOD-123 (3.1-3.5 V, 5 µA at 1 V)"
+desc = "Zener 3.3 V 500 mW SOD-123 (3.1-3.5 V, 5 µA at 1 V) (alternative for C19077421)"
 mpn = "BZT52C3V3"
 manufacturer = "Shandong Jingdao Microelectronics"
 class = "extended"
@@ -388,19 +402,6 @@ critical = true
 alternative = "C523980"  # TPS560430XFDBVR, same pins, forced PWM (higher light-load current)
 datasheet = "hw/datasheets/ti-tps560430-datasheet.pdf"
 rating_src = "TPS560430 datasheet SLVSE22B (ratings in hw/calc/logic_power.py)"
-
-[parts.C96951]
-desc = "Inductor 12 µH ±20 % 2.2 A / 2.8 A 58 mΩ shielded, 6 x 6 mm"
-mpn = "SWPA6045S120MT"
-manufacturer = "Sunlord"
-class = "extended"
-package = "SWPA6045S"  # footprint Inductor_SMD:L_Sunlord_SWPA6045S
-tolerance = 0.20
-isat_a = 2.2  # lower of the two listed currents, so it holds whichever one is saturation
-irms_a = 2.2
-dcr_ohm = 0.058
-alternative = "C2997653"  # DMBJ PNLS6045-120M, 6 x 6 x 4.5 mm
-rating_src = "JLCPCB/LCSC listing C96951, read 2026-10-25"
 
 [parts.C45157]
 desc = "Fuse 1 A 63 V slow-blow 1206 thin film"
@@ -856,19 +857,6 @@ critical = true
 alternative = "C524782"
 datasheet = "hw/datasheets/ti-tps560430-datasheet.pdf"
 rating_src = "TPS560430 datasheet SLVSE22B"
-
-[parts.C2997653]
-desc = "Inductor 12 µH ±20 % 3.8 A 75 mΩ shielded, 6 x 6 mm (alternative for C96951)"
-mpn = "PNLS6045-120M"
-manufacturer = "DMBJ"
-class = "extended"
-package = "L_6.0x6.0"
-tolerance = 0.20
-isat_a = 3.8
-irms_a = 3.8
-dcr_ohm = 0.075
-alternative = "C96951"
-rating_src = "JLCPCB/LCSC listing C2997653, read 2026-10-25"
 
 [parts.C99537]
 desc = "Fuse 1 A 63 V 1206 (alternative for C45157)"
