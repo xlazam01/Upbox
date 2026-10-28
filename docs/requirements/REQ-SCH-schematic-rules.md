@@ -1,6 +1,6 @@
 # REQ-SCH: Schematic rules
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-23
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-23
 
 These are the rules every UpBox schematic follows. The schematic is generated from code, and the agent generating it treats each rule as a requirement. Background and sources: [`docs/research/schematic-readability.md`](../research/schematic-readability.md). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md).
 

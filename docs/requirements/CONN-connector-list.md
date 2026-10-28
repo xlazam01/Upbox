@@ -1,6 +1,6 @@
 # CONN: v1 connector list
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #30
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #30
 
 Every connector on the Base Unit and the Extension Module, so the panel layout and the G3 mechanical freeze have a fixed input. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). The data, with its sources, is in [`hw/connectors/connectors.toml`](../../hw/connectors/connectors.toml). `hw/connectors/test_connectors.py` checks it in CI (job `schematic-rules`).
 

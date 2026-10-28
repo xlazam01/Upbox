@@ -1,6 +1,6 @@
 # REQ-PB: v1 power budget
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #29
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #29
 
 The v1 power budget: what every load draws, what the input and the board-to-board link carry, and the heat the Base Unit puts into its Hammond 1455L1201 (#41, ADR 0006 as amended in #51). Its numbers size the input protection (#32), the link (#40) and the thermal path. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-PB](TRACE-PB.md); the numbers live in `hw/calc/power_budget.py`, whose report holds the full tables.
 

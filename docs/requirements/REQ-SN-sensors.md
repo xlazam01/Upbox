@@ -1,6 +1,6 @@
 # REQ-SN: Ambient Sensor and Dew Probes block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #38
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #38
 
 The contract for three sheets (SCH-CAL-01):
 

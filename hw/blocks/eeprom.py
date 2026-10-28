@@ -17,7 +17,7 @@ C0402 = "Capacitor_SMD:C_0402_1005Metric"
 NOTE = """EEPROM
 Purpose: AT24C256C (32 KB) at 0x50 on the internal I2C: settings and Box Name (two copies each) and the Stepper Channel positions in a CRC'd, sequence-numbered, wear-levelled ring. A2-A0 and WP to GND, so writes are always enabled.
 Requirements: IO-01, IO-02, IO-03, IO-12, IO-13, IO-14, IO-15 (docs/requirements/REQ-IO-storage-io.md)
-Status: DRAFT
+Status: REVIEW
 Interface: I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)
 Key refs: AT24C256C Atmel-8568F section 4 p3, section 7 p9 (address); values and checks hw/calc/storage_io.py; deviations in REQ-IO (approved on PR #64)
 Renamed symbol: Memory_EEPROM:24LC256 for U1: same SOIC-8 package and pin numbers as the AT24C256C (1-3 A0-A2, 4 GND, 5 SDA, 6 SCL, 7 WP, 8 VCC).

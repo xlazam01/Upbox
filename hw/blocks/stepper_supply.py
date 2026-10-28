@@ -40,7 +40,7 @@ def note(board):
     return f"""Stepper Supply ({'Base Unit' if board == 'Base' else 'Extension Module'})
 Purpose: TPS259470L eFuse for this board's motor rail VMOT: {amps} limit (R2 ‖ R3 = 2 × {val}), off at power-up (EN pull-down), latched off on a fault, FLT open drain with pull-up; OVLO to GND (input OV is REQ-IP's).
 Requirements: ST-01, ST-08, ST-09, ST-10, ST-11 (docs/requirements/REQ-ST-stepper.md)
-Status: DRAFT
+Status: REVIEW
 Interface: EN (in); FLT, VMOT (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Table 8-1 ILM rows; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58)
 Project symbol: UpBox:TPS259470L for U1: no stock symbol (TPS2596xx is another package and pinout).

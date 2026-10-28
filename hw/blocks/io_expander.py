@@ -24,7 +24,7 @@ PORT = {k: v for k, v in LINES.items() if v["dir"] in ("in", "out") and not v["n
 NOTE = f"""I/O Expander
 Purpose: TCA6416A at 0x20 on the internal I2C (ADDR to GND): eFuse EN/FLT for the stepper, servo and light rails, the Servo Rail select lines, the LM3409 enable and the Ambient Sensor supply switch; RESET from NRST, so every MCU reset returns all lines to high-Z inputs. Each line's bias resistor is on the sheet of the part it drives. Status LEDs (green, red) sink into P12 and P13; the power LED is hard-wired on +3V3.
 Requirements: IO-04, IO-05, IO-06, IO-07, IO-08, IO-12, IO-13, IO-14, IO-15 (docs/requirements/REQ-IO-storage-io.md)
-Status: DRAFT
+Status: REVIEW
 Interface: NRST, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "in")} (in); EXP_INT, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "out")} (out); I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)
 Key refs: TCA6416A SCPS194F Figure 9-1 p26, Table 5-1; values and checks hw/calc/storage_io.py; lines fw/pinmap/board_pins.toml [expander.base]; deviations in REQ-IO (approved on PR #64)
 Project symbol: UpBox:TCA6416A for U1: no stock symbol (the TCA9555/PCA9555 symbols have A0-A2 where the TCA6416A has RESET, ADDR and VCCI). Pins from SCPS194F Table 5-1 (RTW column); the stock WQFN-24 4x4 mm footprint has the RTW0024B land (EP 2.45 mm, pad 25), tied to GND.
