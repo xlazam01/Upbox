@@ -32,24 +32,24 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| LP-01 | `+3V3` SHALL stay within 3.22–3.42 V over tolerance and temperature, and within the MCU's VDD range. REQ-PO and every other block derate against these limits. | CALC |
-| LP-02 | The buck SHALL run from the 12 V tap across the whole input window and survive the TVS clamp voltage. | CALC |
-| LP-03 | With only USB present, the buck SHALL start and regulate at the lowest VBUS (4.40 V) at the worst 3.3 V load. | CALC |
-| LP-04 | The USB-only VBUS current SHALL be computed for the power budget (REQ-PB PB-07). | CALC (in REQ-PB) |
-| LP-05 | With 12 V present, the VBUS switch SHALL stay off, the box SHALL draw less than 0.1 mA from the Host, and every part SHALL withstand the tap voltage. The VBUS switch's gate–source voltage SHALL stay within its rating on any edge of the tap, including a 12 V hot-plug with USB attached and a surge to the TVS clamp. | CALC |
-| LP-06 | With no Host attached, the box SHALL hold VBUS below 0.8 V (USB Type-C vSafe0V). | CALC |
-| LP-07 | `VBUS_SENSE` SHALL read high at VBUS ≥ 4.40 V, SHALL not exceed the `+3V3` rail at the highest VBUS, and SHALL read low with no Host attached. | CALC |
-| LP-08 | The tap fuse SHALL carry the buck's full-rating input current continuously at the maximum ambient, SHALL not open on plug-in, and SHALL interrupt a short on the tap within its rating. | CALC |
-| LP-09 | The USB-C sink SHALL present Rd within ±20 % on both CC pins, and the ESD clamp SHALL not conduct at the highest VBUS. | CALC |
-| LP-10 | The VBUS PTC SHALL hold the worst USB-only current at the maximum ambient and be rated for VBUS. | CALC |
-| LP-11 | The inductor SHALL give a ripple ratio inside the datasheet's 20–60 % band at the highest tap voltage, and SHALL not saturate at the buck's peak current limit. | CALC |
-| LP-12 | `+3V3` ripple SHALL stay below 1 % at full load. | CALC |
-| LP-13 | Input, output and bootstrap capacitors SHALL meet the datasheet minimums and be rated for at least 2× their working voltage. | CALC |
-| LP-14 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
-| LP-15 | The external components SHALL follow the datasheet application circuit (TPS560430 SLVSE22B Figure 18 and Table 1, p15); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| LP-16 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| LP-01 | +3V3 within 3.22–3.42 V over tolerance and temperature, inside the MCU's VDD range. | `+3V3` SHALL stay within 3.22–3.42 V over tolerance and temperature, and within the MCU's VDD range. REQ-PO and every other block derate against these limits. | CALC |
+| LP-02 | Buck runs from the 12 V tap across the input window and survives the TVS clamp. | The buck SHALL run from the 12 V tap across the whole input window and survive the TVS clamp voltage. | CALC |
+| LP-03 | USB only: the buck starts and regulates at the lowest VBUS (4.40 V) at the worst 3.3 V load. | With only USB present, the buck SHALL start and regulate at the lowest VBUS (4.40 V) at the worst 3.3 V load. | CALC |
+| LP-04 | USB-only VBUS current computed for the power budget (PB-07). | The USB-only VBUS current SHALL be computed for the power budget (REQ-PB PB-07). | CALC (in REQ-PB) |
+| LP-05 | With 12 V present the VBUS switch stays off and the box draws < 0.1 mA from the Host. | With 12 V present, the VBUS switch SHALL stay off, the box SHALL draw less than 0.1 mA from the Host, and every part SHALL withstand the tap voltage. The VBUS switch's gate–source voltage SHALL stay within its rating on any edge of the tap, including a 12 V hot-plug with USB attached and a surge to the TVS clamp. | CALC |
+| LP-06 | With no Host attached the box holds VBUS below 0.8 V (USB Type-C vSafe0V). | With no Host attached, the box SHALL hold VBUS below 0.8 V (USB Type-C vSafe0V). | CALC |
+| LP-07 | VBUS_SENSE reads high at VBUS ≥ 4.40 V, low with no Host, never above +3V3. | `VBUS_SENSE` SHALL read high at VBUS ≥ 4.40 V, SHALL not exceed the `+3V3` rail at the highest VBUS, and SHALL read low with no Host attached. | CALC |
+| LP-08 | Tap fuse carries the buck's full input current, survives plug-in and clears a short on the tap. | The tap fuse SHALL carry the buck's full-rating input current continuously at the maximum ambient, SHALL not open on plug-in, and SHALL interrupt a short on the tap within its rating. | CALC |
+| LP-09 | USB-C sink shows Rd ±20 % on both CC pins; the ESD clamp stays off at the highest VBUS. | The USB-C sink SHALL present Rd within ±20 % on both CC pins, and the ESD clamp SHALL not conduct at the highest VBUS. | CALC |
+| LP-10 | VBUS PTC holds the worst USB-only current at 50 °C and is rated for VBUS. | The VBUS PTC SHALL hold the worst USB-only current at the maximum ambient and be rated for VBUS. | CALC |
+| LP-11 | Inductor ripple 20–60 % at the highest tap voltage, no saturation at the buck's current limit. | The inductor SHALL give a ripple ratio inside the datasheet's 20–60 % band at the highest tap voltage, and SHALL not saturate at the buck's peak current limit. | CALC |
+| LP-12 | +3V3 ripple below 1 % at full load. | `+3V3` ripple SHALL stay below 1 % at full load. | CALC |
+| LP-13 | Input, output and bootstrap capacitors meet the datasheet minimums, rated ≥ 2 × working voltage. | Input, output and bootstrap capacitors SHALL meet the datasheet minimums and be rated for at least 2× their working voltage. | CALC |
+| LP-14 | Every part meets the SCH-ELE-01 derating at 50 °C ambient. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
+| LP-15 | External parts follow the TPS560430 application circuit; deviations listed with reasons. | The external components SHALL follow the datasheet application circuit (TPS560430 SLVSE22B Figure 18 and Table 1, p15); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| LP-16 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 

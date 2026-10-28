@@ -27,23 +27,23 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| MC-01 | VDD SHALL stay within the MCU's 1.7–3.6 V range behind the VDD ferrite, and the ferrite SHALL carry the MCU's current at ≤ 80 % of its rating. | CALC |
-| MC-02 | VDD/VDDA and VREF+ SHALL be decoupled at least as DS13560 Figure 15 shows (100 nF + 4.7 µF and 100 nF + 1 µF), VBAT tied to `+3V3` with 100 nF, every capacitor rated ≥ 2× `+3V3` max. | CALC |
-| MC-03 | VREF+ SHALL stay at or above 2.0 V and never exceed VDDA. | CALC |
-| MC-04 | The HSE crystal SHALL start with margin (gm_crit ≤ 50 % of the MCU's maximum), see its specified load capacitance within 10 %, run below 80 % of its drive-level rating, and work down to −20 °C. | CALC |
-| MC-05 | NRST SHALL carry the datasheet's 100 nF and read high with the expander's reset input on it. | CALC |
-| MC-06 | Without a probe, PA14-BOOT0 SHALL stay below VIL so the MCU boots from flash; the firmware SHALL enter the ROM bootloader on the host's update command and SHALL keep PA13/PA14 as SWD; SWD SHALL still work on PA14. | CALC + HR |
-| MC-07 | Every analog source SHALL be within the ADC's maximum source impedance at the 39.5-cycle sampling time firmware uses. | CALC |
-| MC-08 | In a Power Output fault, the current injected into each IS pin and into all of them together SHALL stay within the datasheet limits. | CALC |
-| MC-09 | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
-| MC-10 | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
-| MC-11 | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
-| MC-15 | The TMC2209 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
-| MC-12 | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
-| MC-13 | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| MC-14 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| MC-01 | VDD within 1.7–3.6 V behind its ferrite; the ferrite carries the MCU current at ≤ 80 % of rating. | VDD SHALL stay within the MCU's 1.7–3.6 V range behind the VDD ferrite, and the ferrite SHALL carry the MCU's current at ≤ 80 % of its rating. | CALC |
+| MC-02 | VDD/VDDA, VREF+ and VBAT decoupled as DS13560 Figure 15 shows; capacitors rated ≥ 2 × +3V3. | VDD/VDDA and VREF+ SHALL be decoupled at least as DS13560 Figure 15 shows (100 nF + 4.7 µF and 100 nF + 1 µF), VBAT tied to `+3V3` with 100 nF, every capacitor rated ≥ 2× `+3V3` max. | CALC |
+| MC-03 | VREF+ stays at or above 2.0 V and never exceeds VDDA. | VREF+ SHALL stay at or above 2.0 V and never exceed VDDA. | CALC |
+| MC-04 | HSE crystal starts with margin, sees its load capacitance within 10 %, works down to −20 °C. | The HSE crystal SHALL start with margin (gm_crit ≤ 50 % of the MCU's maximum), see its specified load capacitance within 10 %, run below 80 % of its drive-level rating, and work down to −20 °C. | CALC |
+| MC-05 | NRST has the datasheet 100 nF and reads high with the expander's reset input on it. | NRST SHALL carry the datasheet's 100 nF and read high with the expander's reset input on it. | CALC |
+| MC-06 | Boots from flash without a probe; ROM bootloader on the host's command; SWD keeps working. | Without a probe, PA14-BOOT0 SHALL stay below VIL so the MCU boots from flash; the firmware SHALL enter the ROM bootloader on the host's update command and SHALL keep PA13/PA14 as SWD; SWD SHALL still work on PA14. | CALC + HR |
+| MC-07 | Every analog source within the ADC's maximum source impedance at the firmware sampling time. | Every analog source SHALL be within the ADC's maximum source impedance at the 39.5-cycle sampling time firmware uses. | CALC |
+| MC-08 | In a Power Output fault, current injected into the IS pins stays within the datasheet limits. | In a Power Output fault, the current injected into each IS pin and into all of them together SHALL stay within the datasheet limits. | CALC |
+| MC-09 | Internal I²C pull-ups meet the Fast-mode 300 ns rise time and the 3 mA sink limit. | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
+| MC-10 | GPIO current totals within the datasheet limits; PC13–PC15 carry slow inputs only. | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
+| MC-11 | DEN is low while the MCU is in reset and reaches the switches' high level when driven. | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
+| MC-15 | TMC2209 UART pull-up rises within 10 % of a bit at 115200 Bd; series resistor limits a collision. | The TMC2209 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
+| MC-12 | Takes the STM32G0B0RET6 unchanged: same footprint, NRST pin, no remap, crystal fitted. | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
+| MC-13 | External parts follow DS13560; deviations listed with reasons. | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| MC-14 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 
 ## Application circuit and deviations
 

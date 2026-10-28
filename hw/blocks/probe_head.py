@@ -20,6 +20,15 @@ Open: VDD comes only from the cable, so it carries a PWR_FLAG here; the tab's ow
 
 CODES = {"U1": "C7461846", "C1": "C1525"}  # role -> LCSC, as in PROBE_HEAD of hw/calc/sensors.py
 
+FUNCTION = """The sensor end of the Ambient Sensor cable: an SHT40 temperature and humidity sensor on a break-off tab.
+
+NORMAL OPERATION
+- Powered and pulled up from the Base Unit over the TRRS cable, with a 100 nF capacitor at the chip.
+- The Base Unit reads it over I²C at 100 kHz.
+
+NOT IN THIS BLOCK
+- Supply switching, current limiting, pull-ups and ESD: Ambient Sensor sheet."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -47,4 +56,5 @@ def build():
         a = u.pin(pin)
         p.wire(a, (70, a[1]))
         p.hlabel(name, (70, a[1]), shape, 180)
+    p.sides(FUNCTION)
     return p

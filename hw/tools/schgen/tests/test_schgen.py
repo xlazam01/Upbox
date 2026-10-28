@@ -236,3 +236,48 @@ def test_kicad_erc_clean_and_netlist(fixture_dir):
     assert nets["/PO1_IN"] == ["J4.1", "R201.1"]           # mirrored connector: pin 1 on top
     assert nets["/PO2_SENSE"] == ["J4.6", "R307.2"]        # second instance numbered from page 3
     assert nets["/Power_Output_1/IS_F"] != nets["/Power_Output_2/IS_F"]
+
+
+# ---------------------------------------------------------------- side columns
+from schgen import sides  # noqa: E402
+
+
+def test_wrap_fits_and_hangs_bullets():
+    text = "- " + " ".join(["word"] * 60) + "\nplain line"
+    lines = sides.wrap(text, 60, 1.5)
+    assert all(sides.width(ln, 1.5) <= 60 for ln in lines)
+    assert lines[0].startswith(sides.BULLET) and lines[1].startswith(sides.INDENT) and lines[-1] == "plain line"
+
+
+def test_wrap_keeps_value_and_unit_together():
+    for w in range(20, 80):
+        assert not any(ln.rstrip().endswith("2.2") for ln in sides.wrap("x " * 7 + "up to 2.2 mF of input capacitance", w, 1.5))
+
+
+def _block_page(req_line):
+    p = Page("Block", "block")
+    p.note(f"Block\nPurpose: test.\nRequirements: {req_line}\nStatus: DRAFT\nInterface: A (in)\nKey refs: none", (12, 10),
+           (100, 10))
+    p.part("Device:R", "R1", "1k", (60, 40), 90)
+    p.hlabel("A", (50, 40), "input", 180)
+    return p
+
+
+def test_sides_place_columns_around_the_circuit():
+    p = _block_page("IP-01, IP-12 (docs/requirements/REQ-IP-input-protection.md)")
+    x_before = p.parts[0].at[0]
+    p.sides("Does one thing.\n\nNORMAL OPERATION\n- Works.")
+    (tx, ty), widths, heights, cells, _ = p.tables[0]
+    assert [r[0] for r in cells] == ["ID", "IP-01", "IP-12"]
+    fn_at, fn_size = p.mm_notes[0][1:3]
+    circuit_x = p.parts[0].at[0] * sides.G
+    assert p.parts[0].at[0] > x_before
+    assert fn_at[0] + fn_size[0] < p.notes[0][1][0] * sides.G < circuit_x < tx
+    assert p.paper == "A3"
+    with pytest.raises(ValueError):
+        p.sides("again")
+
+
+def test_sides_need_a_summary_for_every_requirement():
+    with pytest.raises(KeyError):
+        _block_page("IP-01, IP-99").sides("x")

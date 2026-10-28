@@ -29,6 +29,19 @@ Open: I2C_AMB_x and AMB_x are one net each (MCU side and jack side names); U1 ne
 CODES = {"QAMB": "C15127", "RGATE": "C25741", "RLIM": "C17901", "CAMB": "C52923", "RPSDA": "C25879",
          "RPSCL": "C25879", "UESD": "C7519"}
 
+FUNCTION = """Connects the cabled SHT40 Ambient Sensor (temperature and humidity, for the dew point) over a 2.5 mm TRRS jack.
+
+NORMAL OPERATION
+- The MCU reads the sensor on its own I²C bus at 100 kHz, over up to 3 m of cable.
+- AMB_PWR_EN_N switches the sensor's supply through a current-limit resistor. The supply is off while the expander is in reset.
+- The sensor gets at least 1.5 × its minimum supply at the far end of the cable, heater on.
+- The dew point is within ±1 °C at 50–95 %RH and −20 to +30 °C.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Short at the jack: the resistor limits the current, within its rating and within the USB-only budget.
+- Sensor unpowered: no sensor pin is driven more than 0.3 V above its own supply.
+- ESD on the bus lines at the jack."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -90,4 +103,5 @@ def build():
         p.wire(u.pin(pin_r), (140, yy))
         p.hlabel(jack, (140, yy), "bidirectional", 0)
     p.wire((160, y), (160, yret), (96, yret), rscl.pin(2))      # AMB_VDD loop under the bus for the SCL pull-up
+    p.sides(FUNCTION)
     return p

@@ -28,22 +28,22 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| PO-01 | The channel SHALL carry 6 A continuous at the maximum ambient, so one sheet serves both the 6 A and the 3 A Power Outputs. | CALC |
-| PO-02 | The channel SHALL operate from `+12V_IN` between 11 V and 15.5 V and SHALL survive transients up to the input TVS clamp voltage. | CALC |
-| PO-03 | An overload or short on `OUT` SHALL switch the channel off and keep it off until firmware resets it, with no automatic retry (SCH-ELE-03, ADR 0007). | HR (part choice) |
-| PO-04 | `SENSE` SHALL be proportional to the load current from 0 A to at least 9 A (1.5× of 6 A, the fast firmware trip), within the ADC range and below the clamp at all of the BTS7008-1EPP and BTS7004-1EPP sense ratios. | CALC |
-| PO-05 | A latched fault SHALL drive `SENSE` above any value a load of up to 9 A can produce, so firmware can tell a fault from a load. | CALC |
-| PO-06 | `SENSE` SHALL stay below the ADC pin's absolute maximum (FT_a / FT_ea: VDD + 4.0 V, DS13560) in every state, including the fault current, so the ADC input needs no further protection; the injected current is checked in REQ-MCU (MC-08). | CALC |
-| PO-07 | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
-| PO-08 | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
-| PO-09 | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
-| PO-10 | The switch junction SHALL stay below 0.8 × TJ max (120 °C) at the maximum ambient on 300 mm² of VS copper per switch (thermal path, #80), for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
-| PO-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
-| PO-12 | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| PO-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
-| PO-14 | OUT SHALL withstand an IEC 61000-4-2 level 4 strike at the connector (#81) with the Table 22 output capacitor and no added part. | CALC |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| PO-01 | Carries 6 A continuous at 50 °C ambient, so one sheet serves the 6 A and the 3 A outputs. | The channel SHALL carry 6 A continuous at the maximum ambient, so one sheet serves both the 6 A and the 3 A Power Outputs. | CALC |
+| PO-02 | Works from +12V_IN at 11–15.5 V and survives transients up to the input TVS clamp. | The channel SHALL operate from `+12V_IN` between 11 V and 15.5 V and SHALL survive transients up to the input TVS clamp voltage. | CALC |
+| PO-03 | Overload or short on OUT switches the channel off and keeps it off until firmware resets it; no retry. | An overload or short on `OUT` SHALL switch the channel off and keep it off until firmware resets it, with no automatic retry (SCH-ELE-03, ADR 0007). | HR (part choice) |
+| PO-04 | SENSE is proportional to load current from 0 to 9 A, inside the ADC range, for both switch variants. | `SENSE` SHALL be proportional to the load current from 0 A to at least 9 A (1.5× of 6 A, the fast firmware trip), within the ADC range and below the clamp at all of the BTS7008-1EPP and BTS7004-1EPP sense ratios. | CALC |
+| PO-05 | A latched fault drives SENSE above anything a 9 A load can give, so firmware tells a fault from a load. | A latched fault SHALL drive `SENSE` above any value a load of up to 9 A can produce, so firmware can tell a fault from a load. | CALC |
+| PO-06 | SENSE stays below the ADC pin's absolute maximum in every state, fault current included. | `SENSE` SHALL stay below the ADC pin's absolute maximum (FT_a / FT_ea: VDD + 4.0 V, DS13560) in every state, including the fault current, so the ADC input needs no further protection; the injected current is checked in REQ-MCU (MC-08). | CALC |
+| PO-07 | IN_BIAS at +3V3 turns the channel on with the MCU pin floating; IN_BIAS at GND keeps it off. | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
+| PO-08 | DEN has its own series resistor on each sheet, so one MCU pin drives the DEN of every channel. | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
+| PO-09 | The BTS7004-1EPP fits unchanged; only the firmware sense-ratio constant differs. | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
+| PO-10 | Switch junction below 120 °C at 50 °C ambient on 300 mm² of VS copper, at 6 A DC and 3 A PWM. | The switch junction SHALL stay below 0.8 × TJ max (120 °C) at the maximum ambient on 300 mm² of VS copper per switch (thermal path, #80), for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
+| PO-11 | Every part meets the SCH-ELE-01 derating at 50 °C ambient. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
+| PO-12 | External parts follow the BTS7008-1EPP application circuit; deviations listed with reasons. | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| PO-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| PO-14 | OUT withstands an IEC 61000-4-2 level 4 strike with the datasheet output capacitor and no added part. | OUT SHALL withstand an IEC 61000-4-2 level 4 strike at the connector (#81) with the Table 22 output capacitor and no added part. | CALC |
 
 ## Application circuit and deviations
 

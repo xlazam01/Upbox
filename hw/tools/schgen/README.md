@@ -38,6 +38,12 @@ Symbols are found through `KICAD10_SYMBOL_DIR`, then the default Windows and Lin
 
 `Page.part(..., txt=...)`: `"auto"` puts reference and value beside a vertical two-pin part and above/below a horizontal one; `"lib"` keeps the library positions (power symbols); `"hide"` shows nothing (flags); a dict `{field: (dx, dy, justify)}` places fields relative to the part. Custom fields (MPN, LCSC) are hidden. `Part.place_text()` moves one field to an absolute position.
 
+## Side columns on block sheets
+
+`Page.sides(FUNCTION)`, called once at the end of a block's `build()`, gives the sheet a **Function** text on the left of the circuit and a **Requirements** table on the right ([`schgen/sides.py`](schgen/sides.py)). The circuit, as placed, moves right; the design note is reflowed to the circuit's width above it; the paper becomes the smallest A-size that holds all three. The table lists the IDs on the note's `Requirements:` line, in that order, with the `Summary` and `Check` columns of their `docs/requirements/REQ-*.md` table; an ID without a summary stops the build. So `docs/requirements/` is a generator input, as `fw/pinmap/` is.
+
+Every line break is made here, with the KiCad 10 stroke font's character widths, and each box or table row is sized to its lines, so KiCad never wraps the text again. In the Function text each source line is a paragraph, a line starting with `- ` is a bullet with a hanging indent, and a number stays on the same line as its unit.
+
 ## Projects and CI
 
 A generated project is a directory under `hw/` with a `build.py` that writes its KiCad files next to itself. CI (job `schematic-generator`, in the `kicad/kicad:10.0.0` image) runs this tool's tests, runs every `build.py`, fails if the output differs from what is committed, and runs KiCad ERC with `--exit-code-violations` on every project. The `schematic-rules` job then runs [schcheck](../schcheck/README.md) on the same projects.
