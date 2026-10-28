@@ -1,7 +1,8 @@
 # UpBox approved parts (ADR 0005). Every schematic symbol's LCSC field must name a part here (checked in CI).
 #
 # class: basic | preferred | extended, as the JLCPCB parts library lists it ("preferred" is Extended with the
-#   preferred flag). Every unique extended or preferred part costs a setup fee per board order.
+#   preferred flag). On JLCPCB Economic PCBA (the assumed assembly) every unique extended part costs a
+#   feeder-loading fee ($3.07, read 2026-10-27) per board order; preferred parts are exempt.
 # alternative: a stocked LCSC part that fits the same footprint without a schematic change. Required for
 #   extended and preferred parts and for critical parts. Where none is stocked, `no_alternative` gives the
 #   reason instead (the connector list's open points).
