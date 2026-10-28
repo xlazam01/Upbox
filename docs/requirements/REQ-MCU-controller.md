@@ -70,3 +70,18 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 4. **Current assumptions:** peripheral current (10 mA), GPIO load current (10 mA) and bus capacitance are listed in the report until bring-up.
 5. **The other ENN and IN bias resistors** belong to the stepper (#34) and Power Output sheets. The ENN pull-up value is still undecided (pin map open point 3).
 6. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+7. **Pins the ROM bootloader drives (#154, review STRICT2-08).** AN2606 Rev 70 §50.1, Table 111 (p265–267): on the G0B1 the bootloader brings up USART1/2/3, I2C1/2, SPI1/2, USB DFU and FDCAN1 before it waits for a host. The firmware enters it by a jump on the host's update command (MC-06). Effect on the pin map (`fw/pinmap/UpBox.ioc`):
+
+   | Pin | Bootloader use | Our net | Effect while the bootloader runs |
+   |---|---|---|---|
+   | PA9 | USART1_TX, AF push-pull, pull-up (idles high) | `IN_PO3_1` | **3 A Output 1 turns on** (camera port, A3) |
+   | PB14 | SPI2_MISO; driven to 3.3 V once its TX DMA is enabled (note 1, p267) | `IN_DEW3` | **Extension Dew Channel 3 turns on** (Extension only) |
+   | PA2 | USART2_TX, idles high | `SERVO_VSENSE` | 3.3 V into the Servo V+ divider node; harmless |
+   | PC10, PD1 | USART3_TX, FDCAN1_TX, high | `DIR2`, `DIR3` | Direction lines only; drivers stay disabled (PC11 below) |
+   | PA6 | SPI1_MISO, 3.3 V | `LINK_SPARE2` | Unused link spare |
+   | PA10, PA3, PC11, PD0 | RX inputs with pull-up | `IN_PO6_BASE`, `FAN_PWM`, `ENN_BASE`, `DEN_EXT` | Host Output stays on (as at power-up); fan PWM pin pulled low (inverted, eFuse state unchanged); Base drivers disabled; Extension diagnosis on |
+   | PA4, PA5, PA7, PB12, PB13, PB15 | SPI inputs with pull-down | `LIGHT_SET`, spares, `IN_PO6_EXT`, `IN_DEW4` | Light setpoint 0, Extension outputs off |
+   | PB6/PB7, PB10/PB11 | I2C1/I2C2 target at 0x5D, open drain, pull-up | `I2C_INT_*`, `FAN_TACH`, `LINK_SPARE4` | 0x5D is free on the internal bus |
+   | PA11/PA12 | USB DFU | USB | as intended |
+
+   PA9 and PB14 were the two outputs the bootloader switched **on**. **Decided 2026-10-28 on #154 (MartinLaza):** `IN_PO3_1` moves from PA9 to **PA7** and `IN_DEW3` from PB14 to **PB12**. Both are SPI inputs with pull-down in the bootloader, so it holds both outputs off. LINK_SPARE3 and LINK_SPARE5 move to PA9 and PB14 and lose their ADC input (DS13560 pin table: PA7 ADC_IN7 and PB12 ADC_IN16; PA9 and PB14 have none). PA9 is no longer biased low by the IN pull-down, so its UCPD dead-battery role in reset is left to the STROBE start-up rule (#149, STRICT2-07). The table above shows the pin map before the swap.

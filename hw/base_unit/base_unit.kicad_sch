@@ -7718,7 +7718,7 @@
 		)
 		(uuid "6accd13f-4836-5930-8871-a407c368dc97")
 	)
-	(label "LINK_SPARE3"
+	(label "IN_PO3_1"
 		(at 228.6 86.36 0)
 		(effects
 			(font
@@ -7726,7 +7726,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2854ea3c-0560-502e-8714-4470bbb023b7")
+		(uuid "e63fe605-a3a4-56b2-b493-ad3ae5e253e6")
 	)
 	(label "LINK_SPARE4"
 		(at 228.6 88.9 0)
@@ -7738,7 +7738,7 @@
 		)
 		(uuid "330bce46-d2f9-58a9-9f2a-af6f07c4b0a9")
 	)
-	(label "LINK_SPARE5"
+	(label "IN_DEW3"
 		(at 228.6 91.44 0)
 		(effects
 			(font
@@ -7746,7 +7746,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "64e0c1ef-f73d-541b-8b9a-7c3e8a57e692")
+		(uuid "81c56f4c-12c8-5fc9-83f1-fd4b8de1eaf9")
 	)
 	(label "IN_PO6_EXT"
 		(at 228.6 93.98 0)
@@ -7758,7 +7758,7 @@
 		)
 		(uuid "38d8494c-886b-5f3f-a9e5-e24c408de655")
 	)
-	(label "IN_DEW3"
+	(label "LINK_SPARE5"
 		(at 228.6 96.52 0)
 		(effects
 			(font
@@ -7766,7 +7766,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "214e5a53-88f1-52a9-b9ae-ee8ec4b17a30")
+		(uuid "69c8965d-c4b4-51e7-ab9f-6f06a04cf974")
 	)
 	(label "IN_DEW4"
 		(at 228.6 99.06 0)
@@ -7788,7 +7788,7 @@
 		)
 		(uuid "bc31dd8d-56e0-5536-823a-ad7b2e6fe85f")
 	)
-	(label "IN_PO3_1"
+	(label "LINK_SPARE3"
 		(at 228.6 104.14 0)
 		(effects
 			(font
@@ -7796,7 +7796,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "cfbd9161-e03f-56fc-b9c7-372ec71a859d")
+		(uuid "ab2ae33f-d6b9-5315-a5a8-7a9cc9251510")
 	)
 	(label "STEP1"
 		(at 228.6 106.68 0)
@@ -15758,9 +15758,9 @@
 				(justify right)
 			)
 		)
-		(pin "LINK_SPARE3" bidirectional
+		(pin "IN_PO3_1" output
 			(at 220.98 86.36 0)
-			(uuid "5e1e81ea-8902-51e9-8347-1166fc450962")
+			(uuid "72e0e12e-20a3-53be-b970-b5f9e5517ca2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15778,9 +15778,9 @@
 				(justify right)
 			)
 		)
-		(pin "LINK_SPARE5" bidirectional
+		(pin "IN_DEW3" output
 			(at 220.98 91.44 0)
-			(uuid "ed9570ab-7bf5-56fa-8924-3619a5577a05")
+			(uuid "da957799-eace-568e-9c2b-1d1fb1c127dc")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15798,9 +15798,9 @@
 				(justify right)
 			)
 		)
-		(pin "IN_DEW3" output
+		(pin "LINK_SPARE5" bidirectional
 			(at 220.98 96.52 0)
-			(uuid "da957799-eace-568e-9c2b-1d1fb1c127dc")
+			(uuid "ed9570ab-7bf5-56fa-8924-3619a5577a05")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15828,9 +15828,9 @@
 				(justify right)
 			)
 		)
-		(pin "IN_PO3_1" output
+		(pin "LINK_SPARE3" bidirectional
 			(at 220.98 104.14 0)
-			(uuid "72e0e12e-20a3-53be-b970-b5f9e5517ca2")
+			(uuid "5e1e81ea-8902-51e9-8347-1166fc450962")
 			(effects
 				(font
 					(size 1.27 1.27)
