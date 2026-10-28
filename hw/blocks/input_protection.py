@@ -24,7 +24,7 @@ Requirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-
 Status: DRAFT
 Interface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)
 Key refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)
-Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 330 nF: no Basic part; the 0603 one is the stocked Preferred part, #124)
+Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)
 Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)
 Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.
 Open: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."""
@@ -42,7 +42,7 @@ FAULTS AND HOW THE BLOCK REACTS
 - Reversed input: no current flows, nothing is damaged.
 - Input collapses or is shorted: reverse current is blocked within 1 µs.
 - Undervoltage: the hardware disconnects at 9.5–10.2 V and reconnects at or below 11.0 V. Firmware applies the exact levels through the latch.
-- Overvoltage: never trips at or below 14.7 V (a full LiFePO4 is fine), cuts off above about 15.2–16.5 V and reconnects at or above 13.8 V.
+- Overvoltage: never trips at or below 14.7 V (a full LiFePO4 is fine), cuts off above about 15.2–16.7 V and reconnects at or above 13.8 V.
 - Sustained 20 V: survived indefinitely with the outputs off. Above 20 V the input TVS fails short and the fuse in the supply cable clears it.
 - Overcurrent: firmware warns at 11 A and above 11.5 A for 2 s latches the stage off through HSWAP_UVLO_LATCH until the Host clears it. The hardware current limit above 15 A is the backstop.
 - Short on the rail: the power limit and the fault timer keep the hot-swap FET inside its safe operating area, also in endless retry with the MCU down.
@@ -61,7 +61,7 @@ def lcsc(code):
 CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C49678",
          "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C49678",
          "DTVS": "C310019", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
-         "RPWR": "C25792", "CTIMER": "C1615", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
+         "RPWR": "C25792", "CTIMER": "C13967", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
          "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
          "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}
 
@@ -232,7 +232,7 @@ def build():
 
     # PGD pull-up, power limit, fault timer
     pgd, pw, tmr = uhs.pin(8), uhs.pin(7), uhs.pin(6)
-    ctimer = cap("C5", "CTIMER", "330nF 25V X7R", (192, tmr[1] + 3), C0603)
+    ctimer = cap("C5", "CTIMER", "470nF 50V X7R", (192, tmr[1] + 3), C0805)
     rpwr = res("R10", "RPWR", "47k", (210, pw[1] + 3))
     rpgd = res("R11", "RPGD", "10k", (222, pgd[1] - 3))
     p.wire(tmr, ctimer.pin(1))

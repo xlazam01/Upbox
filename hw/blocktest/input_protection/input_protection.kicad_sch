@@ -2910,7 +2910,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Input Protection\nPurpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.\nRequirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)\nStatus: DRAFT\nInterface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)\nKey refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)\nPackage exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 330 nF: no Basic part; the 0603 one is the stocked Preferred part, #124)\nBulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)\nProject symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.\nOpen: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."
+	(text_box "Input Protection\nPurpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.\nRequirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)\nStatus: DRAFT\nInterface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)\nKey refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)\nPackage exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)\nBulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)\nProject symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.\nOpen: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 306.07 26.67)
@@ -2930,7 +2930,7 @@
 		)
 		(uuid "22f8066a-3aa9-5380-927e-08bf67f19be0")
 	)
-	(text_box "Takes the 12 V supply from the XT60 and gives the box its protected rail\n+12V_IN, which feeds every 12 V block, and +12V_TAP for the logic power block\n(a tap ahead of the current limit).\n\nNORMAL OPERATION\n• Accepts 11–15 V at up to 15 A.\n• On plug-in the hot-swap brings the rail up with limited inrush. The Host\n   Output is already on and starts with the rail, including a Host with up to\n   2.2 mF of input capacitance.\n• HSWAP_PGD goes high once the rail is up.\n• The INA226 measures the input current (±1 % from 3 to 15 A, ±30 mA below\n   3 A, no calibration) and the input voltage ahead of the hot-swap, so the\n   input can be read while the stage is off.\n• With every output off the stage draws less than 20 mA.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Reversed input: no current flows, nothing is damaged.\n• Input collapses or is shorted: reverse current is blocked within 1 µs.\n• Undervoltage: the hardware disconnects at 9.5–10.2 V and reconnects at or\n   below 11.0 V. Firmware applies the exact levels through the latch.\n• Overvoltage: never trips at or below 14.7 V (a full LiFePO4 is fine), cuts off\n   above about 15.2–16.5 V and reconnects at or above 13.8 V.\n• Sustained 20 V: survived indefinitely with the outputs off. Above 20 V the\n   input TVS fails short and the fuse in the supply cable clears it.\n• Overcurrent: firmware warns at 11 A and above 11.5 A for 2 s latches the\n   stage off through HSWAP_UVLO_LATCH until the Host clears it. The hardware\n   current limit above 15 A is the backstop.\n• Short on the rail: the power limit and the fault timer keep the hot-swap FET\n   inside its safe operating area, also in endless retry with the MCU down.\n• MCU unpowered: the stage still runs and retries on its own.\n• ESD: IEC 61000-4-2 level 4 on the input connector.\n\nNOT IN THIS BLOCK\n• No fuse in the box: the supply cable must be fused (20 A at the battery)."
+	(text_box "Takes the 12 V supply from the XT60 and gives the box its protected rail\n+12V_IN, which feeds every 12 V block, and +12V_TAP for the logic power block\n(a tap ahead of the current limit).\n\nNORMAL OPERATION\n• Accepts 11–15 V at up to 15 A.\n• On plug-in the hot-swap brings the rail up with limited inrush. The Host\n   Output is already on and starts with the rail, including a Host with up to\n   2.2 mF of input capacitance.\n• HSWAP_PGD goes high once the rail is up.\n• The INA226 measures the input current (±1 % from 3 to 15 A, ±30 mA below\n   3 A, no calibration) and the input voltage ahead of the hot-swap, so the\n   input can be read while the stage is off.\n• With every output off the stage draws less than 20 mA.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Reversed input: no current flows, nothing is damaged.\n• Input collapses or is shorted: reverse current is blocked within 1 µs.\n• Undervoltage: the hardware disconnects at 9.5–10.2 V and reconnects at or\n   below 11.0 V. Firmware applies the exact levels through the latch.\n• Overvoltage: never trips at or below 14.7 V (a full LiFePO4 is fine), cuts off\n   above about 15.2–16.7 V and reconnects at or above 13.8 V.\n• Sustained 20 V: survived indefinitely with the outputs off. Above 20 V the\n   input TVS fails short and the fuse in the supply cable clears it.\n• Overcurrent: firmware warns at 11 A and above 11.5 A for 2 s latches the\n   stage off through HSWAP_UVLO_LATCH until the Host clears it. The hardware\n   current limit above 15 A is the backstop.\n• Short on the rail: the power limit and the fault timer keep the hot-swap FET\n   inside its safe operating area, also in endless retry with the MCU down.\n• MCU unpowered: the stage still runs and retries on its own.\n• ESD: IEC 61000-4-2 level 4 on the input connector.\n\nNOT IN THIS BLOCK\n• No fuse in the box: the supply cable must be fused (20 A at the battery)."
 		(exclude_from_sim no)
 		(at 11.43 16.79 0)
 		(size 101.6 84.36)
@@ -9138,7 +9138,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "330nF 25V X7R"
+		(property "Value" "470nF 50V X7R"
 			(at 360.045 154.686 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9149,7 +9149,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 356.87 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -9193,7 +9193,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603B334K250NT"
+		(property "MPN" "CL21B474KBFNNNE"
 			(at 356.87 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -9204,7 +9204,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1615"
+		(property "LCSC" "C13967"
 			(at 356.87 153.67 0)
 			(hide yes)
 			(show_name no)
