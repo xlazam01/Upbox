@@ -4,8 +4,7 @@ python docs/presentation/make_assets.py SNAPSHOT [--pcb PATH]
 
 Writes docs/presentation/snapshots/SNAPSHOT/ (name it YYYY-MM-DD-<gate or milestone>, see log.md).
 
-Schematic sheets come from this checkout's hw/base_unit. The board is still on the open baseline PR (#101),
-so --pcb points at a checkout of that branch. Needs kicad-cli (KiCad 10) and PyMuPDF for the PNGs."""
+Schematic sheets come from this checkout's hw/base_unit; --pcb is usually hw/base_unit/base_unit.kicad_pcb. Needs kicad-cli (KiCad 10) and PyMuPDF for the PNGs."""
 import argparse
 import pathlib
 import shutil

@@ -59,8 +59,57 @@ Template:
 - **Lessons:** sessions sharing one checkout overwrote each other's work, so each session now gets its own worktree; stacked PRs need an explicit merge order; the agents cannot download datasheets
 - **For the talk:** slides 7–8. The root sheet and the timeline chart are the pictures.
 
-## 2026-10-26 to now: G3 PCB mechanical baseline, in progress
+## 2026-10-27 to 28: G2 Schematic freeze, review by agent reviewers
+
+- **Gate:** G2 Base Unit schematic freeze, gate issue "G2: Base Unit schematic freeze" (#128), **awaiting the human's approval**. Two checklist items are left: accept the known open items into layout (I²C rise time at 97 %, the PJ-242 pad mapping that needs a sample), and set every sheet's status from DRAFT to FROZEN. _When #128 is closed, add the date here._
+- **What the human decided:**
+  - Round 1 (27 Oct), decisions A1–A9 in `docs/reviews/2026-10-27-triage.md`:
+    - add an input overvoltage cut-off;
+    - J6 becomes the 5 A Host output;
+    - keep the G0B1 MCU and the Fan Output;
+    - drop the Light Output INA226;
+    - cap stepper run current at 1.1 A;
+    - the cost model is JLCPCB Economic PCBA.
+  - A2 was decided, then **reversed by the human after the calculation**: gating the Host start would have dropped PGD above about 75 µF, so the start stays ungated with CTIMER sized for a 2.2 mF Host. DIY-02 was rejected on SOA.
+  - Round 2 (28 Oct), decisions B1–B5 in `docs/reviews/2026-10-28-triage.md`:
+    - the BTS7008 turn-on into a large Host capacitance is accepted as a risk, to be measured at bring-up;
+    - stepper hold current is capped at 0.33 A;
+    - a UCPD STROBE start-up rule is added;
+    - the DIY savings are taken.
+- **What the agents did:**
+  - Two **reviewer agents** with opposite briefs, both in `.claude/agents/`:
+    - `hw-reviewer-strict`: a picky senior engineer who re-derives every calculation from the datasheets;
+    - `hw-reviewer-diy`: a builder who cuts JLCPCB cost per box.
+  - Round 1 found 20 strict and 24 DIY findings (0 blockers, 5 major).
+  - An orchestrator session spot-checked the claims and merged both reviews into one triage table of decisions for the human.
+  - Every decision became a `change-request` issue: 5 in round 1, 7 in round 2. Each was done as its own PR in parallel sessions.
+  - Round 2 re-reviewed the changed design and found 1 blocker, 2 major and 7 minor issues, all closed by the round-2 change requests.
+  - The agents also:
+    - added Function and Requirements side columns to every sheet;
+    - wrote ADR 0012 (scripted placement and power copper, autorouted signals);
+    - ran a placement-and-routing spike on the Power Output block test;
+    - proposed two block floorplans (option A approved);
+    - wrote a `kicad-regen` skill that checks and regenerates stale KiCad files.
+- **Numbers since the last entry (27–28 Oct):** 20 issues closed, 30 PRs merged, 52 commits on main. Totals: 96 issues (66 closed), 65 PRs merged, 12 ADRs. Estimated cost per box: about $79 before the reviews, about $77 after.
+- **Snapshot:** [`snapshots/2026-10-28-g2-review/`](snapshots/2026-10-28-g2-review/):
+  - all 20 sheets with the new side columns;
+  - board renders after the floorplan;
+  - `floorplan/option_A_approved.png` and `option_B.png`;
+  - `pnr_spike/` (the routed two-channel Power Output test board);
+  - the timeline.
+- **Lessons:**
+  - Two reviewers with conflicting goals (rigour against cost) bring out the real trade-offs; one reviewer would only have added parts.
+  - The human must see each finding next to its interaction with the other findings, not as two separate lists.
+  - A decision can flip once the calculation exists (A2), so decide after the numbers, not before.
+  - The second round still found a blocker, so one review round is not enough before a freeze.
+- **For the talk:** a new slide, "Agents review agents". Pictures: the Input Protection sheet before (`2026-10-27-schematic-v1/schematic/base_unit-02.png`) and after (`2026-10-28-g2-review/schematic/base_unit-02.png`), plus one row of the triage table.
+
+## 2026-10-26 to now: G3 mechanical baseline and G4 placement, in progress
 
 - **Gate:** G3 Mechanical interface freeze, open
-- **Status:** map issue "Base Unit PCB mechanical baseline (G3)" (#91), first-pass board baseline in PR #101 (draft). The PCB images in the snapshot above come from that draft at 954c4c1.
-- **Next entry:** when G3 is approved. Snapshot the placed board, the enclosure fit check, and the printed dummy board in the Hammond 1455L1201.
+- **Status:**
+  - The board baseline (outline, edge connectors, holes) is merged (PR #101).
+  - The approved floorplan (option A) is in `board.toml` (PR #145).
+  - Placement and routing has its own map, "Base Unit placement and routing (G4 entry)" (#108), with 12 tickets.
+  - Still open from G3: the enclosure fit check (#99, #100).
+- **Next entry:** when G2 #128 is closed (one line in the entry above), then at G3: the placed board, the fit check, and the printed dummy board in the Hammond 1455L1201.

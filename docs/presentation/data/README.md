@@ -1,6 +1,6 @@
 # Presentation data
 
-Snapshots taken on 2026-10-27 from GitHub (`xlazam01/Upbox`) and git. Refresh with:
+Last refreshed on 2026-10-28 from GitHub (`xlazam01/Upbox`) and git. Refresh with:
 
 ```bash
 gh issue list --state all --limit 300 --json number,title,state,createdAt,closedAt,labels,milestone > docs/presentation/data/issues.json

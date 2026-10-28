@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="Segoe UI, sans-serif">
+<rect width="900" height="420" fill="white"/>
+<text x="60" y="24" font-size="18" font-weight="600">UpBox activity per day</text>
+<line x1="60" x2="880" y1="360.0" y2="360.0" stroke="#ddd"/><text x="52" y="364.0" font-size="12" text-anchor="end" fill="#666">0</text>
+<line x1="60" x2="880" y1="287.27272727272725" y2="287.27272727272725" stroke="#ddd"/><text x="52" y="291.27272727272725" font-size="12" text-anchor="end" fill="#666">10</text>
+<line x1="60" x2="880" y1="214.54545454545453" y2="214.54545454545453" stroke="#ddd"/><text x="52" y="218.54545454545453" font-size="12" text-anchor="end" fill="#666">20</text>
+<line x1="60" x2="880" y1="141.8181818181818" y2="141.8181818181818" stroke="#ddd"/><text x="52" y="145.8181818181818" font-size="12" text-anchor="end" fill="#666">30</text>
+<line x1="60" x2="880" y1="69.09090909090907" y2="69.09090909090907" stroke="#ddd"/><text x="52" y="73.09090909090907" font-size="12" text-anchor="end" fill="#666">40</text>
+<rect x="77.1" y="287.3" width="32.2" height="72.7" fill="#2a6fdb"/><text x="93.2" y="283.3" font-size="11" text-anchor="middle">10</text>
+<rect x="111.2" y="258.2" width="32.2" height="101.8" fill="#e0952b"/><text x="127.3" y="254.2" font-size="11" text-anchor="middle">14</text>
+<rect x="145.4" y="360.0" width="32.2" height="0.0" fill="#2f9e6e"/><text x="161.5" y="356.0" font-size="11" text-anchor="middle">0</text>
+<text x="128.3" y="380" font-size="13" text-anchor="middle">10-23</text>
+<rect x="213.8" y="309.1" width="32.2" height="50.9" fill="#2a6fdb"/><text x="229.8" y="305.1" font-size="11" text-anchor="middle">7</text>
+<rect x="247.9" y="330.9" width="32.2" height="29.1" fill="#e0952b"/><text x="264.0" y="326.9" font-size="11" text-anchor="middle">4</text>
+<rect x="282.1" y="345.5" width="32.2" height="14.5" fill="#2f9e6e"/><text x="298.2" y="341.5" font-size="11" text-anchor="middle">2</text>
+<text x="265.0" y="380" font-size="13" text-anchor="middle">10-24</text>
+<rect x="350.4" y="134.5" width="32.2" height="225.5" fill="#2a6fdb"/><text x="366.5" y="130.5" font-size="11" text-anchor="middle">31</text>
+<rect x="384.6" y="287.3" width="32.2" height="72.7" fill="#e0952b"/><text x="400.7" y="283.3" font-size="11" text-anchor="middle">10</text>
+<rect x="418.7" y="272.7" width="32.2" height="87.3" fill="#2f9e6e"/><text x="434.8" y="268.7" font-size="11" text-anchor="middle">12</text>
+<text x="401.7" y="380" font-size="13" text-anchor="middle">10-25</text>
+<rect x="487.1" y="40.0" width="32.2" height="320.0" fill="#2a6fdb"/><text x="503.2" y="36.0" font-size="11" text-anchor="middle">44</text>
+<rect x="521.2" y="229.1" width="32.2" height="130.9" fill="#e0952b"/><text x="537.3" y="225.1" font-size="11" text-anchor="middle">18</text>
+<rect x="555.4" y="207.3" width="32.2" height="152.7" fill="#2f9e6e"/><text x="571.5" y="203.3" font-size="11" text-anchor="middle">21</text>
+<text x="538.3" y="380" font-size="13" text-anchor="middle">10-26</text>
+<rect x="623.8" y="250.9" width="32.2" height="109.1" fill="#2a6fdb"/><text x="639.8" y="246.9" font-size="11" text-anchor="middle">15</text>
+<rect x="657.9" y="294.5" width="32.2" height="65.5" fill="#e0952b"/><text x="674.0" y="290.5" font-size="11" text-anchor="middle">9</text>
+<rect x="692.1" y="294.5" width="32.2" height="65.5" fill="#2f9e6e"/><text x="708.2" y="290.5" font-size="11" text-anchor="middle">9</text>
+<text x="675.0" y="380" font-size="13" text-anchor="middle">10-27</text>
+<rect x="760.4" y="90.9" width="32.2" height="269.1" fill="#2a6fdb"/><text x="776.5" y="86.9" font-size="11" text-anchor="middle">37</text>
+<rect x="794.6" y="280.0" width="32.2" height="80.0" fill="#e0952b"/><text x="810.7" y="276.0" font-size="11" text-anchor="middle">11</text>
+<rect x="828.8" y="207.3" width="32.2" height="152.7" fill="#2f9e6e"/><text x="844.8" y="203.3" font-size="11" text-anchor="middle">21</text>
+<text x="811.7" y="380" font-size="13" text-anchor="middle">10-28</text>
+<rect x="60" y="398" width="12" height="12" fill="#2a6fdb"/><text x="78" y="408" font-size="13">Commits</text>
+<rect x="210" y="398" width="12" height="12" fill="#e0952b"/><text x="228" y="408" font-size="13">Issues closed</text>
+<rect x="360" y="398" width="12" height="12" fill="#2f9e6e"/><text x="378" y="408" font-size="13">PRs merged</text>
+</svg>
