@@ -191,9 +191,9 @@
    "number": 24,
    "name": "PA7",
    "type": "I/O",
-   "net": "LINK_SPARE3",
-   "signal": "GPIO_Analog",
-   "bias": null
+   "net": "IN_PO3_1",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 25,
@@ -255,9 +255,9 @@
    "number": 32,
    "name": "PB12",
    "type": "I/O",
-   "net": "LINK_SPARE5",
-   "signal": "GPIO_Analog",
-   "bias": null
+   "net": "IN_DEW3",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 33,
@@ -271,9 +271,9 @@
    "number": 34,
    "name": "PB14",
    "type": "I/O",
-   "net": "IN_DEW3",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "LINK_SPARE5",
+   "signal": "GPIO_Analog",
+   "bias": null
   },
   {
    "number": 35,
@@ -295,9 +295,9 @@
    "number": 37,
    "name": "PA9",
    "type": "I/O",
-   "net": "IN_PO3_1",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "LINK_SPARE3",
+   "signal": "GPIO_Analog",
+   "bias": null
   },
   {
    "number": 38,

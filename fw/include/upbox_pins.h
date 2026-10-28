@@ -48,9 +48,9 @@ inline constexpr std::uint8_t kI2cIntSdaAf = 6;  // I2C1_SDA
 inline constexpr Pin kInaAlert{Port::D, 9};  // PD9 GPXTI9
 inline constexpr Pin kInDew1{Port::B, 5};  // PB5 GPIO_Output
 inline constexpr Pin kInDew2{Port::C, 3};  // PC3 GPIO_Output
-inline constexpr Pin kInDew3{Port::B, 14};  // PB14 GPIO_Output
+inline constexpr Pin kInDew3{Port::B, 12};  // PB12 GPIO_Output
 inline constexpr Pin kInDew4{Port::B, 15};  // PB15 GPIO_Output
-inline constexpr Pin kInPo31{Port::A, 9};  // PA9 GPIO_Output
+inline constexpr Pin kInPo31{Port::A, 7};  // PA7 GPIO_Output
 inline constexpr Pin kInPo32{Port::A, 15};  // PA15 GPIO_Output
 inline constexpr Pin kInPo6Base{Port::A, 10};  // PA10 GPIO_Output
 inline constexpr Pin kInPo6Ext{Port::B, 13};  // PB13 GPIO_Output
@@ -69,9 +69,9 @@ inline constexpr std::uint8_t kLightPwmAf = 2;  // TIM15_CH1
 inline constexpr Pin kLightSet{Port::A, 4};  // PA4 DAC1_OUT1
 inline constexpr Pin kLinkSpare1{Port::A, 5};  // PA5 GPIO_Analog
 inline constexpr Pin kLinkSpare2{Port::A, 6};  // PA6 GPIO_Analog
-inline constexpr Pin kLinkSpare3{Port::A, 7};  // PA7 GPIO_Analog
+inline constexpr Pin kLinkSpare3{Port::A, 9};  // PA9 GPIO_Analog
 inline constexpr Pin kLinkSpare4{Port::B, 11};  // PB11 GPIO_Analog
-inline constexpr Pin kLinkSpare5{Port::B, 12};  // PB12 GPIO_Analog
+inline constexpr Pin kLinkSpare5{Port::B, 14};  // PB14 GPIO_Analog
 inline constexpr Pin kServoOut{Port::B, 8};  // PB8 USART3_TX
 inline constexpr std::uint8_t kServoOutAf = 4;  // USART3_TX
 inline constexpr std::uint8_t kServoOutTim16Ch1Af = 2;
