@@ -24,49 +24,49 @@ offboard_x = 150.0      # unplaced parts are grouped by sheet from here
 # MartinLaza in KiCad on 2026-10-26: mating faces against the end-plate inner face.
 [[part]]
 ref = "J1"   # 12 V input, XT60PW-M
-at = [8.675, 15.4]
+at = [8.85, 15.4]
 [[part]]
 ref = "J6"   # Camera output, Micro-Fit 2x1
-at = [26.44, 8.068]
+at = [26.615, 8.068]
 [[part]]
 ref = "J7"   # 3 A Power Output 1
-at = [36.435, 8.068]
+at = [36.61, 8.068]
 [[part]]
 ref = "J8"   # 3 A Power Output 2
-at = [46.43, 8.068]
+at = [46.605, 8.068]
 [[part]]
 ref = "J11"  # Stepper Channel 1, Micro-Fit 2x3
-at = [56.425, 8.068]
+at = [56.6, 8.068]
 [[part]]
 ref = "J3"   # Ambient Sensor, PJ-242
-at = [72.2, 0.3]
+at = [72.375, 0.3]
 [[part]]
 ref = "J2"   # USB-C
-at = [89.655, 2.7]
+at = [89.83, 2.7]
 rotation = 180
 [[part]]
 ref = "J9"   # Dew Channel 1, RCA. Body face flush with the board edge, only the barrel crosses the gap and the plate
-at = [9.275, 109.7]
+at = [12.15, 109.7]
 rotation = 180
 [[part]]
 ref = "J4"   # Dew Probe 1, PJ-320D. Nose tip in line with the Micro-Fit body faces (cosmetic, MartinLaza 2026-10-28)
-at = [23.863, 110.725]
+at = [26.738, 110.725]
 rotation = 90
 [[part]]
 ref = "J10"  # Dew Channel 2
-at = [38.452, 109.7]
+at = [41.327, 109.7]
 rotation = 180
 [[part]]
 ref = "J5"   # Dew Probe 2
-at = [53.04, 110.725]
+at = [55.915, 110.725]
 rotation = 90
 [[part]]
 ref = "J12"  # Stepper Channel 2
-at = [71.5, 109.932]
+at = [74.375, 109.932]
 rotation = 180
 [[part]]
 ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
-at = [85.4, 109.932]
+at = [88.275, 109.932]
 rotation = 180
 [[part]]
 ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
@@ -81,15 +81,15 @@ ref = "J16"  # Fan (#83), moved by MartinLaza in KiCad on 2026-10-27
 at = [35.3, 58.2]
 [[part]]
 ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
-at = [77.6, 2.2]
+at = [77.775, 2.2]
 rotation = 90
 [[part]]
 ref = "D1901"  # status green; shares one light pipe with D1902
-at = [81.3, 2.2]
+at = [81.475, 2.2]
 rotation = 90
 [[part]]
 ref = "D1902"  # status red
-at = [83.1, 2.2]
+at = [83.275, 2.2]
 rotation = 90
 
 # Board-only holes (no schematic symbol): M3 for the 11 mm Extension standoffs.
