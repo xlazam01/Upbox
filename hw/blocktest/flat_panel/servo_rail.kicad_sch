@@ -5421,7 +5421,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220uF 25V"
+		(property "Value" "220uF 35V"
 			(at 246.38 79.756 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5432,7 +5432,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x7.7"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_8x10"
 			(at 243.84 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5476,7 +5476,7 @@
 				)
 			)
 		)
-		(property "MPN" "MA25V220M6X8"
+		(property "MPN" "MA35V220M8X9"
 			(at 243.84 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5487,7 +5487,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C46550464"
+		(property "LCSC" "C46550469"
 			(at 243.84 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5535,7 +5535,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220uF 25V"
+		(property "Value" "220uF 35V"
 			(at 261.62 79.756 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5546,7 +5546,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x7.7"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_8x10"
 			(at 259.08 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5590,7 +5590,7 @@
 				)
 			)
 		)
-		(property "MPN" "MA25V220M6X8"
+		(property "MPN" "MA35V220M8X9"
 			(at 259.08 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5601,7 +5601,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C46550464"
+		(property "LCSC" "C46550469"
 			(at 259.08 78.74 0)
 			(hide yes)
 			(show_name no)

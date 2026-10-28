@@ -18,7 +18,7 @@ Decided on #83, 2026-10-26:
 - **Tach:** PB10, counted on EXTI10 (PB10 has no timer on the G0B0, and EXTI2/EXTI3 are taken). The input circuit is the stepper home input's (REQ-ST ST-07).
 - **Rating:** 0.3 A run current. In REQ-PB the fan is a load with 0.3 A worst and 0.1 A typical. Its heat is outside the box, and PB-08 takes no cooling credit for it.
 - **Firmware defaults:** see FN-08.
-- Rail and logic: `+12V_IN` 11 V up to the OVLO backstop (16.49 V), transients to the TVS clamp (24.4 V) ([REQ-IP](REQ-IP-input-protection.md)); `+3V3` 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
+- Rail and logic: `+12V_IN` 11 V up to the OVLO backstop (16.49 V), transients to the TVS clamp (26.0 V, SMCJ16A since #150) ([REQ-IP](REQ-IP-input-protection.md)); `+3V3` 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
 ## Interface
 

@@ -2,7 +2,7 @@
 
 Run `python hw/calc/input_protection.py` for the report that goes into the design note; the tests assert every check.
 Chain (#32, backstop fuse dropped 2026-10-25, OV cut-off #123): SMCJ20CA -> LM74800-Q1 back-to-back FETs (IRFS7430 ideal
-diode, IRFS7430 OV cut-off, common drain) -> SMCJ15A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap (IPB017N10N5LF) -> +12V_IN
+diode, IRFS7430 OV cut-off, common drain) -> SMCJ16A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap (IPB017N10N5LF) -> +12V_IN
 with the rail bulk capacitor; INA226 on the same shunt.
 Application circuits: LM74800-Q1 SNOSD95C Figure 10-1 p19; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
 import math
@@ -36,6 +36,9 @@ CAP_PER_CISS = ds(10, "", S_RP, "SNOSD95C p23 10.2.3 VCAP >= 10 x (CISS(Q1) + CI
 IQ_RP_MAX = ds(495e-6, "A", S_RP, "SNOSD95C p5 7.5 I(Q) total system quiescent max at 24 V")
 VOVR = (ds(1.195, "V", S_RP, "SNOSD95C p5 7.5 V(OVR) rising min"), ds(1.267, "V", S_RP, "SNOSD95C p5 7.5 V(OVR) rising max"))
 VOVF_MIN = ds(1.091, "V", S_RP, "SNOSD95C p5 7.5 V(OVF) falling min")
+R_SW = (ds(10, "Ω", S_RP, "SNOSD95C p5 7.5 R(SW) battery sensing disconnect switch min"),
+        ds(46, "Ω", S_RP, "SNOSD95C p5 7.5 R(SW) max"))
+I_OV_MAX = ds(200e-9, "A", S_RP, "SNOSD95C p6 7.5 I(OV) OV input leakage max (taken as 0 at the low corners)")
 T_OV_OFF_MAX = ds(5.4e-6, "s", S_RP, "SNOSD95C p7 7.6 tOVP_OFF(deg)_HGATE max, LM74800-Q1")
 I_HGATE_SINK_MIN = ds(0.168, "A", S_RP, "SNOSD95C p6 7.5 I(HGATE) sink current min, V(OV) > V(OVR)")
 
@@ -106,9 +109,14 @@ T_SH_MAX = ds(170, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: zero power at 170
 VR_IN = ds(20, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VRWM (bidirectional)")
 VC_IN = ds(32.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VC at IPP")
 
-# ---------------------------------------------------------------- TVS: SMCJ15A (Brightking), behind the OV cut-off
-VBR_MIN = ds(16.7, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VBR min")
-VC_TVS = ds(24.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ15A VC at IPP")
+# ---------------------------------------------------------------- TVS: SMCJ16A (Brightking), behind the OV cut-off
+# #150 (STRICT2-04): SMCJ16A instead of SMCJ15A, so the LM74800 cut-off stays below its breakdown on a cold night
+VBR_MIN = ds(17.8, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ16A VBR min (at 25 °C)")
+VC_TVS = ds(26.0, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ16A VC at IPP")
+VBR_TC = assume(0.088e-2, "1/K", "VBR temperature coefficient max of the 15-17 V SMCJ types, Vishay SMCJ5.0A thru SMCJ188CA "
+                "doc 88394 Rev 09-Jan-2024 p2; the Brightking sheet states none")
+T_COLD = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in (mcu.T_BOX_MIN)")
+VBR_COLD_MIN = VBR_MIN * (1 - VBR_TC * (25 - T_COLD))
 P_TVS = ds(1500, "W", S_TVS, "Rev 21-Jul-14 p1 PPPM 10/1000 µs minimum")
 T_TVS = ds(1e-3, "s", S_TVS, "Rev 21-Jul-14 p1 10/1000 µs waveform: 1 ms to half value")
 
@@ -141,7 +149,7 @@ DESIGN = {
     "URP": ("C3215600", None), "QRP": ("C500543", None), "QOV": ("C500543", None),
     "CVS": ("C49678", 100e-9), "CCAP": ("C13967", 470e-9),
     "RSVT1": ("C25794", 51e3), "RSVT2": ("C25867", 1.5e3), "RSVB1": ("C25879", 2.2e3), "RSVB2": ("C25879", 2.2e3),
-    "CCATH": ("C49678", 100e-9), "DTVS": ("C310016", None),
+    "CCATH": ("C49678", 100e-9), "DTVS": ("C310019", None),
     "RSHUNT": ("C48868281", 2.5e-3),
     "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
     "RPWR": ("C25792", 47e3), "CTIMER": ("C1615", 330e-9),
@@ -152,6 +160,7 @@ DESIGN = {
     "CBULK": ("C976030", 470e-6),
 }
 R_TOL, C_TOL = 0.01, 0.10  # thick film ±1 %, X7R ±10 % (part listings)
+SV_TOL = {r: R_TOL for r in ("RSVT1", "RSVT2", "RSVB1", "RSVB2")}  # LM74800 OV ladder, all 1 % Basic (#150)
 C_BULK_TOL = 0.20  # aluminium electrolytic ±20 % (part listing)
 
 PARTS = load_parts()
@@ -201,13 +210,16 @@ def ov_window():
 
 def sv_window():
     """(off min, off max, on min) of the LM74800 OV ladder: SW → RSVT1 + RSVT2 → OV → RSVB1 + RSVB2 → GND (SNOSD95C
-    p23 Equation 3). No hysteresis current: the falling threshold V(OVF) sets the reconnect."""
+    p23 Equation 3). No hysteresis current: the falling threshold V(OVF) sets the reconnect. The internal switch
+    R(SW) sits in series with the top leg, and the OV pin leakage I(OV) drops across the top leg (#150, STRICT2-04)."""
     refs = ("RSVT1", "RSVT2", "RSVB1", "RSVB2")
-    ks = []
+    lo, hi = float("inf"), 0.0
     for signs in ((a, b, c, d) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1) for d in (-1, 1)):
-        rt1, rt2, rb1, rb2 = (val(r) * (1 + s * R_TOL) for r, s in zip(refs, signs))
-        ks.append((rt1 + rt2 + rb1 + rb2) / (rb1 + rb2))
-    return VOVR[0] * min(ks), VOVR[1] * max(ks), VOVF_MIN * min(ks)
+        rt1, rt2, rb1, rb2 = (val(r) * (1 + s * SV_TOL[r]) for r, s in zip(refs, signs))
+        lo = min(lo, (rt1 + rt2 + R_SW[0] + rb1 + rb2) / (rb1 + rb2))
+        k_hi = (rt1 + rt2 + R_SW[1] + rb1 + rb2) / (rb1 + rb2)
+        hi = max(hi, VOVR[1] * k_hi + I_OV_MAX * (rt1 + rt2 + R_SW[1]))
+    return VOVR[0] * lo, hi, VOVF_MIN * lo
 
 
 # ---------------------------------------------------------------- power limit, start-up, fault timer, SOA
@@ -330,12 +342,13 @@ def checks():
 
     # IP-04: over-voltage backstop
     out.append(at_least("IP-04", "OVLO turn-off, min", ov_off_min, V_LIFEPO4_FULL + V_OV_MARGIN, "V"))
-    out.append(at_most("IP-04", "OVLO turn-off, max", ov_off_max, VBR_MIN, "V", "TVS still below its breakdown"))
+    out.append(at_most("IP-04", "OVLO turn-off, max", ov_off_max, VBR_COLD_MIN, "V",
+                       f"TVS still below its breakdown at {T_COLD:g} °C"))
     out.append(at_least("IP-04", "OVLO reconnect, min", ov_on_min, V_FLOAT, "V"))
     sv_off_min, sv_off_max, sv_on_min = sv_window()
     out.append(at_least("IP-04", "LM74800 OV cut-off, min", sv_off_min, V_LIFEPO4_FULL + V_OV_MARGIN, "V"))
-    out.append(at_most("IP-04", "LM74800 OV cut-off, max", sv_off_max, VBR_MIN, "V",
-                       "the SMCJ15A behind it never conducts steadily"))
+    out.append(at_most("IP-04", "LM74800 OV cut-off, max", sv_off_max, VBR_COLD_MIN, "V",
+                       f"the SMCJ16A behind it never conducts steadily, VBR {VBR_COLD_MIN:.2f} V at {T_COLD:g} °C (#150)"))
     out.append(at_least("IP-04", "LM74800 OV reconnect, min", sv_on_min, V_FLOAT, "V"))
 
     # IP-05: current limit above the firmware latch and the rating
@@ -472,7 +485,7 @@ def checks():
     out.append(at_most("IP-19", f"LM74800 A / VS at {V_SURVIVE:g} V / rating", V_SURVIVE / VS_RP_MAX, 0.8, ""))
     out.append(at_least("IP-19", f"CIN / CVS rating / {V_SURVIVE:g} V", part("CIN")["voltage_v"] / V_SURVIVE, 2.0, ""))
     t_cut = T_OV_OFF_MAX + QG_IRFS_MAX / I_HGATE_SINK_MIN
-    out.append(at_most("IP-19", "SMCJ15A clamping until the OV cut-off opens / its pulse rating", t_cut / T_TVS, 0.8, "",
+    out.append(at_most("IP-19", "SMCJ16A clamping until the OV cut-off opens / its pulse rating", t_cut / T_TVS, 0.8, "",
                        f"cut-off in {1e6 * t_cut:.1f} µs (deglitch + Qg at the HGATE sink min), TVS at its 10/1000 µs power"))
     return out
 

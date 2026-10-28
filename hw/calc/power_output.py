@@ -47,7 +47,7 @@ I_PWM = decided(3, "A", "ADR 0007: Dew Channel current on the same switch stage"
 F_PWM = decided(100, "Hz", "#33: heat sized for 100 Hz PWM")
 VS_MIN = decided(11, "V", "#15 research section 1: input window 11-15 V")
 VS_MAX = decided(15.5, "V", "#15 research section 1 / #32: input over-voltage cutoff about 15.5 V")
-V_TVS = decided(24.4, "V", "#32: SMCJ15A clamp VC at IPP (Littelfuse SMCJ series); datasheet joins with the input block")
+V_TVS = decided(26.0, "V", "#150: SMCJ16A clamp VC at IPP (was the SMCJ15A at 24.4 V, #32); datasheet in the input block")
 TA_MAX = decided(50, "°C", "#28 decision 3: maximum ambient inside the box until the system requirements fix it")
 
 # ---------------------------------------------------------------- +3V3 rail (REQ-LP) and MCU side (REQ-MCU)

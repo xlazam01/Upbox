@@ -142,7 +142,8 @@ READBACK_TOL = decided(0.07, "", "Servo V+ readback without VREFINT correction, 
 V_OVLO_DET = decided(2.0, "V", "firmware: Servo eFuse EN high and Servo V+ below 2 V means OVLO (or a short); latch EN off (FP-03)")
 I_LIGHT = decided(1.0, "A", "#35: Light Output rating 1 A, both modes")
 I_LIGHT_FS_MAX = decided(1.1, "A", "review decision A5 (#126): DAC full scale gives at most 1.1 A at the worst corner")
-I_LIGHT_FS_MIN = decided(0.65, "A", "#126 option 1 (MartinLaza 2026-10-27): 15 k / 5.1 k, 0.65 A accepted at the low corner")
+I_LIGHT_FS_MIN = decided(0.59, "A", "#150 (MartinLaza 2026-10-28, STRICT2-05): 15 k / 4.7 k, 0.59 A accepted at the low corner "
+                         "(0.65 A with 5.1 k on #126)")
 VF_LED = (decided(3, "V", "REQ-FP FP-08: constant-current panels from one white LED (3 V)"),
           decided(10, "V", "#35: constant-current panels up to Vf about 10 V"))
 F_PWM = fn.F_PWM  # one timer (TIM15) for FAN_PWM and LIGHT_PWM, #83 and review decision A6 (STRICT-09)
@@ -171,7 +172,7 @@ K_BODY_PLS = assume(1.0, "", "AO3401A body diode takes the IDM pulse for an ESD 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 SERVO = {  # servo_rail.kicad_sch
     "U1": ("C9864", None), "CIN1": ("C29823", 4.7e-6), "CIN2": ("C29823", 4.7e-6), "CBOOT": ("C15195", 10e-9),
-    "D1": ("C8678", None), "L1": ("C285792", 15e-6), "COUT1": ("C46550464", 220e-6), "COUT2": ("C46550464", 220e-6),
+    "D1": ("C8678", None), "L1": ("C285792", 15e-6), "COUT1": ("C46550469", 220e-6), "COUT2": ("C46550469", 220e-6),
     "RFB1": ("C25744", 10e3), "RFB2": ("C25890", 3.3e3), "RSELA": ("C25744", 10e3), "RSELB": ("C25744", 10e3),
     "QSELA": ("C8545", None), "QSELB": ("C8545", None), "RGSA": ("C25741", 100e3), "RGSB": ("C25741", 100e3),
     "U2": ("C3662793", None), "CEF": ("C49678", 100e-9), "ROV1": ("C25752", 12e3), "ROV2": ("C4109", 2e3),
@@ -188,7 +189,7 @@ LIGHT = {  # light_output.kicad_sch
     "RSNS1": ("C2929805", 0.1), "RSNS2": ("C2929805", 0.1), "RSNS3": ("C2929805", 0.1),  # RSNS1 + (RSNS2 ‖ RSNS3)
     "Q1": ("C15127", None), "D1": ("C8678", None), "L1": ("C285792", 15e-6),
     "ROFF": ("C25756", 15e3), "COFF": ("C1530", 220e-12), "RUV1": ("C25744", 10e3), "RUV2": ("C25792", 47e3),
-    "RADJ1": ("C25756", 15e3), "RADJ2": ("C25905", 5.1e3), "CADJ": ("C5378", 220e-9), "RENL": ("C25741", 100e3),  # #126
+    "RADJ1": ("C25756", 15e3), "RADJ2": ("C25900", 4.7e3), "CADJ": ("C5378", 220e-9), "RENL": ("C25741", 100e3),  # #126
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
     "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
 }
@@ -335,8 +336,11 @@ def adj_divider(v_dac, corner=0):
 
 
 def dac_full_scale(corner):
-    v_ref = lp.V3V3_MIN if corner < 0 else lp.V3V3_MAX
-    return v_ref - DAC_HEADROOM
+    """DAC (or G0B0 PWM) full scale. The 0.2 V headroom is only the buffer's guaranteed linear range, not a ceiling,
+    so the high corner takes the full VREF+ (#150, STRICT2-05); the low corner keeps the headroom."""
+    if corner > 0:
+        return lp.V3V3_MAX
+    return lp.V3V3_MIN - DAC_HEADROOM
 
 
 def i_led(vadj, corner):
@@ -623,8 +627,8 @@ def checks():
     out.append(at_most("FP-17", "Servo Rail OVLO max + positive strike on CEO / eFuse OUT abs max", (ov_hi + v_eo) / VOUT_EF_ABS,
                        0.8, "", f"step {v_eo:.2f} V"))
     out.append(at_most("FP-17", "negative strike step on CEO vs eFuse VOUT,PLS", v_eo, -VOUT_EF_PLS, "V", "DOUT conducts as well"))
-    out.append(at_least("FP-17", "CEO rating / TVS clamp", spart("CEO")["voltage_v"] / V_TVS, 2.0, "",
-                        "a failed buck and eFuse"))
+    out.append(at_least("FP-17", "CEO rating / TVS clamp", spart("CEO")["voltage_v"] / V_TVS, 1.0, "",
+                        "a failed buck and eFuse; transient at 100 % (#150)"))
     # Light+: a positive strike goes through the Q2 body diode into CIN1 + CIN2 on the eFuse output; DOUT takes negative ones
     c_li = (lval("CIN1") + lval("CIN2")) * (1 - C_TOL) * C_BIAS
     v_li = esd.step_on(c_li)

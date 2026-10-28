@@ -2910,7 +2910,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Input Protection\nPurpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ15A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.\nRequirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)\nStatus: DRAFT\nInterface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)\nKey refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)\nPackage exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 330 nF: no Basic part; the 0603 one is the stocked Preferred part, #124)\nBulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)\nProject symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.\nOpen: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."
+	(text_box "Input Protection\nPurpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.\nRequirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)\nStatus: DRAFT\nInterface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)\nKey refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)\nPackage exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 330 nF: no Basic part; the 0603 one is the stocked Preferred part, #124)\nBulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)\nProject symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.\nOpen: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 306.07 26.67)
@@ -3238,7 +3238,7 @@
 				)
 				(uuid "478b82ee-6282-5455-8320-ed5ec4272e36")
 			)
-			(table_cell "Both OV cut-offs: never trip at or below 14.7 V, trip before the SMCJ15A\nbreaks down, reconnect at or above 13.8 V."
+			(table_cell "Both OV cut-offs: never trip at or below 14.7 V, trip before the SMCJ16A\nbreaks down at −20 °C, reconnect at or above 13.8 V."
 				(exclude_from_sim no)
 				(at 466.16 42.7 0)
 				(size 96.52 7.08)
@@ -3595,7 +3595,7 @@
 				)
 				(uuid "59d89082-f836-5f1d-9b7f-ead42d7017e8")
 			)
-			(table_cell "Parts withstand the clamp of their TVS at ≤ 80 % (QRP and QOV ≤ 85 %,\n#123); SMCJ15A absorbs the cable energy."
+			(table_cell "Parts withstand the clamp of their TVS at ≤ 80 % (QRP and QOV ≤ 85 %,\n#123); SMCJ16A absorbs the cable energy."
 				(exclude_from_sim no)
 				(at 466.16 89.85 0)
 				(size 96.52 7.08)
@@ -6935,7 +6935,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SMCJ15A"
+		(property "Value" "SMCJ16A"
 			(at 247.65 115.316 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6990,7 +6990,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMCJ15A/TR13"
+		(property "MPN" "SMCJ16A/TR13"
 			(at 245.11 114.3 90)
 			(hide yes)
 			(show_name no)
@@ -7001,7 +7001,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C310016"
+		(property "LCSC" "C310019"
 			(at 245.11 114.3 90)
 			(hide yes)
 			(show_name no)

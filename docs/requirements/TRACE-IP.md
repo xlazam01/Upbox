@@ -22,4 +22,4 @@ Maps each requirement of [REQ-IP](REQ-IP-input-protection.md) to its check (SCH-
 | IP-16 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
 | IP-17 | calc: CCAP (tolerance, DC bias) / 10 x (Ciss QRP + QOV); LM5069 insertion delay min / LM74800 CAP charge max |
 | IP-18 | calc: negative strike on VIN_RAW (into CIN) / LM74800 A min; CIN rating / strike |
-| IP-19 | calc: input TVS standoff / 20 V; QOV VDS at 20 V; LM74800 A / VS at 20 V; CIN / CVS rating / 20 V; SMCJ15A clamping until the OV cut-off opens / its pulse rating |
+| IP-19 | calc: input TVS standoff / 20 V; QOV VDS at 20 V; LM74800 A / VS at 20 V; CIN / CVS rating / 20 V; SMCJ16A clamping until the OV cut-off opens / its pulse rating |
