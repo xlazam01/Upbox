@@ -35,3 +35,14 @@ def test_start_up_stalls_without_enough_power_limit():
         assert ip.start_time(16.5, 1 - ip.PLIM_TOL, 19.3, 600e-6, ip.I_DEFAULT) is None
     finally:
         ip.DESIGN["RPWR"] = saved
+
+
+def test_host_capacitance_lengthens_the_start():
+    """IP-06 counts the Host's input capacitance (#124): the start into the 2.2 mF Host takes longer than without it."""
+    args = (16.5, 1 - ip.PLIM_TOL, 19.3, 600e-6, ip.I_DEFAULT)
+    assert ip.start_time(*args, ip.C_HOST) > 2 * ip.start_time(*args)
+
+
+def test_diy02_irfs7430_fails_its_soa():
+    """DIY-02 rejected (#124): no power limit and fault timer pairing keeps the IRFS7430 within its SOA."""
+    assert ip.diy02()[-1] > 0.8
