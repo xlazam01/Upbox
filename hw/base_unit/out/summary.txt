@@ -1,0 +1,34 @@
+DRC (kicad-cli, schematic parity):
+  499 unconnected_items error unconnected_items
+   35 violations warning silk_edge_clearance
+    3 violations warning silk_over_copper
+    3 violations warning silk_overlap
+    1 violations warning via_dangling
+Project checks:
+  info carrier Power12V: sized by the spine check
+  ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
+  ok   carrier zone VMOT Stepper_Supply_1 holds 1/1 switch and connector pads
+  ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
+  ok   near U202.1 to R201.2: 5.62 mm (max 8.0)
+  ok   near U202.2 to R201.1: 11.37 mm (max 14.0)
+  ok   near U203.8 to R201.1: 7.19 mm (max 9.0)
+  ok   near U203.9 to R201.2: 4.68 mm (max 6.0)
+  ok   near C206.1 to U203.6: 1.80 mm (max 3.0)
+  ok   near C202.1 to U201.11: 2.67 mm (max 3.0)
+  ok   near C208.1 to U201.10: 4.51 mm (max 5.0)
+  ok   near C204.1 to U202.2: 4.84 mm (max 5.0)
+  ok   near C701.1 to U701.5: 2.56 mm (max 3.0)
+  ok   near C303.1 to U302.5: 2.18 mm (max 3.0)
+  ok   near C302.1 to U302.5: 4.81 mm (max 5.0)
+  ok   near C304.2 to U302.1: 1.68 mm (max 2.5)
+  ok   near C304.1 to U302.6: 1.68 mm (max 2.5)
+  ok   near L301.1 to U302.6: 4.82 mm (max 5.5)
+  ok   near R309.1 to U302.3: 3.44 mm (max 4.0)
+  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.5 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 14.3 mm at 60 oz·mm
+  ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 29.9 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
+  ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 6.9 mm at 60 oz·mm
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 32.3 oz·mm at (26.0, 44.5), floor 8.7; 6 mm sampled = 10.0 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.9 oz·mm at (76.0, 57.5), floor 8.2; 47 mm sampled = 282.3 mm at 60 oz·mm
+  info spine role in: 35.2 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 282.3 mm at 60 oz·mm (the power budget's length)
+Checked in 7 s

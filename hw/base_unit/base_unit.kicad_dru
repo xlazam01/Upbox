@@ -2,3 +2,9 @@
 (rule "NC pads in a 12 V pin row"
   (constraint clearance (min 0.15mm))
   (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+(rule "pad to pad: the land pattern's gap"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+(rule "pours at the TPS259470L strips"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701')"))

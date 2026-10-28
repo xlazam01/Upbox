@@ -24,16 +24,110 @@ via = [0.6, 0.3]          # default via: pad, drill
 min_via = [0.45, 0.2]     # fan-out via
 copper_edge = 0.3
 resolved_spokes = 1       # every plane-net pad gets its own via; the outer pour is extra
-# The BTS7008's NC pins sit in the OUT pin row at 0.20 mm pad gaps, below the 0.3 mm 12 V clearance.
+# The 12 V net classes keep 0.3 mm (#105), which a fine-pitch package cannot hold between its own pins (0.20 mm
+# pad gaps on the BTS7008, the LM5069 and INA226 MSOPs, the TPS259470L strips). Pad to pad the gap is the land
+# pattern's (KiCad rules cannot test "same footprint"; courtyards keep separate parts apart), so 0.15 mm, the fab
+# minimum, applies there, and to the pours that meet the eFuse strips.
 custom = """(version 1)
 (rule "NC pads in a 12 V pin row"
   (constraint clearance (min 0.15mm))
   (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+(rule "pad to pad: the land pattern's gap"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+(rule "pours at the TPS259470L strips"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701')"))
 """
 
 [copper]
 outer_oz = 1.0
 inner_oz = 0.5
+spine_nominal = 60.0      # oz·mm, the #111 spine cross-section the power budget's lengths refer to
+
+# Net classes (#105: 0.3 mm on 12 V nets, 0.15 mm on signals). Tracks on a carrier net are branches.
+[[netclass]]
+name = "Power12V"
+pattern = ["+12V_IN", "/VIN_RAW", "/+12V_TAP", "Net-(Q201-D)", "Net-(Q202-D)"]
+track = 0.5
+clearance = 0.3
+current = 11.5            # the input latch, sustained (REQ-IP)
+carrier = { spine = true }
+[[netclass]]
+name = "Motor"
+pattern = "/VMOT"
+track = 1.0
+clearance = 0.3
+current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kΩ (REQ-ST)
+carrier = { zone = "VMOT*", width = 4.0, outer = true }
+
+# #80 decision 1: L2 solid GND, L3 power pours. +12V_IN fills L3 wherever no other 12 V net's spine takes it.
+[[plane]]
+net = "GND"
+layer = "In1.Cu"
+name = "GND plane"
+[[plane]]
+net = "+12V_IN"
+layer = "In2.Cu"
+name = "+12V plane"
+
+# Plane nets: every SMD pad on the board gets its own via to its plane before autorouting
+[fanout]
+nets = ["GND", "+12V_IN"]
+
+# The 12 V spine (#111, REQ-PB PB-10): one entry per net along J1 -> input protection -> bulk, poured on L1, L3 and L4
+# as named zones. The FETs and the shunt between the nets are parts, not copper. `oz_mm` is each section's floor:
+# 8.7 oz·mm, the IPC-2221 width of 1 oz outer copper for 11.5 A at 10 K. The check reports the copper's resistance
+# as an equivalent length at 60 oz·mm per `role`, which hw/calc/power_budget.py takes for PB-08 and PB-10.
+[[spine]]
+name = "12V spine VIN_RAW"   # J1 pin 1 round H3 to the QRP sources; DTVSIN and CIN on its right
+net = "/VIN_RAW"
+role = "in"
+oz_mm = 8.7
+path = [[8.85, 16.5], [8.85, 29.5]]
+window = 23.5
+layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
+pour = [[2.5, 14.0, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]
+vias = { pitch = 3.0, across = 2.5, half = 5.5 }
+[[spine]]
+name = "12V spine drain"     # QRP tab to QOV tab, the common drain; tab vias are in [placement.input_protection]
+net = "Net-(Q201-D)"
+role = "in"
+oz_mm = 8.7
+path = [[8.7, 44.2], [8.7, 45.8]]   # board copper between the tab edges; across a tab its own metal carries it
+window = 6.2
+layers = { "F.Cu" = 12.1, "In2.Cu" = 12.1, "B.Cu" = 12.1 }
+pour = [[2.5, 33.7, 14.6, 56.3]]
+[[spine]]
+name = "12V spine TAP"       # QOV sources to RSHUNT pad 1, DTVS on it
+net = "/+12V_TAP"
+role = "in"
+oz_mm = 8.7
+path = [[8.7, 61.5], [8.7, 64.5], [12.8, 64.5]]   # QOV source pads to RSHUNT pad 1
+window = 6.2
+skip = 2.0
+layers = { "F.Cu" = 12.4, "In2.Cu" = 15.7, "B.Cu" = 15.7 }
+pour = { "F.Cu" = [[2.5, 56.7, 14.9, 68.0]], "In2.Cu" = [[2.5, 56.7, 18.2, 68.0]], "B.Cu" = [[2.5, 56.7, 18.2, 68.0]] }
+vias = { pitch = 3.0, across = 2.5, half = 5.0 }
+[[spine]]
+name = "12V spine IN"        # QHS sources up to CBULK; L3 and L4 also take the strip under URP
+net = "+12V_IN"
+role = "in"
+oz_mm = 8.7
+path = [[26.0, 48.0], [26.0, 41.5]]   # QHS source pads to the CBULK + pad
+window = 11.5
+layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
+pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [[14.9, 28.4, 32.0, 52.7]], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }
+vias = { pitch = 3.0, across = 2.5, half = 4.5 }
+[[spine]]
+name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
+net = "+12V_IN"
+role = "link"
+oz_mm = 8.2               # IPC-2221, 1 oz outer equivalent, 10.8 A through the link (#121)
+path = [[32.5, 46.0], [76.0, 46.0], [76.0, 79.0], [86.0, 79.0]]
+window = 10.0
+layers = { "In2.Cu" = 20.0 }
+pour = []
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
@@ -136,6 +230,10 @@ layers = "bottom_parts"
 name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
+[[keepout]]
+name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head; the 12 V input path runs round it
+rect = [8.0, 20.5, 15.0, 27.5]
+layers = "copper"
 
 # Mating counterparts, drawn on the "Counterparts" user layer: a top-view
 # envelope from each connector's body face outward, and a view of each panel
@@ -223,6 +321,7 @@ protrude = 1.5
 sheet = "Input_Protection_1"
 rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
 anchor = [10, 20]
+at = [8.7, 38.5]          # QRP (#115)
 [[block]]
 sheet = "Power_Output_1"   # J6
 rects = [[32, 13, 43, 40]]
@@ -235,12 +334,16 @@ rects = [[54, 13, 65, 40]]
 [[block]]
 sheet = "Stepper_Supply_1"
 rects = [[65, 15, 69, 40]]
+at = [67.0, 27.0]         # U1, the TPS259470L (#115)
 [[block]]
 sheet = "Stepper_Channel_1"   # J11
 rects = [[69, 15, 84.5, 40]]
 [[block]]
 sheet = "Logic_Power_1"   # J2
-rects = [[84.5, 9, 96.5, 33]]
+# #115: the second rect, the free strip right of J14, takes the output cap, the USB switch and the 12 V tap.
+# The 15 µH inductor of #152 (11.6 × 10 mm) came after the floorplan and leaves 102 % of the first rect.
+rects = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
+at = [90.7, 15.8]         # UBUCK (#115)
 [[block]]
 sheet = "Ambient_Sensor_1"   # J3
 rects = [[76, 4, 84.5, 15]]
@@ -284,3 +387,127 @@ rects = [[50, 94, 62, 104]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 84.5, 104]]
 anchor = [71, 104]
+
+# Role-relative placements (#115). Offsets are from the anchor part in the board frame; parts of a sheet that a
+# table leaves out stay off board for a later ticket.
+
+# Input Protection: the power path runs down the left column and back up the right one. VIN_RAW from J1 round H3
+# to the QRP sources, the QRP and QOV tabs face each other on the common drain, QOV sources and DTVS on +12V_TAP,
+# RSHUNT across to the QHS tab, QHS sources up to CBULK and the +12V_IN spine. URP sits in the gap between the
+# columns at the drain junction, UHS under QHS, the INA226 under the shunt.
+[placement.input_protection]
+anchor = "QRP"
+anchor_rotation = 270     # sources (pins 2-7) up towards J1, tab down
+place = [
+  { role = "QOV", at = [0.0, 13.0], rotation = 90 },     # tab up against the QRP tab, sources down
+  { role = "URP", at = [8.7, 6.5], rotation = 0 },       # LM74800 in the gap, at the drain junction
+  { role = "CCAP", at = [9.5, 3.1], rotation = 180 },   # CAP pad next to URP pin 11
+  { role = "CVS", at = [8.7, 10.1], rotation = 0 },
+  { role = "RSVT1", at = [8.7, 12.5], rotation = 0 },    # SW/OV ladder under URP
+  { role = "RSVT2", at = [8.7, 13.6], rotation = 0 },
+  { role = "RSVB1", at = [8.7, 14.7], rotation = 0 },
+  { role = "RSVB2", at = [8.7, 15.8], rotation = 0 },
+  { role = "RSHUNT", at = [7.7, 26.0], rotation = 0 },   # pad 1 at the QOV sources, pad 2 at the QHS tab
+  { role = "DTVS", at = [-1.1, 27.8], rotation = 180 },  # SMCJ16A on +12V_TAP below QOV
+  { role = "CCATH", at = [-3.7, 33.0], rotation = 0 },
+  { role = "QHS", at = [17.3, 19.5], rotation = 270 },   # tab down to the shunt, sources up to the bulk
+  { role = "UHS", at = [17.8, 29.5], rotation = 0 },     # LM5069 under QHS: SENSE and VIN Kelvin to the shunt pads
+  { role = "UMON", at = [7.7, 31.1], rotation = 0 },     # INA226 under the shunt
+  { role = "CMON", at = [10.3, 33.9], rotation = 0 },
+  { role = "RALERT", at = [5.6, 34.1], rotation = 0 },
+  { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
+  { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
+  { role = "CIN", at = [22.2, -18.0], rotation = 90 },
+  { role = "CHS", at = [13.3, 32.5], rotation = 0 },     # UHS row: bypass, power limit, PGD, timer
+  { role = "RPWR", at = [16.1, 32.1], rotation = 0 },
+  { role = "RPGD", at = [16.1, 33.2], rotation = 0 },
+  { role = "CTIMER", at = [18.9, 32.5], rotation = 0 },
+  { role = "QLATCH", at = [13.8, 6.3], rotation = 0 },   # UVLO latch between CBULK and QHS
+  { role = "RLATCH", at = [16.8, 5.5], rotation = 0 },
+  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO and OVLO ladders along the bottom edge
+  { role = "RUV2", at = [14.3, 34.7], rotation = 0 },
+  { role = "ROV1", at = [16.3, 34.7], rotation = 0 },
+  { role = "ROV2", at = [18.3, 34.7], rotation = 0 },
+  { role = "ROV3", at = [20.3, 34.7], rotation = 0 },
+]
+copper = [
+  # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
+  { kind = "vias", pad = "4", cols = [-3.6, -1.2, 1.2, 3.6], rows = [-1.5, 0.5, 2.5, 4.5, 8.5, 10.5, 12.5, 14.5] },
+  # the QHS drain: tab vias, L1 under the tab and shunt pad 2, L3 and L4 on down under UHS (≥ 600 mm², #80 rule 4)
+  { kind = "vias", role = "QHS", pad = "4", cols = [13.7, 16.1, 18.5, 20.9], rows = [18.0, 20.0, 22.0, 24.0] },
+  { kind = "zone", role = "QHS", pad = "4", layer = "F.Cu", rect = [9.9, 14.7, 23.3, 27.7], priority = 1, solid = true, name = "QHS drain L1" },
+  { kind = "zone", role = "QHS", pad = "4", layer = "In2.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L3" },
+  { kind = "zone", role = "QHS", pad = "4", layer = "B.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L4" },
+]
+# Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
+near = [
+  { role = "UHS", pad = "1", to_role = "RSHUNT", to = "2", max = 8.0 },     # SENSE
+  { role = "UHS", pad = "2", to_role = "RSHUNT", to = "1", max = 14.0 },    # VIN
+  { role = "UMON", pad = "8", to_role = "RSHUNT", to = "1", max = 9.0 },    # IN+
+  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 6.0 },    # IN-
+  { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
+  { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
+  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 5.0 },
+  { role = "CHS", pad = "1", to_role = "UHS", to = "2", max = 5.0 },        # VIN bypass
+]
+
+# Logic Power (TPS560430 SLVSE22B 11.1-11.2): the input caps on the VIN side, SW short to the inductor, the CB cap
+# across CB-SW, the FB ladder at FB away from SW; USB protection right under the receptacle.
+[placement.logic_power]
+anchor = "UBUCK"
+anchor_rotation = 180     # SW and VIN on the left, SW over the inductor pin 1
+place = [
+  { role = "UESD", at = [-1.1, -5.0], rotation = 0 },    # USBLC6 under the receptacle
+  { role = "RCC1", at = [1.7, -5.5], rotation = 90 },
+  { role = "RCC2", at = [-5.5, -2.5], rotation = 90 },
+  { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
+  { role = "CSH", at = [-4.3, -4.8], rotation = 90 },
+  { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
+  { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
+  { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
+  { role = "CIN1", at = [-5.15, 1.7], rotation = 90 },   # input caps on the VIN side
+  { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
+  { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
+  { role = "RFBT", at = [2.9, -0.6], rotation = 90 },    # FB ladder at the FB pin, away from SW
+  { role = "RFBB", at = [2.9, 1.5], rotation = 90 },
+  { role = "LBUCK", at = [-0.7, 10.5], rotation = 270 }, # pin 1 (SW) up under the buck
+  { role = "COUT", at = [3.15, 18.6], rotation = 0 },    # strip right of J14: output cap, USB switch, 12 V tap
+  { role = "QUSB", at = [3.15, 21.8], rotation = 0 },
+  { role = "DQG", at = [3.15, 24.9], rotation = 0 },
+  { role = "RQG", at = [3.15, 26.8], rotation = 0 },
+  { role = "RTAP", at = [3.15, 28.8], rotation = 0 },
+  { role = "FTAP", at = [3.15, 31.3], rotation = 0 },
+  { role = "DTAP", at = [3.15, 36.2], rotation = 90 },
+]
+near = [
+  { role = "CIN2", pad = "1", to = "5", max = 3.0 },     # 100 nF at VIN
+  { role = "CIN1", pad = "1", to = "5", max = 5.0 },
+  { role = "CBOOT", pad = "2", to = "1", max = 2.5 },    # CB
+  { role = "CBOOT", pad = "1", to = "6", max = 2.5 },    # SW
+  { role = "LBUCK", pad = "1", to = "6", max = 5.5 },    # the SW node
+  { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
+]
+
+# Stepper Supply (TPS259470L, SLVSFC9C 11.2): IN from the switch row above, VMOT out below towards the drivers,
+# 8 thermal vias (#80 rule 7) beside the strips into L3: the +12V plane under IN, a VMOT island under OUT.
+[placement.stepper_supply]
+anchor = "U1"
+place = [
+  { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
+  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # below the VMOT pour: EN, FLT, ILM, dV/dt, timer
+  { role = "RFLT", at = [1.0, 6.0], rotation = 0 },
+  { role = "RILMA", at = [-1.0, 7.2], rotation = 0 },
+  { role = "RILMB", at = [1.0, 7.2], rotation = 0 },
+  { role = "CDVDT", at = [-1.0, 8.4], rotation = 0 },
+  { role = "CTMR", at = [1.0, 8.4], rotation = 0 },
+]
+copper = [
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -0.3], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 0.3, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
+  { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
+  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+]
+near = [
+  { role = "CIN", pad = "1", to = "5", max = 3.0 },
+]

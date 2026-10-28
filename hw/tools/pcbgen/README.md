@@ -17,7 +17,7 @@ Run one at a time or several in one call. They always run in this order.
 |---|---|
 | `--place` | Writes `[rules]` and `[[netclass]]` into the `.kicad_pro` and the custom rules into the `.kicad_dru`. Syncs the footprints with the schematic: new parts go off board, removed parts are deleted, a changed footprint is swapped in place. Redraws the outline and keep-outs. Places the fixed parts and holes once, places every `[[block]]` that has an `at`, then redraws the script's power copper. |
 | `--route` | Clears the old routing, exports Specctra DSN, runs Freerouting headless, imports the session, then draws the outer `[[pour]]`s. |
-| `--check` | Fills the zones, then runs DRC with schematic parity and the project checks: track and carrier widths by IPC-2221, carrier zones holding their pads, `near` distances, and spine cross-sections. Draws the spine samples on the `Spine` layer (`User.2`). Writes `out/summary.txt` and `out/drc.json`. Exit 1 on any DRC error or failed check. |
+| `--check` | Fills the zones, then runs DRC with schematic parity and the project checks: track and carrier widths by IPC-2221, carrier zones holding their pads, `near` distances, and spine cross-sections. Draws the spine samples on the `Spine` layer (`User.2`). Writes `out/summary.txt` and `out/drc.json`. Exit 1 on any DRC error or failed check; with `--unrouted`, unconnected items are listed but don't fail (a board that is placed and not routed yet). |
 | `--render` | Writes PNGs of the copper layers, the Spine layer and both 3D sides to `out/`. |
 | `--counterparts` | Redraws only the mating-plug envelopes on `User.1`. |
 
@@ -41,18 +41,18 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 |---|---|
 | `[board]` | `width`, `length`, `corner_radius`, `thickness`, `copper_layers`, `origin` |
 | `[rules]` | `min_track`, `min_clearance`, `via` and `min_via` (pad, drill), `copper_edge`, `resolved_spokes`, and `custom` (the `.kicad_dru` text) |
-| `[copper]` | `outer_oz`, `inner_oz`, for the IPC-2221 and spine checks |
-| `[[netclass]]` | `name`, `pattern`, `track`, `clearance`, `current`, and an optional `carrier = { zone, width, outer }`: the copper that carries the current. Tracks on a carrier net are branches and aren't sized. |
+| `[copper]` | `outer_oz`, `inner_oz`, for the IPC-2221 and spine checks; `spine_nominal` (60 oz·mm, #111), the cross-section the spine's equivalent lengths refer to |
+| `[[netclass]]` | `name`, `pattern` (one pattern or a list), `track`, `clearance`, `current`, and an optional `carrier = { zone, width, outer }`: the copper that carries the current, or `carrier = { spine = true }` when `[[spine]]` sizes it. Tracks on a carrier net are branches and aren't sized. A carrier zone must hold every switch and connector pad of its net that is on the board. |
 | `[[plane]]` | `net`, `layer`, `name`: a whole-board pour, drawn by `--place` |
 | `[[pour]]` | `net`, `layers`, `name`: a whole-board pour drawn after routing |
 | `[fanout]` | `nets`: every SMD pad on these nets gets its own via and a short track before routing |
-| `[[spine]]` | `name`, `net`, `oz_mm` (the required Σ width × oz), `path` (the centreline), `layers = { "<layer>" = width }`, `vias = { pitch, across }`, and optional `sample` and `window`. The pours are named `<name> L<n>`. The check samples the net's copper on every layer inside the corridor, skipping half a pour width around each bend. |
+| `[[spine]]` | `name`, `net`, `oz_mm` (each section's floor), `path` (the centreline the check samples along), `layers = { "<layer>" = width }`, and optional `pour` (rects for every layer, or `{ "<layer>" = [rects] }`; `[]` pours nothing, for copper a plane already gives), `vias = { pitch, across, half }`, `role`, `window`, `skip` and `sample`. Without `pour`, each layer is the centreline buffered to its width. The pours are named `<name> L<n>`. The check sums width × oz of the net's copper on every layer within ±`window` of the centreline (both sides of a hole count), skips `skip` mm around each bend, and reports the copper's resistance as the length of a `spine_nominal` spine, summed per `role`: what `hw/calc/power_budget.py` takes for PB-10. |
 | `[[part]]` | `ref`, `at`, `rotation`, `side`: fixed and locked |
 | `[[hole]]` + `[holes]` | Board-only footprints. `locked = false` means a start position only. |
 | `[[keepout]]` | `name`, `rect`, `layers = "copper"` or `"bottom_parts"`, drawn as rule areas |
 | `[counterparts]` + `[[counterpart]]` | Mating-plug envelopes per connector footprint, as a top view and panel views |
 | `[[block]]` | One per sheet instance: `sheet`, and `rects`, `anchor` and `refs` for the floorplan (#113). With `at` (and optional `rotation`, in steps of 90°) the instance is placed from its sheet's `[placement]`. |
-| `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from one of the anchor's pads. `near`: max pad-to-anchor-pad distances, checked by `--check`. |
+| `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`. |
 
 Parts are matched to roles by the schematic `Role` field, inside the block's sheet instance.
 
@@ -60,4 +60,5 @@ Parts are matched to roles by the schematic `Role` field, inside the block's she
 
 - Positions are rounded to whole nanometres. The SES import snaps placements to the Specctra grid, and truncated floats would otherwise make every `--place` after a route look like a move.
 - Freerouting doesn't give the same result twice (ADR 0012). The committed board is the artifact, and CI checks it (#110) without routing it again.
+- Fan-out skips pads that are still off board and pads inside a pour of their own net (the pour has its own vias).
 - `.claude/skills/kicad-regen` runs `--place` on every `board.toml` and compares the boards by content.

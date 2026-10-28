@@ -42,7 +42,7 @@ def carriers(board, cfg):
         if t.GetClass() != "PCB_TRACK":
             continue
         net = t.GetNetname()
-        c = next((c for c in classes if fnmatch.fnmatch(net, c["pattern"])), None)
+        c = next((c for c in classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
         if c is None:
             continue
         w = to_mm(t.GetWidth())
@@ -56,12 +56,18 @@ def carriers(board, cfg):
         fails += not ok
         lines.append(f"{'ok  ' if ok else 'FAIL'} track {net}: narrowest {w:.2f} mm on {layer}, "
                      f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+    edge = board.GetBoardEdgesBoundingBox()
     nets_pads = {}
     for fp in board.GetFootprints():
+        if not edge.Contains(fp.GetPosition()):
+            continue  # still off board, waiting for its block
         for p in fp.Pads():
             nets_pads.setdefault(p.GetNetname(), []).append((fp.GetReference(), p))
     for c in (c for c in classes if "carrier" in c):
         k = c["carrier"]
+        if k.get("spine"):
+            lines.append(f"info carrier {c['name']}: sized by the spine check")
+            continue
         need = ipc2221_width(c["current"], k["outer"], oz(cfg, "F.Cu" if k["outer"] else "In1.Cu"))
         ok = k["width"] >= need
         fails += not ok
@@ -90,8 +96,8 @@ def distances(board, cfg, comps):
     fails, lines = 0, []
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     for blk, spec, by_role, xf, rot in layout.instances(cfg, comps, fps):
-        u = by_role[spec["anchor"]]
         for n in spec.get("near", []):
+            u = by_role[n.get("to_role", spec["anchor"])]
             fp = by_role[n["role"]]
             a, z = fp.FindPadByNumber(n["pad"]).GetPosition(), u.FindPadByNumber(n["to"]).GetPosition()
             d = to_mm(int(math.hypot(a.x - z.x, a.y - z.y)))
@@ -102,29 +108,27 @@ def distances(board, cfg, comps):
     return fails, lines
 
 
-def run_length(zones, layer, x, y, nx, ny, window, step=0.05):
-    """Length (mm) of the line through (x, y) along (nx, ny) that stays inside the filled copper of `zones`,
-    as the run that holds the centre point; 0 when the centre is not copper. Returns (length, -a, +b)."""
-    def inside(t):
-        p = vec(x + nx * t, y + ny * t)
-        return any(z.HitTestFilledArea(layer, p) for z in zones)
-
-    if not inside(0.0):
-        return 0.0, 0.0, 0.0
-    ends = []
-    for sign in (-1, 1):
-        t = 0.0
-        while t < window and inside(sign * (t + step)):
-            t += step
-        ends.append(t)
-    return ends[0] + ends[1], ends[0], ends[1]
+def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
+    """Copper of `zones` on the line through (x, y) along (nx, ny), within ±window: the summed width (mm) of every
+    part inside the filled copper (copper on both sides of a hole carries current in parallel), and the outermost
+    offsets reached, for the drawing. Returns (width, -a, +b)."""
+    width, lo, hi = 0.0, 0.0, 0.0
+    t = -window + step / 2
+    while t < window:
+        if any(z.HitTestFilledArea(layer, vec(x + nx * t, y + ny * t)) for z in zones):
+            width += step
+            lo, hi = min(lo, t), max(hi, t)
+        t += step
+    return width, -lo, hi
 
 
 def spines(board, cfg):
-    """Sample each spine's cross-section along its centreline: sum of run width × oz over the layers, on the
-    spine net's copper of every layer, against the spine's `oz_mm`. Samples within half a pour width of a bend
-    are skipped (the cross-section there runs along the other leg). Draws the centreline and every sample on the
-    Spine user layer, failing ones thicker and labelled."""
+    """Sample each spine's cross-section along its centreline: Σ width × oz of the spine net's copper on every layer
+    inside the corridor, against the spine's floor `oz_mm`. Samples within half a pour width of a bend are skipped
+    (the cross-section there runs along the other leg). The copper's resistance is reported as an equivalent length
+    at the nominal cross-section (`[copper] spine_nominal`, 60 oz·mm, #111), summed per `role`: the lengths that
+    the power budget (REQ-PB PB-10, hw/calc/power_budget.py) takes for J1 → bulk, bulk → switches and the J14
+    branch. Draws the centreline and every sample on the Spine user layer, failing ones thicker and labelled."""
     layer_id = board.GetLayerID(SPINE_LAYER[0])
     board.SetLayerName(layer_id, SPINE_LAYER[1])
     result = []
@@ -152,17 +156,18 @@ def sample_spines(board, cfg, layer_id):
         t.SetTextAngleDegrees(angle)
         board.Add(t)
 
-    fails, lines = 0, []
+    fails, lines, roles = 0, [], {}
     ox, oy = cfg["board"]["origin"]
+    nominal = cfg.get("copper", {}).get("spine_nominal", 60.0)
     for s in cfg.get("spine", []):
         path = [(ox + x, oy + y) for x, y in s["path"]]
         names = [n for n in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")]
         zones = {n: [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == s["net"]
                      and z.IsOnLayer(board.GetLayerID(n))] for n in names}
         window = s.get("window", max(s["layers"].values()) / 2 + 0.5)  # the spine's corridor, planes included
-        skip = max(s["layers"].values()) / 2
+        skip = s.get("skip", max(s["layers"].values()) / 2)
         step = s.get("sample", 1.0)
-        worst, n_bad, n = None, 0, 0
+        worst, n_bad, n, length, l_eq = None, 0, 0, 0.0, 0.0
         for i, ((x0, y0), (x1, y1)) in enumerate(layout.segments(path)):
             line((x0, y0), (x1, y1), 0.1)
             ln = math.hypot(x1 - x0, y1 - y0)
@@ -177,12 +182,14 @@ def sample_spines(board, cfg, layer_id):
                     x, y = x0 + ux * t, y0 + uy * t
                     total, widest = 0.0, (0.0, 0.0, 0.0)
                     for name in names:
-                        run = run_length(zones[name], board.GetLayerID(name), x, y, nx, ny, window)
+                        run = coverage(zones[name], board.GetLayerID(name), x, y, nx, ny, window)
                         total += run[0] * oz(cfg, name)
                         widest = max(widest, run)
                     ok = total >= s["oz_mm"]
                     n += 1
                     n_bad += not ok
+                    length += step
+                    l_eq += step * nominal / total if total else math.inf
                     if worst is None or total < worst[0]:
                         worst = (total, x - ox, y - oy)
                     a, b = (x - nx * widest[1], y - ny * widest[1]), (x + nx * widest[2], y + ny * widest[2])
@@ -193,10 +200,15 @@ def sample_spines(board, cfg, layer_id):
         fails += n_bad > 0 or n == 0
         if n == 0:
             lines.append(f"FAIL spine {s['name']}: no cross-section sampled")
-        else:
-            lines.append(f"{'FAIL' if n_bad else 'ok  '} spine {s['name']} ({s['net']}): {n} cross-sections, "
-                         f"narrowest {worst[0]:.1f} oz·mm at ({worst[1]:.1f}, {worst[2]:.1f}), needs {s['oz_mm']}"
-                         + (f", {n_bad} below" if n_bad else ""))
+            continue
+        lines.append(f"{'FAIL' if n_bad else 'ok  '} spine {s['name']} ({s['net']}): {n} cross-sections, "
+                     f"narrowest {worst[0]:.1f} oz·mm at ({worst[1]:.1f}, {worst[2]:.1f}), floor {s['oz_mm']}"
+                     + (f", {n_bad} below" if n_bad else "")
+                     + f"; {length:.0f} mm sampled = {l_eq:.1f} mm at {nominal:g} oz·mm")
+        if "role" in s:
+            roles[s["role"]] = roles.get(s["role"], 0.0) + l_eq
+    for role, l in sorted(roles.items()):
+        lines.append(f"info spine role {role}: {l:.1f} mm at {nominal:g} oz·mm (the power budget's length)")
     return fails, lines
 
 
@@ -214,9 +226,10 @@ def drc(pcb, out):
     return counts
 
 
-def run(pcb, cfg, sch, out):
+def run(pcb, cfg, sch, out, unrouted=False):
     """All checks; draws the spine layer and saves the board when it changed. Exit status 0 only when DRC,
-    parity and every project check pass."""
+    parity and every project check pass; with `unrouted`, unconnected items are listed but do not fail (a board
+    that is placed and not routed yet)."""
     os.makedirs(out, exist_ok=True)
     t = time.time()
     comps, _ = pcbgen.read_netlist(sch)
@@ -235,7 +248,8 @@ def run(pcb, cfg, sch, out):
     with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(summary) + "\n")
     print("\n".join(summary))
-    return 1 if fails or any(k[1] == "error" for k in counts) else 0
+    errors = [k for k in counts if k[1] == "error" and not (unrouted and k[0] == "unconnected_items")]
+    return 1 if fails or errors else 0
 
 
 def render(pcb, cfg, out):

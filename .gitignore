@@ -21,3 +21,4 @@ hw/**/out/*.dsn
 hw/**/out/*.ses
 hw/**/out/freerouting.log
 hw/**/out/logs/
+hw/base_unit/out/drc.json

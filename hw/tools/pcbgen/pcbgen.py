@@ -467,10 +467,16 @@ def write_rules(project_dir, name, cfg):
     named = [dict(default, name=c["name"], clearance=c["clearance"], track_width=c["track"], priority=i)
              for i, c in enumerate(classes)]
     ns["classes"] = [default] + sorted(named, key=lambda c: c["name"])  # KiCad saves them by name
-    ns["netclass_patterns"] = [{"netclass": c["name"], "pattern": c["pattern"]} for c in classes]
+    ns["netclass_patterns"] = [{"netclass": c["name"], "pattern": p} for c in classes for p in patterns(c)]
     write_if_changed(path, json.dumps(pro, indent=2) + "\n")
     if r.get("custom"):
         write_if_changed(os.path.join(project_dir, f"{name}.kicad_dru"), r["custom"])
+
+
+def patterns(netclass):
+    """A net class's net patterns: `pattern` is one pattern or a list."""
+    p = netclass["pattern"]
+    return [p] if isinstance(p, str) else p
 
 
 def write_if_changed(path, text):
@@ -573,6 +579,8 @@ def main():
     ap.add_argument("--place", action="store_true", help="sync, place and draw the power copper")
     ap.add_argument("--route", action="store_true", help="autoroute with Freerouting and pour the outer layers")
     ap.add_argument("--check", action="store_true", help="DRC with schematic parity and the project checks")
+    ap.add_argument("--unrouted", action="store_true",
+                    help="with --check: unconnected items are listed but do not fail (placed, not routed yet)")
     ap.add_argument("--render", action="store_true", help="copper views and 3D renders as PNG")
     ap.add_argument("--counterparts", action="store_true",
                     help="only redraw the counterparts layer of the existing board, leaving everything else")
@@ -609,7 +617,8 @@ def main():
     status = 0
     if a.check:
         import check
-        status = check.run(out, cfg, os.path.join(project_dir, f"{name}.kicad_sch"), os.path.join(project_dir, "out"))
+        status = check.run(out, cfg, os.path.join(project_dir, f"{name}.kicad_sch"), os.path.join(project_dir, "out"),
+                           unrouted=a.unrouted)
     if a.render:
         import check
         check.render(out, cfg, os.path.join(project_dir, "out"))
