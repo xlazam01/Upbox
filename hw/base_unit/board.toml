@@ -192,3 +192,76 @@ round = true
 length = 30.0
 axis = 1.6
 protrude = 1.5
+
+# Block floorplan, option A (#113, approved by MartinLaza 2026-10-28): each
+# sheet's parts go inside its rectangles [x0, y0, x1, y1] in the board frame.
+# `anchor` is the corner the block packs from (towards its connector or J1).
+# Placement (#115-#117) refines inside a block; a block moves only by a new
+# decision on #113. Copper: PO1-PO3 take their 300 mm² of VS copper (#80 rule 2)
+# from the free space round them; ST1 keeps clear of PO3 (#80 rule 6).
+# Prototype and images: hw/spikes/floorplan_113.
+[[block]]
+sheet = "Input_Protection_1"
+rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+anchor = [10, 20]
+[[block]]
+sheet = "Power_Output_1"   # J6
+rects = [[32, 13, 43, 40]]
+[[block]]
+sheet = "Power_Output_2"   # J7
+rects = [[43, 13, 54, 40]]
+[[block]]
+sheet = "Power_Output_3"   # J8
+rects = [[54, 13, 65, 40]]
+[[block]]
+sheet = "Stepper_Supply_1"
+rects = [[65, 15, 69, 40]]
+[[block]]
+sheet = "Stepper_Channel_1"   # J11
+rects = [[69, 15, 84.5, 40]]
+[[block]]
+sheet = "Logic_Power_1"   # J2
+rects = [[84.5, 9, 96.5, 33]]
+[[block]]
+sheet = "Ambient_Sensor_1"   # J3
+rects = [[76, 4, 84.5, 15]]
+[[block]]
+sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD)
+rects = [[56, 44, 84.5, 64]]
+anchor = [84, 54]
+refs = ["J15"]
+[[block]]
+sheet = "IO_Expander_1"
+rects = [[32, 40, 44, 50]]
+[[block]]
+sheet = "EEPROM_1"
+rects = [[44, 40, 56, 50]]
+[[block]]
+sheet = "Fan_Output_1"   # also J16 (fan)
+rects = [[32, 50, 56, 62]]
+refs = ["J16"]
+[[block]]
+sheet = "Light_Output_1"
+rects = [[32, 62, 56, 82], [20, 74, 32, 92]]
+[[block]]
+sheet = "Servo_Rail_1"   # J13
+rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104]]
+anchor = [88, 104]
+[[block]]
+sheet = "Power_Output_4"   # J9
+rects = [[2.5, 74, 20, 104]]
+anchor = [10, 104]
+[[block]]
+sheet = "Dew_Probe_1"   # J4
+rects = [[20, 92, 34, 104]]
+[[block]]
+sheet = "Power_Output_5"   # J10
+rects = [[34, 82, 50, 104]]
+anchor = [41, 104]
+[[block]]
+sheet = "Dew_Probe_2"   # J5
+rects = [[50, 94, 62, 104]]
+[[block]]
+sheet = "Stepper_Channel_2"   # J12
+rects = [[62, 80, 84.5, 104]]
+anchor = [71, 104]
