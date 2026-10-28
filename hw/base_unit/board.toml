@@ -16,6 +16,25 @@ thickness = 1.6
 copper_layers = 4       # #80
 origin = [37.5, 36.3]   # where the back-left corner sits on the KiCad sheet
 
+# Fab rules (#105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner, no surcharge), written into the project
+[rules]
+min_track = 0.15
+min_clearance = 0.15
+via = [0.6, 0.3]          # default via: pad, drill
+min_via = [0.45, 0.2]     # fan-out via
+copper_edge = 0.3
+resolved_spokes = 1       # every plane-net pad gets its own via; the outer pour is extra
+# The BTS7008's NC pins sit in the OUT pin row at 0.20 mm pad gaps, below the 0.3 mm 12 V clearance.
+custom = """(version 1)
+(rule "NC pads in a 12 V pin row"
+  (constraint clearance (min 0.15mm))
+  (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+"""
+
+[copper]
+outer_oz = 1.0
+inner_oz = 0.5
+
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
 offboard_x = 150.0      # unplaced parts are grouped by sheet from here

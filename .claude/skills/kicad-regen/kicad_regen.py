@@ -320,7 +320,7 @@ def check(work):
     for rel in projects(after):
         run([sys.executable, after / rel / "build.py"], cwd=after / rel)
     for toml in sorted(after.rglob("board.toml")):
-        run([sys.executable, after / "tools" / "pcbgen" / "pcbgen.py", toml.parent], cwd=after.parent)
+        run([sys.executable, after / "tools" / "pcbgen" / "pcbgen.py", toml.parent, "--place"], cwd=after.parent)
 
     for rel in projects(after):
         src, dst = HW / rel, after / rel
@@ -367,8 +367,8 @@ def check(work):
             report += [f"### hw/{rel.as_posix()}"] + sect + [""]
 
     if hand:
-        warn.append("hand placement at risk: the current board has "
-                    f"{', '.join(sorted(hand))} on the board, but pcbgen puts them off board; apply resets them")
+        warn.append("placement at risk: the current board has "
+                    f"{', '.join(sorted(hand))} on the board, but pcbgen --place puts them off board; apply resets them")
     real = [x for x in stale if not x.get("outside")]
     state = "STALE" if real else "up to date with its inputs, outputs edited outside the generator" if stale         else "up to date"
     head = [f"# KiCad regen check: {state}", ""]
