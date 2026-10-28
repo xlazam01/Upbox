@@ -72,6 +72,15 @@ The RCA (AV-5) and PJ-242 footprints are project footprints drawn from their dat
 - Use a well-fitting RCA plug and keep the contacts clean. A loose or oxidised RCA contact heats up at currents near its rating.
 - For a heater above 1.5 A, use two smaller straps on two Dew Channels, or power it from a Power Output (on/off only, no PWM).
 
+## Output port guidance (for the user documentation)
+
+Decided 2026-10-28 on #148 (REQ-PO PO-15).
+
+- The Host Output (5 A) and the 3 A Power Outputs are general 12 V ports for any device: a mini PC, a USB hub, a cooled camera, a rotator, a filter wheel or a focuser. Each port promises its rated current and protects itself against a short or an overload.
+- On a short or an overload the port switches off and stays off, and the app reports a fault. Nothing is damaged. Remove the cause, then switch the port on again.
+- **Large devices may not start.** A device with large input capacitors and no inrush limiting of its own can trip the port when it is switched on. Mini PCs on a short, thick cable are the most likely. Devices up to about 150 µF of input capacitance always start. Most devices built for a wall adapter start too, especially on a longer or thinner cable. If a device trips the port every time it is switched on, power it from its own adapter, or use a device with soft-start.
+- The Host Output comes on with the box. If the Host does not start, the box is still running: check the fault in the app.
+
 ## Sources
 
 - Micro-Fit 3.0: [Molex PS-43045 rev N](../../hw/datasheets/molex-ps-43045-micro-fit-dual-row.pdf) (2016), sheet 2, section 4.2, derating table (reference values, 30 °C rise, all circuits powered). It covers 20–30 AWG crimps. Agency rating 5 A per circuit (section 4.1).
@@ -81,7 +90,7 @@ The RCA (AV-5) and PJ-242 footprints are project footprints drawn from their dat
 
 ## Open points
 
-1. **Host Output (decided 2026-10-25, renamed 2026-10-27):** rated **5 A**. It was the camera output; since #125 it powers the Host, because a 3 A output cannot run a thin client, and the camera moves to a 3 A Power Output. Firmware defaults per #33: slow trip 5.5 A for 2 s, fast trip 7.5 A for 10 ms. 5.5 A sits just under 80 % of the Micro-Fit's 7 A (5.6 A), and only with **20 AWG** wire, so the user documentation must call for 20 AWG on the Host cable. The Extension Module's 6 A Power Output keeps its XT30. The Host Output is on at power-up and starts a Host with up to **2.2 mF** of input capacitance (#124, REQ-IP IP-06). The user documentation states this limit; a Host with more may stop the box from starting.
+1. **Host Output (decided 2026-10-25, renamed 2026-10-27):** rated **5 A**. It was the camera output; since #125 it powers the Host, because a 3 A output cannot run a thin client, and the camera moves to a 3 A Power Output. Firmware defaults per #33: slow trip 5.5 A for 2 s, fast trip 7.5 A for 10 ms. 5.5 A sits just under 80 % of the Micro-Fit's 7 A (5.6 A), and only with **20 AWG** wire, so the user documentation must call for 20 AWG on the Host cable. The Extension Module's 6 A Power Output keeps its XT30. The Host Output is on at power-up and starts a Host with up to **2.2 mF** of input capacitance (#124, REQ-IP IP-06). The user documentation states this limit; a Host with more may stop the box from starting. Whether the Host Output itself turns on into that capacitance depends on the device and its cable (accepted risk, #148): see the output port guidance.
 2. **Dew Channels on RCA (accepted risk, decided 2026-10-25):** RCA stays (the astronomy convention for dew straps, #10). The Dew Channels are rated **1.5 A**, down from 3 A, with firmware defaults per #33: fast trip 2.25 A for 10 ms, slow trip 1.65 A for 2 s. The 1.65 A sustained current is above the roughly 1 A typical RCA rating, and that risk is accepted with the strap guidance below. The CI check records it as `accepted_risk` instead of failing.
 3. **No second source** for the XT60PW-M, the RCA jack or either link part. The link alternatives are noted on #40 as unverified.
 4. **Fit check** against the samples from #19 when they arrive: panel cutouts, plug clearances, the 2×20 stack height.
