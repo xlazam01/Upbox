@@ -36,12 +36,15 @@ I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Chann
 I_STEP_BASE, I_STEP_EXT = st.I_DRAW_BASE, st.I_DRAW_EXT  # #34 worst-case branch draws, via REQ-ST
 I_EFUSE_STEP_BASE_MIN = st.ilim("Base")[0]  # REQ-ST: RILM 750 Ω, datasheet row
 I_EFUSE_STEP_EXT_MIN = st.ilim("Ext")[0]  # REQ-ST: RILM 1.65 kΩ, datasheet row
-I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper, estimated at IHOLD ~30 % of 0.8 A; bring-up measures it")
-P_TMC_HOLD = st.tmc_loss(st.HOLD_FRAC * st.I_RUN_DEFAULT)  # REQ-ST: holding at 30 % of the 0.8 A default
+I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper, estimated at IHOLD ~30 % of 0.8 A; bring-up measures it "
+                     "at the 0.33 A hold cap (REQ-PB open point 10)")
+P_TMC_HOLD = st.tmc_loss(st.I_HOLD_CAP)  # REQ-ST ST-13: holding at the 0.33 A hold cap (#149, STRICT2-02)
 P_TMC_RUN = st.tmc_loss(st.I_RUN_MAX)  # REQ-ST ST-03 (#127, STRICT-05): moving at the 1.1 A run current cap
 P_RSENSE_RUN = 2 * st.I_RUN_MAX ** 2 * st.cval("RSA")  # REQ-ST ST-04: both sense resistors of one channel at the cap
 T_MOVE = decided(180, "s", "#127 (MartinLaza, 2026-10-28): firmware moves one Base Unit motor at a time at the run current "
                  "cap, at most 3 min per move; moves happen while imaging, so the moving case starts from the typical rig")
+TA_ACCEPT = decided(50.5, "°C", "#149 (MartinLaza, 2026-10-28, review B3 / STRICT2-02): with holding at the 0.33 A cap the "
+                    "thermal design case and the moving case may run up to 0.5 K over the 50 °C TA_MAX (accepted risk)")
 
 # ---------------------------------------------------------------- Flat Panel Port (#35)
 V_SERVO_MAX = decided(7.4, "V", "#35: highest Servo Rail setting")
@@ -195,16 +198,16 @@ def move_rise(t):
 
 
 def move_time_max(p_base):
-    """Longest move at the cap before the inside air reaches TA_MAX, from the steady state at p_base."""
-    k = (TA_MAX - inside_air(p_base)) / (move_power() * RTH_BOX)
+    """Longest move at the cap before the inside air reaches TA_ACCEPT (#149), from the steady state at p_base."""
+    k = (TA_ACCEPT - inside_air(p_base)) / (move_power() * RTH_BOX)
     return float("inf") if k >= 1 else -RTH_BOX * C_BOX * math.log(1 - k) if k > 0 else 0.0
 
 
 def move_rest_min():
-    """Shortest rest after each T_MOVE move, so that back-to-back moves from the typical rig stay at TA_MAX: the periodic
-    steady state peaks at P R (1 - e^-a) / (1 - e^-(a+b)), a and b the move and rest over the time constant."""
+    """Shortest rest after each T_MOVE move, so that back-to-back moves from the typical rig stay at TA_ACCEPT (#149): the
+    periodic steady state peaks at P R (1 - e^-a) / (1 - e^-(a+b)), a and b the move and rest over the time constant."""
     tau = RTH_BOX * C_BOX
-    k = (TA_MAX - inside_air(sum(typical_heat().values()))) / (move_power() * RTH_BOX)
+    k = (TA_ACCEPT - inside_air(sum(typical_heat().values()))) / (move_power() * RTH_BOX)
     x = (1 - math.exp(-T_MOVE / tau)) / k
     return float("inf") if x >= 1 else -tau * math.log(1 - x) - T_MOVE
 
@@ -304,14 +307,17 @@ def checks():
     out.append(at_most("PB-07", "USB-only VBUS current (worst 3.3 V load)", i_vbus, USB_BUDGET, "A"))
 
     # PB-08: Base Unit heat in the 1455L1201
-    for name, case in (("typical rig", typical_heat()), (f"{I_IN_LATCH:g} A thermal design case", thermal_case())):
+    for name, case, limit in (("typical rig", typical_heat(), TA_MAX),
+                              (f"{I_IN_LATCH:g} A thermal design case", thermal_case(), TA_ACCEPT)):
         p_box = sum(case.values())
         t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
-        out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
+        note = f"P = {p_box:.2f} W into the 1455L1201" + (", accepted over 50 °C (#149)" if limit > TA_MAX else "")
+        out.append(at_most("PB-08", f"inside air, {name}", t_air, limit, "°C", note))
     p_typ = sum(typical_heat().values())
     out.append(at_most("PB-08", f"inside air, one motor moving {T_MOVE / 60:g} min at the {st.I_RUN_MAX:g} A cap, typical rig",
-                       inside_air(p_typ) + move_rise(T_MOVE), TA_MAX, "°C",
-                       f"+{move_power():.2f} W from {inside_air(p_typ):.2f} °C, box {C_BOX:g} J/K (τ {RTH_BOX * C_BOX / 60:.0f} min)"))
+                       inside_air(p_typ) + move_rise(T_MOVE), TA_ACCEPT, "°C",
+                       f"+{move_power():.2f} W from {inside_air(p_typ):.2f} °C, box {C_BOX:g} J/K (τ {RTH_BOX * C_BOX / 60:.0f} min), "
+                       f"accepted over 50 °C (#149)"))
     ext, i_link = extension_case()
     p_box = sum(ext.values())
     out.append(at_most("PB-08", "inside air, Extension heat case", T_OUTDOOR + p_box * RTH_BOX + DT_AIR,
