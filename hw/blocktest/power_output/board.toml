@@ -1,0 +1,146 @@
+# Power Output block test board: two channels, from the #105 spike (hw/spikes/pnr_power_output).
+#
+# Source of truth for hw/tools/pcbgen (ADR 0012). Board frame: origin = top-left corner, x right, y down (KiCad
+# sheet axes). Fixed parts are absolute; a block's parts are placed relative to its anchor part by role, stamped
+# once per [[block]] instance.
+
+[board]
+width = 56.0
+length = 44.0
+corner_radius = 1.0
+thickness = 1.6
+copper_layers = 4
+origin = [100.0, 100.0]   # where the top-left corner sits on the KiCad sheet
+
+# Fab rules (#105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner, no surcharge)
+[rules]
+min_track = 0.15
+min_clearance = 0.15
+via = [0.6, 0.3]          # default via: pad, drill
+min_via = [0.45, 0.2]     # fan-out via
+copper_edge = 0.3
+resolved_spokes = 1       # every plane-net pad has its own via; the outer pour is extra
+# The BTS7008's NC pins sit in the OUT pin row at 0.20 mm pad gaps, below the 0.3 mm 12 V clearance.
+custom = """(version 1)
+(rule "NC pads in a 12 V pin row"
+  (constraint clearance (min 0.15mm))
+  (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+"""
+
+[copper]
+outer_oz = 1.0
+inner_oz = 0.5
+
+# Net classes: width is the routing default, current the sustained worst case the checks size against.
+# carrier: the copper that carries the current (zone name pattern, its width and layer); tracks on such
+# a net are branches (caps, pull-downs) and are not sized for the current.
+[[netclass]]
+name = "Output"
+pattern = "*PO?_OUT"
+track = 1.6
+clearance = 0.3
+current = 3.3             # 3 A Power Output, 1.1x slow firmware trip (#33)
+carrier = { zone = "*PO?_OUT", width = 6.3, outer = true }
+[[netclass]]
+name = "Power12V"
+pattern = "+12V_IN"
+track = 1.0
+clearance = 0.3
+current = 6.6             # both channels at their trip
+carrier = { zone = "+12V plane", width = 44.0, outer = false }
+[[netclass]]
+name = "Ground"
+pattern = "GND"
+track = 0.4
+clearance = 0.15
+current = 6.6             # the return of both channels
+carrier = { zone = "GND plane", width = 44.0, outer = false }
+
+# Whole-board planes, drawn by --place
+[[plane]]
+net = "GND"
+layer = "In1.Cu"
+name = "GND plane"
+[[plane]]
+net = "+12V_IN"
+layer = "In2.Cu"
+name = "+12V plane"
+
+# Outer pours, drawn by --route after the autorouter
+[[pour]]
+net = "GND"
+layers = ["F.Cu", "B.Cu"]
+name = "GND pour"
+
+# Plane nets: every SMD pad gets its own via to its plane before autorouting
+[fanout]
+nets = ["GND", "+12V_IN"]
+
+# The 12 V path from J2 pin 1 to both switches, as a spine (#111) checked by cross-section. 4.1 oz·mm is the
+# IPC-2221 width of 1 oz outer copper for the 6.6 A of both channels at their trip. The In2 pour doubles the
+# plane there; it is here so the stitching vias are exercised on the block test.
+[[spine]]
+name = "12V spine"
+net = "+12V_IN"
+oz_mm = 4.1
+path = [[22.0, 3.5], [22.0, 8.0], [28.0, 8.0], [28.0, 33.5]]
+layers = { "B.Cu" = 4.0, "In2.Cu" = 4.0 }
+vias = { pitch = 4.0, across = 1.5 }
+
+[[part]]
+ref = "J1"                # MCU stand-in, 1x7
+at = [3.5, 14.4]
+[[part]]
+ref = "J2"                # 12 V in, pin 1 +12V_IN, pin 2 GND
+at = [22.0, 3.5]
+rotation = 90
+[[part]]
+ref = "J3"                # PO1 load
+at = [52.5, 12.0]
+[[part]]
+ref = "J4"                # PO2 load
+at = [52.5, 32.0]
+
+[[block]]
+sheet = "Power_Output_1"
+at = [28.0, 13.5]
+[[block]]
+sheet = "Power_Output_2"
+at = [28.0, 33.5]
+
+# Power Output channel, relative to the switch (role U1, BTS7008-1EPP: inputs on pins 1-7 left, OUT 8-14 right,
+# exposed pad 15 = VS). Datasheet Rev 1.11: all OUT pins tied on the PCB (p6 note 1); CVS and CVSGND at VS.
+[placement.power_output]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+# Copper relative to the anchor, its net taken from an anchor pad; rects are clipped 0.5 mm inside the board.
+copper = [
+  # OUT pour on F.Cu from the OUT pins to the load connector: the current carrier, no fan-out vias in it
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 26.2, 3.3], solid = true, no_fanout = true },
+  # thermal via array in the exposed pad, VS to the In2 +12V plane and a B.Cu island
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  # F.Cu bridge from the CVS / CVSGND +12V pads to the exposed pad: the CVS loop stays on the top layer
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+]
+# Placement checks: part pad to anchor pad, max distance (mm)
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0 },
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+]

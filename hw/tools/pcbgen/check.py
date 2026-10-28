@@ -1,0 +1,258 @@
+"""Checks and renders for pcbgen (ADR 0012): DRC with schematic parity, current carriers by IPC-2221, part-to-pin
+distances, and the spine cross-sections (#111), drawn on their own user layer so they show in KiCad."""
+
+import fnmatch
+import json
+import math
+import os
+import subprocess
+import time
+
+import pcbnew
+import layout
+import pcbgen
+from pcbgen import mm, to_mm, vec
+
+# A Python with PyMuPDF rasterises the layer PDFs (KiCad's Python has no PDF or SVG renderer).
+RASTER_PY = os.environ.get("RASTER_PY", "C:/Users/marti/AppData/Local/Programs/Python/Python312/python.exe")
+RASTER = ("import fitz, sys; p = fitz.open(sys.argv[1])[0]; c = [float(v) * 72 / 25.4 for v in sys.argv[4:8]]; "
+          "p.get_pixmap(dpi=int(sys.argv[3]), clip=fitz.Rect(*c)).save(sys.argv[2])")
+SPINE_LAYER = ("User.2", "Spine")
+
+
+def ipc2221_width(current, outer, oz, rise=10.0):
+    """IPC-2221 track width (mm) for a current at a temperature rise; outer or inner layer."""
+    k = 0.048 if outer else 0.024
+    area_mil2 = (current / (k * rise ** 0.44)) ** (1 / 0.725)
+    return area_mil2 / (1.378 * oz) * 0.0254
+
+
+def oz(cfg, layer):
+    c = cfg.get("copper", {})
+    return c.get("outer_oz", 1.0) if layer in ("F.Cu", "B.Cu") else c.get("inner_oz", 0.5)
+
+
+def carriers(board, cfg):
+    """Track width against net-class current, and each current carrier: wide enough by IPC-2221 and holding every
+    switch and connector pad of its net."""
+    fails, lines = 0, []
+    classes = cfg.get("netclass", [])
+    worst = {}
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_TRACK":
+            continue
+        net = t.GetNetname()
+        c = next((c for c in classes if fnmatch.fnmatch(net, c["pattern"])), None)
+        if c is None:
+            continue
+        w = to_mm(t.GetWidth())
+        if net not in worst or w < worst[net][0]:
+            worst[net] = (w, t.GetLayerName(), c)
+    for net, (w, layer, c) in sorted(worst.items()):
+        if "carrier" in c:  # tracks on a carrier net are branches (caps, pull-downs)
+            continue
+        need = ipc2221_width(c["current"], layer in ("F.Cu", "B.Cu"), oz(cfg, layer))
+        ok = w >= need
+        fails += not ok
+        lines.append(f"{'ok  ' if ok else 'FAIL'} track {net}: narrowest {w:.2f} mm on {layer}, "
+                     f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+    nets_pads = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            nets_pads.setdefault(p.GetNetname(), []).append((fp.GetReference(), p))
+    for c in (c for c in classes if "carrier" in c):
+        k = c["carrier"]
+        need = ipc2221_width(c["current"], k["outer"], oz(cfg, "F.Cu" if k["outer"] else "In1.Cu"))
+        ok = k["width"] >= need
+        fails += not ok
+        lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']}: {k['width']} mm wide "
+                     f"{'outer' if k['outer'] else 'inner'}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+        for z in board.Zones():
+            if z.GetIsRuleArea() or not fnmatch.fnmatch(z.GetZoneName(), k["zone"]):
+                continue
+            layer = z.GetFirstLayer()
+            pads = [(r, p) for r, p in nets_pads.get(z.GetNetname(), []) if p.IsOnLayer(layer) and r[0] in "UJ"]
+            # the net's copper on that layer, whichever zone fills it (a spine pour may cover part of a plane)
+            same = [o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
+                    and o.IsOnLayer(layer)]
+            # tolerance = pad radius: a THT pad's centre is its drill hole, which the fill leaves open
+            missing = [f"{r}.{p.GetNumber()}" for r, p in pads
+                       if not any(o.HitTestFilledArea(layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
+            fails += bool(missing)
+            lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {z.GetZoneName()} holds "
+                         f"{len(pads) - len(missing)}/{len(pads)} switch and connector pads"
+                         + (f", missing {' '.join(missing)}" if missing else ""))
+    return fails, lines
+
+
+def distances(board, cfg, comps):
+    """Part-to-pin distances of each placed block instance: `near` in its [placement]."""
+    fails, lines = 0, []
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    for blk, spec, by_role, xf, rot in layout.instances(cfg, comps, fps):
+        u = by_role[spec["anchor"]]
+        for n in spec.get("near", []):
+            fp = by_role[n["role"]]
+            a, z = fp.FindPadByNumber(n["pad"]).GetPosition(), u.FindPadByNumber(n["to"]).GetPosition()
+            d = to_mm(int(math.hypot(a.x - z.x, a.y - z.y)))
+            ok = d <= n["max"]
+            fails += not ok
+            lines.append(f"{'ok  ' if ok else 'FAIL'} near {fp.GetReference()}.{n['pad']} to "
+                         f"{u.GetReference()}.{n['to']}: {d:.2f} mm (max {n['max']})")
+    return fails, lines
+
+
+def run_length(zones, layer, x, y, nx, ny, window, step=0.05):
+    """Length (mm) of the line through (x, y) along (nx, ny) that stays inside the filled copper of `zones`,
+    as the run that holds the centre point; 0 when the centre is not copper. Returns (length, -a, +b)."""
+    def inside(t):
+        p = vec(x + nx * t, y + ny * t)
+        return any(z.HitTestFilledArea(layer, p) for z in zones)
+
+    if not inside(0.0):
+        return 0.0, 0.0, 0.0
+    ends = []
+    for sign in (-1, 1):
+        t = 0.0
+        while t < window and inside(sign * (t + step)):
+            t += step
+        ends.append(t)
+    return ends[0] + ends[1], ends[0], ends[1]
+
+
+def spines(board, cfg):
+    """Sample each spine's cross-section along its centreline: sum of run width × oz over the layers, on the
+    spine net's copper of every layer, against the spine's `oz_mm`. Samples within half a pour width of a bend
+    are skipped (the cross-section there runs along the other leg). Draws the centreline and every sample on the
+    Spine user layer, failing ones thicker and labelled."""
+    layer_id = board.GetLayerID(SPINE_LAYER[0])
+    board.SetLayerName(layer_id, SPINE_LAYER[1])
+    result = []
+    pcbgen.redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == layer_id],
+                  lambda: result.append(sample_spines(board, cfg, layer_id)))
+    return result[0]
+
+
+def sample_spines(board, cfg, layer_id):
+    def line(a, b, w):
+        s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
+        s.SetStart(vec(*a))
+        s.SetEnd(vec(*b))
+        s.SetLayer(layer_id)
+        s.SetWidth(mm(w))
+        board.Add(s)
+
+    def text(s, at, angle):
+        t = pcbnew.PCB_TEXT(board)
+        t.SetText(s)
+        t.SetPosition(vec(*at))
+        t.SetLayer(layer_id)
+        t.SetTextSize(vec(0.6, 0.6))
+        t.SetTextThickness(mm(0.09))
+        t.SetTextAngleDegrees(angle)
+        board.Add(t)
+
+    fails, lines = 0, []
+    ox, oy = cfg["board"]["origin"]
+    for s in cfg.get("spine", []):
+        path = [(ox + x, oy + y) for x, y in s["path"]]
+        names = [n for n in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")]
+        zones = {n: [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == s["net"]
+                     and z.IsOnLayer(board.GetLayerID(n))] for n in names}
+        window = s.get("window", max(s["layers"].values()) / 2 + 0.5)  # the spine's corridor, planes included
+        skip = max(s["layers"].values()) / 2
+        step = s.get("sample", 1.0)
+        worst, n_bad, n = None, 0, 0
+        for i, ((x0, y0), (x1, y1)) in enumerate(layout.segments(path)):
+            line((x0, y0), (x1, y1), 0.1)
+            ln = math.hypot(x1 - x0, y1 - y0)
+            ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+            nx, ny = -uy, ux
+            angle = (math.degrees(math.atan2(-ny, nx)) + 90) % 180 - 90  # labels read left to right or upwards
+            t = step / 2
+            while t < ln:
+                bend_before = i > 0 and t < skip
+                bend_after = i < len(path) - 2 and ln - t < skip
+                if not (bend_before or bend_after):
+                    x, y = x0 + ux * t, y0 + uy * t
+                    total, widest = 0.0, (0.0, 0.0, 0.0)
+                    for name in names:
+                        run = run_length(zones[name], board.GetLayerID(name), x, y, nx, ny, window)
+                        total += run[0] * oz(cfg, name)
+                        widest = max(widest, run)
+                    ok = total >= s["oz_mm"]
+                    n += 1
+                    n_bad += not ok
+                    if worst is None or total < worst[0]:
+                        worst = (total, x - ox, y - oy)
+                    a, b = (x - nx * widest[1], y - ny * widest[1]), (x + nx * widest[2], y + ny * widest[2])
+                    line(a, b, 0.05 if ok else 0.3)
+                    if not ok or abs((t - step / 2) % 10.0) < 1e-6:
+                        text(f"{'FAIL ' if not ok else ''}{total:.1f}", (b[0] + nx * 1.2, b[1] + ny * 1.2), angle)
+                t += step
+        fails += n_bad > 0 or n == 0
+        if n == 0:
+            lines.append(f"FAIL spine {s['name']}: no cross-section sampled")
+        else:
+            lines.append(f"{'FAIL' if n_bad else 'ok  '} spine {s['name']} ({s['net']}): {n} cross-sections, "
+                         f"narrowest {worst[0]:.1f} oz·mm at ({worst[1]:.1f}, {worst[2]:.1f}), needs {s['oz_mm']}"
+                         + (f", {n_bad} below" if n_bad else ""))
+    return fails, lines
+
+
+def drc(pcb, out):
+    report = os.path.join(out, "drc.json")
+    subprocess.run([pcbgen.KICAD_CLI, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json",
+                    "-o", report, pcb], capture_output=True)
+    with open(report, encoding="utf-8") as f:
+        d = json.load(f)
+    counts = {}
+    for key in ("violations", "unconnected_items", "schematic_parity"):
+        for v in d.get(key, []):
+            k = (key, v.get("severity"), v.get("type"))
+            counts[k] = counts.get(k, 0) + 1
+    return counts
+
+
+def run(pcb, cfg, sch, out):
+    """All checks; draws the spine layer and saves the board when it changed. Exit status 0 only when DRC,
+    parity and every project check pass."""
+    os.makedirs(out, exist_ok=True)
+    t = time.time()
+    comps, _ = pcbgen.read_netlist(sch)
+    board = pcbnew.LoadBoard(pcb)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    fails, lines = 0, []
+    for f, l in (carriers(board, cfg), distances(board, cfg, comps), spines(board, cfg)):
+        fails += f
+        lines += l
+    pcbgen.save(board, pcb)
+    counts = drc(pcb, out)
+    summary = ["DRC (kicad-cli, schematic parity):"]
+    summary += [f"  {n:3} {k[0]} {k[1]} {k[2]}" for k, n in sorted(counts.items())] or ["  clean"]
+    summary += ["Project checks:"] + ([f"  {s}" for s in lines] or ["  none declared"])
+    summary += [f"Checked in {time.time() - t:.0f} s"]
+    with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(summary) + "\n")
+    print("\n".join(summary))
+    return 1 if fails or any(k[1] == "error" for k in counts) else 0
+
+
+def render(pcb, cfg, out):
+    """Copper views as PNG (layer PDFs cropped to the board) and 3D renders of both sides."""
+    os.makedirs(out, exist_ok=True)
+    b = cfg["board"]
+    ox, oy = b["origin"]
+    views = {"top": "F.Cu,F.Silkscreen,Edge.Cuts", "bottom": "B.Cu,Edge.Cuts",
+             "in1": "In1.Cu,Edge.Cuts", "in2": "In2.Cu,Edge.Cuts", "spine": f"{SPINE_LAYER[0]},Edge.Cuts"}
+    for name, layers in views.items():
+        pdf = os.path.join(out, f"{name}.pdf")
+        subprocess.run([pcbgen.KICAD_CLI, "pcb", "export", "pdf", "--layers", layers, "--mode-single",
+                        "--black-and-white", "-o", pdf, pcb], capture_output=True)
+        subprocess.run([RASTER_PY, "-I", "-c", RASTER, pdf, os.path.join(out, f"{name}.png"), "600",
+                        *map(str, (ox - 1, oy - 1, ox + b["width"] + 1, oy + b["length"] + 1))], capture_output=True)
+        if os.path.exists(pdf):
+            os.remove(pdf)
+    for side in ("top", "bottom"):
+        subprocess.run([pcbgen.KICAD_CLI, "pcb", "render", "--side", side, "--width", "1600", "--height", "1200",
+                        "--zoom", "1.0", "-o", os.path.join(out, f"render_{side}.png"), pcb], capture_output=True)
