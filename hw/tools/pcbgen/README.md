@@ -12,7 +12,7 @@ It needs KiCad 10's Python (`pcbnew`) and `kicad-cli` (override with `KICAD_CLI`
 |---|---|
 | Outline | `Edge.Cuts` rectangle with rounded corners, from `[board]` |
 | Fixed parts | `[[part]]`: panel connectors, link, headers at their footprint origin, rotation and side; locked |
-| Holes | `[[hole]]`, board-only footprints (no symbol), locked |
+| Holes | `[[hole]]`, board-only footprints (no symbol), locked unless `locked = false` (a start position placement may move) |
 | Keep-outs | `[[keepout]]` rule areas: `copper` (no tracks, vias, pads, fills or footprints on any copper layer) or `bottom_parts` (no footprints on the bottom side) |
 | Counterparts | `[[counterpart]]` per connector footprint: mating-plug envelope on the `Counterparts` user layer, as a top view from the body face outward and as a view of each panel at the axis heights; overlapping envelopes are printed |
 | Everything else | every schematic footprint with its nets and fields, in one group per sheet beside the board |
