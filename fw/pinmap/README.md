@@ -61,6 +61,6 @@ How the choices were made:
 
 ## Open before approval
 
-1. **CubeMX re-save: done** (2026-10-25, CubeMX 6.15.0, DB.6.0.150). CubeMX kept every pin and label and renamed the DAC signal to `COMP_DAC11_group`, which the check maps back to DAC1_OUT1. It shows PA4, PC4 and PC5 in yellow because their peripheral modes are unticked (DAC1 OUT1; ADC1 IN17, IN18). That is cosmetic, since CubeMX generates no code here (ADR 0009). Ticking them in CubeMX would make the pinout view all green.
+1. **CubeMX re-save: done** (2026-10-25, CubeMX 6.15.0, DB.6.0.150). CubeMX kept every pin and label and renamed the DAC signal to `COMP_DAC11_group`, which the check maps back to DAC1_OUT1. It shows PA4, PC4 and PC5 in yellow because their peripheral modes are unticked (DAC1 OUT1; ADC1 IN17, IN18). That is cosmetic, since CubeMX generates no code here (ADR 0009). Ticking them in CubeMX would make the pinout view all green. Re-saved again after the PA2 Servo V+ sense (2026-10-28, CubeMX 6.18.1, kept 6.15 compatible): CubeMX added ADC_CHANNEL_2 to the ADC1 channel list and changed nothing else.
 2. **Datasheet checks** (#21 criteria): G0B1 datasheet (DS13560) for drive strength and 5 V tolerance. All signals are 3.3 V, and VBUS arrives through a divider. AN2606 for the DFU entry and the bootloader probes listed above. The pin data shows signal availability only, not electrical limits.
 3. **Bias choices** marked in `board_pins.toml` that no ticket decided: ENN pull-up (drivers disabled at reset) and the DEN pull-downs.
