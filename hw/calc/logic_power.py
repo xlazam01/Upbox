@@ -95,7 +95,7 @@ RD_TOL = decided(0.20, "", "USB Type-C sink Rd 5.1 kΩ ±20 %")
 I_3V3_DESIGN = decided(0.6, "A", "#37: TPS560430X 600 mA; the buck parts are sized for its full rating")
 I_HOST_WITH_12V = decided(0.1e-3, "A", "#37: the box draws essentially nothing from the Host with 12 V present")
 RIPPLE_MAX = decided(0.01, "", "REQ-LP LP-12: +3V3 ripple ≤ 1 % at full load")
-VIN_TAP_MAX = ip.ov_window()[1]  # highest steady tap voltage: the input can sit just below the OVLO backstop
+VIN_TAP_MAX = ip.sv_window()[1]  # highest steady tap voltage: just below the LM74800 OV cut-off, which guards the tap (#151)
 V_TVS = ip.VC_TVS
 
 # ---------------------------------------------------------------- MCU inputs (REQ-MCU)
@@ -176,7 +176,7 @@ def checks():
     out.append(at_most("LP-01", "+3V3 max vs the value REQ-PO derated against", hi, po.V3V3_MAX, "V"))
 
     # LP-02: input range from the 12 V tap
-    out.append(at_most("LP-02", "tap voltage (OVLO backstop max) / buck VIN max", VIN_TAP_MAX / VIN_OP_MAX, 0.8, ""))
+    out.append(at_most("LP-02", "tap voltage (LM74800 OV cut-off max) / buck VIN max", VIN_TAP_MAX / VIN_OP_MAX, 0.8, ""))
     out.append(at_most("LP-02", "TVS clamp vs buck VIN abs max", V_TVS, VIN_ABS, "V", "transient"))
     out.append(at_most("LP-02", "+3V3 max / (VS min - DTAP - RTAP drop) duty", hi / (po.VS_MIN - VF_D - val("RTAP")
                        * tap_current(I_3V3_DESIGN, po.VS_MIN)), D_MAX, ""))
@@ -197,7 +197,7 @@ def checks():
     i_host = V_VBUS_MAX / (val("RVB1") + val("RVB2")) + I_RM_ESD
     out.append(at_most("LP-05", "Host current with 12 V present", i_host, I_HOST_WITH_12V, "A", "VBUS sense divider + ESD"))
     out.append(at_most("LP-05", "QUSB VDS with 12 V present / rating", (VIN_TAP_MAX - 0) / VDS_PFET, 0.8, "",
-                       "VBUS absent, tap at the OVLO backstop"))
+                       "VBUS absent, tap at the LM74800 OV cut-off"))
     out.append(at_most("LP-05", "TVS clamp vs QUSB VDS rating", V_TVS, VDS_PFET, "V", "transient"))
     out.append(at_most("LP-05", "QUSB VGS on USB / rating", V_VBUS_MAX / VGS_PFET, 0.8, ""))
     # on USB alone the gate sits on the undriven +12V_TAP, lifted by DTAP's and DQG's reverse leakage into the tap's

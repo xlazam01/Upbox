@@ -113,8 +113,10 @@ VC_IN = ds(32.4, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20
 # #150 (STRICT2-04): SMCJ16A instead of SMCJ15A, so the LM74800 cut-off stays below its breakdown on a cold night
 VBR_MIN = ds(17.8, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ16A VBR min (at 25 °C)")
 VC_TVS = ds(26.0, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ16A VC at IPP")
-VBR_TC = assume(0.088e-2, "1/K", "VBR temperature coefficient max of the 15-17 V SMCJ types, Vishay SMCJ5.0A thru SMCJ188CA "
-                "doc 88394 Rev 09-Jan-2024 p2; the Brightking sheet states none")
+VBR_TC = assume(0.089e-2, "1/K", "VBR temperature coefficient max of the SMCJ16A type (VC 26.0 V row), Vishay SMCJ5.0A thru "
+                "SMCJ188CA doc 88394 Rev 09-Jan-2024 p2; the Brightking sheet states none")
+VBR_IN_MIN = ds(22.2, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VBR min (at 25 °C)")
+VBR_IN_TC = assume(0.094e-2, "1/K", "VBR temperature coefficient max of the SMCJ20CA type (VC 32.4 V row), Vishay doc 88394 p2")
 T_COLD = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in (mcu.T_BOX_MIN)")
 VBR_COLD_MIN = VBR_MIN * (1 - VBR_TC * (25 - T_COLD))
 P_TVS = ds(1500, "W", S_TVS, "Rev 21-Jul-14 p1 PPPM 10/1000 µs minimum")
@@ -136,12 +138,16 @@ V_OV_MARGIN = decided(0.1, "V", "REQ-IP IP-04: margin above 14.6 V for wiring an
 T_REV_REQ = decided(1e-6, "s", "REQ-IP IP-02: reverse current blocked within 1 µs")
 V_SURVIVE = decided(20, "V", "#123 decision 2026-10-27: the box survives a sustained 20 V input (19.5 V laptop bricks), outputs off")
 K_TRANSIENT = decided(0.85, "", "#123 decision 2026-10-27: QRP / QOV VDS at the SMCJ20CA clamp, approved transient exception to SCH-ELE-01 0.8")
+T_FAST_TRIP = decided(10e-3, "s", "#33: fast firmware trip window, 1.5x rating for 10 ms")
 
 # ---------------------------------------------------------------- no datasheet yet
 C_RAIL_EXTRA = assume(20e-6, "F", "ceramics on +12V_IN besides the bulk capacitor (8 x 100 nF CVS, drivers, bucks)")
 L_IN = assume(2e-6, "H", "2 m input cable loop, ~1 µH/m; energy into the TVS when the circuit breaker opens")
 C_DERATE = assume(0.8, "", "X7R 0805 50 V capacitance left at 14 V DC bias; no capacitor datasheet")
-V_ON_LOAD = assume(4.0, "V", "rail voltage at which the Host Output and the Host start to draw (BTS7008 turns on early)")
+V_ON_LOAD = assume(4.0, "V", "rail voltage at which the Host Output and the Host start to draw (BTS7008 turns on early); "
+                   "accepted on #148 (STRICT2-01)")
+CTIMER_BIAS = assume(0.9, "", "X7R 0805 50 V CTIMER capacitance left at the 3.76-4.16 V timer threshold; no capacitor "
+                     "datasheet (#151, STRICT2-06)")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
@@ -152,7 +158,7 @@ DESIGN = {
     "CCATH": ("C49678", 100e-9), "DTVS": ("C310019", None),
     "RSHUNT": ("C48868281", 2.5e-3),
     "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
-    "RPWR": ("C25792", 47e3), "CTIMER": ("C1615", 330e-9),
+    "RPWR": ("C25792", 47e3), "CTIMER": ("C13967", 470e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
     "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2.0e3), "ROV3": ("C25879", 2.2e3),
     "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
@@ -231,15 +237,18 @@ def plim(vds, k=1.0):
 
 def start_time(vin, k_plim, i_lim, c_rail, i_load, c_load=0.0, dt=1e-6):
     """Charge the rail from 0 V until PGD (VDS < PGD threshold) under power and current limit, with a constant-current
-    load that starts at V_ON_LOAD. The power-up-on output follows the rail from V_ON_LOAD, so its load capacitance
-    c_load charges with the rail from there (#124). Returns the time in s, or None if the rail stalls (load takes all
-    the FET current)."""
-    v, t = 0.0, 0.0
+    load that starts at V_ON_LOAD. When the power-up-on output turns on at V_ON_LOAD, its load capacitance c_load is
+    still at 0 V and shares the rail's charge; from there both charge together, and the load draws again once the rail
+    is back at V_ON_LOAD (#124; #151, STRICT2-06). Returns the
+    time in s, or None if the rail stalls (load takes all the FET current)."""
+    v, t, on = 0.0, 0.0, False
     while vin - v > V_PGD_DROP:
         vds = vin - v
         i_fet = min(i_lim, plim(vds, k_plim) / vds)
-        on = v >= V_ON_LOAD
-        i_c = i_fet - (i_load if on else 0.0)
+        if not on and v >= V_ON_LOAD:
+            on = True
+            v *= c_rail / (c_rail + c_load)
+        i_c = i_fet - (i_load if on and v >= V_ON_LOAD else 0.0)  # the load draws only above V_ON_LOAD
         if i_c <= 0 or t > 1.0:
             return None
         v += i_c / (c_rail + (c_load if on else 0.0)) * dt
@@ -249,7 +258,7 @@ def start_time(vin, k_plim, i_lim, c_rail, i_load, c_load=0.0, dt=1e-6):
 
 def fault_time(worst):
     """Fault timer period: worst = -1 shortest, +1 longest (TIMER capacitor, threshold and current tolerance)."""
-    c = val("CTIMER") * (1 + worst * C_TOL)
+    c = val("CTIMER") * (1 + worst * C_TOL) * (CTIMER_BIAS if worst < 0 else 1.0)  # DC bias only shortens it
     return c * (VTMRH[1] if worst > 0 else VTMRH[0]) / (I_TMR_FAULT[0] if worst > 0 else I_TMR_FAULT[1])
 
 
@@ -367,6 +376,8 @@ def checks():
                         fault_time(-1) / (t_start or float("inf")), START_MARGIN, "",
                         f"start {1e3 * (t_start or float('nan')):.2f} ms with {I_DEFAULT:g} A and "
                         f"{1e6 * C_HOST:.0f} µF from {V_ON_LOAD:g} V"))
+    out.append(at_most("IP-06", "start time with the power-up load / firmware fast-trip window", (t_start or float("inf"))
+                       / T_FAST_TRIP, 1.0, "", "the Host Output carries the start current for less than the 10 ms fast trip"))
     t_ins_min = val("CTIMER") * (1 - C_TOL) * VTMRH[0] / I_TMR_INS_MAX
     t_vcap = val("CCAP") * (1 + C_TOL) * V_CAP_UV_MAX / I_CAP_MIN
     out.append(at_least("IP-17", "LM5069 insertion delay min / LM74800 CAP charge max", t_ins_min / t_vcap, 1.5, "",
@@ -479,8 +490,9 @@ def checks():
     out.append(at_least("IP-18", "CIN rating / negative strike", part("CIN")["voltage_v"] / v_neg, 2.0, ""))
 
     # IP-19: sustained overvoltage up to V_SURVIVE with the outputs off (#123)
-    out.append(at_least("IP-19", f"input TVS standoff / {V_SURVIVE:g} V", VR_IN / V_SURVIVE, 1.0, "",
-                        "SMCJ20CA leaks ≤ 1 µA at its standoff"))
+    vbr_in_cold = VBR_IN_MIN * (1 - VBR_IN_TC * (25 - T_COLD))
+    out.append(at_least("IP-19", f"input TVS breakdown min at {T_COLD:g} °C / {V_SURVIVE:g} V", vbr_in_cold / V_SURVIVE, 1.0, "",
+                        f"SMCJ20CA VBR {vbr_in_cold:.2f} V cold; its 20 V standoff sits exactly at the level (#151, STRICT2-14)"))
     out.append(at_most("IP-19", f"QOV VDS at {V_SURVIVE:g} V, cut off / rating", V_SURVIVE / VDS_IRFS, 0.8, ""))
     out.append(at_most("IP-19", f"LM74800 A / VS at {V_SURVIVE:g} V / rating", V_SURVIVE / VS_RP_MAX, 0.8, ""))
     out.append(at_least("IP-19", f"CIN / CVS rating / {V_SURVIVE:g} V", part("CIN")["voltage_v"] / V_SURVIVE, 2.0, ""))

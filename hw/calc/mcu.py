@@ -56,7 +56,7 @@ T_BOX_MIN = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in
 # ---------------------------------------------------------------- no datasheet yet
 I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare run current; until bring-up")
 I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
-C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 6 devices on the Base Unit and the link to the TLA2528, ~10 pF each plus wiring")
+C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 4 devices (INA226, AT24C256C, TCA6416A, TLA2528 over the link), ~10 pF each plus wiring; kept at 150 pF (IO-12 estimates 56 pF)")
 C_UART_BUS = assume(60e-12, "F", "TMC UART bus: 3 driver pins and the link to the Extension Module")
 BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2209 adapts to the master)")
 R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)

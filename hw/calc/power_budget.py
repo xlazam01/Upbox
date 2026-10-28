@@ -36,7 +36,8 @@ I_DEW = decided(1.5, "A", "#30 decision 2026-10-25 (ADR 0007 amended): Dew Chann
 I_STEP_BASE, I_STEP_EXT = st.I_DRAW_BASE, st.I_DRAW_EXT  # #34 worst-case branch draws, via REQ-ST
 I_EFUSE_STEP_BASE_MIN = st.ilim("Base")[0]  # REQ-ST: RILM 750 Ω, datasheet row
 I_EFUSE_STEP_EXT_MIN = st.ilim("Ext")[0]  # REQ-ST: RILM 1.65 kΩ, datasheet row
-I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper at IHOLD ~30 % of 0.8 A; until the stepper block")
+I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper, estimated at IHOLD ~30 % of 0.8 A; bring-up measures it "
+                     "at the 0.33 A hold cap (REQ-PB open point 10)")
 P_TMC_HOLD = st.tmc_loss(st.I_HOLD_CAP)  # REQ-ST ST-13: holding at the 0.33 A hold cap (#149, STRICT2-02)
 P_TMC_RUN = st.tmc_loss(st.I_RUN_MAX)  # REQ-ST ST-03 (#127, STRICT-05): moving at the 1.1 A run current cap
 P_RSENSE_RUN = 2 * st.I_RUN_MAX ** 2 * st.cval("RSA")  # REQ-ST ST-04: both sense resistors of one channel at the cap
@@ -284,7 +285,8 @@ def checks():
 
     # PB-04: input path parts at the sustained limit, SCH-ELE-01 derating
     out.append(at_most("PB-04", f"shunt power / rating at {I_IN_LATCH:g} A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
-    out.append(at_most("PB-04", "FET VDS: TVS clamp / rating", V_TVS / V_FET, 0.8, ""))
+    out.append(at_most("PB-04", "QRP / QOV VDS: input TVS (SMCJ20CA) clamp / rating", ip.VC_IN / V_FET, ip.K_TRANSIENT, "",
+                       "approved transient exception (#123); the same check as IP-11 (#151, STRICT2-13)"))
 
     # PB-05: board-to-board link
     i_ext = total("worst", "Ext")
