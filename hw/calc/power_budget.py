@@ -3,6 +3,8 @@
 Run `python hw/calc/power_budget.py` for the report; the tests assert every check. Load currents are taken at 12 V
 for resistive loads; converter loads (Servo Rail, Light Output constant current, logic) are taken at VS min, where
 they draw the most input current."""
+import math
+
 from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
 import logic_power as lp
@@ -38,6 +40,8 @@ I_STEP_HOLD = assume(0.15, "A", "12 V draw of one holding stepper at IHOLD ~30 %
 P_TMC_HOLD = st.tmc_loss(st.HOLD_FRAC * st.I_RUN_DEFAULT)  # REQ-ST: holding at 30 % of the 0.8 A default
 P_TMC_RUN = st.tmc_loss(st.I_RUN_MAX)  # REQ-ST ST-03 (#127, STRICT-05): moving at the 1.1 A run current cap
 P_RSENSE_RUN = 2 * st.I_RUN_MAX ** 2 * st.cval("RSA")  # REQ-ST ST-04: both sense resistors of one channel at the cap
+T_MOVE = decided(180, "s", "#127 (MartinLaza, 2026-10-28): firmware moves one Base Unit motor at a time at the run current "
+                 "cap, at most 3 min per move; moves happen while imaging, so the moving case starts from the typical rig")
 
 # ---------------------------------------------------------------- Flat Panel Port (#35)
 V_SERVO_MAX = decided(7.4, "V", "#35: highest Servo Rail setting")
@@ -66,6 +70,8 @@ LINK_IMBALANCE = assume(1.2, "", "current sharing between parallel contacts with
 
 # ---------------------------------------------------------------- box heat (#14, #41)
 RTH_BOX = decided(17 / 5, "K/W", "#41 resolution: 1455L1201 ~17 K rise at 5 W, extrusion wall to outdoor air")
+C_BOX = assume(200, "J/K", "heat capacity of the 1455L1201 extrusion (~150 g aluminium), the board and its parts; estimate "
+               "150-300 J/K, the bring-up measurement of the box time constant replaces it")
 DT_AIR = assume(5, "K", "inside air above the extrusion wall; #80: parts sink into board copper only, so all heat crosses the inside air; the bring-up measurement confirms it (fan fallback #83)")
 T_OUTDOOR = assume(35, "°C", "highest outdoor ambient for observing; until the system requirements fix it")
 
@@ -172,16 +178,35 @@ def thermal_case():
     return parts
 
 
-def moving_case():
-    """The thermal design case with both Base Unit motors moving continuously at the 1.1 A run current cap (#127): the
-    drivers at their ST-03 loss and the sense resistors at the cap instead of holding. The switched channels fill the latch
-    as in the thermal design case, with the motors at their holding draw; a moving motor draws more, which only takes
-    current (and heat) from the switched channels, so this overstates the switch loss by a few tens of mW."""
-    parts = thermal_case()
-    hold = parts.pop("2 TMC2209 holding")
-    moving = {f"2 TMC2209 moving at {st.I_RUN_MAX:g} A": 2 * P_TMC_RUN,
-              f"4 sense resistors at {st.I_RUN_MAX:g} A": 2 * P_RSENSE_RUN}
-    return {**moving, **parts}, sum(moving.values()) - hold
+def move_power():
+    """Extra box heat while one Base Unit motor moves at the 1.1 A run current cap (#127): its driver at the ST-03 loss and
+    its two sense resistors at the cap instead of holding; the other motor holds. The switched channels keep their current;
+    a moving motor draws more, which only takes current (and heat) from them."""
+    return P_TMC_RUN + P_RSENSE_RUN - P_TMC_HOLD
+
+
+def inside_air(p_box):
+    return T_OUTDOOR + p_box * RTH_BOX + DT_AIR
+
+
+def move_rise(t):
+    """Inside-air rise after one motor has moved for t seconds, from the steady state (box as one lumped RC)."""
+    return move_power() * RTH_BOX * (1 - math.exp(-t / (RTH_BOX * C_BOX)))
+
+
+def move_time_max(p_base):
+    """Longest move at the cap before the inside air reaches TA_MAX, from the steady state at p_base."""
+    k = (TA_MAX - inside_air(p_base)) / (move_power() * RTH_BOX)
+    return float("inf") if k >= 1 else -RTH_BOX * C_BOX * math.log(1 - k) if k > 0 else 0.0
+
+
+def move_rest_min():
+    """Shortest rest after each T_MOVE move, so that back-to-back moves from the typical rig stay at TA_MAX: the periodic
+    steady state peaks at P R (1 - e^-a) / (1 - e^-(a+b)), a and b the move and rest over the time constant."""
+    tau = RTH_BOX * C_BOX
+    k = (TA_MAX - inside_air(sum(typical_heat().values()))) / (move_power() * RTH_BOX)
+    x = (1 - math.exp(-T_MOVE / tau)) / k
+    return float("inf") if x >= 1 else -tau * math.log(1 - x) - T_MOVE
 
 
 def fixed_base_in():
@@ -282,10 +307,10 @@ def checks():
         p_box = sum(case.values())
         t_air = T_OUTDOOR + p_box * RTH_BOX + DT_AIR
         out.append(at_most("PB-08", f"inside air, {name}", t_air, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
-    mov, _ = moving_case()
-    p_box = sum(mov.values())
-    out.append(at_most("PB-08", f"inside air, motors moving at the {st.I_RUN_MAX:g} A cap, thermal design case",
-                       T_OUTDOOR + p_box * RTH_BOX + DT_AIR, TA_MAX, "°C", f"P = {p_box:.2f} W into the 1455L1201"))
+    p_typ = sum(typical_heat().values())
+    out.append(at_most("PB-08", f"inside air, one motor moving {T_MOVE / 60:g} min at the {st.I_RUN_MAX:g} A cap, typical rig",
+                       inside_air(p_typ) + move_rise(T_MOVE), TA_MAX, "°C",
+                       f"+{move_power():.2f} W from {inside_air(p_typ):.2f} °C, box {C_BOX:g} J/K (τ {RTH_BOX * C_BOX / 60:.0f} min)"))
     ext, i_link = extension_case()
     p_box = sum(ext.values())
     out.append(at_most("PB-08", "inside air, Extension heat case", T_OUTDOOR + p_box * RTH_BOX + DT_AIR,
@@ -308,8 +333,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    f"inside air, motors moving at the {st.I_RUN_MAX:g} A cap, thermal design case":
-        "REQ-PB open point 9: moving motors at the 1.1 A cap exceed the box margin (#127)",
 }
 
 
@@ -323,14 +346,13 @@ def report():
     lines += ["| Base Unit heat, typical rig | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in typical_heat().items()]
     lines += [f"| **Total** | {sum(typical_heat().values()):.2f} |", ""]
-    mov, dp = moving_case()
-    lines += [f"| Base Unit heat, motors moving at {st.I_RUN_MAX:g} A, thermal design case | W |", "|---|---|"]
-    lines += [f"| {n} | {p:.2f} |" for n, p in mov.items()]
-    lines += [f"| **Total** | {sum(mov.values()):.2f} |", ""]
-    room = (TA_MAX - T_OUTDOOR - DT_AIR) / RTH_BOX - sum(thermal_case().values())
-    lines += [f"Moving adds {dp:.2f} W to the thermal design case, which has {room:.2f} W of room: both motors may move "
-              f"at the cap for at most {100 * room / dp:.1f} % of the time on average (one motor: {200 * room / dp:.1f} %), "
-              f"if the box's time constant is long against the window.", ""]
+    p_typ, p_case = sum(typical_heat().values()), sum(thermal_case().values())
+    lines += [f"One motor moving at {st.I_RUN_MAX:g} A adds {move_power():.2f} W (driver {P_TMC_RUN:.2f} W, sense resistors "
+              f"{P_RSENSE_RUN:.2f} W, less {P_TMC_HOLD:.2f} W holding); held for good it would give "
+              f"{inside_air(p_typ + move_power()):.1f} °C from the typical rig. With the box at {C_BOX:g} J/K, a move may last "
+              f"{move_time_max(p_typ):.0f} s from the typical rig ({move_time_max(p_typ) * 150 / C_BOX:.0f} s at 150 J/K) and "
+              f"{move_time_max(p_case):.0f} s from the {I_IN_LATCH:g} A thermal design case. After each "
+              f"{T_MOVE / 60:g} min move the motors rest at least {move_rest_min() / 60:.0f} min.", ""]
     ext, i_link = extension_case()
     lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
@@ -341,7 +363,8 @@ def report():
     p_case = sum(thermal_case().values())
     lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
               f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case, "
-              f"{T_OUTDOOR + sum(mov.values()) * RTH_BOX_FAN + DT_AIR:.1f} °C with the motors moving at {st.I_RUN_MAX:g} A.", ""]
+              f"{T_OUTDOOR + (p_case + move_power()) * RTH_BOX_FAN + DT_AIR:.1f} °C with one motor moving at "
+              f"{st.I_RUN_MAX:g} A for good.", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() + (" OPEN" if c.name in OPEN else "") for c in checks()]
     lines += ["", "Assumptions still open:"]
