@@ -19,7 +19,7 @@ C0402, C0805, C1206 = ("Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 
 NOTE = """Light Output
-Purpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 5.1 k divider (DAC full scale 0.65-1.09 A, #126), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).
+Purpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).
 Requirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)
 Status: DRAFT
 Interface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)
@@ -33,7 +33,7 @@ CODES = {"U1": "C3662793", "CEF": "C49678", "RILM": "C25879", "CDVDT": "C1538", 
          "RFLT": "C25744", "U2": "C527401", "CIN1": "C29823", "CIN2": "C29823", "CVCC": "C52923",
          "RSNS1": "C2929805", "RSNS2": "C2929805", "RSNS3": "C2929805", "Q1": "C15127", "D1": "C8678",
          "L1": "C285792", "ROFF": "C25756", "COFF": "C1530", "RUV1": "C25744", "RUV2": "C25792", "RADJ1": "C25756",
-         "RADJ2": "C25905", "CADJ": "C5378", "RENL": "C25741", "Q2": "C15127", "RG1": "C4410", "RG2": "C17944",
+         "RADJ2": "C25900", "CADJ": "C5378", "RENL": "C25741", "Q2": "C15127", "RG1": "C4410", "RG2": "C17944",
          "Q3": "C8545", "RPWM": "C25741", "DOUT": "C8678"}
 
 LEFT = {"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")}
@@ -42,7 +42,7 @@ FUNCTION = """The Light Output for the Flat Panel: up to 1 A to the panel's LEDs
 
 NORMAL OPERATION
 - The LIGHT_EN eFuse feeds both paths. Firmware turns on only one path at a time.
-- Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from PA4 (DAC or filtered PWM) sets it, from near zero up to 0.65–1.09 A at full scale. CC_EN enables it.
+- Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from PA4 (DAC or filtered PWM) sets it, from near zero up to 0.60–1.08 A at full scale (#150). CC_EN enables it.
 - PWM: a P-FET switches the 12 V rail onto Light+ at the LIGHT_PWM rate (25 kHz, shared timer).
 - Everything is off at power-up and while the MCU or the expander is in reset. The light stays off until a command turns it on.
 
@@ -143,7 +143,7 @@ def build():
     p.junction(renl.pin(1))
     gnd(renl.pin(2))
     radj1 = res("R10", "RADJ1", "15k", (158, iadj[1]), 90)
-    radj2 = res("R11", "RADJ2", "5.1k", (168, iadj[1] + 3))
+    radj2 = res("R11", "RADJ2", "4.7k", (168, iadj[1] + 3))
     cadj = cap("C8", "CADJ", "220nF 50V X7R", (176, iadj[1] + 3), fp=C0805)
     p.hlabel("LIGHT_SET", (146, iadj[1]), "input", 180)
     p.wire((146, iadj[1]), radj1.pin(1))

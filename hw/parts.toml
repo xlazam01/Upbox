@@ -172,15 +172,15 @@ alternative = "C2653870"  # INA226AIDGST, same part on a small reel
 datasheet = "hw/datasheets/ti-ina226-datasheet.pdf"
 rating_src = "INA226 datasheet SBOS547C (ratings in hw/calc/input_protection.py)"
 
-[parts.C310016]
-desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC"
-mpn = "SMCJ15A/TR13"
+[parts.C310019]
+desc = "TVS 16 V standoff, 1.5 kW, unidirectional, SMC"
+mpn = "SMCJ16A/TR13"
 manufacturer = "Brightking"
 class = "extended"
 package = "D_SMC"
-alternative = "C438099"  # Shandong Jingdao SMCJ15A
+alternative = "C438100"  # Shandong Jingdao SMCJ16A
 datasheet = "hw/datasheets/brightking-smcj-series-datasheet.pdf"
-rating_src = "Brightking SMCJ series datasheet Rev 21-Jul-14 (ratings in hw/calc/input_protection.py)"
+rating_src = "Brightking SMCJ series datasheet Rev 21-Jul-14 (ratings in hw/calc/input_protection.py); replaces the SMCJ15A C310016 (#150)"
 
 [parts.C48868281]
 desc = "Shunt 2.5 mΩ ±0.5 % 25 ppm/K 3 W 2512 alloy (Kelvin sense by pad layout)"
@@ -835,14 +835,14 @@ package = "D_SMC"
 alternative = "C94463"
 rating_src = "JLCPCB/LCSC listing C152086, read 2026-10-28 (20 V standoff, 32.4 V clamp, 1.5 kW)"
 
-[parts.C438099]
-desc = "TVS 15 V standoff, 1.5 kW, unidirectional, SMC (alternative for C310016)"
-mpn = "SMCJ15A"
+[parts.C438100]
+desc = "TVS 16 V standoff, 1.5 kW, unidirectional, SMC (alternative for C310019)"
+mpn = "SMCJ16A"
 manufacturer = "Shandong Jingdao Microelectronics"
 class = "extended"
 package = "D_SMC"
-alternative = "C310016"
-rating_src = "JLCPCB/LCSC listing C438099, read 2026-10-25 (15 V standoff, 24.4 V clamp, 1.5 kW)"
+alternative = "C310019"
+rating_src = "JLCPCB/LCSC listing C438100, read 2026-10-28 (16 V standoff, SMCJ16A class: 26 V clamp, 1.5 kW)"
 
 [parts.C2908364]
 desc = "Shunt 2.5 mΩ ±1 % 15 ppm/K 3 W 2512 alloy (alternative for C48868281)"
@@ -1067,19 +1067,6 @@ alternative = "C2903678"  # Chilisin BMRF00101040150MA1, same size and ratings
 datasheet = "hw/datasheets/chilisin-mhcc10040-datasheet.pdf"
 rating_src = "Chilisin MHCC/MHCI series datasheet (Isat at 30 % drop, Irms at 40 K rise)"
 
-[parts.C46550464]
-desc = "Capacitor 220 µF 25 V ±20 % polymer aluminium, 28 mΩ, 2.9 A ripple at 100 kHz, SMD D6.3 x 7.7 mm"
-mpn = "MA25V220M6X8"
-manufacturer = "jieerrui"
-class = "extended"
-package = "CP_Elec_6.3x7.7"
-voltage_v = 25
-esr_ohm = 0.028
-ripple_a = 2.9
-alternative = "C55388452"  # RYM225V220UF6.3*9, 40 mΩ hybrid, same D6.3 footprint (taller)
-datasheet = "hw/datasheets/jieerrui-ma-series-datasheet.pdf"
-rating_src = "jieerrui MA series Rev 2.0 p3 MA25V220M6X8 row: ESR 28 mΩ max and 2900 mA ripple at 105 °C 100 kHz"
-
 [parts.C393084]
 desc = "Shunt 25 mΩ ±1 % 50 ppm/K 2 W 2512"
 mpn = "RLP25FEER025"
@@ -1172,18 +1159,6 @@ irms_a = 6.25
 dcr_ohm = 0.045
 alternative = "C285792"
 rating_src = "JLCPCB/LCSC listing C2903678, read 2026-10-26"
-
-[parts.C55388452]
-desc = "Capacitor 220 µF 25 V ±20 % hybrid polymer, 40 mΩ, SMD D6.3 x 9 mm (alternative for C46550464)"
-mpn = "RYM225V220UF6.3*9"
-manufacturer = "Honor Elec"
-class = "extended"
-package = "CP_Elec_6.3x7.7"
-voltage_v = 25
-esr_ohm = 0.040
-ripple_a = 2.1
-alternative = "C46550464"
-rating_src = "JLCPCB/LCSC listing C55388452, read 2026-10-26"
 
 [parts.C459683]
 desc = "Shunt 25 mΩ ±1 % 50 ppm/K 3 W 2512 (alternative for C393084)"
@@ -1477,3 +1452,28 @@ class = "extended"
 package = "SKRTLAE010"
 no_alternative = "clones on the SKRT outline (G-Switch GT-TC108A-H034-L1 C778156, HX-3x5-CA C49234144) not yet checked against the land pattern (#78)"
 rating_src = "JLCPCB/LCSC listing C110293, read 2026-10-26: 12 V, 50 mA"
+
+[parts.C46550469]
+desc = "Capacitor 220 µF 35 V ±20 % polymer aluminium, 28 mΩ, 2.9 A ripple at 100 kHz, SMD D8 x 9 mm"
+mpn = "MA35V220M8X9"
+manufacturer = "jieerrui"
+class = "extended"
+package = "CP_Elec_8x10"
+voltage_v = 35
+esr_ohm = 0.028
+ripple_a = 2.9
+alternative = "C2923769"  # AISHI SVZ1VM221FBRE00RAXXX, 30 mΩ polymer, D8 x 11.5 on the same 8 mm land pattern
+datasheet = "hw/datasheets/jieerrui-ma-series-datasheet.pdf"
+rating_src = "jieerrui MA series Rev 2.0 p3 MA35V220M8X9 row: ESR 28 mΩ max and 2900 mA ripple at 105 °C 100 kHz; replaces the 25 V MA25V220M6X8 C46550464 for the SMCJ16A 26 V clamp (#150)"
+
+[parts.C2923769]
+desc = "Capacitor 220 µF 35 V ±20 % polymer aluminium, 30 mΩ, 2.4 A ripple at 100 kHz, SMD D8 x 11.5 mm (alternative for C46550469)"
+mpn = "SVZ1VM221FBRE00RAXXX"
+manufacturer = "AISHI"
+class = "extended"
+package = "CP_Elec_8x10"
+voltage_v = 35
+esr_ohm = 0.030
+ripple_a = 2.4
+alternative = "C46550469"
+rating_src = "JLCPCB/LCSC listing C2923769, read 2026-10-28"

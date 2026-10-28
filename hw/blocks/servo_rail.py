@@ -30,7 +30,7 @@ Open: the contract's SEL_A / SEL_B are VSEL0 / VSEL1 here (a _B suffix reads as 
 
 # role -> LCSC, as in SERVO of hw/calc/flat_panel.py
 CODES = {"U1": "C9864", "CIN1": "C29823", "CIN2": "C29823", "CBOOT": "C15195", "D1": "C8678", "L1": "C285792",
-         "COUT1": "C46550464", "COUT2": "C46550464", "RFB1": "C25744", "RFB2": "C25890", "RSELA": "C25744",
+         "COUT1": "C46550469", "COUT2": "C46550469", "RFB1": "C25744", "RFB2": "C25890", "RSELA": "C25744",
          "RSELB": "C25744", "QSELA": "C8545", "QSELB": "C8545", "RGSA": "C25741", "RGSB": "C25741",
          "U2": "C3662793", "CEF": "C49678", "ROV1": "C25752", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "RVS1": "C25741", "RVS2": "C25779",
@@ -119,8 +119,8 @@ def build():
 
     # buck output: COUT1/COUT2, the feedback divider tap, the OVLO divider tap, CEF, then the eFuse IN
     y = ph[1]
-    cout = [part("Device:C_Polarized", f"C{3 + i}", f"COUT{i}", "220uF 25V", (94 + 12 * i, y + 3), 0,
-                 "Capacitor_SMD:CP_Elec_6.3x7.7") for i in (1, 2)]
+    cout = [part("Device:C_Polarized", f"C{3 + i}", f"COUT{i}", "220uF 35V", (94 + 12 * i, y + 3), 0,
+                 "Capacitor_SMD:CP_Elec_8x10") for i in (1, 2)]
     rfb1 = res("R1", "RFB1", "10k", (132, y + 10))
     rov1 = res("R7", "ROV1", "12k", (150, y + 4))
     cef = cap("C6", "CEF", "100nF 50V X7R", (174, y + 3), C0805,

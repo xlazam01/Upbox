@@ -272,9 +272,10 @@ def checks():
     p_cm = 4 * c_m * (1 + C_TOL) * V_RAIL_MAX ** 2 * F_PWM_MAX
     out.append(at_most("ST-12", "chopper loss of the 4 output capacitors / driver loss at 0.8 A", p_cm / tmc_loss(I_RUN_DEFAULT),
                        0.05, "", f"{1e3 * p_cm:.1f} mW at the highest PWM_FREQ"))
-    for v, name in ((V_RAIL_MAX, "working voltage"), (V_TVS, "TVS clamp")):
-        out.append(at_least("ST-12", f"motor output capacitor rating / {name}", cpart("CMA1")["voltage_v"] / v, 2.0, "",
-                            "body diodes hold the pin within VS + 1 V"))
+    # the 2x ceramic rule covers the working voltage; the TVS clamp is a transient, judged at 100 % (#150, REQ-ST)
+    for v, name, k in ((V_RAIL_MAX, "working voltage", 2.0), (V_TVS, "TVS clamp", 1.0)):
+        out.append(at_least("ST-12", f"motor output capacitor rating / {name}", cpart("CMA1")["voltage_v"] / v, k, "",
+                            "body diodes hold the pin within VS + 1 V" + (", transient at 100 %" if k == 1.0 else "")))
     out.append(at_least("ST-12", "DHE standoff / motor rail (OVLO backstop max)", VRWM_H / V_RAIL_MAX, 1.0, ""))
     out.append(at_least("ST-12", "DHE breakdown min / TVS clamp", VBR_H_MIN / V_TVS, 1.0, "",
                         "off with the motor rail on the home pin, even at the input TVS clamp"))

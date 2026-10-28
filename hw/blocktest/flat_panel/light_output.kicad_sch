@@ -2226,7 +2226,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Light Output\nPurpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 5.1 k divider (DAC full scale 0.65-1.09 A, #126), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).\nRequirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: DRAFT\nInterface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)\nPackage exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)\nProject symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.\nOpen: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."
+	(text_box "Light Output\nPurpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).\nRequirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: DRAFT\nInterface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)\nPackage exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)\nProject symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.\nOpen: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 384.81 24.13)
@@ -2246,7 +2246,7 @@
 		)
 		(uuid "b334b32e-ce44-58c7-8a0f-328e4037d58b")
 	)
-	(text_box "The Light Output for the Flat Panel: up to 1 A to the panel's LEDs, either at\nconstant current or as switched 12 V with PWM dimming.\n\nNORMAL OPERATION\n• The LIGHT_EN eFuse feeds both paths. Firmware turns on only one path at a\n   time.\n• Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from\n   PA4 (DAC or filtered PWM) sets it, from near zero up to 0.65–1.09 A at full\n   scale. CC_EN enables it.\n• PWM: a P-FET switches the 12 V rail onto Light+ at the LIGHT_PWM rate\n   (25 kHz, shared timer).\n• Everything is off at power-up and while the MCU or the expander is in reset.\n   The light stays off until a command turns it on.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at 1.27–1.75 A, latches off and reports on\n   LIGHT_FLT.\n• Turn-off with a long cable: a clamp diode on Light+ takes the cable's\n   inductive current.\n• ESD of IEC 61000-4-2 level 4 on Light+, absorbed by the switch's body\n   diode into the input capacitors.\n\nNOT IN THIS BLOCK\n• No current monitor on the Light Output (review decision A5, #126)."
+	(text_box "The Light Output for the Flat Panel: up to 1 A to the panel's LEDs, either at\nconstant current or as switched 12 V with PWM dimming.\n\nNORMAL OPERATION\n• The LIGHT_EN eFuse feeds both paths. Firmware turns on only one path at a\n   time.\n• Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from\n   PA4 (DAC or filtered PWM) sets it, from near zero up to 0.60–1.08 A at full\n   scale (#150). CC_EN enables it.\n• PWM: a P-FET switches the 12 V rail onto Light+ at the LIGHT_PWM rate\n   (25 kHz, shared timer).\n• Everything is off at power-up and while the MCU or the expander is in reset.\n   The light stays off until a command turns it on.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at 1.27–1.75 A, latches off and reports on\n   LIGHT_FLT.\n• Turn-off with a long cable: a clamp diode on Light+ takes the cable's\n   inductive current.\n• ESD of IEC 61000-4-2 level 4 on Light+, absorbed by the switch's body\n   diode into the input capacitors.\n\nNOT IN THIS BLOCK\n• No current monitor on the Light Output (review decision A5, #126)."
 		(exclude_from_sim no)
 		(at 11.43 16.79 0)
 		(size 101.6 60.21)
@@ -2503,7 +2503,7 @@
 				)
 				(uuid "05f8f7e0-b588-573b-8af8-2264414cac4c")
 			)
-			(table_cell "Constant current: ≤ 1.1 A at DAC full scale, ≥ 0.65 A at the low corner,\nnear zero with the DAC floating."
+			(table_cell "Constant current: ≤ 1.1 A at DAC full scale, ≥ 0.59 A at the low corner,\nnear zero with the DAC floating."
 				(exclude_from_sim no)
 				(at 713.16 35.62 0)
 				(size 96.52 7.08)
@@ -6495,7 +6495,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "5.1k"
+		(property "Value" "4.7k"
 			(at 323.85 84.836 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6550,7 +6550,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF5101TCE"
+		(property "MPN" "0402WGF4701TCE"
 			(at 321.31 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -6561,7 +6561,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25905"
+		(property "LCSC" "C25900"
 			(at 321.31 83.82 0)
 			(hide yes)
 			(show_name no)

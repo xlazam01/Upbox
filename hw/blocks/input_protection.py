@@ -19,7 +19,7 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 D2PAK7, MSOP10 = "Package_TO_SOT_SMD:TO-263-7_TabPin4", "Package_SO:MSOP-10_3x3mm_P0.5mm"
 
 NOTE = """Input Protection
-Purpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ15A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.
+Purpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.
 Requirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)
 Status: DRAFT
 Interface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)
@@ -60,7 +60,7 @@ def lcsc(code):
 # role -> LCSC, as in DESIGN of hw/calc/input_protection.py
 CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C49678",
          "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C49678",
-         "DTVS": "C310016", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
+         "DTVS": "C310019", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
          "RPWR": "C25792", "CTIMER": "C1615", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
          "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
          "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}
@@ -148,7 +148,7 @@ def build():
     gnd(rsvb2.pin(2))
 
     # ---------------------------------------------------------------- +12V_TAP: TVS, cathode cap, tap label
-    dtvs = p.part("Diode:1.5SMCxxA", "D1", "SMCJ15A", (104, y + 3), 270, "Diode_SMD:D_SMC", Role="DTVS",
+    dtvs = p.part("Diode:1.5SMCxxA", "D1", "SMCJ16A", (104, y + 3), 270, "Diode_SMD:D_SMC", Role="DTVS",
                   **lcsc(code("DTVS")))
     ccath = cap("C3", "CCATH", "100nF 50V X7R", (114, y + 3), C0805,
                 txt={"Reference": (2, 0, "left"), "Value": (0, 8, None)})
