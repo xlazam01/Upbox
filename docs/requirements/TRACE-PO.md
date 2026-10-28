@@ -18,3 +18,4 @@ Maps each requirement of [REQ-PO](REQ-PO-power-output.md) to its check (SCH-CAL-
 | PO-12 | calc: (RADC + RIS_PROT) x CSENSE; HR: topology against Figure 37 and the deviation table |
 | PO-13 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`) |
 | PO-14 | calc: COUT vs the Table 22 ESD capacitor; strike energy / output clamp EAS |
+| PO-15 | HR: CONN-connector-list "Output port guidance" and open point 1 state the contract |

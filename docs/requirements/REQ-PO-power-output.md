@@ -14,6 +14,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 - The supply comes from the input protection: 11–15 V window, over-voltage cutoff about 15.5 V, SMCJ15A clamp ([#32](https://github.com/xlazam01/Upbox/issues/32)).
 - Derating counts the 28 V absolute maximum of VS as the switch's rated voltage; transients up to the TVS clamp must stay below it (decision 2 on #28).
 - Maximum ambient inside the box is taken as **50 °C** until the system requirements fix it (decision 3 on #28, REQ-SCH open point 2).
+- **Port contract (decided 2026-10-28 on #148, review STRICT2-01 / STRICT2-03, triage B1/B2):** every Power Output is a generic 12 V port for an unknown third-party device (Host mini PC, USB hub, cooled camera, rotator, filter wheel, focuser). The port promises its rated current and per-port short and overcurrent protection, and nothing else about the load is modelled. The BTS7008-1EPP stays on every output, and its capacitive turn-on is an accepted risk. Its output rises at a fixed 0.16–0.39 V/µs and latches off at IL(OVL0) ≥ 57 A (Rev 1.11 p27, p33–35). A device with large input capacitance and no inrush limiting of its own can trip the port at turn-on. The port then latches off, damages nothing and reports a fault on `SENSE`. The current-limiting alternatives are in [capacitive-load-output-switch.md](../research/capacitive-load-output-switch.md) and are not adopted.
 
 ## Interface
 
@@ -44,6 +45,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 | PO-12 | External parts follow the BTS7008-1EPP application circuit; deviations listed with reasons. | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | PO-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | PO-14 | OUT withstands an IEC 61000-4-2 level 4 strike with the datasheet output capacitor and no added part. | OUT SHALL withstand an IEC 61000-4-2 level 4 strike at the connector (#81) with the Table 22 output capacitor and no added part. | CALC |
+| PO-15 | The user documentation states each output's port contract and what a device needs to start reliably. | The user documentation SHALL state, for every Power Output, its rated current, its short and overcurrent behaviour (latch-off, fault reported), and the device expectation for a reliable turn-on: inrush limiting of its own, or about 150 µF or less of input capacitance on a low-resistance cable (#148). | HR (CONN output port guidance) |
 
 ## Application circuit and deviations
 
@@ -64,3 +66,13 @@ Topology from Figure 37 (p50): `IS → RSENSE to GND → RIS_PROT → DZ1 to GND
 3. The 3.3 V rail tolerance now comes from REQ-LP (3.22–3.42 V, asserted by LP-01). VDDA, the ADC resolution and the pin limit come from REQ-MCU and DS13560.
 4. ~~The SMCJ15A clamp voltage comes from the input-protection decision (#32).~~ Closed by REQ-IP: the Brightking SMCJ15A datasheet gives VC = 24.4 V, the value used here (check IP-11).
 5. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+6. **Capacitive turn-on: bring-up test (#148, triage B1/B2).** The turn-on peak is about C × dV/dt, limited by the loop resistance. The loop is the cable, the contacts, the device's capacitor ESR and the box's own bulk on `+12V_IN` (CBULK 470 µF plus about 20 µF of ceramics). A rough model at 0.39 V/µs, without inductance, gave these peaks:
+   - Device side alone at 13.5 V: 220 µF trips below about 0.1 Ω of loop resistance, and above about 0.24 Ω no load can reach 57 A.
+   - With the box bulk as the source (LM5069 at 20 A, CBULK ESR assumed 0.05–0.3 Ω): 50–160 A for 220 µF–2.2 mF, and `+12V_IN` dips to about 2–10 V for well under 1 ms.
+
+   On the user's own mini PC, camera and USB hub, each on a BTS7008 port, at power-up (Host Output) and at a firmware turn-on with the Host running on J6:
+   - Scope `+12V_IN`, `+3V3` and NRST.
+   - Record the port peak current (trip or not) and the depth and length of the rail dip.
+   - Record whether the Host, the other ports or the logic power drop out.
+
+   If the dip resets anything, add bulk capacitance on `+12V_IN` before the layout freezes.
