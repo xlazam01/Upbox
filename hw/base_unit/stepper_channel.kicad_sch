@@ -2019,7 +2019,7 @@
 				)
 				(uuid "52b081a8-d56c-5c3a-865d-96189d108cf4")
 			)
-			(table_cell "Sense resistors within 50 % of rating running at 1.1 A and holding at 1.0 A\nRMS."
+			(table_cell "Sense resistors within 50 % of rating running at 1.1 A and holding at the\n0.33 A cap."
 				(exclude_from_sim no)
 				(at 466.16 42.7 0)
 				(size 96.52 7.08)
