@@ -55,7 +55,7 @@ Topology from Figure 37 (p50): `IS → RSENSE to GND → RIS_PROT → DZ1 to GND
 |---|---|---|---|
 | RSENSE | 1.2 kΩ | 1.5 kΩ | Basic part (1.2 kΩ 0402 is Extended); 1.5 kΩ gives more ADC resolution at 3.3 V and still meets PO-04 to PO-06 |
 | RIS_PROT | 4.7 kΩ, tuned to the MCU | 470 Ω | Keeps RSENSE within 50 % power in 0402 at the 10 mA fault current; the zener takes the rest |
-| DZ1 | 7 V | 3.3 V | Clamps to the 3.3 V ADC range (PO-06) instead of a 5 V MCU |
+| DZ1 | 7 V | 3.3 V, MMSZ5226B (C19077421, Preferred; was the Extended BZT52C3V3 until #152) | Clamps to the 3.3 V ADC range (PO-06) instead of a 5 V MCU. Its 25 µA leakage at 1 V takes up to 3.9 % from SENSE at the fast trip, inside the BTS7008's own ±4.3 % kILIS (PO-04, #152; the BZT52C3V3 leaked 5 µA). The same zener clamps the stepper home, fan tach and servo signal inputs; at their 10 kΩ pull-ups it only conducts above VZ min 3.14 V |
 | CSENSE | 220 pF | 220 pF X7R | Basic part; (RADC + RIS_PROT) × CSENSE stays above 1 µs at the tolerance limits |
 | IN bias | not shown | 10 kΩ to `IN_BIAS` | Power-up default from #33 (PO-07) |
 

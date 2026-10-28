@@ -64,7 +64,7 @@ DESIGN = {
     "RGND": ("C25118", 47), "RPD": ("C25792", 47000),
     "RSENSE": ("C25867", 1500), "RIS_PROT": ("C25117", 470), "RADC": ("C25900", 4700),
     "CVS": ("C49678", 100e-9), "CVSGND": ("C53134", 47e-9), "COUT": ("C1710", 10e-9), "CSENSE": ("C1530", 220e-12),
-    "DZ1": ("C353528", 3.3), "U1": ("C534828", None),
+    "DZ1": ("C19077421", 3.3), "U1": ("C534828", None),
 }
 R_TOL, C_TOL = 0.01, 0.10  # from the part listings: thick film ±1 %, X7R ±10 %
 
@@ -128,8 +128,12 @@ def checks():
     for name, k, tol in (("BTS7008", K08, K08_TOL), ("BTS7004", K04, K04_TOL)):
         v = v_sense(i_trip, k, tol)
         out.append(at_most("PO-04", f"{name} SENSE at {i_trip:g} A", v, 1.0, "V",
-                           "below the zener leakage test point (1 V), so the clamp does not load the signal"))
+                           "at or below the zener leakage test point (1 V), where its leakage is specified"))
         out.append(at_least("PO-04", f"{name} IS headroom VS min - VIS", VS_MIN - v, VSIS_K_MAX, "V"))
+    # #152 (DIY2-01): the MMSZ5226B leaks up to 25 µA at 1 V; the zener path takes it from the IS current
+    v = v_sense(i_trip, K08, K08_TOL)
+    out.append(at_most("PO-04", "DZ1 leakage error at the fast trip / SENSE", part("DZ1")["ir_a"] * val("RSENSE") / v, K08_TOL, "",
+                       "no larger than the BTS7008's own kILIS tolerance; the sense is indicative (#33)"))
     lsb = VDDA / 2 ** ADC_BITS / val("RSENSE") * K08
     out.append(at_most("PO-04", "load current per ADC count (BTS7008)", lsb, 0.02, "A", "indicative sense, #33"))
 

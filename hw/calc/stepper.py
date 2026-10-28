@@ -100,7 +100,7 @@ CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
     "C5V1": ("C377773", 2.2e-6), "C5V2": ("C307331", 100e-9), "CIO": ("C1525", 100e-9),
     "CCP": ("C1532", 22e-9), "CVCP": ("C307331", 100e-9),
     "RENN": ("C25744", 10e3),
-    "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C353528", 3.3), "CH": ("C15195", 10e-9),
+    "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C19077421", 3.3), "CH": ("C15195", 10e-9),
     "CMA1": ("C1537", 470e-12), "CMA2": ("C1537", 470e-12), "CMB1": ("C1537", 470e-12), "CMB2": ("C1537", 470e-12),
     "DHE": ("C477994", None),  # #81: motor output capacitors (Figure 3.4) and the home input ESD clamp
 }

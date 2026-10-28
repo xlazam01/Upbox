@@ -4376,7 +4376,7 @@
 				)
 			)
 		)
-		(property "MPN" "BZT52C3V3"
+		(property "MPN" "MMSZ5226B"
 			(at 251.46 110.49 90)
 			(hide yes)
 			(show_name no)
@@ -4387,7 +4387,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C353528"
+		(property "LCSC" "C19077421"
 			(at 251.46 110.49 90)
 			(hide yes)
 			(show_name no)
