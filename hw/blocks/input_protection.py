@@ -26,7 +26,7 @@ Interface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out);
 Key refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)
 Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)
 Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)
-Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol.
+Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol. Project footprint: UpBox:Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm for U1 (#153).
 Open: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."""
 
 FUNCTION = """Takes the 12 V supply from the XT60 and gives the box its protected rail +12V_IN, which feeds every 12 V block, and +12V_TAP for the logic power block (a tap ahead of the current limit).
@@ -103,7 +103,7 @@ def build():
     qov = p.part("UpBox:Q_NMOS_D2PAK7", "Q4", PARTS[code("QOV")]["mpn"], (78, y + 2), 90, D2PAK7,
                  txt={"Reference": (-1, -5, "right"), "Value": (1, -5, "left")}, Role="QOV", **lcsc(code("QOV")))
     urp = p.part("UpBox:LM74800", "U1", "LM74800-Q1", (75, y + 32), 0,
-                 "Package_SON:WSON-12-1EP_3x3mm_P0.5mm_EP1.5x2.5mm",
+                 "UpBox:Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm",  # #153: TI land pattern, EP floating
                  txt={"Reference": (12, 8, "left"), "Value": (12, 9.5, "left")}, Role="URP", **lcsc(code("URP")))
     dgate, anode, vsns, en, sw, ovp = (urp.pin(n) for n in (1, 2, 3, 6, 4, 5))
     cath, vs, cp, hgate, out = (urp.pin(n) for n in (12, 10, 11, 8, 9))
