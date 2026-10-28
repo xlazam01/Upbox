@@ -19,3 +19,4 @@ Maps each requirement of [REQ-MCU](REQ-MCU-controller.md) to its check (SCH-CAL-
 | MC-12 | pin map: every signal exists on the G0B0, pin 12 never PF2, no PA9/PA10 remap. HR: Y1 fitted on every build |
 | MC-13 | HR: topology against DS13560 Figures 15, 20 and 27 and the deviation table |
 | MC-14 | parts: `partscheck.py` on the netlist in CI (job `schematic-generator`), `tests/test_parts.py` on parts.toml, `jlc_stock.py` weekly (workflow `parts-stock`); calc test `test_design_parts_are_approved` |
+| MC-16 | HR: the firmware start-up code sets UCPD1_STROBE and UCPD2_STROBE before anything else; pin map review of PB15, PA8, PD0 and PD2 for a safe pull-down |

@@ -79,7 +79,8 @@ TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
 I_RUN_MAX = decided(1.1, "A", "#127 (review decision A7, STRICT-05, 2026-10-27): firmware caps the run current at 1.1 A RMS (was 1.3 A, PR #58), so the driver stays at 0.8 x TJ max running continuously")
 I_RUN_DEFAULT = decided(0.8, "A", "#34: default run current 0.8 A RMS")
 HOLD_FRAC = decided(0.3, "", "#34: IHOLD default about 30 % of run current")
-I_HOLD_CAP = decided(1.0, "A", "REQ-ST ST-04: firmware caps the standstill (hold) current at 1.0 A RMS")
+I_HOLD_CAP = decided(0.33, "A", "#149 (review B3, STRICT2-02, 2026-10-28): firmware caps the standstill (hold) current "
+                                 "at 0.33 A RMS, 30 % of the 1.1 A run cap (was 1.0 A)")
 I_DRAW_BASE = decided(2.8, "A", "#34: Base Unit motor branch worst-case draw (Focusers 1-2)")
 I_DRAW_EXT = decided(1.4, "A", "#34: Extension Module motor branch worst-case draw (Rotator)")
 I_RIPPLE_CVS = decided(0.28, "A", "#127 (MartinLaza, 2026-10-28): VZH table Cat. 2025E3 p116 lists no 35 V 100 µF in 6.3 x 7.7; "
