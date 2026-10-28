@@ -44,5 +44,5 @@ def test_host_capacitance_lengthens_the_start():
 
 
 def test_diy02_irfs7430_fails_its_soa():
-    """DIY-02 (#124, open): no power limit and fault timer pairing keeps the IRFS7430 within its SOA."""
+    """DIY-02 rejected (#124): no power limit and fault timer pairing keeps the IRFS7430 within its SOA."""
     assert ip.diy02()[-1] > 0.8

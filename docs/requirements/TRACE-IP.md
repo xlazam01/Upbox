@@ -10,7 +10,7 @@ Maps each requirement of [REQ-IP](REQ-IP-input-protection.md) to its check (SCH-
 | IP-04 | calc: OVLO turn-off, min; OVLO turn-off, max; OVLO reconnect, min; LM74800 OV cut-off, min; LM74800 OV cut-off, max; LM74800 OV reconnect, min |
 | IP-05 | calc: LM5069 current limit min / input rating; LM5069 current limit min / firmware latch; INA226 full scale / LM5069 current limit max |
 | IP-06 | calc: power limit sense voltage at the highest VIN; fault time min / start time with the power-up load (6.6 A and the 2.2 mF Host capacitance); test `test_host_capacitance_lengthens_the_start` |
-| IP-07 | calc: QHS current in power limit / SOA at the longest fault time; QHS TJ in endless retry into a short (MCU down). DIY-02 report line and test `test_diy02_irfs7430_fails_its_soa` (IRFS7430 SOA ratio for the open DIY-02 decision, #124) |
+| IP-07 | calc: QHS current in power limit / SOA at the longest fault time; QHS TJ in endless retry into a short (MCU down). DIY-02 report line and test `test_diy02_irfs7430_fails_its_soa` (DIY-02 rejected, #124) |
 | IP-08 | calc: QLATCH gate drive minus VGS(th) max; QLATCH VDS / rating; RLATCH power / rating. HR: gate pull-down keeps the stage running with the MCU unpowered |
 | IP-09 | calc: PGD sink current / 2 mA test point |
 | IP-10 | calc: current error from 3 A to 15 A; current error below 3 A; bus voltage error at the 15.5 V cutoff. HR: VBUS on `+12V_TAP` |

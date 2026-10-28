@@ -256,7 +256,7 @@ def soa_irfs(t, tc):
 
 
 def diy02():
-    """DIY-02 (#124, open): the IRFS7430 as the hot-swap FET, at the best case for it. The power-up-on output gated by PGD
+    """DIY-02 (rejected 2026-10-28, #124): the IRFS7430 as the hot-swap FET, at the best case for it. The power-up-on output gated by PGD
     takes the load out of the start; for each power limit, CTIMER is the smallest E6 value that keeps the start margin.
     Returns (RPWR, CTIMER, short current A, fault time max s, SOA A, ratio) of the lowest SOA ratio."""
     saved = dict(DESIGN)
@@ -498,7 +498,7 @@ def report():
               f"Rejected for QHS: the IRFS7430 SOA at 16 V / 10 ms is {SOA_IRFS_10MS:g} A at 25 °C before derating; "
               f"even the lowest usable power limit (5 mV sense, +24 %) puts "
               f"{VSNS_MIN / val('RSHUNT') * (1 + PLIM_TOL):.1f} A on it.",
-              "DIY-02 (open, #124; recommendation: reject): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
+              "DIY-02 (rejected 2026-10-28, #124): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
               "{:.1f} A for {:.1f} ms against {:.2f} A SOA, ratio {:.2f} (limit 0.8).".format(
                   d[0] / 1e3, d[1] * 1e9, d[2], 1e3 * d[3], d[4], d[5]), ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
