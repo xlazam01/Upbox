@@ -1,6 +1,6 @@
 # REQ-MCU: Controller MCU block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #36
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #36
 
 The contract for the MCU sheet of the Base Unit (`mcu.kicad_sch`), written before the circuit (SCH-CAL-01). It holds the STM32G0B1RCT6 and what sits directly around it: supply decoupling and the analog supply filters, the HSE crystal, reset, DFU entry, the internal I²C pull-ups and the DEN pull-down. The pin assignment itself is `fw/pinmap/UpBox.ioc` and its generated `hw/pins/mcu_pins.json` (ADR 0009). Every other pin's bias resistor sits on the sheet of the part it drives. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-MCU](TRACE-MCU.md); the numbers live in `hw/calc/mcu.py`.
 

@@ -17,7 +17,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 NOTE = """Power Output (one channel)
 Purpose: switched, current-sensed 12 V output for one Power Output: BTS7008-1EPP high-side switch (BTS7004-1EPP fits unchanged), latch-off on overload, no retry.
 Requirements: PO-01, PO-02, PO-03, PO-04, PO-05, PO-06, PO-07, PO-08, PO-09, PO-10, PO-11, PO-12, PO-13 (docs/requirements/REQ-PO-power-output.md)
-Status: DRAFT
+Status: REVIEW
 Interface: IN, DEN, IN_BIAS (in); SENSE, OUT (out); +12V_IN, GND (system rails)
 Key refs: BTS7008-1EPP DS Rev 1.11 Fig 37 p50, Table 22 p51; values and checks hw/calc/power_output.py
 Deviations from Table 22: RSENSE 1.5k (Basic, ADC resolution), RIS_PROT 470R (RSENSE power at fault), DZ1 3.3V (3.3 V ADC), RBIAS added (power-up default via IN_BIAS).

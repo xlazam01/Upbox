@@ -13,7 +13,7 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
 NOTE = """Probe Head
 Purpose: SHT40-AD1F (SHT40-AD1B second source) humidity and temperature sensor on the break-off tab, 100 nF at the chip; powered and pulled up from the Base Unit over the TRRS cable.
 Requirements: SN-01, SN-02, SN-12, SN-13 (docs/requirements/REQ-SN-sensors.md)
-Status: DRAFT
+Status: REVIEW
 Interface: VDD, SCL (in); SDA (bidir); GND (system rail)
 Key refs: SHT4x datasheet Figure 1; values and checks hw/calc/sensors.py
 Open: VDD comes only from the cable, so it carries a PWR_FLAG here; the tab's own connector or pads are chosen with the probe PCB."""

@@ -1,6 +1,6 @@
 # REQ-IP: Input protection and monitoring block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #32
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #32
 
 The contract for the input stage of the Base Unit (`input_protection.kicad_sch`), written before the circuit (SCH-CAL-01). It takes the 12 V input from the XT60 and hands the protected rail to every other block. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-IP](TRACE-IP.md); the numbers live in `hw/calc/input_protection.py`.
 

@@ -1,6 +1,6 @@
 # REQ-ST: Stepper Channels and motor supply block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #34
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #34
 
 The contract for two sheets (SCH-CAL-01):
 

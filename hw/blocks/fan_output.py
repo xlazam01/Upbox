@@ -24,7 +24,7 @@ CODES = {"U1": "C3662793", "CIN": "C49678", "RILMA": "C25900", "RILMB": "C25867"
 NOTE = """Fan Output
 Purpose: optional 4-wire fan (#83): TPS259470L eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, latched off on a fault, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 3.3 V zener and filter.
 Requirements: FN-01, FN-02, FN-03, FN-04, FN-05, FN-06, FN-07, FN-09, FN-10 (docs/requirements/REQ-FN-fan-output.md)
-Status: DRAFT
+Status: REVIEW
 Interface: FAN_EN, FAN_PWM, FAN_TACH_CONN (in); FAN_FLT, FAN_TACH, FAN_VP, FAN_PWM_CONN (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, 6.5 ILIM row 6.65 kΩ; Intel 4-wire PWM fan spec rev 1.3; values and checks hw/calc/fan_output.py; deviations in REQ-FN
 Project symbol: UpBox:TPS259470L for U1 (as Stepper Supply). Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm.

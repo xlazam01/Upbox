@@ -1,6 +1,6 @@
 # REQ-PO: Power Output channel block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #28
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #28
 
 The contract for one Power Output channel sheet (`power_output.kicad_sch`), written before the circuit (SCH-CAL-01). The same sheet is instantiated once per channel; the four Dew Channels reuse the switch stage but get their own contract. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-PO](TRACE-PO.md); the numbers live in `hw/calc/power_output.py`.
 

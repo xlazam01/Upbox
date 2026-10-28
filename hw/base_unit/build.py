@@ -34,7 +34,7 @@ LINK_NET = {"+12V_EXT": "+12V_IN"}   # the link's 12 V block is the protected ra
 NOTE = """UpBox Base Unit
 Purpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.
 Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
-Status: DRAFT
+Status: REVIEW
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).

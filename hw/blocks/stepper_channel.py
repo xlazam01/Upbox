@@ -20,7 +20,7 @@ R0402, R0805, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_
 NOTE = """Stepper Channel (one channel)
 Purpose: TMC2209-LA-T stepper driver (TMC2226-SA-T second source on another footprint): 100 mΩ sense resistors, VS bulk (2 x 100 µF, #127) and ceramics, 5VOUT, VCC_IO and charge-pump capacitors, VREF/SPREAD/STDBY/CLK to GND, single-wire UART, ENN pull-up, home input protected against the motor rail; ESD (#81, IEC 61000-4-2 level 4): 470 pF on each motor output (Figure 3.4), PESD24VS1UL on the home pin.
 Requirements: ST-01, ST-02, ST-03, ST-04, ST-05, ST-06, ST-07, ST-10, ST-11, ST-12 (docs/requirements/REQ-ST-stepper.md)
-Status: DRAFT
+Status: REVIEW
 Interface: STEP, DIR, ENN, MS1, MS2, HOME_CONN, VMOT (in); DIAG, HOME, OA1, OA2, OB1, OB2 (out); TMC_UART (bidir); +3V3, GND (system rails)
 Key refs: TMC2209 datasheet Fig 3.1, Fig 3.4, chapter 8; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58 and #81)
 Package exceptions: R1, R2 (0.5 W 0805 sense), C1, C14 (100 µF electrolytic, 6.3 x 7.7 mm)

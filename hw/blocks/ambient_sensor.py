@@ -18,7 +18,7 @@ R0402, C0402 = "Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1005Metri
 NOTE = """Ambient Sensor
 Purpose: supply, pull-ups and ESD for the cabled SHT40 Ambient Sensor (2.5 mm TRRS: Tip AMB_VDD, R1 AMB_SDA, R2 AMB_SCL, Sleeve GND): AO3401A switch off at reset (gate pull-up), 100 Ω current limit, 1 µF hold-up, 2.2 kΩ pull-ups after the limit, USBLC6-2SC6 on the bus. I2C2 at 100 kHz.
 Requirements: SN-01, SN-02, SN-03, SN-04, SN-05, SN-06, SN-11, SN-12, SN-13 (docs/requirements/REQ-SN-sensors.md)
-Status: DRAFT
+Status: REVIEW
 Interface: AMB_PWR_EN_N (in); AMB_VDD (out); I2C_AMB_SDA, I2C_AMB_SCL, AMB_SDA, AMB_SCL (bidir); +3V3, GND (system rails)
 Key refs: SHT4x datasheet Figure 1, Table 5; values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62)
 Package exceptions: R2 (RLIM 1206, jack short)

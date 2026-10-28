@@ -1,6 +1,6 @@
 # REQ-IO: Storage and I/O block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #39
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #39
 
 The contract for three sheets (SCH-CAL-01), plus the internal I²C bus as a whole:
 

@@ -1,6 +1,6 @@
 # REQ-LP: Logic power and USB interface protection block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #37
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #37
 
 The contract for the 3.3 V supply and the USB-C interface protection of the Base Unit (`logic_power.kicad_sch`), written before the circuit (SCH-CAL-01). It powers every 3.3 V part on both boards from the 12 V input or, with no 12 V, from the Host's USB port. The USB-C receptacle itself is chosen at the root (SCH-HIE-04); the analog supply filters for VDDA and VREF+ sit on the MCU sheet with the MCU. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-LP](TRACE-LP.md); the numbers live in `hw/calc/logic_power.py`.
 
