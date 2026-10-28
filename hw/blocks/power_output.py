@@ -23,6 +23,22 @@ Key refs: BTS7008-1EPP DS Rev 1.11 Fig 37 p50, Table 22 p51; values and checks h
 Deviations from Table 22: RSENSE 1.5k (Basic, ADC resolution), RIS_PROT 470R (RSENSE power at fault), DZ1 3.3V (3.3 V ADC), RBIAS added (power-up default via IN_BIAS).
 Open: exposed pad is VS (12 V), the thermal interface to the housing must insulate; MCU-side values are assumptions until #36/#37."""
 
+FUNCTION = """One switched, current-sensed 12 V output. The same sheet serves every Power Output: the 6 A ones and the 3 A ones.
+
+NORMAL OPERATION
+- The MCU switches OUT through IN. With the MCU pin floating, IN_BIAS sets the state at power-up: GND keeps the channel off, +3V3 turns it on (the Host Output, so the Host boots with the box).
+- SENSE gives a current proportional to the load, from 0 to 9 A, read by the MCU ADC. DEN enables the sense output; one MCU pin drives the DEN of every channel on a board.
+- Carries 6 A continuously at 50 °C ambient, or 3 A of PWM at 100 Hz.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Overload or short on OUT: the switch turns off and stays off until firmware resets it. No automatic retry.
+- A latched fault drives SENSE above anything a real load can give, so firmware can tell a fault from a load.
+- Firmware also trips the output on SENSE: fast at 1.5 × its rating for 10 ms, slow at 1.1 × for 2 s.
+- Input transients up to the input TVS clamp, and an ESD strike of IEC 61000-4-2 level 4 on OUT.
+
+SECOND SOURCE
+- The BTS7004-1EPP fits the same footprint with the same parts; only a firmware constant changes."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -98,7 +114,7 @@ def build():
     rs = res("R6", "RSENSE", "1.5k", "C25867", (104, 103), 0)
     rp = res("R7", "RIS_PROT", "470R", "C25117", (114, 100), 90)
     dz = p.part("Device:D_Zener", "D1", "3.3V", (124, 103), 270, "Diode_SMD:D_SOD-123", Role="DZ1",
-                **lcsc("C94381"))
+                **lcsc("C19077421"))
     rad = res("R8", "RADC", "4.7k", "C25900", (134, 100), 90)
     cse = cap("C4", "CSENSE", "220pF 50V X7R", "C1530", (144, 103), C0402)
     p.wire(u.pin(4), (98, 72), (98, 100), rs.pin(1), rp.pin(1))
@@ -108,4 +124,5 @@ def build():
         p.junction(q.pin(1))
         gnd(q.pin(2))
     p.hlabel("SENSE", (170, 100), "output", 0)
+    p.sides(FUNCTION)
     return p

@@ -45,7 +45,8 @@ T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p1 operating temperature min")
 
 # ---------------------------------------------------------------- project decisions
 SAMPLE_CYCLES = decided(39.5, "", "REQ-MCU MC-07: every ADC channel samples for 39.5 ADC cycles at 35 MHz (1.13 µs)")
-R_DEW_PULLUP = decided(10e3, "Ω", "#38: Dew Probe NTC 10 kΩ with a 10 kΩ pull-up, so the source is at most 10 kΩ")
+R_DEW_PULLUP = decided(10e3, "Ω", "#38: Dew Probe NTC 10 kΩ with a 10 kΩ pull-up")
+R_DEW_SERIES = decided(1e3, "Ω", "#38: 1 kΩ RS in series with the Dew Probe ADC input (sensors.py DEW RS, SN-10)")
 F_I2C = decided(400e3, "Hz", "#39: internal I2C at 400 kHz (Fast-mode)")
 TR_I2C = decided(300e-9, "s", "I2C-bus spec UM10204 Table 10: Fast-mode rise time max 300 ns")
 IOL_I2C = decided(3e-3, "A", "I2C-bus spec UM10204 Table 9: Fast-mode VOL 0.4 V at 3 mA sink")
@@ -55,9 +56,9 @@ T_BOX_MIN = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in
 # ---------------------------------------------------------------- no datasheet yet
 I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare run current; until bring-up")
 I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
-C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 6 devices on the Base Unit and the link to the TLA2528, ~10 pF each plus wiring")
+C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 4 devices (INA226, AT24C256C, TCA6416A, TLA2528 over the link), ~10 pF each plus wiring; kept at 150 pF (IO-12 estimates 56 pF)")
 C_UART_BUS = assume(60e-12, "F", "TMC UART bus: 3 driver pins and the link to the Extension Module")
-BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2226 adapts to the master)")
+BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2209 adapts to the master)")
 R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
@@ -67,7 +68,7 @@ DESIGN = {
     "FBREF": ("C1002", None), "CREF1": ("C52923", 1e-6), "CREF2": ("C1525", 100e-9),
     "Y1": ("C115962", None), "CX1": ("C1554", 20e-12), "CX2": ("C1554", 20e-12),
     "CNRST": ("C1525", 100e-9),
-    "RBOOT": ("C25744", 10e3), "RBTN": ("C11702", 1e3),
+    "RBOOT": ("C25744", 10e3),
     "RSCL": ("C25879", 2.2e3), "RSDA": ("C25879", 2.2e3),
     "RDENPD": ("C25741", 100e3),
     "RUART": ("C11702", 1e3), "RUARTPU": ("C25900", 4.7e3),
@@ -95,7 +96,7 @@ def adc_sources():
     rs = po.val("RSENSE")
     return {
         "Power Output SENSE (RADC + RIS_PROT + RSENSE)": po.val("RADC") + po.val("RIS_PROT") + rs,
-        "Dew Probe (10 kΩ pull-up ‖ NTC)": R_DEW_PULLUP,
+        "Dew Probe (10 kΩ pull-up ‖ NTC, + 1 kΩ RS)": R_DEW_PULLUP + R_DEW_SERIES,
     }
 
 
@@ -141,13 +142,9 @@ def checks():
     v_nrst = v_lo - 2 * 1e-6 * R_PU_NRST[1]  # TCA6416A RESET leakage taken as 1 µA plus the MCU's own
     out.append(at_least("MC-05", "NRST high with the expander on it / VIH", v_nrst / (VIH_K * v_hi), 1.1, ""))
 
-    # MC-06: DFU entry through PA14-BOOT0 (button on the back panel, #41)
-    v_btn = v_lo * val("RBOOT") * (1 - R_TOL) / (val("RBOOT") * (1 - R_TOL) + val("RBTN") * (1 + R_TOL))
-    out.append(at_least("MC-06", "BOOT0 with the button pressed / VIH", v_btn / (VIH_K * v_hi), 1.1, ""))
+    # MC-06: PA14-BOOT0 held low by RBOOT, boot from flash; no DFU button (#102)
     v_rel = I_LKG * val("RBOOT") * (1 + R_TOL)
-    out.append(at_most("MC-06", "BOOT0 released / VIL", v_rel / (VIL_K * v_lo), 0.5, ""))
-    out.append(at_most("MC-06", "RBTN power with the button held / rating", (v_hi ** 2 / val("RBTN"))
-                       / part("RBTN")["power_w"], 0.5, "", "SWD driving PA14 high against it, upper bound"))
+    out.append(at_most("MC-06", "BOOT0 without a probe / VIL", v_rel / (VIL_K * v_lo), 0.5, ""))
 
     # MC-07: ADC source impedance at the chosen sampling time
     for name, r in adc_sources().items():

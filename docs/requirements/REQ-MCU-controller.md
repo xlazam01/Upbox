@@ -11,8 +11,8 @@ The contract for the MCU sheet of the Base Unit (`mcu.kicad_sch`), written befor
 - STM32G0B1RCT6 in LQFP64. The G0B1RET6 fits unchanged, and the STM32G0B0RET6 is the second source on the same footprint. Firmware uses only peripherals both parts have, and stays ≤ 256 KB ([#36](https://github.com/xlazam01/Upbox/issues/36), ADR 0010).
 - An 8 MHz HSE crystal on PF0/PF1 is always fitted. The PLL gives 64 MHz SYSCLK and 48 MHz USB (#36).
 - VDD/VDDA (pin 8) and VREF+ (pin 7) are fed through GZ1608D601TF ferrites with ceramic decoupling. VREFBUF is unused, so the Dew Probe dividers stay ratiometric ([#37](https://github.com/xlazam01/Upbox/issues/37)).
-- The internal I²C runs at 400 kHz and carries three INA226, the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
-- The DFU plunger is an Alps SKRTLAE010 right-angle tact switch behind a Ø2 mm pinhole on the front panel, pressed with a pin ([#78](https://github.com/xlazam01/Upbox/issues/78)). The status LEDs are on the I/O expander (#39).
+- The internal I²C runs at 400 kHz and carries one INA226 (input; the Light Output and Servo Rail ones went with #126 and its follow-up), the AT24C256C, the TCA6416A, and the TLA2528 over the link. The TCA6416A RESET is tied to NRST ([#39](https://github.com/xlazam01/Upbox/issues/39)).
+- There is no DFU button ([Decide whether the DFU plunger can be removed](https://github.com/xlazam01/Upbox/issues/102), replacing #78): the first firmware goes on over SWD, and later updates start from the host's update command over USB, on which the firmware jumps to the ROM bootloader. The status LEDs are on the I/O expander (#39).
 - +3V3 is 3.22–3.42 V ([REQ-LP](REQ-LP-logic-power.md)). Maximum ambient inside the box is 50 °C, as in REQ-PO.
 
 ## Interface
@@ -21,30 +21,30 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 
 | Label | Direction | Meaning |
 |---|---|---|
-| `DFU_BTN` | input | DFU plunger switch to `+3V3`, at the root; held during reset, it starts the ROM bootloader |
 | `SWDIO`, `SWCLK`, `NRST` | bidirectional | Programming connector (type at the root) |
 | `VREF_PROBE` | output | The VREF+ node, for the Base Unit Dew Probe pull-ups ([REQ-SN](REQ-SN-sensors.md)) |
 | `+3V3`, `GND` | system rails | Supply from REQ-LP; ground |
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| MC-01 | VDD SHALL stay within the MCU's 1.7–3.6 V range behind the VDD ferrite, and the ferrite SHALL carry the MCU's current at ≤ 80 % of its rating. | CALC |
-| MC-02 | VDD/VDDA and VREF+ SHALL be decoupled at least as DS13560 Figure 15 shows (100 nF + 4.7 µF and 100 nF + 1 µF), VBAT tied to `+3V3` with 100 nF, every capacitor rated ≥ 2× `+3V3` max. | CALC |
-| MC-03 | VREF+ SHALL stay at or above 2.0 V and never exceed VDDA. | CALC |
-| MC-04 | The HSE crystal SHALL start with margin (gm_crit ≤ 50 % of the MCU's maximum), see its specified load capacitance within 10 %, run below 80 % of its drive-level rating, and work down to −20 °C. | CALC |
-| MC-05 | NRST SHALL carry the datasheet's 100 nF and read high with the expander's reset input on it. | CALC |
-| MC-06 | Holding `DFU_BTN` during reset SHALL put PA14-BOOT0 above VIH, and releasing it SHALL leave it below VIL; SWD SHALL still work on PA14. | CALC + HR |
-| MC-07 | Every analog source SHALL be within the ADC's maximum source impedance at the 39.5-cycle sampling time firmware uses. | CALC |
-| MC-08 | In a Power Output fault, the current injected into each IS pin and into all of them together SHALL stay within the datasheet limits. | CALC |
-| MC-09 | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
-| MC-10 | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
-| MC-11 | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
-| MC-15 | The TMC2226 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
-| MC-12 | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
-| MC-13 | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| MC-14 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| MC-01 | VDD within 1.7–3.6 V behind its ferrite; the ferrite carries the MCU current at ≤ 80 % of rating. | VDD SHALL stay within the MCU's 1.7–3.6 V range behind the VDD ferrite, and the ferrite SHALL carry the MCU's current at ≤ 80 % of its rating. | CALC |
+| MC-02 | VDD/VDDA, VREF+ and VBAT decoupled as DS13560 Figure 15 shows; capacitors rated ≥ 2 × +3V3. | VDD/VDDA and VREF+ SHALL be decoupled at least as DS13560 Figure 15 shows (100 nF + 4.7 µF and 100 nF + 1 µF), VBAT tied to `+3V3` with 100 nF, every capacitor rated ≥ 2× `+3V3` max. | CALC |
+| MC-03 | VREF+ stays at or above 2.0 V and never exceeds VDDA. | VREF+ SHALL stay at or above 2.0 V and never exceed VDDA. | CALC |
+| MC-04 | HSE crystal starts with margin, sees its load capacitance within 10 %, works down to −20 °C. | The HSE crystal SHALL start with margin (gm_crit ≤ 50 % of the MCU's maximum), see its specified load capacitance within 10 %, run below 80 % of its drive-level rating, and work down to −20 °C. | CALC |
+| MC-05 | NRST has the datasheet 100 nF and reads high with the expander's reset input on it. | NRST SHALL carry the datasheet's 100 nF and read high with the expander's reset input on it. | CALC |
+| MC-06 | Boots from flash without a probe; ROM bootloader on the host's command; SWD keeps working. | Without a probe, PA14-BOOT0 SHALL stay below VIL so the MCU boots from flash; the firmware SHALL enter the ROM bootloader on the host's update command and SHALL keep PA13/PA14 as SWD; SWD SHALL still work on PA14. | CALC + HR |
+| MC-07 | Every analog source within the ADC's maximum source impedance at the firmware sampling time. | Every analog source SHALL be within the ADC's maximum source impedance at the 39.5-cycle sampling time firmware uses. | CALC |
+| MC-08 | In a Power Output fault, current injected into the IS pins stays within the datasheet limits. | In a Power Output fault, the current injected into each IS pin and into all of them together SHALL stay within the datasheet limits. | CALC |
+| MC-09 | Internal I²C pull-ups meet the Fast-mode 300 ns rise time and the 3 mA sink limit. | The internal I²C pull-ups SHALL meet the Fast-mode rise time (300 ns) at the bus capacitance and the 3 mA sink limit. | CALC |
+| MC-10 | GPIO current totals within the datasheet limits; PC13–PC15 carry slow inputs only. | The GPIO current totals SHALL stay within the datasheet limits; PC13–PC15 carry slow inputs only (pin-map check). | CALC + CI |
+| MC-11 | DEN is low while the MCU is in reset and reaches the switches' high level when driven. | The Base Unit's DEN line SHALL be low while the MCU is in reset (diagnosis off) and still reach the switches' input high level when driven. | CALC |
+| MC-15 | TMC2209 UART pull-up rises within 10 % of a bit at 115200 Bd; series resistor limits a collision. | The TMC2209 single-wire UART (PD5, USART2 half-duplex, open drain) SHALL have a pull-up that meets a 10 %-of-bit rise time at 115200 Bd, and a series resistor that keeps a collision with a driver within the pin's current (added on PR for #34). | CALC |
+| MC-12 | Takes the STM32G0B0RET6 unchanged: same footprint, NRST pin, no remap, crystal fitted. | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
+| MC-13 | External parts follow DS13560; deviations listed with reasons. | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| MC-14 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| MC-16 | Firmware strobes UCPD1/2_STROBE first thing at start-up; the reset-time pull-downs are safe. | Firmware SHALL set UCPD1_STROBE and UCPD2_STROBE in SYSCFG_CFGR1 as its first start-up action, so the UCPD dead-battery pull-downs on PB15, PA8, PD0 and PD2 are released (DS13560 Rev 2 p55, Table 12 note 3; #149, review STRICT-06 / STRICT2-07, triage A4). Between reset and the strobe each of those pins SHALL be safe with a pull-down: PB15 `IN_DEW4` off, PA8 `STEP3` no step, PD0 `DEN_EXT` diagnosis off. PD2 `ENN_EXT` can be pulled low against the Extension's ENN pull-up, so it is undefined in reset; the Extension motor rail stays off then (`STEP_EFUSE_EN_EXT` on PD6 is pulled down, `board_pins.toml`), so no motor moves. | HR (firmware start-up code) |
 
 ## Application circuit and deviations
 
@@ -58,7 +58,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 | VDD bulk capacitor | #37: 1 µF ‖ 100 nF | 4.7 µF ‖ 100 nF | DS13560 Figure 15 asks for 4.7 µF on VDD/VDDA |
 | Crystal | #36: C12674 HC-49S, or C115962 5032 | **C115962** YXC 5032, −40 to 85 °C | C12674 is rated −20 to 70 °C only; the box runs on cold nights. Both are Basic |
 | Load capacitors | #36 open: ~30–33 pF | 20 pF C0G | CL = 20 pF with about 10 pF stray (DS13560 p84) gives 2 × (20 − 10) = 20 pF |
-| DFU entry | #36 open: option bytes | Option bytes nBOOT_SEL = 0, nBOOT1 = 1: the BOOT0 pin selects the boot. 10 kΩ pull-down on PA14-BOOT0, plunger to `+3V3` through 1 kΩ | Uses the #41 plunger. The 1 kΩ protects an SWD probe driving PA14 when the plunger is pressed. Firmware can still jump to system memory |
+| DFU entry | #36 open: option bytes | Option bytes nBOOT_SEL = 0, nBOOT1 = 1: the BOOT0 pin selects the boot. 10 kΩ pull-down on PA14-BOOT0, no button ([#102](https://github.com/xlazam01/Upbox/issues/102)) | The firmware jumps to system memory on the host's update command. Recovery of a broken firmware is over SWD with the end plate off |
 | I²C pull-ups | not decided | 2.2 kΩ on PB6/PB7 | Inside the Fast-mode window at an estimated 150 pF |
 | DEN pull-down | pin map open point 3 | 100 kΩ on DEN_BASE | Keeps diagnosis off in reset and in the ROM bootloader. The Extension Module's DEN gets its own on that board |
 | TMC UART (added with REQ-ST, approved 2026-10-26) | #34: 1 kΩ TX/RX, single wire | 1 kΩ in series from PD5, 4.7 kΩ pull-up to `+3V3` on the bus | TMC2226 Figure 4.1; the MCU pin runs half-duplex open drain, so the bus needs a pull-up |
@@ -66,8 +66,23 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
 ## Open points
 
 1. **I²C bus capacitance** (150 pF) is an estimate. The 2.2 kΩ pull-up sits at 94 % of the rise-time limit. If the link adds more than about 10 pF, drop to 1.5 kΩ, which still passes the 3 mA sink limit.
-2. **Programming connector:** SWD (SWDIO, SWCLK, NRST, +3V3, GND) is a sheet interface, wired at the root to J15: a JST PH 1×5 2.0 mm footprint (B5B-PH-K-S, C157993), DNP and hand-fitted when needed, so no setup fee. Pinout 1 +3V3 (VTref), 2 SWCLK, 3 GND, 4 SWDIO, 5 NRST ([#77](https://github.com/xlazam01/Upbox/issues/77)).
+2. **Programming connector:** SWD (SWDIO, SWCLK, NRST) is a sheet interface. At the root, SWDIO and SWCLK go to J15: a JST PH 1×3 2.0 mm footprint (B3B-PH-K-S, C131339), DNP and hand-fitted when needed, so no setup fee. Pinout 1 GND, 2 SWCLK, 3 SWDIO ([#103](https://github.com/xlazam01/Upbox/issues/103)). Without NRST there is no connect-under-reset, so the firmware must not reconfigure PA13/PA14 or stop the debug clock (MC-06); without VTref, a probe that senses the target voltage (genuine ST-LINK) needs it from `+3V3` by a flying lead.
 3. **G0B0 DFU:** the G0B0's ROM DFU runs from the HSE. Its accepted HSE frequencies in AN2606 are still unchecked, and DFU on a G0B0 board must be bench-tested before relying on the second source (#36).
 4. **Current assumptions:** peripheral current (10 mA), GPIO load current (10 mA) and bus capacitance are listed in the report until bring-up.
 5. **The other ENN and IN bias resistors** belong to the stepper (#34) and Power Output sheets. The ENN pull-up value is still undecided (pin map open point 3).
 6. Passive ratings come from the JLCPCB/LCSC listings, not manufacturer datasheets.
+7. **Pins the ROM bootloader drives (#154, review STRICT2-08).** AN2606 Rev 70 §50.1, Table 111 (p265–267): on the G0B1 the bootloader brings up USART1/2/3, I2C1/2, SPI1/2, USB DFU and FDCAN1 before it waits for a host. The firmware enters it by a jump on the host's update command (MC-06). Effect on the pin map (`fw/pinmap/UpBox.ioc`):
+
+   | Pin | Bootloader use | Our net | Effect while the bootloader runs |
+   |---|---|---|---|
+   | PA9 | USART1_TX, AF push-pull, pull-up (idles high) | `IN_PO3_1` | **3 A Output 1 turns on** (camera port, A3) |
+   | PB14 | SPI2_MISO; driven to 3.3 V once its TX DMA is enabled (note 1, p267) | `IN_DEW3` | **Extension Dew Channel 3 turns on** (Extension only) |
+   | PA2 | USART2_TX, idles high | `SERVO_VSENSE` | 3.3 V into the Servo V+ divider node; harmless |
+   | PC10, PD1 | USART3_TX, FDCAN1_TX, high | `DIR2`, `DIR3` | Direction lines only; drivers stay disabled (PC11 below) |
+   | PA6 | SPI1_MISO, 3.3 V | `LINK_SPARE2` | Unused link spare |
+   | PA10, PA3, PC11, PD0 | RX inputs with pull-up | `IN_PO6_BASE`, `FAN_PWM`, `ENN_BASE`, `DEN_EXT` | Host Output stays on (as at power-up); fan PWM pin pulled low (inverted, eFuse state unchanged); Base drivers disabled; Extension diagnosis on |
+   | PA4, PA5, PA7, PB12, PB13, PB15 | SPI inputs with pull-down | `LIGHT_SET`, spares, `IN_PO6_EXT`, `IN_DEW4` | Light setpoint 0, Extension outputs off |
+   | PB6/PB7, PB10/PB11 | I2C1/I2C2 target at 0x5D, open drain, pull-up | `I2C_INT_*`, `FAN_TACH`, `LINK_SPARE4` | 0x5D is free on the internal bus |
+   | PA11/PA12 | USB DFU | USB | as intended |
+
+   PA9 and PB14 were the two outputs the bootloader switched **on**. **Decided 2026-10-28 on #154 (MartinLaza):** `IN_PO3_1` moves from PA9 to **PA7** and `IN_DEW3` from PB14 to **PB12**. Both are SPI inputs with pull-down in the bootloader, so it holds both outputs off. LINK_SPARE3 and LINK_SPARE5 move to PA9 and PB14 and lose their ADC input (DS13560 pin table: PA7 ADC_IN7 and PB12 ADC_IN16; PA9 and PB14 have none). PA9 is no longer biased low by the IN pull-down, so its UCPD dead-battery role in reset is left to the STROBE start-up rule (#149, STRICT2-07). The table above shows the pin map before the swap.

@@ -1,5 +1,4 @@
-"""Block-test project for the Flat Panel sheets: the Servo Rail and the Light Output on one internal I2C bus, with
-stand-in headers for 12 V, the MCU side, the expander lines and the Flat Panel connector.
+"""Block-test project for the Flat Panel sheets: the Servo Rail and the Light Output, with stand-in headers for 12 V, the MCU side, the expander lines and the Flat Panel connector.
 Regenerate: python hw/blocktest/flat_panel/build.py"""
 import pathlib
 import sys
@@ -16,13 +15,13 @@ HDR7, HDR2 = ("Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
               "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
 
 NOTE = """Flat Panel block test
-Purpose: root for testing the Flat Panel sheets: Servo Rail and Light Output on +12V_IN and the internal I2C; stand-in headers for 12 V, the MCU side, the expander lines and the 4-pin Flat Panel connector (ADR 0004).
+Purpose: root for testing the Flat Panel sheets: Servo Rail and Light Output on +12V_IN (neither has an I2C device since #126); stand-in headers for 12 V, the MCU side, the expander lines and the 4-pin Flat Panel connector (ADR 0004).
 Requirements: FP-10, FP-11
 Status: DRAFT
 Interface: none (root)
 Key refs: REQ-FP; on the Base Unit the MCU and I/O Expander sheets drive the inputs and J13 (Micro-Fit 4-pin) replaces J4"""
 
-MCU = ["+3V3", "I2C_INT_SDA", "I2C_INT_SCL", "SERVO_OUT", "LIGHT_SET", "LIGHT_PWM", "GND"]
+MCU = ["+3V3", "SERVO_VSENSE", "SERVO_OUT", "LIGHT_SET", "LIGHT_PWM", "GND"]                  # pin 7 unused
 LINES = ["SERVO_EFUSE_EN", "SERVO_EFUSE_FLT", "LIGHT_EFUSE_EN", "LIGHT_EFUSE_FLT", "SERVO_VSEL0", "SERVO_VSEL1",
          "LIGHT_CC_EN"]
 PANEL = ["GND", "FP_SERVO_V", "FP_LIGHT", "FP_SERVO_SIG"]                 # ADR 0004 pin order
@@ -75,7 +74,7 @@ def root(servo, light):
         p.junction((a[0] + 6, a[1]))
         flag((a[0] + 12 + 4 * i, a[1]))
 
-    # J2, MCU side: +3V3 (flagged), the bus, SERVO_OUT, LIGHT_SET, LIGHT_PWM, GND; J3, expander lines
+    # J2, MCU side: +3V3 (flagged), SERVO_VSENSE, SERVO_OUT, LIGHT_SET, LIGHT_PWM, GND; J3, expander lines
     j2 = header("J2", 7, HDR7, "C492406", (20, 70), "MCU")
     for i, net in enumerate(MCU, 1):
         a = j2.pin(i)
@@ -90,6 +89,7 @@ def root(servo, light):
             rail("GND", "GND", (a[0] + 6, a[1] + 2))
         else:
             to_label(a, net, 20)
+    p.nc(j2.pin(7))
     j3 = header("J3", 7, HDR7, "C492406", (20, 110), "LINES")
     for i, net in enumerate(LINES, 1):
         to_label(j3.pin(i), net, 20)

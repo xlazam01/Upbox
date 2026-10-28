@@ -103,6 +103,7 @@ class Page:
         self.library = library
         self.parts, self.wires, self.junctions, self.no_connects = [], [], [], []
         self.labels, self.hlabels, self.notes, self.sheets = [], [], [], []
+        self.texts, self.mm_notes, self.tables = [], [], []  # side columns (sides.py), positions in mm
         self.placeholder = False  # True: interface only (hierarchical labels, no circuit yet); ERC excludes its labels
 
     def part(self, lib_id, ref, value, at, rot=0, footprint=None, mirror=None, unit=1, txt="auto", **fields):
@@ -152,7 +153,13 @@ class Page:
 
     def note(self, text, at, size):
         """The design note text box (SCH-NOT-01), top-left corner and size in grid units."""
-        self.notes.append((text, tuple(at), tuple(size)))
+        self.notes.append((text, tuple(at), tuple(size), 1.27))
+
+    def sides(self, function):
+        """Function text on the left of the circuit, the requirement table on the right (sides.py). Call it once,
+        after the circuit is placed: it moves the circuit and sets the paper size."""
+        from . import sides
+        sides.layout(self, function)
 
     def sheet(self, name, child, at, size, pins, **fields):
         """A sheet symbol for `child`. pins: [(label name, row below the top edge)]; the side follows the

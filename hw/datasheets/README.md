@@ -6,7 +6,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 |---|---|---|---|---|
 | `infineon-bts7008-1epp-datasheet-en.pdf` | Infineon BTS7008-1EPP | Rev 1.11, 2024-07-29 | infineon.com | 2026-10-25 |
 | `infineon-bts7004-1epp-datasheet-en.pdf` | Infineon BTS7004-1EPP | Rev 1.11 | infineon.com | 2026-10-25 |
-| `ti-lm74700-q1-datasheet.pdf` | TI LM74700-Q1 | SNOSD17G, December 2020 | ti.com | 2026-10-25 |
+| `ti-lm74700-q1-datasheet.pdf` | TI LM74700-Q1 (replaced by the LM74800-Q1, #123) | SNOSD17G, December 2020 | ti.com | 2026-10-25 |
+| `ti-lm7480-q1-datasheet.pdf` | TI LM7480-Q1 (LM74800-Q1, LM74801-Q1) | SNOSD95C, December 2020 | ti.com | 2026-10-28 |
 | `maxinmicro-mx74700t-datasheet.pdf` | Wuxi Maxinmicro MX74700T | V10 | LCSC (C22468156) | 2026-10-25 |
 | `ti-lm5069-datasheet.pdf` | TI LM5069 | SNVS452G, January 2020 | ti.com | 2026-10-25 |
 | `ti-ina226-datasheet.pdf` | TI INA226 | SBOS547C, August 2026 | ti.com | 2026-10-25 |
@@ -20,6 +21,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `st-usblc6-2-datasheet.pdf` | ST USBLC6-2 | Doc ID 11265 Rev 5 | LCSC (C7519) | 2026-10-25 |
 | `aos-ao3401a-datasheet.pdf` | AOS AO3401A | Rev 3.1, December 2023 | LCSC (C15127) | 2026-10-25 |
 | `st-stm32g0b1-datasheet.pdf` | ST STM32G0B1xB/xC/xE | DS13560 Rev 2, November 2021 | LCSC (C3034735) | 2026-10-26 |
+| `st-an2606-system-memory-boot.pdf` | ST AN2606, STM32 system memory boot mode (ROM bootloader pins) | Rev 70, February 2026 | st.com (saved by hand, scripted download blocked) | 2026-10-28 |
+| `vishay-smcj-datasheet.pdf` | Vishay SMCJ5.0A thru SMCJ188CA (VBR temperature coefficient for the SMCJ16A, #150) | Doc 88394, Rev 09-Jan-2024 | vishay.com | 2026-10-28 |
 | `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI) | no revision | LCSC (C115962) | 2026-10-26 |
 | `trinamic-tmc2226-datasheet.pdf` | Trinamic TMC2226 | Rev 1.06, 2020-05-18 | LCSC (C705366) | 2026-10-26 |
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
@@ -36,4 +39,10 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `kento-kt-0805g-datasheet.pdf` | Hubei KENTO KT-0805G | Rev A.0, 2018-12-06 | LCSC (C2297) | 2026-10-26 |
 | `xkb-ts-1109s-datasheet.pdf` | XKB TS-1109S-C (vertical long-stem tact, ruled out for the DFU plunger, #78) | A1, 2025-03-14 | LCSC (C318907) | 2026-10-26 |
 | `milliohm-hocg2512-shunt-datasheet.pdf` | Milliohm HoCG2512 series (HoCG251232m50D4 shunt) | A2, 2024-07-29 | LCSC (C48868281) | 2026-10-26 |
+| `lelon-vzh-series-datasheet.pdf` | Lelon VZH series (VZH101M1VTR-0607, C176683) | Cat. 2025E3, p115-117 | LCSC (C176683) | 2026-10-27 |
 | `nexperia-pesd24vs1ul-datasheet.pdf` | Nexperia PESD24VS1UL | Product data sheet, 2 May 2024 | nexperia.com | 2026-10-26 |
+| `onsemi-mmsz5221bt1-series-datasheet.pdf` | onsemi MMSZ52xxBT1G series (MMSZ5237BT1G, alternative of C22395557 MMSZ5237B) | MMSZ5221BT1/D Rev 17, March 2024 | onsemi.com | 2026-10-28 |
+| `jcet-2n7002-datasheet.pdf` | JCET (Jiangsu Changjiang) 2N7002 | Rev J, Sep 2016 | JLCPCB (C8545) | 2026-10-28 |
+| `dmbj-rvt-series-datasheet.pdf` | DMBJ RVT series (RVT1V471M1010, C976030) | No. 2018062601, 2018-06-26 | LCSC (C976030) | 2026-10-28 |
+| `jieerrui-ma-series-datasheet.pdf` | jieerrui (JIERR) MA series (MA25V220M6X8, C46550464) | Rev 2.0 | JLCPCB (C46550464) | 2026-10-28 |
+| `sunlord-gz-series-datasheet.pdf` | Sunlord GZ series (GZ1608D601TF, C1002) | revised 2024-06-19 | JLCPCB (C1002) | 2026-10-28 |

@@ -13,12 +13,26 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
 S_EF = st.S_EF
+S_D = "mdd-ss12-ss1200-datasheet.pdf"
+S_Q = "jcet-2n7002-datasheet.pdf"
 
 # ---------------------------------------------------------------- eFuse: TPS259470L (ratings shared with REQ-ST)
 ILIM_6650 = (ds(0.425, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 6.65 kΩ"),
              ds(0.575, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 6.65 kΩ"))
 K_ILIM = ds(3334, "Ω·A", S_EF, "SLVSFC9C p30 Equation 5: RILM = 3334 / ILIM")
 RILM_MAX = ds(6650, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM max")
+
+# ---------------------------------------------------------------- output clamp: SS14 (MDD)
+VRRM_D = ds(40, "V", S_D, "Rev 2025A5 p1 SS14 VRRM")
+IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 SS14 IF(AV)")
+
+# ---------------------------------------------------------------- PWM sink: 2N7002 (JCET)
+VTH_MIN = ds(1.0, "V", S_Q, "Rev J Sep 2016 p2 Vth(GS) min")
+VTH_MAX = ds(2.5, "V", S_Q, "Rev J Sep 2016 p2 Vth(GS) max")
+RDS_Q_5V = ds(7.5, "Ω", S_Q, "Rev J Sep 2016 p2 VDS(on) max 0.375 V at VGS = 5 V, ID = 50 mA (RDS(on) max row says 7 Ω)")
+VGS_RDS = ds(5.0, "V", S_Q, "Rev J Sep 2016 p2 RDS(on) / VDS(on) test condition VGS = 5 V (no limit below 5 V)")
+RTH_Q = ds(556, "K/W", S_Q, "Rev J Sep 2016 p1 RθJA")
+TJ_Q = ds(150, "°C", S_Q, "Rev J Sep 2016 p1 TJ")
 
 # ---------------------------------------------------------------- project decisions (#83, 2026-10-26)
 I_FAN = decided(0.3, "A", "#83 decision 2026-10-26: fan output rated 0.3 A run current (40-80 mm 12 V fans draw 0.05-0.2 A)")
@@ -34,10 +48,6 @@ TACH_PPR = decided(2, "", "Intel 4-wire PWM fan spec rev 1.3 sec 2.1.4: two tach
 RPM_MAX = decided(12000, "rpm", "#83: fastest supported fan, a 40 mm fan at full speed")
 
 # ---------------------------------------------------------------- no datasheet yet
-VTH_MIN = assume(1.0, "V", "2N7002 VGS(th) min, LCSC listing C8545 (1.0-2.5 V); no datasheet stored yet")
-RDS_Q = assume(7.5, "Ω", "2N7002 RDS(on) at VGS = 3.3 V; listing gives 7.5 Ω at 5 V (as REQ-FP)")
-RTH_Q = assume(556, "K/W", "2N7002 SOT-23 RθJA from the 225 mW rating at 25 °C to 150 °C; no datasheet stored yet")
-TJ_Q = assume(150, "°C", "2N7002 TJ max, LCSC listing C8545")
 V_TACH_OL = assume(0.5, "V", "fan tach open-collector low level at 0.33 mA (Intel spec: open collector, no VOL given)")
 C_CABLE = assume(100e-12, "F", "fan cable (<= 0.5 m) plus the fan's tach output capacitance")
 
@@ -49,7 +59,7 @@ DESIGN = {
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
     "COUT": ("C49678", 100e-9), "DOUT": ("C2480", None),
     "RPU": ("C25744", 10e3), "Q1": ("C8545", None), "RS": ("C25104", 330),
-    "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C94381", 3.3), "CT": ("C15195", 10e-9),
+    "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C19077421", 3.3), "CT": ("C15195", 10e-9),
 }
 R_TOL, C_TOL = 0.01, 0.10
 V_RAIL_MAX, V_TVS = ip.ov_window()[1], ip.VC_TVS
@@ -83,9 +93,17 @@ def sink_max():
     return (V_HI - VTH_MIN) / (val("RS") * (1 - R_TOL))
 
 
+def rds_q(vgs):
+    """2N7002 RDS(on) at a gate drive below the datasheet's 5 V limit: the 5 V maximum scaled by the overdrive over
+    VGS(th) max (linear region, RDS ∝ 1 / (VGS - VGS(th)))."""
+    return RDS_Q_5V * (VGS_RDS - VTH_MAX) / (vgs - VTH_MAX)
+
+
 def pwm_vol(i):
-    """Fan PWM pin low level at sink current i (needs the gate overdrive checked separately)."""
-    return i * (val("RS") * (1 + R_TOL) + RDS_Q)
+    """Fan PWM pin low level at sink current i, gate at +3V3 min less the RS drop (needs the gate overdrive checked
+    separately)."""
+    rs = val("RS") * (1 + R_TOL)
+    return i * (rs + rds_q(V_LO - i * rs))
 
 
 def checks():
@@ -146,8 +164,8 @@ def checks():
                        (V_RAIL_MAX - V_LO) ** 2 / val("RTPU") / part("RTPU")["power_w"], 0.5, ""))
     out.append(at_most("FN-05", "tach input on the zener vs the FT pin abs max", po.zener_range()[1], V_LO + po.V_PIN_OVER,
                        "V"))
-    out.append(at_most("FN-05", "TVS clamp / DOUT VRRM", V_TVS / lp.VRRM_D, 0.8, ""))
-    out.append(at_most("FN-05", "eFuse limit max / DOUT IF (cable inductance at turn-off)", hi / lp.IF_D, 0.8, ""))
+    out.append(at_most("FN-05", "TVS clamp / DOUT VRRM", V_TVS / VRRM_D, 0.8, ""))
+    out.append(at_most("FN-05", "eFuse limit max / DOUT IF (cable inductance at turn-off)", hi / IF_D, 0.8, ""))
 
     # FN-06: tach input
     out.append(at_least("FN-06", "tach open / MCU VIH", min(V_LO, po.zener_range()[0]) / (mcu.VIH_K * V_HI), 1.0, ""))

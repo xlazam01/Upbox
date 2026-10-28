@@ -24,8 +24,8 @@ def _uid(*key):
     return Str(_uuid.uuid5(_NS, "/".join(str(k) for k in key)))
 
 
-def _font(justify=None):
-    eff = ["effects", ["font", ["size", 1.27, 1.27]]]
+def _font(justify=None, size=1.27):
+    eff = ["effects", ["font", ["size", size, size]]]
     if justify:
         eff.append(["justify", *justify.split()])
     return eff
@@ -95,7 +95,9 @@ class Project:
         for page in self.pages:
             text = sx.dump(self._sheet_file(page)) + "\n"
             (out / f"{self._file_name(page)}").write_text(text, encoding="utf-8", newline="\n")
-        (out / f"{self.name}.kicad_pro").write_text(self._project_file(), encoding="utf-8", newline="\n")
+        pro = out / f"{self.name}.kicad_pro"
+        old = json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else {}
+        pro.write_text(self._project_file(old), encoding="utf-8", newline="\n")
         for name, kind, ext, key in (("sym-lib-table", "sym_lib_table", "kicad_symdir", lambda p: p.symbol.lib_id),
                                      ("fp-lib-table", "fp_lib_table", "pretty", lambda p: p.footprint)):
             table = self._lib_table(out, kind, ext, key)
@@ -133,11 +135,18 @@ class Project:
                  ["rev", Str("${REVISION}")]]]
         libs = {p.symbol.lib_id: p.symbol.node for p in page.parts}
         node.append(["lib_symbols", *[libs[k] for k in sorted(libs)]])
-        for i, (text, at, size) in enumerate(page.notes):
-            node.append(["text_box", Str(text), ["exclude_from_sim", "no"], ["at", mm(at[0]), mm(at[1]), 0],
-                         ["size", mm(size[0]), mm(size[1])], ["margins", 0.9525, 0.9525, 0.9525, 0.9525],
-                         ["stroke", ["width", 0], ["type", "solid"]], ["fill", ["type", "none"]],
-                         _font("left top"), ["uuid", _uid(stem, "note", i)]])
+        boxes = [(t, (mm(a[0]), mm(a[1])), (mm(z[0]), mm(z[1])), f) for t, a, z, f in page.notes] + page.mm_notes
+        for i, (text, at, size, font) in enumerate(boxes):
+            m = round(0.75 * font, 4)
+            node.append(["text_box", Str(text), ["exclude_from_sim", "no"], ["at", *at, 0], ["size", *size],
+                         ["margins", m, m, m, m], ["stroke", ["width", 0], ["type", "solid"]], ["fill", ["type", "none"]],
+                         _font("left top", font), ["uuid", _uid(stem, "note", i)]])
+        for text, at, font in page.texts:
+            node.append(["text", Str(text), ["exclude_from_sim", "no"], ["at", *at, 0],
+                         ["effects", ["font", ["size", font, font], ["thickness", round(font / 5, 4)], ["bold", "yes"]],
+                          ["justify", "left", "top"]], ["uuid", _uid(stem, "text", text)]])
+        for t, ((x, y), widths, heights, cells, font) in enumerate(page.tables):
+            node.append(self._table(stem, t, x, y, widths, heights, cells, font))
         for p in sorted(set(page.junctions)):
             node.append(["junction", ["at", mm(p[0]), mm(p[1])], ["diameter", 0], ["color", 0, 0, 0, 0],
                          ["uuid", _uid(stem, "junction", *p)]])
@@ -165,6 +174,26 @@ class Project:
         node.append(["sheet_instances", ["path", Str("/"), ["page", Str("1")]]])
         node.append(["embedded_fonts", "no"])
         return node
+
+    @staticmethod
+    def _table(stem, t, x, y, widths, heights, cells, font):
+        """A KiCad table: header row on top, one cell per text, positions in mm."""
+        m = round(0.75 * font, 4)
+        line = ["stroke", ["width", 0], ["type", "solid"]]
+        out = []
+        cy = y
+        for r, (h, row) in enumerate(zip(heights, cells)):
+            cx = x
+            for c, (w, text) in enumerate(zip(widths, row)):
+                out.append(["table_cell", Str(text), ["exclude_from_sim", "no"], ["at", round(cx, 4), round(cy, 4), 0],
+                            ["size", round(w, 4), round(h, 4)], ["margins", m, m, m, m], ["span", 1, 1],
+                            ["fill", ["type", "none"]], _font("left top", font), ["uuid", _uid(stem, "table", t, r, c)]])
+                cx += w
+            cy += h
+        return ["table", ["column_count", len(widths)], ["border", ["external", "yes"], ["header", "yes"], line],
+                ["separators", ["rows", "yes"], ["cols", "yes"], line],
+                ["column_widths", *[round(w, 4) for w in widths]], ["row_heights", *[round(h, 4) for h in heights]],
+                ["cells", *out]]
 
     def _symbol(self, p, insts):
         x, y = mm(p.at[0]), mm(p.at[1])
@@ -225,12 +254,15 @@ class Project:
         node.append(["instances", ["project", Str(self.name), *paths]])
         return node
 
-    def _project_file(self):
-        erc = {"rule_severities": {k: "error" for k in ERC_ERRORS}}
+    def _project_file(self, old=None):
+        """The project file. What the generator does not own (board setup and net classes saved by KiCad) is kept
+        from the existing file `old`; ERC severities and exclusions, meta and text variables are rewritten."""
+        erc = {k: v for k, v in (old or {}).get("erc", {}).items() if k != "erc_exclusions"}
+        erc["rule_severities"] = {**erc.get("rule_severities", {}), **{k: "error" for k in ERC_ERRORS}}
         exclusions = self._erc_exclusions()
         if exclusions:
             erc["erc_exclusions"] = exclusions
-        pro = {"erc": erc, "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
+        pro = {**(old or {}), "erc": erc, "meta": {"filename": f"{self.name}.kicad_pro", "version": 3},
                "text_variables": self.text_variables}
         return json.dumps(pro, indent=2) + "\n"
 

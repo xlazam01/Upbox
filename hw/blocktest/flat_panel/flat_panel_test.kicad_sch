@@ -980,7 +980,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Flat Panel block test\nPurpose: root for testing the Flat Panel sheets: Servo Rail and Light Output on +12V_IN and the internal I2C; stand-in headers for 12 V, the MCU side, the expander lines and the 4-pin Flat Panel connector (ADR 0004).\nRequirements: FP-10, FP-11\nStatus: DRAFT\nInterface: none (root)\nKey refs: REQ-FP; on the Base Unit the MCU and I/O Expander sheets drive the inputs and J13 (Micro-Fit 4-pin) replaces J4"
+	(text_box "Flat Panel block test\nPurpose: root for testing the Flat Panel sheets: Servo Rail and Light Output on +12V_IN (neither has an I2C device since #126); stand-in headers for 12 V, the MCU side, the expander lines and the 4-pin Flat Panel connector (ADR 0004).\nRequirements: FP-10, FP-11\nStatus: DRAFT\nInterface: none (root)\nKey refs: REQ-FP; on the Base Unit the MCU and I/O Expander sheets drive the inputs and J13 (Micro-Fit 4-pin) replaces J4"
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 203.2 12.7)
@@ -1017,6 +1017,10 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "37aff065-267b-5b41-b542-af71f03e8df7")
+	)
+	(no_connect
+		(at 30.48 96.52)
+		(uuid "e6f50f49-2eb5-5a46-9127-579dcc3d2bc6")
 	)
 	(no_connect
 		(at 30.48 193.04)
@@ -1162,33 +1166,23 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 93.98) (xy 55.88 93.98)
+			(xy 30.48 93.98) (xy 38.1 93.98)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "13fc635d-591e-5f6a-a043-21fc94db4e4e")
+		(uuid "8349fd2e-21c1-578d-bf2a-1527e7f5d694")
 	)
 	(wire
 		(pts
-			(xy 30.48 96.52) (xy 38.1 96.52)
+			(xy 38.1 93.98) (xy 38.1 96.52)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9bdb9003-e8a0-55a4-acee-230401a98c7f")
-	)
-	(wire
-		(pts
-			(xy 38.1 96.52) (xy 38.1 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "da568b45-3b8c-5b45-ae0a-1eae7afbeffe")
+		(uuid "9849ff1d-541d-5310-b95d-09d27f710931")
 	)
 	(wire
 		(pts
@@ -1382,16 +1376,6 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 66.04) (xy 205.74 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "35d2ae05-1f7e-5586-a181-a7a25d126fd2")
-	)
-	(wire
-		(pts
 			(xy 152.4 116.84) (xy 137.16 116.84)
 		)
 		(stroke
@@ -1450,27 +1434,7 @@
 		)
 		(uuid "b2649e9f-34b4-57a1-bcd8-64af2a61e807")
 	)
-	(wire
-		(pts
-			(xy 190.5 121.92) (xy 205.74 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "74fd4596-ab6f-5b9b-bb2d-f3fe09fc21c8")
-	)
-	(wire
-		(pts
-			(xy 190.5 124.46) (xy 205.74 124.46)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5b4b6200-6610-5a75-b56a-19a5f0e6a344")
-	)
-	(label "I2C_INT_SDA"
+	(label "SERVO_VSENSE"
 		(at 55.88 83.82 0)
 		(effects
 			(font
@@ -1478,9 +1442,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6fd7991b-c924-5331-91e8-157ff79c761b")
+		(uuid "d2514121-d36d-5bbd-9b7f-72f98a6c8ba6")
 	)
-	(label "I2C_INT_SCL"
+	(label "SERVO_OUT"
 		(at 55.88 86.36 0)
 		(effects
 			(font
@@ -1488,9 +1452,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c1fa80f7-f641-5d63-b8e5-39c52b3b0659")
+		(uuid "f0b21bcb-644b-5c19-b7e2-ca391644a00e")
 	)
-	(label "SERVO_OUT"
+	(label "LIGHT_SET"
 		(at 55.88 88.9 0)
 		(effects
 			(font
@@ -1498,9 +1462,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "be4761bd-d834-5f56-8beb-7568e5548f56")
+		(uuid "a9c31c32-27d1-574e-9569-a46b03c5c392")
 	)
-	(label "LIGHT_SET"
+	(label "LIGHT_PWM"
 		(at 55.88 91.44 0)
 		(effects
 			(font
@@ -1508,17 +1472,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bef11e79-0be6-5457-813c-3a46cf21caa5")
-	)
-	(label "LIGHT_PWM"
-		(at 55.88 93.98 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8d999bea-6f21-5f9e-b6c8-753127ff13a9")
+		(uuid "1702cf91-06d5-5b0f-aabf-f5935a7d918e")
 	)
 	(label "SERVO_EFUSE_EN"
 		(at 55.88 132.08 0)
@@ -1670,7 +1624,7 @@
 		)
 		(uuid "305321ed-8a49-5aa0-b6e8-08d17b788b1a")
 	)
-	(label "I2C_INT_SDA"
+	(label "SERVO_VSENSE"
 		(at 205.74 58.42 0)
 		(effects
 			(font
@@ -1678,9 +1632,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d010a34f-1e48-516a-b873-ff05ddf36c7e")
+		(uuid "a27e0056-c8b2-53e7-9a3c-67d16359ac42")
 	)
-	(label "I2C_INT_SCL"
+	(label "SERVO_OUT"
 		(at 205.74 60.96 0)
 		(effects
 			(font
@@ -1688,9 +1642,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "60ac0856-ec22-5d4e-8d64-dc24e552c445")
+		(uuid "444f6861-f8b4-5681-8f85-64db9237b441")
 	)
-	(label "SERVO_OUT"
+	(label "FP_SERVO_SIG"
 		(at 205.74 63.5 0)
 		(effects
 			(font
@@ -1698,17 +1652,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d06a244d-c7ea-5b33-8426-17bd44cbc96d")
-	)
-	(label "FP_SERVO_SIG"
-		(at 205.74 66.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "6c8d93e2-6db2-512b-9409-ba4ca051bb64")
+		(uuid "7d073811-ab60-5b70-a4cb-b24ea7888768")
 	)
 	(label "LIGHT_EFUSE_EN"
 		(at 137.16 116.84 180)
@@ -1769,26 +1713,6 @@
 			(justify left bottom)
 		)
 		(uuid "f315f925-fbdd-5b7f-9952-2652b5b43ea5")
-	)
-	(label "I2C_INT_SDA"
-		(at 205.74 121.92 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "d8242818-6155-505f-bd92-417b820d3c4f")
-	)
-	(label "I2C_INT_SCL"
-		(at 205.74 124.46 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8c1924ab-e5a8-5642-aec5-3dbcb683e3b9")
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_01x02")
@@ -2476,7 +2400,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 38.1 99.06 0)
+		(at 38.1 96.52 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2486,7 +2410,7 @@
 		(dnp no)
 		(uuid "b9dc750f-ec5c-58fa-8f36-80c9a9149d78")
 		(property "Reference" "#PWR4"
-			(at 38.1 105.41 0)
+			(at 38.1 102.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2497,7 +2421,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 38.1 102.87 0)
+			(at 38.1 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2507,7 +2431,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 38.1 99.06 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2518,7 +2442,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 38.1 99.06 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2529,7 +2453,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 38.1 99.06 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2864,7 +2788,7 @@
 	)
 	(sheet
 		(at 152.4 50.8)
-		(size 38.1 17.78)
+		(size 38.1 15.24)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -2890,7 +2814,7 @@
 			)
 		)
 		(property "Sheetfile" "servo_rail.kicad_sch"
-			(at 152.4 69.1646 0)
+			(at 152.4 66.6246 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2950,19 +2874,9 @@
 				(justify right)
 			)
 		)
-		(pin "I2C_INT_SDA" bidirectional
+		(pin "SERVO_VSENSE" output
 			(at 190.5 58.42 0)
-			(uuid "ebf2f98f-d51d-5e12-bc60-b37bca209e6c")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 190.5 60.96 0)
-			(uuid "cd2ca4e9-672c-5684-a710-bfc1e7d1b968")
+			(uuid "3326fbf7-7b2f-543b-bbc5-921e8032f280")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2971,7 +2885,7 @@
 			)
 		)
 		(pin "SERVO_TX" bidirectional
-			(at 190.5 63.5 0)
+			(at 190.5 60.96 0)
 			(uuid "b4de0336-ee15-57c9-b7c8-709a9d84ff0d")
 			(effects
 				(font
@@ -2981,7 +2895,7 @@
 			)
 		)
 		(pin "SERVO_SIG" bidirectional
-			(at 190.5 66.04 0)
+			(at 190.5 63.5 0)
 			(uuid "2c8194ad-1edd-52da-a47e-0f5259b127c6")
 			(effects
 				(font
@@ -3089,26 +3003,6 @@
 		(pin "LIGHT_P" output
 			(at 190.5 119.38 0)
 			(uuid "6207aa44-3d02-5417-9155-dd213d3a4d5b")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SDA" bidirectional
-			(at 190.5 121.92 0)
-			(uuid "183293ef-3320-57b8-9755-c70756849187")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "I2C_INT_SCL" bidirectional
-			(at 190.5 124.46 0)
-			(uuid "0962860e-0508-5f9e-8769-75907485a13a")
 			(effects
 				(font
 					(size 1.27 1.27)

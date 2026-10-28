@@ -1,0 +1,24 @@
+== A: Switches behind their connectors, 12 V spine along the back and down the left edge
+block                    n  parts   rect  fill Cu need Cu free left
+Input_Protection_1      31   1017   1522   67%    1245     505 
+Power_Output_1          14     93    297   31%     300     204 
+Power_Output_2          14     93    297   31%     300     204 
+Power_Output_3          14     93    297   31%     300     204 
+Stepper_Supply_1         8     28    100   28%       0      72 
+Stepper_Channel_1       22    248    388   64%       0     139 
+Logic_Power_1           22    199    288   69%       0      89 
+Ambient_Sensor_1         7     47     94   51%       0      46 
+MCU_1                   19    299    570   52%       0     271 
+IO_Expander_1           12     63    120   52%       0      57 
+EEPROM_1                 2     43    120   36%       0      77 
+Fan_Output_1            18    157    288   55%       0     131 
+Light_Output_1          31    376    696   54%       0     320 
+Servo_Rail_1            36    511    684   75%       0     173 
+Power_Output_4          14     93    525   18%     300     432 
+Dew_Probe_1              4     21    168   12%       0     147 
+Power_Output_5          14     93    352   26%     300     259 
+Dew_Probe_2              4     21    120   17%       0      99 
+Stepper_Channel_2       22    248    540   46%       0     292 
+unassigned blocks: []
+not fitted: []
+ratsnest (signals, MST) 6248 mm

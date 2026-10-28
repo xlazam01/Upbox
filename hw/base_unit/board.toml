@@ -1,0 +1,267 @@
+# Base Unit board: mechanical baseline (DRAFT, map #91).
+#
+# Source of truth for hw/tools/pcbgen. Every value marked DRAFT is a starting
+# point for a map #91 ticket, not a decision:
+#   outline / corners / slot bands -> #95, edge arrangement and panel datum -> #96,
+#   link and holes -> #97, keep-outs -> #98. Enclosure facts: #92. Connector facts: #93.
+#
+# Frame: board top view, origin = back-left corner, x across the board (slot to
+# slot), y along it, back edge at y = 0, front edge at y = length.
+
+[board]
+width = 99.0            # DRAFT: max 99.49 in the 100.00 slot-root span, 2.0 mm engagement per side (#92)
+length = 118.0          # DRAFT: max ~119.5 inside the 120 tube (#92)
+corner_radius = 1.0     # DRAFT
+thickness = 1.6
+copper_layers = 4       # #80
+origin = [37.5, 36.3]   # where the back-left corner sits on the KiCad sheet
+
+[panel]
+gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
+offboard_x = 150.0      # unplaced parts are grouped by sheet from here
+
+# Fixed parts: footprint origin `at` in the board frame. Edge arrangement set by
+# MartinLaza in KiCad on 2026-10-26: mating faces against the end-plate inner face.
+[[part]]
+ref = "J1"   # 12 V input, XT60PW-M
+at = [8.85, 15.4]
+[[part]]
+ref = "J6"   # Camera output, Micro-Fit 2x1
+at = [26.615, 8.068]
+[[part]]
+ref = "J7"   # 3 A Power Output 1
+at = [36.61, 8.068]
+[[part]]
+ref = "J8"   # 3 A Power Output 2
+at = [46.605, 8.068]
+[[part]]
+ref = "J11"  # Stepper Channel 1, Micro-Fit 2x3
+at = [56.6, 8.068]
+[[part]]
+ref = "J3"   # Ambient Sensor, PJ-242
+at = [72.375, 0.3]
+[[part]]
+ref = "J2"   # USB-C
+at = [89.83, 2.7]
+rotation = 180
+[[part]]
+ref = "J9"   # Dew Channel 1, RCA. Body face flush with the board edge, only the barrel crosses the gap and the plate
+at = [12.15, 109.7]
+rotation = 180
+[[part]]
+ref = "J4"   # Dew Probe 1, PJ-320D. Nose tip in line with the Micro-Fit body faces (cosmetic, MartinLaza 2026-10-28)
+at = [26.738, 110.725]
+rotation = 90
+[[part]]
+ref = "J10"  # Dew Channel 2
+at = [41.327, 109.7]
+rotation = 180
+[[part]]
+ref = "J5"   # Dew Probe 2
+at = [55.915, 110.725]
+rotation = 90
+[[part]]
+ref = "J12"  # Stepper Channel 2
+at = [74.375, 109.932]
+rotation = 180
+[[part]]
+ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
+at = [88.275, 109.932]
+rotation = 180
+[[part]]
+ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
+             # Courtyard 8.4 mm from the slot root, clear of the bottom corner boss (#92)
+at = [89.3, 83.14]
+side = "bottom"
+[[part]]
+ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
+at = [77.775, 2.2]
+rotation = 90
+[[part]]
+ref = "D1901"  # status green; shares one light pipe with D1902
+at = [81.475, 2.2]
+rotation = 90
+[[part]]
+ref = "D1902"  # status red
+at = [83.275, 2.2]
+rotation = 90
+
+# Board-only holes (no schematic symbol): M3 for the 11 mm Extension standoffs.
+# Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
+[[hole]]
+ref = "H3"
+at = [11.5, 24.0]
+[[hole]]
+ref = "H2"
+at = [11.5, 92.0]
+locked = false   # start position only: free to move for the 12 V input power path in placement (MartinLaza 2026-10-28)
+
+[holes]
+footprint = "MountingHole:MountingHole_3.2mm_M3"
+
+# Keep-out rule areas. DRAFT: copper out of the slots, no parts on the
+# aluminium ledge under the board edge (4.72 mm, #92).
+[[keepout]]
+name = "slot band left"
+rect = [0.0, 0.0, 2.5, 118.0]
+layers = "copper"
+[[keepout]]
+name = "slot band right"
+rect = [96.5, 0.0, 99.0, 118.0]
+layers = "copper"
+[[keepout]]
+name = "ledge left, bottom parts"
+rect = [0.0, 0.0, 5.0, 118.0]
+layers = "bottom_parts"
+[[keepout]]
+name = "ledge right, bottom parts"
+rect = [94.0, 0.0, 99.0, 118.0]
+layers = "bottom_parts"
+
+# Mating counterparts, drawn on the "Counterparts" user layer: a top-view
+# envelope from each connector's body face outward, and a view of each panel
+# with every envelope at its axis height. DRAFT envelopes, sized for the larger
+# plugs on the market; RCA and audio plugs vary most.
+#   width / height: envelope across the edge / vertical; round = cylinder of
+#   diameter `width`. length: from the body face outward. axis: mating axis
+#   above the board top (#93). protrude: how far the footprint's fab outline
+#   reaches past the body face (barrel or nose).
+[counterparts]
+layer = "User.1"
+layer_name = "Counterparts"
+plate = [102.87, 30.48]   # end plate (#92)
+inside_height = 27.36     # 1455L1201 inside height (#92)
+board_top = 7.24          # board top above the inside bottom: lower slot flank 5.64 + 1.6 (#92)
+
+[[counterpart]]
+footprint = "AMASS_XT60PW-M_1x02_P7.20mm_Horizontal"
+name = "XT60H-F plug"
+width = 16.0
+height = 8.6
+length = 30.0
+axis = 4.2
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0200"
+width = 6.6
+height = 11.5      # latch side up
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0400"
+width = 9.6
+height = 11.5
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal"
+name = "Micro-Fit 43025-0600"
+width = 12.6
+height = 11.5
+length = 25.0
+axis = 3.9
+[[counterpart]]
+footprint = "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+name = "USB-C plug overmold (spec max)"
+width = 12.35
+height = 6.5
+length = 30.0
+axis = 1.65
+[[counterpart]]
+footprint = "RCA_BOOMELE_AV-5_Horizontal"
+name = "RCA plug, large metal"
+width = 14.0
+round = true
+length = 40.0
+axis = 8.0
+protrude = 9.35
+[[counterpart]]
+footprint = "Jack_3.5mm_PJ320D_Horizontal"
+name = "3.5 mm plug, large straight"
+width = 10.0
+round = true
+length = 35.0
+axis = 2.5
+protrude = 2.0
+[[counterpart]]
+footprint = "Jack_2.5mm_XUNPU_PJ-242_Horizontal"
+name = "2.5 mm TRRS plug"
+width = 8.0
+round = true
+length = 30.0
+axis = 1.6
+protrude = 1.5
+
+# Block floorplan, option A (#113, approved by MartinLaza 2026-10-28): each
+# sheet's parts go inside its rectangles [x0, y0, x1, y1] in the board frame.
+# `anchor` is the corner the block packs from (towards its connector or J1).
+# Placement (#115-#117) refines inside a block; a block moves only by a new
+# decision on #113. Copper: PO1-PO3 take their 300 mm² of VS copper (#80 rule 2)
+# from the free space round them; ST1 keeps clear of PO3 (#80 rule 6).
+# Prototype and images: hw/spikes/floorplan_113.
+[[block]]
+sheet = "Input_Protection_1"
+rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+anchor = [10, 20]
+[[block]]
+sheet = "Power_Output_1"   # J6
+rects = [[32, 13, 43, 40]]
+[[block]]
+sheet = "Power_Output_2"   # J7
+rects = [[43, 13, 54, 40]]
+[[block]]
+sheet = "Power_Output_3"   # J8
+rects = [[54, 13, 65, 40]]
+[[block]]
+sheet = "Stepper_Supply_1"
+rects = [[65, 15, 69, 40]]
+[[block]]
+sheet = "Stepper_Channel_1"   # J11
+rects = [[69, 15, 84.5, 40]]
+[[block]]
+sheet = "Logic_Power_1"   # J2
+rects = [[84.5, 9, 96.5, 33]]
+[[block]]
+sheet = "Ambient_Sensor_1"   # J3
+rects = [[76, 4, 84.5, 15]]
+[[block]]
+sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD)
+rects = [[56, 44, 84.5, 64]]
+anchor = [84, 54]
+refs = ["J15"]
+[[block]]
+sheet = "IO_Expander_1"
+rects = [[32, 40, 44, 50]]
+[[block]]
+sheet = "EEPROM_1"
+rects = [[44, 40, 56, 50]]
+[[block]]
+sheet = "Fan_Output_1"   # also J16 (fan)
+rects = [[32, 50, 56, 62]]
+refs = ["J16"]
+[[block]]
+sheet = "Light_Output_1"
+rects = [[32, 62, 56, 82], [20, 74, 32, 92]]
+[[block]]
+sheet = "Servo_Rail_1"   # J13
+rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104]]
+anchor = [88, 104]
+[[block]]
+sheet = "Power_Output_4"   # J9
+rects = [[2.5, 74, 20, 104]]
+anchor = [10, 104]
+[[block]]
+sheet = "Dew_Probe_1"   # J4
+rects = [[20, 92, 34, 104]]
+[[block]]
+sheet = "Power_Output_5"   # J10
+rects = [[34, 82, 50, 104]]
+anchor = [41, 104]
+[[block]]
+sheet = "Dew_Probe_2"   # J5
+rects = [[50, 94, 62, 104]]
+[[block]]
+sheet = "Stepper_Channel_2"   # J12
+rects = [[62, 80, 84.5, 104]]
+anchor = [71, 104]

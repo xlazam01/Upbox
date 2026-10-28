@@ -1,5 +1,5 @@
 """Block-test project for the MCU sheet: one instance on a root, every sheet pin on a net label, stand-in headers for
-the supply and for SWD + DFU. Regenerate: python hw/blocktest/mcu/build.py"""
+the supply and for SWD. Regenerate: python hw/blocktest/mcu/build.py"""
 import pathlib
 import sys
 
@@ -14,7 +14,7 @@ HDR7, HDR2 = ("Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
               "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
 
 NOTE = """MCU block test
-Purpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND and for SWD + DFU.
+Purpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND and for SWD.
 Requirements: MC-06, MC-12
 Status: DRAFT
 Interface: none (root)
@@ -43,8 +43,8 @@ def root(m):
         j.place_text("Value", (at[0], max(ys) + 2.5))
         return j
 
-    # sheet pins: the SWD + DFU nets go to J2 by label, every other one is a no-connect here (its block is elsewhere)
-    j2_nets = ("SWDIO", "SWCLK", "NRST", "DFU_BTN")
+    # sheet pins: the SWD nets go to J2 by label, every other one is a no-connect here (its block is elsewhere)
+    j2_nets = ("SWDIO", "SWCLK", "NRST")
     for n in left + right:
         a = s.pin(n)
         if n in j2_nets:
@@ -64,11 +64,13 @@ def root(m):
         p.junction((a[0] + 6, a[1]))
         p.part("power:PWR_FLAG", f"#FLG{next(flg)}", "PWR_FLAG", (a[0] + 12 + 4 * i, a[1]), txt="hide")
 
-    # J2, SWD + DFU plunger stand-in: +3V3, SWDIO, SWCLK, NRST, DFU_BTN, GND; pin 7 unused
-    j2 = header("J2", 7, HDR7, "C492406", (20, 80), "SWD DFU")
-    for i, net in enumerate(["+3V3", "SWDIO", "SWCLK", "NRST", "DFU_BTN", "GND"], 1):
+    # J2, SWD stand-in: +3V3, SWDIO, SWCLK, NRST, GND on pin 6; pins 5 and 7 unused (no DFU plunger, #102)
+    j2 = header("J2", 7, HDR7, "C492406", (20, 80), "SWD")
+    for i, net in enumerate(["+3V3", "SWDIO", "SWCLK", "NRST", None, "GND"], 1):
         a = j2.pin(i)
-        if net == "+3V3":
+        if net is None:
+            p.nc(a)
+        elif net == "+3V3":
             p.wire(a, (a[0] + 6, a[1]), (a[0] + 6, a[1] - 2))
             rail("+3V3", "+3V3", (a[0] + 6, a[1] - 2))
         elif net == "GND":

@@ -25,12 +25,28 @@ FB_TXT = {"Reference": (4, -0.8, "left"), "Value": (4, 0.8, "left")}
 # role -> LCSC, as in DESIGN of hw/calc/mcu.py
 CODES = {"U1": "C3034735", "FBVDD": "C1002", "CVDD1": "C19666", "CVDD2": "C1525", "CVBAT": "C1525",
          "FBREF": "C1002", "CREF1": "C52923", "CREF2": "C1525", "Y1": "C115962", "CX1": "C1554", "CX2": "C1554",
-         "CNRST": "C1525", "RBOOT": "C25744", "RBTN": "C11702", "RSCL": "C25879", "RSDA": "C25879",
+         "CNRST": "C1525", "RBOOT": "C25744", "RSCL": "C25879", "RSDA": "C25879",
          "RDENPD": "C25741", "RUART": "C11702", "RUARTPU": "C25900"}
 
 # pin number -> handled by its own circuit below, not by a plain stub
 SPECIAL = {7: "VREF+", 10: "PF0", 11: "PF1", 55: "PD5"}
 BIDIR = ("I2C", "USB", "SYS_SW", "USART", "GPIO_Analog")
+
+FUNCTION = """The STM32G0B1 controller and the parts it needs to run: supply filtering, clock, reset, boot and the shared pull-ups.
+
+NORMAL OPERATION
+- Runs from +3V3 through a ferrite, with the decoupling DS13560 shows. VREF+ is filtered and also feeds the Dew Probes (VREF_PROBE).
+- An 8 MHz crystal gives the clock, starting reliably down to −20 °C.
+- Boots from flash. A firmware update starts from the Host's command, which enters the ROM bootloader; SWD on the 3-pin header stays available.
+- NRST also resets the I/O expander, so every MCU reset puts all switched loads off.
+- Holds the internal I²C pull-ups (EEPROM, I/O expander, INA226), the TMC2209 UART pull-up and series resistor, and the DEN pull-down.
+
+FAULTS AND HOW THE BLOCK REACTS
+- In reset: DEN is held low, so no current-sense output is driven, and every expander line returns to an input.
+- A Power Output fault drives current into the IS pins; it stays within the pin limits.
+
+SECOND SOURCES
+- STM32G0B1RET6 is a drop-in; STM32G0B0RET6 fits the same footprint unchanged."""
 
 
 def shape(pin):
@@ -50,7 +66,7 @@ def lcsc(code):
 def labels():
     """(name, shape) of every hierarchical label on the sheet."""
     out = [(p["net"], shape(p)) for p in PINS if p["net"]]
-    return out + [("NRST", "bidirectional"), ("DFU_BTN", "input"), ("VREF_PROBE", "output")]
+    return out + [("NRST", "bidirectional"), ("VREF_PROBE", "output")]
 
 
 def note():
@@ -59,13 +75,13 @@ def note():
              f'{", ".join(names["bidirectional"])} (bidir); +3V3, GND (system rails)')
     iface = "\n  ".join(textwrap.wrap(iface, 190))   # indented lines continue the heading
     return f"""MCU
-Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, DFU entry on PA14-BOOT0, internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
+Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
 Requirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)
 Status: DRAFT
 Interface: {iface}
 Key refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)
 Package exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)
-Open: PA2 unused (no-connect); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."""
+Open: PA2 is SERVO_VSENSE, an analog input on a bootloader USART2_TX probe pin (the divider on the Servo Rail sheet takes a bootloader drive); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."""
 
 
 def build():
@@ -187,10 +203,5 @@ def build():
     p.wire(cn.pin(1), (202, cn.pin(1)[1]))
     p.label("NRST", (202, cn.pin(1)[1]), 180)
     gnd(cn.pin(2))
-
-    rbtn = res("R2", "RBTN", "1k", (240, 172), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    p.wire(rbtn.pin(1), (230, 172))
-    p.label("SWCLK", (230, 172), 180)
-    p.wire(rbtn.pin(2), (252, 172))
-    p.hlabel("DFU_BTN", (252, 172), "input", 0)               # plunger to +3V3 at the root (MC-06)
+    p.sides(FUNCTION)
     return p

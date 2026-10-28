@@ -45,22 +45,22 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 
 ## Requirements
 
-| ID | Requirement | Check |
-|---|---|---|
-| SN-01 | The SHT40 SHALL get at least 1.5× its minimum supply while measuring and with the low heater on, through the switch, the current limit and 3 m of cable, and never more than its maximum. | CALC |
-| SN-02 | No SHT40 pin SHALL rise more than 0.3 V above its own VDD in any state, and the bus high level SHALL still read as high at the MCU. | CALC |
-| SN-03 | A short at the jack SHALL keep the current-limit resistor within 50 % of its rating and SHALL fit the USB-only budget. | CALC |
-| SN-04 | The Ambient Sensor bus SHALL stay under 400 pF over 3 m including the ESD array, and meet the Standard-mode rise time and the sink limits of the MCU and the SHT40. | CALC |
-| SN-05 | The probe supply SHALL be off while the expander is in reset and fully on when enabled. | CALC |
-| SN-06 | The ESD array SHALL not conduct at the probe supply voltage. | CALC |
-| SN-07 | The dew point SHALL be within ±1 °C at 50–95 %RH and −20 to +30 °C with the SHT40's typical accuracy. The figure from the datasheet maxima SHALL be reported. | CALC |
-| SN-08 | The Dew Probe temperature SHALL be within ±1 °C from −20 to +30 °C, taking the root-sum-square of the NTC, pull-up and ADC tolerances plus self-heating; the worst case with all tolerances stacked SHALL be reported. | CALC |
-| SN-09 | An unplugged and a shorted Dew Probe SHALL each be at least 4× the ADC's total error away from any real reading. | CALC |
-| SN-10 | Each Dew Probe input SHALL be within the ADC's source-impedance limit, its filter capacitor SHALL swamp the sample capacitor, VREF+ SHALL stay valid with the probes on it, and each jack SHALL limit the 3.3 V leaving the box. | CALC |
-| SN-11 | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
-| SN-12 | The external components SHALL follow SHT4x Figure 1 and SCH-ELE-05/06; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
-| SN-13 | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
-| SN-14 | Each Dew Probe tip SHALL have an ESD clamp at the jack for IEC 61000-4-2 level 4 (#81) that stays off up to `+3V3`; its leakage SHALL be counted in SN-08, and a strike SHALL not move the ADC pin out of its rails. | CALC |
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| SN-01 | SHT40 gets at least 1.5 × its minimum supply over 3 m of cable, and never more than its maximum. | The SHT40 SHALL get at least 1.5× its minimum supply while measuring and with the low heater on, through the switch, the current limit and 3 m of cable, and never more than its maximum. | CALC |
+| SN-02 | No SHT40 pin rises more than 0.3 V above its VDD; the bus high level still reads high at the MCU. | No SHT40 pin SHALL rise more than 0.3 V above its own VDD in any state, and the bus high level SHALL still read as high at the MCU. | CALC |
+| SN-03 | A short at the jack keeps the current-limit resistor within 50 % of rating and fits the USB budget. | A short at the jack SHALL keep the current-limit resistor within 50 % of its rating and SHALL fit the USB-only budget. | CALC |
+| SN-04 | Ambient Sensor bus under 400 pF over 3 m; Standard-mode rise time and sink limits met. | The Ambient Sensor bus SHALL stay under 400 pF over 3 m including the ESD array, and meet the Standard-mode rise time and the sink limits of the MCU and the SHT40. | CALC |
+| SN-05 | Probe supply off while the expander is in reset, fully on when enabled. | The probe supply SHALL be off while the expander is in reset and fully on when enabled. | CALC |
+| SN-06 | The ESD array does not conduct at the probe supply voltage. | The ESD array SHALL not conduct at the probe supply voltage. | CALC |
+| SN-07 | Dew point within ±1 °C at 50–95 %RH and −20 to +30 °C. | The dew point SHALL be within ±1 °C at 50–95 %RH and −20 to +30 °C with the SHT40's typical accuracy. The figure from the datasheet maxima SHALL be reported. | CALC |
+| SN-08 | Dew Probe temperature within ±1 °C from −20 to +30 °C (root-sum-square of the tolerances). | The Dew Probe temperature SHALL be within ±1 °C from −20 to +30 °C, taking the root-sum-square of the NTC, pull-up and ADC tolerances plus self-heating; the worst case with all tolerances stacked SHALL be reported. | CALC |
+| SN-09 | Unplugged and shorted Dew Probes read at least 4 × the ADC error away from any real reading. | An unplugged and a shorted Dew Probe SHALL each be at least 4× the ADC's total error away from any real reading. | CALC |
+| SN-10 | Dew Probe input within the ADC source-impedance limit; VREF+ stays valid; jack current limited. | Each Dew Probe input SHALL be within the ADC's source-impedance limit, its filter capacitor SHALL swamp the sample capacitor, VREF+ SHALL stay valid with the probes on it, and each jack SHALL limit the 3.3 V leaving the box. | CALC |
+| SN-11 | Every part meets the SCH-ELE-01 derating at 50 °C ambient. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient. | CALC |
+| SN-12 | External parts follow SHT4x Figure 1 and SCH-ELE-05/06; deviations listed with reasons. | The external components SHALL follow SHT4x Figure 1 and SCH-ELE-05/06; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
+| SN-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
+| SN-14 | Dew Probe tip ESD clamp for IEC 61000-4-2 level 4, off up to +3V3, leakage counted in SN-08. | Each Dew Probe tip SHALL have an ESD clamp at the jack for IEC 61000-4-2 level 4 (#81) that stays off up to `+3V3`; its leakage SHALL be counted in SN-08, and a strike SHALL not move the ADC pin out of its rails. | CALC |
 
 ## Application circuit and deviations
 

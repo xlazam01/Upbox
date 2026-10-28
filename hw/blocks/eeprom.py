@@ -26,6 +26,17 @@ Open: the I2C pull-ups are on the MCU sheet (MC-09); rise time is REQ-IO open po
 # role -> LCSC, as in EEPROM of hw/calc/storage_io.py
 CODES = {"U1": "C6482", "C1": "C1525"}
 
+FUNCTION = """Non-volatile storage: an AT24C256C (32 KB) on the internal I²C bus.
+
+NORMAL OPERATION
+- Holds the settings and the Box Name, two copies each.
+- Holds the stepper positions in a wear-levelled ring of records with CRC and sequence numbers. The ring lasts at least 1 million moves.
+- Writes are always enabled.
+
+FAULTS AND HOW THE BLOCK REACTS
+- Power lost during a move: firmware marks a move before the first step, so an interrupted move is detected at the next start.
+- A record torn by power loss fails its CRC, and the previous record is used."""
+
 
 def lcsc(code):
     return {"MPN": PARTS[code]["mpn"], "LCSC": code}
@@ -74,4 +85,5 @@ def build():
         a = u.pin(pin)
         p.wire(a, (140, a[1]))
         p.hlabel(name, (140, a[1]), "bidirectional", 0)
+    p.sides(FUNCTION)
     return p
