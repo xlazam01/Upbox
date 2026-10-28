@@ -349,6 +349,32 @@ alternative = "C94381"  # onsemi MMSZ3V3T1G, SOD-123, 3.14-3.47 V
 datasheet = "hw/datasheets/jingdao-bzt52c-series-datasheet.pdf"
 rating_src = "Jingdao BZT52C2V0-C39 datasheet 2017.08 p2: BZT52C3V3 VZ 3.1-3.5 V at 5 mA, IR 5 µA at 1 V; p1 PD 500 mW"
 
+[parts.C22395557]
+desc = "Zener 8.2 V 500 mW SOD-123 (7.79-8.61 V, 3 µA at 6.5 V) (QUSB gate-source clamp)"
+mpn = "MMSZ5237B"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 7.79
+vz_max_v = 8.61
+alternative = "C236103"  # onsemi MMSZ5237BT1G, SOD-123, same JEDEC 1N5237B limits
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p3: MMSZ5237BT1G VZ 7.79-8.61 V at 20 mA, IR 3 µA at 6.5 V; the LCSC listing of C22395557 gives the same limits (its datasheet is not stored: LCSC blocks scripted downloads)"
+
+[parts.C236103]
+desc = "Zener 8.2 V 500 mW SOD-123 (7.79-8.61 V, 3 µA at 6.5 V) (alternative for C22395557)"
+mpn = "MMSZ5237BT1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 7.79
+vz_max_v = 8.61
+alternative = "C22395557"  # hongjiacheng MMSZ5237B, SOD-123, same limits
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p3: MMSZ5237BT1G VZ 7.79-8.61 V at 20 mA, IR 3 µA at 6.5 V; p1 PD 500 mW"
+
 [parts.C534828]
 desc = "Smart high-side switch, single channel, 8.8 mΩ, PG-TSDSO-14"
 mpn = "BTS7008-1EPP"

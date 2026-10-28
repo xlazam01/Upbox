@@ -2,7 +2,7 @@
 
 Run `python hw/calc/logic_power.py` for the report that goes into the design note; the tests assert every check.
 Chain (#37): +12V_TAP -> RTAP -> 1 A fuse -> M7 ───┐
-             USB VBUS -> USBLC6 -> 500 mA PTC -> AO3401A (gate on +12V_TAP) ─┴─ TPS560430X -> +3V3
+             USB VBUS -> USBLC6 -> 500 mA PTC -> AO3401A (gate on +12V_TAP, 8.2 V zener G-S) ─┴─ TPS560430X -> +3V3
 Application circuit: TPS560430 SLVSE22B Figure 18 p15, Table 1 p15 (3.3 V at 1.1 MHz), design procedure p16-19."""
 import input_protection as ip
 import power_output as po
@@ -17,6 +17,7 @@ S_PTC = "bourns-mf-nsmf-datasheet.pdf"
 S_ESD = "st-usblc6-2-datasheet.pdf"
 S_PFET = "aos-ao3401a-datasheet.pdf"
 S_MCU = "st-stm32g0b1-datasheet.pdf"
+S_Z = "onsemi-mmsz5221bt1-series-datasheet.pdf"
 
 # ---------------------------------------------------------------- buck: TPS560430X
 VIN_ABS = ds(38, "V", S_BUCK, "SLVSE22B p4 7.1 VIN to GND max")
@@ -68,6 +69,23 @@ VTH_PFET = (ds(0.5, "V", S_PFET, "Rev 3.1 p2 VGS(th) -0.5 V min magnitude"),
 IDSS_PFET = ds(5e-6, "A", S_PFET, "Rev 3.1 p2 IDSS max at TJ = 55 °C, VDS = -30 V")
 RDS_PFET = ds(0.075, "Ω", S_PFET, "Rev 3.1 p2 RDS(ON) max at VGS = -10 V, TJ = 125 °C (worst listed)")
 K_RDS_45 = ds(60 / 50, "", S_PFET, "Rev 3.1 p2 RDS(ON) max at VGS = -4.5 V (60 mΩ) over -10 V (50 mΩ)")
+CISS_PFET = ds(645e-12, "F", S_PFET, "Rev 3.1 p2 Ciss typ at VDS = -15 V")
+
+# ---------------------------------------------------------------- QUSB gate-source clamp: MMSZ5237B (review STRICT-12)
+# The source (BUCK_IN, through RTAP into CIN) can rise faster than the gate (RQG into Ciss) on a fast tap edge, and the
+# gate faster than the source if the RC values swap; the zener holds VGS between -VZ and +VF for any edge.
+VZ_MAX = ds(8.61, "V", S_Z, "MMSZ5221BT1/D Rev 17 p3 MMSZ5237BT1G VZ max at IZT 20 mA")
+VZ_MIN = ds(7.79, "V", S_Z, "MMSZ5221BT1/D Rev 17 p3 MMSZ5237BT1G VZ min at IZT 20 mA")
+TC_Z = ds(6e-3, "V/K", S_Z, "MMSZ5221BT1/D Rev 17 p5 Fig 1 typical TC at VZ 8.2 V, read from graph (upper edge)")
+IR_Z = ds(3e-6, "A", S_Z, "MMSZ5221BT1/D Rev 17 p3 MMSZ5237BT1G IR max at VR 6.5 V")
+VR_Z = ds(6.5, "V", S_Z, "MMSZ5221BT1/D Rev 17 p3 MMSZ5237BT1G VR (leakage test point)")
+VF_Z = ds(0.9, "V", S_Z, "MMSZ5221BT1/D Rev 17 p3 VF max at IF 10 mA")
+IF_Z_TEST = ds(10e-3, "A", S_Z, "MMSZ5221BT1/D Rev 17 p3 VF test current")
+
+# ---------------------------------------------------------------- how fast +12V_TAP can rise on a hot-plug
+# +12V_TAP is the source of QOV, which the LM74800 HGATE turns on with a current source (REQ-IP)
+I_HGATE_SRC_MAX = ds(75e-6, "A", ip.S_RP, "SNOSD95C p6 7.5 I(HGATE) source current max")
+CRSS_QOV = ds(1438e-12, "F", ip.S_IRFS, "2014-11-06 p3 Dynamic Crss typ at VDS = 25 V (Fig 7: larger at lower VDS)")
 
 # ---------------------------------------------------------------- project decisions
 V_VBUS_MAX = decided(5.25, "V", "USB 2.0 VBUS maximum at the port")
@@ -93,11 +111,14 @@ K_RDS_HS_HOT = assume(1.5, "", "TPS560430 high-side RDS(on) at 125 °C over 25 �
 C_BIAS_OUT = assume(0.5, "", "22 µF 25 V 0805 X5R capacitance left at 3.3 V DC bias; no capacitor datasheet")
 I_3V3_TYP = assume(0.06, "A", "MCU ~20 mA + 1 INA226 + expander + EEPROM + TMC VIO + LEDs + dividers; until #36")
 I_3V3_MAX = assume(0.15, "A", "both boards, all LEDs, Ambient Sensor heater pulse, 3.3 V leaving the box; until #36")
+K_IR_Z_HOT = assume(2 ** 2.5, "", "MMSZ5237B leakage at 50 °C over 25 °C, doubling per 10 K (Fig 8 is typical only); "
+                    "taken at VR 6.5 V although VGS on USB is at most 5.25 V")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
     "RTAP": ("C17928", 1.0), "FTAP": ("C45157", None), "DTAP": ("C95872", None),
     "UESD": ("C7519", None), "FUSB": ("C75464", None), "QUSB": ("C15127", None), "RQG": ("C25744", 10e3),
+    "DQG": ("C22395557", None),
     "RCC1": ("C25905", 5.1e3), "RCC2": ("C25905", 5.1e3), "RSH": ("C26083", 1e6), "CSH": ("C1538", 4.7e-9),
     "RVB1": ("C25779", 33e3), "RVB2": ("C25794", 51e3),
     "UBUCK": ("C524782", None), "CIN1": ("C377773", 2.2e-6), "CIN2": ("C49678", 100e-9), "CBOOT": ("C1525", 100e-9),
@@ -179,10 +200,29 @@ def checks():
                        "VBUS absent, tap at the OVLO backstop"))
     out.append(at_most("LP-05", "TVS clamp vs QUSB VDS rating", V_TVS, VDS_PFET, "V", "transient"))
     out.append(at_most("LP-05", "QUSB VGS on USB / rating", V_VBUS_MAX / VGS_PFET, 0.8, ""))
-    # on USB alone the gate sits on the undriven +12V_TAP, lifted by DTAP's reverse leakage into the tap's dividers
-    v_gate = IR_D * tap_load_r()
+    # on USB alone the gate sits on the undriven +12V_TAP, lifted by DTAP's and DQG's reverse leakage into the tap's
+    # dividers; DQG's leakage also drops across RQG
+    i_z = IR_Z * K_IR_Z_HOT
+    v_gate = (IR_D + i_z) * tap_load_r() + i_z * val("RQG") * (1 + R_TOL)
     out.append(at_least("LP-05", "QUSB VGS on USB minus VGS(th) max", V_VBUS_MIN - usb_path_r() * i_usb - v_gate
-                        - VTH_PFET[1], 2.0, "V", f"fully on; gate at {1e3 * v_gate:.0f} mV from DTAP leakage"))
+                        - VTH_PFET[1], 2.0, "V", f"fully on; gate at {1e3 * v_gate:.0f} mV from DTAP and DQG leakage"))
+    out.append(at_most("LP-05", "QUSB VGS on USB vs DQG leakage test point", V_VBUS_MAX, VR_Z, "V",
+                       "DQG stays below its knee"))
+    # STRICT-12, hot-plug with USB attached: the tap rises no faster than HGATE can slew QOV's source (I / Crss); the
+    # gate then lags the tap by at most slew x RQG x Ciss on top of the USB-on VGS
+    slew = I_HGATE_SRC_MAX / CRSS_QOV
+    v_hp = V_VBUS_MAX + slew * val("RQG") * (1 + R_TOL) * CISS_PFET
+    out.append(at_most("LP-05", "QUSB |VGS| on a 12 V hot-plug / DQG VZ min", v_hp / VZ_MIN, 1.0, "",
+                       f"tap slew {1e-6 * slew:.3f} V/µs; DQG does not conduct"))
+    # any faster tap edge (a surge up to the TVS clamp): DQG holds VGS between +VF and -VZ
+    v_z = VZ_MAX + TC_Z * (po.TA_MAX - 25)
+    out.append(at_most("LP-05", "QUSB VGS clamped by DQG (VZ max at TA max) / rating", v_z / VGS_PFET, 0.8, "",
+                       "source faster than gate, any tap edge"))
+    i_clamp = V_TVS / (val("RQG") * (1 - R_TOL))
+    out.append(at_most("LP-05", "DQG current at the TVS clamp through RQG / VF test current", i_clamp / IF_Z_TEST, 1.0,
+                       "", f"{1e3 * i_clamp:.1f} mA, so VZ and VF stay inside their datasheet limits"))
+    out.append(at_most("LP-05", "QUSB VGS clamped by DQG forward / rating", VF_Z / VGS_PFET, 0.8, "",
+                       "gate faster than source"))
 
     # LP-06: no backfeed onto VBUS with no Host attached
     v_back = IDSS_PFET * (val("RVB1") + val("RVB2"))

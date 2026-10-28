@@ -17,7 +17,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 F1206 = "Fuse:Fuse_1206_3216Metric"
 
 NOTE = """Logic Power
-Purpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.
+Purpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.
 Requirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)
 Status: DRAFT
 Interface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)
@@ -29,8 +29,8 @@ Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the 
 
 # role -> LCSC, as in DESIGN of hw/calc/logic_power.py
 CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "FUSB": "C75464", "QUSB": "C15127",
-         "RQG": "C25744", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538", "RVB1": "C25779",
-         "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
+         "RQG": "C25744", "DQG": "C22395557", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538",
+         "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
          "LBUCK": "C96951", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
 
 
@@ -85,11 +85,17 @@ def build():
                 txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
     qusb = part("Transistor_FET:AO3401A", "Q1", "QUSB", "AO3401A", (70, yv - 2), 90, "Package_TO_SOT_SMD:SOT-23",
                 mirror="x", txt={"Reference": (3, -5, "left"), "Value": (3, -3.5, "left")})
-    rqg = res("R2", "RQG", "10k", (70, 87))
+    rqg = res("R2", "RQG", "10k", (70, 87), txt={"Reference": (-2, -1, "right"), "Value": (-2, 1, "right")})
     p.wire((20, yv), (34, yv), (40, yv), fusb.pin(1))
     p.wire(fusb.pin(2), qusb.pin(3))                              # drain to VBUS
     p.wire(qusb.pin(2), (bus, yv))                                # source to BUCK_IN
     p.wire(qusb.pin(1), rqg.pin(2))                               # gate to +12V_TAP: off while 12 V is present
+    dqg = part("Device:D_Zener", "D2", "DQG", "8.2V", (77, rqg.pin(2)[1]), 180, "Diode_SMD:D_SOD-123",
+               txt={"Reference": (0, -4.4, None), "Value": (0, -2.4, None)})
+    p.wire(dqg.pin(2), rqg.pin(2))                                # anode on the gate, cathode on BUCK_IN (STRICT-12)
+    p.junction(rqg.pin(2))
+    p.wire(dqg.pin(1), (bus, rqg.pin(2)[1]))
+    p.junction((bus, rqg.pin(2)[1]))
     p.wire(rqg.pin(1), (70, 84), (24, 84), (24, yt))
 
     rvb1 = res("R6", "RVB1", "33k", (40, yv + 3))
