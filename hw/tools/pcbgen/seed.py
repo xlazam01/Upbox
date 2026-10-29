@@ -36,7 +36,8 @@ def fmm(v):
 class Board:
     def __init__(self, project_dir):
         self.dir = project_dir
-        self.name = os.path.basename(os.path.normpath(project_dir))
+        # the project's name, as pcbgen finds it (a block test's project is <dir>_test)
+        self.name = next(f[:-len(".kicad_pro")] for f in os.listdir(project_dir) if f.endswith(".kicad_pro"))
         self.cfg = config.load(project_dir)
         self.board = pcbnew.LoadBoard(os.path.join(project_dir, self.name + ".kicad_pcb"))
         self.ox, self.oy = self.cfg["board"]["origin"]
