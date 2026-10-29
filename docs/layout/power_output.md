@@ -1,6 +1,6 @@
 # Power Output: layout constraints
 
-`[placement.power_output]` (PO1–3 and PO5, still the `seed.py` table) and `[placement.power_output_4]` (Dew Channel 1, J9) in `hw/base_unit/board.toml`. PO4 is laid out here; the other four instances are #116's. Status values as in [input_protection.md](input_protection.md).
+`[placement.power_output_top]` (PO1–3), `[placement.power_output_4]` (Dew Channel 1, J9) and `[placement.power_output_5]` (Dew Channel 2, J10) in `hw/base_unit/board.toml`. PO4 and PO5 are laid out here, and PO1–3 since #116 O1b. Status values as in [input_protection.md](input_protection.md).
 
 ## Documents
 
@@ -24,15 +24,16 @@
 
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
-| PO-L1 | T1 | #80 rule 2: ≥ 300 mm² of top-layer VS copper per switch, its own | deviation D1 (approved #182): 128 mm² on top, plus a 51 mm² B.Cu island and 8 exposed-pad vias into the In2 +12V plane |
+| PO-L1 | T1 | #80 rule 2 as restated in #116 ([thermal-path.md](../design/thermal-path.md)): RthJA ≤ 70 K/W per switch, met by ≥ 8 exposed-pad vias into the unbroken In2 +12V plane and top VS copper around the package | ok, all five: 8 vias (2 × 4, 0.3 mm), In2 solid under both switches, VS strip and wings on top, B.Cu island. Replaces D1 |
 | PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered), 8 mm from U1's centre (was 19 mm before the block slid down to J9, MartinLaza 2026-10-29). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
 | PO-L3 | T1 | CVS and CVSGND at VS and GND, small loop (block test #105) | check: CVS.1 → U1.15 ≤ 4, CVSGND.2 → U1.1 ≤ 4 |
 | PO-L4 | T1 | Control and sense parts at their pins: IN, DEN, IS, the GND resistor (block test) | check: RIN, RDEN, RGND, RSENSE, RIS_PROT at ≤ 2.5–3.5 mm, facing |
 | PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29) |
+| PO-L6 | T2 | PO5 as PO4 (#116) | ok: PO4's table turned the same way at J10 (U1 at (41.5, 100.5)); the strip and left wing stop at board x 34.5, clear of H2's keep-out (x 27–34). Checks PO-L2 to PO-L4 pass for U1501 with the same distances |
 
 ## Deviations
 
-D1 approved by MartinLaza on PR #182, 2026-10-29.
+D1 approved by MartinLaza on PR #182, 2026-10-29. Superseded in #116 by the restated #80 rule 2, which PO4 meets; kept for the record.
 
 - **D1: PO4 has 128 mm² of top VS copper, not 300 mm² (PO-L1).**
   - **Why:** the rect leaves room for a strip between the pin rows and two wings beside the package, nothing more.
@@ -43,8 +44,16 @@ D1 approved by MartinLaza on PR #182, 2026-10-29.
     - both are under the 120 °C limit (PO-10).
 - **Earlier estimate corrected:** the R1 floorplan proposal (#113) put PO1–3's 248 mm² at "about 55 K/W". Fig 10 reads about 60 K/W at 250 mm² on 2 oz, so the #80 recheck in #116 should use the plane path, not top area alone.
 
-## For #116
+## PO1–3 (#116 O1b)
 
-- **The four other instances:** PO1–3 and PO5 still use the seed table. They need the same treatment: the block-test layout turned towards their connector, the OUT pour to the connector pin, exposed-pad vias into In2.
-- **#80 rule 2:** restate it as a thermal-resistance target that the plane path meets, rather than a top-layer area.
-- **J10:** PO5's RCA (J10) is the same AV-5 part as J9.
+Approved by MartinLaza on PR #184, 2026-10-29: option O1b of `hw/spikes/floorplan_113/PO_options.png`.
+
+- **Connectors** (Micro-Fit 2×1, fixed): J6 (PO1, Host 5 A) at x 26.6, J7 (PO2) at 36.6, J8 (PO3) at 46.6. Pin 1 (OUT) is at y 8.1, the far pin; pin 2 (GND) at y 11.1.
+- **Layout:** `[placement.power_output_top]`, PO4's table packed to 9.7 mm across for the 10 mm pitch, turned so the OUT pins face up. U1 at y 19.6, centred 0.15 mm left of pin 1.
+- **OUT pour:** 6.3 mm wide from the OUT pins to y 6.6, past pin 1. Where it passes the GND pin it splits into two legs of 1.9 mm, 3.8 mm together against the 3.6 mm IPC-2221 needs at 6 A (PO-L2).
+- **Thermal (PO-L1):** 8 EP vias into In2, the B.Cu island and the VS strip; the three strips join into one +12V band. No wings.
+- **What moved for it:**
+  - H3 went from (26.5, 16) (#178 P3) to (58.5, 21), under J11. Screwdriver access and the Extension supports are to be checked on the #100 dummy.
+  - Input Protection gave up `[21, 13, 32, 28]` under J6, which held no parts.
+  - The VIN_RAW spine lost its spare pour there: J1 → bulk is now 72.2 mm at 60 oz·mm (was 65.6), PB-10 0.1354 W of 0.14 W, PB-08 design case 50.20 °C of 50.5.
+- **Freed for #117:** x 32–51.5, y 29–44 and x 51.5–65, y 13–29 (less H3's keep-out).

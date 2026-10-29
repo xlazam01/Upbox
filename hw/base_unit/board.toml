@@ -93,7 +93,7 @@ oz_mm = 8.7
 path = [[8.85, 16.5], [8.85, 29.5]]
 window = 23.5
 layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
-pour = [[2.5, 14.0, 23.0, 28.0], [23.0, 19.5, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]   # round the H3 keep-out (#178)
+pour = [[2.5, 14.0, 21.5, 28.0], [2.5, 28.0, 14.6, 33.4]]   # #116 O1b: the piece under J6 went to PO1   # round the H3 keep-out (#178)
 vias = { pitch = 3.0, across = 2.5, half = 5.5 }
 ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
 [[spine]]
@@ -215,7 +215,7 @@ rotation = 90
 # Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
 [[hole]]
 ref = "H3"
-at = [26.5, 16.0]        # #178 P3 (MartinLaza, 2026-10-29): behind J6, out of the input path below J1
+at = [58.5, 21.0]        # #116 O1b (MartinLaza, 2026-10-29): under J11, out of J6's column (was #178 P3, (26.5, 16))
 [[hole]]
 ref = "H2"
 at = [30.5, 99.0]        # MartinLaza 2026-10-29: out of PO4, which now runs straight to J9 (RCA)
@@ -247,8 +247,8 @@ name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head,
 rect = [27.0, 95.5, 34.0, 102.5]
 layers = "copper"
 [[keepout]]
-name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#178: moved behind J6)
-rect = [23.0, 12.5, 30.0, 19.5]
+name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#116 O1b: under J11)
+rect = [55.0, 17.5, 62.0, 24.5]
 layers = "copper"
 
 # Mating counterparts, drawn on the "Counterparts" user layer: a top-view
@@ -337,21 +337,27 @@ protrude = 1.5
 # and PO5 take the free pockets.
 [[block]]
 sheet = "Input_Protection_1"
-rects = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]   # #178: the area H3 left under J1
+rects = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28]]   # #116 O1b: [21, 13, 32, 28] under J6 went to PO1   # #178: the area H3 left under J1
 anchor = [10, 20]
 at = [8.7, 38.5]          # QRP (#115)
 [[block]]
-sheet = "Power_Output_1"   # J6
-rects = [[32, 13, 43, 44]]
-at = [37.50, 28.50]         # seed (seed.py)
+sheet = "Power_Output_1"   # J6. #116 O1b (MartinLaza, 2026-10-29): PO1-3 straight under J6/J7/J8, OUT pins up
+rects = [[21.5, 12.5, 31.5, 29]]
+at = [26.49, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Power_Output_2"   # J7
-rects = [[43, 13, 54, 44]]
-at = [48.50, 28.50]         # seed (seed.py)
+rects = [[31.5, 12.5, 41.5, 29]]
+at = [36.48, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Power_Output_3"   # J8
-rects = [[54, 13, 65, 44]]
-at = [59.50, 28.50]         # seed (seed.py)
+rects = [[41.5, 12.5, 51.5, 29]]
+at = [46.48, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Stepper_Supply_1"
 rects = [[65, 15, 71, 40]]
@@ -411,9 +417,10 @@ rects = [[20, 92, 34, 104]]
 at = [24.5, 98.5]         # left of H2 (moved here 2026-10-29)
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 104], [50, 82, 56, 94]]
-at = [41.00, 98.50]
-rotation = 90         # seed (seed.py)
+rects = [[34, 82, 50, 107.6], [50, 82, 56, 94]]   # down to J10's courtyard (y 107.6)
+at = [41.5, 100.5]        # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
+rotation = 270
+placement = "power_output_5"
 anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
@@ -985,37 +992,6 @@ near = [
   { role = "CTMR", pad = "1", to_role = "U1", to = "10", max = 6.0 },
 ]
 
-# power_output: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
-[placement.power_output]
-anchor = "U1"
-anchor_rotation = 0
-place = [
-  { role = "COUT", at = [3.3, 3.95], rotation = 0 },
-  { role = "CVSGND", at = [-3.3, -3.95], rotation = 0 },
-  { role = "RIN", at = [-4.85, -0.79], rotation = 90 },
-  { role = "RIS_PROT", at = [-4.84, 1.51], rotation = 270 },
-  { role = "DZ1", at = [-2.7, 4.02], rotation = 0 },
-  { role = "RADC", at = [-3.84, 6.02], rotation = 0 },
-  { role = "RDEN", at = [-0.34, -3.65], rotation = 180 },
-  { role = "RBIAS", at = [-4.34, -5.78], rotation = 180 },
-  { role = "RGND", at = [-0.34, -4.95], rotation = 0 },
-  { role = "RPD", at = [4.85, -1.16], rotation = 90 },
-  { role = "RSENSE", at = [0.66, 4.01], rotation = 270 },
-  { role = "CSENSE", at = [-1.85, 6.02], rotation = 0 },
-  { role = "CVS", at = [2.45, -4.07], rotation = 0 },
-]
-near = [
-  { role = "COUT", pad = "1", to = "8", max = 2.5 },
-  { role = "CVSGND", pad = "2", to = "1", max = 2.5 },
-  { role = "RIN", pad = "2", to = "2", max = 2.5 },
-  { role = "RIS_PROT", pad = "1", to = "4", max = 3.0 },
-  { role = "RDEN", pad = "2", to = "3", max = 4.0 },
-  { role = "RGND", pad = "1", to = "1", max = 4.0 },
-  { role = "RPD", pad = "1", to = "12", max = 2.5 },
-  { role = "RSENSE", pad = "1", to = "4", max = 5.5 },
-]
-
 # dew_probe: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
 # step and placement review still apply; `near` rows hold what the seed achieved.
 [placement.dew_probe]
@@ -1073,5 +1049,86 @@ near = [
   { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
   { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
   { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]
+
+
+# Power Output 5 (Dew Channel 2, J10 RCA): PO4's table, the strip and left wing stopped at local y 7.0 (board x 34.5)
+# to stay in the rect and clear of H2's keep-out (x 27-34). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
+[placement.power_output_5]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 7.0], priority = 1, solid = true, name = "VS strip {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 7.0], priority = 0, solid = true, name = "VS wing {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]
+
+# Power Output 1-3 (J6 Host 5 A, J7, J8; Micro-Fit 2x1, OUT is pin 1, the far pin): PO4's table packed to 9.7 mm
+# across for the 10 mm connector pitch (#116 O1b), turned 90 degrees so the OUT pins face the connector. No wings:
+# #80 rule 2 as restated in #116 needs the 8 EP vias into In2 and the strip. The OUT pour reaches past pin 1
+# (local x 13 = board y 6.6) and splits round the GND pin.
+[placement.power_output_top]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.8],  rotation = 0 },
+  { role = "CVSGND",   at = [-2.6, -3.85], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -3.1], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.8], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.65], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 0.5],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 1.65], rotation = 180 },
+  { role = "DZ1",      at = [-6.3, 3.4],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 1.65], rotation = 180 },
+  { role = "CSENSE",   at = [-8.0, 0.0],  rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.8], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.1],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 13.0, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -4.8, 2.0, 4.8], priority = 1, solid = true, name = "VS strip {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },
   { role = "RPD",    pad = "1", to = "14", max = 3.5 },
 ]
