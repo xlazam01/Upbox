@@ -37,7 +37,7 @@ custom = """(version 1)
   (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
-  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
 (rule "VS, sense and coil escapes at the TMC2209 pins"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
@@ -95,6 +95,13 @@ pattern = "/Light_Output_1/LIGHT_VIN"   # the Light eFuse output to both paths
 track = 0.8
 clearance = 0.3
 current = 2.0
+[[netclass]]
+name = "ServoOut"
+pattern = "/FP_SERVO_V"   # Servo V+, the servo eFuse OUT to J13.2 (REQ-FP)
+track = 0.5
+clearance = 0.15
+current = 3.0             # FP: 1.5 A continuous, 3 A peaks (the eFuse limits at about 4 A and latches off)
+carrier = { zone = "SERVO_V*", width = 1.5, outer = true, measure = true }
 
 # #80 decision 1: L2 solid GND, L3 power pours. +12V_IN fills L3 wherever no other 12 V net's spine takes it.
 [[plane]]
@@ -441,8 +448,8 @@ anchor = [44, 51]
 [[block]]
 sheet = "Servo_Rail_1"   # J13
 rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
-at = [88.50, 101.00]         # seed (seed.py)
-anchor = [88, 104]
+at = [58.8, 76.0]         # U1, the TPS5430: power pins down into the [56, 80, 62, 94] rect (docs/layout/servo_rail.md)
+anchor = [59, 76]
 [[block]]
 sheet = "Power_Output_4"   # J9
 rects = [[2.5, 74, 20, 107.6]]   # down to J9's courtyard (y 107.6)
@@ -686,70 +693,130 @@ near = [
   { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
 ]
 
-# servo_rail: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# Servo Rail (TPS5430 SLVS632L 7.4, TPS259470L SLVSFC9C 8.4.1; docs/layout/servo_rail.md). Rect A is one row, U1 | L1 |
+# COUT1 (28.1 of its 28.5 mm): U1 turned so its power pins face down into rect D (CIN1 under VIN, D1 under PH) and PH
+# (pin 8) is the corner pin next to L1 pin 1; the VSENSE ladder and select FETs above pin 4, the far corner from PH;
+# U1's DAP vias are outside the J14 spine window (x > 66). The rail crosses to rect B down the free column left of J14.
+# Rect B, top to bottom: COUT2, the eFuse (IN from the top, OUT down towards J13, its ILM / dV/dt / timer column as the
+# Stepper Supply), CEO and DOUT on the Servo V+ pour, the signal clamp above the J13.4 / J13.3 gap. Rect C: the signal
+# clamp node (RSM, DZ, RPU, RSC) and the Servo V+ sense divider for PA2.
 [placement.servo_rail]
 anchor = "U1"
-anchor_rotation = 0
+anchor_rotation = 270
 place = [
-  { role = "L1", at = [-11.0, -26.5], rotation = 180 },
-  { role = "COUT1", at = [-22.5, -26.5], rotation = 90 },
-  { role = "COUT2", at = [1.5, -11.5], rotation = 0 },
-  { role = "D1", at = [4.2, -4.9], rotation = 0 },
-  { role = "U2", at = [-1.5, -5.5], rotation = 0 },
-  { role = "DOUT", at = [4.7, -20.0], rotation = 90 },
-  { role = "CEO", at = [4.7, -25.97], rotation = 90 },
-  { role = "CEF", at = [-28.95, -23.25], rotation = 180 },
-  { role = "RFB1", at = [-28.01, -25.25], rotation = 180 },
-  { role = "RFB2", at = [-30.03, -25.25], rotation = 180 },
-  { role = "ROV2", at = [5.11, -2.23], rotation = 0 },
-  { role = "RSELA", at = [-29.01, -26.75], rotation = 180 },
-  { role = "QSELA", at = [-29.0, -29.69], rotation = 270 },
-  { role = "RSELB", at = [-31.03, -26.75], rotation = 180 },
-  { role = "QSELB", at = [-30.54, -19.81], rotation = 90 },
-  { role = "RGSA", at = [-27.54, -32.62], rotation = 0 },
-  { role = "RGSB", at = [-30.98, -16.88], rotation = 0 },
-  { role = "ROV1", at = [-27.51, -20.25], rotation = 180 },
-  { role = "RILMA", at = [4.91, -0.73], rotation = 0 },
-  { role = "RILMB", at = [4.91, 0.77], rotation = 0 },
-  { role = "REN", at = [-1.72, -3.37], rotation = 0 },
-  { role = "RFLT", at = [6.78, -1.61], rotation = 90 },
-  { role = "RVS1", at = [6.7, -25.01], rotation = 90 },
-  { role = "RVS2", at = [6.7, -27.03], rotation = 90 },
-  { role = "CDVDT", at = [7.4, -7.78], rotation = 90 },
-  { role = "CTMR", at = [7.4, -10.18], rotation = 90 },
-  { role = "CBOOT", at = [5.18, 2.1], rotation = 0 },
-  { role = "CVS", at = [6.68, -29.02], rotation = 0 },
-  { role = "DZ", at = [-28.0, -9.5], rotation = 90 },
-  { role = "RSC", at = [-30.83, -7.85], rotation = 180 },
-  { role = "DSE", at = [-31.3, -9.35], rotation = 0 },
-  { role = "RSM", at = [-30.51, -10.85], rotation = 0 },
-  { role = "RPU", at = [-30.51, -12.35], rotation = 0 },
-  { role = "CIN1", at = [-28.0, -14.5], rotation = 90 },
-  { role = "CIN2", at = [4.2, -31.0], rotation = 90 },
+  { role = "L1", at = [9.8, -1.35], rotation = 0 },  # pin 1 (PH) left, at U1 pin 8; pin 2 (rail) right, into COUT1
+  { role = "COUT1", at = [21.15, -1.35], rotation = 90 },  # + down, on the rail pour to the J14 column
+  { role = "CBOOT", at = [2.1, -4.9], rotation = 270 },  # BOOT pad down on pin 1, the PH pad 2 mm from the PH pour
+  { role = "RFB2", at = [-2.25, -4.8], rotation = 90 },  # VSENSE ladder above pin 4, VSENSE pads down
+  { role = "RFB1", at = [-1.15, -4.8], rotation = 270 },
+  { role = "RSELA", at = [-0.05, -4.8], rotation = 90 },
+  { role = "RSELB", at = [1.05, -4.8], rotation = 90 },
+  { role = "QSELA", at = [-1.0, -8.0], rotation = 270 },  # drain down to RSELA
+  { role = "QSELB", at = [2.6, -8.7], rotation = 270 },  # drain down to RSELB
+  { role = "RGSA", at = [-0.5, -11.0], rotation = 180 },  # gate pull-down above the gate
+  { role = "RGSB", at = [3.2, -11.4], rotation = 180 },
+  { role = "CIN1", at = [-1.6, 6.3], rotation = 270 },  # + up under VIN (pin 7)
+  { role = "CIN2", at = [-1.6, 11.05], rotation = 270 },
+  { role = "D1", at = [1.4, 7.45], rotation = 270 },  # cathode up under PH (pin 8), anode on the 5 x 5 mm GND pour
+  { role = "COUT2", at = [31.8, 13.5], rotation = 0 },  # + left, where the rail arrives from the J14 column
+  { role = "CEF", at = [29.9, 18.97], rotation = 0 },  # IN bypass, pad 1 over the IN strip's top end
+  { role = "ROV1", at = [26.8, 19.2], rotation = 0 },  # OVLO divider top, beside the left column
+  { role = "U2", at = [29.7, 21.5], rotation = 0 },  # IN from the top, OUT down towards J13
+  { role = "REN", at = [26.7, 20.85], rotation = 180 },  # left column at EN, OVLO, FLT (pins 1, 2, 4)
+  { role = "ROV2", at = [26.7, 21.95], rotation = 180 },
+  { role = "RFLT", at = [26.7, 23.05], rotation = 0 },
+  { role = "CTMR", at = [32.7, 20.25], rotation = 0 },  # right column at ITIMER, ILM, DVDT (pins 10, 9, 7), as the Stepper Supply
+  { role = "RILMA", at = [32.7, 21.33], rotation = 0 },
+  { role = "RILMB", at = [32.7, 22.41], rotation = 0 },
+  { role = "CDVDT", at = [32.7, 23.49], rotation = 0 },
+  { role = "CEO", at = [30.5, 25.35], rotation = 270 },  # + up, under the OUT strip
+  { role = "DOUT", at = [35.7, 24.4], rotation = 270 },  # cathode up on the OUT branch
+  { role = "DSE", at = [28.4, 27.35], rotation = 0 },  # signal clamp above the J13.4 / J13.3 gap: signal pad left, straight down the gap
+  { role = "DZ", at = [33.8, 4.5], rotation = 90 },  # clamp node at the bottom
+  { role = "RSM", at = [36.0, 6.15], rotation = 180 },
+  { role = "RPU", at = [36.0, 5.0], rotation = 180 },
+  { role = "RSC", at = [34.7, 8.0], rotation = 0 },  # SERVO_SIG leaves right, down the B edge to DSE
+  { role = "RVS1", at = [36.8, -2.0], rotation = 90 },
+  { role = "RVS2", at = [36.8, -4.0], rotation = 90 },
+  { role = "CVS", at = [35.6, -3.02], rotation = 270 },
+]
+copper = [
+  # PH (pin 8) to L1 pin 1 and the D1 cathode, kept small (SLVS632L 7.4.1); pours, no fan-out vias
+  { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [1.55, 1.85, 6.8, 3.95], priority = 3, solid = true, no_fanout = true, name = "PH {sheet}" },
+  { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [2.9, -3.4, 6.8, 3.95], priority = 3, solid = true, no_fanout = true, name = "PH 2 {sheet}" },
+  { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [0.55, 3.5, 2.4, 4.8], priority = 3, solid = true, no_fanout = true, name = "PH 3 {sheet}" },
+  # top-side GND under U1 round the DAP and pin 6 (SLVS632L 7.4.1); the footprint's 8 DAP vias go into L2
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-2.8, -1.7, 1.2, 3.6], priority = 2, solid = true, name = "{net} DAP {sheet}" },
+  # D1 anode: 3.5 x 9.5 mm of GND (thermal-path rule 9's 5 x 5 mm) with CIN2's GND pad, 9 vias into L2
+  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-0.35, 8.0, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 {sheet}" },
+  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-2.8, 11.7, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 2 {sheet}" },
+  { kind = "vias", role = "D1", pad = "2", cols = [0.2, 1.4, 2.6], rows = [12.4, 14.0, 15.6] },
+  # rail: L1 pin 2, COUT1 +, the free column left of J14 (x 84.5-85.55, F.Cu, with B.Cu beside the J14 pads down to
+  # y 83), wide again below J14, COUT2 +, the eFuse IN strip. L4 stays free at x 84.5-86.4, y 83.3-106 for Light+ (#195)
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [12.8, -0.7, 25.7, 3.95], priority = 2, solid = true, no_fanout = true, name = "{net} rail {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, -0.7, 26.75, 12.5], priority = 2, solid = true, no_fanout = true, name = "{net} J14 column {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [23.2, -0.7, 25.7, 3.95], priority = 2, solid = true, name = "{net} rail L4 {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.7, -0.7, 26.75, 7.0], priority = 2, solid = true, name = "{net} J14 column L4 {sheet}" },
+  { kind = "vias", role = "L1", pad = "2", cols = [23.8, 24.9], rows = [1.6, 2.9] },
+  { kind = "vias", role = "L1", pad = "2", cols = [26.2], rows = [5.6, 6.5] },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 8.35, 30.3, 9.0], priority = 2, solid = true, no_fanout = true, name = "{net} under J14 {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 9.0, 30.3, 15.0], priority = 2, solid = true, no_fanout = true, name = "{net} COUT2 {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [27.9, 14.75, 29.75, 20.2], priority = 2, solid = true, no_fanout = true, name = "{net} eFuse IN {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [29.15, 20.0, 29.75, 21.2], priority = 2, solid = true, no_fanout = true, name = "{net} IN strip {sheet}" },
+  # eFuse thermal vias (thermal-path rule 11): 4 on IN into an L3 rail island, 4 on OUT into an L3 Servo V+ island
+  { kind = "vias", role = "U2", pad = "5", cols = [28.4, 29.3], rows = [16.6, 17.5] },
+  { kind = "zone", role = "U2", pad = "5", layer = "In2.Cu", rect = [27.6, 15.9, 30.2, 18.1], priority = 2, solid = true, name = "{net} island {sheet}" },
+  # Servo V+ (the ServoOut carrier): OUT strip down to CEO + and the DOUT cathode, down the left of rect B, past
+  # J13.4 on its left into J13.2. J13.4 (signal) takes its track down the J13.4 / J13.3 gap; J13.3 (Light+) is left
+  # free for L4
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [29.65, 21.8, 30.25, 23.0], priority = 2, solid = true, no_fanout = true, name = "{net} OUT strip {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [27.8, 22.85, 31.2, 25.7], priority = 2, solid = true, no_fanout = true, name = "SERVO_V {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [27.8, 24.1, 36.6, 25.7], priority = 2, solid = true, no_fanout = true, name = "{net} east {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [34.6, 21.0, 36.6, 26.2], priority = 2, solid = true, no_fanout = true, name = "{net} DOUT {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [25.7, 23.7, 28.1, 30.0], priority = 2, solid = true, no_fanout = true, name = "{net} left {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [23.0, 28.0, 25.8, 35.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 leg {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [23.0, 32.85, 27.4, 35.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 pin {sheet}" },
+  { kind = "vias", role = "U2", pad = "6", cols = [28.4], rows = [24.1, 25.1] },
+  { kind = "vias", role = "U2", pad = "6", cols = [32.2, 33.2], rows = [25.0] },
+  { kind = "zone", role = "U2", pad = "6", layer = "In2.Cu", rect = [27.8, 23.5, 33.8, 25.6], priority = 2, solid = true, name = "{net} island {sheet}" },
+  # GND: the right column's GND pads on one strip with two vias above it; DSE and CEO share a pour with two vias
+  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 18.4, 35.6, 19.4], priority = 3, solid = true, name = "{net} column {sheet}" },
+  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 19.4, 34.4, 23.9], priority = 3, solid = true, name = "{net} column 2 {sheet}" },
+  { kind = "vias", role = "CTMR", pad = "2", cols = [33.9, 34.9], rows = [18.9] },
+  { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [28.6, 26.4, 32.6, 28.2], priority = 3, solid = true, name = "{net} ESD {sheet}" },
+  { kind = "vias", role = "CEO", pad = "2", cols = [31.2, 32.1], rows = [27.85] },
 ]
 near = [
-  { role = "L1", pad = "1", to = "8", max = 26.5 },
-  { role = "COUT1", pad = "1", to_role = "U2", to = "5", max = 28.0 },
-  { role = "COUT2", pad = "1", to_role = "U2", to = "5", max = 6.5 },
-  { role = "CEO", pad = "1", to_role = "U2", to = "6", max = 20.5 },
-  { role = "CEF", pad = "1", to_role = "U2", to = "5", max = 32.0 },
-  { role = "RFB1", pad = "1", to_role = "U2", to = "5", max = 33.0 },
-  { role = "RFB2", pad = "1", to = "4", max = 38.5 },
-  { role = "ROV2", pad = "1", to_role = "U2", to = "2", max = 8.5 },
-  { role = "RSELA", pad = "1", to = "4", max = 39.0 },
-  { role = "RSELB", pad = "1", to = "4", max = 40.5 },
-  { role = "RGSA", pad = "1", to_role = "QSELA", to = "1", max = 2.5 },
+  { role = "CIN1", pad = "1", to = "7", max = 3.5 },  # VIN bypass (SLVS632L 7.4.1)
+  { role = "D1", pad = "1", to = "8", max = 3.5 },  # catch diode at PH
+  { role = "L1", pad = "1", to = "8", max = 5.5 },  # inductor at PH (pad centre; the pad edge is 1.3 mm from pin 8)
+  { role = "CBOOT", pad = "2", to = "1", max = 2.0 },  # BOOT
+  { role = "RFB2", pad = "1", to = "4", max = 2.5 },  # VSENSE
+  { role = "RFB1", pad = "2", to = "4", max = 2.5 },
+  { role = "RSELA", pad = "1", to = "4", max = 3.0 },
+  { role = "RSELB", pad = "1", to = "4", max = 3.5 },
+  { role = "RSELA", pad = "2", to_role = "QSELA", to = "3", max = 2.5 },  # drain
+  { role = "RSELB", pad = "2", to_role = "QSELB", to = "3", max = 3.0 },
+  { role = "RGSA", pad = "1", to_role = "QSELA", to = "1", max = 2.5 },  # gate pull-down
   { role = "RGSB", pad = "1", to_role = "QSELB", to = "1", max = 2.5 },
-  { role = "ROV1", pad = "1", to_role = "U2", to = "5", max = 30.0 },
-  { role = "RILMA", pad = "1", to_role = "U2", to = "9", max = 7.5 },
-  { role = "RILMB", pad = "1", to_role = "U2", to = "9", max = 9.0 },
-  { role = "REN", pad = "1", to_role = "U2", to = "1", max = 3.5 },
-  { role = "RFLT", pad = "2", to_role = "U2", to = "4", max = 10.0 },
-  { role = "RVS1", pad = "1", to_role = "U2", to = "6", max = 21.0 },
-  { role = "CDVDT", pad = "1", to_role = "U2", to = "7", max = 9.0 },
-  { role = "CTMR", pad = "1", to_role = "U2", to = "10", max = 9.5 },
-  { role = "CBOOT", pad = "1", to = "8", max = 5.0 },
+  { role = "COUT1", pad = "1", to_role = "L1", to = "2", max = 7.5 },  # output cap at the inductor's rail end
+  { role = "CEF", pad = "1", to_role = "U2", to = "5", max = 3.0 },  # IN bypass (SLVSFC9C 8.4.1)
+  { role = "REN", pad = "1", to_role = "U2", to = "1", max = 2.0 },  # EN
+  { role = "ROV2", pad = "1", to_role = "U2", to = "2", max = 2.0 },  # OVLO
+  { role = "ROV1", pad = "2", to_role = "U2", to = "2", max = 3.5 },  # OVLO top
+  { role = "RFLT", pad = "2", to_role = "U2", to = "4", max = 2.0 },  # FLT
+  { role = "CTMR", pad = "1", to_role = "U2", to = "10", max = 2.5 },  # ITIMER
+  { role = "RILMA", pad = "1", to_role = "U2", to = "9", max = 2.5 },  # ILM
+  { role = "RILMB", pad = "1", to_role = "U2", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to_role = "U2", to = "7", max = 2.5 },  # dV/dt
+  { role = "CEO", pad = "1", to_role = "U2", to = "6", max = 3.0 },  # >= 1 uF at OUT (SLVSFC9C 8.4.1)
+  { role = "DOUT", pad = "1", to_role = "U2", to = "6", max = 6.5 },  # Schottky at OUT
+  { role = "RSC", pad = "1", to_role = "DZ", to = "1", max = 2.5 },  # clamp node
+  { role = "RSM", pad = "2", to_role = "DZ", to = "1", max = 2.5 },
+  { role = "RPU", pad = "2", to_role = "DZ", to = "1", max = 2.5 },
+  { role = "CVS", pad = "1", to_role = "RVS2", to = "1", max = 2.0 },  # filter at the divider tap
+  { role = "COUT2", pad = "1", to_role = "U2", to = "5", max = 8.5 },  # rail bulk at the eFuse
+  { role = "RVS1", pad = "1", to_role = "U2", to = "6", max = 25.0 },  # Servo V+ sense, 100 k, no current: in rect C on the MCU side
 ]
 
 # EEPROM (docs/layout/io_expander_eeprom.md): pins 5-8 face the MCU, C1 straight off VCC (pin 8). A0-A2 and GND (pins 1-4)
