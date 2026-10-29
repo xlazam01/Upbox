@@ -309,9 +309,12 @@ class Obstacles:
 
 
 def fanout(board, cfg, add, obs):
-    """A via per SMD pad of the plane nets, next to the pad and clear of every other pad and via, with a short
-    track: the plane connections are placed, not left to the autorouter."""
+    """Vias per SMD pad of the plane nets, next to the pad and clear of every other pad and via, each with a short
+    track at 0, 45 or 90 degrees: the plane connections are placed, not left to the autorouter. Parts whose
+    reference starts with a `[fanout] multi` prefix (capacitors, TVS) get two vias a pad, three on a pad of 4 mm² or
+    more, so a bypass or clamp current does not share one via's inductance (pcb-layout PW-12, MOT-41)."""
     nets = cfg.get("fanout", {}).get("nets", [])
+    multi = tuple(cfg.get("fanout", {}).get("multi", []))
     g = group(board, COPPER)
     pours = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE) and z.GetFirstLayer() == pcbnew.F_Cu]
     width = 0.3
@@ -330,27 +333,36 @@ def fanout(board, cfg, add, obs):
         if any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours):
             continue  # inside a pour of its own net, which has its own vias
         dx, dy = px - to_mm(fp.GetPosition().x), py - to_mm(fp.GetPosition().y)
-        n = math.hypot(dx, dy) or 1.0
-        base = math.atan2(dy / n, dx / n)
-        half = to_mm(max(pad.GetBoundingBox().GetWidth(), pad.GetBoundingBox().GetHeight())) / 2
-        spot = None
-        for d in (half + rad + 0.25, half + rad + 0.6, half + rad + 1.0):
-            for turn in (0, 90, -90, 45, -45, 135, -135, 180):
-                a = base + math.radians(turn)
-                x, y = px + d * math.cos(a), py + d * math.sin(a)
-                path = [(px + (x - px) * t, py + (y - py) * t, width / 2) for t in (0.25, 0.5, 0.75)]
-                if obs.free(x, y, net, own=pad, path=path):
-                    spot = (x, y)
+        base = round(math.degrees(math.atan2(dy, dx)) / 90) * 90  # away from the part, snapped to an axis
+        bb = pad.GetBoundingBox()
+        w, h = to_mm(bb.GetWidth()), to_mm(bb.GetHeight())
+        want = (3 if w * h >= 4.0 else 2) if multi and fp.GetReference().startswith(multi) else 1
+        got = 0
+        for _ in range(want):
+            spot = None
+            for d in (0.25, 0.6, 1.0):
+                for turn in (0, 90, -90, 45, -45, 135, -135, 180):
+                    a = math.radians(base + turn)
+                    ca, sa = round(math.cos(a), 6), round(math.sin(a), 6)
+                    # from the pad centre out past the pad edge along this direction
+                    reach = (w / 2 / abs(ca) if abs(ca) > 1e-6 else math.inf)
+                    reach = min(reach, h / 2 / abs(sa) if abs(sa) > 1e-6 else math.inf)
+                    x, y = px + (reach + rad + d) * ca, py + (reach + rad + d) * sa
+                    path = [(px + (x - px) * t, py + (y - py) * t, width / 2) for t in (0.25, 0.5, 0.75)]
+                    if obs.free(x, y, net, own=pad, path=path):
+                        spot = (x, y)
+                        break
+                if spot:
                     break
-            if spot:
+            if not spot:
                 break
-        if not spot:
-            print(f"  fan-out: no room for a via at {fp.GetReference()}.{pad.GetNumber()} ({net})")
-            continue
-        add(via(board, net, spot, obs.size))
-        add(track(board, net, pad.GetPosition(), vec(*spot), width))
-        obs.vias.append(spot)
-        placed += 1
+            add(via(board, net, spot, obs.size))
+            add(track(board, net, pad.GetPosition(), vec(*spot), width))
+            obs.vias.append(spot)
+            got += 1
+        placed += got
+        if got < want:
+            print(f"  fan-out: {fp.GetReference()}.{pad.GetNumber()} ({net}) got {got} of {want} vias")
     if nets:
         print(f"  fan-out: {placed} vias")
 

@@ -79,6 +79,7 @@ name = "+12V plane"
 # Plane nets: every SMD pad on the board gets its own via to its plane before autorouting
 [fanout]
 nets = ["GND", "+12V_IN"]
+multi = ["C", "D"]      # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more
 
 # The 12 V spine (#111, REQ-PB PB-10): one entry per net along J1 -> input protection -> bulk, poured on L1, L3 and L4
 # as named zones. The FETs and the shunt between the nets are parts, not copper. `oz_mm` is each section's floor:

@@ -81,7 +81,9 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 6. **Protection decoupling sits at the clamped node** (the TVS cathode, the connector pin), not at the free end of the part.
 7. **Current that changes layer has vias for it.** Every SMD pad on a spine gets an `ends` entry: ≤ `[copper] via_current` per via, the vias ≥ 0.25 mm off the pad. Then feed the role lengths from `--check` into `hw/calc/power_budget.py` and keep PB-08 and PB-10 green.
 8. **No vias in soldered pads** unless #174 decides filled-and-capped.
-9. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
+9. **Tracks run at 0, 45 or 90 degrees**, like a person routes, never on a straight diagonal from pad to via. `--check` fails any track off those angles (GP-30).
+10. **Capacitors and TVS reach the plane through at least two vias a pad** (three on a large pad, such as an SMC TVS), never one: one via's inductance is in series with the clamp or bypass current (PW-12, MOT-41). The fan-out does this for `[fanout] multi` prefixes; `--check` warns about a short pad.
+11. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
 
 ## Guardrails
 
