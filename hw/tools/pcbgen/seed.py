@@ -16,11 +16,11 @@ import math
 import os
 import re
 import sys
-import tomllib
 
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(__file__))
+import config  # noqa: E402
 import pcbgen  # noqa: E402
 
 GAP = 0.05        # courtyard to courtyard (courtyards carry their own margin)
@@ -37,7 +37,7 @@ class Board:
     def __init__(self, project_dir):
         self.dir = project_dir
         self.name = os.path.basename(os.path.normpath(project_dir))
-        self.cfg = tomllib.load(open(os.path.join(project_dir, "board.toml"), "rb"))
+        self.cfg = config.load(project_dir)
         self.board = pcbnew.LoadBoard(os.path.join(project_dir, self.name + ".kicad_pcb"))
         self.ox, self.oy = self.cfg["board"]["origin"]
         self.fps = {f.GetReference(): f for f in self.board.GetFootprints()}

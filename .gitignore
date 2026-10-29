@@ -22,3 +22,10 @@ hw/**/out/*.ses
 hw/**/out/freerouting.log
 hw/**/out/logs/
 hw/base_unit/out/drc.json
+# pcbgen --variant: scratch copies of a project
+hw/*.variant-*/
+
+# KiCad's local history, automatic backups and lock files (committed by mistake once, #184)
+hw/**/.history/
+hw/**/*-backups/
+hw/**/*.lck

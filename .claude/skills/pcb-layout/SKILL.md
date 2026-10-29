@@ -65,7 +65,7 @@ The #105 inputs (§4.1: outline, stack, fab, assembly, currents) are answered in
    - a deviation with its reason.
 
    Done when no applicable T0/T1 rule is left without one of the three.
-3. **Variants**, when the block has a real choice of arrangement. Build 2–3 structurally different tables inside the block's floorplan rect (`variants.md` §6.2). Each variant passes the placement review below before it is scored; score them with the same `--check`. Report in the §6.7 table and let MartinLaza pick. Until #167 adds `--variant`, place each one in a scratch copy of the project, never the committed board.
+3. **Variants**, when the block has a real choice of arrangement. Build 2–3 structurally different tables inside the block's floorplan rect (`variants.md` §6.2). Each variant passes the placement review below before it is scored; score them with the same `--check`. Report in the §6.7 table and let MartinLaza pick. Write each one as a variant TOML (a few `[[block]]`, `[[hole]]` or `[placement.x]` entries) and run `pcbgen --variant <file>`. It works in a scratch `<project>.variant-<name>/` and never writes the committed board.
 4. **Place and check.** Run `--place`, then `--check --unrouted` (or `--check` once routed), then `--render`. Read `out/top.png` (the per-block PNGs in `out/` are from #115 and stale). Done when it exits 0, prints no `warn near`, and every item of the placement review holds.
 5. **PR.** Use the `pr` skill. List the checks added, the review items for #120, and the deviations (rule ID, why) for approval. If a new check type was added, move its row in `rule-checks.md`. A constraint that needs a part the schematic doesn't have is a **schematic finding**: record it in the block's layout doc, then file a `change-request` issue under #173, which batches them for one G2 reopen. Placement goes on without it.
 
@@ -84,10 +84,13 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 9. **Tracks run at 0, 45 or 90 degrees**, like a person routes, never on a straight diagonal from pad to via. `--check` fails any track off those angles (GP-30).
 10. **Capacitors and TVS reach the plane through at least two vias a pad** (three on a large pad, such as an SMC TVS), never one: one via's inductance is in series with the clamp or bypass current (PW-12, MOT-41). The fan-out does this for `[fanout] multi` prefixes; `--check` warns about a short pad.
 11. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
+12. **A power block faces its connector.** The switch's output pins point at the connector, and the output copper runs straight to the connector's power pin. The PR states that pin distance. A block rect starts from the connector's column and from what sits in it: holes, spine pours, a GND pin between the power pin and the switch. The R1 rects put PO1–3 11 mm to the side of J6–J8, and no check caught it (#184). Mounting holes and rects are variables, so move them rather than route round them. The Extension supports (H2, H3, J14) only need to stay spread enough to carry the Extension's loads.
+13. **Datasheet thermal rules are translated to this stackup.** A figure for a board with no planes (1s0p, a copper area on 2 oz) or for JEDEC 2s2p doesn't carry over as an area. Restate it as an RthJA target the calc checks, and say which path meets it here (exposed-pad vias into which plane, 0.5 oz inner copper). See the BTS7008 in `docs/design/thermal-path.md` rule 2 (#116).
 
 ## Guardrails
 
 - KiCad is closed during a run.
 - Commit hand-moved parts locked before a run.
+- Stage board files by name. Never `git add hw/base_unit` as a whole: KiCad's history and backup folders sit there (they are in `.gitignore`, but name the files anyway).
 - Read the board back after every write. Hand-typed coordinates are trusted only after `--check` agrees.
 - Say "DRC clean" only after `--check` ran with zones refilled (it does that itself).

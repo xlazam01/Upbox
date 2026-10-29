@@ -9,13 +9,15 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | §2 T0, GP-01 | Fixed parts unmoved: connectors, holes, J14 pins | `[[part]]` / `[[hole]]` placed once, then `mechanical()` errors on a moved locked part | Enforced |
 | §2 T0 | Every placed part inside the outline | Parts still waiting for their block sit off board on purpose; nothing checks a placed part against the outline beyond DRC edge clearance | Partly (DRC) |
 | CUR-01…06, PW-30, MOT-35 | Copper width for current | `carriers()`: track and carrier width by IPC-2221 per net-class `current`; the 12 V spine by `[[spine]]` loss | Enforced (IPC-2221 only; §3.5 says don't mix it with 2152) |
+| CUR-01, placement review 12 | A carrier pour's real width between switch and connector, where another net's pad narrows it | `carrier = { …, measure = true }`: `narrowest()` samples the fill across the pour from the switch pads to the connector pad (the Power Output OUT pours, `PowerOut`) | Enforced on the OUT pours; VMOT once it reaches the drivers (#117) |
+| Placement review 12 | A power block faces its connector | The OUT carrier must hold the connector pad and its measured width passes; the pin distance is in the PR | Partly enforced, review |
 | CUR-07, CUR-08, PW-53 | Vias per amp at a layer change | `ends` in each `[[spine]]`: vias near each SMD end against `[copper] via_current`, their resistance added to the spine length | Enforced on the 12 V spine; not yet on block carriers (VMOT) |
 | §3.7, MCU-07, PW-06/07/10, MOT-04/05, USB-01, PW-12 | Decoupling cap, TVS and ESD part close to their pin or connector | `near` (pad → pad, `max` mm) in `[placement.<block>]` | Declared, so every block must declare one per cap/protection part |
 | MOT-02/03/10, BLDC-08, AN-33 | Kelvin and sense routing, sense resistors symmetric | `near` for placement; the sense routes in the block's `copper` | Declared, review |
 | PW-01/08, MOT-04, BLDC-02 | Hot-loop area | — | Missing #165 |
 | MCU-30, §3.7 loop | Decoupling loop polygon | — | Missing #165 |
 | §6.4 | HPWL, ratsnest crossings, congestion ≤ 0.7 | — | Missing #165 |
-| §6 | Block variants scored by one scorer | — | Missing #167 |
+| §6 | Block variants scored by one scorer | `pcbgen --variant opt.toml` runs one variant through the same `--check` on a scratch copy; scoring and the §6.7 table are by hand | Partly; metrics #165, scorer #167 |
 | MOT-01, MOT-40, §3.6, PW-55 | Thermal vias and copper under hot parts, L2 unbroken under them | — | Missing #112 |
 | CU-20, AN-01, PW-35, GP-03 | Ground plane ≥ 75 % intact, no splits under loops | L2 is a solid GND `[[plane]]`; #112 checks it under hot parts only | Partly #112, review |
 | DFM-03 | Active parts ≥ 3 mm from the board edge | — | Missing #166 |
@@ -23,7 +25,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
 | GP-25, §4.2 | Passives face their pin and sit at it | `near` fails when the other pad of a two-pad part is closer; `--check` warns on passives on an IC pin without a `near` row | Enforced (facing), warned (coverage) |
 | USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
-| §4.5 | DRC on every committed board | CI job | Missing #110 |
+| §4.5 | DRC on every committed board | CI job `board-checks`: `pcbgen --check` on each board in the KiCad 10.0.0 container, and the committed `out/summary.txt` and `out/spine.json` must match (a stale summary fails) | Enforced |
 | DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |
 | PW-03/21/31/32/33, PW-20, GP-24, PW-23 | Buck order, inductor and SW node, FB away from noise | Placement order in the table, `near` for the parts | Declared, review |
 | GP-09/10/11, GP-15, AN-07 | Heat sources apart; electrolytics, crystal and sensors away from heat | #80 thermal calcs; no distance check | Review |

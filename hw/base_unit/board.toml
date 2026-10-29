@@ -59,6 +59,13 @@ clearance = 0.3
 current = 11.5            # the input latch, sustained (REQ-IP)
 carrier = { spine = true }
 [[netclass]]
+name = "PowerOut"
+pattern = ["/OUT_*"]      # the five switched outputs, BTS7008 OUT to the connector (REQ-PO)
+track = 0.5
+clearance = 0.3           # switched 12 V: the 12 V classes keep 0.3 mm (#105)
+current = 6.0             # PO-01: the channel sheet's 6 A rating (ADR 0007); the Host output is 5.5 A
+carrier = { zone = "OUT *", width = 6.3, outer = true, measure = true }   # measure: the fill's narrowest cross-section
+[[netclass]]
 name = "Motor"
 pattern = "/VMOT"
 track = 1.0
@@ -1080,41 +1087,10 @@ near = [
 # Power Output 5 (Dew Channel 2, J10 RCA): PO4's table, the strip and left wing stopped at local y 7.0 (board x 34.5)
 # to stay in the rect and clear of H2's keep-out (x 27-34). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
 [placement.power_output_5]
-anchor = "U1"
-place = [
-  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
-  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
-  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
-  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
-  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
-  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
-  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
-  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
-  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
-  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
-  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
-  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
-  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
-]
+extends = "power_output_4"
 copper = [
-  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
-  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
-  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
-  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 7.0], priority = 1, solid = true, name = "VS strip {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 7.0], priority = 0, solid = true, name = "VS wing {sheet}" },
-  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
-]
-near = [
-  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
-  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
-  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
-  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
-  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
-  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
-  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
-  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
-  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
 ]
 
 # Power Output 1-3 (J6 Host 5 A, J7, J8; Micro-Fit 2x1, OUT is pin 1, the far pin): PO4's table packed to 9.7 mm
@@ -1122,7 +1098,7 @@ near = [
 # #80 rule 2 as restated in #116 needs the 8 EP vias into In2 and the strip. The OUT pour reaches past pin 1
 # (local x 13 = board y 6.6) and splits round the GND pin.
 [placement.power_output_top]
-anchor = "U1"
+extends = "power_output_4"
 place = [
   { role = "CVS",      at = [1.0, -3.8],  rotation = 0 },
   { role = "CVSGND",   at = [-2.6, -3.85], rotation = 180 },
@@ -1136,23 +1112,9 @@ place = [
   { role = "CSENSE",   at = [-8.0, 0.0],  rotation = 180 },
   { role = "RBIAS",    at = [-8.0, -1.8], rotation = 0 },
   { role = "COUT",     at = [5.6, 3.1],   rotation = 270 },
-  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
 ]
 copper = [
   { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 13.0, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
-  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
-  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
-  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -4.8, 2.0, 4.8], priority = 1, solid = true, name = "VS strip {sheet}" },
 ]
-near = [
-  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
-  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },
-  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
-  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
-  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },
-  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },
-  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },
-  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },
-  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
-]
+drop = ["VS wing {sheet}", "VS wing 2 {sheet}"]
