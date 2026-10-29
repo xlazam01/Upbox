@@ -89,8 +89,6 @@
 			(outputdirectory "")
 		)
 	)
-	(property "ISSUE_DATE" "")
-	(property "REVISION" "0")
 	(footprint "Package_SO:HVSSOP-10-1EP_3x3mm_P0.5mm_EP1.83x1.89mm"
 		(layer "F.Cu")
 		(uuid "00184c25-c4c4-4351-919f-4749255c0deb")

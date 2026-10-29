@@ -108,6 +108,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: apt-get update -qq && apt-get install -y -qq git
+      - name: Install KiCad's default library tables (DRC compares footprints with their libraries)
+        run: |
+          mkdir -p "$HOME/.config/kicad/10.0"
+          cp /usr/share/kicad/template/sym-lib-table "$HOME/.config/kicad/10.0/"
+          cp /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - name: pcbgen --check on every board
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
