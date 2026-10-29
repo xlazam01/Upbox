@@ -2,8 +2,8 @@ DRC (kicad-cli, schematic parity):
   clean
 Project checks:
   ok   carrier Output: 6.3 mm wide outer, IPC-2221 needs 1.56 mm for 3.3 A at 10 K
-  ok   carrier zone /PO1_OUT holds 7/7 switch and connector pads
   ok   carrier zone /PO2_OUT holds 7/7 switch and connector pads
+  ok   carrier zone /PO1_OUT holds 7/7 switch and connector pads
   ok   carrier Power12V: 44.0 mm wide inner, IPC-2221 needs 21.10 mm for 6.6 A at 10 K
   ok   carrier zone +12V plane holds 1/1 switch and connector pads
   ok   carrier Ground: 44.0 mm wide inner, IPC-2221 needs 21.10 mm for 6.6 A at 10 K
