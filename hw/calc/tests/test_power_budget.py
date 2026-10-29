@@ -30,3 +30,12 @@ def test_check_ids_exist_in_the_contract():
     text = (REQ / "REQ-PB-power-budget.md").read_text(encoding="utf-8")
     for c in pb.checks():
         assert f"| {c.req} |" in text, c.req
+
+
+def test_spine_lengths_come_from_the_board():
+    """The budget's spine lengths are the board's: pcbgen --check writes them at the cross-section the budget uses."""
+    import json
+    d = json.loads(pathlib.Path(pb.BOARD_SPINE).read_text(encoding="utf-8"))
+    assert d["nominal_oz_mm"] == pb.SPINE
+    assert pb.L_SPINE_IN == pytest.approx(d["roles_mm"]["in"] * 1e-3)
+    assert pb.L_SPINE_LINK == pytest.approx(d["roles_mm"]["link"] * 1e-3)

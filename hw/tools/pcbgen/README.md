@@ -17,11 +17,13 @@ Run one at a time or several in one call. They always run in this order.
 |---|---|
 | `--place` | Writes `[rules]` and `[[netclass]]` into the `.kicad_pro` and the custom rules into the `.kicad_dru`. Syncs the footprints with the schematic: new parts go off board, removed parts are deleted, a changed footprint is swapped in place. Redraws the outline and keep-outs. Places the fixed parts and holes once, places every `[[block]]` that has an `at`, then redraws the script's power copper. |
 | `--route` | Clears the old routing, exports Specctra DSN, runs Freerouting headless, imports the session, then draws the outer `[[pour]]`s. |
-| `--check` | Fills the zones, then runs DRC with schematic parity and the project checks: track and carrier widths by IPC-2221, carrier zones holding their pads, `near` distances, and spine cross-sections. Draws the spine samples on the `Spine` layer (`User.2`). Writes `out/summary.txt` and `out/drc.json`. Exit 1 on any DRC error or failed check; with `--unrouted`, unconnected items are listed but don't fail (a board that is placed and not routed yet). |
+| `--check` | Fills the zones, then runs DRC with schematic parity and the project checks: track and carrier widths by IPC-2221, carrier zones holding their pads, `near` distances, and spine cross-sections. Draws the spine samples on the `Spine` layer (`User.2`). Writes `out/summary.txt`, `out/drc.json` and `out/spine.json` (the spine role lengths, which `hw/calc/power_budget.py` reads, so they're never copied by hand). Exit 1 on any DRC error or failed check; with `--unrouted`, unconnected items are listed but don't fail (a board that is placed and not routed yet). |
 | `--render` | Writes PNGs of the copper layers, the Spine layer and both 3D sides to `out/`. |
 | `--counterparts` | Redraws only the mating-plug envelopes on `User.1`. |
 
 `--out FILE` writes somewhere else and skips the guard, for example to compare a run with the board.
+
+`--variant opt.toml` lays a TOML over `board.toml` and works on a scratch copy of the project, `<project>.variant-<name>/` next to it (git ignores it), so the committed board is never written. Tables merge key by key; `[[block]]` entries merge by `sheet`, `[[part]]` and `[[hole]]` by `ref`, and `[[keepout]]`, `[[spine]]`, `[[plane]]` and `[[netclass]]` by `name`. `drop = true` removes an entry. In a variant, fixed parts and holes move to where the overlay puts them. Example: H3 elsewhere is a `[[hole]]` with `ref` and `at` plus its `[[keepout]]` with `name` and `rect`.
 
 ## Who owns what
 
@@ -63,6 +65,7 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 | `[[block]]` | One per sheet instance: `sheet`, and `rects`, `anchor` and `refs` for the floorplan (#113). With `at` (and optional `rotation`, in steps of 90°) the instance is placed from its sheet's `[placement]`. |
 | `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`; a two-pad part also has to face the pin (its other pad not closer) unless the row has `face = false`. `--check` warns about each block's two-pad passives on an IC pin that have no `near` row. |
 | `[[block]] placement` | the name of a `[placement]` table for this instance, when its rects need another shape than the sheet's own table |
+| `[placement.x] extends` | start from another table (`config.py`): `place` and `near` rows replace the parent's rows with the same `role`, `copper` items replace the item with the same `name`, new rows are added, and `drop` lists roles and copper names to remove. PO5 and PO1–3 extend PO4's table |
 | `carrier.pending` | refs whose pads the carrier zone doesn't reach yet because a later ticket lays that copper (`pending_note` says which); listed, not failed |
 
 Parts are matched to roles by the schematic `Role` field, inside the block's sheet instance.

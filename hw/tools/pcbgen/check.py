@@ -32,6 +32,36 @@ def oz(cfg, layer):
     return c.get("outer_oz", 1.0) if layer in ("F.Cu", "B.Cu") else c.get("inner_oz", 0.5)
 
 
+def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
+    """The narrowest cross-section (mm, and where) of a carrier's fill between its switch pads and the connector pad:
+    the net's fill summed across the zone's short axis, sampled along the long one. Stops a pad radius short of the
+    connector pad, whose drill hole the fill leaves open."""
+    box = zones[0].GetBoundingBox()
+    for z in zones[1:]:
+        box.Merge(z.GetBoundingBox())
+    horiz = box.GetWidth() > box.GetHeight()
+    along = (lambda q: to_mm(q.x)) if horiz else (lambda q: to_mm(q.y))
+    c = conn.GetPosition()
+    toward = 1 if along(c) > sum(along(p.GetPosition()) for p in switch) / len(switch) else -1
+    reach = [along(p.GetPosition()) + toward * to_mm(max(p.GetBoundingBox().GetWidth(), p.GetBoundingBox().GetHeight())) / 2
+             for p in switch]
+    u0 = max(reach) if toward > 0 else min(reach)
+    u1 = along(c) - toward * to_mm(conn.GetBoundingRadius())
+    lo, hi = ((to_mm(box.GetTop()), to_mm(box.GetBottom())) if horiz else (to_mm(box.GetLeft()), to_mm(box.GetRight())))
+    best = (math.inf, None)
+    n = int(abs(u1 - u0) / step)
+    for i in range(n + 1):
+        u = u0 + toward * i * step
+        hits = 0
+        for j in range(int((hi - lo) / res) + 1):
+            v = lo + (j + 0.5) * res
+            pt = vec(u, v) if horiz else vec(v, u)
+            hits += any(z.HitTestFilledArea(layer, pt, 0) for z in zones)
+        if hits * res < best[0]:
+            best = (hits * res, (u, (lo + hi) / 2) if horiz else ((lo + hi) / 2, u))
+    return best
+
+
 def carriers(board, cfg):
     """Track width against net-class current, and each current carrier: wide enough by IPC-2221 and holding every
     switch and connector pad of its net."""
@@ -92,6 +122,17 @@ def carriers(board, cfg):
                          f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
                          + (f", missing {' '.join(missing)}" if missing else "")
                          + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
+            # measured: the fill between switch and connector, where a pad of another net can narrow it
+            sw = [p for r, p in pads if r[0] == "U"]
+            cn = [p for r, p in pads if r[0] == "J"]
+            if k.get("measure") and sw and len(cn) == 1 and not missing:
+                w, at = narrowest(same, layer, sw, cn[0])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier zone {z.GetZoneName()}: narrowest {w:.2f} mm at "
+                             f"({at[0] - cfg['board']['origin'][0]:.1f}, {at[1] - cfg['board']['origin'][1]:.1f}) between "
+                             f"{cn[0].GetParentFootprint().GetReference()}.{cn[0].GetNumber()} and the switch, "
+                             f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
     return fails, lines
 
 
@@ -142,7 +183,7 @@ def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     return width, -lo, hi
 
 
-def spines(board, cfg):
+def spines(board, cfg, roles_out=None):
     """Sample each spine's cross-section along its centreline: Σ width × oz of the spine net's copper on every layer
     inside the corridor, against the spine's floor `oz_mm`. Samples within half a pour width of a bend are skipped
     (the cross-section there runs along the other leg). The copper's resistance is reported as an equivalent length
@@ -153,11 +194,11 @@ def spines(board, cfg):
     board.SetLayerName(layer_id, SPINE_LAYER[1])
     result = []
     pcbgen.redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == layer_id],
-                  lambda: result.append(sample_spines(board, cfg, layer_id)))
+                  lambda: result.append(sample_spines(board, cfg, layer_id, roles_out)))
     return result[0]
 
 
-def sample_spines(board, cfg, layer_id):
+def sample_spines(board, cfg, layer_id, roles_out=None):
     def line(a, b, w):
         s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
         s.SetStart(vec(*a))
@@ -233,6 +274,8 @@ def sample_spines(board, cfg, layer_id):
         l_eq += extra
         if "role" in s:
             roles[s["role"]] = roles.get(s["role"], 0.0) + l_eq
+    if roles_out is not None:
+        roles_out.update({r: round(l, 1) for r, l in roles.items()})
     for role, l in sorted(roles.items()):
         lines.append(f"info spine role {role}: {l:.1f} mm at {nominal:g} oz·mm (the power budget's length)")
     return fails, lines
@@ -337,7 +380,8 @@ def run(pcb, cfg, sch, out, unrouted=False):
     board = pcbnew.LoadBoard(pcb)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg)):
+    roles = {}
+    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
         fails += f
         lines += l
     pcbgen.save(board, pcb)
@@ -348,6 +392,11 @@ def run(pcb, cfg, sch, out, unrouted=False):
     summary += [f"Checked in {time.time() - t:.0f} s"]
     with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(summary) + "\n")
+    if roles:  # the spine lengths hw/calc/power_budget.py reads, mm at spine_nominal
+        with open(os.path.join(out, "spine.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"nominal_oz_mm": cfg.get("copper", {}).get("spine_nominal", 60.0), "roles_mm": roles}, f,
+                      indent=2, sort_keys=True)
+            f.write("\n")
     print("\n".join(summary))
     errors = [k for k in counts if k[1] == "error" and not (unrouted and k[0] == "unconnected_items")]
     return 1 if fails or errors else 0

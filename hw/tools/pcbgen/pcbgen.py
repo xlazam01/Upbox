@@ -23,10 +23,10 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
@@ -386,14 +386,17 @@ def at_spec(fp, x, y, rot, bottom=False):
             and fp.IsFlipped() == bottom)
 
 
-def fix(fp, x, y, rot, bottom, locked, fresh, errors):
-    """A footprint the spec fixes: placed when new; later only checked, because the board keeps hand edits."""
+def fix(fp, x, y, rot, bottom, locked, fresh, errors, refix=False):
+    """A footprint the spec fixes: placed when new; later only checked, because the board keeps hand edits.
+    `refix` (a variant) moves it to the spec instead: a variant may move fixed parts and holes."""
     if fresh:
-        if bottom:
+        if fp.IsFlipped() != bottom:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
         fp.SetOrientationDegrees(rot)
         fp.SetPosition(vec(x, y))
         fp.SetLocked(locked)
+    elif not at_spec(fp, x, y, rot, bottom) and locked and refix:
+        fix(fp, x, y, rot, bottom, locked, True, errors)
     elif not at_spec(fp, x, y, rot, bottom) and locked:
         p = fp.GetPosition()
         errors.append(f"{fp.GetReference()} sits at ({to_mm(p.x):.3f}, {to_mm(p.y):.3f}) "
@@ -413,7 +416,7 @@ def mechanical(board, cfg, fps, new, comps, fresh_board):
     errors = []
     for e in cfg.get("part", []):
         fix(fps[e["ref"]], ox + e["at"][0], oy + e["at"][1], e.get("rotation", 0), e.get("side") == "bottom",
-            True, e["ref"] in new, errors)
+            True, e["ref"] in new, errors, cfg.get("_variant", False))
     holes = {fp.GetReference(): fp for fp in board.GetFootprints() if not fp.GetPath().AsString()}
     for h in cfg.get("hole", []):
         fp = holes.get(h["ref"])
@@ -424,7 +427,8 @@ def mechanical(board, cfg, fps, new, comps, fresh_board):
             fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                              | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
             board.Add(fp)
-        fix(fp, ox + h["at"][0], oy + h["at"][1], 0, False, h.get("locked", True), h["ref"] not in holes, errors)
+        fix(fp, ox + h["at"][0], oy + h["at"][1], 0, False, h.get("locked", True), h["ref"] not in holes, errors,
+            cfg.get("_variant", False))
     if errors:
         raise SystemExit("fixed parts moved outside board.toml:\n  " + "\n  ".join(errors))
 
@@ -572,6 +576,19 @@ def place(project_dir, name, cfg, pcb, out):
     print(f"wrote {out}")
 
 
+def variant_copy(project_dir, variant):
+    """A scratch copy of the project beside it (same depth, so ${KIPRJMOD}/../lib still resolves), fresh each run."""
+    name = os.path.splitext(os.path.basename(variant))[0]
+    vdir = f"{project_dir}.variant-{name}"
+    if os.path.isdir(vdir):
+        shutil.rmtree(vdir)
+    os.makedirs(os.path.join(vdir, "out"))
+    for f in os.listdir(project_dir):
+        if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_dru", ".kicad_pcb", "-lib-table")):
+            shutil.copy2(os.path.join(project_dir, f), vdir)
+    return vdir
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
@@ -585,20 +602,26 @@ def main():
     ap.add_argument("--counterparts", action="store_true",
                     help="only redraw the counterparts layer of the existing board, leaving everything else")
     ap.add_argument("--out", help="write here instead of the project's board (the guard does not apply)")
+    ap.add_argument("--variant", help="lay this TOML over board.toml and work on a scratch copy of the project, "
+                                      "<project>.variant-<name>/ beside it; the committed board is never written")
     a = ap.parse_args()
     if not (a.place or a.route or a.check or a.render or a.counterparts):
         ap.error("name a step: --place, --route, --check, --render or --counterparts")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import config
     project_dir = os.path.abspath(a.project_dir)
-    with open(os.path.join(project_dir, "board.toml"), "rb") as f:
-        cfg = tomllib.load(f)
+    cfg = config.load(project_dir, a.variant)
+    if a.variant:
+        project_dir = variant_copy(project_dir, a.variant)
+        cfg["_variant"] = True
+        print(f"variant: working in {project_dir}")
     pros = [f for f in os.listdir(project_dir) if f.endswith(".kicad_pro")]
     if len(pros) != 1:
         raise SystemExit(f"expected one .kicad_pro in {project_dir}, found {len(pros)}")
     name = pros[0][:-len(".kicad_pro")]
     pcb = os.path.join(project_dir, f"{name}.kicad_pcb")
     out = os.path.abspath(a.out) if a.out else pcb
-    if not a.out and (a.place or a.route or a.check or a.counterparts):  # --check writes the spine layer
+    if not a.out and not a.variant and (a.place or a.route or a.check or a.counterparts):  # --check writes the spine layer
         guard(pcb)
 
     if a.counterparts:

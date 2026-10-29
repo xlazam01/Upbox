@@ -3,7 +3,9 @@
 Run `python hw/calc/power_budget.py` for the report; the tests assert every check. Load currents are taken at 12 V
 for resistive loads; converter loads (Servo Rail, Light Output constant current, logic) are taken at VS min, where
 they draw the most input current."""
+import json
 import math
+import os
 
 from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
@@ -88,9 +90,20 @@ P_SPINE_MAX = decided(0.14, "W", "#111, raised from 0.10 W on #177 by MartinLaza
 DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
 # The board check (pcbgen --check, #115) samples the spine's copper and reports each segment as the length of a
 # 60 oz·mm spine with the same resistance; these lengths are that figure, so spine_r(length, SPINE) is the board's.
-L_SPINE_IN = decided(72.2e-3, "m", "#115, #168, #116 O1b (VIN_RAW pour under J6 given to PO1): board, J1 → input protection → bulk, as length at 60 oz·mm, layer-change vias included (pcbgen --check)")
+BOARD_SPINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "base_unit", "out", "spine.json")
+
+
+def board_spine(role):
+    """A spine length (m) as the Base Unit's `pcbgen --check` last wrote it to the committed out/spine.json, so the
+    budget never runs on a hand-copied figure."""
+    with open(BOARD_SPINE, encoding="utf-8") as f:
+        d = json.load(f)
+    return d["roles_mm"][role] * 1e-3
+
+
+L_SPINE_IN = decided(board_spine("in"), "m", "#115: board, J1 → input protection → bulk, as length at 60 oz·mm, layer-change vias included (pcbgen --check → hw/base_unit/out/spine.json)")
 L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the switch row is placed (#116)")
-L_SPINE_LINK = decided(295.2e-3, "m", "#115, #116 O1b: board, CBULK → J14 on the L3 plane (about 10 oz·mm over 47 mm), as length at 60 oz·mm, layer-change vias included (pcbgen --check)")
+L_SPINE_LINK = decided(board_spine("link"), "m", "#115: board, CBULK → J14 on the L3 plane (about 10 oz·mm over 47 mm), as length at 60 oz·mm, layer-change vias included (pcbgen --check → hw/base_unit/out/spine.json)")
 
 
 def spine_r(length, oz_mm):
