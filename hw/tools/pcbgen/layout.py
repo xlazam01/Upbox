@@ -63,7 +63,8 @@ def copper_signature(items):
         if isinstance(it, pcbnew.ZONE):
             o = it.Outline()
             pts = tuple((o.CVertex(i).x, o.CVertex(i).y) for i in range(o.TotalVertices()))
-            sig.append(("zone", it.GetZoneName(), it.GetNetname(), it.GetFirstLayer(), it.GetAssignedPriority(), pts))
+            sig.append(("zone", it.GetZoneName(), it.GetNetname(), it.GetFirstLayer(), it.GetAssignedPriority(),
+                        it.GetLocalClearance(), pts))
         elif it.GetClass() == "PCB_VIA":
             sig.append(("via", it.GetPosition().x, it.GetPosition().y, it.GetNetname(), it.GetWidth(pcbnew.F_Cu),
                         it.GetDrill()))
@@ -227,20 +228,29 @@ def power_copper(board, cfg, comps, clear_routing_too):
                 x0, x1 = max(min(x0, x1), bx0), min(max(x0, x1), bx1)
                 y0, y1 = max(min(y0, y1), by0), min(max(y0, y1), by1)
                 layer = board.GetLayerID(c["layer"])
-                add(zone(board, net, layer, rect(x0, y0, x1, y1), priority=c.get("priority", 2),
-                         name=c.get("name", "{net}").format(net=net, sheet=blk["sheet"]), solid=c.get("solid", False)))
+                z = add(zone(board, net, layer, rect(x0, y0, x1, y1), priority=c.get("priority", 2),
+                             name=c.get("name", "{net}").format(net=net, sheet=blk["sheet"]),
+                             solid=c.get("solid", False)))
+                if "clearance" in c:  # below KiCad's 0.5 mm zone default, for a pour that meets a fine-pitch pin
+                    z.SetLocalClearance(mm(c["clearance"]))
                 if c.get("no_fanout"):
                     keep.append((x0, y0, x1, y1))
             elif c["kind"] == "vias":
                 for cx in c["cols"]:
                     for cy in c["rows"]:
                         add(via(board, net, xf(cx, cy), cfg["rules"]["via"]))
+            elif c["kind"] == "track":  # a fixed escape from a fine-pitch pin the router can't reach (#114)
+                pts = [vec(*xf(x, y)) for x, y in c["path"]]
+                for a, b in zip(pts, pts[1:]):
+                    add(track(board, net, a, b, c["width"], board.GetLayerID(c.get("layer", "F.Cu"))))
             else:
-                raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone or vias")
+                raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias or track")
 
     obstacles = Obstacles(board, cfg, keep)
     obstacles.vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y)) for v in g.GetItems()
                       if v.GetClass() == "PCB_VIA"]
+    obstacles.tracks = [(to_mm(t.GetStart().x), to_mm(t.GetStart().y), to_mm(t.GetEnd().x), to_mm(t.GetEnd().y),
+                         to_mm(t.GetWidth()) / 2, t.GetNetname()) for t in g.GetItems() if t.GetClass() == "PCB_TRACK"]
     for s in cfg.get("spine", []):
         spine(board, cfg, s, add, obstacles)
     fanout(board, cfg, add, obstacles)
@@ -264,7 +274,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
 
 class Obstacles:
     """Where a script via may go: inside the board, outside copper keep-outs and current pours, clear of every pad
-    by the larger net-class clearance, and clear of the vias placed so far."""
+    by the larger net-class clearance, and clear of the vias placed so far and of the block copper's tracks."""
 
     def __init__(self, board, cfg, keep):
         r = cfg["rules"]
@@ -282,6 +292,7 @@ class Obstacles:
         self.boxes = [(p, to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom()))
                       for p in self.pads for bb in [p.GetBoundingBox()]]
         self.vias = []
+        self.tracks = []  # block copper tracks: (x0, y0, x1, y1, half width, net)
 
     def clearance(self, net):
         c = next((c for c in self.classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
@@ -313,21 +324,41 @@ class Obstacles:
             for sx, sy, w in path:  # sample points of the track to the via, with its half width
                 if x0 - w < sx < x1 + w and y0 - w < sy < y1 + w:  # any other pad, same net included
                     return False
+        for ax, ay, bx, by, hw, tnet in self.tracks:
+            if tnet == net:
+                continue
+            gap = max(self.clearance(net), self.clearance(tnet)) + hw
+            if seg_dist(x, y, ax, ay, bx, by) < gap + rad or any(
+                    seg_dist(sx, sy, ax, ay, bx, by) < gap + w for sx, sy, w in path):
+                return False
         return True
+
+
+def seg_dist(x, y, ax, ay, bx, by):
+    """Distance from (x, y) to the segment a-b."""
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(x - ax - t * dx, y - ay - t * dy)
 
 
 def fanout(board, cfg, add, obs):
     """Vias per SMD pad of the plane nets, next to the pad and clear of every other pad and via, each with a short
     track at 0, 45 or 90 degrees: the plane connections are placed, not left to the autorouter. Parts whose
     reference starts with a `[fanout] multi` prefix (capacitors, TVS) get two vias a pad, three on a pad of 4 mm² or
-    more, so a bypass or clamp current does not share one via's inductance (pcb-layout PW-12, MOT-41)."""
+    more, so a bypass or clamp current does not share one via's inductance (pcb-layout PW-12, MOT-41).
+
+    With `[fanout] ep_ties`, a pin of a fine-pitch package on the net of the package's exposed pad gets no via: a
+    straight track under the package ties it to the exposed pad, whose vias reach the plane (TMC2209 §21.2: all GND
+    pins to the die pad). The vias would otherwise stand in a row 0.5 mm apart outside the pins, where the signal
+    pins between them have to escape (#114)."""
     nets = cfg.get("fanout", {}).get("nets", [])
     multi = tuple(cfg.get("fanout", {}).get("multi", []))
+    ties = cfg.get("fanout", {}).get("ep_ties", False)
     g = group(board, COPPER)
     pours = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE) and z.GetFirstLayer() == pcbnew.F_Cu]
     width = 0.3
     rad = obs.rad
-    placed = 0
+    placed = tied = 0
     for pad in obs.pads:  # the same proxies as the obstacle boxes: `own` is compared by identity
         fp = pad.GetParentFootprint()
         net = pad.GetNetname()
@@ -338,8 +369,14 @@ def fanout(board, cfg, add, obs):
             continue  # a part still off board, waiting for its block
         if any(pad.HitTest(vec(vx, vy)) for vx, vy in obs.vias):
             continue  # thermal or spine vias already in the pad
+        if any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and q.GetNetname() == net and pad.HitTest(q.GetPosition())
+               for q in fp.Pads()):
+            continue  # the footprint's own thermal vias (an exposed pad with vias in its land pattern)
         if any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours):
             continue  # inside a pour of its own net, which has its own vias
+        if ties and ep_tie(board, pad, net, obs, add):
+            tied += 1
+            continue
         dx, dy = px - to_mm(fp.GetPosition().x), py - to_mm(fp.GetPosition().y)
         base = round(math.degrees(math.atan2(dy, dx)) / 90) * 90  # away from the part, snapped to an axis
         bb = pad.GetBoundingBox()
@@ -372,7 +409,44 @@ def fanout(board, cfg, add, obs):
         if got < want:
             print(f"  fan-out: {fp.GetReference()}.{pad.GetNumber()} ({net}) got {got} of {want} vias")
     if nets:
-        print(f"  fan-out: {placed} vias")
+        print(f"  fan-out: {placed} vias" + (f", {tied} pins tied to their exposed pad" if tied else ""))
+
+
+def ep_tie(board, pad, net, obs, add):
+    """A track from `pad` straight in to its footprint's exposed pad of the same net: the F.Cu pad whose box holds
+    the footprint centre and whose own vias reach the plane. The track is no wider than the pin and
+    must keep the net-class clearance to every other pad of another net. False when there is no such exposed pad
+    or no room."""
+    fp = pad.GetParentFootprint()
+    c = fp.GetPosition()
+    ep = next((q for q in fp.Pads() if q.GetNetname() == net and q.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
+               and q.IsOnLayer(pcbnew.F_Cu) and q.GetBoundingBox().Contains(c)), None)
+    if ep is None or ep.GetBoundingBox().Contains(pad.GetPosition()):
+        return False
+    vias = any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and q.GetNetname() == net and ep.HitTest(q.GetPosition())
+               for q in fp.Pads()) or any(ep.HitTest(vec(vx, vy)) for vx, vy in obs.vias)
+    if not vias:
+        return False
+    px, py = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
+    bb, eb = pad.GetBoundingBox(), ep.GetBoundingBox()
+    x0, y0, x1, y1 = to_mm(eb.GetLeft()), to_mm(eb.GetTop()), to_mm(eb.GetRight()), to_mm(eb.GetBottom())
+    w = min(0.3, to_mm(bb.GetWidth()), to_mm(bb.GetHeight()))
+    if x0 < px < x1:  # a pin above or below the exposed pad: straight up or down to its edge
+        end = (px, y1 if py > y1 else y0)
+    elif y0 < py < y1:  # beside it
+        end = (x1 if px > x1 else x0, py)
+    else:
+        return False  # a corner pin, off both spans: no straight track
+    for t in (0.25, 0.5, 0.75, 1.0):
+        sx, sy = px + (end[0] - px) * t, py + (end[1] - py) * t
+        for q, bx0, by0, bx1, by1 in obs.boxes:
+            if q.GetNetname() == net:  # the pin, the exposed pad and same-net neighbours
+                continue
+            gap = max(obs.clearance(net), obs.clearance(q.GetNetname())) + w / 2
+            if bx0 - gap < sx < bx1 + gap and by0 - gap < sy < by1 + gap:
+                return False
+    add(track(board, net, pad.GetPosition(), vec(*end), w))
+    return True
 
 
 def segments(path):
