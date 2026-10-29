@@ -413,33 +413,34 @@ place = [
   { role = "QOV", at = [0.0, 13.0], rotation = 90 },     # tab up against the QRP tab, sources down
   { role = "URP", at = [8.7, 6.5], rotation = 0 },       # LM74800 in the gap, at the drain junction
   { role = "CCAP", at = [9.5, 3.1], rotation = 180 },   # CAP pad next to URP pin 11
-  { role = "CVS", at = [8.7, 10.1], rotation = 0 },
-  { role = "RSVT1", at = [8.7, 12.5], rotation = 0 },    # SW/OV ladder under URP
-  { role = "RSVT2", at = [8.7, 13.6], rotation = 0 },
-  { role = "RSVB1", at = [8.7, 14.7], rotation = 0 },
-  { role = "RSVB2", at = [8.7, 15.8], rotation = 0 },
+  { role = "CVS", at = [10.4, 10.1], rotation = 270 },   # drain pad up, under VS (pin 10)
+  # SW/OV ladder as a block under URP pins 4-5, the OV node (RSVB1.1, RSVT2.2) at the top next to pin 5
+  { role = "RSVB1", at = [7.25, 8.9], rotation = 0 },
+  { role = "RSVT2", at = [7.25, 9.95], rotation = 180 },
+  { role = "RSVT1", at = [7.25, 11.0], rotation = 0 },
+  { role = "RSVB2", at = [8.8, 9.4], rotation = 270 },
   { role = "RSHUNT", at = [7.7, 26.0], rotation = 0 },   # pad 1 at the QOV sources, pad 2 at the QHS tab
   { role = "DTVS", at = [-1.1, 27.8], rotation = 180 },  # SMCJ16A on +12V_TAP below QOV
   { role = "CCATH", at = [2.3, 33.0], rotation = 270 },  # + pad up, under the DTVS cathode
   { role = "QHS", at = [17.3, 19.5], rotation = 270 },   # tab down to the shunt, sources up to the bulk
   { role = "UHS", at = [17.8, 29.5], rotation = 0 },     # LM5069 under QHS: SENSE and VIN Kelvin to the shunt pads
   { role = "UMON", at = [7.7, 31.15], rotation = 90 },   # INA226 under the shunt, IN+ and IN- (pins 10, 9) facing it
-  { role = "CMON", at = [10.5, 29.5], rotation = 90 },   # at VS (pin 6)
+  { role = "CMON", at = [10.5, 29.5], rotation = 270 },  # at VS (pin 6)
   { role = "RALERT", at = [5.6, 34.9], rotation = 0 },
   { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
   { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
   { role = "CIN", at = [22.2, -18.0], rotation = 90 },
   { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
-  { role = "RPWR", at = [16.1, 32.1], rotation = 0 },    # UHS row: power limit, PGD, timer
-  { role = "RPGD", at = [16.1, 33.2], rotation = 0 },
-  { role = "CTIMER", at = [18.9, 32.5], rotation = 0 },
+  { role = "RPWR", at = [22.05, 30.0], rotation = 0 },   # right of UHS at PWR (pin 7)
+  { role = "RPGD", at = [22.05, 28.5], rotation = 180 }, # at PGD (pin 8)
+  { role = "CTIMER", at = [18.9, 32.5], rotation = 180 },  # under TIMER (pin 6)
   { role = "QLATCH", at = [12.85, 31.98], rotation = 90 },  # UVLO latch in the UHS row: drain up to UHS pin 3 and the UVLO divider
   { role = "RLATCH", at = [10.3, 32.5], rotation = 90 },
-  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO and OVLO ladders along the bottom edge
+  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO ladder next to QLATCH
   { role = "RUV2", at = [14.3, 34.7], rotation = 0 },
-  { role = "ROV1", at = [16.3, 34.7], rotation = 0 },
-  { role = "ROV2", at = [18.3, 34.7], rotation = 0 },
-  { role = "ROV3", at = [20.3, 34.7], rotation = 0 },
+  { role = "ROV1", at = [16.1, 32.1], rotation = 180 },  # OVLO pair under UHS pin 4, the OVLO node on the left
+  { role = "ROV2", at = [16.1, 33.2], rotation = 0 },
+  { role = "ROV3", at = [16.3, 34.7], rotation = 180 },
 ]
 copper = [
   # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
@@ -506,7 +507,20 @@ near = [
   { role = "CCATH", pad = "1", to_role = "DTVS", to = "1", max = 5.0 },    # at the TVS cathode
   { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
   { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
-  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 5.0 },
+  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 3.5 },
+  { role = "RSVB1", pad = "1", to_role = "URP", to = "5", max = 2.5 },   # OV node
+  { role = "RSVT2", pad = "2", to_role = "URP", to = "5", max = 3.5 },
+  { role = "RSVT1", pad = "1", to_role = "URP", to = "4", max = 5.0 },   # SW
+  { role = "CTIMER", pad = "1", to_role = "UHS", to = "6", max = 2.5 },
+  { role = "RPWR", pad = "1", to_role = "UHS", to = "7", max = 2.5 },
+  { role = "RPGD", pad = "2", to_role = "UHS", to = "8", max = 3.0 },
+  { role = "ROV1", pad = "2", to_role = "UHS", to = "4", max = 3.0 },     # OVLO node
+  { role = "ROV2", pad = "1", to_role = "UHS", to = "4", max = 4.0 },
+  { role = "RUV1", pad = "2", to_role = "QLATCH", to = "3", max = 4.5 },  # UVLO node
+  { role = "RUV2", pad = "1", to_role = "QLATCH", to = "3", max = 4.5 },
+  { role = "RLATCH", pad = "1", to_role = "QLATCH", to = "1", max = 2.5 }, # gate pull-down
+  { role = "RALERT", pad = "2", to_role = "UMON", to = "3", max = 3.5 },   # ALERT pull-up
+  { role = "CIN", pad = "1", to_role = "DTVSIN", to = "1", max = 5.5 },    # input bypass beside the TVS
   { role = "CHS", pad = "1", to_role = "RSHUNT", to = "1", max = 4.5 },     # VIN bypass at the shunt (LM5069 11.1.1)
 ]
 
@@ -524,16 +538,16 @@ place = [
   { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
   { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
   { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
-  { role = "CIN1", at = [-5.15, 1.7], rotation = 90 },   # input caps on the VIN side
+  { role = "CIN1", at = [-5.15, 1.7], rotation = 270 },  # input caps on the VIN side
   { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
   { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
   { role = "RFBT", at = [2.9, -0.6], rotation = 90 },    # FB ladder at the FB pin, away from SW
-  { role = "RFBB", at = [2.9, 1.5], rotation = 90 },
+  { role = "RFBB", at = [2.9, 1.5], rotation = 270 },
   { role = "LBUCK", at = [-0.7, 10.5], rotation = 270 }, # pin 1 (SW) up under the buck
   { role = "COUT", at = [3.15, 18.6], rotation = 0 },    # strip right of J14: output cap, USB switch, 12 V tap
   { role = "QUSB", at = [3.15, 21.8], rotation = 0 },
-  { role = "DQG", at = [3.15, 24.9], rotation = 0 },
-  { role = "RQG", at = [3.15, 26.8], rotation = 0 },
+  { role = "RQG", at = [3.15, 24.1], rotation = 180 },  # gate resistor right under QUSB, gate pad left
+  { role = "DQG", at = [3.15, 25.9], rotation = 0 },
   { role = "RTAP", at = [3.15, 28.8], rotation = 0 },
   { role = "FTAP", at = [3.15, 31.3], rotation = 0 },
   { role = "DTAP", at = [3.15, 36.2], rotation = 90 },
@@ -545,6 +559,9 @@ near = [
   { role = "CBOOT", pad = "1", to = "6", max = 2.5 },    # SW
   { role = "LBUCK", pad = "1", to = "6", max = 5.5 },    # the SW node
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
+  { role = "RFBT", pad = "2", to = "3", max = 4.0 },
+  { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
 ]
 
@@ -555,10 +572,10 @@ anchor = "U1"
 place = [
   { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
   { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # below the VMOT pour: EN, FLT, ILM, dV/dt, timer
-  { role = "RFLT", at = [1.0, 6.0], rotation = 0 },
-  { role = "RILMA", at = [-1.0, 7.2], rotation = 0 },
+  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+  { role = "RILMA", at = [-1.0, 7.2], rotation = 180 },
   { role = "RILMB", at = [1.0, 7.2], rotation = 0 },
-  { role = "CDVDT", at = [-1.0, 8.4], rotation = 0 },
+  { role = "CDVDT", at = [-1.0, 8.4], rotation = 180 },
   { role = "CTMR", at = [1.0, 8.4], rotation = 0 },
 ]
 copper = [
@@ -575,6 +592,7 @@ near = [
   { role = "RILMA", pad = "1", to = "9", max = 8.5 },    # ILM
   { role = "RILMB", pad = "1", to = "9", max = 8.5 },
   { role = "CDVDT", pad = "1", to = "7", max = 8.5 },    # dV/dt
+  { role = "RFLT", pad = "2", to = "4", max = 7.5 },     # FLT
   { role = "CTMR", pad = "1", to = "10", max = 9.5 },    # ITIMER
   { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
 ]

@@ -52,7 +52,7 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 | `[[keepout]]` | `name`, `rect`, `layers = "copper"` or `"bottom_parts"`, drawn as rule areas |
 | `[counterparts]` + `[[counterpart]]` | Mating-plug envelopes per connector footprint, as a top view and panel views |
 | `[[block]]` | One per sheet instance: `sheet`, and `rects`, `anchor` and `refs` for the floorplan (#113). With `at` (and optional `rotation`, in steps of 90°) the instance is placed from its sheet's `[placement]`. |
-| `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`. |
+| `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`; a two-pad part also has to face the pin (its other pad not closer) unless the row has `face = false`. `--check` warns about each block's two-pad passives on an IC pin that have no `near` row. |
 
 Parts are matched to roles by the schematic `Role` field, inside the block's sheet instance.
 

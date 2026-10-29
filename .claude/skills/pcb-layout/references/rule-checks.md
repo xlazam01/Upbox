@@ -21,6 +21,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | DFM-03 | Active parts ≥ 3 mm from the board edge | — | Missing #166 |
 | DFM-01, DFM-02 | Fiducials, rails | — | Missing #166 |
 | GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
+| GP-25, §4.2 | Passives face their pin and sit at it | `near` fails when the other pad of a two-pad part is closer; `--check` warns on passives on an IC pin without a `near` row | Enforced (facing), warned (coverage) |
 | USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
 | §4.5 | DRC on every committed board | CI job | Missing #110 |
 | DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |

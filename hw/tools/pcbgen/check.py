@@ -92,19 +92,35 @@ def carriers(board, cfg):
 
 
 def distances(board, cfg, comps):
-    """Part-to-pin distances of each placed block instance: `near` in its [placement]."""
+    """Part-to-pin distances of each placed block instance: `near` in its [placement]. A two-pad part must also
+    face the pin (pcb-layout GP-25): its other pad may not be closer to it, unless the row says `face = false`."""
     fails, lines = 0, []
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    dist = lambda a, z: to_mm(int(math.hypot(a.x - z.x, a.y - z.y)))
     for blk, spec, by_role, xf, rot in layout.instances(cfg, comps, fps):
         for n in spec.get("near", []):
             u = by_role[n.get("to_role", spec["anchor"])]
             fp = by_role[n["role"]]
-            a, z = fp.FindPadByNumber(n["pad"]).GetPosition(), u.FindPadByNumber(n["to"]).GetPosition()
-            d = to_mm(int(math.hypot(a.x - z.x, a.y - z.y)))
-            ok = d <= n["max"]
+            z = u.FindPadByNumber(n["to"]).GetPosition()
+            d = dist(fp.FindPadByNumber(n["pad"]).GetPosition(), z)
+            other = [p for p in fp.Pads() if p.GetNumber() and p.GetNumber() != n["pad"]]
+            backwards = (n.get("face", True) and len(other) == 1
+                         and dist(other[0].GetPosition(), z) < d - 0.05)
+            ok = d <= n["max"] and not backwards
             fails += not ok
             lines.append(f"{'ok  ' if ok else 'FAIL'} near {fp.GetReference()}.{n['pad']} to "
-                         f"{u.GetReference()}.{n['to']}: {d:.2f} mm (max {n['max']})")
+                         f"{u.GetReference()}.{n['to']}: {d:.2f} mm (max {n['max']})"
+                         + (f", faces away (pad {other[0].GetNumber()} is closer)" if backwards else ""))
+        # passives on an IC pin of the block without a `near` row: placed, but nothing holds them to the pin
+        planes = {p["net"] for p in cfg.get("plane", [])}
+        ics = {fp.GetReference(): fp for r, fp in by_role.items() if fp.GetReference()[0] in "UQ"}
+        ic_nets = {p.GetNetname() for fp in ics.values() for p in fp.Pads()} - planes
+        checked = {by_role[n[k]].GetReference() for n in spec.get("near", []) for k in ("role", "to_role") if k in n}
+        loose = sorted(fp.GetReference() for r, fp in by_role.items()
+                       if fp.GetReference()[0] in "RCL" and len(fp.Pads()) == 2 and fp.GetReference() not in checked
+                       and any(p.GetNetname() in ic_nets for p in fp.Pads()))
+        if loose:
+            lines.append(f"warn near {blk['sheet']}: no row for {' '.join(loose)} (on an IC pin)")
     return fails, lines
 
 

@@ -42,6 +42,7 @@
 | IP-15 | T1 | CUR-01…08: copper for 11.5–15 A, and vias per amp where the current changes layer | check: five `[[spine]]` sections with IPC-2221 floors (#111, #115); `ends` at the QRP, QOV and QHS sources, RSHUNT.1 and CBULK + hold every layer change to ≤ 1 A a via (31 transfer vias added after #171) |
 | IP-16 | T1 | GP-05/GP-06: a sensitive high-impedance node stays short and out of the power area | **#177:** QLATCH (its drain is the LM5069 UVLO node, 15k/5.1k divider) moved from between CBULK and QHS to the UHS row: check QLATCH.3 → UHS.3 ≤ 4 (3.24; was 23.2). RLATCH beside it |
 | IP-17 | T1 | PW-12: TVS decoupling at the TVS | **#177:** CCATH moved from the DTVS anode side to under its cathode: check CCATH.1 → DTVS.1 ≤ 5 (4.25; was 8.7) |
+| IP-18 | T1 | GP-25, §4.2: support parts at their pins, facing them; divider and timing nodes short | **#177:** LM74800 OV/SW ladder regrouped under pins 4–5 (OV node 7.5 → 1.75 mm), CVS under VS (4.5 → 2.9 mm). RPWR and RPGD moved to the LM5069's right-side pins 7–8 (4.8 → 1.6, 5.0 → 1.9 mm), the OVLO pair under pin 4 (4.8 → 2.1 mm), CTIMER and CMON turned to face their pins. Every passive on an IC pin has a `near` row, which `--check` also holds to facing |
 
 ## Deviations
 
