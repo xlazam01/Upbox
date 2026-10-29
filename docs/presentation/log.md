@@ -104,6 +104,39 @@ Template:
   - The second round still found a blocker, so one review round is not enough before a freeze.
 - **For the talk:** a new slide, "Agents review agents". Pictures: the Input Protection sheet before (`2026-10-27-schematic-v1/schematic/base_unit-02.png`) and after (`2026-10-28-g2-review/schematic/base_unit-02.png`), plus one row of the triage table.
 
+## 2026-10-28 to 29: building the placement script (not a gate)
+
+- **Gate:** not a gate. This is a progress snippet on the way to the G4 layout review.
+- **What the human decided:**
+  - Floorplan revision R1 and the H3 standoff position: four positions were compared and P3 was chosen.
+  - Six audit deviations approved.
+  - The 12 V spine loss result (PB-10).
+  - The thermal rule for the BTS7008 switches is restated as a target: RthJA ≤ 70 K/W per switch, met by at least 8 vias into the +12 V plane, instead of 300 mm² of top copper.
+- **What the agents built:**
+  - **`pcbgen --place / --route / --check`** (PR #163) grew out of the routing spike. It is about 1,800 lines of Python on KiCad's `pcbnew` API, and `board.toml` is the only source:
+    - fixed parts (connectors, holes, board link) are checked and never moved;
+    - blocks are placed into their floorplan rectangles;
+    - power copper and the 12 V spine are scripted;
+    - signals are autorouted;
+    - DRC, schematic parity and the project's own checks run on every build.
+  - **Your rules became a skill** (PR #169): your 1,171-line placement and routing rulebook, tiered T0–T3 with a source for each rule, is now the `pcb-layout` skill. It comes with a *rule → check map* that marks each rule as enforced (the build fails), declared per block, human review, or missing. Every missing check has a ticket (#112, #165, #167).
+  - **Datasheet-first audit** (PR #171): every IC's layout section in its datasheet was compared with the placement, and the results were written to `docs/layout/<block>.md`. For example, the LM5069 bypass capacitor moved from the VIN pin to the sense resistor, as its datasheet says.
+  - **Seed placement of every block** (PR #181), then block-by-block layout (PRs #182–#187): the Power Output switches, Dew Probes, Ambient Sensor, Fan Output, IO expander and EEPROM.
+- **The improvement loop worth telling:** every comment from your review became a check that fails the board, so the same mistake cannot come back:
+  - you saw a diagonal fan-out stub, so tracks must now run at 0/45/90°;
+  - you saw a TVS with a single ground via, so capacitors and TVS diodes now get 2–3 vias each;
+  - the rules pass found too few vias where the spine changes layer at SMD pads, so a via-current check now counts them (PR #177). That check then showed the spine loss over its budget, which went back to you to decide.
+  - The placement review checklist now runs on every placement and every variant.
+- **Numbers since the G2 entry:** 15 PRs merged (28 Oct evening to 29 Oct), 16 blocks with placement tables in `board.toml`.
+- **Snapshots:**
+  - [`snapshots/2026-10-29-placement-seed/`](snapshots/2026-10-29-placement-seed/) (main at PR #181): every block on the board for the first time, the spine pours on F.Cu and In2, the spine check's cross-sections, the floorplan before and after R1, the H3 options.
+  - [`snapshots/2026-10-29-blocks-laid-out/`](snapshots/2026-10-29-blocks-laid-out/) (main at PR #187): board renders and top copper after the block-by-block layout.
+- **Lessons:**
+  - A human review comment fixed by hand comes back, but one turned into a check does not.
+  - Rules written down with their sources (datasheet section, application note) let the agent argue from the datasheet instead of from habit.
+  - When a rule can't be met as written (300 mm² of copper per switch), restating it as the physics it stands for (RthJA) found a layout that meets it.
+- **For the talk:** a before/after of the board, the empty outline on 27 Oct (`2026-10-27-schematic-v1/pcb/render_top.png`) against every block placed on 29 Oct (`2026-10-29-blocks-laid-out/pcb/render_top.png`), plus the line "every review comment becomes a check".
+
 ## 2026-10-26 to now: G3 mechanical baseline and G4 placement, in progress
 
 - **Gate:** G3 Mechanical interface freeze, open

@@ -1,6 +1,6 @@
 """Export schematic and PCB snapshots for the presentation.
 
-python docs/presentation/make_assets.py SNAPSHOT [--pcb PATH]
+python docs/presentation/make_assets.py SNAPSHOT [--pcb PATH] [--no-sch]
 
 Writes docs/presentation/snapshots/SNAPSHOT/ (name it YYYY-MM-DD-<gate or milestone>, see log.md).
 
@@ -45,16 +45,21 @@ def board(pcb, out_dir):
     pdf = out_dir / "outline_fab.pdf"
     run("pcb", "export", "pdf", "-o", pdf, "--layers", layers, "--mode-single", "--black-and-white", pcb)
     pdf_to_png(pdf, out_dir, 300)
-    print(f"{pcb.name}: renders and outline")
+    pdf = out_dir / "copper_top.pdf"
+    run("pcb", "export", "pdf", "-o", pdf, "--layers", "F.Cu,Edge.Cuts,F.SilkS", "--mode-single", pcb)
+    pdf_to_png(pdf, out_dir, 300)
+    print(f"{pcb.name}: renders, outline and top copper")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("snapshot")
     ap.add_argument("--pcb", type=pathlib.Path)
+    ap.add_argument("--no-sch", action="store_true", help="board only, when the schematic is unchanged since the last snapshot")
     a = ap.parse_args()
     OUT = SNAPSHOTS / a.snapshot
-    schematic(ROOT / "hw/base_unit/base_unit.kicad_sch", OUT / "schematic")
-    schematic(ROOT / "hw/blocktest/power_output/power_output_test.kicad_sch", OUT / "blocktest_power_output")
+    if not a.no_sch:
+        schematic(ROOT / "hw/base_unit/base_unit.kicad_sch", OUT / "schematic")
+        schematic(ROOT / "hw/blocktest/power_output/power_output_test.kicad_sch", OUT / "blocktest_power_output")
     if a.pcb:
         board(a.pcb, OUT / "pcb")

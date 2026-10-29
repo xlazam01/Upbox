@@ -148,16 +148,23 @@ Visuals:
 
 Speaker note: one reviewer only adds parts, and the other only removes them. Together they surface the real trade-offs, and the human only has to judge the conflicts.
 
-### 10. Phase 6: from schematic to board, ongoing (1 min)
+### 10. Phase 6: a placement script that learns from review, ongoing (2 min)
 
-Same method, one level down. The board outline, edge connectors and holes come from `pcbgen` and `board.toml`, checked against the Hammond 1455L1201 slot geometry. ADR 0012 decides that placement and power copper are scripted and signals are autorouted, all checked in code. A routing spike laid out the two-channel Power Output test board, two block floorplans were proposed, and the human approved option A. Placement and routing has its own map (G4 entry, 12 tickets).
+Same method, one level down. ADR 0012: placement and power copper are scripted, signals are autorouted, and everything is checked in code. A routing spike on the two-channel Power Output test board became **`pcbgen --place / --route / --check`**, about 1,800 lines on KiCad's `pcbnew` API, with `board.toml` as the only source of truth. Two block floorplans were proposed, the human approved option A, and then a revision R1.
+
+How the script got better:
+
+- **The human's rulebook became a skill.** 1,171 lines of placement and routing rules (tiered, each with its source) became the `pcb-layout` skill, plus a *rule → check map*. Each rule is enforced (the build fails), declared per block, left to review, or missing, and every missing check has a ticket.
+- **Datasheet first.** An audit compared every IC with its datasheet's layout section, for example the LM5069 bypass capacitor belongs at the sense resistor, not at VIN.
+- **Every review comment becomes a check.** The human spotted a diagonal fan-out stub and a TVS with a single ground via. Both are now checks that fail the board, so they can't come back. A via-current check on the 12 V spine then found a loss over budget, which went back to the human.
+- **Restate a rule as its physics.** "300 mm² of copper per switch" did not fit, so it became "RthJA ≤ 70 K/W", met with vias into the +12 V plane.
 
 Visuals:
-- `snapshots/2026-10-28-g2-review/floorplan/option_A_approved.png`
-- `snapshots/2026-10-28-g2-review/pnr_spike/render_top.png`
-- `snapshots/2026-10-28-g2-review/pcb/render_top.png`
+- The empty outline on 27 Oct (`snapshots/2026-10-27-schematic-v1/pcb/render_top.png`) against every block placed on 29 Oct (`snapshots/2026-10-29-blocks-laid-out/pcb/render_top.png`).
+- `snapshots/2026-10-28-g2-review/floorplan/option_A_approved.png`.
+- `snapshots/2026-10-29-blocks-laid-out/pcb/copper_top-01.png` (spine pours and fan-out).
 
-### 11. What worked, what didn't (2 min)
+### 11. What worked, what didn't (1.5 min)
 
 Worked:
 
@@ -166,6 +173,7 @@ Worked:
 - **Parallel sessions in worktrees.** Independent blocks really were independent.
 - **Memory + ADRs.** A new session reads the decisions instead of reopening them.
 - **Reviewers with opposite goals.** Rigour against cost, merged into one table, made the review decisions fast.
+- **Review comments turned into checks.** A layout comment fixed by hand comes back; one encoded as a failing check does not.
 
 Didn't, or needed a fix:
 
