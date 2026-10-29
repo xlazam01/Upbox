@@ -73848,8 +73848,8 @@
 		(descr "JST PH series connector, B4B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf)")
 		(tags "connector JST PH vertical")
 		(property "Reference" "J16"
-			(at 3 2.3 0)
-			(layer "F.SilkS")
+			(at 3 -2.9 0)
+			(layer "F.Fab")
 			(uuid "8dd2d85c-09d8-45ee-b896-7e898d2e38b5")
 			(effects
 				(font
