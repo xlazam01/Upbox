@@ -27,6 +27,8 @@
 
 ## Deviations
 
+Approved by MartinLaza on PR #171, 2026-10-29 (IP D4: option A).
+
 - **D1: COUT's GND is 18.8 mm from the buck's GND pin (LP-4).** The 15 µH inductor (#152) sits between the buck and the strip right of J14 that takes COUT (#115 deviation 2). COUT's return goes through its own via into the solid L2 plane under the inductor. In a buck the output side carries the smooth inductor current, so it isn't the hot loop (PW-01).
 
 ## Schematic findings (the schematic is frozen, G2)

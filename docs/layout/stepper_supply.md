@@ -22,6 +22,8 @@
 
 ## Deviations
 
+Approved by MartinLaza on PR #171, 2026-10-29 (IP D4: option A).
+
 - **D1: support parts are 7–9 mm from their pins (SS-6).**
   - **Why:** the approved floorplan gives this block a 4 mm strip (#113). Its full width is IN pour above the eFuse and VMOT pour below it, at the 4 mm the Motor carrier needs (#115). So the support parts sit just below the VMOT pour.
   - **Routing:** the traces go on L4, under the L2 GND plane, away from VMOT on L1 and L3.

@@ -6,7 +6,7 @@
 - **check:** a `--check` row enforces it.
 - **ok:** measured on the board and fine.
 - **review:** goes to the #120 human gate or to routing (#118/#119).
-- **deviation:** the layout differs from the rule, with the reason given (needs MartinLaza's approval).
+- **deviation:** the layout differs from the rule, with the reason given (approved by MartinLaza on PR #171, 2026-10-29).
 
 ## Documents
 
@@ -42,6 +42,8 @@
 | IP-15 | T1 | CUR-01…08: copper for 11.5–15 A | check: five `[[spine]]` sections with IPC-2221 floors (#111, #115) |
 
 ## Deviations
+
+Approved by MartinLaza on PR #171, 2026-10-29 (IP D4: option A).
 
 - **D1: DTVSIN is 19.6 mm from the J1 VIN_RAW pin and about 25 mm from URP (IP-4).**
   - **Why:** J1's VIN_RAW pin is the outer one, 3 mm from the board edge, and the input path runs past H3 down the edge. An SMC TVS fits only in the rect beside J1.

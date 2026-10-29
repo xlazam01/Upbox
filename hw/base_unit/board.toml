@@ -512,7 +512,7 @@ copper = [
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
   # Support parts sit below the VMOT pour: the 4 mm strip is all IN and VMOT copper, so they are 7-9 mm from
-  # their pins instead of "close" (SLVSFC9C 8.4.1). Deviation for approval, see docs/layout/stepper_supply.md.
+  # their pins instead of "close" (SLVSFC9C 8.4.1). Approved deviation (PR #171), see docs/layout/stepper_supply.md.
   { role = "RILMA", pad = "1", to = "9", max = 8.5 },    # ILM
   { role = "RILMB", pad = "1", to = "9", max = 8.5 },
   { role = "CDVDT", pad = "1", to = "7", max = 8.5 },    # dV/dt
