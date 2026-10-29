@@ -84,10 +84,13 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 9. **Tracks run at 0, 45 or 90 degrees**, like a person routes, never on a straight diagonal from pad to via. `--check` fails any track off those angles (GP-30).
 10. **Capacitors and TVS reach the plane through at least two vias a pad** (three on a large pad, such as an SMC TVS), never one: one via's inductance is in series with the clamp or bypass current (PW-12, MOT-41). The fan-out does this for `[fanout] multi` prefixes; `--check` warns about a short pad.
 11. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
+12. **A power block faces its connector.** The switch's output pins point at the connector, and the output copper runs straight to the connector's power pin. The PR states that pin distance. A block rect starts from the connector's column and from what sits in it: holes, spine pours, a GND pin between the power pin and the switch. The R1 rects put PO1–3 11 mm to the side of J6–J8, and no check caught it (#184). Mounting holes and rects are variables, so move them rather than route round them. The Extension supports (H2, H3, J14) only need to stay spread enough to carry the Extension's loads.
+13. **Datasheet thermal rules are translated to this stackup.** A figure for a board with no planes (1s0p, a copper area on 2 oz) or for JEDEC 2s2p doesn't carry over as an area. Restate it as an RthJA target the calc checks, and say which path meets it here (exposed-pad vias into which plane, 0.5 oz inner copper). See the BTS7008 in `docs/design/thermal-path.md` rule 2 (#116).
 
 ## Guardrails
 
 - KiCad is closed during a run.
 - Commit hand-moved parts locked before a run.
+- Stage board files by name. Never `git add hw/base_unit` as a whole: KiCad's history and backup folders sit there (they are in `.gitignore`, but name the files anyway).
 - Read the board back after every write. Hand-typed coordinates are trusted only after `--check` agrees.
 - Say "DRC clean" only after `--check` ran with zones refilled (it does that itself).
