@@ -38,6 +38,9 @@ custom = """(version 1)
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+(rule "VS, sense and coil escapes at the TMC2209 pins"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
 """
 
 [copper]
@@ -71,7 +74,13 @@ pattern = "/VMOT"
 track = 1.0
 clearance = 0.3
 current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kΩ (REQ-ST)
-carrier = { zone = "VMOT*", width = 4.0, outer = true, pending = ["U1601", "U1701"], pending_note = "VMOT to the drivers, #117" }
+carrier = { zone = "VMOT*", width = 4.0, outer = true }
+[[netclass]]
+name = "Coil"
+pattern = "/STEPPER*_O*"  # the TMC2209 coil outputs to J11/J12; the pin neck is the fan-out's (#114)
+track = 0.5
+clearance = 0.2
+current = 1.1             # A RMS, the run current cap (ST-03, #127): IPC-2221 needs 0.34 mm on 1 oz outer
 [[netclass]]
 name = "LightOut"
 pattern = "/FP_LIGHT"     # Light+, the Light Output to J13.3 (REQ-FP)
@@ -101,6 +110,7 @@ name = "+12V plane"
 [fanout]
 nets = ["GND", "+12V_IN"]
 multi = ["C", "D"]      # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more
+ep_ties = true          # QFN GND pins to the exposed pad under the package, no dogbone (#114, TMC2209 §21.2)
 
 # The 12 V spine (#111, REQ-PB PB-10): one entry per net along J1 -> input protection -> bulk, poured on L1, L3 and L4
 # as named zones. The FETs and the shunt between the nets are parts, not copper. `oz_mm` is each section's floor:
@@ -392,7 +402,7 @@ at = [67.0, 27.0]         # U1, the TPS259470L (#115)
 [[block]]
 sheet = "Stepper_Channel_1"   # J11. Rev2 (#192): under J11, beside Stepper Supply
 rects = [[51.5, 13, 65, 44]]
-at = [58.00, 16.50]         # seed (seed.py)
+at = [59.5, 23.5]         # U1, the TMC2209 (docs/layout/stepper_channel.md)
 anchor = [58, 13]
 [[block]]
 sheet = "Logic_Power_1"   # J2
@@ -458,8 +468,9 @@ at = [53.75, 101.0]       # as Dew_Probe_1 at J5's tip pad (x 52.7); 0.1 mm righ
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 84.5, 104]]
-at = [71.00, 100.50]
-placement = "stepper_channel_2"         # seed (seed.py)
+at = [76.0, 93.0]         # U1, turned 180° so the top row faces J12 (docs/layout/stepper_channel.md)
+rotation = 180
+placement = "stepper_channel_2"
 anchor = [71, 104]
 
 # Role-relative placements (#115). Offsets are from the anchor part in the board frame; parts of a sheet that a
@@ -643,9 +654,23 @@ place = [
   { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
 ]
 copper = [
-  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -0.3], priority = 2, solid = true, name = "{net} in {sheet}" },
-  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 0.3, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  # #114 (deviation D2): the IN and VMOT pours stop at the package edge, with a neck the width of the IN and OUT
+  # strips (pads 5 and 6) under the package, so they don't enclose the side pins (EN, FLT, DVDT, ILM, ITIMER) the
+  # router can't leave at the 12 V classes' 0.3 mm (SS-3). Ported from hw/blocktest/stepper.
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -1.35], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-0.4, -1.6, -0.1, -0.6], priority = 2, solid = true, clearance = 0.15, name = "{net} in neck {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 1.35, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [0.1, 0.6, 0.4, 1.6], priority = 2, solid = true, clearance = 0.15, name = "VMOT neck {sheet}" },
   { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
+  # the side pins between the strips and the pours: fixed escapes past the package, DVDT, ITIMER and ILM onto their
+  # parts, bent away from pin 8 (GND) so its via fits; FLT through a via to L4 (deviation SS D1: EN and FLT run
+  # under the VMOT pour on L4)
+  { kind = "track", pad = "1", path = [[-0.9, -0.7], [-1.6, -0.7]], width = 0.25 },
+  { kind = "track", pad = "4", path = [[-0.9, 0.7], [-2.0, 0.7]], width = 0.25 },
+  { kind = "vias", pad = "4", cols = [-2.0], rows = [0.7] },   # -2.0, not the block test's -2.6: Stepper Channel 1's C1609 sits at -3.05
+  { kind = "track", pad = "7", path = [[0.9, 0.7], [1.2, 0.7], [1.95, 1.45], [2.52, 1.45]], width = 0.25 },
+  { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
+  { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
   { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
   { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
 ]
@@ -791,52 +816,31 @@ near = [
   { role = "RGATE", pad = "2", to_role = "QAMB", to = "1", max = 2.5 },
 ]
 
-# stepper_channel_2: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# Stepper Channel 2 (J12): Stepper Channel 1's driver neighbourhood turned 180° (block rotation), so the top row faces
+# J12 the same way. The rect is wider and shorter, so the two 100 µF stand left of the driver on the VMOT strip that L4
+# brings down from Stepper Supply (x 62.5-65). Nothing with a via goes in x >= 76, y <= 89: the J14 link window (PB-10).
+# Offsets are in the turned frame: board = at - offset. docs/layout/stepper_channel.md
 [placement.stepper_channel_2]
-anchor = "U1"
-anchor_rotation = 0
+extends = "stepper_channel"
 place = [
-  { role = "CVS1", at = [-1.5, -8.15], rotation = 90 },
-  { role = "CVS4", at = [8.2, -2.45], rotation = 0 },
-  { role = "CVS2", at = [-4.95, -1.95], rotation = 180 },
-  { role = "CVS3", at = [-4.95, 0.55], rotation = 180 },
-  { role = "C5V1", at = [4.95, 2.45], rotation = 0 },
-  { role = "RSA", at = [3.5, -7.86], rotation = 90 },
-  { role = "RSB", at = [-6.91, -4.45], rotation = 180 },
-  { role = "RENN", at = [-4.46, 2.5], rotation = 0 },
-  { role = "RHPU", at = [7.96, 2.0], rotation = 0 },
-  { role = "DHE", at = [10.32, 2.0], rotation = 0 },
-  { role = "RHS", at = [12.48, 2.0], rotation = 0 },
-  { role = "DH", at = [11.99, -8.65], rotation = 90 },
-  { role = "CIO", at = [-6.48, 2.45], rotation = 180 },
-  { role = "CCP", at = [-7.93, 0.5], rotation = 180 },
-  { role = "CVCP", at = [-7.93, -1.0], rotation = 0 },
-  { role = "CMA2", at = [5.93, -7.0], rotation = 0 },
-  { role = "C5V2", at = [-8.0, 2.47], rotation = 90 },
-  { role = "CH", at = [9.99, -7.48], rotation = 90 },
-  { role = "CMA1", at = [-6.0, -6.93], rotation = 90 },
-  { role = "CMB1", at = [-7.98, -2.45], rotation = 180 },
-  { role = "CMB2", at = [-7.45, -6.48], rotation = 90 },
+  { role = "CVS1", at = [10.4, 7.9], rotation = 90 },      # board (65.6, 85.1), + pad up on the strip
+  { role = "CVS4", at = [10.4, -1.75], rotation = 90 },    # board (65.6, 94.75)
+]
+copper = [
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [6.5, 9.4, 14.0, 12.8], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [12.9], rows = [10.0, 11.0, 12.0], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [7.0, -0.3, 13.5, 2.4], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
+  { kind = "vias", role = "CVS4", pad = "1", cols = [12.9], rows = [0.6, 1.6], name = "VMOT caps 2 vias" },
+  # L4: the strip from Stepper Channel 1's bar under U701 down to here, and the bar across to the driver's VS feeds
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [11.0, -0.3, 13.5, 65.5], priority = 2, solid = true, name = "VMOT strip {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 13.5, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  # top GND pour between the driver and the bar, its vias left of x 76
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-4.0, 5.2, 4.0, 8.0], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [0.8, 1.8, 2.8], rows = [6.8], name = "GND vias" },
 ]
 near = [
-  { role = "CVS1", pad = "1", to = "28", max = 3.5 },
-  { role = "CVS4", pad = "1", to = "22", max = 4.5 },
-  { role = "CVS2", pad = "1", to = "28", max = 3.0 },
-  { role = "CVS3", pad = "1", to = "28", max = 4.5 },
-  { role = "C5V1", pad = "1", to = "8", max = 6.0 },
-  { role = "RSA", pad = "1", to = "23", max = 5.5 },
-  { role = "RSB", pad = "1", to = "27", max = 6.0 },
-  { role = "RENN", pad = "2", to = "2", max = 4.5 },
-  { role = "RHPU", pad = "1", to = "15", max = 5.5 },
-  { role = "CIO", pad = "1", to = "9", max = 5.5 },
-  { role = "CCP", pad = "1", to = "4", max = 5.5 },
-  { role = "CVCP", pad = "2", to = "6", max = 6.0 },
-  { role = "CMA2", pad = "1", to = "21", max = 7.0 },
-  { role = "C5V2", pad = "1", to = "8", max = 7.0 },
-  { role = "CMA1", pad = "1", to = "24", max = 8.0 },
-  { role = "CMB1", pad = "1", to = "26", max = 7.5 },
-  { role = "CMB2", pad = "1", to = "1", max = 7.5 },
+  { role = "CVS1", pad = "1", to = "22", max = 17.0, face = false },
+  { role = "CVS4", pad = "1", to = "22", max = 11.0, face = false },
 ]
 
 # fan_output: the eFuse turned 90° so IN enters at the left strip end (CIN) and OUT leaves at the right one, straight
@@ -983,52 +987,91 @@ copper = [
 ]
 drop = ["VS wing {sheet}", "VS wing 2 {sheet}"]
 
-# stepper_channel: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# Stepper Channel 1 (J11): the TMC2209 under J11 with its top row (VS, BRA/BRB, OA1, OB1) facing the connector, as
+# far right in the Rev2 rect as the U701 IN pour lets the OA2 line pass (#80 rule 6: away from PO3). Per pin side:
+# VS ceramics and their VMOT vias at the top corners, the Kelvin sense resistors above them, the 470 pF output caps and
+# the home clamp under J11; charge pump and ENN on the left; 5VOUT bottom left; VCC_IO bottom right. The two 100 µF
+# sit below the driver on the U701 VMOT pour, their GND vias kept above y 36 (the J14 link window, PB-10).
+# docs/layout/stepper_channel.md
 [placement.stepper_channel]
 anchor = "U1"
 anchor_rotation = 0
 place = [
-  { role = "CVS1", at = [-1.5, 8.25], rotation = 270 },
-  { role = "CVS4", at = [1.5, 17.0], rotation = 0 },
-  { role = "C5V1", at = [-4.5, 1.5], rotation = 90 },
-  { role = "CVS2", at = [4.95, -2.45], rotation = 0 },
-  { role = "CVS3", at = [4.95, 0.05], rotation = 0 },
-  { role = "RSA", at = [4.5, 2.96], rotation = 270 },
-  { role = "RSB", at = [3.91, 6.05], rotation = 0 },
-  { role = "RENN", at = [-4.46, -1.0], rotation = 0 },
-  { role = "RHPU", at = [6.45, 2.51], rotation = 270 },
-  { role = "DHE", at = [6.1, 8.02], rotation = 180 },
-  { role = "RHS", at = [6.45, 4.53], rotation = 270 },
-  { role = "DH", at = [3.95, 9.69], rotation = 270 },
-  { role = "CIO", at = [-4.53, -2.5], rotation = 180 },
-  { role = "CMA2", at = [5.95, 9.98], rotation = 270 },
-  { role = "CCP", at = [-5.95, 4.48], rotation = 270 },
-  { role = "CVCP", at = [-5.95, 6.48], rotation = 90 },
-  { role = "CH", at = [5.95, 12.02], rotation = 270 },
-  { role = "CMB2", at = [-5.95, 8.48], rotation = 270 },
-  { role = "CMA1", at = [-4.5, 14.0], rotation = 180 },
-  { role = "CMB1", at = [-4.5, 15.5], rotation = 180 },
-  { role = "C5V2", at = [-4.5, 17.0], rotation = 180 },
+  { role = "CVS3", at = [-2.4, -4.9], rotation = 90 },     # VS pin 28 ceramic, VMOT pad at the pin
+  { role = "CVS2", at = [2.4, -4.9], rotation = 90 },      # VS pin 22
+  { role = "RSB", at = [-2.3, -8.5], rotation = 90 },      # BRB (27), Kelvin: pad 1 towards the pin, own GND via
+  { role = "RSA", at = [2.3, -8.5], rotation = 90 },       # BRA (23), mirror of RSB
+  { role = "CMB2", at = [-5.8, -10.0], rotation = 180 },    # 470 pF on the coil lines under J11 (Figure 3.4)
+  { role = "CMA1", at = [-0.55, -10.0], rotation = 270 },
+  { role = "CMB1", at = [0.55, -10.0], rotation = 270 },
+  { role = "CMA2", at = [4.0, -9.6], rotation = 270 },
+  { role = "DHE", at = [-7.35, -8.0], rotation = 90 },      # home clamp at the connector, then the home filter chain
+  { role = "RHPU", at = [-7.5, -6.1], rotation = 90 },
+  { role = "RHS", at = [-7.5, -4.1], rotation = 90 },
+  { role = "DH", at = [-6.8, 2.9], rotation = 90 },
+  { role = "CH", at = [-6.8, 6.2], rotation = 0 },
+  { role = "RENN", at = [-6.0, -0.4], rotation = 0 },      # ENN pull-up, under the OB2 line
+  { role = "CCP", at = [-3.7, 0.2], rotation = 270 },     # CPO (4) - CPI (5)
+  { role = "CVCP", at = [-4.6, 1.75], rotation = 0 },      # VCP (6) - VS
+  { role = "C5V1", at = [-3.0, 4.1], rotation = 180 },     # 5VOUT (8)
+  { role = "C5V2", at = [0.3, 4.2], rotation = 0 },
+  { role = "CIO", at = [4.2, 2.3], rotation = 0 },         # VCC_IO (15)
+  { role = "CVS1", at = [0.0, 9.1], rotation = 180 },      # 100 µF, + pad on the VMOT pour
+  { role = "CVS4", at = [0.0, 16.5], rotation = 180 },
+]
+copper = [
+  # VMOT: the bulk caps on F.Cu, joined to the U701 VMOT pour at x 65; L4 carries it round the driver to the VS
+  # corners (and on to Stepper Channel 2); L4 under the exposed pad is GND for heat.
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [0.8, 5.0, 6.0, 17.5], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [1.6, 2.6, 3.6, 4.6], rows = [5.6], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.6, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, -4.7, -3.2, 5.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 5.4, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  { kind = "zone", role = "CVS3", pad = "1", layer = "F.Cu", rect = [-4.2, -5.0, -1.4, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS28 {sheet}" },
+  { kind = "vias", role = "CVS3", pad = "1", cols = [-3.85], rows = [-3.3, -4.2], name = "VMOT VS28 vias" },
+  { kind = "zone", role = "CVS2", pad = "1", layer = "F.Cu", rect = [1.4, -5.0, 4.2, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS22 {sheet}" },
+  { kind = "vias", role = "CVS2", pad = "1", cols = [3.85], rows = [-3.3, -4.2], name = "VMOT VS22 vias" },
+  { kind = "zone", role = "CVCP", pad = "1", layer = "F.Cu", rect = [-5.6, 0.45, -4.6, 2.2], priority = 2, solid = true, name = "VMOT VCP {sheet}" },
+  { kind = "vias", role = "CVCP", pad = "1", cols = [-5.08], rows = [0.85], name = "VMOT VCP via" },
+  # fixed escapes the router can't make at 0.5 mm pitch (#114, hw/blocktest/stepper): VS at the pin's width through
+  # the pin row, then 0.4 mm onto its 100 nF; BRA/BRB at the pin's width up to the sense resistor; CVCP's VMOT pad to
+  # its via; the four coil pins out of the row at 0.35 mm (the Coil class's IPC-2221 0.34 mm for 1.1 A)
+  { kind = "track", pad = "28", path = [[-1.5, -2.45], [-1.5, -2.95]], width = 0.25, name = "VS28 neck" },
+  { kind = "track", pad = "28", path = [[-1.5, -2.95], [-1.9, -3.35], [-2.4, -3.35]], width = 0.4, name = "VS28 to CVS3" },
+  { kind = "track", pad = "22", path = [[1.5, -2.45], [1.5, -2.95]], width = 0.25, name = "VS22 neck" },
+  { kind = "track", pad = "22", path = [[1.5, -2.95], [1.9, -3.35], [2.4, -3.35]], width = 0.4, name = "VS22 to CVS2" },
+  { kind = "track", pad = "27", path = [[-1.0, -2.45], [-1.0, -6.8], [-1.4, -7.2], [-2.0, -7.2]], width = 0.25, name = "BRB to RSB" },
+  { kind = "track", pad = "23", path = [[1.0, -2.45], [1.0, -6.8], [1.4, -7.2], [2.0, -7.2]], width = 0.25, name = "BRA to RSA" },
+  { kind = "track", role = "CVCP", pad = "1", path = [[-5.08, 1.75], [-5.08, 0.85]], width = 0.4, name = "CVCP to via" },
+  { kind = "track", pad = "26", path = [[-0.5, -2.45], [-0.5, -3.2]], width = 0.35, name = "OB1 stub" },
+  { kind = "track", pad = "24", path = [[0.5, -2.45], [0.5, -3.2]], width = 0.35, name = "OA1 stub" },
+  { kind = "track", pad = "1", path = [[-2.45, -1.5], [-3.2, -1.5]], width = 0.35, name = "OB2 stub" },
+  { kind = "track", pad = "21", path = [[2.45, -1.5], [3.2, -1.5]], width = 0.35, name = "OA2 stub" },
+  # GND: the top pour round the bulk caps' GND pads, its vias above the link window; L4 under the exposed pad
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-8.0, 5.2, 0.3, 20.5], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [-5.4, -6.4, -7.4], rows = [7.2, 8.6, 11.6], name = "GND vias" },
+  { kind = "zone", pad = "29", layer = "B.Cu", rect = [-2.6, -2.6, 2.6, 3.4], priority = 3, solid = true, name = "GND heat {sheet}" },
 ]
 near = [
-  { role = "CVS1", pad = "1", to = "28", max = 8.5 },
-  { role = "CVS4", pad = "1", to = "28", max = 20.0 },
-  { role = "C5V1", pad = "1", to = "8", max = 3.5 },
-  { role = "CVS2", pad = "1", to = "22", max = 3.0 },
-  { role = "CVS3", pad = "1", to = "22", max = 4.0 },
-  { role = "RSA", pad = "1", to = "23", max = 6.5 },
-  { role = "RSB", pad = "1", to = "27", max = 10.0 },
-  { role = "RENN", pad = "2", to = "2", max = 2.0 },
-  { role = "RHPU", pad = "1", to = "15", max = 4.5 },
-  { role = "CIO", pad = "1", to = "15", max = 8.0 },
-  { role = "CMA2", pad = "1", to = "21", max = 12.0 },
-  { role = "CCP", pad = "1", to = "4", max = 6.0 },
-  { role = "CVCP", pad = "2", to = "6", max = 6.5 },
-  { role = "CMB2", pad = "1", to = "1", max = 10.5 },
-  { role = "CMA1", pad = "1", to = "24", max = 17.5 },
-  { role = "CMB1", pad = "1", to = "26", max = 19.0 },
-  { role = "C5V2", pad = "1", to = "8", max = 15.5 },
+  { role = "CVS3", pad = "1", to = "28", max = 2.0 },
+  { role = "CVS2", pad = "1", to = "22", max = 2.0 },
+  { role = "RSB", pad = "1", to = "27", max = 5.5 },
+  { role = "RSA", pad = "1", to = "23", max = 5.5 },
+  { role = "CCP", pad = "1", to = "4", max = 1.5 },
+  { role = "CVCP", pad = "2", to = "6", max = 2.0 },
+  { role = "C5V1", pad = "1", to = "8", max = 2.0 },
+  { role = "C5V2", pad = "1", to = "8", max = 2.5 },
+  { role = "CIO", pad = "1", to = "15", max = 2.0 },
+  { role = "RENN", pad = "2", to = "2", max = 3.5 },
+  # bulk caps: below the driver on the VMOT pour; the VS pins' own 100 nF carry the chopper edges
+  { role = "CVS1", pad = "1", to = "22", max = 13.0, face = false },
+  { role = "CVS4", pad = "1", to = "22", max = 20.0, face = false },
+  # the 470 pF sit on the coil lines at J11, so their distance to the driver pin is the line's (review)
+  { role = "CMA1", pad = "1", to = "24", max = 9.0, face = false },
+  { role = "CMA2", pad = "1", to = "21", max = 9.0, face = false },
+  { role = "CMB1", pad = "1", to = "26", max = 9.0, face = false },
+  { role = "CMB2", pad = "1", to = "1", max = 11.0, face = false },
+  { role = "RHPU", pad = "1", to = "15", max = 14.0, face = false },
 ]
 
 # Light Output (docs/layout/light_output.md, REQ-FP): rect A holds the LM3409 buck and the PWM switch, rect B the

@@ -1,0 +1,242 @@
+# Stepper block test board: the Base Unit's Stepper Supply (TPS259470L) feeding two Stepper Channels (TMC2209,
+# VQFN-28 0.5 mm with exposed pad and thermal vias), stand-in headers for 12 V, the control lines, the step lines
+# and each motor (#114 fan-out spike).
+#
+# Source of truth for hw/tools/pcbgen (ADR 0012). Board frame: origin = top-left corner, x right, y down (KiCad
+# sheet axes). Fixed parts are absolute; a block's parts are placed relative to its anchor part by role.
+
+[board]
+width = 80.0
+length = 58.0
+corner_radius = 1.0
+thickness = 1.6
+copper_layers = 4
+origin = [100.0, 100.0]   # where the top-left corner sits on the KiCad sheet
+
+# Fab rules: the Base Unit's (hw/base_unit/board.toml, #105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner), with its
+# custom rules: the 0.3 mm 12 V clearance can't hold between a fine-pitch package's own pins (the TMC2209's VS pins
+# sit 0.25 mm from their neighbours and 0.20 mm from the exposed pad), so pad to pad the land pattern's gap applies.
+[rules]
+min_track = 0.15
+min_clearance = 0.15
+via = [0.6, 0.3]          # default via: pad, drill
+min_via = [0.45, 0.2]     # fan-out via
+copper_edge = 0.3
+resolved_spokes = 1       # every plane-net pad has its own via; the outer pour is extra
+custom = """(version 1)
+(rule "NC pads in a 12 V pin row"
+  (constraint clearance (min 0.15mm))
+  (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+(rule "pad to pad: the land pattern's gap"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+(rule "pours at the TPS259470L strips"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U201') || B.intersectsCourtyard('U201')"))
+(rule "VS and sense tracks at the TMC2209 pins"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U301') || B.intersectsCourtyard('U301') || A.intersectsCourtyard('U401') || B.intersectsCourtyard('U401')"))
+"""
+
+[copper]
+outer_oz = 1.0
+inner_oz = 0.5
+
+# Net classes as on the Base Unit. VMOT's carrier is the Stepper Supply's VMOT pour; the copper from there to the
+# drivers is #117's (pending), so its tracks here are branches at a width that still reaches a 0402 pad.
+[[netclass]]
+name = "Power12V"
+pattern = "+12V_IN"
+track = 0.5
+clearance = 0.3
+current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kOhm (REQ-ST)
+carrier = { zone = "+12V plane", width = 58.0, outer = false }
+[[netclass]]
+name = "Motor"
+pattern = "/VMOT"
+track = 0.4
+clearance = 0.3
+current = 4.0
+carrier = { zone = "VMOT*", width = 4.0, outer = true, pending = ["U301", "U401"], pending_note = "VMOT to the drivers, #117" }
+[[netclass]]
+name = "Ground"
+pattern = "GND"
+track = 0.4
+clearance = 0.15
+current = 4.0
+carrier = { zone = "GND plane", width = 58.0, outer = false }
+
+# #80: L2 solid GND, L3 +12V_IN
+[[plane]]
+net = "GND"
+layer = "In1.Cu"
+name = "GND plane"
+[[plane]]
+net = "+12V_IN"
+layer = "In2.Cu"
+name = "+12V plane"
+
+[[pour]]
+net = "GND"
+layers = ["F.Cu", "B.Cu"]
+name = "GND pour"
+
+[fanout]
+nets = ["GND", "+12V_IN"]
+multi = ["C", "D"]        # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more (as the Base Unit)
+ep_ties = true            # the TMC2209 GND pins to the exposed pad under the package (#114, TMC2209 §21.2)
+
+[[part]]
+ref = "J1"                # 12V IN: pin 1 +12V_IN, pin 2 GND
+at = [4.0, 8.0]
+[[part]]
+ref = "J4"                # VMOT test point: pin 1 in the Stepper Supply's VMOT pour, pin 2 GND
+at = [18.2, 35.8]
+[[part]]
+ref = "J5"                # motor 1: OB2, OB1, OA1, OA2, HOME_CONN, GND (the driver's coil pins, left to right)
+at = [27.0, 4.0]
+rotation = 90
+[[part]]
+ref = "J6"                # motor 2
+at = [55.0, 4.0]
+rotation = 90
+[[part]]
+ref = "J2"                # CTRL: +3V3, STEP_EFUSE_EN, STEP_EFUSE_FLT, ENN_BASE, TMC_UART, GND
+at = [8.0, 54.0]
+rotation = 90
+[[part]]
+ref = "J3"                # STEP1, DIR1, DIAG1, HOME1, STEP2, DIR2
+at = [30.0, 54.0]
+rotation = 90
+[[part]]
+ref = "J7"                # DIAG2, HOME2
+at = [62.0, 54.0]
+rotation = 90
+
+[[block]]
+sheet = "Stepper_Supply_1"
+at = [14.0, 32.0]         # U1, the TPS259470L
+[[block]]
+sheet = "Stepper_Channel_1"
+at = [34.0, 30.0]         # U1, the TMC2209
+[[block]]
+sheet = "Stepper_Channel_2"
+at = [62.0, 30.0]
+
+# Stepper Supply: the Base Unit's table (hw/base_unit/board.toml, docs/layout/stepper_supply.md), with a VMOT
+# pour to the right of the strip for the J4 test point.
+[placement.stepper_supply]
+anchor = "U1"
+place = [
+  { role = "CIN", at = [0.0, -3.5], rotation = 90 },
+  { role = "CTMR", at = [3.0, -2.0], rotation = 0 },
+  { role = "RILMA", at = [3.0, -0.85], rotation = 0 },
+  { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
+  { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },
+  { role = "REN", at = [-1.0, 6.0], rotation = 0 },
+  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+]
+copper = [
+  # #114: the Base Unit's IN and VMOT pours reach into the 2 x 2 mm package to y = -0.3 / 0.3 and enclose the side
+  # pins (EN, FLT, DVDT, ILM, ITIMER), which the router then can't leave (SS-3). Here they stop at the package edge,
+  # with a neck the width of the IN and OUT strips (pads 5 and 6) under the package.
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -1.35], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-0.4, -1.6, -0.1, -0.6], priority = 2, solid = true, clearance = 0.15, name = "{net} in neck {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 1.35, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [0.1, 0.6, 0.4, 1.6], priority = 2, solid = true, clearance = 0.15, name = "VMOT neck {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [1.5, 2.3, 5.5, 5.0], priority = 2, solid = true, name = "VMOT J4 {sheet}" },
+  { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
+  { kind = "zone", pad = "6", layer = "In2.Cu", rect = [1.5, 2.3, 5.5, 5.0], priority = 2, solid = true, name = "VMOT island J4 {sheet}" },
+  # the side pins between the strips and the pours: fixed escapes past the package, DVDT, ITIMER and ILM onto their
+  # parts, bent away from pin 8 (GND) so its via fits; FLT through a via to L4 (deviation SS D1: EN and FLT run
+  # under the VMOT pour on L4)
+  { kind = "track", pad = "1", path = [[-0.9, -0.7], [-1.6, -0.7]], width = 0.25 },
+  { kind = "track", pad = "4", path = [[-0.9, 0.7], [-2.6, 0.7]], width = 0.25 },
+  { kind = "vias", pad = "4", cols = [-2.6], rows = [0.7] },
+  { kind = "track", pad = "7", path = [[0.9, 0.7], [1.2, 0.7], [1.95, 1.45], [2.52, 1.45]], width = 0.25 },
+  { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
+  { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
+  { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
+  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+]
+near = [
+  { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  { role = "RILMA", pad = "1", to = "9", max = 2.5 },
+  { role = "RILMB", pad = "1", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 2.5 },
+  { role = "CTMR", pad = "1", to = "10", max = 2.5 },
+  { role = "RFLT", pad = "2", to = "4", max = 7.5 },
+  { role = "REN", pad = "1", to = "1", max = 7.5 },
+]
+
+# Stepper Channel, relative to U1 (TMC2209-LA, VQFN-28 5 x 5 mm 0.5 mm, pads 2.45 mm off the axis): left 1-7 top
+# down (OB2, ENN, GND, CPO, CPI, VCP, SPREAD = GND), bottom 8-14 left to right (5VOUT, MS1, MS2, DIAG, INDEX,
+# CLK = GND, PDN_UART), right 15-21 bottom up (VCC_IO, STEP, VREF = GND, GND, DIR, STDBY = GND, OA2), top 22-28
+# right to left (VS, BRA, OA1, NC, OB1, BRB, VS); exposed pad 29 = GND with the footprint's 16 vias.
+# Layout notes: docs/layout/fanout_spike_114.md (TMC2209 datasheet Rev 1.03 §3, §21). The motor header is north, so the
+# coil outputs leave on top between the sense resistors, logic on the right and bottom, the charge pump on the left.
+[placement.stepper_channel]
+anchor = "U1"
+place = [
+  # sense resistors at BRA (23) and BRB (27), symmetrical, each GND pad with its own via (§21.2, MOT-02, MOT-03)
+  { role = "RSA",  at = [1.6, -4.9],   rotation = 90 },
+  { role = "RSB",  at = [-1.6, -4.9],  rotation = 90 },
+  # VS (22, 28) 100 nF at the pin, on a track that leaves the pin row sideways under the sense resistors (§21.3)
+  { role = "CVS2", at = [4.9, -2.45],  rotation = 0 },
+  { role = "CVS3", at = [-4.9, -2.45], rotation = 180 },
+  # 100 uF bulk beyond them, on the VMOT trunk
+  { role = "CVS1", at = [8.4, -7.0],  rotation = 0 },
+  { role = "CVS4", at = [-8.4, -7.0], rotation = 180 },
+  # charge pump: 22 nF across CPO/CPI (4, 5), 100 nF VCP (6) to VS
+  { role = "CCP",  at = [-3.85, 0.3],  rotation = 270 },  # below the ENN (2) and OB2 (1) escape
+  { role = "CVCP", at = [-4.15, 1.8],  rotation = 0 },
+  # 5VOUT (8): 2.2 uF and 100 nF below the corner, GND to the plane at the pad (§21.3)
+  { role = "C5V1", at = [-2.4, 4.9],  rotation = 270 },
+  { role = "C5V2", at = [-4.4, 4.2],  rotation = 270 },
+  # VCC_IO (15) 100 nF; ENN pull-up
+  { role = "CIO",  at = [4.15, 1.9],  rotation = 0 },
+  { role = "RENN", at = [-6.1, -0.9], rotation = 0 },
+  # at the motor header (J5/J6 pins 1-5 at x -7.0, -4.46, -1.92, 0.62, 3.16, y -26): a 470 pF under each coil pin,
+  # the home TVS under HOME_CONN, then its pull-up, series resistor, clamp and filter (#81: clamped at the connector)
+  { role = "CMB2", at = [-7.0, -22.0],  rotation = 270 },
+  { role = "CMB1", at = [-4.46, -22.0], rotation = 270 },
+  { role = "CMA1", at = [-1.92, -22.0], rotation = 270 },
+  { role = "CMA2", at = [0.62, -22.0],  rotation = 270 },
+  { role = "DHE",  at = [3.16, -22.0],  rotation = 270 },
+  { role = "RHPU", at = [5.0, -22.0],   rotation = 90 },
+  { role = "RHS",  at = [3.16, -19.5],  rotation = 270 },
+  { role = "CH",   at = [3.16, -17.3],  rotation = 270 },
+  { role = "DH",   at = [6.0, -17.3],   rotation = 0 },
+]
+copper = [
+  # VS (22, 28) to its 100 nF: a fixed track, the pin's width through the pin row, then 0.4 mm under the sense
+  # resistor to the cap. A pour here doesn't work: the router doesn't see F.Cu pours and cut it in two (#114).
+  { kind = "track", pad = "22", path = [[1.5, -2.45], [1.5, -2.95]], width = 0.25 },
+  { kind = "track", pad = "22", path = [[1.5, -2.95], [3.45, -2.95], [3.95, -2.45]], width = 0.4 },
+  { kind = "track", pad = "28", path = [[-1.5, -2.45], [-1.5, -2.95]], width = 0.25 },
+  { kind = "track", pad = "28", path = [[-1.5, -2.95], [-3.45, -2.95], [-3.95, -2.45]], width = 0.4 },
+  # BRA (23) and BRB (27) sit next to a VS pin: the router keeps VMOT's 0.3 mm and can't leave them, so a fixed
+  # stub the pin's width runs straight up onto the sense resistor's pad (short and straight, MOT-03)
+  { kind = "track", pad = "23", path = [[1.0, -2.45], [1.0, -3.6]], width = 0.25 },
+  { kind = "track", pad = "27", path = [[-1.0, -2.45], [-1.0, -3.6]], width = 0.25 },
+]
+near = [
+  { role = "RSA",  pad = "1", to = "23", max = 2.0 },
+  { role = "RSB",  pad = "1", to = "27", max = 2.0 },
+  { role = "CVS2", pad = "1", to = "22", max = 2.5 },
+  { role = "CVS3", pad = "1", to = "28", max = 2.5 },
+  { role = "CVS1", pad = "1", to = "22", max = 8.0 },
+  { role = "CVS4", pad = "1", to = "28", max = 8.0 },
+  { role = "CCP",  pad = "1", to = "4",  max = 1.8, face = false },  # spans CPO and CPI, both U1's
+  { role = "CCP",  pad = "2", to = "5",  max = 1.8, face = false },
+  { role = "CVCP", pad = "2", to = "6",  max = 1.8 },
+  { role = "C5V1", pad = "1", to = "8",  max = 2.0 },
+  { role = "C5V2", pad = "1", to = "8",  max = 3.5 },
+  { role = "CIO",  pad = "1", to = "15", max = 2.0 },
+  { role = "RENN", pad = "2", to = "2",  max = 4.0 },
+  { role = "CMA1", pad = "1", to = "24", max = 22.0, face = false },  # at the connector, not the pin (#81)
+  { role = "CMA2", pad = "1", to = "21", max = 22.5, face = false },
+  { role = "CMB1", pad = "1", to = "26", max = 22.0, face = false },
+  { role = "CMB2", pad = "1", to = "1",  max = 22.0, face = false },
+  { role = "RHPU", pad = "1", to = "15", max = 25.0, face = false },  # the home pull-up, at the connector
+]
