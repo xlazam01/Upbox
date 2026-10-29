@@ -218,7 +218,7 @@ ref = "H3"
 at = [26.5, 16.0]        # #178 P3 (MartinLaza, 2026-10-29): behind J6, out of the input path below J1
 [[hole]]
 ref = "H2"
-at = [11.5, 92.0]
+at = [30.5, 99.0]        # MartinLaza 2026-10-29: out of PO4, which now runs straight to J9 (RCA)
 locked = false   # start position only: free to move for the 12 V input power path in placement (MartinLaza 2026-10-28)
 
 [holes]
@@ -242,6 +242,10 @@ layers = "bottom_parts"
 name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
+[[keepout]]
+name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head, moved out of PO4 (2026-10-29)
+rect = [27.0, 95.5, 34.0, 102.5]
+layers = "copper"
 [[keepout]]
 name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#178: moved behind J6)
 rect = [23.0, 12.5, 30.0, 19.5]
@@ -397,13 +401,14 @@ anchor = [88, 104]
 [[block]]
 sheet = "Power_Output_4"   # J9
 rects = [[2.5, 74, 20, 104]]
-at = [10.00, 83.00]
-rotation = 90         # seed (seed.py)
+at = [12.3, 92.0]         # its own table: OUT pins towards J9 below, H2 gone from the rect
+rotation = 270
+placement = "power_output_4"
 anchor = [10, 104]
 [[block]]
 sheet = "Dew_Probe_1"   # J4
 rects = [[20, 92, 34, 104]]
-at = [27.00, 98.00]         # seed (seed.py)
+at = [24.5, 98.5]         # left of H2 (moved here 2026-10-29)
 [[block]]
 sheet = "Power_Output_5"   # J10
 rects = [[34, 82, 50, 104], [50, 82, 56, 94]]
@@ -1024,4 +1029,49 @@ place = [
 near = [
   { role = "RPU", pad = "2", to = "1", max = 2.0 },
   { role = "RS", pad = "1", to = "1", max = 2.0 },
+]
+
+# Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
+# turned 270 degrees by its block so the OUT pins face J9 below. Local frame as the block test: control parts on -x,
+# OUT pins on +x. Copper, all relative to U1:
+# - OUT pour from the OUT pins straight to J9 pin 1 (local x 19 = board y 111, short of the GND pin at 113.6).
+# - VS: 8 exposed-pad vias into the In2 +12V plane (VS is +12V_IN) and a B.Cu island, the datasheet's 2s2p case
+#   (Fig 9: about 33 K/W). On top, a strip between the pin rows and two wings beside the package, as far as the rect
+#   allows; #80 rule 2's 300 mm² of top copper is the 1s0p case at 70 um (Fig 5, Fig 10).
+[placement.power_output_4]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 19.0, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 9.3], priority = 1, solid = true, name = "VS strip {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 9.3], priority = 0, solid = true, name = "VS wing {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
 ]
