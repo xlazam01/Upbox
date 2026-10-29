@@ -199,6 +199,10 @@ ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
 at = [89.3, 83.14]
 side = "bottom"
 [[part]]
+ref = "J16"  # Fan (#83), JST PH 4-pin vertical, bottom of the Fan Output rect: FAN_VP from the eFuse on its left, PWM and
+             # tach parts above it. Pads below y 56, out of the J14 spine's In2 window (y 36-56), so they don't cut the +12V plane
+at = [47.34, 58.6]
+[[part]]
 ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
 at = [77.775, 2.2]
 rotation = 90
@@ -375,7 +379,7 @@ at = [90.7, 15.8]         # UBUCK (#115)
 [[block]]
 sheet = "Ambient_Sensor_1"   # J3
 rects = [[76, 4, 84.5, 15]]
-at = [80.25, 9.50]         # seed (seed.py)
+at = [78.3, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_sensor.md)
 [[block]]
 sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD)
 rects = [[56, 44, 84.5, 64]]
@@ -393,7 +397,7 @@ at = [44.00, 47.50]         # seed (seed.py)
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan)
 rects = [[32, 51, 56, 62]]
-at = [44.00, 56.50]         # seed (seed.py)
+at = [37.5, 55.6]         # U1, the TPS259470L (docs/layout/fan_output.md)
 refs = ["J16"]
 [[block]]
 sheet = "Light_Output_1"
@@ -846,25 +850,25 @@ near = [
   { role = "CVCCP", pad = "1", to = "21", max = 12.5 },
 ]
 
-# ambient_sensor: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# ambient_sensor: the USBLC6 turned 180° so its jack-side pins (4 SCL, 5 VDD, 6 SDA) face J3, 2.3 mm from J3.2; the
+# pull-ups at the MCU-side pins; the AMB_VDD switch chain (QAMB -> RLIM -> CAMB) below them. docs/layout/ambient_sensor.md
 [placement.ambient_sensor]
 anchor = "UESD"
-anchor_rotation = 0
+anchor_rotation = 180
 place = [
-  { role = "RLIM", at = [-0.32, -3.0], rotation = 0 },
-  { role = "QAMB", at = [-4.25, 3.0], rotation = 0 },
-  { role = "RGATE", at = [-3.18, 0.55], rotation = 180 },
-  { role = "RPSDA", at = [-3.15, -0.95], rotation = 180 },
-  { role = "RPSCL", at = [-0.63, 2.45], rotation = 0 },
-  { role = "CAMB", at = [1.36, 2.45], rotation = 0 },
+  { role = "RPSCL", at = [3.3, -0.95], rotation = 0 },    # I2C_AMB_SCL (pin 3)
+  { role = "RPSDA", at = [3.3, 0.95], rotation = 180 },   # I2C_AMB_SDA (pin 1)
+  { role = "CAMB", at = [5.3, -0.7], rotation = 90 },     # AMB_VDD hold-up at RLIM.2 and the pull-ups' VDD ends
+  { role = "RLIM", at = [5.0, 3.85], rotation = 90 },
+  { role = "QAMB", at = [1.8, 5.3], rotation = 0 },       # drain towards RLIM.1
+  { role = "RGATE", at = [-0.8, 5.3], rotation = 90 },    # gate pull-up between gate and source
 ]
 near = [
-  { role = "RLIM", pad = "1", to_role = "QAMB", to = "3", max = 6.5 },
-  { role = "RGATE", pad = "2", to_role = "QAMB", to = "1", max = 2.5 },
-  { role = "RPSDA", pad = "1", to = "5", max = 4.5 },
   { role = "RPSCL", pad = "1", to = "3", max = 2.0 },
-  { role = "CAMB", pad = "1", to = "5", max = 3.0 },
+  { role = "RPSDA", pad = "2", to = "1", max = 2.0 },
+  { role = "CAMB", pad = "1", to_role = "RLIM", to = "2", max = 3.0 },
+  { role = "RLIM", pad = "1", to_role = "QAMB", to = "3", max = 3.0 },
+  { role = "RGATE", pad = "2", to_role = "QAMB", to = "1", max = 2.5 },
 ]
 
 # stepper_channel_2: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
@@ -958,38 +962,45 @@ near = [
   { role = "CNRST", pad = "1", to = "12", max = 4.5 },
 ]
 
-# fan_output: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# fan_output: the eFuse turned 90° so IN enters at the left strip end (CIN) and OUT leaves at the right one, straight
+# through COUT and DOUT to J16.2. The ILM / dV/dt / timer row is the approved Stepper Supply column (SLVSFC9C 8.4.1)
+# turned with it; EN and FLT sit under their pins. PWM sink and tach input below J16. docs/layout/fan_output.md
 [placement.fan_output]
-anchor = "Q1"
-anchor_rotation = 0
+anchor = "U1"
+anchor_rotation = 90
 place = [
-  { role = "RPU", at = [-1.45, -2.45], rotation = 0 },
-  { role = "RS", at = [-0.43, 2.45], rotation = 0 },
-  { role = "DOUT", at = [-5.94, 0.05], rotation = 180 },
-  { role = "U1", at = [-4.19, -3.45], rotation = 0 },
-  { role = "COUT", at = [-0.49, -4.45], rotation = 0 },
-  { role = "RILMA", at = [-6.29, -4.19], rotation = 90 },
-  { role = "RFLT", at = [-6.92, -2.58], rotation = 0 },
-  { role = "RILMB", at = [-8.3, -4.69], rotation = 180 },
-  { role = "REN", at = [-8.59, -3.14], rotation = 270 },
-  { role = "CDVDT", at = [0.69, -2.75], rotation = 0 },
-  { role = "CTMR", at = [2.52, -4.33], rotation = 0 },
-  { role = "DT", at = [4.71, -0.95], rotation = 0 },
-  { role = "RTS", at = [3.05, -2.95], rotation = 0 },
-  { role = "RTPU", at = [5.05, -2.95], rotation = 180 },
-  { role = "CT", at = [4.54, -4.45], rotation = 0 },
-  { role = "CIN", at = [-3.39, 3.05], rotation = 180 },
+  { role = "CIN", at = [-2.55, 1.5], rotation = 270 },    # IN cap at the IN strip's left end, GND pad down out of the J14 spine window
+  { role = "CTMR", at = [-2.0, -3.0], rotation = 90 },    # ITIMER (pin 10)
+  { role = "RILMA", at = [-0.85, -3.0], rotation = 90 },  # ILM (pin 9)
+  { role = "RILMB", at = [0.3, -3.0], rotation = 90 },
+  { role = "CDVDT", at = [1.45, -3.0], rotation = 90 },   # dV/dt (pin 7)
+  { role = "REN", at = [-0.95, 2.6], rotation = 270 },    # EN (pin 1); the gap to RFLT takes the pin 2 GND via
+  { role = "RFLT", at = [0.95, 2.6], rotation = 90 },     # FLT (pin 4)
+  { role = "COUT", at = [2.6, 0.7], rotation = 270 },     # FAN_VP on top, at the OUT strip's right end
+  { role = "DOUT", at = [5.45, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
+  { role = "Q1", at = [16.1, -1.3], rotation = 270 },     # drain down to J16.4
+  { role = "RS", at = [14.8, -3.85], rotation = 180 },    # source resistor, above the source
+  { role = "RPU", at = [17.4, -3.85], rotation = 180 },   # gate pull-up, above the gate
+  { role = "RTS", at = [13.3, -0.35], rotation = 90 },    # tach series resistor above J16.3
+  { role = "RTPU", at = [12.26, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
+  { role = "CT", at = [13.1, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
+  { role = "DT", at = [9.9, -3.2], rotation = 180 },
 ]
 near = [
-  { role = "RPU", pad = "2", to = "1", max = 2.0 },
-  { role = "RS", pad = "1", to = "2", max = 2.0 },
-  { role = "COUT", pad = "1", to_role = "U1", to = "6", max = 3.0 },
-  { role = "RILMA", pad = "1", to_role = "U1", to = "9", max = 3.5 },
-  { role = "RFLT", pad = "2", to_role = "U1", to = "4", max = 2.0 },
-  { role = "REN", pad = "1", to_role = "U1", to = "1", max = 4.0 },
-  { role = "CDVDT", pad = "1", to_role = "U1", to = "7", max = 4.0 },
-  { role = "CTMR", pad = "1", to_role = "U1", to = "10", max = 6.0 },
+  { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  { role = "CTMR", pad = "1", to = "10", max = 2.5 },     # ITIMER
+  { role = "RILMA", pad = "1", to = "9", max = 2.5 },     # ILM
+  { role = "RILMB", pad = "1", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 2.5 },     # dV/dt
+  { role = "REN", pad = "1", to = "1", max = 2.0 },       # EN
+  { role = "RFLT", pad = "2", to = "4", max = 2.0 },      # FLT
+  { role = "COUT", pad = "1", to = "6", max = 3.0 },
+  { role = "DOUT", pad = "1", to = "6", max = 6.0 },
+  { role = "RPU", pad = "2", to_role = "Q1", to = "1", max = 2.0 },
+  { role = "RS", pad = "1", to_role = "Q1", to = "2", max = 2.0 },
+  { role = "RTPU", pad = "2", to_role = "RTS", to = "1", max = 1.5 },
+  { role = "CT", pad = "1", to_role = "RTS", to = "2", max = 1.5 },
+  { role = "DT", pad = "1", to_role = "CT", to = "1", max = 2.5 },
 ]
 
 # dew_probe: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet

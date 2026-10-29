@@ -2,7 +2,7 @@ DRC (kicad-cli, schematic parity):
   470 unconnected_items error unconnected_items
    35 violations warning silk_edge_clearance
     3 violations warning silk_over_copper
-    7 violations warning silk_overlap
+    3 violations warning silk_overlap
 Project checks:
   info carrier Power12V: sized by the spine check
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
@@ -240,4 +240,4 @@ Project checks:
   info spine 12V spine J14: the end vias add 8.3 mm at 60 oz·mm
   info spine role in: 72.3 mm at 60 oz·mm (the power budget's length)
   info spine role link: 295.3 mm at 60 oz·mm (the power budget's length)
-Checked in 13 s
+Checked in 14 s
