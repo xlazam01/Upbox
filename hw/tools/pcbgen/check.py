@@ -62,9 +62,10 @@ def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
     return best
 
 
-def narrowest_along(zones, layer, path, window, step=0.25):
+def narrowest_along(layers, path, window, step=0.25):
     """The narrowest cross-section (mm, and where) of a carrier's fill along a board-frame polyline `path` from the
-    switch to the connector pad: the fill within ±window across each leg. Samples within `window` of a bend are
+    switch to the connector pad: the fill within ±window across each leg, summed over `layers` ([(zones, layer)]),
+    so a run that hops to another layer to cross a pour of another net is measured on both. Samples within `window` of a bend are
     skipped (the cross-section there runs along the other leg), as are the last `window` mm, round the connector
     pad's drill hole."""
     best = (math.inf, None)
@@ -76,7 +77,7 @@ def narrowest_along(zones, layer, path, window, step=0.25):
         while t < ln:
             if (i == 0 or t >= window) and ln - t >= window:
                 x, y = x0 + ux * t, y0 + uy * t
-                w = coverage(zones, layer, x, y, -uy, ux, window)[0]
+                w = sum(coverage(zones, layer, x, y, -uy, ux, window)[0] for zones, layer in layers)
                 if w < best[0]:
                     best = (w, (x, y))
             t += step
@@ -149,11 +150,14 @@ def carriers(board, cfg):
             cn = [p for r, p in pads if r[0] == "J"]
             # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
             if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
-                if (z.GetNetname(), layer) in measured:
+                if z.GetNetname() in measured:
                     continue
-                measured.add((z.GetNetname(), layer))
+                measured.add(z.GetNetname())
                 ox, oy = cfg["board"]["origin"]
-                w, at = narrowest_along(same, layer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
+                # the net's copper on both outer layers: the run may hop to F.Cu over another net's L4 pour
+                outer = [([o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
+                           and o.IsOnLayer(lid)], lid) for lid in (pcbnew.F_Cu, pcbnew.B_Cu)]
+                w, at = narrowest_along(outer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
                 ok = w >= need
                 fails += not ok
                 lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']} along its path: narrowest {w:.2f} mm "

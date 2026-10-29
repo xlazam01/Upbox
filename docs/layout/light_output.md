@@ -36,9 +36,9 @@
 | LO-L14 | T1 | eFuse: a separate quiet ground island (§8.4.1) | deviation D1 |
 | LO-L15 | T2 | eFuse: 8 thermal vias under the device (`thermal-path.md` rules 7, 11) | ok: 4 IN vias into the L3 +12V plane, 4 OUT vias into an L3 LIGHT_VIN island, as on the Stepper Supply |
 | LO-L16 | T1 | eFuse: ≥ 1 µF ceramic at OUT, close to the OUT pins (§8.4.1) | schematic finding S1 |
-| LO-L17 | T1 | Light+ to J13 sized for its current (CUR-01, placement review 12) | check: `LightOut` carrier, 2.0 mm on L4, measured along its path: narrowest 1.10 mm at (63.5, 71.1) against IPC-2221's 0.78 mm for 2.0 A |
+| LO-L17 | T1 | Light+ to J13 sized for its current (CUR-01, placement review 12) | check: `LightOut` carrier, 2.0 mm on F.Cu then L4, measured along its path on both outer layers: narrowest 1.00 mm at (82.1, 85.1) against IPC-2221's 0.78 mm for 2.0 A |
 | LO-L18 | T1 | Protection at the connector (PW-12) | deviation D4 |
-| LO-L19 | T1 | Current that changes layer has vias for it (placement review 7) | ok: Light+ goes to L4 through 9 vias (2 A, 1 A a via). LIGHT_VIN stays on F.Cu from the eFuse to the CINs |
+| LO-L19 | T1 | Current that changes layer has vias for it (placement review 7) | ok: Light+ goes to L4 through 9 vias under Q2's drain and 4 more at the end of the F.Cu hop (2 A, 1 A a via). LIGHT_VIN stays on F.Cu from the eFuse to the CINs |
 | LO-L20 | T2 | GP-25: passives face their pins | ok, except where a row has `face = false`: RSNS2/RSNS3 → Q1.2 join through the `Q1 source` pour, and RSNS1.1 → CSP is a Kelvin tap |
 
 ## Rule 13: Q2's thermal figure on this stackup
@@ -65,8 +65,10 @@ All five approved by MartinLaza on 2026-10-29: D4 accepted as is (DOUT stays in 
 
 ## Light+ run to J13 (`LightOut`, agreed with the Servo Rail, PR #197)
 
-- **Layer:** L4 (B.Cu), named `Light+ run Light_Output_1`. 2.0 mm wide, except in the Servo Rail's lane, where it's 1.6–1.8 mm.
-- **Path** (board frame, the carrier's `path`): (55.2, 61.0) → (63.5, 61.0) → (63.5, 85.1) → (85.5, 85.1) → (85.5, 104.95) → (88.28, 104.95) → J13.3 (88.28, 106.93).
+- **Layers:** F.Cu from Q2's drain to x 66 (`Light hop Light_Output_1`), then L4 (B.Cu, `Light+ run Light_Output_1`). 2.0 mm wide, except in the Servo Rail's lane, where it's 1.6–1.8 mm.
+  - The hop crosses Stepper Channel 2's L4 VMOT strip (x 62.5–65, y 27.5–93.3, #193), which the run can't cross on L4.
+  - It goes down to L4 through 4 vias in one column at x 65.6, y 60.5–62.9. East of x 66, the J14 spine samples In2 (PB-10), and a via there costs about 1 mm of `link`.
+- **Path** (board frame, the carrier's `path`): (55.2, 61.0) → (66.5, 61.0) → (66.5, 85.1) → (85.5, 85.1) → (85.5, 104.95) → (88.28, 104.95) → J13.3 (88.28, 106.93).
 - **What it crosses:**
   - the bottom of the MCU rect;
   - the Servo Rail rect [56, 64, 84.5, 80];
@@ -76,8 +78,9 @@ All five approved by MartinLaza on 2026-10-29: D4 accepted as is (DOUT stays in 
   - J14's pins close the direct line below y 83.
   - The TPS5430's L4 PowerPAD (x 86.3–89.0) and the Servo eFuse's GND vias (x 89.5–90.6) close everything right of the lane.
   - A first version went down x 90.8; the Servo Rail needs that column for U902's GND vias, so it moved into their lane.
-- **Clear of vias:** x 62.2–64.8 (y 60–86.2), y 84.3–85.9 (x 62.2–86.4), x 84.6–86.4 (y 84.3–106) and y 103.9–106 (x 84.6–89.2).
-  - Today a Servo Rail seed via at about (64.5, 71) narrows the run to 1.10 mm, which still passes.
+- **Clear of vias:** x 65.3–67.8 (y 60–86.2), y 84.3–85.9 (x 65.3–86.4), x 84.6–86.4 (y 84.3–106) and y 103.9–106 (x 84.6–89.2).
+  - A GND via at (82.3, 86.0) narrows the run to 1.00 mm, which still passes.
+  - The first L4 leg ran down x 62.5–64.5, on top of the VMOT strip that #193 later drew there; #193's VMOT vias at (63.1, 81–83) cut it to 0.60 mm.
   - A via in the middle of the run would cut it below 0.78 mm, and `--check` fails it.
 - **Drop:** about 20 mΩ, so 20 mV and 20 mW at 1 A.
 

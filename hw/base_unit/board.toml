@@ -88,7 +88,7 @@ track = 0.8
 clearance = 0.3           # switched 12 V: the 12 V classes keep 0.3 mm (#105)
 current = 2.0             # twice the 1 A rating (SLVSFC9C 8.4.1 power path); the eFuse trips at 1.27-1.75 A
 # measured along `path`, the L4 run from the Light+ pour to J13.3 (docs/layout/light_output.md)
-carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[55.2, 61.0], [63.5, 61.0], [63.5, 85.1], [85.5, 85.1], [85.5, 104.95], [88.28, 104.95], [88.28, 106.93]] }
+carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[55.2, 61.0], [66.5, 61.0], [66.5, 85.1], [85.5, 85.1], [85.5, 104.95], [88.28, 104.95], [88.28, 106.93]] }
 [[netclass]]
 name = "LightIn"
 pattern = "/Light_Output_1/LIGHT_VIN"   # the Light eFuse output to both paths
@@ -1200,9 +1200,13 @@ copper = [
   { kind = "vias", role = "U1", pad = "6", cols = [-13.8, -13.0, -12.2, -11.4], rows = [7.3] },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, -7.8, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [14.1, -7.8, 24.4, -5.8], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, -7.8, 24.4, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, 16.5, 46.3, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },   # below J14 pins 1-2 (pad bottom y 83.99)
+  # over Stepper Channel 2's L4 VMOT strip (x 62.5-65) on F.Cu, then down to L4 east of it through 4 vias (1 A each)
+  # in one column at x 65.6: east of it (x >= 66) the J14 spine samples In2 (PB-10)
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [15.4, -7.8, 27.4, -5.8], priority = 2, solid = true, name = "Light hop {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.2, -7.8, 26.4, -4.2], priority = 2, solid = true, name = "Light hop {sheet}" },
+  { kind = "vias", role = "L1", pad = "2", cols = [25.5], rows = [-7.3, -6.5, -5.7, -4.9] },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.4, -7.8, 27.4, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.4, 16.5, 46.3, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },   # below J14 pins 1-2 (pad bottom y 83.99)
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 16.5, 46.3, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },   # the lane the Servo Rail keeps clear (PR #197), left of its eFuse
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 36.1, 49.1, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.4, 36.1, 48.95, 39.88], priority = 2, solid = true, name = "Light+ run {sheet}" },
