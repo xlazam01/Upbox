@@ -992,37 +992,6 @@ near = [
   { role = "CTMR", pad = "1", to_role = "U1", to = "10", max = 6.0 },
 ]
 
-# power_output: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
-[placement.power_output]
-anchor = "U1"
-anchor_rotation = 0
-place = [
-  { role = "COUT", at = [3.3, 3.95], rotation = 0 },
-  { role = "CVSGND", at = [-3.3, -3.95], rotation = 0 },
-  { role = "RIN", at = [-4.85, -0.79], rotation = 90 },
-  { role = "RIS_PROT", at = [-4.84, 1.51], rotation = 270 },
-  { role = "DZ1", at = [-2.7, 4.02], rotation = 0 },
-  { role = "RADC", at = [-3.84, 6.02], rotation = 0 },
-  { role = "RDEN", at = [-0.34, -3.65], rotation = 180 },
-  { role = "RBIAS", at = [-4.34, -5.78], rotation = 180 },
-  { role = "RGND", at = [-0.34, -4.95], rotation = 0 },
-  { role = "RPD", at = [4.85, -1.16], rotation = 90 },
-  { role = "RSENSE", at = [0.66, 4.01], rotation = 270 },
-  { role = "CSENSE", at = [-1.85, 6.02], rotation = 0 },
-  { role = "CVS", at = [2.45, -4.07], rotation = 0 },
-]
-near = [
-  { role = "COUT", pad = "1", to = "8", max = 2.5 },
-  { role = "CVSGND", pad = "2", to = "1", max = 2.5 },
-  { role = "RIN", pad = "2", to = "2", max = 2.5 },
-  { role = "RIS_PROT", pad = "1", to = "4", max = 3.0 },
-  { role = "RDEN", pad = "2", to = "3", max = 4.0 },
-  { role = "RGND", pad = "1", to = "1", max = 4.0 },
-  { role = "RPD", pad = "1", to = "12", max = 2.5 },
-  { role = "RSENSE", pad = "1", to = "4", max = 5.5 },
-]
-
 # dew_probe: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
 # step and placement review still apply; `near` rows hold what the seed achieved.
 [placement.dew_probe]
