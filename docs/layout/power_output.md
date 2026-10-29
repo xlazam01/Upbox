@@ -25,7 +25,7 @@
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
 | PO-L1 | T1 | #80 rule 2: ≥ 300 mm² of top-layer VS copper per switch, its own | deviation D1 (approved #182): 128 mm² on top, plus a 51 mm² B.Cu island and 8 exposed-pad vias into the In2 +12V plane |
-| PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
+| PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered), 8 mm from U1's centre (was 19 mm before the block slid down to J9, MartinLaza 2026-10-29). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
 | PO-L3 | T1 | CVS and CVSGND at VS and GND, small loop (block test #105) | check: CVS.1 → U1.15 ≤ 4, CVSGND.2 → U1.1 ≤ 4 |
 | PO-L4 | T1 | Control and sense parts at their pins: IN, DEN, IS, the GND resistor (block test) | check: RIN, RDEN, RGND, RSENSE, RIS_PROT at ≤ 2.5–3.5 mm, facing |
 | PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29) |
