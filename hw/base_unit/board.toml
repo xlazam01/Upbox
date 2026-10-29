@@ -387,13 +387,13 @@ at = [77.50, 54.00]         # seed (seed.py)
 anchor = [84, 54]
 refs = ["J15"]
 [[block]]
-sheet = "IO_Expander_1"   # shares its row with EEPROM_1
+sheet = "IO_Expander_1"   # shares its row with EEPROM_1; the MCU side of U1 faces the EEPROM (docs/layout/io_expander_eeprom.md)
 rects = [[32, 44, 56, 51]]
-at = [37.50, 47.50]         # seed (seed.py)
+at = [37.0, 47.5]         # U1, the TCA6416A
 [[block]]
-sheet = "EEPROM_1"   # shares its row with IO_Expander_1
+sheet = "EEPROM_1"   # shares its row with IO_Expander_1; bus pins towards the MCU
 rects = [[32, 44, 56, 51]]
-at = [44.00, 47.50]         # seed (seed.py)
+at = [49.5, 47.5]         # U1, the AT24C256C
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan)
 rects = [[32, 51, 56, 62]]
@@ -813,41 +813,47 @@ near = [
   { role = "COFF", pad = "1", to = "4", max = 9.0 },
 ]
 
-# eeprom: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# EEPROM (docs/layout/io_expander_eeprom.md): pins 5-8 face the MCU, C1 straight off VCC (pin 8). A0-A2 and GND (pins 1-4)
+# share one F.Cu GND pour with one via instead of four fan-out vias, which would perforate the J14 spine on In2.
 [placement.eeprom]
 anchor = "U1"
 anchor_rotation = 0
 place = [
-  { role = "C1", at = [4.95, -1.91], rotation = 0 },
+  { role = "C1", at = [4.7, -1.905], rotation = 0 },
+]
+copper = [
+  { kind = "zone", pad = "4", layer = "F.Cu", rect = [-4.35, -2.35, -1.6, 2.35], solid = true, name = "{net} straps {sheet}" },
+  { kind = "vias", pad = "4", cols = [-3.95], rows = [0.0] },
 ]
 near = [
   { role = "C1", pad = "1", to = "8", max = 2.5 },
 ]
 
-# io_expander: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# IO Expander (docs/layout/io_expander_eeprom.md): U1 turned so RESET, VCCI, INT, VCCP, SDA, SCL (pins 24-19) face right, towards
+# the EEPROM and the MCU. The bypass caps sit in front of VCCI and VCCP with INT between them and RINT at its end;
+# SDA/SCL drop past CVCCP's pad 1 and run under the EEPROM, RESET leaves above CVCCI. The LED resistors sit on the
+# left at P12/P13, the spare pull-downs under P16/P17, clear of the fan lines (P14/P15) going down to Fan Output.
 [placement.io_expander]
 anchor = "U1"
-anchor_rotation = 0
+anchor_rotation = 270
 place = [
-  { role = "RSTG", at = [-3.76, 1.94], rotation = 0 },
-  { role = "RSTR", at = [-4.07, 0.75], rotation = 0 },
-  { role = "RINT", at = [-3.76, -1.94], rotation = 0 },
-  { role = "RSP1", at = [-4.07, -0.75], rotation = 180 },
-  { role = "RSP2", at = [11.45, -0.75], rotation = 0 },
-  { role = "CVCCI", at = [11.73, 0.56], rotation = 0 },
-  { role = "CVCCP", at = [11.73, 2.06], rotation = 0 },
-  { role = "RPWR", at = [13.0, -1.0], rotation = 90 },
+  { role = "CVCCI", at = [3.62, -1.40], rotation = 0 },
+  { role = "CVCCP", at = [4.30, 0.80], rotation = 0 },
+  { role = "RINT", at = [5.25, -0.81], rotation = 270 },
+  { role = "RSTG", at = [-3.62, 1.35], rotation = 0 },
+  { role = "RSTR", at = [-3.62, 2.42], rotation = 0 },
+  { role = "RSP1", at = [0.76, 3.21], rotation = 0 },
+  { role = "RSP2", at = [3.25, 3.21], rotation = 0 },   # room left of it for RSP1's GND via
+  { role = "RPWR", at = [-3.62, -2.30], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard, so its via sits before the J14 spine starts (x 32.5)
 ]
 near = [
-  { role = "RSTG", pad = "2", to = "12", max = 5.0 },
-  { role = "RSTR", pad = "2", to = "13", max = 6.0 },
-  { role = "RINT", pad = "2", to = "22", max = 3.5 },
-  { role = "RSP1", pad = "1", to = "16", max = 6.0 },
-  { role = "RSP2", pad = "1", to = "17", max = 9.5 },
-  { role = "CVCCI", pad = "1", to = "21", max = 12.0 },
-  { role = "CVCCP", pad = "1", to = "21", max = 12.5 },
+  { role = "CVCCI", pad = "1", to = "23", max = 2.5 },
+  { role = "CVCCP", pad = "1", to = "21", max = 2.5 },
+  { role = "RINT", pad = "2", to = "22", max = 3.5 },    # pull-up past the caps; INT is a slow open-drain line
+  { role = "RSTG", pad = "2", to = "12", max = 2.5 },
+  { role = "RSTR", pad = "2", to = "13", max = 2.5 },
+  { role = "RSP1", pad = "1", to = "16", max = 2.0 },
+  { role = "RSP2", pad = "1", to = "17", max = 2.5 },
 ]
 
 # ambient_sensor: the USBLC6 turned 180° so its jack-side pins (4 SCL, 5 VDD, 6 SDA) face J3, 2.3 mm from J3.2; the
