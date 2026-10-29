@@ -39,7 +39,7 @@
 | IP-12 | T1 | INA226: VS bypass as close as possible to VS and GND (§8.4.1) | check: CMON.1 → UMON.6 ≤ 3 (1.80) |
 | IP-13 | T1 | PW-13: connector → TVS → reverse-polarity FET → bulk → load | ok: J1 → DTVSIN/CIN → QRP → QOV → RSHUNT → QHS → CBULK |
 | IP-14 | T2 | GP-10: electrolytic ≥ 4 mm from hot parts (natural convection) | ok: CBULK courtyard is 6.3 mm from QRP and 6.0 mm from QHS |
-| IP-15 | T1 | CUR-01…08: copper for 11.5–15 A | check: five `[[spine]]` sections with IPC-2221 floors (#111, #115) |
+| IP-15 | T1 | CUR-01…08: copper for 11.5–15 A, and vias per amp where the current changes layer | check: five `[[spine]]` sections with IPC-2221 floors (#111, #115); `ends` at the QRP, QOV and QHS sources, RSHUNT.1 and CBULK + hold every layer change to ≤ 1 A a via (31 transfer vias added after #171) |
 
 ## Deviations
 

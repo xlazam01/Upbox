@@ -30,11 +30,24 @@ Project checks:
   ok   near L301.1 to U302.6: 4.82 mm (max 5.5)
   ok   near R309.1 to U302.3: 3.44 mm (max 4.0)
   ok   near C305.1 to L301.2: 4.43 mm (max 5.0)
-  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.2 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 15.0 mm at 60 oz·mm
+  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.5 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 14.1 mm at 60 oz·mm
+  ok   spine end Q201.2,3,5,6,7 (/VIN_RAW): 8 vias within 3.0 mm carry 62% of 11.5 A, 0.88 A each (max 1.0, needs 8)
+  info spine 12V spine VIN_RAW: the end vias add 8.4 mm at 60 oz·mm
   ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 29.9 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
+  ok   spine end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A, 0.21 A each (max 1.0, needs 7)
+  ok   spine end Q204.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A, 0.34 A each (max 1.0, needs 7)
+  info spine 12V spine drain: the end vias add 5.1 mm at 60 oz·mm
   ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 6.9 mm at 60 oz·mm
+  ok   spine end Q204.2,3,5,6,7 (/+12V_TAP): 13 vias within 3.0 mm carry 60% of 11.5 A, 0.53 A each (max 1.0, needs 7)
+  ok   spine end R201.1 (/+12V_TAP): 9 vias within 3.0 mm carry 60% of 11.5 A, 0.77 A each (max 1.0, needs 7)
+  info spine 12V spine TAP: the end vias add 12.0 mm at 60 oz·mm
   ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 32.3 oz·mm at (26.0, 44.5), floor 8.7; 6 mm sampled = 10.0 mm at 60 oz·mm
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 12 vias within 3.0 mm carry 77% of 11.5 A, 0.74 A each (max 1.0, needs 9)
+  ok   spine end C207.1 (+12V_IN): 23 vias within 3.0 mm carry 77% of 11.5 A, 0.38 A each (max 1.0, needs 9)
+  info spine 12V spine IN: the end vias add 13.3 mm at 60 oz·mm
   ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.9 oz·mm at (76.0, 57.5), floor 8.2; 47 mm sampled = 282.3 mm at 60 oz·mm
-  info spine role in: 35.9 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 282.3 mm at 60 oz·mm (the power budget's length)
-Checked in 19 s
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 12 vias within 3.0 mm carry 100% of 10.8 A, 0.90 A each (max 1.0, needs 11)
+  info spine 12V spine J14: the end vias add 14.8 mm at 60 oz·mm
+  info spine role in: 73.8 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 297.1 mm at 60 oz·mm (the power budget's length)
+Checked in 7 s

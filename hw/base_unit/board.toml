@@ -44,6 +44,11 @@ custom = """(version 1)
 outer_oz = 1.0
 inner_oz = 0.5
 spine_nominal = 60.0      # oz·mm, the #111 spine cross-section the power budget's lengths refer to
+oz_mm = 0.0348            # mm of copper per oz
+# Spine end vias (pcb-layout CUR-07/08, both [VERIFY]): TI lists 0.84-1.1 A for a 0.3-0.4 mm via at 10 K; JLC's
+# plated barrel is taken as 20 µm.
+via_current = 1.0         # A per via
+via_plating = 0.020       # mm
 
 # Net classes (#105: 0.3 mm on 12 V nets, 0.15 mm on signals). Tracks on a carrier net are branches.
 [[netclass]]
@@ -89,6 +94,7 @@ window = 23.5
 layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
 pour = [[2.5, 14.0, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]
 vias = { pitch = 3.0, across = 2.5, half = 5.5 }
+ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
 [[spine]]
 name = "12V spine drain"     # QRP tab to QOV tab, the common drain; tab vias are in [placement.input_protection]
 net = "Net-(Q201-D)"
@@ -98,6 +104,7 @@ path = [[8.7, 44.2], [8.7, 45.8]]   # board copper between the tab edges; across
 window = 6.2
 layers = { "F.Cu" = 12.1, "In2.Cu" = 12.1, "B.Cu" = 12.1 }
 pour = [[2.5, 33.7, 14.6, 56.3]]
+ends = [{ ref = "Q201", pads = ["4"] }, { ref = "Q204", pads = ["4"] }]
 [[spine]]
 name = "12V spine TAP"       # QOV sources to RSHUNT pad 1, DTVS on it
 net = "/+12V_TAP"
@@ -109,6 +116,7 @@ skip = 2.0
 layers = { "F.Cu" = 12.4, "In2.Cu" = 15.7, "B.Cu" = 15.7 }
 pour = { "F.Cu" = [[2.5, 56.7, 14.9, 68.0]], "In2.Cu" = [[2.5, 56.7, 18.2, 68.0]], "B.Cu" = [[2.5, 56.7, 18.2, 68.0]] }
 vias = { pitch = 3.0, across = 2.5, half = 5.0 }
+ends = [{ ref = "Q204", pads = ["2", "3", "5", "6", "7"] }, { ref = "R201", pads = ["1"] }]
 [[spine]]
 name = "12V spine IN"        # QHS sources up to CBULK; L3 and L4 also take the strip under URP
 net = "+12V_IN"
@@ -119,6 +127,7 @@ window = 11.5
 layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
 pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [[14.9, 28.4, 32.0, 52.7]], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }
 vias = { pitch = 3.0, across = 2.5, half = 4.5 }
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
 [[spine]]
 name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
 net = "+12V_IN"
@@ -128,6 +137,8 @@ path = [[32.5, 46.0], [76.0, 46.0], [76.0, 79.0], [86.0, 79.0]]
 window = 10.0
 layers = { "In2.Cu" = 20.0 }
 pour = []
+current = 10.8            # A through the link in the Extension heat case (#121)
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }]   # the link leaves the L1 QHS sources on L3
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
@@ -438,6 +449,43 @@ copper = [
   { kind = "zone", role = "QHS", pad = "4", layer = "F.Cu", rect = [9.9, 14.7, 23.3, 27.7], priority = 1, solid = true, name = "QHS drain L1" },
   { kind = "zone", role = "QHS", pad = "4", layer = "In2.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L3" },
   { kind = "zone", role = "QHS", pad = "4", layer = "B.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L4" },
+  # spine end vias (pcb-layout CUR-08): the L3/L4 share of each SMD power end changes layer here, ≤ 1 A a via
+  # QRP sources (VIN_RAW): left of the H3 keep-out, under the leads
+  { kind = "vias", role = "QRP", pad = "2", cols = [-4.20], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.00], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-1.80], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.10], rows = [-11.50] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-11.10] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-12.30] },
+  # QOV sources and RSHUNT pad 1 (+12V_TAP)
+  { kind = "vias", role = "QOV", pad = "2", cols = [-1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [3.75], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.90], rows = [23.40] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [25.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [26.90] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.70], rows = [28.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [28.50] },
+  # QHS sources (+12V_IN): three rows between the latch parts and the leads
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.50], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.90], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [22.50], rows = [7.90] },
+  # CBULK + (+12V_IN): a row under the pad and both sides
+  { kind = "vias", role = "CBULK", pad = "1", cols = [14.90], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [16.10], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [17.30], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [18.50], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [1.90] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [1.90] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [

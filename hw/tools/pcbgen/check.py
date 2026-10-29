@@ -167,7 +167,7 @@ def sample_spines(board, cfg, layer_id):
         window = s.get("window", max(s["layers"].values()) / 2 + 0.5)  # the spine's corridor, planes included
         skip = s.get("skip", max(s["layers"].values()) / 2)
         step = s.get("sample", 1.0)
-        worst, n_bad, n, length, l_eq = None, 0, 0, 0.0, 0.0
+        worst, n_bad, n, length, l_eq, off_pad = None, 0, 0, 0.0, 0.0, 0.0
         for i, ((x0, y0), (x1, y1)) in enumerate(layout.segments(path)):
             line((x0, y0), (x1, y1), 0.1)
             ln = math.hypot(x1 - x0, y1 - y0)
@@ -180,11 +180,13 @@ def sample_spines(board, cfg, layer_id):
                 bend_after = i < len(path) - 2 and ln - t < skip
                 if not (bend_before or bend_after):
                     x, y = x0 + ux * t, y0 + uy * t
-                    total, widest = 0.0, (0.0, 0.0, 0.0)
+                    total, widest, top = 0.0, (0.0, 0.0, 0.0), 0.0
                     for name in names:
                         run = coverage(zones[name], board.GetLayerID(name), x, y, nx, ny, window)
                         total += run[0] * oz(cfg, name)
+                        top += run[0] * oz(cfg, name) if name == "F.Cu" else 0.0
                         widest = max(widest, run)
+                    off_pad += 1 - top / total if total else 0.0
                     ok = total >= s["oz_mm"]
                     n += 1
                     n_bad += not ok
@@ -205,11 +207,53 @@ def sample_spines(board, cfg, layer_id):
                      f"narrowest {worst[0]:.1f} oz·mm at ({worst[1]:.1f}, {worst[2]:.1f}), floor {s['oz_mm']}"
                      + (f", {n_bad} below" if n_bad else "")
                      + f"; {length:.0f} mm sampled = {l_eq:.1f} mm at {nominal:g} oz·mm")
+        f, ls, extra = transfers(board, cfg, s, off_pad / n)
+        fails += f
+        lines += ls
+        l_eq += extra
         if "role" in s:
             roles[s["role"]] = roles.get(s["role"], 0.0) + l_eq
     for role, l in sorted(roles.items()):
         lines.append(f"info spine role {role}: {l:.1f} mm at {nominal:g} oz·mm (the power budget's length)")
     return fails, lines
+
+
+def net_current(cfg, net):
+    c = next((c for c in cfg.get("netclass", []) if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), {})
+    return c.get("current")
+
+
+def transfers(board, cfg, s, share):
+    """The vias that move a spine's current between layers at each of its `ends`: pads on F.Cu only (SMD), where
+    the share of the current that the other layers carry (`share`, the spine's average off-F.Cu copper) has to go
+    through the vias of the spine net within `end_radius` of the pads. Fails when a via carries more than
+    `[copper] via_current`. Their resistance is returned as extra equivalent length at the nominal cross-section:
+    share² × R_vias (a fixed split; the real one dissipates less, so this is an upper bound)."""
+    c = cfg.get("copper", {})
+    fails, lines, extra = 0, [], 0.0
+    if not s.get("ends"):
+        return fails, lines, extra
+    current = s.get("current") or net_current(cfg, s["net"])
+    a_nom = c.get("spine_nominal", 60.0) * c.get("oz_mm", 0.0348)  # mm² of the nominal cross-section
+    plating, thickness = c.get("via_plating", 0.020), cfg["board"]["thickness"]
+    per_via_max, radius = c.get("via_current", 1.0), s.get("end_radius", 3.0)
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == s["net"]]
+    for e in s["ends"]:
+        pads = [p for p in fps[e["ref"]].Pads() if p.GetNumber() in e["pads"]]
+        near = [v for v in vias if any(p.GetBoundingBox().Distance(v.GetPosition()) <= mm(radius) for p in pads)]
+        i_via = share * current / len(near) if near else math.inf
+        ok = i_via <= per_via_max
+        fails += not ok
+        if near:
+            r_one = thickness / (math.pi * to_mm(near[0].GetDrillValue()) * plating)  # mm⁻¹, × ρ = resistance
+            extra += share ** 2 * r_one / len(near) * a_nom
+        need = math.ceil(share * current / per_via_max)
+        lines.append(f"{'ok  ' if ok else 'FAIL'} spine end {e['ref']}.{','.join(e['pads'])} ({s['net']}): "
+                     f"{len(near)} vias within {radius} mm carry {share:.0%} of {current} A, "
+                     f"{i_via:.2f} A each (max {per_via_max}, needs {need})")
+    lines.append(f"info spine {s['name']}: the end vias add {extra:.1f} mm at {c.get('spine_nominal', 60.0):g} oz·mm")
+    return fails, lines, extra
 
 
 def drc(pcb, out):
