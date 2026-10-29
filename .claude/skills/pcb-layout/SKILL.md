@@ -67,7 +67,7 @@ The #105 inputs (§4.1: outline, stack, fab, assembly, currents) are answered in
    Done when no applicable T0/T1 rule is left without one of the three.
 3. **Variants**, when the block has a real choice of arrangement. Build 2–3 structurally different tables inside the block's floorplan rect (`variants.md` §6.2) and score them with the same `--check`. Report in the §6.7 table and let MartinLaza pick. Until #167 adds `--variant`, place each one in a scratch copy of the project, never the committed board.
 4. **Place and check.** Run `--place`, then `--check --unrouted` (or `--check` once routed), then `--render`. Done when it exits 0 and you've read the render.
-5. **PR.** Use the `pr` skill. List the checks added, the review items for #120, and the deviations (rule ID, why) for approval. If a new check type was added, move its row in `rule-checks.md`.
+5. **PR.** Use the `pr` skill. List the checks added, the review items for #120, and the deviations (rule ID, why) for approval. If a new check type was added, move its row in `rule-checks.md`. A constraint that needs a part the schematic doesn't have is a **schematic finding**: record it in the block's layout doc, then file a `change-request` issue under #173, which batches them for one G2 reopen. Placement goes on without it.
 
 ## Guardrails
 
