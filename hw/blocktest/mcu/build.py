@@ -1,5 +1,6 @@
 """Block-test project for the MCU sheet: one instance on a root, every sheet pin on a net label, stand-in headers for
-the supply and for SWD. Regenerate: python hw/blocktest/mcu/build.py"""
+the supply, for SWD and for the signal pins (J3-J12, one row of headers per package side, in pin order, so the board
+test routes every pin's escape, #114). Regenerate: python hw/blocktest/mcu/build.py"""
 import pathlib
 import sys
 
@@ -14,11 +15,11 @@ HDR7, HDR2 = ("Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
               "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
 
 NOTE = """MCU block test
-Purpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND and for SWD.
+Purpose: root for testing the MCU sheet: one instance, every sheet pin on a net label, stand-in headers for +3V3/GND, for SWD and for the signal pins (J3-J12 by package side).
 Requirements: MC-06, MC-12
 Status: DRAFT
 Interface: none (root)
-Key refs: REQ-MCU; the other blocks' sheets connect to these nets on the Base Unit root"""
+Key refs: REQ-MCU; #114 fan-out spike; the other blocks' sheets connect to these nets on the Base Unit root"""
 
 
 def root(m):
@@ -43,16 +44,32 @@ def root(m):
         j.place_text("Value", (at[0], max(ys) + 2.5))
         return j
 
-    # sheet pins: the SWD nets go to J2 by label, every other one is a no-connect here (its block is elsewhere)
+    # sheet pins: the SWD nets go to J2, every other one to a signal header by label
     j2_nets = ("SWDIO", "SWCLK", "NRST")
     for n in left + right:
         a = s.pin(n)
-        if n in j2_nets:
-            dx = -12 if n in left else 12
-            p.wire(a, (a[0] + dx, a[1]))
-            p.label(n, (a[0] + dx, a[1]), 180 if dx < 0 else 0)
-        else:
-            p.nc(a)
+        dx = -12 if n in left else 12
+        p.wire(a, (a[0] + dx, a[1]))
+        p.label(n, (a[0] + dx, a[1]), 180 if dx < 0 else 0)
+
+    # J3-J12, signal stand-ins: the nets of each package side (LQFP64: 1-16 left, 17-32 bottom, 33-48 right,
+    # 49-64 top) in pin order, seven to a header, so each header row sits on the side its pins leave from
+    number = {q["net"]: int(q["number"]) for q in mcu.PINS if q["net"]}
+    number.update(NRST=12, VREF_PROBE=7, TMC_UART=55)    # NRST is a pin's alternate name; VREF+ and PD5 via RUART
+    signals = sorted((number[n], n) for n in left + right if n not in j2_nets)
+    groups = []
+    for side in range(4):
+        nets = [n for k, n in signals if (k - 1) // 16 == side]
+        groups += [nets[i:i + 7] for i in range(0, len(nets), 7)]
+    for i, nets in enumerate(groups):
+        j = header(f"J{3 + i}", 7, HDR7, "C492406", (225 + 50 * (i // 5), 50 + 34 * (i % 5)), f"SIG{i + 1}")
+        for k in range(7):
+            a = j.pin(k + 1)
+            if k < len(nets):
+                p.wire(a, (a[0] + 16, a[1]))
+                p.label(nets[k], (a[0] + 16, a[1]))
+            else:
+                p.nc(a)
 
     # J1, supply: +3V3 and GND, both flagged as driven
     j1 = header("J1", 2, HDR2, "C492401", (20, 50), "3V3 IN")
@@ -88,6 +105,6 @@ def project():
 
 
 if __name__ == "__main__":
-    for f in HERE.glob("*.kicad_*"):
+    for f in HERE.glob("*.kicad_sch"):   # the board and KiCad's board setup in the project file are kept (pcbgen)
         f.unlink()
     project().write(HERE)

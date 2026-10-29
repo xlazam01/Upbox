@@ -1,0 +1,142 @@
+# MCU block test board: the STM32G0B1 (LQFP64, 0.5 mm pitch) with its supply decoupling, crystal and pull resistors,
+# and stand-in headers for every signal pin, one row per package side (#114 fan-out spike).
+#
+# Source of truth for hw/tools/pcbgen (ADR 0012). Board frame: origin = top-left corner, x right, y down (KiCad
+# sheet axes). Fixed parts are absolute; the block's parts are placed relative to its anchor part by role.
+
+[board]
+width = 72.0
+length = 72.0
+corner_radius = 1.0
+thickness = 1.6
+copper_layers = 4
+origin = [100.0, 100.0]   # where the top-left corner sits on the KiCad sheet
+
+# Fab rules: the Base Unit's (hw/base_unit/board.toml, #105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner)
+[rules]
+min_track = 0.15
+min_clearance = 0.15
+via = [0.6, 0.3]          # default via: pad, drill
+min_via = [0.45, 0.2]     # fan-out via
+copper_edge = 0.3
+resolved_spokes = 1       # every plane-net pad has its own via; the outer pour is extra
+
+[copper]
+outer_oz = 1.0
+inner_oz = 0.5
+
+# L2 solid GND as on the Base Unit (#80). L3 is +12V there and no 3.3 V net may use it, so it stays empty here: a
+# power layer, which Freerouting doesn't route on. Signals and +3V3 are routed on F.Cu and B.Cu only.
+[[plane]]
+net = "GND"
+layer = "In1.Cu"
+name = "GND plane"
+
+[[pour]]
+net = "GND"
+layers = ["F.Cu", "B.Cu"]
+name = "GND pour"
+
+[fanout]
+nets = ["GND"]
+multi = ["C", "D"]        # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more (as the Base Unit)
+
+[[part]]
+ref = "J1"                # 3V3 IN: pin 1 +3V3, pin 2 GND
+at = [68.0, 64.0]
+rotation = 180
+[[part]]
+ref = "J2"                # SWD: +3V3, SWDIO, SWCLK, NRST, -, GND, -
+at = [4.0, 48.0]
+# Signal headers, pin 1 at the package's lowest pin number on that side, the pins in package order
+[[part]]
+ref = "J3"                # left, pins 1-13 (top down)
+at = [4.0, 10.0]
+[[part]]
+ref = "J4"                # left, pins 14-16
+at = [4.0, 29.0]
+[[part]]
+ref = "J5"                # bottom, pins 17-23 (left to right)
+at = [11.0, 68.0]
+rotation = 90
+[[part]]
+ref = "J6"                # bottom, pins 24-30
+at = [30.0, 68.0]
+rotation = 90
+[[part]]
+ref = "J7"                # bottom, pins 31-32
+at = [49.0, 68.0]
+rotation = 90
+[[part]]
+ref = "J8"                # right, pins 33-39 (bottom up)
+at = [68.0, 57.5]
+rotation = 180
+[[part]]
+ref = "J9"                # right, pins 40-48
+at = [68.0, 38.0]
+rotation = 180
+[[part]]
+ref = "J10"               # top, pins 49-55 (right to left)
+at = [64.0, 4.0]
+rotation = 270
+[[part]]
+ref = "J11"               # top, pins 56-62
+at = [45.0, 4.0]
+rotation = 270
+[[part]]
+ref = "J12"               # top, pins 63-64
+at = [26.0, 4.0]
+rotation = 270
+
+[[block]]
+sheet = "MCU_1"
+rects = [[9, 9, 63, 63]]
+at = [36.0, 36.0]
+anchor = [36, 36]
+
+
+# MCU, relative to U1 (STM32G0B1RCT6, LQFP64 0.5 mm: pins 1-16 left top-down, 17-32 bottom, 33-48 right bottom-up,
+# 49-64 top right-to-left; pad centres 5.675 mm off the axis). The supply pins sit together on the left: 6 VBAT,
+# 7 VREF+, 8 VDD/VDDA, 9 VSS/VSSA, then 10-11 the HSE (PF0, PF1) and 12 NRST (DS13560 Fig 15 p65, Fig 20 p84).
+# Layout notes: docs/layout/fanout_spike_114.md. A 0402 can't sit in the 0.5 mm pin row, so the three 100 nF caps fan out to a column
+# at 1 mm pitch, 2.6 mm off the pin tips, signal pad inwards and GND pad and vias outwards (MCU-07, MCU-30): VDD's
+# straight out from pin 8, VREF+ one row up, VBAT two. Bulk and ferrites in a second column 1.4 mm further out (room for the GND vias between), crystal below.
+[placement.mcu]
+anchor = "U1"
+place = [
+  { role = "CVDD2",   at = [-8.3, -0.25], rotation = 180 },  # 100 nF, pin 8 VDD
+  { role = "CREF2",   at = [-8.3, -1.25], rotation = 180 },  # 100 nF, pin 7 VREF+
+  { role = "CVBAT",   at = [-8.3, -2.25], rotation = 180 },  # 100 nF, pin 6 VBAT
+  { role = "CVDD1",   at = [-12.1, 0.6],  rotation = 180 },  # 4.7 uF VDD bulk
+  { role = "CREF1",   at = [-11.6, -0.75], rotation = 180 }, # 1 uF VREF+
+  { role = "FBVDD",   at = [-12.1, -2.0], rotation = 0 },    # +3V3 -> VDD
+  { role = "FBREF",   at = [-12.1, -3.5], rotation = 180 },  # VDD -> VREF+
+  { role = "Y1",      at = [-9.6, 4.9],   rotation = 90 },   # pad 2 (PF0) at the top, nearest pin 10
+  { role = "CX2",     at = [-12.7, 3.05], rotation = 180 },  # PF0 load cap, at Y1 pad 2
+  { role = "CX1",     at = [-12.7, 6.75], rotation = 180 },  # PF1 load cap, at Y1 pad 1
+  { role = "CNRST",   at = [-8.3, 9.0],   rotation = 180 },  # NRST filter
+  { role = "RBOOT",   at = [8.6, -2.75],  rotation = 0 },    # pin 46 PA14-BOOT0 pull-down
+  { role = "RDENPD",  at = [8.6, 0.75],   rotation = 0 },    # pin 39 DEN_BASE pull-down
+  { role = "RUART",   at = [0.75, -8.3],  rotation = 270 },  # pin 55 PD5, 1 kOhm series (MC-15)
+  { role = "RUARTPU", at = [0.75, -10.2], rotation = 270 },  # TMC_UART pull-up, at RUART's bus side
+  { role = "RSCL",    at = [-1.75, -9.0], rotation = 270 },  # pin 60 I2C_INT_SCL pull-up
+  { role = "RSDA",    at = [-2.75, -9.0], rotation = 270 },  # pin 61 I2C_INT_SDA pull-up
+]
+near = [
+  { role = "CVDD2",   pad = "1", to = "8",  max = 3.0 },  # bypass <= 3 mm (pcb-layout 3.7)
+  { role = "CREF2",   pad = "1", to = "7",  max = 3.0 },
+  { role = "CVBAT",   pad = "1", to = "6",  max = 3.0 },
+  { role = "CVDD1",   pad = "1", to = "8",  max = 6.0 },  # bulk: after the 100 nF
+  { role = "CREF1",   pad = "1", to = "7",  max = 6.0 },
+  { role = "FBVDD",   pad = "2", to = "8",  max = 6.5 },
+  { role = "FBREF",   pad = "1", to = "7",  max = 6.5 },
+  { role = "CX2",     pad = "1", to = "10", max = 7.5 },  # with Y1: HSE traces < 10 mm (MCU-44)
+  { role = "CX1",     pad = "1", to = "11", max = 9.0 },
+  { role = "CNRST",   pad = "1", to = "12", max = 8.0 },
+  { role = "RBOOT",   pad = "1", to = "46", max = 3.0 },
+  { role = "RDENPD",  pad = "1", to = "39", max = 3.0 },
+  { role = "RUART",   pad = "2", to = "55", max = 3.0 },
+  { role = "RUARTPU", pad = "2", to = "55", max = 5.0, face = false },  # pulls the bus side of RUART, not the pin
+  { role = "RSCL",    pad = "2", to = "60", max = 4.0 },
+  { role = "RSDA",    pad = "2", to = "61", max = 4.5 },
+]

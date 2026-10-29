@@ -1,0 +1,23 @@
+DRC (kicad-cli, schematic parity):
+    4 violations warning silk_over_copper
+    8 violations warning silk_overlap
+Project checks:
+  ok   near C202.1 to U201.8: 2.15 mm (max 3.0)
+  ok   near C205.1 to U201.7: 2.20 mm (max 3.0)
+  ok   near C203.1 to U201.6: 2.37 mm (max 3.0)
+  ok   near C201.1 to U201.8: 5.71 mm (max 6.0)
+  ok   near C204.1 to U201.7: 5.45 mm (max 6.0)
+  ok   near L201.2 to U201.8: 5.90 mm (max 6.5)
+  ok   near L202.1 to U201.7: 6.27 mm (max 6.5)
+  ok   near C207.1 to U201.10: 6.94 mm (max 7.5)
+  ok   near C206.1 to U201.11: 8.55 mm (max 9.0)
+  ok   near C208.1 to U201.12: 7.56 mm (max 8.0)
+  ok   near R201.1 to U201.46: 2.42 mm (max 3.0)
+  ok   near R205.1 to U201.39: 2.42 mm (max 3.0)
+  ok   near R206.2 to U201.55: 2.12 mm (max 3.0)
+  ok   near R207.2 to U201.55: 4.01 mm (max 5.0)
+  ok   near R203.2 to U201.60: 2.81 mm (max 4.0)
+  ok   near R204.2 to U201.61: 2.86 mm (max 4.5)
+  ok   track angles: 0 tracks off 0/45/90
+  ok   plane vias of capacitors and TVS: every pad has its vias
+Checked in 4 s
