@@ -59,7 +59,7 @@ The #105 inputs (§4.1: outline, stack, fab, assembly, currents) are answered in
 ## Steps (per block)
 
 1. **Datasheet first.** For every IC, protection part and power part in the block, find the datasheet's layout section and any app note it names (DS-1…DS-7). Write `docs/layout/<block>.md`: document, revision, section, and each constraint as a rule line with its tier. If a part has no layout guidance, record that in the file. Done when every such part has an entry.
-2. **Encode.** Write or change the `[placement.<block>]` table in the §4.2 order: protection at the connector, the main IC, then support parts by pin distance. Give every applicable T0/T1 rule one of:
+2. **Encode.** Write or change the `[placement.<block>]` table in the §4.2 order (a block that has only the `seed.py` table starts from it): protection at the connector, the main IC, then support parts by pin distance. Give every applicable T0/T1 rule one of:
    - a check row from `rule-checks.md` (a `near`, a carrier, a spine, …);
    - a review line in the block's layout doc;
    - a deviation with its reason.

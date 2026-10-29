@@ -53,6 +53,8 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 | `[counterparts]` + `[[counterpart]]` | Mating-plug envelopes per connector footprint, as a top view and panel views |
 | `[[block]]` | One per sheet instance: `sheet`, and `rects`, `anchor` and `refs` for the floorplan (#113). With `at` (and optional `rotation`, in steps of 90°) the instance is placed from its sheet's `[placement]`. |
 | `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`; a two-pad part also has to face the pin (its other pad not closer) unless the row has `face = false`. `--check` warns about each block's two-pad passives on an IC pin that have no `near` row. |
+| `[[block]] placement` | the name of a `[placement]` table for this instance, when its rects need another shape than the sheet's own table |
+| `carrier.pending` | refs whose pads the carrier zone doesn't reach yet because a later ticket lays that copper (`pending_note` says which); listed, not failed |
 
 Parts are matched to roles by the schematic `Role` field, inside the block's sheet instance.
 
@@ -62,3 +64,13 @@ Parts are matched to roles by the schematic `Role` field, inside the block's she
 - Freerouting doesn't give the same result twice (ADR 0012). The committed board is the artifact, and CI checks it (#110) without routing it again.
 - Fan-out skips pads that are still off board and pads inside a pour of their own net (the pour has its own vias).
 - `.claude/skills/kicad-regen` runs `--place` on every `board.toml` and compares the boards by content.
+
+## Seed placement
+
+`seed.py <project_dir> [--write]` writes a `[placement]` table and an `at` for every `[[block]]` that has no `at` yet. Per block, tightest first, on a scratch copy of the board, it does three things:
+
+1. It places the block's biggest IC near the block's `anchor` point.
+2. It places each other part next to the pad it shares a signal net with, or failing that a rail pin of an IC, facing it, inside the block's rects.
+3. It turns any two-pad part that faces away by 180°.
+
+Other instances of the sheet get an `at` and rotation that fit their own rects, or their own table. It writes a `near` row per passive at an IC pin with what it achieved. The tables are a starting point: the pcb-layout datasheet step and placement review still apply.

@@ -84,10 +84,14 @@ def carriers(board, cfg):
             # tolerance = pad radius: a THT pad's centre is its drill hole, which the fill leaves open
             missing = [f"{r}.{p.GetNumber()}" for r, p in pads
                        if not any(o.HitTestFilledArea(layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
+            # parts whose carrier copper a later ticket lays: listed, not failed
+            pend = [m for m in missing if m.split(".")[0] in k.get("pending", [])]
+            missing = [m for m in missing if m not in pend]
             fails += bool(missing)
             lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {z.GetZoneName()} holds "
-                         f"{len(pads) - len(missing)}/{len(pads)} switch and connector pads"
-                         + (f", missing {' '.join(missing)}" if missing else ""))
+                         f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
+                         + (f", missing {' '.join(missing)}" if missing else "")
+                         + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
     return fails, lines
 
 

@@ -147,8 +147,8 @@ def instances(cfg, comps, fps):
         refs = [r for r in fps if r in comps and comps[r]["sheet"] == path]  # holes are board-only
         if not refs:
             raise SystemExit(f"[[block]] {blk['sheet']}: no parts on that sheet")
-        stem = os.path.splitext(os.path.basename(comps[refs[0]]["sheetfile"]))[0]
-        spec = cfg.get("placement", {}).get(stem)
+        stem = blk.get("placement") or os.path.splitext(os.path.basename(comps[refs[0]]["sheetfile"]))[0]
+        spec = cfg.get("placement", {}).get(stem)  # a block may name its own table when its rects need another shape
         if spec is None:
             raise SystemExit(f"[[block]] {blk['sheet']} has an `at` but there is no [placement.{stem}]")
         by_role = {comps[r]["fields"].get("Role"): fps[r] for r in refs}
