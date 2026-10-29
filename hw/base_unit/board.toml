@@ -321,13 +321,15 @@ length = 30.0
 axis = 1.6
 protrude = 1.5
 
-# Block floorplan, option A (#113, approved by MartinLaza 2026-10-28): each
+# Block floorplan R1 (#113: option A approved 2026-10-28, revision R1 approved by MartinLaza 2026-10-29): each
 # sheet's parts go inside its rectangles [x0, y0, x1, y1] in the board frame.
 # `anchor` is the corner the block packs from (towards its connector or J1).
 # Placement (#115-#117) refines inside a block; a block moves only by a new
 # decision on #113. Copper: PO1-PO3 take their 300 mm² of VS copper (#80 rule 2)
 # from the free space round them; ST1 keeps clear of PO3 (#80 rule 6).
-# Prototype and images: hw/spikes/floorplan_113.
+# Prototype and images: hw/spikes/floorplan_113 (R1.png). R1: PO1-3 down to y 44 (248 mm² top VS copper each,
+# the rest on L4, #80 recheck in #116), IO Expander + EEPROM share one row, Stepper Supply 6 mm wide, Servo Rail
+# and PO5 take the free pockets.
 [[block]]
 sheet = "Input_Protection_1"
 rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
@@ -335,20 +337,20 @@ anchor = [10, 20]
 at = [8.7, 38.5]          # QRP (#115)
 [[block]]
 sheet = "Power_Output_1"   # J6
-rects = [[32, 13, 43, 40]]
+rects = [[32, 13, 43, 44]]
 [[block]]
 sheet = "Power_Output_2"   # J7
-rects = [[43, 13, 54, 40]]
+rects = [[43, 13, 54, 44]]
 [[block]]
 sheet = "Power_Output_3"   # J8
-rects = [[54, 13, 65, 40]]
+rects = [[54, 13, 65, 44]]
 [[block]]
 sheet = "Stepper_Supply_1"
-rects = [[65, 15, 69, 40]]
+rects = [[65, 15, 71, 40]]
 at = [67.0, 27.0]         # U1, the TPS259470L (#115)
 [[block]]
 sheet = "Stepper_Channel_1"   # J11
-rects = [[69, 15, 84.5, 40]]
+rects = [[71, 15, 84.5, 40]]
 [[block]]
 sheet = "Logic_Power_1"   # J2
 # #115: the second rect, the free strip right of J14, takes the output cap, the USB switch and the 12 V tap.
@@ -364,21 +366,21 @@ rects = [[56, 44, 84.5, 64]]
 anchor = [84, 54]
 refs = ["J15"]
 [[block]]
-sheet = "IO_Expander_1"
-rects = [[32, 40, 44, 50]]
+sheet = "IO_Expander_1"   # shares its row with EEPROM_1
+rects = [[32, 44, 56, 51]]
 [[block]]
-sheet = "EEPROM_1"
-rects = [[44, 40, 56, 50]]
+sheet = "EEPROM_1"   # shares its row with IO_Expander_1
+rects = [[32, 44, 56, 51]]
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan)
-rects = [[32, 50, 56, 62]]
+rects = [[32, 51, 56, 62]]
 refs = ["J16"]
 [[block]]
 sheet = "Light_Output_1"
 rects = [[32, 62, 56, 82], [20, 74, 32, 92]]
 [[block]]
 sheet = "Servo_Rail_1"   # J13
-rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104]]
+rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
 anchor = [88, 104]
 [[block]]
 sheet = "Power_Output_4"   # J9
@@ -389,7 +391,7 @@ sheet = "Dew_Probe_1"   # J4
 rects = [[20, 92, 34, 104]]
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 104]]
+rects = [[34, 82, 50, 104], [50, 82, 56, 94]]
 anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
@@ -571,12 +573,13 @@ near = [
 anchor = "U1"
 place = [
   { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
-  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # below the VMOT pour: EN, FLT, ILM, dV/dt, timer
+  # R1 (#113): the 6 mm strip leaves a 2 mm column right of the pours, beside pins 7-10 (SLVSFC9C 8.4.1)
+  { role = "CTMR", at = [3.0, -2.0], rotation = 0 },     # ITIMER (pin 10)
+  { role = "RILMA", at = [3.0, -0.85], rotation = 0 },   # ILM (pin 9)
+  { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
+  { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },    # dV/dt (pin 7)
+  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # EN and FLT (left-side pins 1, 4) below the VMOT pour
   { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
-  { role = "RILMA", at = [-1.0, 7.2], rotation = 180 },
-  { role = "RILMB", at = [1.0, 7.2], rotation = 0 },
-  { role = "CDVDT", at = [-1.0, 8.4], rotation = 180 },
-  { role = "CTMR", at = [1.0, 8.4], rotation = 0 },
 ]
 copper = [
   { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -0.3], priority = 2, solid = true, name = "{net} in {sheet}" },
@@ -587,12 +590,12 @@ copper = [
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
-  # Support parts sit below the VMOT pour: the 4 mm strip is all IN and VMOT copper, so they are 7-9 mm from
-  # their pins instead of "close" (SLVSFC9C 8.4.1). Approved deviation (PR #171), see docs/layout/stepper_supply.md.
-  { role = "RILMA", pad = "1", to = "9", max = 8.5 },    # ILM
-  { role = "RILMB", pad = "1", to = "9", max = 8.5 },
-  { role = "CDVDT", pad = "1", to = "7", max = 8.5 },    # dV/dt
+  { role = "RILMA", pad = "1", to = "9", max = 2.5 },    # ILM
+  { role = "RILMB", pad = "1", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 2.5 },    # dV/dt
+  { role = "CTMR", pad = "1", to = "10", max = 2.5 },    # ITIMER
+  # EN and FLT stay below the VMOT pour, 6-7 mm from their left-side pins: the rest of approved deviation SS D1
+  # (PR #171), see docs/layout/stepper_supply.md.
   { role = "RFLT", pad = "2", to = "4", max = 7.5 },     # FLT
-  { role = "CTMR", pad = "1", to = "10", max = 9.5 },    # ITIMER
   { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
 ]

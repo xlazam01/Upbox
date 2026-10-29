@@ -94,7 +94,8 @@ def main():
     obstacles = []
     for fp in board.GetFootprints():
         s = fp.GetSheetname()
-        if s: groups[s].append(fp)
+        if fp.GetReference() in spec.get("fixed", []): obstacles.append(cbox(fp))   # board.toml [[part]]
+        elif s: groups[s].append(fp)
         elif fp.GetReference() in spec.get("extra", {}): groups[spec["extra"][fp.GetReference()]].append(fp)
         elif fp.GetReference() in spec.get("move", {}):
             move_to(fp, *spec["move"][fp.GetReference()]); obstacles.append(cbox(fp))
