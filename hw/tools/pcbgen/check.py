@@ -380,8 +380,10 @@ def transfers(board, cfg, s, share):
         ok = i_via <= per_via_max
         fails += not ok
         if near:
-            r_one = thickness / (math.pi * to_mm(near[0].GetDrillValue()) * plating)  # mm⁻¹, × ρ = resistance
-            extra += share ** 2 * r_one / len(near) * a_nom
+            # the vias in parallel, each by its own drill (mm⁻¹, × ρ = resistance); the first via's drill for all of
+            # them made the length follow the board's via order (0.2 mm fan-out vs 0.3 mm stitching vias)
+            r_par = 1 / sum(math.pi * to_mm(v.GetDrillValue()) * plating / thickness for v in near)
+            extra += share ** 2 * r_par * a_nom
         need = math.ceil(share * current / per_via_max)
         lines.append(f"{'ok  ' if ok else 'FAIL'} spine end {e['ref']}.{','.join(e['pads'])} ({s['net']}): "
                      f"{len(near)} vias within {radius} mm carry {share:.0%} of {current} A, "
