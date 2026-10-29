@@ -72,6 +72,12 @@ track = 1.0
 clearance = 0.3
 current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kΩ (REQ-ST)
 carrier = { zone = "VMOT*", width = 4.0, outer = true }
+[[netclass]]
+name = "Coil"
+pattern = "/STEPPER*_O*"  # the TMC2209 coil outputs to J11/J12; the pin neck is the fan-out's (#114)
+track = 0.5
+clearance = 0.2
+current = 1.1             # A RMS, the run current cap (ST-03, #127): IPC-2221 needs 0.34 mm on 1 oz outer
 
 # #80 decision 1: L2 solid GND, L3 power pours. +12V_IN fills L3 wherever no other 12 V net's spine takes it.
 [[plane]]

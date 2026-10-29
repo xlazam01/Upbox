@@ -52,7 +52,9 @@ Pins: top row 28 VS, 27 BRB, 26 OB1, 25 NC, 24 OA1, 23 BRA, 22 VS (facing the co
 - **Not demonstrated:** with thinner inner copper the real RthJA is likely above 30 K/W, so continuous running at 1.1 A would reach the overtemperature prewarning.
 - **What covers it:** firmware already moves one motor at a time, for at most 3 minutes at the cap (PB-08), and acts on the prewarning. Open item R3.
 
-## Deviations (for approval)
+## Deviations
+
+Approved by MartinLaza on PR #193, 2026-10-29 (D1-D4; the thermal risk is accepted and measured at bring-up, R3).
 
 - **D1: 16 × 0.2 mm die-pad vias instead of ≥ 9 × 0.3 mm (#80 rule 6, SC-1).** These are the footprint's own vias, 4 × 4 at 1 mm.
   - Barrel copper: 16 × π × 0.2 = 10.1 mm of barrel circumference, against 8.5 mm for 9 × 0.3, so more plated copper for heat.
@@ -81,7 +83,7 @@ A low driver with the bulk caps above it was drawn by hand and not run: the VS/K
 - **R2, coil routing:**
   - The driver's coil order along the top edge is OB2, OB1, OA1, OA2, and the connector needs OB2, OA1, OA2, OB1. So one coil line has to change layer: OB1, through two vias next to pin 26, then on L4 to J11.3 (J12.3), a THT pin.
   - OA1 goes through the gap between J11.4 and J11.5, OA2 round J11.6 into the gap between the rows, and OB2 straight up the left.
-  - The coil nets have no net class. The default 0.15 mm track is too thin for 1.1 A RMS (IPC-2221 needs about 0.3 mm), so routing has to set at least 0.4 mm after the pin neck. A `Coil` net class is a routing decision (#119).
+  - The `Coil` net class (track 0.5 mm, 1.1 A RMS, IPC-2221 0.34 mm) sizes the coil tracks, so `--check` fails a thin one. The neck at the 0.25 mm pin is the fan-out's fixed track (#114).
 - **R3, RthJA:** measure TJ at bring-up at 1.1 A, or lower the run cap if it reaches the prewarning (ST-03).
 
 ## Schematic findings

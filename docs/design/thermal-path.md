@@ -45,7 +45,7 @@ Box heat (PB-08) is unchanged: 2.8 W in the 11.5 A design case gives 49.5 °C in
 3. **IRFS7430 (QRP):** drain tab on at least **645 mm²** (1 in²) of copper.
 4. **IPB017N10N5LF (QHS):** drain tab on at least **600 mm²** (6 cm²) of copper.
 5. **Shunt:** the datasheet's (S) large-electrode recommended pads (HoCG2512 p2), each pad flowing into the wide input-path pours. Take the Kelvin taps from the pads (REQ-IP).
-6. **TMC2209 ×2:** exposed pad soldered, with a thermal via array (at least 9 × 0.3 mm) to the L2 GND plane, plus a top-layer GND pour around the driver (datasheet 21.1-21.2). Do not place the two drivers next to each other or next to the switch row.
+6. **TMC2209 ×2:** exposed pad soldered, with a thermal via array (at least 9 × 0.3 mm) to the L2 GND plane, plus a top-layer GND pour around the driver (datasheet 21.1-21.2). Do not place the two drivers next to each other or next to the switch row. Met on the Base Unit by the footprint's 16 × 0.2 mm die-pad vias (more plated barrel than 9 × 0.3 mm, and #174's low-wicking size), approved on PR #193; the inner planes are 0.5 oz, so the 30 K/W figure is checked at bring-up (docs/layout/stepper_channel.md R3).
 7. **TPS259470L:** at least **8 thermal vias** under the device into the inner planes (the condition of the 41.7 K/W figure).
 8. **TPS5430:** PowerPAD soldered, with thermal vias into the GND planes as on the TPS5430EVM (the condition of the 45 K/W figure).
 9. **SS34 diodes:** 5 × 5 mm copper on each pad (the condition of the 70 K/W figure).
