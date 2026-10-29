@@ -25,7 +25,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
 | GP-25, §4.2 | Passives face their pin and sit at it | `near` fails when the other pad of a two-pad part is closer; `--check` warns on passives on an IC pin without a `near` row | Enforced (facing), warned (coverage) |
 | USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
-| §4.5 | DRC on every committed board | CI job | Missing #110 |
+| §4.5 | DRC on every committed board | CI job `board-checks`: `pcbgen --check` on each board in the KiCad 10.0.0 container, and the committed `out/summary.txt` and `out/spine.json` must match (a stale summary fails) | Enforced |
 | DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |
 | PW-03/21/31/32/33, PW-20, GP-24, PW-23 | Buck order, inductor and SW node, FB away from noise | Placement order in the table, `near` for the parts | Declared, review |
 | GP-09/10/11, GP-15, AN-07 | Heat sources apart; electrolytics, crystal and sensors away from heat | #80 thermal calcs; no distance check | Review |

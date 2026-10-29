@@ -96,6 +96,31 @@ jobs:
             python3 hw/tools/parts/partscheck.py /tmp/net.xml
           done
 
+  board-checks:
+    runs-on: ubuntu-latest
+    # #110: pcbgen --check on every committed board (DRC with schematic parity and the project checks), and the
+    # committed summaries must be what the check gives now. No routing: Freerouting isn't deterministic (ADR 0012).
+    container:
+      image: kicad/kicad:10.0.0
+      options: --user root
+    env:
+      KICAD_CLI: kicad-cli
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq git
+      - name: pcbgen --check on every board
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # the Base Unit is placed but not routed yet (#119): open connections are listed, not failed
+          python3 hw/tools/pcbgen/pcbgen.py hw/base_unit --check --unrouted
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/power_output --check
+      - name: The committed summaries and spine lengths are current
+        run: |
+          git diff --stat -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'
+          git diff --quiet -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json' \
+            || { git diff -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'; \
+                 echo "out/ differs from what pcbgen --check gives: run it and commit out/"; exit 1; }
+
   host-software:
     runs-on: ubuntu-latest
     steps:
