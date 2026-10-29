@@ -1,24 +1,32 @@
 DRC (kicad-cli, schematic parity):
-  471 unconnected_items error unconnected_items
+  459 unconnected_items error unconnected_items
    35 violations warning silk_edge_clearance
     5 violations warning silk_over_copper
     5 violations warning silk_overlap
 Project checks:
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_1: narrowest 3.75 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_2: narrowest 3.80 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_3: narrowest 3.75 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
   ok   carrier zone VMOT Stepper_Supply_1 holds 1/5 switch and connector pads; pending (VMOT to the drivers, #117): U1701.22 U1701.28 U1601.22 U1601.28
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
+  ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier LightOut along its path: narrowest 1.10 mm at (63.5, 71.1) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   near U202.1 to R201.2: 5.62 mm (max 8.0)
   ok   near U202.2 to R201.1: 11.37 mm (max 14.0)
   ok   near U203.10 to R201.1: 3.63 mm (max 4.5)
@@ -146,29 +154,33 @@ Project checks:
   ok   near R1808.2 to R1809.1: 1.04 mm (max 1.5)
   ok   near C1805.1 to R1809.2: 1.08 mm (max 1.5)
   ok   near D1802.1 to C1805.1: 2.01 mm (max 2.5)
-  ok   near L1001.1 to Q1001.3: 7.50 mm (max 8.0)
-  ok   near C1004.1 to Q1002.2: 3.99 mm (max 4.5)
-  ok   near C1005.1 to Q1002.2: 4.71 mm (max 5.5)
-  ok   near R1013.1 to Q1002.2: 9.50 mm (max 10.0)
-  ok   near R1014.1 to Q1002.1: 7.76 mm (max 8.5)
-  ok   near C1008.1 to U1002.2: 12.16 mm (max 12.5)
-  ok   near R1006.2 to Q1001.2: 8.00 mm (max 8.5)
-  ok   near R1004.1 to Q1002.2: 13.90 mm (max 14.5)
-  ok   near R1005.2 to Q1001.2: 16.28 mm (max 17.0)
-  ok   near R1001.1 to U1001.9: 1.58 mm (max 2.0)
-  ok   near R1003.2 to U1001.4: 1.71 mm (max 2.0)
-  ok   near R1007.1 to U1002.4: 4.91 mm (max 5.5)
-  ok   near R1008.2 to U1002.1: 6.00 mm (max 6.5)
-  ok   near R1009.1 to Q1002.2: 6.32 mm (max 7.0)
-  ok   near R1010.2 to U1002.2: 8.51 mm (max 9.0)
-  ok   near R1012.1 to U1002.3: 9.50 mm (max 10.0)
-  ok   near R1015.1 to Q1003.1: 1.51 mm (max 2.0)
-  ok   near R1002.1 to U1001.1: 3.28 mm (max 4.0)
-  ok   near R1011.1 to U1002.2: 10.12 mm (max 10.5)
-  ok   near C1002.1 to U1001.7: 22.88 mm (max 23.5)
-  ok   near C1006.1 to Q1002.2: 11.50 mm (max 12.0)
-  ok   near C1007.1 to U1002.4: 25.06 mm (max 25.5)
-  ok   near C1003.1 to U1001.10: 3.08 mm (max 3.5)
+  ok   near C1004.2 to D1001.2: 2.73 mm (max 3.0)
+  ok   near C1004.1 to R1004.1: 2.73 mm (max 3.0)
+  ok   near C1005.1 to R1004.1: 4.57 mm (max 5.0)
+  ok   near R1004.2 to R1005.1: 1.68 mm (max 2.0)
+  ok   near R1005.2 to Q1001.2: 3.30 mm (max 3.5)
+  ok   near R1006.2 to Q1001.2: 5.17 mm (max 5.5)
+  ok   near R1006.2 to U1002.7: 3.46 mm (max 4.0)
+  ok   near R1004.1 to U1002.8: 6.76 mm (max 7.0)
+  ok   near C1006.2 to U1002.9: 1.86 mm (max 2.0)
+  ok   near R1009.2 to R1008.2: 1.05 mm (max 1.5)
+  ok   near R1008.2 to U1002.1: 3.42 mm (max 4.0)
+  ok   near R1010.2 to U1002.2: 3.00 mm (max 3.5)
+  ok   near R1011.1 to U1002.2: 2.34 mm (max 2.5)
+  ok   near C1008.1 to U1002.2: 2.37 mm (max 2.5)
+  ok   near R1012.1 to U1002.3: 2.13 mm (max 2.5)
+  ok   near C1007.1 to U1002.4: 2.07 mm (max 2.5)
+  ok   near R1007.1 to C1007.1: 1.05 mm (max 1.5)
+  ok   near L1001.1 to Q1001.3: 4.15 mm (max 4.5)
+  ok   near R1013.2 to Q1002.1: 3.46 mm (max 4.0)
+  ok   near R1014.1 to Q1002.1: 4.14 mm (max 4.5)
+  ok   near C1001.1 to U1001.5: 2.41 mm (max 3.0)
+  ok   near C1002.1 to U1001.7: 1.70 mm (max 2.0)
+  ok   near R1001.1 to U1001.9: 1.50 mm (max 2.0)
+  ok   near C1003.1 to U1001.10: 1.77 mm (max 2.0)
+  ok   near R1003.2 to U1001.4: 1.89 mm (max 2.0)
+  ok   near R1002.1 to U1001.1: 1.89 mm (max 2.0)
+  ok   near R1015.1 to Q1003.1: 2.01 mm (max 2.5)
   ok   near L901.1 to U901.8: 26.17 mm (max 26.5)
   ok   near C904.1 to U902.5: 27.31 mm (max 28.0)
   ok   near C905.1 to U902.5: 6.00 mm (max 6.5)
@@ -245,12 +257,12 @@ Project checks:
   ok   spine end R201.1 (/+12V_TAP): 8 vias within 3.0 mm carry 60% of 11.5 A, 0.86 A each (max 1.0, needs 7)
   info spine 12V spine TAP: the end vias add 13.3 mm at 60 oz·mm
   ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 38.1 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.2 mm at 60 oz·mm
-  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 71% of 11.5 A, 0.25 A each (max 1.0, needs 9)
-  ok   spine end C207.1 (+12V_IN): 47 vias within 3.0 mm carry 71% of 11.5 A, 0.17 A each (max 1.0, needs 9)
-  info spine 12V spine IN: the end vias add 4.7 mm at 60 oz·mm
-  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 8.2 oz·mm at (41.0, 46.0), floor 8.2; 47 mm sampled = 290.9 mm at 60 oz·mm
-  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 100% of 10.8 A, 0.34 A each (max 1.0, needs 11)
-  info spine 12V spine J14: the end vias add 5.5 mm at 60 oz·mm
-  info spine role in: 69.9 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 296.5 mm at 60 oz·mm (the power budget's length)
-Checked in 12 s
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 34 vias within 3.0 mm carry 71% of 11.5 A, 0.24 A each (max 1.0, needs 9)
+  ok   spine end C207.1 (+12V_IN): 49 vias within 3.0 mm carry 71% of 11.5 A, 0.17 A each (max 1.0, needs 9)
+  info spine 12V spine IN: the end vias add 4.4 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 8.5 oz·mm at (39.0, 46.0), floor 8.2; 47 mm sampled = 289.2 mm at 60 oz·mm
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 34 vias within 3.0 mm carry 100% of 10.8 A, 0.32 A each (max 1.0, needs 11)
+  info spine 12V spine J14: the end vias add 5.2 mm at 60 oz·mm
+  info spine role in: 69.6 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 294.4 mm at 60 oz·mm (the power budget's length)
+Checked in 13 s

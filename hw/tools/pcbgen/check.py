@@ -62,6 +62,27 @@ def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
     return best
 
 
+def narrowest_along(zones, layer, path, window, step=0.25):
+    """The narrowest cross-section (mm, and where) of a carrier's fill along a board-frame polyline `path` from the
+    switch to the connector pad: the fill within ±window across each leg. Samples within `window` of a bend are
+    skipped (the cross-section there runs along the other leg), as are the last `window` mm, round the connector
+    pad's drill hole."""
+    best = (math.inf, None)
+    segs = list(layout.segments(path))
+    for i, ((x0, y0), (x1, y1)) in enumerate(segs):
+        ln = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+        t = step / 2
+        while t < ln:
+            if (i == 0 or t >= window) and ln - t >= window:
+                x, y = x0 + ux * t, y0 + uy * t
+                w = coverage(zones, layer, x, y, -uy, ux, window)[0]
+                if w < best[0]:
+                    best = (w, (x, y))
+            t += step
+    return best
+
+
 def carriers(board, cfg):
     """Track width against net-class current, and each current carrier: wide enough by IPC-2221 and holding every
     switch and connector pad of its net."""
@@ -95,6 +116,7 @@ def carriers(board, cfg):
             nets_pads.setdefault(p.GetNetname(), []).append((fp.GetReference(), p))
     for c in (c for c in classes if "carrier" in c):
         k = c["carrier"]
+        measured = set()
         if k.get("spine"):
             lines.append(f"info carrier {c['name']}: sized by the spine check")
             continue
@@ -125,7 +147,19 @@ def carriers(board, cfg):
             # measured: the fill between switch and connector, where a pad of another net can narrow it
             sw = [p for r, p in pads if r[0] == "U"]
             cn = [p for r, p in pads if r[0] == "J"]
-            if k.get("measure") and sw and len(cn) == 1 and not missing:
+            # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
+            if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
+                if (z.GetNetname(), layer) in measured:
+                    continue
+                measured.add((z.GetNetname(), layer))
+                ox, oy = cfg["board"]["origin"]
+                w, at = narrowest_along(same, layer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']} along its path: narrowest {w:.2f} mm "
+                             f"at ({at[0] - ox:.1f}, {at[1] - oy:.1f}) to {cn[0].GetParentFootprint().GetReference()}."
+                             f"{cn[0].GetNumber()}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+            elif k.get("measure") and sw and len(cn) == 1 and not missing:
                 w, at = narrowest(same, layer, sw, cn[0])
                 ok = w >= need
                 fails += not ok
