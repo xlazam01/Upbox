@@ -65,9 +65,23 @@ The #105 inputs (§4.1: outline, stack, fab, assembly, currents) are answered in
    - a deviation with its reason.
 
    Done when no applicable T0/T1 rule is left without one of the three.
-3. **Variants**, when the block has a real choice of arrangement. Build 2–3 structurally different tables inside the block's floorplan rect (`variants.md` §6.2) and score them with the same `--check`. Report in the §6.7 table and let MartinLaza pick. Until #167 adds `--variant`, place each one in a scratch copy of the project, never the committed board.
-4. **Place and check.** Run `--place`, then `--check --unrouted` (or `--check` once routed), then `--render`. Done when it exits 0 and you've read the render.
+3. **Variants**, when the block has a real choice of arrangement. Build 2–3 structurally different tables inside the block's floorplan rect (`variants.md` §6.2). Each variant passes the placement review below before it is scored; score them with the same `--check`. Report in the §6.7 table and let MartinLaza pick. Until #167 adds `--variant`, place each one in a scratch copy of the project, never the committed board.
+4. **Place and check.** Run `--place`, then `--check --unrouted` (or `--check` once routed), then `--render`. Read `out/top.png` (the per-block PNGs in `out/` are from #115 and stale). Done when it exits 0, prints no `warn near`, and every item of the placement review holds.
 5. **PR.** Use the `pr` skill. List the checks added, the review items for #120, and the deviations (rule ID, why) for approval. If a new check type was added, move its row in `rule-checks.md`. A constraint that needs a part the schematic doesn't have is a **schematic finding**: record it in the block's layout doc, then file a `change-request` issue under #173, which batches them for one G2 reopen. Placement goes on without it.
+
+## Placement review (every block, every variant)
+
+What the #168 audit and the passes after it found, kept as checks. Each item names how it is verified.
+
+1. **Every passive on an IC pin has a `near` row.** `--check` prints `warn near … no row for …` for any that hasn't; zero warnings before the PR. Bypass caps ≤ 3 mm (§3.7), divider, timing and feedback parts ≤ 3 mm where the pin side allows.
+2. **Passives face their pin.** A `near` row on a two-pad part fails when its other pad is closer to the pin (GP-25). `face = false` only with a reason in the comment.
+3. **Support parts sit on the pin's side of the IC.** A part on the far side of the package forces a long trace round it (RPWR and RPGD sat under the LM5069's left pins for right-side pins 7–8).
+4. **Sensitive nodes stay short and out of the power copper.** FB, UVLO/OVLO, OV, ILM, timer and Kelvin nodes; and the parts that drive them sit at the node, not where space is free (the UVLO latch was 23 mm away, inside the +12V_IN pour).
+5. **Sense ICs face the shunt.** Turn the IC so IN+/IN− (or SENSE/VIN) point at their pads. A hot-swap controller's VIN bypass goes at the shunt's input pad (LM5069 §11.1.1).
+6. **Protection decoupling sits at the clamped node** (the TVS cathode, the connector pin), not at the free end of the part.
+7. **Current that changes layer has vias for it.** Every SMD pad on a spine gets an `ends` entry: ≤ `[copper] via_current` per via, the vias ≥ 0.25 mm off the pad. Then feed the role lengths from `--check` into `hw/calc/power_budget.py` and keep PB-08 and PB-10 green.
+8. **No vias in soldered pads** unless #174 decides filled-and-capped.
+9. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
 
 ## Guardrails
 

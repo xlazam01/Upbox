@@ -9,7 +9,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | §2 T0, GP-01 | Fixed parts unmoved: connectors, holes, J14 pins | `[[part]]` / `[[hole]]` placed once, then `mechanical()` errors on a moved locked part | Enforced |
 | §2 T0 | Every placed part inside the outline | Parts still waiting for their block sit off board on purpose; nothing checks a placed part against the outline beyond DRC edge clearance | Partly (DRC) |
 | CUR-01…06, PW-30, MOT-35 | Copper width for current | `carriers()`: track and carrier width by IPC-2221 per net-class `current`; the 12 V spine by `[[spine]]` loss | Enforced (IPC-2221 only; §3.5 says don't mix it with 2152) |
-| CUR-07, CUR-08, PW-53 | Vias per amp at a layer change | `vias` in each `[[spine]]` and placement `copper` sets the count; nothing counts them against the current | Partly (declared, not checked) |
+| CUR-07, CUR-08, PW-53 | Vias per amp at a layer change | `ends` in each `[[spine]]`: vias near each SMD end against `[copper] via_current`, their resistance added to the spine length | Enforced on the 12 V spine; not yet on block carriers (VMOT) |
 | §3.7, MCU-07, PW-06/07/10, MOT-04/05, USB-01, PW-12 | Decoupling cap, TVS and ESD part close to their pin or connector | `near` (pad → pad, `max` mm) in `[placement.<block>]` | Declared, so every block must declare one per cap/protection part |
 | MOT-02/03/10, BLDC-08, AN-33 | Kelvin and sense routing, sense resistors symmetric | `near` for placement; the sense routes in the block's `copper` | Declared, review |
 | PW-01/08, MOT-04, BLDC-02 | Hot-loop area | — | Missing #165 |
@@ -21,6 +21,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | DFM-03 | Active parts ≥ 3 mm from the board edge | — | Missing #166 |
 | DFM-01, DFM-02 | Fiducials, rails | — | Missing #166 |
 | GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
+| GP-25, §4.2 | Passives face their pin and sit at it | `near` fails when the other pad of a two-pad part is closer; `--check` warns on passives on an IC pin without a `near` row | Enforced (facing), warned (coverage) |
 | USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
 | §4.5 | DRC on every committed board | CI job | Missing #110 |
 | DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |

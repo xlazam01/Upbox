@@ -44,6 +44,11 @@ custom = """(version 1)
 outer_oz = 1.0
 inner_oz = 0.5
 spine_nominal = 60.0      # oz·mm, the #111 spine cross-section the power budget's lengths refer to
+oz_mm = 0.0348            # mm of copper per oz
+# Spine end vias (pcb-layout CUR-07/08, both [VERIFY]): TI lists 0.84-1.1 A for a 0.3-0.4 mm via at 10 K; JLC's
+# plated barrel is taken as 20 µm.
+via_current = 1.0         # A per via
+via_plating = 0.020       # mm
 
 # Net classes (#105: 0.3 mm on 12 V nets, 0.15 mm on signals). Tracks on a carrier net are branches.
 [[netclass]]
@@ -89,6 +94,7 @@ window = 23.5
 layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
 pour = [[2.5, 14.0, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]
 vias = { pitch = 3.0, across = 2.5, half = 5.5 }
+ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
 [[spine]]
 name = "12V spine drain"     # QRP tab to QOV tab, the common drain; tab vias are in [placement.input_protection]
 net = "Net-(Q201-D)"
@@ -98,6 +104,7 @@ path = [[8.7, 44.2], [8.7, 45.8]]   # board copper between the tab edges; across
 window = 6.2
 layers = { "F.Cu" = 12.1, "In2.Cu" = 12.1, "B.Cu" = 12.1 }
 pour = [[2.5, 33.7, 14.6, 56.3]]
+ends = [{ ref = "Q201", pads = ["4"] }, { ref = "Q204", pads = ["4"] }]
 [[spine]]
 name = "12V spine TAP"       # QOV sources to RSHUNT pad 1, DTVS on it
 net = "/+12V_TAP"
@@ -109,6 +116,7 @@ skip = 2.0
 layers = { "F.Cu" = 12.4, "In2.Cu" = 15.7, "B.Cu" = 15.7 }
 pour = { "F.Cu" = [[2.5, 56.7, 14.9, 68.0]], "In2.Cu" = [[2.5, 56.7, 18.2, 68.0]], "B.Cu" = [[2.5, 56.7, 18.2, 68.0]] }
 vias = { pitch = 3.0, across = 2.5, half = 5.0 }
+ends = [{ ref = "Q204", pads = ["2", "3", "5", "6", "7"] }, { ref = "R201", pads = ["1"] }]
 [[spine]]
 name = "12V spine IN"        # QHS sources up to CBULK; L3 and L4 also take the strip under URP
 net = "+12V_IN"
@@ -119,6 +127,7 @@ window = 11.5
 layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
 pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [[14.9, 28.4, 32.0, 52.7]], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }
 vias = { pitch = 3.0, across = 2.5, half = 4.5 }
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
 [[spine]]
 name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
 net = "+12V_IN"
@@ -128,6 +137,8 @@ path = [[32.5, 46.0], [76.0, 46.0], [76.0, 79.0], [86.0, 79.0]]
 window = 10.0
 layers = { "In2.Cu" = 20.0 }
 pour = []
+current = 10.8            # A through the link in the Extension heat case (#121)
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }]   # the link leaves the L1 QHS sources on L3
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
@@ -402,33 +413,34 @@ place = [
   { role = "QOV", at = [0.0, 13.0], rotation = 90 },     # tab up against the QRP tab, sources down
   { role = "URP", at = [8.7, 6.5], rotation = 0 },       # LM74800 in the gap, at the drain junction
   { role = "CCAP", at = [9.5, 3.1], rotation = 180 },   # CAP pad next to URP pin 11
-  { role = "CVS", at = [8.7, 10.1], rotation = 0 },
-  { role = "RSVT1", at = [8.7, 12.5], rotation = 0 },    # SW/OV ladder under URP
-  { role = "RSVT2", at = [8.7, 13.6], rotation = 0 },
-  { role = "RSVB1", at = [8.7, 14.7], rotation = 0 },
-  { role = "RSVB2", at = [8.7, 15.8], rotation = 0 },
+  { role = "CVS", at = [10.4, 10.1], rotation = 270 },   # drain pad up, under VS (pin 10)
+  # SW/OV ladder as a block under URP pins 4-5, the OV node (RSVB1.1, RSVT2.2) at the top next to pin 5
+  { role = "RSVB1", at = [7.25, 8.9], rotation = 0 },
+  { role = "RSVT2", at = [7.25, 9.95], rotation = 180 },
+  { role = "RSVT1", at = [7.25, 11.0], rotation = 0 },
+  { role = "RSVB2", at = [8.8, 9.4], rotation = 270 },
   { role = "RSHUNT", at = [7.7, 26.0], rotation = 0 },   # pad 1 at the QOV sources, pad 2 at the QHS tab
   { role = "DTVS", at = [-1.1, 27.8], rotation = 180 },  # SMCJ16A on +12V_TAP below QOV
-  { role = "CCATH", at = [-3.7, 33.0], rotation = 0 },
+  { role = "CCATH", at = [2.3, 33.0], rotation = 270 },  # + pad up, under the DTVS cathode
   { role = "QHS", at = [17.3, 19.5], rotation = 270 },   # tab down to the shunt, sources up to the bulk
   { role = "UHS", at = [17.8, 29.5], rotation = 0 },     # LM5069 under QHS: SENSE and VIN Kelvin to the shunt pads
-  { role = "UMON", at = [7.7, 31.1], rotation = 0 },     # INA226 under the shunt
-  { role = "CMON", at = [10.3, 33.9], rotation = 0 },
-  { role = "RALERT", at = [5.6, 34.1], rotation = 0 },
+  { role = "UMON", at = [7.7, 31.15], rotation = 90 },   # INA226 under the shunt, IN+ and IN- (pins 10, 9) facing it
+  { role = "CMON", at = [10.5, 29.5], rotation = 270 },  # at VS (pin 6)
+  { role = "RALERT", at = [5.6, 34.9], rotation = 0 },
   { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
   { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
   { role = "CIN", at = [22.2, -18.0], rotation = 90 },
   { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
-  { role = "RPWR", at = [16.1, 32.1], rotation = 0 },    # UHS row: power limit, PGD, timer
-  { role = "RPGD", at = [16.1, 33.2], rotation = 0 },
-  { role = "CTIMER", at = [18.9, 32.5], rotation = 0 },
-  { role = "QLATCH", at = [13.8, 6.3], rotation = 0 },   # UVLO latch between CBULK and QHS
-  { role = "RLATCH", at = [16.8, 5.5], rotation = 0 },
-  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO and OVLO ladders along the bottom edge
+  { role = "RPWR", at = [22.05, 30.0], rotation = 0 },   # right of UHS at PWR (pin 7)
+  { role = "RPGD", at = [22.05, 28.5], rotation = 180 }, # at PGD (pin 8)
+  { role = "CTIMER", at = [18.9, 32.5], rotation = 180 },  # under TIMER (pin 6)
+  { role = "QLATCH", at = [12.85, 31.98], rotation = 90 },  # UVLO latch in the UHS row: drain up to UHS pin 3 and the UVLO divider
+  { role = "RLATCH", at = [10.3, 32.5], rotation = 90 },
+  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO ladder next to QLATCH
   { role = "RUV2", at = [14.3, 34.7], rotation = 0 },
-  { role = "ROV1", at = [16.3, 34.7], rotation = 0 },
-  { role = "ROV2", at = [18.3, 34.7], rotation = 0 },
-  { role = "ROV3", at = [20.3, 34.7], rotation = 0 },
+  { role = "ROV1", at = [16.1, 32.1], rotation = 180 },  # OVLO pair under UHS pin 4, the OVLO node on the left
+  { role = "ROV2", at = [16.1, 33.2], rotation = 0 },
+  { role = "ROV3", at = [16.3, 34.7], rotation = 180 },
 ]
 copper = [
   # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
@@ -438,16 +450,77 @@ copper = [
   { kind = "zone", role = "QHS", pad = "4", layer = "F.Cu", rect = [9.9, 14.7, 23.3, 27.7], priority = 1, solid = true, name = "QHS drain L1" },
   { kind = "zone", role = "QHS", pad = "4", layer = "In2.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L3" },
   { kind = "zone", role = "QHS", pad = "4", layer = "B.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L4" },
+  # spine end vias (pcb-layout CUR-08): the L3/L4 share of each SMD power end changes layer here, ≤ 1 A a via
+  # QRP sources (VIN_RAW): left of the H3 keep-out, under the leads
+  { kind = "vias", role = "QRP", pad = "2", cols = [-4.20], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.00], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-1.80], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.10], rows = [-11.50] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-11.10] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-12.30] },
+  # QOV sources and RSHUNT pad 1 (+12V_TAP)
+  { kind = "vias", role = "QOV", pad = "2", cols = [-1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [3.75], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.90], rows = [23.40] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [25.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [26.90] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.70], rows = [28.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [28.50] },
+  # QHS sources (+12V_IN): three rows between the latch parts and the leads
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.50], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.90], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [22.50], rows = [7.90] },
+  # where QLATCH and RLATCH were: more +12V_IN layer changes between CBULK and the QHS sources
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.70], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [17.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.50], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.90], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.70], rows = [7.90] },
+  # CBULK + (+12V_IN): a row under the pad and both sides
+  { kind = "vias", role = "CBULK", pad = "1", cols = [14.90], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [16.10], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [17.30], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [18.50], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [1.90] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [1.90] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [
   { role = "UHS", pad = "1", to_role = "RSHUNT", to = "2", max = 8.0 },     # SENSE
   { role = "UHS", pad = "2", to_role = "RSHUNT", to = "1", max = 14.0 },    # VIN
-  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 7.0 },   # IN+ (pin 8 is VBUS)
-  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 6.0 },    # IN-
+  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 4.5 },   # IN+ (pin 8 is VBUS)
+  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 5.0 },    # IN-
+  { role = "QLATCH", pad = "3", to_role = "UHS", to = "3", max = 4.0 },    # the UVLO node stays short
+  { role = "CCATH", pad = "1", to_role = "DTVS", to = "1", max = 5.0 },    # at the TVS cathode
   { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
   { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
-  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 5.0 },
+  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 3.5 },
+  { role = "RSVB1", pad = "1", to_role = "URP", to = "5", max = 2.5 },   # OV node
+  { role = "RSVT2", pad = "2", to_role = "URP", to = "5", max = 3.5 },
+  { role = "RSVT1", pad = "1", to_role = "URP", to = "4", max = 5.0 },   # SW
+  { role = "CTIMER", pad = "1", to_role = "UHS", to = "6", max = 2.5 },
+  { role = "RPWR", pad = "1", to_role = "UHS", to = "7", max = 2.5 },
+  { role = "RPGD", pad = "2", to_role = "UHS", to = "8", max = 3.0 },
+  { role = "ROV1", pad = "2", to_role = "UHS", to = "4", max = 3.0 },     # OVLO node
+  { role = "ROV2", pad = "1", to_role = "UHS", to = "4", max = 4.0 },
+  { role = "RUV1", pad = "2", to_role = "QLATCH", to = "3", max = 4.5 },  # UVLO node
+  { role = "RUV2", pad = "1", to_role = "QLATCH", to = "3", max = 4.5 },
+  { role = "RLATCH", pad = "1", to_role = "QLATCH", to = "1", max = 2.5 }, # gate pull-down
+  { role = "RALERT", pad = "2", to_role = "UMON", to = "3", max = 3.5 },   # ALERT pull-up
+  { role = "CIN", pad = "1", to_role = "DTVSIN", to = "1", max = 5.5 },    # input bypass beside the TVS
   { role = "CHS", pad = "1", to_role = "RSHUNT", to = "1", max = 4.5 },     # VIN bypass at the shunt (LM5069 11.1.1)
 ]
 
@@ -465,16 +538,16 @@ place = [
   { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
   { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
   { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
-  { role = "CIN1", at = [-5.15, 1.7], rotation = 90 },   # input caps on the VIN side
+  { role = "CIN1", at = [-5.15, 1.7], rotation = 270 },  # input caps on the VIN side
   { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
   { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
   { role = "RFBT", at = [2.9, -0.6], rotation = 90 },    # FB ladder at the FB pin, away from SW
-  { role = "RFBB", at = [2.9, 1.5], rotation = 90 },
+  { role = "RFBB", at = [2.9, 1.5], rotation = 270 },
   { role = "LBUCK", at = [-0.7, 10.5], rotation = 270 }, # pin 1 (SW) up under the buck
   { role = "COUT", at = [3.15, 18.6], rotation = 0 },    # strip right of J14: output cap, USB switch, 12 V tap
   { role = "QUSB", at = [3.15, 21.8], rotation = 0 },
-  { role = "DQG", at = [3.15, 24.9], rotation = 0 },
-  { role = "RQG", at = [3.15, 26.8], rotation = 0 },
+  { role = "RQG", at = [3.15, 24.1], rotation = 180 },  # gate resistor right under QUSB, gate pad left
+  { role = "DQG", at = [3.15, 25.9], rotation = 0 },
   { role = "RTAP", at = [3.15, 28.8], rotation = 0 },
   { role = "FTAP", at = [3.15, 31.3], rotation = 0 },
   { role = "DTAP", at = [3.15, 36.2], rotation = 90 },
@@ -486,6 +559,9 @@ near = [
   { role = "CBOOT", pad = "1", to = "6", max = 2.5 },    # SW
   { role = "LBUCK", pad = "1", to = "6", max = 5.5 },    # the SW node
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
+  { role = "RFBT", pad = "2", to = "3", max = 4.0 },
+  { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
 ]
 
@@ -496,10 +572,10 @@ anchor = "U1"
 place = [
   { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
   { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # below the VMOT pour: EN, FLT, ILM, dV/dt, timer
-  { role = "RFLT", at = [1.0, 6.0], rotation = 0 },
-  { role = "RILMA", at = [-1.0, 7.2], rotation = 0 },
+  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+  { role = "RILMA", at = [-1.0, 7.2], rotation = 180 },
   { role = "RILMB", at = [1.0, 7.2], rotation = 0 },
-  { role = "CDVDT", at = [-1.0, 8.4], rotation = 0 },
+  { role = "CDVDT", at = [-1.0, 8.4], rotation = 180 },
   { role = "CTMR", at = [1.0, 8.4], rotation = 0 },
 ]
 copper = [
@@ -516,6 +592,7 @@ near = [
   { role = "RILMA", pad = "1", to = "9", max = 8.5 },    # ILM
   { role = "RILMB", pad = "1", to = "9", max = 8.5 },
   { role = "CDVDT", pad = "1", to = "7", max = 8.5 },    # dV/dt
+  { role = "RFLT", pad = "2", to = "4", max = 7.5 },     # FLT
   { role = "CTMR", pad = "1", to = "10", max = 9.5 },    # ITIMER
   { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
 ]

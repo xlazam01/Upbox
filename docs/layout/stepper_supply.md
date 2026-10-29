@@ -19,6 +19,7 @@
 | SS-5 | T2 | IN and OUT to as much copper as possible on top and bottom, with thermal vias under the device (§8.4.1) | ok: 4 IN vias into the L3 +12V plane, 4 OUT vias into the L3 VMOT island. The per-part check is #112 |
 | SS-6 | T1 | RILM, CdVdT, CITIMER and the EN/UVLO resistor close to their pins, other end to GND by the shortest path; ILM node under 50 pF and away from switching signals (§8.4.1) | deviation D1, with new checks: RILMA/B → U.9 ≤ 8.5 (7.81, 7.44), CDVDT → U.7 ≤ 8.5 (7.84), CTMR → U.10 ≤ 9.5 (9.28), REN → U.1 ≤ 7.5 (6.73) |
 | SS-7 | T1 | ≥ 1 µF ceramic between OUT and GND close to the OUT pins; a Schottky for inductive loads; small loop (§8.4.1) | schematic finding S1 |
+| SS-8 | T2 | GP-25: support parts face their pins | **#177:** RILMA, CDVDT and RFLT turned 180°; new check RFLT.2 → U.4 ≤ 7.5 (5.48). The SS-6 figures are now RILMA 7.55, CDVDT 7.63 |
 
 ## Deviations
 

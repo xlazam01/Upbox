@@ -3,7 +3,6 @@ DRC (kicad-cli, schematic parity):
    35 violations warning silk_edge_clearance
     3 violations warning silk_over_copper
     3 violations warning silk_overlap
-    1 violations warning via_dangling
 Project checks:
   info carrier Power12V: sized by the spine check
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
@@ -11,30 +10,62 @@ Project checks:
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   near U202.1 to R201.2: 5.62 mm (max 8.0)
   ok   near U202.2 to R201.1: 11.37 mm (max 14.0)
-  ok   near U203.10 to R201.1: 6.51 mm (max 7.0)
-  ok   near U203.9 to R201.2: 4.68 mm (max 6.0)
+  ok   near U203.10 to R201.1: 3.63 mm (max 4.5)
+  ok   near U203.9 to R201.2: 4.61 mm (max 5.0)
+  ok   near Q203.3 to U202.3: 3.24 mm (max 4.0)
+  ok   near C203.1 to D201.1: 4.25 mm (max 5.0)
   ok   near C206.1 to U203.6: 1.80 mm (max 3.0)
   ok   near C202.1 to U201.11: 2.67 mm (max 3.0)
-  ok   near C208.1 to U201.10: 4.51 mm (max 5.0)
+  ok   near C208.1 to U201.10: 2.92 mm (max 3.5)
+  ok   near R215.1 to U201.5: 1.75 mm (max 2.5)
+  ok   near R214.2 to U201.5: 2.76 mm (max 3.5)
+  ok   near R213.1 to U201.4: 4.29 mm (max 5.0)
+  ok   near C205.1 to U202.6: 2.00 mm (max 2.5)
+  ok   near R210.1 to U202.7: 1.64 mm (max 2.5)
+  ok   near R211.2 to U202.8: 1.92 mm (max 3.0)
+  ok   near R206.2 to U202.4: 2.10 mm (max 3.0)
+  ok   near R207.1 to U202.4: 3.20 mm (max 4.0)
+  ok   near R202.2 to Q203.3: 3.66 mm (max 4.5)
+  ok   near R203.1 to Q203.3: 3.78 mm (max 4.5)
+  ok   near R204.1 to Q203.1: 1.60 mm (max 2.5)
+  ok   near R212.2 to U203.3: 2.29 mm (max 3.5)
+  ok   near C201.1 to D202.1: 5.04 mm (max 5.5)
   ok   near C204.1 to R201.1: 3.74 mm (max 4.5)
   ok   near C701.1 to U701.5: 2.56 mm (max 3.0)
-  ok   near R702.1 to U701.9: 7.81 mm (max 8.5)
+  ok   near R702.1 to U701.9: 7.55 mm (max 8.5)
   ok   near R703.1 to U701.9: 7.44 mm (max 8.5)
-  ok   near C702.1 to U701.7: 7.84 mm (max 8.5)
+  ok   near C702.1 to U701.7: 7.63 mm (max 8.5)
+  ok   near R705.2 to U701.4: 5.48 mm (max 7.5)
   ok   near C703.1 to U701.10: 9.28 mm (max 9.5)
   ok   near R704.1 to U701.1: 6.73 mm (max 7.5)
   ok   near C303.1 to U302.5: 2.18 mm (max 3.0)
-  ok   near C302.1 to U302.5: 4.81 mm (max 5.0)
+  ok   near C302.1 to U302.5: 4.08 mm (max 5.0)
   ok   near C304.2 to U302.1: 1.68 mm (max 2.5)
   ok   near C304.1 to U302.6: 1.68 mm (max 2.5)
   ok   near L301.1 to U302.6: 4.82 mm (max 5.5)
-  ok   near R309.1 to U302.3: 3.44 mm (max 4.0)
+  ok   near R309.1 to U302.3: 2.62 mm (max 4.0)
+  ok   near R308.2 to U302.3: 1.77 mm (max 4.0)
+  ok   near R302.2 to Q301.1: 3.28 mm (max 3.5)
+  ok   near R306.1 to U301.5: 2.76 mm (max 5.0)
   ok   near C305.1 to L301.2: 4.43 mm (max 5.0)
-  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.2 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 15.0 mm at 60 oz·mm
+  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.5 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 14.1 mm at 60 oz·mm
+  ok   spine end Q201.2,3,5,6,7 (/VIN_RAW): 8 vias within 3.0 mm carry 62% of 11.5 A, 0.88 A each (max 1.0, needs 8)
+  info spine 12V spine VIN_RAW: the end vias add 8.4 mm at 60 oz·mm
   ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 29.9 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
+  ok   spine end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A, 0.21 A each (max 1.0, needs 7)
+  ok   spine end Q204.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A, 0.34 A each (max 1.0, needs 7)
+  info spine 12V spine drain: the end vias add 5.1 mm at 60 oz·mm
   ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 6.9 mm at 60 oz·mm
-  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 32.3 oz·mm at (26.0, 44.5), floor 8.7; 6 mm sampled = 10.0 mm at 60 oz·mm
+  ok   spine end Q204.2,3,5,6,7 (/+12V_TAP): 12 vias within 3.0 mm carry 60% of 11.5 A, 0.57 A each (max 1.0, needs 7)
+  ok   spine end R201.1 (/+12V_TAP): 8 vias within 3.0 mm carry 60% of 11.5 A, 0.86 A each (max 1.0, needs 7)
+  info spine 12V spine TAP: the end vias add 13.3 mm at 60 oz·mm
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 38.2 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.0 mm at 60 oz·mm
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 14 vias within 3.0 mm carry 71% of 11.5 A, 0.58 A each (max 1.0, needs 9)
+  ok   spine end C207.1 (+12V_IN): 29 vias within 3.0 mm carry 71% of 11.5 A, 0.28 A each (max 1.0, needs 9)
+  info spine 12V spine IN: the end vias add 9.4 mm at 60 oz·mm
   ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.9 oz·mm at (76.0, 57.5), floor 8.2; 47 mm sampled = 282.3 mm at 60 oz·mm
-  info spine role in: 35.9 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 282.3 mm at 60 oz·mm (the power budget's length)
-Checked in 19 s
+  ok   spine end Q202.2,3,5,6,7 (+12V_IN): 14 vias within 3.0 mm carry 100% of 10.8 A, 0.77 A each (max 1.0, needs 11)
+  info spine 12V spine J14: the end vias add 12.7 mm at 60 oz·mm
+  info spine role in: 70.3 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 295.0 mm at 60 oz·mm (the power budget's length)
+Checked in 7 s
