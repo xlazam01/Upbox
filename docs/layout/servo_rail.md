@@ -41,7 +41,7 @@
 | SG-2 | T2 | Clamp node parts at the zener (REQ-FP FP-12) | check: RSC, RSM, RPU ≤ 2.5 of DZ.1 (1.85, 1.69, 2.04) in rect C |
 | SN-1 | T2 | Servo V+ sense filter at the divider tap | check: CVS.1 → RVS2.1 ≤ 2.0 (1.20). The divider is in rect C, 24 mm from U2.6 (100 kΩ, no current) |
 | GP-25 | T2 | Passives face their pins | ok: every row faces |
-| PB | T1 | Spine lengths (PB-10, about 7 mW headroom) | ok: J14 sampled section 290.9 mm, as before; roles in 69.9 / link 296.5 |
+| PB | T1 | Spine lengths (PB-10, about 7 mW headroom) | ok: J14 sampled section 290.9 mm, as before. The role totals read 72.2 / 299.2 on this rebuild (69.9 / 296.5 before): `check.transfers()` takes the first via's drill for every via at an end, and the first via at Q202 and C207 is now a 0.2 mm fan-out via instead of a 0.3 mm one. Same vias, same copper; PB-10 still passes |
 
 ## Placement review (pcb-layout, items 1–13)
 
@@ -88,7 +88,11 @@ The `[rules]` custom rule "pours at the TPS259470L strips" now covers U902 as we
 
 ## Light Output and J13.3
 
-Light+ (J13.3) is not reachable on F.Cu from above: the DSE / CEO GND pour and the Servo V+ pour sit there, and the J13 leg covers x 81.8–84.6. L4 is left free for it: this block uses B.Cu only in the J14 column (y ≤ 87.6), so Light+ can come in on L4 from the west, above J13's first row (y about 104.5–105.5), into J13.3.
+Light+ (J13.3, #195) runs on L4. J13.3 is not reachable on F.Cu from above: the Servo V+ pour, the DSE / CEO GND pour and the J13 leg (x 81.8–84.6) are there. The eFuse cluster needs GND vias at x 89.5–90.6 (U902.8, CEF.2), so an L4 run down x 90.8 through rect B cannot stay clear of vias. This block keeps an L4 lane free of vias and B.Cu copper instead:
+
+- across y 83.3–85.9 west of x 86.4: the rail's B.Cu half stops at y 83 (vias at y 81.6 and 82.5), and the F.Cu rail widens below J14 instead;
+- down the left of rect B, x 84.6–86.4, y 83.3–106;
+- east above J13's first row, y 103.9–106, x 84.6–89.2, into J13.3 (the clamp's GND vias moved to x 90.0 and 90.9).
 
 ## Variants
 

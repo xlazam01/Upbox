@@ -712,13 +712,15 @@ copper = [
   { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-0.35, 8.0, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 {sheet}" },
   { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-2.8, 11.7, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 2 {sheet}" },
   { kind = "vias", role = "D1", pad = "2", cols = [0.2, 1.4, 2.6], rows = [12.4, 14.0, 15.6] },
-  # rail: L1 pin 2, COUT1 +, the free column left of J14 (x 84.5-85.55, F.Cu and B.Cu), COUT2 +, the eFuse IN strip
+  # rail: L1 pin 2, COUT1 +, the free column left of J14 (x 84.5-85.55, F.Cu, with B.Cu beside the J14 pads down to
+  # y 83), wide again below J14, COUT2 +, the eFuse IN strip. L4 stays free at x 84.5-86.4, y 83.3-106 for Light+ (#195)
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [12.8, -0.7, 25.7, 3.95], priority = 2, solid = true, no_fanout = true, name = "{net} rail {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, -0.7, 26.75, 12.5], priority = 2, solid = true, no_fanout = true, name = "{net} J14 column {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [23.2, -0.7, 25.7, 3.95], priority = 2, solid = true, name = "{net} rail L4 {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.7, -0.7, 26.75, 11.6], priority = 2, solid = true, name = "{net} J14 column L4 {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.7, -0.7, 26.75, 7.0], priority = 2, solid = true, name = "{net} J14 column L4 {sheet}" },
   { kind = "vias", role = "L1", pad = "2", cols = [23.8, 24.9], rows = [1.6, 2.9] },
-  { kind = "vias", role = "L1", pad = "2", cols = [26.2], rows = [9.8, 10.9] },
+  { kind = "vias", role = "L1", pad = "2", cols = [26.2], rows = [5.6, 6.5] },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 8.35, 30.3, 9.0], priority = 2, solid = true, no_fanout = true, name = "{net} under J14 {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 9.0, 30.3, 15.0], priority = 2, solid = true, no_fanout = true, name = "{net} COUT2 {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [27.9, 14.75, 29.75, 20.2], priority = 2, solid = true, no_fanout = true, name = "{net} eFuse IN {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [29.15, 20.0, 29.75, 21.2], priority = 2, solid = true, no_fanout = true, name = "{net} IN strip {sheet}" },
@@ -742,8 +744,8 @@ copper = [
   { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 18.4, 35.6, 19.4], priority = 3, solid = true, name = "{net} column {sheet}" },
   { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 19.4, 34.4, 23.9], priority = 3, solid = true, name = "{net} column 2 {sheet}" },
   { kind = "vias", role = "CTMR", pad = "2", cols = [33.9, 34.9], rows = [18.9] },
-  { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [28.6, 26.4, 31.8, 28.2], priority = 3, solid = true, name = "{net} ESD {sheet}" },
-  { kind = "vias", role = "CEO", pad = "2", cols = [30.2, 31.2], rows = [27.85] },
+  { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [28.6, 26.4, 32.6, 28.2], priority = 3, solid = true, name = "{net} ESD {sheet}" },
+  { kind = "vias", role = "CEO", pad = "2", cols = [31.2, 32.1], rows = [27.85] },
 ]
 near = [
   { role = "CIN1", pad = "1", to = "7", max = 3.5 },  # VIN bypass (SLVS632L 7.4.1)
