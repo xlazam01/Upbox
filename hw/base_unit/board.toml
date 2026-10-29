@@ -420,12 +420,12 @@ place = [
   { role = "RSVB2", at = [8.7, 15.8], rotation = 0 },
   { role = "RSHUNT", at = [7.7, 26.0], rotation = 0 },   # pad 1 at the QOV sources, pad 2 at the QHS tab
   { role = "DTVS", at = [-1.1, 27.8], rotation = 180 },  # SMCJ16A on +12V_TAP below QOV
-  { role = "CCATH", at = [-3.7, 33.0], rotation = 0 },
+  { role = "CCATH", at = [2.3, 33.0], rotation = 270 },  # + pad up, under the DTVS cathode
   { role = "QHS", at = [17.3, 19.5], rotation = 270 },   # tab down to the shunt, sources up to the bulk
   { role = "UHS", at = [17.8, 29.5], rotation = 0 },     # LM5069 under QHS: SENSE and VIN Kelvin to the shunt pads
-  { role = "UMON", at = [7.7, 31.1], rotation = 0 },     # INA226 under the shunt
-  { role = "CMON", at = [10.3, 33.9], rotation = 0 },
-  { role = "RALERT", at = [5.6, 34.1], rotation = 0 },
+  { role = "UMON", at = [7.7, 31.15], rotation = 90 },   # INA226 under the shunt, IN+ and IN- (pins 10, 9) facing it
+  { role = "CMON", at = [10.5, 29.5], rotation = 90 },   # at VS (pin 6)
+  { role = "RALERT", at = [5.6, 34.9], rotation = 0 },
   { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
   { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
   { role = "CIN", at = [22.2, -18.0], rotation = 90 },
@@ -433,8 +433,8 @@ place = [
   { role = "RPWR", at = [16.1, 32.1], rotation = 0 },    # UHS row: power limit, PGD, timer
   { role = "RPGD", at = [16.1, 33.2], rotation = 0 },
   { role = "CTIMER", at = [18.9, 32.5], rotation = 0 },
-  { role = "QLATCH", at = [13.8, 6.3], rotation = 0 },   # UVLO latch between CBULK and QHS
-  { role = "RLATCH", at = [16.8, 5.5], rotation = 0 },
+  { role = "QLATCH", at = [12.85, 31.98], rotation = 90 },  # UVLO latch in the UHS row: drain up to UHS pin 3 and the UVLO divider
+  { role = "RLATCH", at = [10.3, 32.5], rotation = 90 },
   { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO and OVLO ladders along the bottom edge
   { role = "RUV2", at = [14.3, 34.7], rotation = 0 },
   { role = "ROV1", at = [16.3, 34.7], rotation = 0 },
@@ -476,6 +476,15 @@ copper = [
   { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [6.80] },
   { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [6.80] },
   { kind = "vias", role = "QHS", pad = "2", cols = [22.50], rows = [7.90] },
+  # where QLATCH and RLATCH were: more +12V_IN layer changes between CBULK and the QHS sources
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.70], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [17.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.50], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.90], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.70], rows = [7.90] },
   # CBULK + (+12V_IN): a row under the pad and both sides
   { kind = "vias", role = "CBULK", pad = "1", cols = [14.90], rows = [3.70] },
   { kind = "vias", role = "CBULK", pad = "1", cols = [16.10], rows = [3.70] },
@@ -491,8 +500,10 @@ copper = [
 near = [
   { role = "UHS", pad = "1", to_role = "RSHUNT", to = "2", max = 8.0 },     # SENSE
   { role = "UHS", pad = "2", to_role = "RSHUNT", to = "1", max = 14.0 },    # VIN
-  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 7.0 },   # IN+ (pin 8 is VBUS)
-  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 6.0 },    # IN-
+  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 4.5 },   # IN+ (pin 8 is VBUS)
+  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 5.0 },    # IN-
+  { role = "QLATCH", pad = "3", to_role = "UHS", to = "3", max = 4.0 },    # the UVLO node stays short
+  { role = "CCATH", pad = "1", to_role = "DTVS", to = "1", max = 5.0 },    # at the TVS cathode
   { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
   { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
   { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 5.0 },
