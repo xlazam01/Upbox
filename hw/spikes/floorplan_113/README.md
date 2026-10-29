@@ -13,3 +13,4 @@ powershell -File raster.ps1 out/A.svg out/A.png
 - `floorplan.py`: first-fit packer (biggest part first, 0.4 mm courtyard gap, 90° retry). Prints fill, free area against the #80 copper needs (BTS7008 300 mm² each, input path 645 + 600 mm²) and the length of the signal ratsnest. The block rectangles are drawn on User.2.
 - `render.py`: board SVG with blocks coloured hot or cool and the 12 V spine sketched.
 - `A.png`, `B.png`, `A.txt`, `B.txt`: the result posted on #113.
+- `now.png`, `R1.png`, `R2.png` and their `.txt`: the revision proposed on #113 after #115–#177 (2026-10-29). `now` is `board.toml` as on main 8c89f1d. `fixed` in an option lists placed `[[part]]`s the packer treats as obstacles.
