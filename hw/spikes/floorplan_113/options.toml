@@ -162,3 +162,44 @@ Servo_Rail_1 = [88, 104]
 Power_Output_4 = [10, 104]
 Power_Output_5 = [41, 104]
 Stepper_Channel_2 = [71, 104]
+
+# #178 (2026-10-29): where H3 goes. `move` puts the hole's courtyard top-left corner; Input_Protection gets the
+# area H3 leaves below J1. Only the Input Protection block is packed.
+[P0]
+title = "P0: H3 at (11.5, 24), today"
+short = "H3 today"
+fixed = ["D1901", "D1902", "D1903"]
+[P0.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+[P0.anchor]
+Input_Protection_1 = [10, 20]
+
+[P1]
+title = "P1: H3 at (17.5, 23), an 11.5 mm corridor under J1"
+short = "H3 to (17.5, 23)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [14.0, 19.5] }
+[P1.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 14, 28], [21, 13, 32, 28]]
+[P1.anchor]
+Input_Protection_1 = [10, 20]
+
+[P2]
+title = "P2: H3 at (26.5, 21), the whole area under J1 free"
+short = "H3 to (26.5, 21)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [23.0, 17.5] }
+[P2.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]
+[P2.anchor]
+Input_Protection_1 = [10, 20]
+
+[P3]
+title = "P3: H3 at (26.5, 16), behind J6, under J1 and the right rect free"
+short = "H3 to (26.5, 16)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [23.0, 12.5] }
+[P3.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]
+[P3.anchor]
+Input_Protection_1 = [10, 20]

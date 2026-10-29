@@ -1,0 +1,6 @@
+== P2: P2: H3 at (26.5, 21), the whole area under J1 free
+block                    n  parts   rect  fill Cu need Cu free left
+Input_Protection_1      31   1019   1698   60%    1245     679 
+unassigned blocks: ['Light_Output_1', 'Servo_Rail_1', 'Power_Output_5', 'MCU_1', 'Stepper_Channel_1', 'Power_Output_3', 'Stepper_Channel_2', 'Dew_Probe_1', 'Fan_Output_1', 'Logic_Power_1', 'Dew_Probe_2', 'Power_Output_1', 'Ambient_Sensor_1', 'Power_Output_4', 'Stepper_Supply_1', 'Power_Output_2', 'IO_Expander_1', 'EEPROM_1']
+not fitted: []
+ratsnest (signals, MST) 14415 mm

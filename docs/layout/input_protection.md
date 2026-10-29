@@ -28,7 +28,7 @@
 | IP-1 | T1 | LM7480: A, DGATE and C close to the QRP source, gate and drain; HGATE and OUT close to the QOV gate and source; DGATE to the gate "with short trace" (§12.1) | deviation D4: DGATE → QRP.1 13.4 mm, HGATE → QOV.1 19.3 mm, A → QRP.2 14.2 mm, OUT → QOV.2 18.8 mm |
 | IP-2 | T1 | LM7480: CVS close to VS and chip GND (§12.1) | check: `near` CVS.1 → URP.10 ≤ 5 mm (4.51) |
 | IP-3 | T2 | LM7480: CCAP across CAP–VS away from the MOSFET, so heat doesn't change its value (§12.1) | ok: CCAP is 2.1 mm from the QRP courtyard. The datasheet is characterised with 0.1 µF and CCAP is 470 nF X7R (±15 % to 125 °C), so a hot CCAP still has ≥ 4× that |
-| IP-4 | T1 | LM7480: transient suppression close to the LM7480 (§12.1); PW-12: TVS directly at the connector | deviation D1 |
+| IP-4 | T1 | LM7480: transient suppression close to the LM7480 (§12.1); PW-12: TVS directly at the connector | **fixed by #178:** H3 moved behind J6, so DTVSIN sits right under J1, pad 1 under pin 1 and pad 2 under pin 2 (6.05 mm each), with CIN under it. D1 is closed |
 | IP-5 | T1 | LM5069: VIN bypass close to RSNS, not at the VIN pin, or the trace from RSNS to VIN plus the cap form an LC filter in a hot short (§11.1.1, Fig. 43) | **fixed in #168:** CHS moved from beside UHS (10.0 mm from RSHUNT.1) into the gap between the QOV and QHS columns; check `near` CHS.1 → RSHUNT.1 ≤ 4.5 mm (3.74) |
 | IP-6 | T0 | LM5069: Kelvin sense; SENSE to the FET-side pad, VIN to the input-side pad (Fig. 46) | check: UHS.1 → RSHUNT.2 ≤ 8 (5.62), UHS.2 → RSHUNT.1 ≤ 14 (11.37); review: Kelvin traces from the pad inner edges, routed as a pair (#119) |
 | IP-7 | T1 | LM5069 close to the input connector (§11.1.1) | deviation D2 |
@@ -48,9 +48,7 @@
 
 Approved by MartinLaza on PR #171, 2026-10-29 (IP D4: option A).
 
-- **D1: DTVSIN is 19.6 mm from the J1 VIN_RAW pin and about 25 mm from URP (IP-4).**
-  - **Why:** J1's VIN_RAW pin is the outer one, 3 mm from the board edge, and the input path runs past H3 down the edge. An SMC TVS fits only in the rect beside J1.
-  - **Why that's acceptable:** the TVS sits on the VIN_RAW spine pour, about 18 mm wide on L1 with L2 GND 0.2 mm below. That is roughly μ0·h·l/w ≈ 0.5 nH, plus the vias, so about 2 nH in all [INFERENCE]. PW-12's failing example had 52 nH.
+- **D1: closed by #178** (H3 moved to (26.5, 16), approved 2026-10-29). DTVSIN now sits at J1.
 - **D2: UHS is about 50 mm from J1 (IP-7).** The ideal diode and OV cut-off come first (REQ-IP), so the hot-swap stage can't be at the connector. The input inductance is the spine's, and PB-09 sizes the bulk for a hard short.
 - **D3: no separate quiet ground island (IP-8).** Each part gets its own via into the solid L2 GND plane (#80). A split island goes against GP-03 and CU-20 (one continuous plane), and the plane under the block carries no switching current.
 

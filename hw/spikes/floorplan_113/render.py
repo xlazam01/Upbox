@@ -68,7 +68,8 @@ def main():
         ref = fp.GetReference()
         blk = s or spec.get("extra", {}).get(ref)
         if blk:
-            el.append(rect(b, colors[blk], colors[blk], 0.55, 0.4))
+            c = colors.get(blk, "#868e96")   # a block the option does not pack: grey, where it stands
+            el.append(rect(b, c, c, 0.55, 0.4))
         else:
             el.append(rect(b, "#ced4da", "#495057", 0.9, 0.6))
             el.append(text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + 0.7, ref, 9, "#343a40"))

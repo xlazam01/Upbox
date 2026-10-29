@@ -14,3 +14,4 @@ powershell -File raster.ps1 out/A.svg out/A.png
 - `render.py`: board SVG with blocks coloured hot or cool and the 12 V spine sketched.
 - `A.png`, `B.png`, `A.txt`, `B.txt`: the result posted on #113.
 - `now.png`, `R1.png`, `R2.png` and their `.txt`: the revision proposed on #113 after #115–#177 (2026-10-29). `now` is `board.toml` as on main 8c89f1d. `fixed` in an option lists placed `[[part]]`s the packer treats as obstacles.
+- `H3_options.png` and `P0.txt`–`P3.txt`: where the H3 standoff goes (#178), the input area of each option. `move` in an option puts a fixed part's courtyard top-left corner; `render.py` draws parts of blocks the option doesn't pack in grey.

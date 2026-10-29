@@ -85,14 +85,14 @@ nets = ["GND", "+12V_IN"]
 # 8.7 oz·mm, the IPC-2221 width of 1 oz outer copper for 11.5 A at 10 K. The check reports the copper's resistance
 # as an equivalent length at 60 oz·mm per `role`, which hw/calc/power_budget.py takes for PB-08 and PB-10.
 [[spine]]
-name = "12V spine VIN_RAW"   # J1 pin 1 round H3 to the QRP sources; DTVSIN and CIN on its right
+name = "12V spine VIN_RAW"   # J1 pin 1 straight down to the QRP sources, DTVSIN and CIN on it (#178)
 net = "/VIN_RAW"
 role = "in"
 oz_mm = 8.7
 path = [[8.85, 16.5], [8.85, 29.5]]
 window = 23.5
 layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
-pour = [[2.5, 14.0, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]
+pour = [[2.5, 14.0, 23.0, 28.0], [23.0, 19.5, 32.0, 28.0], [2.5, 28.0, 14.6, 33.4]]   # round the H3 keep-out (#178)
 vias = { pitch = 3.0, across = 2.5, half = 5.5 }
 ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
 [[spine]]
@@ -214,7 +214,7 @@ rotation = 90
 # Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
 [[hole]]
 ref = "H3"
-at = [11.5, 24.0]
+at = [26.5, 16.0]        # #178 P3 (MartinLaza, 2026-10-29): behind J6, out of the input path below J1
 [[hole]]
 ref = "H2"
 at = [11.5, 92.0]
@@ -242,8 +242,8 @@ name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
 [[keepout]]
-name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head; the 12 V input path runs round it
-rect = [8.0, 20.5, 15.0, 27.5]
+name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#178: moved behind J6)
+rect = [23.0, 12.5, 30.0, 19.5]
 layers = "copper"
 
 # Mating counterparts, drawn on the "Counterparts" user layer: a top-view
@@ -332,7 +332,7 @@ protrude = 1.5
 # and PO5 take the free pockets.
 [[block]]
 sheet = "Input_Protection_1"
-rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+rects = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]   # #178: the area H3 left under J1
 anchor = [10, 20]
 at = [8.7, 38.5]          # QRP (#115)
 [[block]]
@@ -430,8 +430,8 @@ place = [
   { role = "CMON", at = [10.5, 29.5], rotation = 270 },  # at VS (pin 6)
   { role = "RALERT", at = [5.6, 34.9], rotation = 0 },
   { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
-  { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
-  { role = "CIN", at = [22.2, -18.0], rotation = 90 },
+  { role = "DTVSIN", at = [3.75, -17.05], rotation = 0 },  # SMCJ20CA right under J1: pad 1 under pin 1 (VIN_RAW), pad 2 under pin 2 (GND) (PW-12)
+  { role = "CIN", at = [3.75, -12.5], rotation = 0 },     # input bypass under the TVS
   { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
   { role = "RPWR", at = [22.05, 30.0], rotation = 0 },   # right of UHS at PWR (pin 7)
   { role = "RPGD", at = [22.05, 28.5], rotation = 180 }, # at PGD (pin 8)

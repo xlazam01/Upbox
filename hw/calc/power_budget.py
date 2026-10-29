@@ -88,7 +88,7 @@ P_SPINE_MAX = decided(0.14, "W", "#111, raised from 0.10 W on #177 by MartinLaza
 DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
 # The board check (pcbgen --check, #115) samples the spine's copper and reports each segment as the length of a
 # 60 oz·mm spine with the same resistance; these lengths are that figure, so spine_r(length, SPINE) is the board's.
-L_SPINE_IN = decided(70.3e-3, "m", "#115, #168: board, J1 → input protection → bulk, as length at 60 oz·mm, layer-change vias included (pcbgen --check)")
+L_SPINE_IN = decided(69.1e-3, "m", "#115, #168: board, J1 → input protection → bulk, as length at 60 oz·mm, layer-change vias included (pcbgen --check)")
 L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the switch row is placed (#116)")
 L_SPINE_LINK = decided(295.0e-3, "m", "#115: board, CBULK → J14 on the L3 plane (about 10 oz·mm over 47 mm), as length at 60 oz·mm, layer-change vias included (pcbgen --check)")
 
