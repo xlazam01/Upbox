@@ -640,9 +640,23 @@ place = [
   { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
 ]
 copper = [
-  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -0.3], priority = 2, solid = true, name = "{net} in {sheet}" },
-  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 0.3, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  # #114 (deviation D2): the IN and VMOT pours stop at the package edge, with a neck the width of the IN and OUT
+  # strips (pads 5 and 6) under the package, so they don't enclose the side pins (EN, FLT, DVDT, ILM, ITIMER) the
+  # router can't leave at the 12 V classes' 0.3 mm (SS-3). Ported from hw/blocktest/stepper.
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -1.35], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-0.4, -1.6, -0.1, -0.6], priority = 2, solid = true, clearance = 0.15, name = "{net} in neck {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 1.35, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [0.1, 0.6, 0.4, 1.6], priority = 2, solid = true, clearance = 0.15, name = "VMOT neck {sheet}" },
   { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
+  # the side pins between the strips and the pours: fixed escapes past the package, DVDT, ITIMER and ILM onto their
+  # parts, bent away from pin 8 (GND) so its via fits; FLT through a via to L4 (deviation SS D1: EN and FLT run
+  # under the VMOT pour on L4)
+  { kind = "track", pad = "1", path = [[-0.9, -0.7], [-1.6, -0.7]], width = 0.25 },
+  { kind = "track", pad = "4", path = [[-0.9, 0.7], [-2.0, 0.7]], width = 0.25 },
+  { kind = "vias", pad = "4", cols = [-2.0], rows = [0.7] },   # -2.0, not the block test's -2.6: Stepper Channel 1's C1609 sits at -3.05
+  { kind = "track", pad = "7", path = [[0.9, 0.7], [1.2, 0.7], [1.95, 1.45], [2.52, 1.45]], width = 0.25 },
+  { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
+  { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
   { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
   { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
 ]
