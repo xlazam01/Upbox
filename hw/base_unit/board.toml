@@ -38,6 +38,9 @@ custom = """(version 1)
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701')"))
+(rule "VS, sense and coil escapes at the TMC2209 pins"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
 """
 
 [copper]
@@ -93,6 +96,7 @@ name = "+12V plane"
 [fanout]
 nets = ["GND", "+12V_IN"]
 multi = ["C", "D"]      # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more
+ep_ties = true          # QFN GND pins to the exposed pad under the package, no dogbone (#114, TMC2209 §21.2)
 
 # The 12 V spine (#111, REQ-PB PB-10): one entry per net along J1 -> input protection -> bulk, poured on L1, L3 and L4
 # as named zones. The FETs and the shunt between the nets are parts, not copper. `oz_mm` is each section's floor:
@@ -801,7 +805,7 @@ copper = [
   { kind = "vias", role = "CVS4", pad = "1", cols = [12.9], rows = [0.6, 1.6], name = "VMOT caps 2 vias" },
   # L4: the strip from Stepper Channel 1's bar under U701 down to here, and the bar across to the driver's VS feeds
   { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [11.0, -0.3, 13.5, 65.5], priority = 2, solid = true, name = "VMOT strip {sheet}" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-5.4, 4.0, 13.5, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 13.5, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
   # top GND pour between the driver and the bar, its vias left of x 76
   { kind = "zone", pad = "29", layer = "F.Cu", rect = [-4.0, 5.2, 4.0, 8.0], priority = 1, solid = true, name = "GND {sheet}" },
   { kind = "vias", pad = "29", cols = [0.8, 1.8, 2.8], rows = [6.8], name = "GND vias" },
@@ -992,15 +996,29 @@ copper = [
   # corners (and on to Stepper Channel 2); L4 under the exposed pad is GND for heat.
   { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [0.8, 5.0, 6.0, 17.5], priority = 2, solid = true, name = "VMOT caps {sheet}" },
   { kind = "vias", role = "CVS1", pad = "1", cols = [1.6, 2.6, 3.6, 4.6], rows = [5.6], name = "VMOT caps vias" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-5.4, 4.0, 9.6, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-5.4, -4.7, -3.2, 4.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 5.4, 4.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
-  { kind = "zone", role = "CVS3", pad = "1", layer = "F.Cu", rect = [-4.2, -5.0, -1.4, -2.1], priority = 2, solid = true, name = "VMOT VS28 {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.6, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, -4.7, -3.2, 5.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 5.4, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  { kind = "zone", role = "CVS3", pad = "1", layer = "F.Cu", rect = [-4.2, -5.0, -1.4, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS28 {sheet}" },
   { kind = "vias", role = "CVS3", pad = "1", cols = [-3.85], rows = [-3.3, -4.2], name = "VMOT VS28 vias" },
-  { kind = "zone", role = "CVS2", pad = "1", layer = "F.Cu", rect = [1.4, -5.0, 4.2, -2.1], priority = 2, solid = true, name = "VMOT VS22 {sheet}" },
+  { kind = "zone", role = "CVS2", pad = "1", layer = "F.Cu", rect = [1.4, -5.0, 4.2, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS22 {sheet}" },
   { kind = "vias", role = "CVS2", pad = "1", cols = [3.85], rows = [-3.3, -4.2], name = "VMOT VS22 vias" },
   { kind = "zone", role = "CVCP", pad = "1", layer = "F.Cu", rect = [-5.6, 0.45, -4.6, 2.2], priority = 2, solid = true, name = "VMOT VCP {sheet}" },
   { kind = "vias", role = "CVCP", pad = "1", cols = [-5.08], rows = [0.85], name = "VMOT VCP via" },
+  # fixed escapes the router can't make at 0.5 mm pitch (#114, hw/blocktest/stepper): VS at the pin's width through
+  # the pin row, then 0.4 mm onto its 100 nF; BRA/BRB at the pin's width up to the sense resistor; CVCP's VMOT pad to
+  # its via; the four coil pins out of the row at 0.35 mm (the Coil class's IPC-2221 0.34 mm for 1.1 A)
+  { kind = "track", pad = "28", path = [[-1.5, -2.45], [-1.5, -2.95]], width = 0.25, name = "VS28 neck" },
+  { kind = "track", pad = "28", path = [[-1.5, -2.95], [-1.9, -3.35], [-2.4, -3.35]], width = 0.4, name = "VS28 to CVS3" },
+  { kind = "track", pad = "22", path = [[1.5, -2.45], [1.5, -2.95]], width = 0.25, name = "VS22 neck" },
+  { kind = "track", pad = "22", path = [[1.5, -2.95], [1.9, -3.35], [2.4, -3.35]], width = 0.4, name = "VS22 to CVS2" },
+  { kind = "track", pad = "27", path = [[-1.0, -2.45], [-1.0, -6.8], [-1.4, -7.2], [-2.0, -7.2]], width = 0.25, name = "BRB to RSB" },
+  { kind = "track", pad = "23", path = [[1.0, -2.45], [1.0, -6.8], [1.4, -7.2], [2.0, -7.2]], width = 0.25, name = "BRA to RSA" },
+  { kind = "track", role = "CVCP", pad = "1", path = [[-5.08, 1.75], [-5.08, 0.85]], width = 0.4, name = "CVCP to via" },
+  { kind = "track", pad = "26", path = [[-0.5, -2.45], [-0.5, -3.2]], width = 0.35, name = "OB1 stub" },
+  { kind = "track", pad = "24", path = [[0.5, -2.45], [0.5, -3.2]], width = 0.35, name = "OA1 stub" },
+  { kind = "track", pad = "1", path = [[-2.45, -1.5], [-3.2, -1.5]], width = 0.35, name = "OB2 stub" },
+  { kind = "track", pad = "21", path = [[2.45, -1.5], [3.2, -1.5]], width = 0.35, name = "OA2 stub" },
   # GND: the top pour round the bulk caps' GND pads, its vias above the link window; L4 under the exposed pad
   { kind = "zone", pad = "29", layer = "F.Cu", rect = [-8.0, 5.2, 0.3, 20.5], priority = 1, solid = true, name = "GND {sheet}" },
   { kind = "vias", pad = "29", cols = [-5.4, -6.4, -7.4], rows = [7.2, 8.6, 11.6], name = "GND vias" },

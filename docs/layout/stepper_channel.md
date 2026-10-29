@@ -22,13 +22,13 @@ Pins: top row 28 VS, 27 BRB, 26 OB1, 25 NC, 24 OA1, 23 BRA, 22 VS (facing the co
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
 | SC-1 | T0 | Exposed die pad to the GND plane with a reasonable number of solid thermal vias; solid GND plane under it (§21.1). #80 rule 6: ≥ 9 × 0.3 mm vias to L2, top GND pour round the driver | deviation D1 (16 × 0.2 mm footprint vias). The top pour is the F.Cu `GND` zone round the bulk caps (ST1) or between driver and the L4 bar (ST2); L4 has a 5.2 × 6 mm GND island under each pad (`GND heat`) |
-| SC-2 | T0 | All GND pins to the common GND area under the device; the plane below the die pad is the star point (§21.2) | review: pins 7, 9, 13, 17, 18, 20 get fan-out vias. Pin 3 (both drivers) and pin 10 (ST1) get none: the 0.5 mm pitch leaves no room. They need a stub to the die pad, see open item R1 |
-| SC-3 | T0 | Sense resistors close to the IC, each with its own via(s) to the GND plane, no shared GND trace or vias; no other current on their connections (§21.2, MOT-02/03/10) | check: RSB.1 → U.27, RSA.1 → U.23 ≤ 5.5 (5.30 each), mirror-symmetric about the driver's centreline, pad 1 towards its pin, pad 2 with its own fan-out via. Longer than the datasheet's "close": deviation D3 |
+| SC-2 | T0 | All GND pins to the common GND area under the device; the plane below the die pad is the star point (§21.2) | ok: `[fanout] ep_ties` (#114) ties every GND pin to the exposed pad under the package instead of a dogbone via; DRC shows no GND pin of either driver unconnected |
+| SC-3 | T0 | Sense resistors close to the IC, each with its own via(s) to the GND plane, no shared GND trace or vias; no other current on their connections (§21.2, MOT-02/03/10) | check: RSB.1 → U.27, RSA.1 → U.23 ≤ 5.5 (5.30 each), mirror-symmetric about the driver's centreline, pad 1 towards its pin, pad 2 with its own fan-out via. Each line is a fixed track at the pin's width (0.25 mm), straight up from the pin and onto the pad (`BRA to RSA`, `BRB to RSB`). Longer than the datasheet's "close": deviation D3 |
 | SC-4 | T0 | 5VOUT 2.2-4.7 µF as close as possible to the pin, GND straight to the die pad or nearest GND pin, not shared (§21.3) | check: C5V1.1 → U.8 ≤ 2.0 (1.74), C5V2.1 → U.8 ≤ 2.5 (2.19). C5V1's GND pad has its own two fan-out vias into L2 under the pad (the star point) |
 | SC-5 | T0 | VS: electrolytic ≥ 47 µF plus a ceramic, close to the device (§21.3); MOT-04: ≥ 100 µF near the driver | check: CVS3.1 → U.28 and CVS2.1 → U.22 ≤ 2.0 (1.75): a 100 nF at each VS pin, its VMOT side on the pin. Bulk: CVS1 11.6 mm, CVS4 19.0 mm from U.22 on ST1 (15.8 and 9.5 on ST2): deviation D2 |
-| SC-6 | T0 | Charge pump: 22 nF CPO-CPI, 100 nF VCP-VS (Fig. 3.1, MOT-05) | check: CCP.1 → U.4 ≤ 1.5 (1.28), CVCP.2 → U.6 ≤ 2.0 (1.83); CVCP's VS pad has its own VMOT island and via to the L4 feed |
+| SC-6 | T0 | Charge pump: 22 nF CPO-CPI, 100 nF VCP-VS (Fig. 3.1, MOT-05) | check: CCP.1 → U.4 ≤ 1.5 (1.28), CVCP.2 → U.6 ≤ 2.0 (1.83); CVCP's VS pad has its own VMOT island and a fixed 0.4 mm track to its via on the L4 feed |
 | SC-7 | T1 | VCC_IO 100 nF at the pin (MOT-05) | check: CIO.1 → U.15 ≤ 2.0 (1.50) |
-| SC-8 | T1 | Motor outputs have a high dV/dt: keep them away from high-impedance signals (§21.3); motor side towards the connector (§21.4 example, MOT-11, placement review 12) | ok: the top row faces J11 (J12), and the logic pins (right and bottom) face away. Straight-line pin → connector-pin distances ST1: OB2 10.9, OA1 13.4, OB1 13.5, OA2 14.1 mm; ST2: 13.1, 14.5, 16.6, 15.6 mm. Routing plan in R2 |
+| SC-8 | T1 | Motor outputs have a high dV/dt: keep them away from high-impedance signals (§21.3); motor side towards the connector (§21.4 example, MOT-11, placement review 12) | ok: the top row faces J11 (J12), and the logic pins (right and bottom) face away. Straight-line pin → connector-pin distances ST1: OB2 10.9, OA1 13.4, OB1 13.5, OA2 14.1 mm; ST2: 13.1, 14.5, 16.6, 15.6 mm. Each coil pin has a fixed 0.35 mm stub out of the pin row; routing plan in R2 |
 | SC-9 | T2 | Output ESD 470 pF per coil line and the home clamp next to the motor connector (Fig. 3.4, #81) | review: CMA1, CMB1, CMB2, CMA2 and DHE sit in the strip between the sense resistors and J11 (J12), within 1 mm of the connector courtyard. Their rows to the driver pins are `face = false` (the cap sits on the line, not at the pin) |
 | SC-10 | T2 | Thermal at ≥ 1.4 A RMS; Rds(on) rises with temperature (§3.5, MOT-07). #80 rule 6: drivers not next to each other or the switch row | ok: the drivers are 72 mm apart. ST1 is 13.6 mm from PO3's BTS7008, as far as the rect allows: deviation D4. RthJA: review item 13 below |
 | SC-11 | T1 | VMOT carrier for 4.0 A (the TPS259470L limit), vias ≤ 1 A each (CUR-07/08, placement review 7) | ok: see VMOT below |
@@ -40,7 +40,8 @@ Pins: top row 28 VS, 27 BRB, 26 OB1, 25 NC, 24 OA1, 23 BRA, 22 VS (facing the co
 - **ST2:** the L4 `VMOT strip` (x 62.5-65, 2.5 mm, y 27.5-92.7) runs down to Stepper Channel 2's bar and feeds, and to the two 100 µF + pads (F.Cu islands with 3 and 2 vias). The strip is on L4, so it doesn't touch the L3 +12V plane or the J14 link.
 - **Via current:** U701's four vias carry what goes to L4 (≤ 4 A: 1 A each); the caps column has four. Each VS pin has two vias: at the 4 A limit through one driver, ≤ 1 A each.
 - **Carrier check:** the Motor class no longer has `pending`; every VMOT zone holds 5/5 pads.
-- **Still open:** DRC lists U.22 and U.28 of both drivers as unconnected to their corner islands. The pour keeps its 0.5 mm zone clearance to pins 21/23 and 1/27, which cuts the neck to a 0.25 mm pin at 0.5 mm pitch (as on the IO Expander's EP). A 0.4 mm stub from each VS pin into its island is the fine-pitch fan-out's job (#114), see R1.
+- **At the pins (#114):** each VS pin has a fixed track, 0.25 mm through the pin row, then 0.4 mm onto its 100 nF. The corner islands keep a 0.15 mm zone clearance, so their fill reaches the pin between its 0.5 mm-pitch neighbours. A custom rule allows 0.15 mm inside the TMC2209 courtyards, as on the #196 block test.
+- **L4 feeds:** the feed columns overlap the bar by 1 mm, and the left one is 3.4 mm wide (x -6.6 to -3.2 from the driver), so C5V1's GND fan-out vias can't cut it. DRC shows no VMOT item unconnected on either channel.
 
 ### Placement review 13: thermal translated to this stack
 
@@ -76,14 +77,11 @@ A low driver with the bulk caps above it was drawn by hand and not run: the VS/K
 
 ## Open items (routing, #114, #119)
 
-- **R1, fine-pitch fan-out (#114):**
-  - a 0.4 mm stub from each VS pin (22, 28) into its corner island;
-  - pin 3 (and pin 10 on ST1) to the die pad on F.Cu;
-  - the die pad itself: its fan-out attempt is skipped (it has its 16 vias).
+- **R1, fine-pitch fan-out (#114): done.** The VS, BRA/BRB, CVCP and coil-pin tracks, `ep_ties`, and the 0.15 mm island clearance are in the tables (see the VMOT section and SC-2/3/6/8).
 - **R2, coil routing:**
-  - The driver's coil order along the top edge is OB2, OB1, OA1, OA2, and the connector needs OB2, OA1, OA2, OB1. So one coil line has to change layer: OB1, through two vias next to pin 26, then on L4 to J11.3 (J12.3), a THT pin.
+  - The driver's coil order along the top edge is OB2, OB1, OA1, OA2, and the connector needs OB2, OA1, OA2, OB1. So one coil line has to change layer: OB1, through two vias next to pin 26, then on L4 to J11.3 (J12.3), a THT pin. A J11/J12 pinout fix is change request #198 (G2 batch #173); until it lands, each layer change has 2 vias.
   - OA1 goes through the gap between J11.4 and J11.5, OA2 round J11.6 into the gap between the rows, and OB2 straight up the left.
-  - The `Coil` net class (track 0.5 mm, 1.1 A RMS, IPC-2221 0.34 mm) sizes the coil tracks, so `--check` fails a thin one. The neck at the 0.25 mm pin is the fan-out's fixed track (#114).
+  - The `Coil` net class (track 0.5 mm, 1.1 A RMS, IPC-2221 0.34 mm) sizes the coil tracks, so `--check` fails a thin one. The pin stubs are 0.35 mm, the class's IPC-2221 minimum, with 0.2 mm to the neighbouring pad.
 - **R3, RthJA:** measure TJ at bring-up at 1.1 A, or lower the run cap if it reaches the prewarning (ST-03).
 
 ## Schematic findings
