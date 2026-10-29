@@ -5,6 +5,17 @@ DRC (kicad-cli, schematic parity):
     5 violations warning silk_overlap
 Project checks:
   info carrier Power12V: sized by the spine check
+  ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_2: narrowest 3.80 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_3: narrowest 3.75 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_1: narrowest 3.75 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
   ok   carrier zone VMOT Stepper_Supply_1 holds 1/5 switch and connector pads; pending (VMOT to the drivers, #117): U1701.22 U1701.28 U1601.22 U1601.28
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
@@ -242,4 +253,4 @@ Project checks:
   info spine 12V spine J14: the end vias add 8.3 mm at 60 oz·mm
   info spine role in: 72.2 mm at 60 oz·mm (the power budget's length)
   info spine role link: 295.0 mm at 60 oz·mm (the power budget's length)
-Checked in 12 s
+Checked in 10 s

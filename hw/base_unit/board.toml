@@ -59,6 +59,13 @@ clearance = 0.3
 current = 11.5            # the input latch, sustained (REQ-IP)
 carrier = { spine = true }
 [[netclass]]
+name = "PowerOut"
+pattern = ["/OUT_*"]      # the five switched outputs, BTS7008 OUT to the connector (REQ-PO)
+track = 0.5
+clearance = 0.3           # switched 12 V: the 12 V classes keep 0.3 mm (#105)
+current = 6.0             # PO-01: the channel sheet's 6 A rating (ADR 0007); the Host output is 5.5 A
+carrier = { zone = "OUT *", width = 6.3, outer = true, measure = true }   # measure: the fill's narrowest cross-section
+[[netclass]]
 name = "Motor"
 pattern = "/VMOT"
 track = 1.0

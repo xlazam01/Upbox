@@ -32,6 +32,36 @@ def oz(cfg, layer):
     return c.get("outer_oz", 1.0) if layer in ("F.Cu", "B.Cu") else c.get("inner_oz", 0.5)
 
 
+def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
+    """The narrowest cross-section (mm, and where) of a carrier's fill between its switch pads and the connector pad:
+    the net's fill summed across the zone's short axis, sampled along the long one. Stops a pad radius short of the
+    connector pad, whose drill hole the fill leaves open."""
+    box = zones[0].GetBoundingBox()
+    for z in zones[1:]:
+        box.Merge(z.GetBoundingBox())
+    horiz = box.GetWidth() > box.GetHeight()
+    along = (lambda q: to_mm(q.x)) if horiz else (lambda q: to_mm(q.y))
+    c = conn.GetPosition()
+    toward = 1 if along(c) > sum(along(p.GetPosition()) for p in switch) / len(switch) else -1
+    reach = [along(p.GetPosition()) + toward * to_mm(max(p.GetBoundingBox().GetWidth(), p.GetBoundingBox().GetHeight())) / 2
+             for p in switch]
+    u0 = max(reach) if toward > 0 else min(reach)
+    u1 = along(c) - toward * to_mm(conn.GetBoundingRadius())
+    lo, hi = ((to_mm(box.GetTop()), to_mm(box.GetBottom())) if horiz else (to_mm(box.GetLeft()), to_mm(box.GetRight())))
+    best = (math.inf, None)
+    n = int(abs(u1 - u0) / step)
+    for i in range(n + 1):
+        u = u0 + toward * i * step
+        hits = 0
+        for j in range(int((hi - lo) / res) + 1):
+            v = lo + (j + 0.5) * res
+            pt = vec(u, v) if horiz else vec(v, u)
+            hits += any(z.HitTestFilledArea(layer, pt, 0) for z in zones)
+        if hits * res < best[0]:
+            best = (hits * res, (u, (lo + hi) / 2) if horiz else ((lo + hi) / 2, u))
+    return best
+
+
 def carriers(board, cfg):
     """Track width against net-class current, and each current carrier: wide enough by IPC-2221 and holding every
     switch and connector pad of its net."""
@@ -92,6 +122,17 @@ def carriers(board, cfg):
                          f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
                          + (f", missing {' '.join(missing)}" if missing else "")
                          + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
+            # measured: the fill between switch and connector, where a pad of another net can narrow it
+            sw = [p for r, p in pads if r[0] == "U"]
+            cn = [p for r, p in pads if r[0] == "J"]
+            if k.get("measure") and sw and len(cn) == 1 and not missing:
+                w, at = narrowest(same, layer, sw, cn[0])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier zone {z.GetZoneName()}: narrowest {w:.2f} mm at "
+                             f"({at[0] - cfg['board']['origin'][0]:.1f}, {at[1] - cfg['board']['origin'][1]:.1f}) between "
+                             f"{cn[0].GetParentFootprint().GetReference()}.{cn[0].GetNumber()} and the switch, "
+                             f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
     return fails, lines
 
 
