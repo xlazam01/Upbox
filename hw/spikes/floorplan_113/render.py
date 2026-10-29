@@ -73,6 +73,9 @@ def main():
         else:
             el.append(rect(b, "#ced4da", "#495057", 0.9, 0.6))
             el.append(text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + 0.7, ref, 9, "#343a40"))
+    for name_, q in spec.get("reserve", {}).items():   # areas kept free for parts not in the schematic yet
+        el.append(rect(q, "#ffffff", "#212529", 1.0, 1.2, "3,2"))
+        el.append(text((q[0] + q[2]) / 2, (q[1] + q[3]) / 2 + 0.7, name_, 8, "#212529"))
     sp = spec.get("spine", [])
     for line in ([sp] if sp and not isinstance(sp[0][0], list) else sp):
         pts = " ".join(f"{x*S:.1f},{y*S:.1f}" for x, y in line)

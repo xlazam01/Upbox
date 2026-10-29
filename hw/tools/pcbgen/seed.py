@@ -239,6 +239,10 @@ def main():
     by_sheet = {}
     for ref, c in B.comps.items():
         by_sheet.setdefault(c["sheet"].strip("/"), []).append(ref)
+    # the parts of the blocks being seeded are moving: where the board still has them is no obstacle (a block whose
+    # rects changed would otherwise collide with its own, or another moved block's, old place)
+    seeding = {r for b in blocks for r in by_sheet.get(b["sheet"], []) if r not in B.fixed}
+    B.boxes = [B.box(f) for r, f in B.fps.items() if r not in seeding and B.box(f)[0] < B.edge[2] + 1]
     stem = lambda s: os.path.splitext(os.path.basename(B.comps[by_sheet[s][0]]["sheetfile"]))[0]
     # tightest first: parts area over rect area
     def fill(b):
