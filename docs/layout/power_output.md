@@ -1,0 +1,48 @@
+# Power Output: layout constraints
+
+`[placement.power_output]` (PO1–3 and PO5, still the `seed.py` table) and `[placement.power_output_4]` (Dew Channel 1, J9) in `hw/base_unit/board.toml`. PO4 is laid out here; the other four instances are #116's. Status values as in [input_protection.md](input_protection.md).
+
+## Documents
+
+| Part | Role | Document | Layout guidance |
+|---|---|---|---|
+| BTS7008-1EPP | U1 | Infineon datasheet Rev 1.11 (2024-07-29), §4.4 | Thermal only: Fig 5–8 PCB setups, Fig 9 Zth, Fig 10 Rth against cooling area (1s0p) |
+| AV-5 RCA jack | J9, J10 | BOOMELE AVK3.662.0005 (2006), one drawing | Footprint only: two slotted pins 3.9 and 4.4 mm apart, a 10 mm body. No current rating; the BOM gives none either |
+
+## What the BTS7008 thermal data says
+
+- **What the copper areas in Fig 10 (1s0p) assume:** 70 µm (2 oz) copper (Fig 5). On that:
+  - footprint only: 121 K/W;
+  - 100 mm²: about 96 K/W;
+  - 200 mm²: about 70 K/W;
+  - 300 mm²: about 51 K/W;
+  - 400 mm² and more: about 43 K/W.
+- **The 2s2p case** (two inner planes with exposed-pad vias, Fig 6 and 8) settles at **about 33 K/W** (Fig 9).
+- On this board VS is `+12V_IN`, which is the whole In2 plane. Exposed-pad vias into it are the 2s2p path. The top-layer area is the 1s0p path, on 1 oz instead of 2 oz.
+
+## Constraints (PO4)
+
+| ID | Tier | Constraint (source) | Status |
+|---|---|---|---|
+| PO-L1 | T1 | #80 rule 2: ≥ 300 mm² of top-layer VS copper per switch, its own | deviation D1: 128 mm² on top, plus a 51 mm² B.Cu island and 8 exposed-pad vias into the In2 +12V plane |
+| PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
+| PO-L3 | T1 | CVS and CVSGND at VS and GND, small loop (block test #105) | check: CVS.1 → U1.15 ≤ 4, CVSGND.2 → U1.1 ≤ 4 |
+| PO-L4 | T1 | Control and sense parts at their pins: IN, DEN, IS, the GND resistor (block test) | check: RIN, RDEN, RGND, RSENSE, RIS_PROT at ≤ 2.5–3.5 mm, facing |
+| PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29) |
+
+## Deviations (for approval)
+
+- **D1: PO4 has 128 mm² of top VS copper, not 300 mm² (PO-L1).**
+  - **Why:** the rect leaves room for a strip between the pin rows and two wings beside the package, nothing more.
+  - **The heat path:** 8 exposed-pad vias into the In2 +12V plane (the datasheet's 2s2p case, about 33 K/W) plus a 51 mm² B.Cu island.
+  - **The bound** [INFERENCE]: count only the top copper and add a margin for 1 oz, about 95 K/W. At 50 °C ambient:
+    - 3.3 A dissipates 0.175 W (R_on hot 16.1 mΩ, #80), so Tj is about 67 °C;
+    - the sheet's 6 A dissipates 0.58 W, so Tj is about 105 °C;
+    - both are under the 120 °C limit (PO-10).
+- **Earlier estimate corrected:** the R1 floorplan proposal (#113) put PO1–3's 248 mm² at "about 55 K/W". Fig 10 reads about 60 K/W at 250 mm² on 2 oz, so the #80 recheck in #116 should use the plane path, not top area alone.
+
+## For #116
+
+- **The four other instances:** PO1–3 and PO5 still use the seed table. They need the same treatment: the block-test layout turned towards their connector, the OUT pour to the connector pin, exposed-pad vias into In2.
+- **#80 rule 2:** restate it as a thermal-resistance target that the plane path meets, rather than a top-layer area.
+- **J10:** PO5's RCA (J10) is the same AV-5 part as J9.
