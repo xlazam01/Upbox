@@ -1,8 +1,8 @@
 DRC (kicad-cli, schematic parity):
-  471 unconnected_items error unconnected_items
+  470 unconnected_items error unconnected_items
    35 violations warning silk_edge_clearance
-    3 violations warning silk_over_copper
-    3 violations warning silk_overlap
+    5 violations warning silk_over_copper
+    5 violations warning silk_overlap
 Project checks:
   info carrier Power12V: sized by the spine check
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
@@ -92,11 +92,11 @@ Project checks:
   ok   near R302.2 to Q301.1: 3.28 mm (max 3.5)
   ok   near R306.1 to U301.5: 2.76 mm (max 5.0)
   ok   near C305.1 to L301.2: 4.43 mm (max 5.0)
-  ok   near R402.1 to Q401.3: 6.19 mm (max 6.5)
-  ok   near R401.2 to Q401.1: 2.12 mm (max 2.5)
-  ok   near R403.1 to U401.5: 3.90 mm (max 4.5)
-  ok   near R404.1 to U401.3: 1.50 mm (max 2.0)
-  ok   near C401.1 to U401.5: 2.46 mm (max 3.0)
+  ok   near R404.1 to U401.3: 1.65 mm (max 2.0)
+  ok   near R403.2 to U401.1: 1.65 mm (max 2.0)
+  ok   near C401.1 to R402.2: 2.62 mm (max 3.0)
+  ok   near R402.1 to Q401.3: 2.26 mm (max 3.0)
+  ok   near R401.2 to Q401.1: 1.72 mm (max 2.5)
   ok   near C801.1 to U801.8: 2.83 mm (max 3.5)
   ok   near L802.1 to U801.7: 4.27 mm (max 5.0)
   ok   near L801.2 to U801.8: 5.66 mm (max 6.0)
@@ -113,22 +113,28 @@ Project checks:
   ok   near C806.1 to U801.11: 8.22 mm (max 9.0)
   ok   near C807.1 to U801.10: 3.63 mm (max 4.0)
   ok   near C808.1 to U801.12: 4.03 mm (max 4.5)
-  ok   near C1901.1 to U1901.23: 1.37 mm (max 2.5)
-  ok   near C1902.1 to U1901.21: 1.96 mm (max 2.5)
-  ok   near R1901.2 to U1901.22: 3.31 mm (max 3.5)
-  ok   near R1902.2 to U1901.12: 1.18 mm (max 2.5)
-  ok   near R1903.2 to U1901.13: 1.92 mm (max 2.5)
-  ok   near R1905.1 to U1901.16: 1.27 mm (max 2.0)
-  ok   near R1906.1 to U1901.17: 2.36 mm (max 2.5)
-  ok   near C2001.1 to U2001.8: 1.75 mm (max 2.5)
-  ok   near R1806.2 to Q1801.1: 1.50 mm (max 2.0)
-  ok   near R1807.1 to Q1801.2: 1.50 mm (max 2.0)
-  ok   near C1804.1 to U1801.6: 2.69 mm (max 3.0)
-  ok   near R1802.1 to U1801.9: 3.00 mm (max 3.5)
-  ok   near R1805.2 to U1801.4: 1.33 mm (max 2.0)
-  ok   near R1804.1 to U1801.1: 3.54 mm (max 4.0)
-  ok   near C1802.1 to U1801.7: 3.68 mm (max 4.0)
-  ok   near C1803.1 to U1801.10: 5.51 mm (max 6.0)
+  ok   near R1902.2 to U1901.12: 4.50 mm (max 5.0)
+  ok   near R1903.2 to U1901.13: 5.52 mm (max 6.0)
+  ok   near R1901.2 to U1901.22: 3.00 mm (max 3.5)
+  ok   near R1905.1 to U1901.16: 5.52 mm (max 6.0)
+  ok   near R1906.1 to U1901.17: 9.00 mm (max 9.5)
+  ok   near C1901.1 to U1901.21: 11.28 mm (max 12.0)
+  ok   near C1902.1 to U1901.21: 11.70 mm (max 12.5)
+  ok   near C2001.1 to U2001.8: 2.00 mm (max 2.5)
+  ok   near C1801.1 to U1801.5: 2.57 mm (max 3.0)
+  ok   near C1803.1 to U1801.10: 2.12 mm (max 2.5)
+  ok   near R1802.1 to U1801.9: 1.71 mm (max 2.5)
+  ok   near R1803.1 to U1801.9: 1.67 mm (max 2.5)
+  ok   near C1802.1 to U1801.7: 1.88 mm (max 2.5)
+  ok   near R1804.1 to U1801.1: 1.22 mm (max 2.0)
+  ok   near R1805.2 to U1801.4: 1.22 mm (max 2.0)
+  ok   near C1804.1 to U1801.6: 2.60 mm (max 3.0)
+  ok   near D1801.1 to U1801.6: 5.45 mm (max 6.0)
+  ok   near R1806.2 to Q1801.1: 1.62 mm (max 2.0)
+  ok   near R1807.1 to Q1801.2: 1.62 mm (max 2.0)
+  ok   near R1808.2 to R1809.1: 1.04 mm (max 1.5)
+  ok   near C1805.1 to R1809.2: 1.08 mm (max 1.5)
+  ok   near D1802.1 to C1805.1: 2.01 mm (max 2.5)
   ok   near L1001.1 to Q1001.3: 21.53 mm (max 22.0)
   ok   near C1004.1 to Q1002.2: 2.06 mm (max 2.5)
   ok   near C1005.1 to Q1002.2: 3.90 mm (max 4.5)
@@ -182,8 +188,9 @@ Project checks:
   ok   near R1407.1 to U1401.4: 2.97 mm (max 3.5)
   ok   near C1403.1 to U1401.8: 2.93 mm (max 3.5)
   ok   near R1405.1 to U1401.14: 2.98 mm (max 3.5)
-  ok   near R501.2 to U501.1: 1.50 mm (max 2.0)
-  ok   near R502.1 to U501.1: 1.58 mm (max 2.0)
+  ok   near R501.2 to U501.1: 1.29 mm (max 1.5)
+  ok   near R502.1 to U501.1: 1.66 mm (max 2.0)
+  ok   near C501.1 to R502.2: 1.04 mm (max 1.5)
   ok   near C1501.1 to U1501.15: 3.90 mm (max 4.0)
   ok   near C1502.2 to U1501.1: 3.05 mm (max 4.0)
   ok   near R1504.1 to U1501.1: 2.14 mm (max 3.0)
@@ -193,8 +200,9 @@ Project checks:
   ok   near R1507.1 to U1501.4: 2.97 mm (max 3.5)
   ok   near C1503.1 to U1501.8: 2.93 mm (max 3.5)
   ok   near R1505.1 to U1501.14: 2.98 mm (max 3.5)
-  ok   near R601.2 to U601.1: 1.50 mm (max 2.0)
-  ok   near R602.1 to U601.1: 1.58 mm (max 2.0)
+  ok   near R601.2 to U601.1: 1.29 mm (max 1.5)
+  ok   near R602.1 to U601.1: 1.66 mm (max 2.0)
+  ok   near C601.1 to R602.2: 1.04 mm (max 1.5)
   ok   near C1701.1 to U1701.28: 3.00 mm (max 3.5)
   ok   near C1714.1 to U1701.22: 4.00 mm (max 4.5)
   ok   near C1702.1 to U1701.28: 2.55 mm (max 3.0)
@@ -225,13 +233,13 @@ Project checks:
   ok   spine end Q204.2,3,5,6,7 (/+12V_TAP): 12 vias within 3.0 mm carry 60% of 11.5 A, 0.57 A each (max 1.0, needs 7)
   ok   spine end R201.1 (/+12V_TAP): 8 vias within 3.0 mm carry 60% of 11.5 A, 0.86 A each (max 1.0, needs 7)
   info spine 12V spine TAP: the end vias add 13.3 mm at 60 oz·mm
-  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 38.1 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.2 mm at 60 oz·mm
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 36.8 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.2 mm at 60 oz·mm
   ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 71% of 11.5 A, 0.25 A each (max 1.0, needs 9)
   ok   spine end C207.1 (+12V_IN): 47 vias within 3.0 mm carry 71% of 11.5 A, 0.17 A each (max 1.0, needs 9)
   info spine 12V spine IN: the end vias add 4.7 mm at 60 oz·mm
-  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.2 oz·mm at (39.0, 46.0), floor 8.2; 47 mm sampled = 287.0 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.1 oz·mm at (50.0, 46.0), floor 8.2; 47 mm sampled = 287.0 mm at 60 oz·mm
   ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 100% of 10.8 A, 0.34 A each (max 1.0, needs 11)
   info spine 12V spine J14: the end vias add 5.5 mm at 60 oz·mm
   info spine role in: 69.9 mm at 60 oz·mm (the power budget's length)
   info spine role link: 292.6 mm at 60 oz·mm (the power budget's length)
-Checked in 12 s
+Checked in 13 s
