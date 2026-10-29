@@ -29,7 +29,7 @@ Project checks:
   ok   near R203.1 to Q203.3: 3.78 mm (max 4.5)
   ok   near R204.1 to Q203.1: 1.60 mm (max 2.5)
   ok   near R212.2 to U203.3: 2.29 mm (max 3.5)
-  ok   near C201.1 to D202.1: 5.04 mm (max 5.5)
+  ok   near C201.1 to D202.1: 5.17 mm (max 5.5)
   ok   near C204.1 to R201.1: 3.74 mm (max 4.5)
   ok   near C701.1 to U701.5: 2.56 mm (max 3.0)
   ok   near R702.1 to U701.9: 1.71 mm (max 2.5)
@@ -48,9 +48,9 @@ Project checks:
   ok   near R302.2 to Q301.1: 3.28 mm (max 3.5)
   ok   near R306.1 to U301.5: 2.76 mm (max 5.0)
   ok   near C305.1 to L301.2: 4.43 mm (max 5.0)
-  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.2 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 14.6 mm at 60 oz·mm
-  ok   spine end Q201.2,3,5,6,7 (/VIN_RAW): 8 vias within 3.0 mm carry 60% of 11.5 A, 0.86 A each (max 1.0, needs 7)
-  info spine 12V spine VIN_RAW: the end vias add 7.9 mm at 60 oz·mm
+  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.2 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 14.2 mm at 60 oz·mm
+  ok   spine end Q201.2,3,5,6,7 (/VIN_RAW): 9 vias within 3.0 mm carry 60% of 11.5 A, 0.77 A each (max 1.0, needs 7)
+  info spine 12V spine VIN_RAW: the end vias add 7.1 mm at 60 oz·mm
   ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 30.1 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
   ok   spine end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A, 0.22 A each (max 1.0, needs 7)
   ok   spine end Q204.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A, 0.34 A each (max 1.0, needs 7)
@@ -66,6 +66,6 @@ Project checks:
   ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.9 oz·mm at (76.0, 57.5), floor 8.2; 47 mm sampled = 282.3 mm at 60 oz·mm
   ok   spine end Q202.2,3,5,6,7 (+12V_IN): 14 vias within 3.0 mm carry 100% of 10.8 A, 0.77 A each (max 1.0, needs 11)
   info spine 12V spine J14: the end vias add 12.7 mm at 60 oz·mm
-  info spine role in: 70.3 mm at 60 oz·mm (the power budget's length)
+  info spine role in: 69.1 mm at 60 oz·mm (the power budget's length)
   info spine role link: 295.0 mm at 60 oz·mm (the power budget's length)
-Checked in 8 s
+Checked in 7 s
