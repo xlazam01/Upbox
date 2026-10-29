@@ -418,7 +418,7 @@ anchor = [10, 104]
 [[block]]
 sheet = "Dew_Probe_1"   # J4
 rects = [[20, 92, 34, 104]]
-at = [24.5, 98.5]         # left of H2 (moved here 2026-10-29)
+at = [24.2, 101.0]        # UESD.1 above J4's tip pad (x 23.5), left of H2's keep-out
 [[block]]
 sheet = "Power_Output_5"   # J10
 rects = [[34, 82, 50, 107.6], [50, 82, 56, 94]]   # down to J10's courtyard (y 107.6)
@@ -429,7 +429,7 @@ anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
 rects = [[50, 94, 62, 104]]
-at = [56.00, 99.00]         # seed (seed.py)
+at = [53.75, 101.0]       # as Dew_Probe_1 at J5's tip pad (x 52.7); 0.1 mm right of it so RPU stays in the rect
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 84.5, 104]]
@@ -1003,19 +1003,26 @@ near = [
   { role = "DT", pad = "1", to_role = "CT", to = "1", max = 2.5 },
 ]
 
-# dew_probe: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# Dew Probe (J4, J5 PJ-320D; docs/layout/dew_probe.md): the USBLC6 turned 90 degrees so I/O1 (pin 1) and GND
+# (pin 2) face the jack's tip pad below; the probe line runs tip -> UESD.1 -> RPU/RS, clamp first (DP-L1). RPU, RS
+# and CF stack on the pin-1 side, PROBE pads facing UESD.1, CF at RS's ADC end; VREF_PROBE and ADC leave upwards.
+# GND pin: a solid F.Cu pour down to two vias into the In1 plane, the clamp current's return (placement review 10).
 [placement.dew_probe]
 anchor = "UESD"
-anchor_rotation = 0
+anchor_rotation = 90
 place = [
-  { role = "RPU", at = [-3.15, -0.95], rotation = 0 },
-  { role = "RS", at = [-2.13, -2.45], rotation = 180 },
-  { role = "CF", at = [-0.14, -2.45], rotation = 0 },
+  { role = "RPU", at = [-2.75, 1.14],  rotation = 0 },
+  { role = "RS",  at = [-2.75, 0.10],  rotation = 180 },
+  { role = "CF",  at = [-2.75, -0.94], rotation = 0 },
+]
+copper = [
+  { kind = "zone", pad = "2", layer = "F.Cu", rect = [-0.45, 0.6, 1.45, 2.9], solid = true, name = "{net} ESD {sheet}" },
+  { kind = "vias", pad = "2", cols = [0.0, 1.0], rows = [2.35] },
 ]
 near = [
-  { role = "RPU", pad = "2", to = "1", max = 2.0 },
+  { role = "RPU", pad = "2", to = "1", max = 1.5 },
   { role = "RS", pad = "1", to = "1", max = 2.0 },
+  { role = "CF", pad = "1", to_role = "RS", to = "2", max = 1.5 },
 ]
 
 # Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
