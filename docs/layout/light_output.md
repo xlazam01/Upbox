@@ -51,15 +51,17 @@
 
 ## Deviations
 
+All five approved by MartinLaza on 2026-10-29: D4 accepted as is (DOUT stays in rect A), D2 to be measured at bring-up, D3 routed as a Kelvin track.
+
 - **D1: no separate quiet ground island (LO-L14).** Same as Stepper Supply D2 and Fan Output D1: one solid L2 GND plane (#80, GP-03, CU-20). Each GND pin and support part takes its own via.
 - **D2: Q2's drain copper is about 275 mm², not the 1 in² of rule 10 (LO-L10).** The rule is restated as a 125 K/W target above. A larger pour doesn't fit: courtyards cover 334 of rect A's 456 mm² (73 %).
 - **D3: CSP is 6.8 mm from RSNS1's LIGHT_VIN pad (LO-L3).** U2's CSN, CSP and PGATE pins are on its right, but the sense chain ends under Q1, so RSNS1's input end is on the far side of the X pour. CSP is a no-current Kelvin tap. Route it from RSNS1.1 as its own track (#119).
-- **D4: the Light+ protection is about 80 mm of L4 copper from J13 (PW-12, LO-L18).** DOUT (negative strikes and the cable's turn-off current) and Q2's body diode into CIN1/CIN2 (positive strikes, FP-17) sit in rect A. Rev2 put the block there, and J13's area is the Servo Rail's. The run adds about 65 nH between J13.3 and the clamp. For a level-4 strike that inductance raises the voltage on the run, not at the parts, so FP-17's numbers are unchanged. Moving DOUT to J13.3 needs a spot in the Servo Rail rect [84.5, 85, 96.5, 104]. MartinLaza decides: accept, or move DOUT.
+- **D4: the Light+ protection is about 80 mm of L4 copper from J13 (PW-12, LO-L18).** DOUT (negative strikes and the cable's turn-off current) and Q2's body diode into CIN1/CIN2 (positive strikes, FP-17) sit in rect A. Rev2 put the block there, and J13's area is the Servo Rail's. The run adds about 65 nH between J13.3 and the clamp. For a level-4 strike that inductance raises the voltage on the run, not at the parts, so FP-17's numbers are unchanged. Moving DOUT to J13.3 would have needed a spot in the Servo Rail rect. Accepted as is (MartinLaza, 2026-10-29).
 - **D5: the eFuse is in rect B, and LIGHT_VIN crosses the Fan Output rect (LO-L19).** With the whole block in rect A the courtyards fill 82 % of it (376 of 456 mm²), which leaves no room for the hot loop's pours, so the eFuse and the PWM level shifter (Q3, RPWM) go to rect B. Rects A and B only meet at a corner. LIGHT_VIN runs as a 1.2 mm F.Cu strip, `LIGHT_VIN link` and `LIGHT_VIN feed`, through the Fan rect's free left edge, x 32.4–33.6, y 70–75.5. That is copper only, 0.3 mm from the Fan's CIN. RG2's other end runs to Q3 in rect B as a signal track.
 
 ## Schematic findings (the schematic is frozen, G2)
 
-- **S1: no ≥ 1 µF ceramic at the eFuse OUT (LO-L16).** SLVSFC9C §8.4.1 asks for one close to the OUT pins. LIGHT_VIN's only ceramics are CIN1 and CIN2 (2 × 4.7 µF), about 14 mm away along the `LIGHT_VIN feed`. It's the same finding as Stepper Supply S1 and Fan Output S1, so it's added to #172. Proposed: C377773 (2.2 µF 50 V X5R 0805, no new fee), from U1001.6 to GND on the `LIGHT_VIN link` above the OUT zone.
+- **S1: no ≥ 1 µF ceramic at the eFuse OUT (LO-L16).** SLVSFC9C §8.4.1 asks for one close to the OUT pins. LIGHT_VIN's only ceramics are CIN1 and CIN2 (2 × 4.7 µF), about 14 mm away along the `LIGHT_VIN feed`. It's the same finding as Stepper Supply S1 and Fan Output S1, so it's added to #172; MartinLaza takes it into the #173 batch (2026-10-29). Proposed: C377773 (2.2 µF 50 V X5R 0805, no new fee), from U1001.6 to GND on the `LIGHT_VIN link` above the OUT zone.
 
 ## Light+ run to J13 (`LightOut`, agreed with the Servo Rail, PR #197)
 
