@@ -1,0 +1,10 @@
+== Rev2: R2: Stepper 1 under J11, H3 at (41.5, 34), Fan and J16 toward the front, temperature sensor reserved
+block                    n  parts   rect  fill Cu need Cu free left
+Stepper_Channel_1       22    248    418   59%       0     170 
+MCU_1                   18    249    962   26%       0     713 
+Fan_Output_1            17     96    288   33%       0     192 
+Light_Output_1          31    376    672   56%       0     296 
+Servo_Rail_1            36    562    922   61%       0     359 
+unassigned blocks: ['Input_Protection_1', 'Power_Output_5', 'Power_Output_3', 'Stepper_Channel_2', 'Dew_Probe_1', 'Logic_Power_1', 'Dew_Probe_2', 'Power_Output_1', 'Ambient_Sensor_1', 'Power_Output_4', 'Stepper_Supply_1', 'Power_Output_2', 'IO_Expander_1', 'EEPROM_1']
+not fitted: []
+ratsnest (signals, MST) 5774 mm
