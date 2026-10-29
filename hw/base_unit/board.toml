@@ -418,8 +418,8 @@ place = [
   { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
   { role = "DTVSIN", at = [17.8, -18.0], rotation = 90 },  # SMCJ20CA on VIN_RAW beside J1
   { role = "CIN", at = [22.2, -18.0], rotation = 90 },
-  { role = "CHS", at = [13.3, 32.5], rotation = 0 },     # UHS row: bypass, power limit, PGD, timer
-  { role = "RPWR", at = [16.1, 32.1], rotation = 0 },
+  { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
+  { role = "RPWR", at = [16.1, 32.1], rotation = 0 },    # UHS row: power limit, PGD, timer
   { role = "RPGD", at = [16.1, 33.2], rotation = 0 },
   { role = "CTIMER", at = [18.9, 32.5], rotation = 0 },
   { role = "QLATCH", at = [13.8, 6.3], rotation = 0 },   # UVLO latch between CBULK and QHS
@@ -443,12 +443,12 @@ copper = [
 near = [
   { role = "UHS", pad = "1", to_role = "RSHUNT", to = "2", max = 8.0 },     # SENSE
   { role = "UHS", pad = "2", to_role = "RSHUNT", to = "1", max = 14.0 },    # VIN
-  { role = "UMON", pad = "8", to_role = "RSHUNT", to = "1", max = 9.0 },    # IN+
+  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 7.0 },   # IN+ (pin 8 is VBUS)
   { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 6.0 },    # IN-
   { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
   { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
   { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 5.0 },
-  { role = "CHS", pad = "1", to_role = "UHS", to = "2", max = 5.0 },        # VIN bypass
+  { role = "CHS", pad = "1", to_role = "RSHUNT", to = "1", max = 4.5 },     # VIN bypass at the shunt (LM5069 11.1.1)
 ]
 
 # Logic Power (TPS560430 SLVSE22B 11.1-11.2): the input caps on the VIN side, SW short to the inductor, the CB cap
@@ -486,6 +486,7 @@ near = [
   { role = "CBOOT", pad = "1", to = "6", max = 2.5 },    # SW
   { role = "LBUCK", pad = "1", to = "6", max = 5.5 },    # the SW node
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
+  { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
 ]
 
 # Stepper Supply (TPS259470L, SLVSFC9C 11.2): IN from the switch row above, VMOT out below towards the drivers,
@@ -510,4 +511,11 @@ copper = [
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  # Support parts sit below the VMOT pour: the 4 mm strip is all IN and VMOT copper, so they are 7-9 mm from
+  # their pins instead of "close" (SLVSFC9C 8.4.1). Approved deviation (PR #171), see docs/layout/stepper_supply.md.
+  { role = "RILMA", pad = "1", to = "9", max = 8.5 },    # ILM
+  { role = "RILMB", pad = "1", to = "9", max = 8.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 8.5 },    # dV/dt
+  { role = "CTMR", pad = "1", to = "10", max = 9.5 },    # ITIMER
+  { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
 ]
