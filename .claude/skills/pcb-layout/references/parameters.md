@@ -151,6 +151,8 @@ Other current/width rules:
 | TMC2209 5x5 QFN | 0.3 mm / 0.6 mm pad, ~1.0 mm pitch, ~9 vias | | [INFERENCE] |
 | HV860 | thermal vias filled or tented | | [CITED] |
 
+Datasheet RthJA figures come from their own test board: 1s0p is a copper area on one 70 µm layer with no planes, and JEDEC 2s2p has two 35 µm inner planes. This board has 1 oz outer and 0.5 oz inner copper. Don't copy a datasheet copper area as a rule. Set an RthJA target from the junction limit (calc), and state the path that meets it here, tagged [INFERENCE] until bring-up measures it. The BTS7008 (#116) takes the 2s2p 33.7 K/W × about 1.7 for one 0.5 oz plane, against a 70 K/W target.
+
 Rule: defer to the IC datasheet exposed-pad figure. Otherwise start at 0.3 mm drill, 1.0 mm pitch, tented, windowpane paste [CONVENTION]. All via arrays and pitch for small pads need [VERIFY] against the datasheet.
 
 ### 3.7 Decoupling and loop distances (conflicting, see Section 5.2)
