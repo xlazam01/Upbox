@@ -119,6 +119,8 @@ jobs:
           # the Base Unit is placed but not routed yet (#119): open connections are listed, not failed
           python3 hw/tools/pcbgen/pcbgen.py hw/base_unit --check --unrouted
           python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/power_output --check
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/mcu --check
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/stepper --check
       - name: The committed summaries and spine lengths are current
         run: |
           git diff --stat -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'

@@ -1,5 +1,6 @@
 """Block-test project for the Stepper sheets: the Base Unit's Stepper Supply and two Stepper Channels (UART addresses
-0 and 1), stand-in headers for 12 V, the MCU / I/O expander lines and channel 1's signals.
+0 and 1), stand-in headers for 12 V, the MCU / I/O expander lines, the per-channel signals and each channel's motor
+and home lines (J5, J6), so the board test routes every pin of both drivers (#114).
 Regenerate: python hw/blocktest/stepper/build.py"""
 import pathlib
 import sys
@@ -16,11 +17,11 @@ HDR7, HDR2 = ("Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical",
               "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
 
 NOTE = """Stepper block test
-Purpose: root for testing the Stepper sheets: the Base Unit Stepper Supply feeding two Stepper Channels; MS1/MS2 strap addresses 0 and 1; stand-in headers for 12 V, the shared control lines and the per-channel step lines.
+Purpose: root for testing the Stepper sheets: the Base Unit Stepper Supply feeding two Stepper Channels; MS1/MS2 strap addresses 0 and 1; stand-in headers for 12 V, the shared control lines, the per-channel step lines and the motor and home lines.
 Requirements: ST-06, ST-09
 Status: DRAFT
 Interface: none (root)
-Key refs: REQ-ST; channel 2's DIAG, HOME, HOME_CONN and both channels' coils are no-connects here"""
+Key refs: REQ-ST; #114 fan-out spike; J5/J6 motor and home stand-ins, J7 channel 2's DIAG and HOME"""
 
 
 def root(sup, ch):
@@ -91,28 +92,40 @@ def root(sup, ch):
     p.wire(q, (q[0] + 6, q[1]), (q[0] + 6, q[1] + 2))
     rail("GND", "GND", (q[0] + 6, q[1] + 2))
 
+    # J5, J6, motor and home stand-ins: the coils, the home switch line and GND of each channel; pin 7 unused
+    for c, y in ((1, 130), (2, 170)):
+        j = header(f"J{4 + c}", 7, HDR7, "C492406", (80, y), f"MOTOR{c}")
+        for i, net in enumerate(["OB2", "OB1", "OA1", "OA2", "HOME_CONN"], 1):   # the driver's pin order, left to right
+            to_label(j.pin(i), f"M{c}_{net}", 20)
+        q = j.pin(6)
+        p.wire(q, (q[0] + 6, q[1]), (q[0] + 6, q[1] + 2))
+        rail("GND", "GND", (q[0] + 6, q[1] + 2))
+        p.nc(j.pin(7))
+
+    # J7, channel 2's DIAG and HOME
+    j7 = header("J7", 2, HDR2, "C492401", (80, 100), "CH2")
+    to_label(j7.pin(1), "DIAG2", 20)
+    to_label(j7.pin(2), "HOME2", 20)
+
     # supply sheet
     to_label(s.pin("EN"), "STEP_EFUSE_EN", -10)
     to_label(s.pin("FLT"), "STEP_EFUSE_FLT", 10)
     to_label(s.pin("VMOT"), "VMOT", 10)
 
-    # channels: shared nets by label, MS1/MS2 straps, per-channel nets by label or no-connect
+    # channels: shared nets by label, MS1/MS2 straps, per-channel nets by label
     for c, sh in enumerate(chans, 1):
-        for nm, net in (("STEP", f"STEP{c}"), ("DIR", f"DIR{c}"), ("ENN", "ENN_BASE"), ("VMOT", "VMOT")):
+        for nm, net in (("STEP", f"STEP{c}"), ("DIR", f"DIR{c}"), ("ENN", "ENN_BASE"), ("VMOT", "VMOT"),
+                        ("HOME_CONN", f"M{c}_HOME_CONN")):
             to_label(sh.pin(nm), net, -12)
         for nm, val in (("MS1", "GND" if c == 1 else "+3V3"), ("MS2", "GND")):
             a = sh.pin(nm)                                       # symbols turned to point away from the sheet
             p.wire(a, (a[0] - 4, a[1]))
             rail(val, val, (a[0] - 4, a[1]), 270 if val == "GND" else 90)
         to_label(sh.pin("TMC_UART"), "TMC_UART", 10)
-        if c == 1:
-            to_label(sh.pin("DIAG"), "DIAG1", 10)
-            to_label(sh.pin("HOME"), "HOME1", 10)
-        else:
-            p.nc(sh.pin("DIAG"))
-            p.nc(sh.pin("HOME"))
-        for nm in ("HOME_CONN", "OA1", "OA2", "OB1", "OB2"):
-            p.nc(sh.pin(nm))
+        for nm in ("DIAG", "HOME"):
+            to_label(sh.pin(nm), f"{nm}{c}", 10)
+        for nm in ("OA1", "OA2", "OB1", "OB2"):
+            to_label(sh.pin(nm), f"M{c}_{nm}", 10)
     return p
 
 
@@ -121,6 +134,6 @@ def project():
 
 
 if __name__ == "__main__":
-    for f in HERE.glob("*.kicad_*"):
+    for f in HERE.glob("*.kicad_sch"):   # the board and KiCad's board setup in the project file are kept (pcbgen)
         f.unlink()
     project().write(HERE)
