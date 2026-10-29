@@ -1,0 +1,33 @@
+# Rule → check map
+
+Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen --check` or DRC fails on a violation. **Declared** means the check exists but each block has to declare it in its `[placement]` table. **Review** means a human looks at it at #120. **Missing** means a ticket will add it. Keep this map current: a PR that adds a check moves its row here.
+
+| Rules | What | How | Status |
+|---|---|---|---|
+| §3.1, §3.4, §4.6 | JLC fab minimums: track, gap, via, annular ring, copper to edge | `[rules]` and `[[netclass]]` in `board.toml` → `.kicad_pro` and `.kicad_dru` → DRC | Enforced |
+| §2 T0, §6.3 | Courtyard overlap, schematic parity, 100 % connected | `--check` runs DRC with `--schematic-parity`; `--unrouted` tolerates opens before routing | Enforced |
+| §2 T0, GP-01 | Fixed parts unmoved: connectors, holes, J14 pins | `[[part]]` / `[[hole]]` placed once, then `mechanical()` errors on a moved locked part | Enforced |
+| §2 T0 | Every placed part inside the outline | Parts still waiting for their block sit off board on purpose; nothing checks a placed part against the outline beyond DRC edge clearance | Partly (DRC) |
+| CUR-01…06, PW-30, MOT-35 | Copper width for current | `carriers()`: track and carrier width by IPC-2221 per net-class `current`; the 12 V spine by `[[spine]]` loss | Enforced (IPC-2221 only; §3.5 says don't mix it with 2152) |
+| CUR-07, CUR-08, PW-53 | Vias per amp at a layer change | `vias` in each `[[spine]]` and placement `copper` sets the count; nothing counts them against the current | Partly (declared, not checked) |
+| §3.7, MCU-07, PW-06/07/10, MOT-04/05, USB-01, PW-12 | Decoupling cap, TVS and ESD part close to their pin or connector | `near` (pad → pad, `max` mm) in `[placement.<block>]` | Declared, so every block must declare one per cap/protection part |
+| MOT-02/03/10, BLDC-08, AN-33 | Kelvin and sense routing, sense resistors symmetric | `near` for placement; the sense routes in the block's `copper` | Declared, review |
+| PW-01/08, MOT-04, BLDC-02 | Hot-loop area | — | Missing #165 |
+| MCU-30, §3.7 loop | Decoupling loop polygon | — | Missing #165 |
+| §6.4 | HPWL, ratsnest crossings, congestion ≤ 0.7 | — | Missing #165 |
+| §6 | Block variants scored by one scorer | — | Missing #167 |
+| MOT-01, MOT-40, §3.6, PW-55 | Thermal vias and copper under hot parts, L2 unbroken under them | — | Missing #112 |
+| CU-20, AN-01, PW-35, GP-03 | Ground plane ≥ 75 % intact, no splits under loops | L2 is a solid GND `[[plane]]`; #112 checks it under hot parts only | Partly #112, review |
+| DFM-03 | Active parts ≥ 3 mm from the board edge | — | Missing #166 |
+| DFM-01, DFM-02 | Fiducials, rails | — | Missing #166 |
+| GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
+| USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
+| §4.5 | DRC on every committed board | CI job | Missing #110 |
+| DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |
+| PW-03/21/31/32/33, PW-20, GP-24, PW-23 | Buck order, inductor and SW node, FB away from noise | Placement order in the table, `near` for the parts | Declared, review |
+| GP-09/10/11, GP-15, AN-07 | Heat sources apart; electrolytics, crystal and sensors away from heat | #80 thermal calcs; no distance check | Review |
+| §3.3, MCU-19 | Test points | Not decided (#108 lists silkscreen; test points are not on it yet) | Review |
+| DFM-20/21/33, §3.2 | Silkscreen, pin-1 marks, CPL rotation | KiCad silk DRC warnings; CPL at G4 | Review |
+| GP-30…33, PW-37 | Bends and angles | Freerouting and the scripted copper produce 45° | Review |
+| HV-*, RF-* | High voltage, antennas | The Base Unit has no net above 15 V and no radio; HV-04's < 15 V row (0.13 mm) is below the fab minimum | n/a |
+| STK-*, USB-20 impedance | Controlled impedance | #105: no impedance control, so USB FS follows USB-28 (short pair over unbroken GND) | n/a, review |
