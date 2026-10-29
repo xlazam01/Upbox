@@ -84,10 +84,14 @@ def carriers(board, cfg):
             # tolerance = pad radius: a THT pad's centre is its drill hole, which the fill leaves open
             missing = [f"{r}.{p.GetNumber()}" for r, p in pads
                        if not any(o.HitTestFilledArea(layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
+            # parts whose carrier copper a later ticket lays: listed, not failed
+            pend = [m for m in missing if m.split(".")[0] in k.get("pending", [])]
+            missing = [m for m in missing if m not in pend]
             fails += bool(missing)
             lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {z.GetZoneName()} holds "
-                         f"{len(pads) - len(missing)}/{len(pads)} switch and connector pads"
-                         + (f", missing {' '.join(missing)}" if missing else ""))
+                         f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
+                         + (f", missing {' '.join(missing)}" if missing else "")
+                         + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
     return fails, lines
 
 
@@ -234,6 +238,43 @@ def sample_spines(board, cfg, layer_id):
     return fails, lines
 
 
+def tracks(board, cfg):
+    """Every track at 0, 45 or 90 degrees, as a person routes (pcb-layout GP-30); and the plane pads of the
+    `[fanout] multi` parts (capacitors, TVS) with their two or three vias (PW-12, MOT-41)."""
+    fails, lines, bad = 0, [], []
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_TRACK" or t.GetLength() < pcbnew.FromMM(0.01):
+            continue
+        s, e = t.GetStart(), t.GetEnd()
+        a = math.degrees(math.atan2(e.y - s.y, e.x - s.x)) % 45
+        if min(a, 45 - a) > 0.5:
+            bad.append(f"{t.GetNetname()} at ({to_mm(s.x):.1f}, {to_mm(s.y):.1f})")
+    fails += bool(bad)
+    lines.append(f"{'FAIL' if bad else 'ok  '} track angles: {len(bad)} tracks off 0/45/90"
+                 + (f": {', '.join(bad[:5])}" if bad else ""))
+    f = cfg.get("fanout", {})
+    multi, nets = tuple(f.get("multi", [])), set(f.get("nets", []))
+    if multi:
+        edge = board.GetBoardEdgesBoundingBox()
+        vias = [v for v in board.GetTracks() if v.GetClass() == "PCB_VIA"]
+        short = []
+        for fp in board.GetFootprints():
+            if not fp.GetReference().startswith(multi) or not edge.Contains(fp.GetPosition()):
+                continue
+            for p in fp.Pads():
+                if p.GetNetname() not in nets or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+                    continue
+                bb = p.GetBoundingBox()
+                want = 3 if to_mm(bb.GetWidth()) * to_mm(bb.GetHeight()) >= 4.0 else 2
+                n = sum(1 for v in vias if v.GetNetname() == p.GetNetname()
+                        and bb.Distance(v.GetPosition()) <= pcbnew.FromMM(2.0))
+                if n < want:
+                    short.append(f"{fp.GetReference()}.{p.GetNumber()} {n}/{want}")
+        lines.append(f"{'warn' if short else 'ok  '} plane vias of capacitors and TVS"
+                     + (f": {' '.join(short)}" if short else ": every pad has its vias"))
+    return fails, lines
+
+
 def net_current(cfg, net):
     c = next((c for c in cfg.get("netclass", []) if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), {})
     return c.get("current")
@@ -296,7 +337,7 @@ def run(pcb, cfg, sch, out, unrouted=False):
     board = pcbnew.LoadBoard(pcb)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), spines(board, cfg)):
+    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg)):
         fails += f
         lines += l
     pcbgen.save(board, pcb)

@@ -29,6 +29,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | GP-09/10/11, GP-15, AN-07 | Heat sources apart; electrolytics, crystal and sensors away from heat | #80 thermal calcs; no distance check | Review |
 | §3.3, MCU-19 | Test points | Not decided (#108 lists silkscreen; test points are not on it yet) | Review |
 | DFM-20/21/33, §3.2 | Silkscreen, pin-1 marks, CPL rotation | KiCad silk DRC warnings; CPL at G4 | Review |
-| GP-30…33, PW-37 | Bends and angles | Freerouting and the scripted copper produce 45° | Review |
+| GP-30…33, PW-37 | Bends and angles | `--check` fails any track off 0/45/90°; the fan-out stubs are snapped to those angles | Enforced |
+| PW-12, MOT-41, CUR-08 | Bypass and clamp parts reach the plane through more than one via | `[fanout] multi`: 2 vias a pad (3 on ≥ 4 mm²); `--check` warns about a short pad | Enforced (fan-out), warned (check) |
 | HV-*, RF-* | High voltage, antennas | The Base Unit has no net above 15 V and no radio; HV-04's < 15 V row (0.13 mm) is below the fab minimum | n/a |
 | STK-*, USB-20 impedance | Controlled impedance | #105: no impedance control, so USB FS follows USB-28 (short pair over unbroken GND) | n/a, review |

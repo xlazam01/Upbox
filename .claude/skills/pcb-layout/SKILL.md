@@ -59,7 +59,7 @@ The #105 inputs (§4.1: outline, stack, fab, assembly, currents) are answered in
 ## Steps (per block)
 
 1. **Datasheet first.** For every IC, protection part and power part in the block, find the datasheet's layout section and any app note it names (DS-1…DS-7). Write `docs/layout/<block>.md`: document, revision, section, and each constraint as a rule line with its tier. If a part has no layout guidance, record that in the file. Done when every such part has an entry.
-2. **Encode.** Write or change the `[placement.<block>]` table in the §4.2 order: protection at the connector, the main IC, then support parts by pin distance. Give every applicable T0/T1 rule one of:
+2. **Encode.** Write or change the `[placement.<block>]` table in the §4.2 order (a block that has only the `seed.py` table starts from it): protection at the connector, the main IC, then support parts by pin distance. Give every applicable T0/T1 rule one of:
    - a check row from `rule-checks.md` (a `near`, a carrier, a spine, …);
    - a review line in the block's layout doc;
    - a deviation with its reason.
@@ -81,7 +81,9 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 6. **Protection decoupling sits at the clamped node** (the TVS cathode, the connector pin), not at the free end of the part.
 7. **Current that changes layer has vias for it.** Every SMD pad on a spine gets an `ends` entry: ≤ `[copper] via_current` per via, the vias ≥ 0.25 mm off the pad. Then feed the role lengths from `--check` into `hw/calc/power_budget.py` and keep PB-08 and PB-10 green.
 8. **No vias in soldered pads** unless #174 decides filled-and-capped.
-9. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
+9. **Tracks run at 0, 45 or 90 degrees**, like a person routes, never on a straight diagonal from pad to via. `--check` fails any track off those angles (GP-30).
+10. **Capacitors and TVS reach the plane through at least two vias a pad** (three on a large pad, such as an SMC TVS), never one: one via's inductance is in series with the clamp or bypass current (PW-12, MOT-41). The fan-out does this for `[fanout] multi` prefixes; `--check` warns about a short pad.
+11. **Schematic gaps** (a missing bypass, test pad, clamp) go to #173 as `change-request` issues, as step 5 says.
 
 ## Guardrails
 

@@ -45,7 +45,7 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 | `[[netclass]]` | `name`, `pattern` (one pattern or a list), `track`, `clearance`, `current`, and an optional `carrier = { zone, width, outer }`: the copper that carries the current, or `carrier = { spine = true }` when `[[spine]]` sizes it. Tracks on a carrier net are branches and aren't sized. A carrier zone must hold every switch and connector pad of its net that is on the board. |
 | `[[plane]]` | `net`, `layer`, `name`: a whole-board pour, drawn by `--place` |
 | `[[pour]]` | `net`, `layers`, `name`: a whole-board pour drawn after routing |
-| `[fanout]` | `nets`: every SMD pad on these nets gets its own via and a short track before routing |
+| `[fanout]` | `nets`: every SMD pad on these nets gets its own via and a short track (0, 45 or 90°) before routing. `multi`: reference prefixes (capacitors, TVS) whose pads get two vias, three on a pad of 4 mm² or more. `--check` fails any track off 0/45/90° and warns about a `multi` pad short of its vias. |
 | `[[spine]]` | `name`, `net`, `oz_mm` (each section's floor), `path` (the centreline the check samples along), `layers = { "<layer>" = width }`, and optional `pour` (rects for every layer, or `{ "<layer>" = [rects] }`; `[]` pours nothing, for copper a plane already gives), `vias = { pitch, across, half }`, `role`, `window`, `skip` and `sample`. Without `pour`, each layer is the centreline buffered to its width. The pours are named `<name> L<n>`. The check sums width × oz of the net's copper on every layer within ±`window` of the centreline (both sides of a hole count), skips `skip` mm around each bend, and reports the copper's resistance as the length of a `spine_nominal` spine, summed per `role`: what `hw/calc/power_budget.py` takes for PB-10. Optional `ends = [{ ref, pads }]` lists the SMD pads where the current has to be on F.Cu. The check counts the net's vias within `end_radius` (3 mm) of them, fails when a via carries more than `[copper] via_current` (the spine's off-F.Cu share of `current`, or of the net class current), and adds their resistance (`via_plating`, board `thickness`) to the length as share² × R: an upper bound. THT ends need no entry. |
 | `[[part]]` | `ref`, `at`, `rotation`, `side`: fixed and locked |
 | `[[hole]]` + `[holes]` | Board-only footprints. `locked = false` means a start position only. |
@@ -53,6 +53,8 @@ The board frame has its origin at the board's top-left corner, with x to the rig
 | `[counterparts]` + `[[counterpart]]` | Mating-plug envelopes per connector footprint, as a top view and panel views |
 | `[[block]]` | One per sheet instance: `sheet`, and `rects`, `anchor` and `refs` for the floorplan (#113). With `at` (and optional `rotation`, in steps of 90°) the instance is placed from its sheet's `[placement]`. |
 | `[placement.<sheet file stem>]` | `anchor` (the role of the part at `at`). `place`: each role's offset and rotation relative to the anchor. `anchor_rotation`: the anchor's own rotation. `copper`: `zone` (pad, layer, rect, priority, solid, no_fanout, name) or `vias` (pad, cols, rows), relative to the anchor, with the net taken from a pad of the anchor or of `role`. `near`: max distances from a role's pad to a pad of the anchor or of `to_role`, checked by `--check`; a two-pad part also has to face the pin (its other pad not closer) unless the row has `face = false`. `--check` warns about each block's two-pad passives on an IC pin that have no `near` row. |
+| `[[block]] placement` | the name of a `[placement]` table for this instance, when its rects need another shape than the sheet's own table |
+| `carrier.pending` | refs whose pads the carrier zone doesn't reach yet because a later ticket lays that copper (`pending_note` says which); listed, not failed |
 
 Parts are matched to roles by the schematic `Role` field, inside the block's sheet instance.
 
@@ -62,3 +64,13 @@ Parts are matched to roles by the schematic `Role` field, inside the block's she
 - Freerouting doesn't give the same result twice (ADR 0012). The committed board is the artifact, and CI checks it (#110) without routing it again.
 - Fan-out skips pads that are still off board and pads inside a pour of their own net (the pour has its own vias).
 - `.claude/skills/kicad-regen` runs `--place` on every `board.toml` and compares the boards by content.
+
+## Seed placement
+
+`seed.py <project_dir> [--write]` writes a `[placement]` table and an `at` for every `[[block]]` that has no `at` yet. Per block, tightest first, on a scratch copy of the board, it does three things:
+
+1. It places the block's biggest IC near the block's `anchor` point.
+2. It places each other part next to the pad it shares a signal net with, or failing that a rail pin of an IC, facing it, inside the block's rects.
+3. It turns any two-pad part that faces away by 180°.
+
+Other instances of the sheet get an `at` and rotation that fit their own rects, or their own table. It writes a `near` row per passive at an IC pin with what it achieved. The tables are a starting point: the pcb-layout datasheet step and placement review still apply.
