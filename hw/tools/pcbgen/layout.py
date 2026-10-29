@@ -205,9 +205,12 @@ def power_copper(board, cfg, comps, clear_routing_too):
     inset = 0.5
     bx0, by0, bx1, by1 = ox + inset, oy + inset, ox + b["width"] - inset, oy + b["length"] - inset
     keep = []  # no fan-out vias here: current-carrying pours
+    zones = []
 
     def add(item):
         g.AddItem(item)
+        if item.GetClass() == "ZONE":
+            zones.append(item)
         return item
 
     whole = rect(ox, oy, ox + b["width"], oy + b["length"])
@@ -241,6 +244,11 @@ def power_copper(board, cfg, comps, clear_routing_too):
     for s in cfg.get("spine", []):
         spine(board, cfg, s, add, obstacles)
     fanout(board, cfg, add, obstacles)
+    # #170: two pours of different nets with the same priority share their gap with whichever one KiCad fills first,
+    # and that follows the zones' UUIDs, which change on every rebuild. Spread each priority over the order the
+    # pours are made in (board.toml order), so the first one wins every tie, however the file orders the zones.
+    for i, z in enumerate(zones):
+        z.SetAssignedPriority(z.GetAssignedPriority() * 1000 + len(zones) - i)
 
     same = old is not None and copper_signature(old.GetItems()) == copper_signature(g.GetItems())
     if same:  # keep the old copper and its fill: no UUID churn in the board file
