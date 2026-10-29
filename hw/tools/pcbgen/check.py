@@ -183,7 +183,7 @@ def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     return width, -lo, hi
 
 
-def spines(board, cfg):
+def spines(board, cfg, roles_out=None):
     """Sample each spine's cross-section along its centreline: Σ width × oz of the spine net's copper on every layer
     inside the corridor, against the spine's floor `oz_mm`. Samples within half a pour width of a bend are skipped
     (the cross-section there runs along the other leg). The copper's resistance is reported as an equivalent length
@@ -194,11 +194,11 @@ def spines(board, cfg):
     board.SetLayerName(layer_id, SPINE_LAYER[1])
     result = []
     pcbgen.redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == layer_id],
-                  lambda: result.append(sample_spines(board, cfg, layer_id)))
+                  lambda: result.append(sample_spines(board, cfg, layer_id, roles_out)))
     return result[0]
 
 
-def sample_spines(board, cfg, layer_id):
+def sample_spines(board, cfg, layer_id, roles_out=None):
     def line(a, b, w):
         s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
         s.SetStart(vec(*a))
@@ -274,6 +274,8 @@ def sample_spines(board, cfg, layer_id):
         l_eq += extra
         if "role" in s:
             roles[s["role"]] = roles.get(s["role"], 0.0) + l_eq
+    if roles_out is not None:
+        roles_out.update({r: round(l, 1) for r, l in roles.items()})
     for role, l in sorted(roles.items()):
         lines.append(f"info spine role {role}: {l:.1f} mm at {nominal:g} oz·mm (the power budget's length)")
     return fails, lines
@@ -378,7 +380,8 @@ def run(pcb, cfg, sch, out, unrouted=False):
     board = pcbnew.LoadBoard(pcb)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg)):
+    roles = {}
+    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
         fails += f
         lines += l
     pcbgen.save(board, pcb)
@@ -389,6 +392,11 @@ def run(pcb, cfg, sch, out, unrouted=False):
     summary += [f"Checked in {time.time() - t:.0f} s"]
     with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(summary) + "\n")
+    if roles:  # the spine lengths hw/calc/power_budget.py reads, mm at spine_nominal
+        with open(os.path.join(out, "spine.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"nominal_oz_mm": cfg.get("copper", {}).get("spine_nominal", 60.0), "roles_mm": roles}, f,
+                      indent=2, sort_keys=True)
+            f.write("\n")
     print("\n".join(summary))
     errors = [k for k in counts if k[1] == "error" and not (unrouted and k[0] == "unconnected_items")]
     return 1 if fails or errors else 0
