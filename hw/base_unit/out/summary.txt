@@ -1,5 +1,5 @@
 DRC (kicad-cli, schematic parity):
-  472 unconnected_items error unconnected_items
+  471 unconnected_items error unconnected_items
    35 violations warning silk_edge_clearance
     3 violations warning silk_over_copper
     3 violations warning silk_overlap
@@ -113,14 +113,14 @@ Project checks:
   ok   near C806.1 to U801.11: 8.22 mm (max 9.0)
   ok   near C807.1 to U801.10: 3.63 mm (max 4.0)
   ok   near C808.1 to U801.12: 4.03 mm (max 4.5)
-  ok   near R1902.2 to U1901.12: 4.50 mm (max 5.0)
-  ok   near R1903.2 to U1901.13: 5.52 mm (max 6.0)
-  ok   near R1901.2 to U1901.22: 3.00 mm (max 3.5)
-  ok   near R1905.1 to U1901.16: 5.52 mm (max 6.0)
-  ok   near R1906.1 to U1901.17: 9.00 mm (max 9.5)
-  ok   near C1901.1 to U1901.21: 11.28 mm (max 12.0)
-  ok   near C1902.1 to U1901.21: 11.70 mm (max 12.5)
-  ok   near C2001.1 to U2001.8: 2.00 mm (max 2.5)
+  ok   near C1901.1 to U1901.23: 1.37 mm (max 2.5)
+  ok   near C1902.1 to U1901.21: 1.96 mm (max 2.5)
+  ok   near R1901.2 to U1901.22: 3.31 mm (max 3.5)
+  ok   near R1902.2 to U1901.12: 1.18 mm (max 2.5)
+  ok   near R1903.2 to U1901.13: 1.92 mm (max 2.5)
+  ok   near R1905.1 to U1901.16: 1.27 mm (max 2.0)
+  ok   near R1906.1 to U1901.17: 2.36 mm (max 2.5)
+  ok   near C2001.1 to U2001.8: 1.75 mm (max 2.5)
   ok   near R1806.2 to Q1801.1: 1.50 mm (max 2.0)
   ok   near R1807.1 to Q1801.2: 1.50 mm (max 2.0)
   ok   near C1804.1 to U1801.6: 2.69 mm (max 3.0)
@@ -217,21 +217,21 @@ Project checks:
   ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 26.5 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 19.0 mm at 60 oz·mm
   ok   spine end Q201.2,3,5,6,7 (/VIN_RAW): 9 vias within 3.0 mm carry 63% of 11.5 A, 0.80 A each (max 1.0, needs 8)
   info spine 12V spine VIN_RAW: the end vias add 7.7 mm at 60 oz·mm
-  ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 30.0 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
-  ok   spine end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A, 0.21 A each (max 1.0, needs 7)
+  ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 30.2 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
+  ok   spine end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A, 0.22 A each (max 1.0, needs 7)
   ok   spine end Q204.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A, 0.34 A each (max 1.0, needs 7)
-  info spine 12V spine drain: the end vias add 5.1 mm at 60 oz·mm
+  info spine 12V spine drain: the end vias add 5.2 mm at 60 oz·mm
   ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 6.9 mm at 60 oz·mm
   ok   spine end Q204.2,3,5,6,7 (/+12V_TAP): 12 vias within 3.0 mm carry 60% of 11.5 A, 0.57 A each (max 1.0, needs 7)
   ok   spine end R201.1 (/+12V_TAP): 8 vias within 3.0 mm carry 60% of 11.5 A, 0.86 A each (max 1.0, needs 7)
   info spine 12V spine TAP: the end vias add 13.3 mm at 60 oz·mm
-  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 37.0 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.1 mm at 60 oz·mm
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 38.1 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.2 mm at 60 oz·mm
   ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 71% of 11.5 A, 0.25 A each (max 1.0, needs 9)
   ok   spine end C207.1 (+12V_IN): 47 vias within 3.0 mm carry 71% of 11.5 A, 0.17 A each (max 1.0, needs 9)
-  info spine 12V spine IN: the end vias add 7.0 mm at 60 oz·mm
-  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.1 oz·mm at (45.0, 46.0), floor 8.2; 47 mm sampled = 286.9 mm at 60 oz·mm
+  info spine 12V spine IN: the end vias add 4.7 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 9.2 oz·mm at (39.0, 46.0), floor 8.2; 47 mm sampled = 287.0 mm at 60 oz·mm
   ok   spine end Q202.2,3,5,6,7 (+12V_IN): 32 vias within 3.0 mm carry 100% of 10.8 A, 0.34 A each (max 1.0, needs 11)
-  info spine 12V spine J14: the end vias add 8.3 mm at 60 oz·mm
-  info spine role in: 72.2 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 295.2 mm at 60 oz·mm (the power budget's length)
-Checked in 10 s
+  info spine 12V spine J14: the end vias add 5.5 mm at 60 oz·mm
+  info spine role in: 69.9 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 292.6 mm at 60 oz·mm (the power budget's length)
+Checked in 12 s
