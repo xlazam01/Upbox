@@ -64,10 +64,14 @@ The drivers' exposed pads add the footprint's 16 × 0.5/0.2 mm vias each.
 - The coil nets have no net class on the Base Unit, so they route at 0.2 mm, which is short of the ~1.1 A RMS. A coil class (≥ 0.5 mm) would also need a pin-width stub at the QFN, as in item 4.
 - The motor connector's pin order must follow the driver's coil pins: OB2 (left side), OB1 and OA1 (top), OA2 (right side). With the stand-in in OA1, OA2, OB1, OB2 order, every coil crossed another, and one never routed.
 
-## Deviations and findings for approval
+## Decisions (MartinLaza, 2026-10-29)
 
-- **D1, thermal rule 6.** `docs/design/thermal-path.md` rule 6 asks for at least 9 × 0.3 mm vias in the exposed pad. The footprint in the frozen schematic (`VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias`) has 16 × 0.2 mm on a 1 mm grid. The barrel area is 16 × 0.2 = 3.2 vs 9 × 0.3 = 2.7 mm of circumference, so the via count meets the rule's intent. The 0.2 mm drill is also #174's low-wicking option. Proposed: restate rule 6 as "≥ 9 × 0.3 mm, or the footprint's 16 × 0.2 mm".
-- **D2, TPS259470L pours.** The block test's pours stop at the package edge (item 5), unlike the Base Unit's table.
+- **D1, thermal rule 6: accepted.** The footprint in the frozen schematic (`VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias`) has 16 × 0.2 mm vias on a 1 mm grid, where rule 6 asked for at least 9 × 0.3 mm. That is more barrel (3.2 against 2.7 mm of circumference), and 0.2 mm is #174's low-wicking drill. Rule 6 in `docs/design/thermal-path.md` now allows either.
+- **D2, TPS259470L pours: accepted, in a separate PR.** The Base Unit's `[placement.stepper_supply]` gets the block test's copper (item 5) before #119 routes it.
+- **`ep_ties` on the Base Unit:** set by the Stepper Channel PR (#193), which owns the driver placement.
+- **VMOT at the drivers:** the 1.0 mm class stays for the trunk. The VS pins and CVCP get fixed `track` copper at pin width (#193).
+- **Coil net class:** "Coil", 0.5 mm, 1.1 A, IPC-checked, with pin-width stubs at the QFN (#193).
+- **Motor connector pinout:** change request #198 (G2 batch #173). Each coil pair goes in one column of the Micro-Fit 2×3, in driver order: 1/4 OB2/OB1, 2/5 OA1/OA2, 3/6 HOME_CONN/GND. Today's pinout puts the B pair diagonally across the connector, so OB1 crosses both A coils.
 - **Datasheet name.** The schematic and the footprint are the TMC2209-LA (the TMC2226 is its second source on another footprint, per the sheet note), so the pcb-layout rules for the TMC2209 apply as written.
 
 ## What changes for the other boards
