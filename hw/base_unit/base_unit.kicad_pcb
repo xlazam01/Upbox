@@ -73841,9 +73841,10 @@
 		)
 	)
 	(footprint "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
+		(locked yes)
 		(layer "F.Cu")
 		(uuid "f92626b5-e89a-42f5-87aa-1978f7ab9c77")
-		(at 162.424999 38.525)
+		(at 84.84 94.9)
 		(descr "JST PH series connector, B4B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf)")
 		(tags "connector JST PH vertical")
 		(property "Reference" "J16"
