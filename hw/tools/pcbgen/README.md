@@ -35,7 +35,16 @@ The script owns placement and copper, but the board keeps hand edits:
 - **Routing** is every other track and via that isn't locked. `--place` clears it when a footprint moved or the script's copper changed, and says so. `--route` replaces it. A track you lock is kept.
 - **The guard.** Before writing, the tool stops if KiCad has the board open (`~<board>.lck`). It also stops if the board changed since the tool's last write (`.pcbgen-stamp`) and its footprint positions or locks differ from HEAD. The fix is to commit the hand edit (locking what you moved) or to check out the board. The guard only compares footprints, so after moving a part by hand, run `--check`: the router doesn't know about the move until you run `--route`.
 
-## board.toml
+## Merging placement PRs made in parallel
+
+Every placement PR rewrites the same generated files: `<board>.kicad_pcb` and everything in `out/`. After the first one merges, the others conflict. Handle each of them in turn:
+
+1. Merge main into the PR branch. `board.toml` usually merges by itself, since each PR changes its own blocks.
+2. Take main's generated files: `git checkout --theirs <board>.kicad_pcb out/`.
+3. Carry over the PR's hand moves. For each footprint the PR locked, copy its position, side, rotation and label positions from the PR's board into the merged board, then commit.
+4. Run `--place --check --unrouted --render` and commit the result. Compare the DRC counts and spine lengths with both parents. A new warning that the PR's own summary didn't show means the PR's summary was stale, not that the merge broke something.
+5. Merge, then do the next PR.
+
 
 The board frame has its origin at the board's top-left corner, with x to the right and y down (KiCad sheet axes). `[board] origin` is where that corner sits on the sheet.
 
