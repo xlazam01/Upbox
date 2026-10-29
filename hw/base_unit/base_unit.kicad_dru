@@ -7,4 +7,4 @@
   (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
-  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701')"))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902')"))
