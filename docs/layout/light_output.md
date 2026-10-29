@@ -46,29 +46,38 @@
 - **The datasheet figure:** 125 K/W (RθJA max, note A) is for 1 in² of 2 oz copper on a bare FR-4 board. Note D splits it into RθJL (80 K/W max) plus 45 K/W from lead to ambient.
 - **What it covers here:** `hw/calc/flat_panel.py` uses the 125 K/W to put Q2 at 107.8 °C (0.46 W at 25 kHz, rail max) against the 120 °C rule. The table in `thermal-path.md` still shows the older 99 °C at 0.39 W. The limit allows (120 − 50) / 0.46 = 152 K/W.
 - **The target:** RthJA ≤ 125 K/W, which means ≤ 45 K/W from the drain lead to ambient.
-- **The copper that has to meet it:** Q2's drain sits on the `Q2 drain` F.Cu pour (5.5 × 10.6 mm). Nine vias join that pour to the same-sized `Light+` pour on L4, and from there to the 2 mm L4 run to J13 (about 84 mm). That is about 285 mm² of 1 oz copper in all, against 645 mm² of 2 oz on the datasheet board.
+- **The copper that has to meet it:** Q2's drain sits on the `Q2 drain` F.Cu pour (5.5 × 10.6 mm). Nine vias join that pour to the same-sized `Light+` pour on L4, and from there to the L4 run to J13 (about 79 mm, 1.6–2 mm wide). That is about 275 mm² of 1 oz copper in all, against 645 mm² of 2 oz on the datasheet board.
 - **Why it should still meet the target** [INFERENCE]: the F.Cu pour lies 0.2 mm above the unbroken L2 GND plane, which spreads the heat over the whole board. The datasheet board has no plane. Bring-up measures Q2's case temperature in PWM at 1 A.
 
 ## Deviations
 
 - **D1: no separate quiet ground island (LO-L14).** Same as Stepper Supply D2 and Fan Output D1: one solid L2 GND plane (#80, GP-03, CU-20). Each GND pin and support part takes its own via.
-- **D2: Q2's drain copper is about 285 mm², not the 1 in² of rule 10 (LO-L10).** The rule is restated as a 125 K/W target above. A larger pour doesn't fit: courtyards cover 334 of rect A's 456 mm² (73 %).
+- **D2: Q2's drain copper is about 275 mm², not the 1 in² of rule 10 (LO-L10).** The rule is restated as a 125 K/W target above. A larger pour doesn't fit: courtyards cover 334 of rect A's 456 mm² (73 %).
 - **D3: CSP is 6.8 mm from RSNS1's LIGHT_VIN pad (LO-L3).** U2's CSN, CSP and PGATE pins are on its right, but the sense chain ends under Q1, so RSNS1's input end is on the far side of the X pour. CSP is a no-current Kelvin tap. Route it from RSNS1.1 as its own track (#119).
-- **D4: the Light+ protection is about 85 mm of L4 copper from J13 (PW-12, LO-L18).** DOUT (negative strikes and the cable's turn-off current) and Q2's body diode into CIN1/CIN2 (positive strikes, FP-17) sit in rect A. Rev2 put the block there, and J13's area is the Servo Rail's. The run adds about 70 nH between J13.3 and the clamp. For a level-4 strike that inductance raises the voltage on the run, not at the parts, so FP-17's numbers are unchanged. Moving DOUT to J13.3 needs a spot in the Servo Rail rect [84.5, 85, 96.5, 104]. MartinLaza decides: accept, or move DOUT.
+- **D4: the Light+ protection is about 80 mm of L4 copper from J13 (PW-12, LO-L18).** DOUT (negative strikes and the cable's turn-off current) and Q2's body diode into CIN1/CIN2 (positive strikes, FP-17) sit in rect A. Rev2 put the block there, and J13's area is the Servo Rail's. The run adds about 65 nH between J13.3 and the clamp. For a level-4 strike that inductance raises the voltage on the run, not at the parts, so FP-17's numbers are unchanged. Moving DOUT to J13.3 needs a spot in the Servo Rail rect [84.5, 85, 96.5, 104]. MartinLaza decides: accept, or move DOUT.
 - **D5: the eFuse is in rect B, and LIGHT_VIN crosses the Fan Output rect (LO-L19).** With the whole block in rect A the courtyards fill 82 % of it (376 of 456 mm²), which leaves no room for the hot loop's pours, so the eFuse and the PWM level shifter (Q3, RPWM) go to rect B. Rects A and B only meet at a corner. LIGHT_VIN runs as a 1.2 mm F.Cu strip, `LIGHT_VIN link` and `LIGHT_VIN feed`, through the Fan rect's free left edge, x 32.4–33.6, y 70–75.5. That is copper only, 0.3 mm from the Fan's CIN. RG2's other end runs to Q3 in rect B as a signal track.
 
 ## Schematic findings (the schematic is frozen, G2)
 
 - **S1: no ≥ 1 µF ceramic at the eFuse OUT (LO-L16).** SLVSFC9C §8.4.1 asks for one close to the OUT pins. LIGHT_VIN's only ceramics are CIN1 and CIN2 (2 × 4.7 µF), about 14 mm away along the `LIGHT_VIN feed`. It's the same finding as Stepper Supply S1 and Fan Output S1, so it's added to #172. Proposed: C377773 (2.2 µF 50 V X5R 0805, no new fee), from U1001.6 to GND on the `LIGHT_VIN link` above the OUT zone.
 
-## Light+ run to J13 (`LightOut`, for the Servo Rail and #119)
+## Light+ run to J13 (`LightOut`, agreed with the Servo Rail, PR #197)
 
-- **Layer:** L4 (B.Cu), 2.0 mm wide, named `Light+ run Light_Output_1`.
-- **Path** (board frame, the carrier's `path`): (55.2, 61.0) → (63.5, 61.0) → (63.5, 84.6) → (90.8, 84.6) → (90.8, 106.93) → J13.3 (88.28, 106.93).
-- **What it crosses:** the bottom of the MCU rect, the Servo Rail rect [56, 64, 84.5, 80], the top of Stepper Channel 2 (y 83.6–85.6, below J14's last pins), then the Servo Rail rect [84.5, 85, 96.5, 104] at x 89.8–91.8. That's right of the TPS5430's L4 PowerPAD pour (x ≤ 89.0) and of J13.1 and J13.4.
-- **Why this path:** it's the shortest one that avoids every via and L4 pad on the board today. J14's pins close the direct line below y 83, and the TPS5430's PowerPAD closes x 88.28 from above.
-- **For the Servo Rail layout:** keep vias out of x 62.2–64.8 (y 60–85.9), y 83.3–85.9 (x 62.2–92.1) and x 89.5–92.1 (y 83.3–108.2). That's the run plus 0.3 mm. Today a Servo Rail seed via at about (64.5, 71) narrows the run to 1.10 mm, which still passes. A via in the middle of the run would cut it below 0.78 mm, and `--check` fails it.
-- **Drop:** about 21 mΩ, so 21 mV and 21 mW at 1 A.
+- **Layer:** L4 (B.Cu), named `Light+ run Light_Output_1`. 2.0 mm wide, except in the Servo Rail's lane, where it's 1.6–1.8 mm.
+- **Path** (board frame, the carrier's `path`): (55.2, 61.0) → (63.5, 61.0) → (63.5, 85.1) → (85.5, 85.1) → (85.5, 104.95) → (88.28, 104.95) → J13.3 (88.28, 106.93).
+- **What it crosses:**
+  - the bottom of the MCU rect;
+  - the Servo Rail rect [56, 64, 84.5, 80];
+  - the top of Stepper Channel 2, at y 84.3–85.9, below J14 pins 1–2 (pad bottom y 83.99);
+  - the lane the Servo Rail keeps free of vias and L4 copper: x 84.6–86.4 down to y 106, then east at y 103.9–106 into J13.3.
+- **Why this path:**
+  - J14's pins close the direct line below y 83.
+  - The TPS5430's L4 PowerPAD (x 86.3–89.0) and the Servo eFuse's GND vias (x 89.5–90.6) close everything right of the lane.
+  - A first version went down x 90.8; the Servo Rail needs that column for U902's GND vias, so it moved into their lane.
+- **Clear of vias:** x 62.2–64.8 (y 60–86.2), y 84.3–85.9 (x 62.2–86.4), x 84.6–86.4 (y 84.3–106) and y 103.9–106 (x 84.6–89.2).
+  - Today a Servo Rail seed via at about (64.5, 71) narrows the run to 1.10 mm, which still passes.
+  - A via in the middle of the run would cut it below 0.78 mm, and `--check` fails it.
+- **Drop:** about 20 mΩ, so 20 mV and 20 mW at 1 A.
 
 ## Routing notes (#119)
 
@@ -91,4 +100,14 @@ Only one arrangement fits, so there is no §6.7 table (`variants.md` §6.2: gene
 
 ## Spine
 
-The block puts no via in the J14 window (y 36–56): L1 takes the top of rect A, and the D1-anode vias sit at y 56.5. The seed had 13 there. J14 sampled 290.9 → 289.2 mm, role `link` 296.5 → 294.4, `in` 69.9 → 69.6. PB-10 is at 0.1321 W of 0.14.
+The block puts no via in the J14 window (y 36–56): L1 takes the top of rect A, and the D1-anode vias sit at y 56.5. The seed had 13 there.
+
+| | Rev2 board (#192) | This PR |
+|---|---|---|
+| J14 sampled | 290.9 mm | 289.2 mm |
+| role `in` | 70.3 mm | 69.9 mm |
+| role `link` | 297.1 mm | 294.8 mm |
+
+Both columns come from the same `--check`, with the end-via fix in this PR. PB-10 is at 0.1325 W of 0.14.
+
+**The end-via fix:** `check.transfers()` used to take the drill of the first via in board order for every via at an end. So the `in` and `link` roles moved by up to 2.6 mm whenever a rebuild reordered the vias, with the sampled copper unchanged. Now each via counts by its own drill, in parallel.

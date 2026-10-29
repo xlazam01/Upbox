@@ -79,7 +79,7 @@ track = 0.8
 clearance = 0.3           # switched 12 V: the 12 V classes keep 0.3 mm (#105)
 current = 2.0             # twice the 1 A rating (SLVSFC9C 8.4.1 power path); the eFuse trips at 1.27-1.75 A
 # measured along `path`, the L4 run from the Light+ pour to J13.3 (docs/layout/light_output.md)
-carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[55.2, 61.0], [63.5, 61.0], [63.5, 84.6], [90.8, 84.6], [90.8, 106.93], [88.28, 106.93]] }
+carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[55.2, 61.0], [63.5, 61.0], [63.5, 85.1], [85.5, 85.1], [85.5, 104.95], [88.28, 104.95], [88.28, 106.93]] }
 [[netclass]]
 name = "LightIn"
 pattern = "/Light_Output_1/LIGHT_VIN"   # the Light eFuse output to both paths
@@ -1091,10 +1091,11 @@ copper = [
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, -7.8, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [14.1, -7.8, 24.4, -5.8], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, -7.8, 24.4, 17.8], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, 15.8, 51.7, 17.8], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [49.7, 15.8, 51.7, 40.13], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.18, 38.13, 51.7, 40.13], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, -7.8, 24.4, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [22.4, 16.5, 46.3, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },   # below J14 pins 1-2 (pad bottom y 83.99)
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 16.5, 46.3, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },   # the lane the Servo Rail keeps clear (PR #197), left of its eFuse
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 36.1, 49.1, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.4, 36.1, 48.95, 39.88], priority = 2, solid = true, name = "Light+ run {sheet}" },
 ]
 near = [
   { role = "CIN1", pad = "2", to_role = "D1", to = "2", max = 3.0 },   # hot loop return: CIN GND pad at the catch diode anode (SNVS602L 11.1)
