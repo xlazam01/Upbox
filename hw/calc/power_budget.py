@@ -84,7 +84,7 @@ ALPHA_CU = decided(0.00393, "1/K", "#111: annealed copper temperature coefficien
 T_CU = decided(60, "°C", "#111: spine copper taken at 60 °C, 10 K above the 50 °C inside air")
 T_OZ = decided(35e-6, "m", "#105: JLC 4-layer 1 oz outer / 0.5 oz inner; 1 oz finished copper ~35 µm")
 SPINE = decided(60, "oz·mm", "#111: spine cross-section Σ(width × oz) on L1+L3+L4, J1 → bulk → output switches")
-P_SPINE_MAX = decided(0.10, "W", "#111: spine copper loss allowance in the thermal design case")
+P_SPINE_MAX = decided(0.14, "W", "#111, raised from 0.10 W on #177 by MartinLaza: the layer-change vias at the SMD ends; PB-08 still passes")
 DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
 # The board check (pcbgen --check, #115) samples the spine's copper and reports each segment as the length of a
 # 60 oz·mm spine with the same resistance; these lengths are that figure, so spine_r(length, SPINE) is the board's.
