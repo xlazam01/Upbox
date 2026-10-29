@@ -16,6 +16,131 @@ thickness = 1.6
 copper_layers = 4       # #80
 origin = [37.5, 36.3]   # where the back-left corner sits on the KiCad sheet
 
+# Fab rules (#105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner, no surcharge), written into the project
+[rules]
+min_track = 0.15
+min_clearance = 0.15
+via = [0.6, 0.3]          # default via: pad, drill
+min_via = [0.45, 0.2]     # fan-out via
+copper_edge = 0.3
+resolved_spokes = 1       # every plane-net pad gets its own via; the outer pour is extra
+# The 12 V net classes keep 0.3 mm (#105), which a fine-pitch package cannot hold between its own pins (0.20 mm
+# pad gaps on the BTS7008, the LM5069 and INA226 MSOPs, the TPS259470L strips). Pad to pad the gap is the land
+# pattern's (KiCad rules cannot test "same footprint"; courtyards keep separate parts apart), so 0.15 mm, the fab
+# minimum, applies there, and to the pours that meet the eFuse strips.
+custom = """(version 1)
+(rule "NC pads in a 12 V pin row"
+  (constraint clearance (min 0.15mm))
+  (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+(rule "pad to pad: the land pattern's gap"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+(rule "pours at the TPS259470L strips"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701')"))
+"""
+
+[copper]
+outer_oz = 1.0
+inner_oz = 0.5
+spine_nominal = 60.0      # oz·mm, the #111 spine cross-section the power budget's lengths refer to
+oz_mm = 0.0348            # mm of copper per oz
+# Spine end vias (pcb-layout CUR-07/08, both [VERIFY]): TI lists 0.84-1.1 A for a 0.3-0.4 mm via at 10 K; JLC's
+# plated barrel is taken as 20 µm.
+via_current = 1.0         # A per via
+via_plating = 0.020       # mm
+
+# Net classes (#105: 0.3 mm on 12 V nets, 0.15 mm on signals). Tracks on a carrier net are branches.
+[[netclass]]
+name = "Power12V"
+pattern = ["+12V_IN", "/VIN_RAW", "/+12V_TAP", "Net-(Q201-D)", "Net-(Q202-D)"]
+track = 0.5
+clearance = 0.3
+current = 11.5            # the input latch, sustained (REQ-IP)
+carrier = { spine = true }
+[[netclass]]
+name = "Motor"
+pattern = "/VMOT"
+track = 1.0
+clearance = 0.3
+current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kΩ (REQ-ST)
+carrier = { zone = "VMOT*", width = 4.0, outer = true, pending = ["U1601", "U1701"], pending_note = "VMOT to the drivers, #117" }
+
+# #80 decision 1: L2 solid GND, L3 power pours. +12V_IN fills L3 wherever no other 12 V net's spine takes it.
+[[plane]]
+net = "GND"
+layer = "In1.Cu"
+name = "GND plane"
+[[plane]]
+net = "+12V_IN"
+layer = "In2.Cu"
+name = "+12V plane"
+
+# Plane nets: every SMD pad on the board gets its own via to its plane before autorouting
+[fanout]
+nets = ["GND", "+12V_IN"]
+multi = ["C", "D"]      # capacitors and TVS: 2 vias a pad, 3 on a pad of 4 mm² or more
+
+# The 12 V spine (#111, REQ-PB PB-10): one entry per net along J1 -> input protection -> bulk, poured on L1, L3 and L4
+# as named zones. The FETs and the shunt between the nets are parts, not copper. `oz_mm` is each section's floor:
+# 8.7 oz·mm, the IPC-2221 width of 1 oz outer copper for 11.5 A at 10 K. The check reports the copper's resistance
+# as an equivalent length at 60 oz·mm per `role`, which hw/calc/power_budget.py takes for PB-08 and PB-10.
+[[spine]]
+name = "12V spine VIN_RAW"   # J1 pin 1 straight down to the QRP sources, DTVSIN and CIN on it (#178)
+net = "/VIN_RAW"
+role = "in"
+oz_mm = 8.7
+path = [[8.85, 16.5], [8.85, 29.5]]
+window = 23.5
+layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
+pour = [[2.5, 14.0, 21.5, 28.0], [2.5, 28.0, 14.6, 33.4]]   # #116 O1b: the piece under J6 went to PO1   # round the H3 keep-out (#178)
+vias = { pitch = 3.0, across = 2.5, half = 5.5 }
+ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
+[[spine]]
+name = "12V spine drain"     # QRP tab to QOV tab, the common drain; tab vias are in [placement.input_protection]
+net = "Net-(Q201-D)"
+role = "in"
+oz_mm = 8.7
+path = [[8.7, 44.2], [8.7, 45.8]]   # board copper between the tab edges; across a tab its own metal carries it
+window = 6.2
+layers = { "F.Cu" = 12.1, "In2.Cu" = 12.1, "B.Cu" = 12.1 }
+pour = [[2.5, 33.7, 14.6, 56.3]]
+ends = [{ ref = "Q201", pads = ["4"] }, { ref = "Q204", pads = ["4"] }]
+[[spine]]
+name = "12V spine TAP"       # QOV sources to RSHUNT pad 1, DTVS on it
+net = "/+12V_TAP"
+role = "in"
+oz_mm = 8.7
+path = [[8.7, 61.5], [8.7, 64.5], [12.8, 64.5]]   # QOV source pads to RSHUNT pad 1
+window = 6.2
+skip = 2.0
+layers = { "F.Cu" = 12.4, "In2.Cu" = 15.7, "B.Cu" = 15.7 }
+pour = { "F.Cu" = [[2.5, 56.7, 14.9, 68.0]], "In2.Cu" = [[2.5, 56.7, 18.2, 68.0]], "B.Cu" = [[2.5, 56.7, 18.2, 68.0]] }
+vias = { pitch = 3.0, across = 2.5, half = 5.0 }
+ends = [{ ref = "Q204", pads = ["2", "3", "5", "6", "7"] }, { ref = "R201", pads = ["1"] }]
+[[spine]]
+name = "12V spine IN"        # QHS sources up to CBULK; L3 and L4 also take the strip under URP
+net = "+12V_IN"
+role = "in"
+oz_mm = 8.7
+path = [[26.0, 48.0], [26.0, 41.5]]   # QHS source pads to the CBULK + pad
+window = 11.5
+layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
+pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [[14.9, 28.4, 32.0, 52.7]], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }
+vias = { pitch = 3.0, across = 2.5, half = 4.5 }
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
+[[spine]]
+name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
+net = "+12V_IN"
+role = "link"
+oz_mm = 8.2               # IPC-2221, 1 oz outer equivalent, 10.8 A through the link (#121)
+path = [[32.5, 46.0], [76.0, 46.0], [76.0, 79.0], [86.0, 79.0]]
+window = 10.0
+layers = { "In2.Cu" = 20.0 }
+pour = []
+current = 10.8            # A through the link in the Extension heat case (#121)
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }]   # the link leaves the L1 QHS sources on L3
+
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
 offboard_x = 150.0      # unplaced parts are grouped by sheet from here
@@ -74,6 +199,10 @@ ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
 at = [89.3, 83.14]
 side = "bottom"
 [[part]]
+ref = "J16"  # Fan (#83), JST PH 4-pin vertical, bottom of the Fan Output rect: FAN_VP from the eFuse on its left, PWM and
+             # tach parts above it. Pads below y 56, out of the J14 spine's In2 window (y 36-56), so they don't cut the +12V plane
+at = [47.34, 58.6]
+[[part]]
 ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
 at = [77.775, 2.2]
 rotation = 90
@@ -90,10 +219,10 @@ rotation = 90
 # Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
 [[hole]]
 ref = "H3"
-at = [11.5, 24.0]
+at = [58.5, 21.0]        # #116 O1b (MartinLaza, 2026-10-29): under J11, out of J6's column (was #178 P3, (26.5, 16))
 [[hole]]
 ref = "H2"
-at = [11.5, 92.0]
+at = [30.5, 99.0]        # MartinLaza 2026-10-29: out of PO4, which now runs straight to J9 (RCA)
 locked = false   # start position only: free to move for the 12 V input power path in placement (MartinLaza 2026-10-28)
 
 [holes]
@@ -117,6 +246,14 @@ layers = "bottom_parts"
 name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
+[[keepout]]
+name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head, moved out of PO4 (2026-10-29)
+rect = [27.0, 95.5, 34.0, 102.5]
+layers = "copper"
+[[keepout]]
+name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#116 O1b: under J11)
+rect = [55.0, 17.5, 62.0, 24.5]
+layers = "copper"
 
 # Mating counterparts, drawn on the "Counterparts" user layer: a top-view
 # envelope from each connector's body face outward, and a view of each panel
@@ -193,75 +330,829 @@ length = 30.0
 axis = 1.6
 protrude = 1.5
 
-# Block floorplan, option A (#113, approved by MartinLaza 2026-10-28): each
+# Block floorplan R1 (#113: option A approved 2026-10-28, revision R1 approved by MartinLaza 2026-10-29): each
 # sheet's parts go inside its rectangles [x0, y0, x1, y1] in the board frame.
 # `anchor` is the corner the block packs from (towards its connector or J1).
 # Placement (#115-#117) refines inside a block; a block moves only by a new
 # decision on #113. Copper: PO1-PO3 take their 300 mm² of VS copper (#80 rule 2)
 # from the free space round them; ST1 keeps clear of PO3 (#80 rule 6).
-# Prototype and images: hw/spikes/floorplan_113.
+# Prototype and images: hw/spikes/floorplan_113 (R1.png). R1: PO1-3 down to y 44 (248 mm² top VS copper each,
+# the rest on L4, #80 recheck in #116), IO Expander + EEPROM share one row, Stepper Supply 6 mm wide, Servo Rail
+# and PO5 take the free pockets.
 [[block]]
 sheet = "Input_Protection_1"
-rects = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+rects = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28]]   # #116 O1b: [21, 13, 32, 28] under J6 went to PO1   # #178: the area H3 left under J1
 anchor = [10, 20]
+at = [8.7, 38.5]          # QRP (#115)
 [[block]]
-sheet = "Power_Output_1"   # J6
-rects = [[32, 13, 43, 40]]
+sheet = "Power_Output_1"   # J6. #116 O1b (MartinLaza, 2026-10-29): PO1-3 straight under J6/J7/J8, OUT pins up
+rects = [[21.5, 12.5, 31.5, 29]]
+at = [26.49, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Power_Output_2"   # J7
-rects = [[43, 13, 54, 40]]
+rects = [[31.5, 12.5, 41.5, 29]]
+at = [36.48, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Power_Output_3"   # J8
-rects = [[54, 13, 65, 40]]
+rects = [[41.5, 12.5, 51.5, 29]]
+at = [46.48, 19.6]
+rotation = 90
+placement = "power_output_top"
 [[block]]
 sheet = "Stepper_Supply_1"
-rects = [[65, 15, 69, 40]]
+rects = [[65, 15, 71, 40]]
+at = [67.0, 27.0]         # U1, the TPS259470L (#115)
 [[block]]
 sheet = "Stepper_Channel_1"   # J11
-rects = [[69, 15, 84.5, 40]]
+rects = [[71, 15, 84.5, 40]]
+at = [77.75, 27.50]         # seed (seed.py)
 [[block]]
 sheet = "Logic_Power_1"   # J2
-rects = [[84.5, 9, 96.5, 33]]
+# #115: the second rect, the free strip right of J14, takes the output cap, the USB switch and the 12 V tap.
+# The 15 µH inductor of #152 (11.6 × 10 mm) came after the floorplan and leaves 102 % of the first rect.
+rects = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
+at = [90.7, 15.8]         # UBUCK (#115)
 [[block]]
 sheet = "Ambient_Sensor_1"   # J3
 rects = [[76, 4, 84.5, 15]]
+at = [78.3, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_sensor.md)
 [[block]]
 sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD)
 rects = [[56, 44, 84.5, 64]]
+at = [77.50, 54.00]         # seed (seed.py)
 anchor = [84, 54]
 refs = ["J15"]
 [[block]]
-sheet = "IO_Expander_1"
-rects = [[32, 40, 44, 50]]
+sheet = "IO_Expander_1"   # shares its row with EEPROM_1; the MCU side of U1 faces the EEPROM (docs/layout/io_expander_eeprom.md)
+rects = [[32, 44, 56, 51]]
+at = [37.0, 47.5]         # U1, the TCA6416A
 [[block]]
-sheet = "EEPROM_1"
-rects = [[44, 40, 56, 50]]
+sheet = "EEPROM_1"   # shares its row with IO_Expander_1; bus pins towards the MCU
+rects = [[32, 44, 56, 51]]
+at = [49.5, 47.5]         # U1, the AT24C256C
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan)
-rects = [[32, 50, 56, 62]]
+rects = [[32, 51, 56, 62]]
+at = [37.5, 55.6]         # U1, the TPS259470L (docs/layout/fan_output.md)
 refs = ["J16"]
 [[block]]
 sheet = "Light_Output_1"
 rects = [[32, 62, 56, 82], [20, 74, 32, 92]]
+at = [44.00, 72.00]         # seed (seed.py)
 [[block]]
 sheet = "Servo_Rail_1"   # J13
-rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104]]
+rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
+at = [88.50, 101.00]         # seed (seed.py)
 anchor = [88, 104]
 [[block]]
 sheet = "Power_Output_4"   # J9
-rects = [[2.5, 74, 20, 104]]
+rects = [[2.5, 74, 20, 107.6]]   # down to J9's courtyard (y 107.6)
+at = [12.3, 100.5]        # its own table: OUT pins towards J9 below; slid down so COUT/RPD stop 0.4 mm short of J9's courtyard (MartinLaza, 2026-10-29)
+rotation = 270
+placement = "power_output_4"
 anchor = [10, 104]
 [[block]]
 sheet = "Dew_Probe_1"   # J4
 rects = [[20, 92, 34, 104]]
+at = [24.2, 101.0]        # UESD.1 above J4's tip pad (x 23.5), left of H2's keep-out
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 104]]
+rects = [[34, 82, 50, 107.6], [50, 82, 56, 94]]   # down to J10's courtyard (y 107.6)
+at = [41.5, 100.5]        # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
+rotation = 270
+placement = "power_output_5"
 anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
 rects = [[50, 94, 62, 104]]
+at = [53.75, 101.0]       # as Dew_Probe_1 at J5's tip pad (x 52.7); 0.1 mm right of it so RPU stays in the rect
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 84.5, 104]]
+at = [71.00, 100.50]
+placement = "stepper_channel_2"         # seed (seed.py)
 anchor = [71, 104]
+
+# Role-relative placements (#115). Offsets are from the anchor part in the board frame; parts of a sheet that a
+# table leaves out stay off board for a later ticket.
+
+# Input Protection: the power path runs down the left column and back up the right one. VIN_RAW from J1 round H3
+# to the QRP sources, the QRP and QOV tabs face each other on the common drain, QOV sources and DTVS on +12V_TAP,
+# RSHUNT across to the QHS tab, QHS sources up to CBULK and the +12V_IN spine. URP sits in the gap between the
+# columns at the drain junction, UHS under QHS, the INA226 under the shunt.
+[placement.input_protection]
+anchor = "QRP"
+anchor_rotation = 270     # sources (pins 2-7) up towards J1, tab down
+place = [
+  { role = "QOV", at = [0.0, 13.0], rotation = 90 },     # tab up against the QRP tab, sources down
+  { role = "URP", at = [8.7, 6.5], rotation = 0 },       # LM74800 in the gap, at the drain junction
+  { role = "CCAP", at = [9.5, 3.1], rotation = 180 },   # CAP pad next to URP pin 11
+  { role = "CVS", at = [10.4, 10.1], rotation = 270 },   # drain pad up, under VS (pin 10)
+  # SW/OV ladder as a block under URP pins 4-5, the OV node (RSVB1.1, RSVT2.2) at the top next to pin 5
+  { role = "RSVB1", at = [7.25, 8.9], rotation = 0 },
+  { role = "RSVT2", at = [7.25, 9.95], rotation = 180 },
+  { role = "RSVT1", at = [7.25, 11.0], rotation = 0 },
+  { role = "RSVB2", at = [8.8, 9.4], rotation = 270 },
+  { role = "RSHUNT", at = [7.7, 26.0], rotation = 0 },   # pad 1 at the QOV sources, pad 2 at the QHS tab
+  { role = "DTVS", at = [-1.1, 27.8], rotation = 180 },  # SMCJ16A on +12V_TAP below QOV
+  { role = "CCATH", at = [2.3, 33.0], rotation = 270 },  # + pad up, under the DTVS cathode
+  { role = "QHS", at = [17.3, 19.5], rotation = 270 },   # tab down to the shunt, sources up to the bulk
+  { role = "UHS", at = [17.8, 29.5], rotation = 0 },     # LM5069 under QHS: SENSE and VIN Kelvin to the shunt pads
+  { role = "UMON", at = [7.7, 31.15], rotation = 90 },   # INA226 under the shunt, IN+ and IN- (pins 10, 9) facing it
+  { role = "CMON", at = [10.5, 29.5], rotation = 270 },  # at VS (pin 6)
+  { role = "RALERT", at = [5.6, 34.9], rotation = 0 },
+  { role = "CBULK", at = [17.4, -3.0], rotation = 90 },  # + pad down towards the QHS sources
+  { role = "DTVSIN", at = [3.75, -17.05], rotation = 0 },  # SMCJ20CA right under J1: pad 1 under pin 1 (VIN_RAW), pad 2 under pin 2 (GND) (PW-12)
+  { role = "CIN", at = [3.75, -12.5], rotation = 0 },     # input bypass under the TVS
+  { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
+  { role = "RPWR", at = [22.05, 30.0], rotation = 0 },   # right of UHS at PWR (pin 7)
+  { role = "RPGD", at = [22.05, 28.5], rotation = 180 }, # at PGD (pin 8)
+  { role = "CTIMER", at = [18.9, 32.5], rotation = 180 },  # under TIMER (pin 6)
+  { role = "QLATCH", at = [12.85, 31.98], rotation = 90 },  # UVLO latch in the UHS row: drain up to UHS pin 3 and the UVLO divider
+  { role = "RLATCH", at = [10.3, 32.5], rotation = 90 },
+  { role = "RUV1", at = [12.3, 34.7], rotation = 0 },    # UVLO ladder next to QLATCH
+  { role = "RUV2", at = [14.3, 34.7], rotation = 0 },
+  { role = "ROV1", at = [16.1, 32.1], rotation = 180 },  # OVLO pair under UHS pin 4, the OVLO node on the left
+  { role = "ROV2", at = [16.1, 33.2], rotation = 0 },
+  { role = "ROV3", at = [16.3, 34.7], rotation = 180 },
+]
+copper = [
+  # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
+  { kind = "vias", pad = "4", cols = [-3.6, -1.2, 1.2, 3.6], rows = [-1.5, 0.5, 2.5, 4.5, 8.5, 10.5, 12.5, 14.5] },
+  # the QHS drain: tab vias, L1 under the tab and shunt pad 2, L3 and L4 on down under UHS (≥ 600 mm², #80 rule 4)
+  { kind = "vias", role = "QHS", pad = "4", cols = [13.7, 16.1, 18.5, 20.9], rows = [18.0, 20.0, 22.0, 24.0] },
+  { kind = "zone", role = "QHS", pad = "4", layer = "F.Cu", rect = [9.9, 14.7, 23.3, 27.7], priority = 1, solid = true, name = "QHS drain L1" },
+  { kind = "zone", role = "QHS", pad = "4", layer = "In2.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L3" },
+  { kind = "zone", role = "QHS", pad = "4", layer = "B.Cu", rect = [9.9, 14.7, 23.3, 35.5], priority = 1, solid = true, name = "QHS drain L4" },
+  # spine end vias (pcb-layout CUR-08): the L3/L4 share of each SMD power end changes layer here, ≤ 1 A a via
+  # QRP sources (VIN_RAW): left of the H3 keep-out, under the leads
+  { kind = "vias", role = "QRP", pad = "2", cols = [-4.20], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.00], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-1.80], rows = [-12.70] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-3.10], rows = [-11.50] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-11.10] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [-5.40], rows = [-12.30] },
+  # QOV sources and RSHUNT pad 1 (+12V_TAP)
+  { kind = "vias", role = "QOV", pad = "2", cols = [-1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [1.25], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [3.75], rows = [23.55] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.90], rows = [23.40] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [25.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [26.90] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [4.70], rows = [28.50] },
+  { kind = "vias", role = "QOV", pad = "2", cols = [5.90], rows = [28.50] },
+  # QHS sources (+12V_IN): three rows between the latch parts and the leads
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.50], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.90], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [8.90] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.05], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.55], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [22.50], rows = [7.90] },
+  # where QLATCH and RLATCH were: more +12V_IN layer changes between CBULK and the QHS sources
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [14.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [16.70], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [17.90], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [19.10], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [21.50], rows = [5.30] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [13.90], rows = [6.80] },
+  { kind = "vias", role = "QHS", pad = "2", cols = [12.70], rows = [7.90] },
+  # CBULK + (+12V_IN): a row under the pad and both sides
+  { kind = "vias", role = "CBULK", pad = "1", cols = [14.90], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [16.10], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [17.30], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [18.50], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [3.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [15.10], rows = [1.90] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [0.70] },
+  { kind = "vias", role = "CBULK", pad = "1", cols = [19.70], rows = [1.90] },
+]
+# Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
+near = [
+  { role = "UHS", pad = "1", to_role = "RSHUNT", to = "2", max = 8.0 },     # SENSE
+  { role = "UHS", pad = "2", to_role = "RSHUNT", to = "1", max = 14.0 },    # VIN
+  { role = "UMON", pad = "10", to_role = "RSHUNT", to = "1", max = 4.5 },   # IN+ (pin 8 is VBUS)
+  { role = "UMON", pad = "9", to_role = "RSHUNT", to = "2", max = 5.0 },    # IN-
+  { role = "QLATCH", pad = "3", to_role = "UHS", to = "3", max = 4.0 },    # the UVLO node stays short
+  { role = "CCATH", pad = "1", to_role = "DTVS", to = "1", max = 5.0 },    # at the TVS cathode
+  { role = "CMON", pad = "1", to_role = "UMON", to = "6", max = 3.0 },      # VS decoupling
+  { role = "CCAP", pad = "1", to_role = "URP", to = "11", max = 3.0 },      # CAP
+  { role = "CVS", pad = "1", to_role = "URP", to = "10", max = 3.5 },
+  { role = "RSVB1", pad = "1", to_role = "URP", to = "5", max = 2.5 },   # OV node
+  { role = "RSVT2", pad = "2", to_role = "URP", to = "5", max = 3.5 },
+  { role = "RSVT1", pad = "1", to_role = "URP", to = "4", max = 5.0 },   # SW
+  { role = "CTIMER", pad = "1", to_role = "UHS", to = "6", max = 2.5 },
+  { role = "RPWR", pad = "1", to_role = "UHS", to = "7", max = 2.5 },
+  { role = "RPGD", pad = "2", to_role = "UHS", to = "8", max = 3.0 },
+  { role = "ROV1", pad = "2", to_role = "UHS", to = "4", max = 3.0 },     # OVLO node
+  { role = "ROV2", pad = "1", to_role = "UHS", to = "4", max = 4.0 },
+  { role = "RUV1", pad = "2", to_role = "QLATCH", to = "3", max = 4.5 },  # UVLO node
+  { role = "RUV2", pad = "1", to_role = "QLATCH", to = "3", max = 4.5 },
+  { role = "RLATCH", pad = "1", to_role = "QLATCH", to = "1", max = 2.5 }, # gate pull-down
+  { role = "RALERT", pad = "2", to_role = "UMON", to = "3", max = 3.5 },   # ALERT pull-up
+  { role = "CIN", pad = "1", to_role = "DTVSIN", to = "1", max = 5.5 },    # input bypass beside the TVS
+  { role = "CHS", pad = "1", to_role = "RSHUNT", to = "1", max = 4.5 },     # VIN bypass at the shunt (LM5069 11.1.1)
+]
+
+# Logic Power (TPS560430 SLVSE22B 11.1-11.2): the input caps on the VIN side, SW short to the inductor, the CB cap
+# across CB-SW, the FB ladder at FB away from SW; USB protection right under the receptacle.
+[placement.logic_power]
+anchor = "UBUCK"
+anchor_rotation = 180     # SW and VIN on the left, SW over the inductor pin 1
+place = [
+  { role = "UESD", at = [-1.1, -5.0], rotation = 0 },    # USBLC6 under the receptacle
+  { role = "RCC1", at = [1.7, -5.5], rotation = 90 },
+  { role = "RCC2", at = [-5.5, -2.5], rotation = 90 },
+  { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
+  { role = "CSH", at = [-4.3, -4.8], rotation = 90 },
+  { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
+  { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
+  { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
+  { role = "CIN1", at = [-5.15, 1.7], rotation = 270 },  # input caps on the VIN side
+  { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
+  { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
+  { role = "RFBT", at = [2.9, -0.6], rotation = 90 },    # FB ladder at the FB pin, away from SW
+  { role = "RFBB", at = [2.9, 1.5], rotation = 270 },
+  { role = "LBUCK", at = [-0.7, 10.5], rotation = 270 }, # pin 1 (SW) up under the buck
+  { role = "COUT", at = [3.15, 18.6], rotation = 0 },    # strip right of J14: output cap, USB switch, 12 V tap
+  { role = "QUSB", at = [3.15, 21.8], rotation = 0 },
+  { role = "RQG", at = [3.15, 24.1], rotation = 180 },  # gate resistor right under QUSB, gate pad left
+  { role = "DQG", at = [3.15, 25.9], rotation = 0 },
+  { role = "RTAP", at = [3.15, 28.8], rotation = 0 },
+  { role = "FTAP", at = [3.15, 31.3], rotation = 0 },
+  { role = "DTAP", at = [3.15, 36.2], rotation = 90 },
+]
+near = [
+  { role = "CIN2", pad = "1", to = "5", max = 3.0 },     # 100 nF at VIN
+  { role = "CIN1", pad = "1", to = "5", max = 5.0 },
+  { role = "CBOOT", pad = "2", to = "1", max = 2.5 },    # CB
+  { role = "CBOOT", pad = "1", to = "6", max = 2.5 },    # SW
+  { role = "LBUCK", pad = "1", to = "6", max = 5.5 },    # the SW node
+  { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
+  { role = "RFBT", pad = "2", to = "3", max = 4.0 },
+  { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
+  { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
+]
+
+# Stepper Supply (TPS259470L, SLVSFC9C 11.2): IN from the switch row above, VMOT out below towards the drivers,
+# 8 thermal vias (#80 rule 7) beside the strips into L3: the +12V plane under IN, a VMOT island under OUT.
+[placement.stepper_supply]
+anchor = "U1"
+place = [
+  { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
+  # R1 (#113): the 6 mm strip leaves a 2 mm column right of the pours, beside pins 7-10 (SLVSFC9C 8.4.1)
+  { role = "CTMR", at = [3.0, -2.0], rotation = 0 },     # ITIMER (pin 10)
+  { role = "RILMA", at = [3.0, -0.85], rotation = 0 },   # ILM (pin 9)
+  { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
+  { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },    # dV/dt (pin 7)
+  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # EN and FLT (left-side pins 1, 4) below the VMOT pour
+  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+]
+copper = [
+  { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -0.3], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 0.3, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
+  { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
+  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+]
+near = [
+  { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  { role = "RILMA", pad = "1", to = "9", max = 2.5 },    # ILM
+  { role = "RILMB", pad = "1", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 2.5 },    # dV/dt
+  { role = "CTMR", pad = "1", to = "10", max = 2.5 },    # ITIMER
+  # EN and FLT stay below the VMOT pour, 6-7 mm from their left-side pins: the rest of approved deviation SS D1
+  # (PR #171), see docs/layout/stepper_supply.md.
+  { role = "RFLT", pad = "2", to = "4", max = 7.5 },     # FLT
+  { role = "REN", pad = "1", to = "1", max = 7.5 },      # EN/UVLO
+]
+
+# stepper_channel: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
+# step and placement review still apply; `near` rows hold what the seed achieved.
+[placement.stepper_channel]
+anchor = "U1"
+anchor_rotation = 0
+place = [
+  { role = "CVS1", at = [1.2, -6.95], rotation = 0 },
+  { role = "CVS4", at = [1.2, 7.05], rotation = 0 },
+  { role = "CVS3", at = [4.95, -1.95], rotation = 0 },
+  { role = "CVS2", at = [-4.95, -1.95], rotation = 180 },
+  { role = "C5V1", at = [-4.95, 1.95], rotation = 180 },
+  { role = "RSA", at = [4.5, 0.96], rotation = 270 },
+  { role = "RSB", at = [-5.0, -4.86], rotation = 90 },
+  { role = "RENN", at = [-4.46, 0.0], rotation = 0 },
+  { role = "RHPU", at = [-4.55, 4.01], rotation = 270 },
+  { role = "DHE", at = [-6.05, 4.17], rotation = 90 },
+  { role = "RHS", at = [-4.55, 6.03], rotation = 270 },
+  { role = "DH", at = [-5.05, 9.69], rotation = 270 },
+  { role = "CVCP", at = [6.05, 1.48], rotation = 90 },
+  { role = "CMB1", at = [-4.5, -7.93], rotation = 90 },
+  { role = "C5V2", at = [-1.02, 11.45], rotation = 0 },
+  { role = "CIO", at = [2.93, 11.5], rotation = 0 },
+  { role = "CCP", at = [-5.95, -7.98], rotation = 90 },
+  { role = "CH", at = [-6.05, 6.06], rotation = 90 },
+  { role = "CMA1", at = [-4.5, -9.93], rotation = 90 },
+  { role = "CMA2", at = [2.93, -11.5], rotation = 0 },
+  { role = "CMB2", at = [-5.95, -9.98], rotation = 90 },
+]
+near = [
+  { role = "CVS1", pad = "1", to = "28", max = 5.0 },
+  { role = "CVS4", pad = "1", to = "28", max = 10.0 },
+  { role = "CVS3", pad = "1", to = "22", max = 3.0 },
+  { role = "CVS2", pad = "1", to = "28", max = 3.0 },
+  { role = "C5V1", pad = "1", to = "8", max = 3.0 },
+  { role = "RSA", pad = "1", to = "23", max = 5.0 },
+  { role = "RSB", pad = "1", to = "27", max = 5.0 },
+  { role = "RENN", pad = "2", to = "2", max = 2.5 },
+  { role = "RHPU", pad = "1", to = "15", max = 8.0 },
+  { role = "CVCP", pad = "2", to = "6", max = 9.0 },
+  { role = "CMB1", pad = "1", to = "26", max = 7.0 },
+  { role = "C5V2", pad = "1", to = "8", max = 9.5 },
+  { role = "CIO", pad = "1", to = "15", max = 10.5 },
+  { role = "CCP", pad = "1", to = "4", max = 9.0 },
+  { role = "CMA1", pad = "1", to = "24", max = 9.0 },
+  { role = "CMA2", pad = "1", to = "21", max = 10.5 },
+  { role = "CMB2", pad = "1", to = "1", max = 9.5 },
+]
+
+# servo_rail: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
+# step and placement review still apply; `near` rows hold what the seed achieved.
+[placement.servo_rail]
+anchor = "U1"
+anchor_rotation = 0
+place = [
+  { role = "L1", at = [-11.0, -26.5], rotation = 180 },
+  { role = "COUT1", at = [-22.5, -26.5], rotation = 90 },
+  { role = "COUT2", at = [1.5, -11.5], rotation = 0 },
+  { role = "D1", at = [4.2, -4.9], rotation = 0 },
+  { role = "U2", at = [-1.5, -5.5], rotation = 0 },
+  { role = "DOUT", at = [4.7, -20.0], rotation = 90 },
+  { role = "CEO", at = [4.7, -25.97], rotation = 90 },
+  { role = "CEF", at = [-28.95, -23.25], rotation = 180 },
+  { role = "RFB1", at = [-28.01, -25.25], rotation = 180 },
+  { role = "RFB2", at = [-30.03, -25.25], rotation = 180 },
+  { role = "ROV2", at = [5.11, -2.23], rotation = 0 },
+  { role = "RSELA", at = [-29.01, -26.75], rotation = 180 },
+  { role = "QSELA", at = [-29.0, -29.69], rotation = 270 },
+  { role = "RSELB", at = [-31.03, -26.75], rotation = 180 },
+  { role = "QSELB", at = [-30.54, -19.81], rotation = 90 },
+  { role = "RGSA", at = [-27.54, -32.62], rotation = 0 },
+  { role = "RGSB", at = [-30.98, -16.88], rotation = 0 },
+  { role = "ROV1", at = [-27.51, -20.25], rotation = 180 },
+  { role = "RILMA", at = [4.91, -0.73], rotation = 0 },
+  { role = "RILMB", at = [4.91, 0.77], rotation = 0 },
+  { role = "REN", at = [-1.72, -3.37], rotation = 0 },
+  { role = "RFLT", at = [6.78, -1.61], rotation = 90 },
+  { role = "RVS1", at = [6.7, -25.01], rotation = 90 },
+  { role = "RVS2", at = [6.7, -27.03], rotation = 90 },
+  { role = "CDVDT", at = [7.4, -7.78], rotation = 90 },
+  { role = "CTMR", at = [7.4, -10.18], rotation = 90 },
+  { role = "CBOOT", at = [5.18, 2.1], rotation = 0 },
+  { role = "CVS", at = [6.68, -29.02], rotation = 0 },
+  { role = "DZ", at = [-28.0, -9.5], rotation = 90 },
+  { role = "RSC", at = [-30.83, -7.85], rotation = 180 },
+  { role = "DSE", at = [-31.3, -9.35], rotation = 0 },
+  { role = "RSM", at = [-30.51, -10.85], rotation = 0 },
+  { role = "RPU", at = [-30.51, -12.35], rotation = 0 },
+  { role = "CIN1", at = [-28.0, -14.5], rotation = 90 },
+  { role = "CIN2", at = [4.2, -31.0], rotation = 90 },
+]
+near = [
+  { role = "L1", pad = "1", to = "8", max = 26.5 },
+  { role = "COUT1", pad = "1", to_role = "U2", to = "5", max = 28.0 },
+  { role = "COUT2", pad = "1", to_role = "U2", to = "5", max = 6.5 },
+  { role = "CEO", pad = "1", to_role = "U2", to = "6", max = 20.5 },
+  { role = "CEF", pad = "1", to_role = "U2", to = "5", max = 32.0 },
+  { role = "RFB1", pad = "1", to_role = "U2", to = "5", max = 33.0 },
+  { role = "RFB2", pad = "1", to = "4", max = 38.5 },
+  { role = "ROV2", pad = "1", to_role = "U2", to = "2", max = 8.5 },
+  { role = "RSELA", pad = "1", to = "4", max = 39.0 },
+  { role = "RSELB", pad = "1", to = "4", max = 40.5 },
+  { role = "RGSA", pad = "1", to_role = "QSELA", to = "1", max = 2.5 },
+  { role = "RGSB", pad = "1", to_role = "QSELB", to = "1", max = 2.5 },
+  { role = "ROV1", pad = "1", to_role = "U2", to = "5", max = 30.0 },
+  { role = "RILMA", pad = "1", to_role = "U2", to = "9", max = 7.5 },
+  { role = "RILMB", pad = "1", to_role = "U2", to = "9", max = 9.0 },
+  { role = "REN", pad = "1", to_role = "U2", to = "1", max = 3.5 },
+  { role = "RFLT", pad = "2", to_role = "U2", to = "4", max = 10.0 },
+  { role = "RVS1", pad = "1", to_role = "U2", to = "6", max = 21.0 },
+  { role = "CDVDT", pad = "1", to_role = "U2", to = "7", max = 9.0 },
+  { role = "CTMR", pad = "1", to_role = "U2", to = "10", max = 9.5 },
+  { role = "CBOOT", pad = "1", to = "8", max = 5.0 },
+]
+
+# light_output: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
+# step and placement review still apply; `near` rows hold what the seed achieved.
+[placement.light_output]
+anchor = "U2"
+anchor_rotation = 0
+place = [
+  { role = "Q1", at = [3.09, 3.95], rotation = 0 },
+  { role = "L1", at = [-17.5, 9.0], rotation = 270 },
+  { role = "DOUT", at = [-8.5, 4.25], rotation = 0 },
+  { role = "D1", at = [7.03, 1.95], rotation = 90 },
+  { role = "Q2", at = [3.09, -3.95], rotation = 0 },
+  { role = "CIN1", at = [-1.32, -3.5], rotation = 180 },
+  { role = "CIN2", at = [-0.35, -7.47], rotation = 90 },
+  { role = "RG1", at = [-2.85, -7.46], rotation = 90 },
+  { role = "RG2", at = [3.61, -7.4], rotation = 0 },
+  { role = "Q3", at = [8.01, -7.4], rotation = 180 },
+  { role = "U1", at = [-0.6, 3.5], rotation = 0 },
+  { role = "CADJ", at = [-5.1, -0.5], rotation = 180 },
+  { role = "RSNS1", at = [7.06, -3.0], rotation = 0 },
+  { role = "RSNS2", at = [1.24, 6.9], rotation = 0 },
+  { role = "RSNS3", at = [9.97, -3.41], rotation = 270 },
+  { role = "RFLT", at = [-3.51, 4.2], rotation = 0 },
+  { role = "RADJ1", at = [-4.66, 1.5], rotation = 0 },
+  { role = "RADJ2", at = [-3.64, 3.0], rotation = 180 },
+  { role = "RENL", at = [-4.65, -3.01], rotation = 90 },
+  { role = "RPWM", at = [7.94, -4.95], rotation = 180 },
+  { role = "ROFF", at = [-11.01, 1.75], rotation = 180 },
+  { role = "RUV1", at = [-6.66, -2.5], rotation = 0 },
+  { role = "RUV2", at = [4.15, -0.51], rotation = 90 },
+  { role = "RILM", at = [-1.71, 5.78], rotation = 180 },
+  { role = "REN", at = [-3.5, 5.81], rotation = 270 },
+  { role = "CDVDT", at = [-1.85, 6.88], rotation = 180 },
+  { role = "CTMR", at = [4.28, 6.3], rotation = 0 },
+  { role = "CVCC", at = [-4.85, -5.48], rotation = 90 },
+  { role = "COFF", at = [-11.04, 0.25], rotation = 180 },
+  { role = "CEF", at = [-6.46, -4.92], rotation = 90 },
+]
+near = [
+  { role = "L1", pad = "1", to_role = "Q1", to = "3", max = 22.0 },
+  { role = "CIN1", pad = "1", to_role = "Q2", to = "2", max = 2.5 },
+  { role = "CIN2", pad = "1", to_role = "Q2", to = "2", max = 4.5 },
+  { role = "RG1", pad = "1", to_role = "Q2", to = "2", max = 6.5 },
+  { role = "RG2", pad = "1", to_role = "Q2", to = "1", max = 3.0 },
+  { role = "CADJ", pad = "1", to = "2", max = 2.5 },
+  { role = "RSNS1", pad = "1", to_role = "Q2", to = "2", max = 4.5 },
+  { role = "RSNS2", pad = "2", to_role = "Q1", to = "2", max = 2.5 },
+  { role = "RSNS3", pad = "2", to = "7", max = 9.0 },
+  { role = "RFLT", pad = "2", to_role = "U1", to = "4", max = 2.0 },
+  { role = "RADJ1", pad = "2", to = "2", max = 3.5 },
+  { role = "RADJ2", pad = "1", to = "2", max = 4.0 },
+  { role = "RENL", pad = "1", to = "3", max = 4.0 },
+  { role = "RPWM", pad = "1", to_role = "Q3", to = "1", max = 2.0 },
+  { role = "ROFF", pad = "1", to = "4", max = 9.0 },
+  { role = "RUV1", pad = "2", to = "1", max = 5.0 },
+  { role = "RUV2", pad = "1", to = "8", max = 2.5 },
+  { role = "RILM", pad = "1", to_role = "U1", to = "9", max = 3.5 },
+  { role = "REN", pad = "1", to_role = "U1", to = "1", max = 4.0 },
+  { role = "CDVDT", pad = "1", to_role = "U1", to = "7", max = 3.5 },
+  { role = "CTMR", pad = "1", to_role = "U1", to = "10", max = 5.5 },
+  { role = "CVCC", pad = "1", to_role = "Q2", to = "2", max = 8.0 },
+  { role = "COFF", pad = "1", to = "4", max = 9.0 },
+]
+
+# EEPROM (docs/layout/io_expander_eeprom.md): pins 5-8 face the MCU, C1 straight off VCC (pin 8). A0-A2 and GND (pins 1-4)
+# share one F.Cu GND pour with one via instead of four fan-out vias, which would perforate the J14 spine on In2.
+[placement.eeprom]
+anchor = "U1"
+anchor_rotation = 0
+place = [
+  { role = "C1", at = [4.7, -1.905], rotation = 0 },
+]
+copper = [
+  { kind = "zone", pad = "4", layer = "F.Cu", rect = [-4.35, -2.35, -1.6, 2.35], solid = true, name = "{net} straps {sheet}" },
+  { kind = "vias", pad = "4", cols = [-3.95], rows = [0.0] },
+]
+near = [
+  { role = "C1", pad = "1", to = "8", max = 2.5 },
+]
+
+# IO Expander (docs/layout/io_expander_eeprom.md): U1 turned so RESET, VCCI, INT, VCCP, SDA, SCL (pins 24-19) face right, towards
+# the EEPROM and the MCU. The bypass caps sit in front of VCCI and VCCP with INT between them and RINT at its end;
+# SDA/SCL drop past CVCCP's pad 1 and run under the EEPROM, RESET leaves above CVCCI. The LED resistors sit on the
+# left at P12/P13, the spare pull-downs under P16/P17, clear of the fan lines (P14/P15) going down to Fan Output.
+[placement.io_expander]
+anchor = "U1"
+anchor_rotation = 270
+place = [
+  { role = "CVCCI", at = [3.62, -1.40], rotation = 0 },
+  { role = "CVCCP", at = [4.30, 0.80], rotation = 0 },
+  { role = "RINT", at = [5.25, -0.81], rotation = 270 },
+  { role = "RSTG", at = [-3.62, 1.35], rotation = 0 },
+  { role = "RSTR", at = [-3.62, 2.42], rotation = 0 },
+  { role = "RSP1", at = [0.76, 3.21], rotation = 0 },
+  { role = "RSP2", at = [3.25, 3.21], rotation = 0 },   # room left of it for RSP1's GND via
+  { role = "RPWR", at = [-3.62, -2.30], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard, so its via sits before the J14 spine starts (x 32.5)
+]
+near = [
+  { role = "CVCCI", pad = "1", to = "23", max = 2.5 },
+  { role = "CVCCP", pad = "1", to = "21", max = 2.5 },
+  { role = "RINT", pad = "2", to = "22", max = 3.5 },    # pull-up past the caps; INT is a slow open-drain line
+  { role = "RSTG", pad = "2", to = "12", max = 2.5 },
+  { role = "RSTR", pad = "2", to = "13", max = 2.5 },
+  { role = "RSP1", pad = "1", to = "16", max = 2.0 },
+  { role = "RSP2", pad = "1", to = "17", max = 2.5 },
+]
+
+# ambient_sensor: the USBLC6 turned 180° so its jack-side pins (4 SCL, 5 VDD, 6 SDA) face J3, 2.3 mm from J3.2; the
+# pull-ups at the MCU-side pins; the AMB_VDD switch chain (QAMB -> RLIM -> CAMB) below them. docs/layout/ambient_sensor.md
+[placement.ambient_sensor]
+anchor = "UESD"
+anchor_rotation = 180
+place = [
+  { role = "RPSCL", at = [3.3, -0.95], rotation = 0 },    # I2C_AMB_SCL (pin 3)
+  { role = "RPSDA", at = [3.3, 0.95], rotation = 180 },   # I2C_AMB_SDA (pin 1)
+  { role = "CAMB", at = [5.3, -0.7], rotation = 90 },     # AMB_VDD hold-up at RLIM.2 and the pull-ups' VDD ends
+  { role = "RLIM", at = [5.0, 3.85], rotation = 90 },
+  { role = "QAMB", at = [1.8, 5.3], rotation = 0 },       # drain towards RLIM.1
+  { role = "RGATE", at = [-0.8, 5.3], rotation = 90 },    # gate pull-up between gate and source
+]
+near = [
+  { role = "RPSCL", pad = "1", to = "3", max = 2.0 },
+  { role = "RPSDA", pad = "2", to = "1", max = 2.0 },
+  { role = "CAMB", pad = "1", to_role = "RLIM", to = "2", max = 3.0 },
+  { role = "RLIM", pad = "1", to_role = "QAMB", to = "3", max = 3.0 },
+  { role = "RGATE", pad = "2", to_role = "QAMB", to = "1", max = 2.5 },
+]
+
+# stepper_channel_2: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
+# step and placement review still apply; `near` rows hold what the seed achieved.
+[placement.stepper_channel_2]
+anchor = "U1"
+anchor_rotation = 0
+place = [
+  { role = "CVS1", at = [-1.5, -8.15], rotation = 90 },
+  { role = "CVS4", at = [8.2, -2.45], rotation = 0 },
+  { role = "CVS2", at = [-4.95, -1.95], rotation = 180 },
+  { role = "CVS3", at = [-4.95, 0.55], rotation = 180 },
+  { role = "C5V1", at = [4.95, 2.45], rotation = 0 },
+  { role = "RSA", at = [3.5, -7.86], rotation = 90 },
+  { role = "RSB", at = [-6.91, -4.45], rotation = 180 },
+  { role = "RENN", at = [-4.46, 2.5], rotation = 0 },
+  { role = "RHPU", at = [7.96, 2.0], rotation = 0 },
+  { role = "DHE", at = [10.32, 2.0], rotation = 0 },
+  { role = "RHS", at = [12.48, 2.0], rotation = 0 },
+  { role = "DH", at = [11.99, -8.65], rotation = 90 },
+  { role = "CIO", at = [-6.48, 2.45], rotation = 180 },
+  { role = "CCP", at = [-7.93, 0.5], rotation = 180 },
+  { role = "CVCP", at = [-7.93, -1.0], rotation = 0 },
+  { role = "CMA2", at = [5.93, -7.0], rotation = 0 },
+  { role = "C5V2", at = [-8.0, 2.47], rotation = 90 },
+  { role = "CH", at = [9.99, -7.48], rotation = 90 },
+  { role = "CMA1", at = [-6.0, -6.93], rotation = 90 },
+  { role = "CMB1", at = [-7.98, -2.45], rotation = 180 },
+  { role = "CMB2", at = [-7.45, -6.48], rotation = 90 },
+]
+near = [
+  { role = "CVS1", pad = "1", to = "28", max = 3.5 },
+  { role = "CVS4", pad = "1", to = "22", max = 4.5 },
+  { role = "CVS2", pad = "1", to = "28", max = 3.0 },
+  { role = "CVS3", pad = "1", to = "28", max = 4.5 },
+  { role = "C5V1", pad = "1", to = "8", max = 6.0 },
+  { role = "RSA", pad = "1", to = "23", max = 5.5 },
+  { role = "RSB", pad = "1", to = "27", max = 6.0 },
+  { role = "RENN", pad = "2", to = "2", max = 4.5 },
+  { role = "RHPU", pad = "1", to = "15", max = 5.5 },
+  { role = "CIO", pad = "1", to = "9", max = 5.5 },
+  { role = "CCP", pad = "1", to = "4", max = 5.5 },
+  { role = "CVCP", pad = "2", to = "6", max = 6.0 },
+  { role = "CMA2", pad = "1", to = "21", max = 7.0 },
+  { role = "C5V2", pad = "1", to = "8", max = 7.0 },
+  { role = "CMA1", pad = "1", to = "24", max = 8.0 },
+  { role = "CMB1", pad = "1", to = "26", max = 7.5 },
+  { role = "CMB2", pad = "1", to = "1", max = 7.5 },
+]
+
+# mcu: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
+# step and placement review still apply; `near` rows hold what the seed achieved.
+[placement.mcu]
+anchor = "U1"
+anchor_rotation = 0
+place = [
+  { role = "Y1", at = [-10.03, 0.75], rotation = 0 },
+  { role = "CVDD1", at = [-7.67, -3.03], rotation = 90 },
+  { role = "FBREF", at = [-10.46, -2.25], rotation = 180 },
+  { role = "FBVDD", at = [-10.46, -4.25], rotation = 0 },
+  { role = "RBOOT", at = [5.69, -7.75], rotation = 0 },
+  { role = "RSCL", at = [-2.26, -7.67], rotation = 0 },
+  { role = "RUART", at = [0.24, -7.67], rotation = 0 },
+  { role = "RSDA", at = [-4.26, -7.67], rotation = 0 },
+  { role = "RDENPD", at = [5.69, 7.75], rotation = 0 },
+  { role = "RUARTPU", at = [-0.78, -9.17], rotation = 0 },
+  { role = "CREF1", at = [-12.75, -2.73], rotation = 90 },
+  { role = "CVDD2", at = [-9.19, -5.75], rotation = 180 },
+  { role = "CVBAT", at = [-7.67, -5.73], rotation = 90 },
+  { role = "CREF2", at = [-14.25, -2.73], rotation = 90 },
+  { role = "CX1", at = [-13.88, 0.27], rotation = 90 },
+  { role = "CX2", at = [-8.19, 3.75], rotation = 180 },
+  { role = "CNRST", at = [-8.16, 5.25], rotation = 180 },
+]
+near = [
+  { role = "CVDD1", pad = "1", to = "8", max = 3.5 },
+  { role = "FBREF", pad = "1", to = "7", max = 5.0 },
+  { role = "FBVDD", pad = "2", to = "8", max = 6.0 },
+  { role = "RBOOT", pad = "1", to = "46", max = 5.5 },
+  { role = "RSCL", pad = "2", to = "60", max = 2.5 },
+  { role = "RUART", pad = "2", to = "55", max = 2.5 },
+  { role = "RSDA", pad = "2", to = "61", max = 3.0 },
+  { role = "RDENPD", pad = "1", to = "39", max = 7.5 },
+  { role = "RUARTPU", pad = "1", to = "6", max = 9.5 },
+  { role = "CREF1", pad = "1", to = "7", max = 8.0 },
+  { role = "CVDD2", pad = "1", to = "8", max = 7.0 },
+  { role = "CVBAT", pad = "1", to = "6", max = 5.0 },
+  { role = "CREF2", pad = "1", to = "7", max = 9.5 },
+  { role = "CX1", pad = "1", to = "11", max = 9.0 },
+  { role = "CX2", pad = "1", to = "10", max = 4.0 },
+  { role = "CNRST", pad = "1", to = "12", max = 4.5 },
+]
+
+# fan_output: the eFuse turned 90° so IN enters at the left strip end (CIN) and OUT leaves at the right one, straight
+# through COUT and DOUT to J16.2. The ILM / dV/dt / timer row is the approved Stepper Supply column (SLVSFC9C 8.4.1)
+# turned with it; EN and FLT sit under their pins. PWM sink and tach input below J16. docs/layout/fan_output.md
+[placement.fan_output]
+anchor = "U1"
+anchor_rotation = 90
+place = [
+  { role = "CIN", at = [-2.55, 1.5], rotation = 270 },    # IN cap at the IN strip's left end, GND pad down out of the J14 spine window
+  { role = "CTMR", at = [-2.0, -3.0], rotation = 90 },    # ITIMER (pin 10)
+  { role = "RILMA", at = [-0.85, -3.0], rotation = 90 },  # ILM (pin 9)
+  { role = "RILMB", at = [0.3, -3.0], rotation = 90 },
+  { role = "CDVDT", at = [1.45, -3.0], rotation = 90 },   # dV/dt (pin 7)
+  { role = "REN", at = [-0.95, 2.6], rotation = 270 },    # EN (pin 1); the gap to RFLT takes the pin 2 GND via
+  { role = "RFLT", at = [0.95, 2.6], rotation = 90 },     # FLT (pin 4)
+  { role = "COUT", at = [2.6, 0.7], rotation = 270 },     # FAN_VP on top, at the OUT strip's right end
+  { role = "DOUT", at = [5.45, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
+  { role = "Q1", at = [16.1, -1.3], rotation = 270 },     # drain down to J16.4
+  { role = "RS", at = [14.8, -3.85], rotation = 180 },    # source resistor, above the source
+  { role = "RPU", at = [17.4, -3.85], rotation = 180 },   # gate pull-up, above the gate
+  { role = "RTS", at = [13.3, -0.35], rotation = 90 },    # tach series resistor above J16.3
+  { role = "RTPU", at = [12.26, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
+  { role = "CT", at = [13.1, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
+  { role = "DT", at = [9.9, -3.2], rotation = 180 },
+]
+near = [
+  { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  { role = "CTMR", pad = "1", to = "10", max = 2.5 },     # ITIMER
+  { role = "RILMA", pad = "1", to = "9", max = 2.5 },     # ILM
+  { role = "RILMB", pad = "1", to = "9", max = 2.5 },
+  { role = "CDVDT", pad = "1", to = "7", max = 2.5 },     # dV/dt
+  { role = "REN", pad = "1", to = "1", max = 2.0 },       # EN
+  { role = "RFLT", pad = "2", to = "4", max = 2.0 },      # FLT
+  { role = "COUT", pad = "1", to = "6", max = 3.0 },
+  { role = "DOUT", pad = "1", to = "6", max = 6.0 },
+  { role = "RPU", pad = "2", to_role = "Q1", to = "1", max = 2.0 },
+  { role = "RS", pad = "1", to_role = "Q1", to = "2", max = 2.0 },
+  { role = "RTPU", pad = "2", to_role = "RTS", to = "1", max = 1.5 },
+  { role = "CT", pad = "1", to_role = "RTS", to = "2", max = 1.5 },
+  { role = "DT", pad = "1", to_role = "CT", to = "1", max = 2.5 },
+]
+
+# Dew Probe (J4, J5 PJ-320D; docs/layout/dew_probe.md): the USBLC6 turned 90 degrees so I/O1 (pin 1) and GND
+# (pin 2) face the jack's tip pad below; the probe line runs tip -> UESD.1 -> RPU/RS, clamp first (DP-L1). RPU, RS
+# and CF stack on the pin-1 side, PROBE pads facing UESD.1, CF at RS's ADC end; VREF_PROBE and ADC leave upwards.
+# GND pin: a solid F.Cu pour down to two vias into the In1 plane, the clamp current's return (placement review 10).
+[placement.dew_probe]
+anchor = "UESD"
+anchor_rotation = 90
+place = [
+  { role = "RPU", at = [-2.75, 1.14],  rotation = 0 },
+  { role = "RS",  at = [-2.75, 0.10],  rotation = 180 },
+  { role = "CF",  at = [-2.75, -0.94], rotation = 0 },
+]
+copper = [
+  { kind = "zone", pad = "2", layer = "F.Cu", rect = [-0.45, 0.6, 1.45, 2.9], solid = true, name = "{net} ESD {sheet}" },
+  { kind = "vias", pad = "2", cols = [0.0, 1.0], rows = [2.35] },
+]
+near = [
+  { role = "RPU", pad = "2", to = "1", max = 1.5 },
+  { role = "RS", pad = "1", to = "1", max = 2.0 },
+  { role = "CF", pad = "1", to_role = "RS", to = "2", max = 1.5 },
+]
+
+# Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
+# turned 270 degrees by its block so the OUT pins face J9 below. Local frame as the block test: control parts on -x,
+# OUT pins on +x. Copper, all relative to U1:
+# - OUT pour from the OUT pins straight to J9 pin 1 (local x 10.5 = board y 111, short of the GND pin at 113.6).
+# - VS: 8 exposed-pad vias into the In2 +12V plane (VS is +12V_IN) and a B.Cu island, the datasheet's 2s2p case
+#   (Fig 9: about 33 K/W). On top, a strip between the pin rows and two wings beside the package, as far as the rect
+#   allows; #80 rule 2's 300 mm² of top copper is the 1s0p case at 70 um (Fig 5, Fig 10).
+[placement.power_output_4]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 9.3], priority = 1, solid = true, name = "VS strip {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 9.3], priority = 0, solid = true, name = "VS wing {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]
+
+
+# Power Output 5 (Dew Channel 2, J10 RCA): PO4's table, the strip and left wing stopped at local y 7.0 (board x 34.5)
+# to stay in the rect and clear of H2's keep-out (x 27-34). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
+[placement.power_output_5]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 7.0], priority = 1, solid = true, name = "VS strip {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 7.0], priority = 0, solid = true, name = "VS wing {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]
+
+# Power Output 1-3 (J6 Host 5 A, J7, J8; Micro-Fit 2x1, OUT is pin 1, the far pin): PO4's table packed to 9.7 mm
+# across for the 10 mm connector pitch (#116 O1b), turned 90 degrees so the OUT pins face the connector. No wings:
+# #80 rule 2 as restated in #116 needs the 8 EP vias into In2 and the strip. The OUT pour reaches past pin 1
+# (local x 13 = board y 6.6) and splits round the GND pin.
+[placement.power_output_top]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.8],  rotation = 0 },
+  { role = "CVSGND",   at = [-2.6, -3.85], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -3.1], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.8], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.65], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 0.5],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 1.65], rotation = 180 },
+  { role = "DZ1",      at = [-6.3, 3.4],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 1.65], rotation = 180 },
+  { role = "CSENSE",   at = [-8.0, 0.0],  rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.8], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.1],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 13.0, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -4.8, 2.0, 4.8], priority = 1, solid = true, name = "VS strip {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]

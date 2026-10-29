@@ -77,7 +77,7 @@ def note():
     return f"""MCU
 Purpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).
 Requirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)
-Status: DRAFT
+Status: REVIEW
 Interface: {iface}
 Key refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)
 Package exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)

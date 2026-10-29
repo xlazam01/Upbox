@@ -19,7 +19,7 @@ F1206 = "Fuse:Fuse_1206_3216Metric"
 NOTE = """Logic Power
 Purpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.
 Requirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)
-Status: DRAFT
+Status: REVIEW
 Interface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)
 Key refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)
 Package exceptions: R1 (RTAP 1206, tap-short pulse), L1 (11.6 x 10 mm inductor, the Servo Rail and Light Output part, #152)

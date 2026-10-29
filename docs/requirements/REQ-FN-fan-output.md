@@ -1,6 +1,6 @@
 # REQ-FN: Fan Output block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #83
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #83
 
 The contract for the Fan Output sheet on the Base Unit (`fan_output.kicad_sch`), written before the circuit (SCH-CAL-01). The Fan Output is optional active cooling for the box: PB-08 passes with only 0.5 K of margin, and that margin rests on assumptions the bring-up measurement confirms (#80, #83). The 4-pin JST PH connector is chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-FN](TRACE-FN.md); the numbers live in `hw/calc/fan_output.py`.
 

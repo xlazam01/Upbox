@@ -102,6 +102,6 @@ def project():
 
 
 if __name__ == "__main__":
-    for f in HERE.glob("*.kicad_*"):
+    for f in HERE.glob("*.kicad_sch"):   # the board and KiCad's board setup in the project file are kept (pcbgen)
         f.unlink()
     project().write(HERE)

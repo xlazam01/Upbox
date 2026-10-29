@@ -13,7 +13,7 @@ Decided in [#80](https://github.com/xlazam01/Upbox/issues/80) (user approval 202
 
 | Part | Case | Loss | Thermal resistance (source) | TJ | Limit |
 |---|---|---|---|---|---|
-| BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base Host Output 5.5 A) | 0.58 W | 51 K/W, 1s0p at 300 mm² (Rev 1.11 p12 Fig 10) | 79 °C | 120 °C |
+| BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base Host Output 5.5 A) | 0.58 W | 70 K/W target, rule 2 below (2s2p 33.7 K/W, Rev 1.11 p10 Table 6) | 90 °C | 120 °C |
 | IRFS7430 ideal diode (tab = drain) | 15 A | 0.43 W | 40 K/W on 1 in² (p2 RθJA) | 67 °C | 100 °C (RDS(on) read point) |
 | IPB017N10N5LF hot-swap (tab = drain) | 15 A | 0.54 W | 40 K/W on 6 cm² (Rev 2.3 p3 Table 3) | 71 °C | 100 °C |
 | HoCG2512 2.5 mΩ shunt | 15 A | 0.57 W | 33.3 K/W from the power curve, 3 W to 70 °C, zero at 170 °C (A2 p3) | 69 °C | 136 °C |
@@ -37,7 +37,11 @@ Box heat (PB-08) is unchanged: 2.8 W in the 11.5 A design case gives 49.5 °C in
 ## Layout constraints (for the layout gate, #79)
 
 1. Stackup as in decision 1, with L2 GND unbroken under the TMC2209s and the TPS259470L.
-2. **BTS7008 ×5:** at least **300 mm²** of top-layer VS (+12V) copper attached to each exposed pad. A shared +12V pour counts only once per switch, so neighbouring switches each need their own 300 mm². Add EP vias to an L3 +12V pour as extra margin.
+2. **BTS7008 ×5: RthJA ≤ 70 K/W per switch** (restated in [#116](https://github.com/xlazam01/Upbox/issues/116), 2026-10-29; it was 300 mm² of top-layer VS copper per switch).
+   - **Why a target, not an area:** the 300 mm² came from Fig 10, the 1s0p case on 70 µm copper with no planes. This board has planes, and no switch row has room for 300 mm² of its own top copper.
+   - **The limit:** PO-10 allows 121 K/W at 6 A DC (0.58 W from 50 °C to 120 °C). 70 K/W gives 90 °C and leaves 30 K for the board warming under its neighbours and for the estimate below.
+   - **How a switch meets it:** at least **8 vias (0.3 mm) in the exposed pad into the L3 +12V plane** (VS is `+12V_IN`), the plane unbroken under the switch, and top VS copper joining the exposed pad around the package. Top-layer area beyond that is margin, not required.
+   - **The estimate** [INFERENCE]: the datasheet's 2s2p board gives 33.7 K/W (Rev 1.11 p10 Table 6: two 35 µm inner planes, vias into the first). This board has one 17.5 µm (0.5 oz) +12V plane with the 17.5 µm GND plane coupled to it through the core. A fin model of the spreading puts that at about 1.7 × the JEDEC figure, about 58 K/W. The calc asserts the target is at least 1.7 × 33.7. Bring-up measures it.
 3. **IRFS7430 (QRP):** drain tab on at least **645 mm²** (1 in²) of copper.
 4. **IPB017N10N5LF (QHS):** drain tab on at least **600 mm²** (6 cm²) of copper.
 5. **Shunt:** the datasheet's (S) large-electrode recommended pads (HoCG2512 p2), each pad flowing into the wide input-path pours. Take the Kelvin taps from the pads (REQ-IP).

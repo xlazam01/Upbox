@@ -1,0 +1,24 @@
+== R2: R2: PO1-3 down to y 49 (300 mm² top copper each); IO+EEPROM, Fan and Light shift down; MCU L-shaped
+block                    n  parts   rect  fill Cu need Cu free left
+Input_Protection_1      31   1019   1522   67%    1245     503 
+Power_Output_1          14     93    396   23%     300     303 
+Power_Output_2          14     93    396   23%     300     303 
+Power_Output_3          14     93    396   23%     300     303 
+Stepper_Supply_1         8     28    150   19%       0     122 
+Stepper_Channel_1       22    248    338   74%       0      89 
+Logic_Power_1           22    299    410   73%       0     111 2
+Ambient_Sensor_1         7     47     94   51%       0      46 
+MCU_1                   19    299    603   50%       0     304 
+IO_Expander_1            9     45    168   27%       0     123 
+EEPROM_1                 2     43    168   26%       0     125 
+Fan_Output_1            18    157    264   60%       0     107 
+Light_Output_1          31    376    576   65%       0     200 
+Servo_Rail_1            36    562    922   61%       0     359 
+Power_Output_4          14     93    525   18%     300     432 
+Dew_Probe_1              4     21    168   12%       0     147 
+Power_Output_5          14     93    424   22%     300     331 
+Dew_Probe_2              4     21    120   17%       0      99 
+Stepper_Channel_2       22    248    540   46%       0     292 
+unassigned blocks: []
+not fitted: ['C301', 'C304']
+ratsnest (signals, MST) 6655 mm

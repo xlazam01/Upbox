@@ -14,7 +14,7 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
 NOTE = """Dew Probe (one probe)
 Purpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3, ≤ 150 nA counted in SN-08.
 Requirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements/REQ-SN-sensors.md)
-Status: DRAFT
+Status: REVIEW
 Interface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)
 Key refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)
 Open: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."""

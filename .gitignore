@@ -14,3 +14,11 @@ __pycache__/
 # Claude Code agent worktrees
 .claude/worktrees/
 *.kicad_prl
+
+# pcbgen: the hash of the board as the tool last wrote it, and the router's scratch files
+.pcbgen-stamp
+hw/**/out/*.dsn
+hw/**/out/*.ses
+hw/**/out/freerouting.log
+hw/**/out/logs/
+hw/base_unit/out/drc.json

@@ -1,12 +1,10 @@
 # Placement and routing spike: Power Output block test
 
+> **Merged into `hw/tools/pcbgen` by [#109](https://github.com/xlazam01/Upbox/issues/109).** The pipeline `pnr.py` became the tool's `--place`, `--route` and `--check` steps, and `layout.toml` became [`hw/blocktest/power_output/board.toml`](../../blocktest/power_output/board.toml). The board now lives beside its schematic: run `pcbgen.py hw/blocktest/power_output --place --route --check`. This folder keeps the spike's write-up and its renders as they were on 2026-10-27.
+
 Spike for [#105](https://github.com/xlazam01/Upbox/issues/105): how far Claude can take placement and routing on its own. The board is the Power Output block test (`hw/blocktest/power_output`): two BTS7008-1EPP channels, 32 footprints and 28 nets, on a 56 × 44 mm 4-layer board, built with the fab rules answered on #105.
 
-```
-"C:/Program Files/KiCad/10.0/bin/python.exe" hw/spikes/pnr_power_output/pnr.py
-```
-
-One run takes 23–48 s, with no human step: placement, planes, fan-out, autorouting, outer pours, DRC, project checks and renders. The exit code is 0 only when DRC, schematic parity and every project check pass.
+One run took 23–48 s, with no human step: placement, planes, fan-out, autorouting, outer pours, DRC, project checks and renders. The exit code was 0 only when DRC, schematic parity and every project check passed.
 
 ![top 3D render](out/render_top.png)
 
@@ -101,7 +99,4 @@ On the 99 mm Base Unit, the 12 V input path (J1 → input protection → bulk) s
 
 ## Files
 
-- [`pnr.py`](pnr.py), the pipeline. It runs with KiCad 10's Python, Freerouting 1.9.0 (`FREEROUTING`) and a Python with PyMuPDF for the PNGs (`RASTER_PY`).
-- [`layout.toml`](layout.toml), the source of truth: board, rules, net classes with currents and carriers, placement, pours and checks.
-- `power_output_test.*`, the generated project. The schematics are copied from `hw/blocktest/power_output` on every run.
-- [`out/`](out), the renders, DRC report and summary.
+- [`out/`](out), the spike's renders, DRC report and summary. The code and the generated project were removed when they were merged into `pcbgen`. They are in the git history before #109.

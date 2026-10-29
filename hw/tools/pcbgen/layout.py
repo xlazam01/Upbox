@@ -1,0 +1,466 @@
+"""Block placement, the script's power copper and autorouting for pcbgen (ADR 0012).
+
+Board frame: origin = the board's top-left corner, x right, y down (KiCad sheet axes); `[board] origin` is where
+that corner sits on the sheet. A block's parts are placed relative to its anchor part by schematic `Role`, from
+`[placement.<sheet file stem>]`, once per `[[block]]` instance that has an `at`.
+
+The script's copper (planes, block copper, spine pours and via arrays, fan-out) lives in the group COPPER and is
+redrawn on every --place. The outer pours of --route live in POURS. Everything else that is copper is routing.
+"""
+
+import fnmatch
+import math
+import os
+import subprocess
+import time
+
+import pcbnew
+import pcbgen
+from pcbgen import mm, to_mm, vec
+
+COPPER = "pcbgen copper"
+POURS = "pcbgen pours"
+LAYER_NO = {"F.Cu": 1, "In1.Cu": 2, "In2.Cu": 3, "B.Cu": 4}
+# Freerouting 1.9.0 jar on Java 17: the 2.5.0 native Windows CLI crashes on loading a board (GraalVM
+# serialization error) and 2.x jars need Java 21.
+FREEROUTING = os.environ.get("FREEROUTING", "C:/Users/marti/tools/freerouting-1.9.0/freerouting-1.9.0.jar")
+
+
+# --- groups and state ------------------------------------------------------------------------------------------
+
+def group(board, name, create=False):
+    g = next((g for g in board.Groups() if g.GetName() == name), None)
+    if g is None and create:
+        g = pcbnew.PCB_GROUP(board)
+        g.SetName(name)
+        board.Add(g)
+    return g
+
+
+def drop_group(board, name):
+    g = group(board, name)
+    if g is None:
+        return
+    for item in list(g.GetItems()):
+        g.RemoveItem(item)
+        board.Delete(item)
+    board.Delete(g)
+
+
+def footprint_state(board):
+    """What routing depends on: every footprint's position (to 1 µm: the SES import snaps placements to the
+    Specctra grid), side, footprint and pad nets."""
+    return {fp.GetReference(): (round(fp.GetPosition().x, -3), round(fp.GetPosition().y, -3),
+                                round(fp.GetOrientationDegrees(), 3),
+                                fp.IsFlipped(), str(fp.GetFPID().GetLibItemName()),
+                                tuple((p.GetNumber(), p.GetNetname()) for p in fp.Pads()))
+            for fp in board.GetFootprints()}
+
+
+def copper_signature(items):
+    sig = []
+    for it in items:
+        if isinstance(it, pcbnew.ZONE):
+            o = it.Outline()
+            pts = tuple((o.CVertex(i).x, o.CVertex(i).y) for i in range(o.TotalVertices()))
+            sig.append(("zone", it.GetZoneName(), it.GetNetname(), it.GetFirstLayer(), it.GetAssignedPriority(), pts))
+        elif it.GetClass() == "PCB_VIA":
+            sig.append(("via", it.GetPosition().x, it.GetPosition().y, it.GetNetname(), it.GetWidth(pcbnew.F_Cu),
+                        it.GetDrill()))
+        else:
+            sig.append(("track", it.GetStart().x, it.GetStart().y, it.GetEnd().x, it.GetEnd().y, it.GetLayer(),
+                        it.GetNetname(), it.GetWidth()))
+    return sorted(sig, key=repr)
+
+
+def clear_routing(board):
+    """Delete the autorouted copper: every track and via that is neither the script's nor locked by hand."""
+    g = group(board, COPPER)
+    ours = {it.m_Uuid.AsString() for it in g.GetItems()} if g else set()
+    gone = [t for t in board.GetTracks() if not t.IsLocked() and t.m_Uuid.AsString() not in ours]
+    for t in gone:
+        board.Delete(t)
+    drop_group(board, POURS)
+    return len(gone)
+
+
+# --- copper primitives -----------------------------------------------------------------------------------------
+
+def zone(board, net, layer, pts, priority=0, name="", solid=False, poly=None):
+    z = pcbnew.ZONE(board)
+    z.SetLayer(layer)
+    z.SetNetCode(board.FindNet(net).GetNetCode())
+    z.SetAssignedPriority(priority)
+    z.SetZoneName(name or net)
+    z.SetMinThickness(mm(0.2))
+    z.SetThermalReliefGap(mm(0.3))
+    z.SetThermalReliefSpokeWidth(mm(0.4))
+    if solid:  # current path: solid, no thermal spokes
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    if poly is not None:
+        z.Outline().Append(poly)  # a copy: SetOutline would take the Python-owned polygon and crash the save
+    else:
+        outline = z.Outline()
+        outline.NewOutline()
+        for x, y in pts:
+            outline.Append(mm(x), mm(y))
+    board.Add(z)
+    return z
+
+
+def rect(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def via(board, net, at, size):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(vec(*at))
+    v.SetWidth(mm(size[0]))
+    v.SetDrill(mm(size[1]))
+    v.SetNetCode(board.FindNet(net).GetNetCode())
+    v.SetLocked(True)  # the router keeps locked copper
+    board.Add(v)
+    return v
+
+
+def track(board, net, a, b, width, layer=pcbnew.F_Cu):
+    t = pcbnew.PCB_TRACK(board)
+    t.SetStart(a)
+    t.SetEnd(b)
+    t.SetWidth(mm(width))
+    t.SetLayer(layer)
+    t.SetNetCode(board.FindNet(net).GetNetCode())
+    t.SetLocked(True)
+    board.Add(t)
+    return t
+
+
+# --- block placement -------------------------------------------------------------------------------------------
+
+def instances(cfg, comps, fps):
+    """Each [[block]] with an `at`: its spec, footprints by role, and a block-to-sheet transform."""
+    ox, oy = cfg["board"]["origin"]
+    for blk in cfg.get("block", []):
+        if "at" not in blk:
+            continue
+        path = f"/{blk['sheet']}/"
+        refs = [r for r in fps if r in comps and comps[r]["sheet"] == path]  # holes are board-only
+        if not refs:
+            raise SystemExit(f"[[block]] {blk['sheet']}: no parts on that sheet")
+        stem = blk.get("placement") or os.path.splitext(os.path.basename(comps[refs[0]]["sheetfile"]))[0]
+        spec = cfg.get("placement", {}).get(stem)  # a block may name its own table when its rects need another shape
+        if spec is None:
+            raise SystemExit(f"[[block]] {blk['sheet']} has an `at` but there is no [placement.{stem}]")
+        by_role = {comps[r]["fields"].get("Role"): fps[r] for r in refs}
+        ax, ay = blk["at"]
+        rot = blk.get("rotation", 0)
+        if rot % 90:
+            raise SystemExit(f"[[block]] {blk['sheet']}: rotation must be a multiple of 90°")
+        c, s = round(math.cos(math.radians(rot))), round(math.sin(math.radians(rot)))
+
+        def xf(dx, dy, ax=ax, ay=ay, c=c, s=s):  # KiCad rotation is counter-clockwise on screen, y down
+            return ox + ax + dx * c + dy * s, oy + ay - dx * s + dy * c
+
+        yield blk, spec, by_role, xf, rot
+
+
+def place_blocks(board, cfg, comps, fps):
+    """Stamp every block instance from its role-relative placement. Locked footprints stay where they are."""
+    for blk, spec, by_role, xf, rot in instances(cfg, comps, fps):
+        roles = [(spec["anchor"], (0.0, 0.0), spec.get("anchor_rotation", 0))] + [
+            (p["role"], p["at"], p.get("rotation", 0)) for p in spec["place"]]
+        missing = [r for r, _, _ in roles if r not in by_role]
+        if missing:
+            raise SystemExit(f"[[block]] {blk['sheet']}: no part with role {', '.join(missing)}")
+        kept = []
+        for role, (dx, dy), r in roles:
+            fp = by_role[role]
+            if fp.IsLocked():
+                kept.append(fp.GetReference())
+                continue
+            g = fp.GetParentGroup()
+            if g:
+                g.RemoveItem(fp)
+            fp.SetOrientationDegrees((r + rot) % 360)
+            fp.SetPosition(vec(*xf(dx, dy)))
+            if fp.GetAttributes() & pcbnew.FP_SMD:  # no room for references on the silkscreen at 0402
+                fp.Reference().SetLayer(pcbnew.F_Fab)
+        unplaced = sorted(fp.GetReference() for role, fp in by_role.items() if role not in {r for r, _, _ in roles})
+        print(f"  {blk['sheet']}: {len(roles) - len(kept)} placed"
+              + (f", locked kept {' '.join(kept)}" if kept else "")
+              + (f", not in [placement]: {' '.join(unplaced)}" if unplaced else ""))
+
+
+# --- power copper ----------------------------------------------------------------------------------------------
+
+def power_copper(board, cfg, comps, clear_routing_too):
+    """Redraw the script's copper in COPPER: planes, block copper, spines, then the plane-net fan-out. Routing is
+    cleared when a footprint moved or this copper came out different; otherwise it stays."""
+    old = group(board, COPPER)
+    if old:
+        old.SetName(COPPER + " old")
+    g = group(board, COPPER, create=True)
+    b = cfg["board"]
+    ox, oy = b["origin"]
+    inset = 0.5
+    bx0, by0, bx1, by1 = ox + inset, oy + inset, ox + b["width"] - inset, oy + b["length"] - inset
+    keep = []  # no fan-out vias here: current-carrying pours
+
+    def add(item):
+        g.AddItem(item)
+        return item
+
+    whole = rect(ox, oy, ox + b["width"], oy + b["length"])
+    for p in cfg.get("plane", []):
+        add(zone(board, p["net"], board.GetLayerID(p["layer"]), whole, name=p["name"]))
+
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    for blk, spec, by_role, xf, rot in instances(cfg, comps, fps):
+        anchor = by_role[spec["anchor"]]
+        for c in spec.get("copper", []):
+            net = by_role[c.get("role", spec["anchor"])].FindPadByNumber(c["pad"]).GetNetname()
+            if c["kind"] == "zone":
+                (x0, y0), (x1, y1) = xf(*c["rect"][:2]), xf(*c["rect"][2:])
+                x0, x1 = max(min(x0, x1), bx0), min(max(x0, x1), bx1)
+                y0, y1 = max(min(y0, y1), by0), min(max(y0, y1), by1)
+                layer = board.GetLayerID(c["layer"])
+                add(zone(board, net, layer, rect(x0, y0, x1, y1), priority=c.get("priority", 2),
+                         name=c.get("name", "{net}").format(net=net, sheet=blk["sheet"]), solid=c.get("solid", False)))
+                if c.get("no_fanout"):
+                    keep.append((x0, y0, x1, y1))
+            elif c["kind"] == "vias":
+                for cx in c["cols"]:
+                    for cy in c["rows"]:
+                        add(via(board, net, xf(cx, cy), cfg["rules"]["via"]))
+            else:
+                raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone or vias")
+
+    obstacles = Obstacles(board, cfg, keep)
+    obstacles.vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y)) for v in g.GetItems()
+                      if v.GetClass() == "PCB_VIA"]
+    for s in cfg.get("spine", []):
+        spine(board, cfg, s, add, obstacles)
+    fanout(board, cfg, add, obstacles)
+
+    same = old is not None and copper_signature(old.GetItems()) == copper_signature(g.GetItems())
+    if same:  # keep the old copper and its fill: no UUID churn in the board file
+        drop_group(board, COPPER)
+        old.SetName(COPPER)
+    elif old:
+        drop_group(board, COPPER + " old")
+    if clear_routing_too or not same:
+        n = clear_routing(board)
+        if n:
+            print(f"  placement or power copper changed: {n} routed tracks and vias cleared, route again")
+
+
+class Obstacles:
+    """Where a script via may go: inside the board, outside copper keep-outs and current pours, clear of every pad
+    by the larger net-class clearance, and clear of the vias placed so far."""
+
+    def __init__(self, board, cfg, keep):
+        r = cfg["rules"]
+        self.size = r["min_via"]
+        self.rad = self.size[0] / 2
+        self.min_clear = r["min_clearance"]
+        self.classes = cfg.get("netclass", [])
+        self.keep = keep
+        b = cfg["board"]
+        ox, oy = b["origin"]
+        self.edge = (ox + 0.5, oy + 0.5, ox + b["width"] - 0.5, oy + b["length"] - 0.5)
+        self.rules = [z for z in board.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+        self.pads = [p for fp in board.GetFootprints() for p in fp.Pads()
+                     if p.IsOnLayer(pcbnew.F_Cu) or p.IsOnLayer(pcbnew.B_Cu)]
+        self.boxes = [(p, to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom()))
+                      for p in self.pads for bb in [p.GetBoundingBox()]]
+        self.vias = []
+
+    def clearance(self, net):
+        c = next((c for c in self.classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
+        return c["clearance"] if c else self.min_clear
+
+    def free(self, x, y, net, size=None, own=None, path=()):
+        """Room for a via of `net` at (x, y), and for the straight track to it from the points in `path`;
+        `own` is the pad the via serves (its own pad does not block the track)."""
+        rad = (size or self.size)[0] / 2
+        ex0, ey0, ex1, ey1 = self.edge
+        if not (ex0 < x < ex1 and ey0 < y < ey1):
+            return False
+        if any(k[0] - rad < x < k[2] + rad and k[1] - rad < y < k[3] + rad for k in self.keep):
+            return False
+        if any(z.Outline().Contains(vec(x, y)) for z in self.rules):
+            return False
+        if any(math.hypot(x - vx, y - vy) < (size or self.size)[0] + 0.25 for vx, vy in self.vias):
+            return False
+        for p, x0, y0, x1, y1 in self.boxes:
+            gap = max(self.clearance(net), self.clearance(p.GetNetname()))
+            x0, y0, x1, y1 = x0 - gap, y0 - gap, x1 + gap, y1 + gap
+            if p is own:
+                px, py = to_mm(own.GetPosition().x), to_mm(own.GetPosition().y)
+                if x0 - rad < x < x1 + rad and y0 - rad < y < y1 + rad and math.hypot(x - px, y - py) < rad + 0.3:
+                    return False
+                continue
+            if x0 - rad < x < x1 + rad and y0 - rad < y < y1 + rad:
+                return False
+            for sx, sy, w in path:  # sample points of the track to the via, with its half width
+                if x0 - w < sx < x1 + w and y0 - w < sy < y1 + w:  # any other pad, same net included
+                    return False
+        return True
+
+
+def fanout(board, cfg, add, obs):
+    """Vias per SMD pad of the plane nets, next to the pad and clear of every other pad and via, each with a short
+    track at 0, 45 or 90 degrees: the plane connections are placed, not left to the autorouter. Parts whose
+    reference starts with a `[fanout] multi` prefix (capacitors, TVS) get two vias a pad, three on a pad of 4 mm² or
+    more, so a bypass or clamp current does not share one via's inductance (pcb-layout PW-12, MOT-41)."""
+    nets = cfg.get("fanout", {}).get("nets", [])
+    multi = tuple(cfg.get("fanout", {}).get("multi", []))
+    g = group(board, COPPER)
+    pours = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE) and z.GetFirstLayer() == pcbnew.F_Cu]
+    width = 0.3
+    rad = obs.rad
+    placed = 0
+    for pad in obs.pads:  # the same proxies as the obstacle boxes: `own` is compared by identity
+        fp = pad.GetParentFootprint()
+        net = pad.GetNetname()
+        if net not in nets or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD or not pad.IsOnLayer(pcbnew.F_Cu):
+            continue
+        px, py = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
+        if not (obs.edge[0] < px < obs.edge[2] and obs.edge[1] < py < obs.edge[3]):
+            continue  # a part still off board, waiting for its block
+        if any(pad.HitTest(vec(vx, vy)) for vx, vy in obs.vias):
+            continue  # thermal or spine vias already in the pad
+        if any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours):
+            continue  # inside a pour of its own net, which has its own vias
+        dx, dy = px - to_mm(fp.GetPosition().x), py - to_mm(fp.GetPosition().y)
+        base = round(math.degrees(math.atan2(dy, dx)) / 90) * 90  # away from the part, snapped to an axis
+        bb = pad.GetBoundingBox()
+        w, h = to_mm(bb.GetWidth()), to_mm(bb.GetHeight())
+        want = (3 if w * h >= 4.0 else 2) if multi and fp.GetReference().startswith(multi) else 1
+        got = 0
+        for _ in range(want):
+            spot = None
+            for d in (0.25, 0.6, 1.0):
+                for turn in (0, 90, -90, 45, -45, 135, -135, 180):
+                    a = math.radians(base + turn)
+                    ca, sa = round(math.cos(a), 6), round(math.sin(a), 6)
+                    # from the pad centre out past the pad edge along this direction
+                    reach = (w / 2 / abs(ca) if abs(ca) > 1e-6 else math.inf)
+                    reach = min(reach, h / 2 / abs(sa) if abs(sa) > 1e-6 else math.inf)
+                    x, y = px + (reach + rad + d) * ca, py + (reach + rad + d) * sa
+                    path = [(px + (x - px) * t, py + (y - py) * t, width / 2) for t in (0.25, 0.5, 0.75)]
+                    if obs.free(x, y, net, own=pad, path=path):
+                        spot = (x, y)
+                        break
+                if spot:
+                    break
+            if not spot:
+                break
+            add(via(board, net, spot, obs.size))
+            add(track(board, net, pad.GetPosition(), vec(*spot), width))
+            obs.vias.append(spot)
+            got += 1
+        placed += got
+        if got < want:
+            print(f"  fan-out: {fp.GetReference()}.{pad.GetNumber()} ({net}) got {got} of {want} vias")
+    if nets:
+        print(f"  fan-out: {placed} vias")
+
+
+def segments(path):
+    return [(path[i], path[i + 1]) for i in range(len(path) - 1)]
+
+
+def spine(board, cfg, s, add, obs):
+    """A current spine (#111): along the centreline `path` (board frame), a pour of the given width on each
+    layer, named "<name> L<n>", tied by rows of vias across the narrowest pour every `vias.pitch` mm."""
+    ox, oy = cfg["board"]["origin"]
+    path = [(ox + x, oy + y) for x, y in s["path"]]
+    for layer, width in s["layers"].items():
+        h = width / 2
+        poly = None
+        pour = s.get("pour", [])
+        pour = pour.get(layer, []) if isinstance(pour, dict) else pour
+        for x0, y0, x1, y1 in pour:  # explicit rects, per layer or for all: a wide, short stretch
+            seg = pcbnew.SHAPE_POLY_SET()
+            seg.NewOutline()
+            for x, y in rect(ox + x0, oy + y0, ox + x1, oy + y1):
+                seg.Append(mm(x), mm(y))
+            if poly is None:
+                poly = seg
+            else:
+                poly.BooleanAdd(seg)
+        for (x0, y0), (x1, y1) in segments(path) if "pour" not in s else []:
+            ln = math.hypot(x1 - x0, y1 - y0)
+            ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+            nx, ny = -uy, ux
+            a, b = (x0 - ux * h, y0 - uy * h), (x1 + ux * h, y1 + uy * h)  # square caps cover the corners
+            seg = pcbnew.SHAPE_POLY_SET()
+            seg.NewOutline()
+            for x, y in ((a[0] + nx * h, a[1] + ny * h), (b[0] + nx * h, b[1] + ny * h),
+                         (b[0] - nx * h, b[1] - ny * h), (a[0] - nx * h, a[1] - ny * h)):
+                seg.Append(mm(x), mm(y))
+            if poly is None:
+                poly = seg
+            else:
+                poly.BooleanAdd(seg)
+        if poly is None:  # `pour = []`: checked only, the copper is a plane's
+            continue
+        add(zone(board, s["net"], board.GetLayerID(layer), None, priority=s.get("priority", 1),
+                 name=f"{s['name']} L{LAYER_NO[layer]}", solid=True, poly=poly))
+    v = s.get("vias")
+    if not v or len(s["layers"]) < 2:
+        return
+    size = cfg["rules"]["via"]
+    half = v.get("half", min(s["layers"].values()) / 2 - size[0] / 2 - 0.3)
+    placed = 0
+    for (x0, y0), (x1, y1) in segments(path):
+        ln = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+        t = v["pitch"] / 2
+        while t < ln:
+            k = -half
+            while k <= half + 1e-6:
+                x, y = x0 + ux * t - uy * k, y0 + uy * t + ux * k
+                if obs.free(x, y, s["net"], size=size):
+                    add(via(board, s["net"], (x, y), size))
+                    obs.vias.append((x, y))
+                    placed += 1
+                k += v["across"]
+            t += v["pitch"]
+    print(f"  {s['name']}: {len(s['layers'])} layers, {placed} stitching vias")
+
+
+# --- routing ---------------------------------------------------------------------------------------------------
+
+def route(board, cfg, out, name):
+    """Freerouting over Specctra: clear the old routing, export DSN, route headless, import the session, then pour
+    the outer layers ([[pour]]) into POURS."""
+    os.makedirs(out, exist_ok=True)
+    clear_routing(board)
+    dsn, ses = os.path.join(out, f"{name}.dsn"), os.path.join(out, f"{name}.ses")
+    for f in (dsn, ses):
+        if os.path.exists(f):
+            os.remove(f)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    if not pcbnew.ExportSpecctraDSN(board, dsn):
+        raise SystemExit("DSN export failed")
+    t = time.time()
+    r = subprocess.run(["java", "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", "30", "-l", "en"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       stdin=subprocess.DEVNULL, timeout=1800, cwd=out)
+    with open(os.path.join(out, "freerouting.log"), "w", encoding="utf-8") as f:
+        f.write(r.stdout + r.stderr)
+    if not os.path.exists(ses):
+        raise SystemExit(f"Freerouting wrote no session (exit {r.returncode}), see {out}/freerouting.log")
+    if not pcbnew.ImportSpecctraSES(board, ses):
+        raise SystemExit("SES import failed")
+    print(f"autorouted in {time.time() - t:.0f} s")
+    b = cfg["board"]
+    ox, oy = b["origin"]
+    g = group(board, POURS, create=True)
+    for p in cfg.get("pour", []):
+        for layer in p["layers"]:
+            g.AddItem(zone(board, p["net"], board.GetLayerID(layer), rect(ox, oy, ox + b["width"], oy + b["length"]),
+                           name=p["name"]))
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())

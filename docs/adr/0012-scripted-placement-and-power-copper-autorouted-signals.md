@@ -33,6 +33,6 @@ Unlike the schematic (ADR 0008: regenerated whole, never hand-edited), the board
 
 - **Freerouting output is not bit-identical between runs** (84–86 tracks). The committed `.kicad_pcb` is the artifact. CI checks the committed board (DRC with parity, project checks) and does not re-route it. A re-route happens only when the spec or the schematic changes.
 - **High current rides on outer pours.** With 0.5 oz inner copper (#105), IPC-2221 needs 45 mm of inner plane for the 11.5 A input but only 8.7 mm of 1 oz outer copper. Current paths are declared as carriers per net class and checked.
-- **Two TOML files describe one board** today: `pcbgen`'s `board.toml` (outline, fixed connectors, holes, keep-outs) and the spike's `layout.toml` (rules, net classes, blocks). They merge into one tool and one spec per board.
+- **One TOML file per board.** The spike's `layout.toml` (rules, net classes, blocks) was merged into `pcbgen`'s `board.toml` (outline, fixed connectors, holes, keep-outs) in #109. The tool and its spec format are described in `hw/tools/pcbgen/README.md`.
 - **Silkscreen references of SMD parts go to F.Fab.** At 0402 there is no room for them, and JLC assembly does not need them.
 - **The router setup is pinned:** Freerouting 1.9.0 jar, Java 17, telemetry off in its `freerouting.json`. It lives outside the repo, and its path is passed in by the `FREEROUTING` environment variable.

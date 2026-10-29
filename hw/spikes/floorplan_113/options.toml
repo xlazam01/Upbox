@@ -62,3 +62,144 @@ Stepper_Channel_1 = [60, 13]
 Stepper_Channel_2 = [71, 104]
 MCU_1 = [84, 54]
 Light_Output_1 = [2.5, 104]
+
+# Revision after #115-#177 (2026-10-29): `now` is board.toml as of main 8c89f1d; R1 and R2 are the proposals.
+[now]
+title = "Current board.toml floorplan (main 8c89f1d)"
+short = "current"
+extra = { J15 = "MCU_1", J16 = "Fan_Output_1" }
+fixed = ["D1901", "D1902", "D1903"]   # status and power LEDs behind the back-panel light pipes
+[now.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+Power_Output_1 = [32, 13, 43, 40]
+Power_Output_2 = [43, 13, 54, 40]
+Power_Output_3 = [54, 13, 65, 40]
+Stepper_Supply_1 = [65, 15, 69, 40]
+Stepper_Channel_1 = [69, 15, 84.5, 40]
+Logic_Power_1 = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
+Ambient_Sensor_1 = [76, 4, 84.5, 15]
+MCU_1 = [56, 44, 84.5, 64]
+IO_Expander_1 = [32, 40, 44, 50]
+EEPROM_1 = [44, 40, 56, 50]
+Fan_Output_1 = [32, 50, 56, 62]
+Light_Output_1 = [[32, 62, 56, 82], [20, 74, 32, 92]]
+Servo_Rail_1 = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104]]
+Power_Output_4 = [2.5, 74, 20, 104]
+Dew_Probe_1 = [20, 92, 34, 104]
+Power_Output_5 = [34, 82, 50, 104]
+Dew_Probe_2 = [50, 94, 62, 104]
+Stepper_Channel_2 = [62, 80, 84.5, 104]
+[now.anchor]
+Input_Protection_1 = [10, 20]
+MCU_1 = [84, 54]
+Servo_Rail_1 = [88, 104]
+Power_Output_4 = [10, 104]
+Power_Output_5 = [41, 104]
+Stepper_Channel_2 = [71, 104]
+
+[R1]
+title = "R1: PO1-3 down to y 44 over a merged IO+EEPROM row; Servo, Stepper Supply and PO5 grow into free space"
+short = "PO1-3 to y 44, rest of PO copper on L4"
+extra = { J15 = "MCU_1", J16 = "Fan_Output_1" }
+fixed = ["D1901", "D1902", "D1903"]   # status and power LEDs behind the back-panel light pipes
+[R1.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+Power_Output_1 = [32, 13, 43, 44]
+Power_Output_2 = [43, 13, 54, 44]
+Power_Output_3 = [54, 13, 65, 44]
+Stepper_Supply_1 = [65, 15, 71, 40]
+Stepper_Channel_1 = [71, 15, 84.5, 40]
+Logic_Power_1 = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
+Ambient_Sensor_1 = [76, 4, 84.5, 15]
+MCU_1 = [56, 44, 84.5, 64]
+IO_Expander_1 = [32, 44, 56, 51]
+EEPROM_1 = [32, 44, 56, 51]
+Fan_Output_1 = [32, 51, 56, 62]
+Light_Output_1 = [[32, 62, 56, 82], [20, 74, 32, 92]]
+Servo_Rail_1 = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
+Power_Output_4 = [2.5, 74, 20, 104]
+Dew_Probe_1 = [20, 92, 34, 104]
+Power_Output_5 = [[34, 82, 50, 104], [50, 82, 56, 94]]
+Dew_Probe_2 = [50, 94, 62, 104]
+Stepper_Channel_2 = [62, 80, 84.5, 104]
+[R1.anchor]
+Input_Protection_1 = [10, 20]
+MCU_1 = [84, 54]
+Servo_Rail_1 = [88, 104]
+Power_Output_4 = [10, 104]
+Power_Output_5 = [41, 104]
+Stepper_Channel_2 = [71, 104]
+
+[R2]
+title = "R2: PO1-3 down to y 49 (300 mm² top copper each); IO+EEPROM, Fan and Light shift down; MCU L-shaped"
+short = "PO1-3 to y 49, rows below shift"
+extra = { J15 = "MCU_1", J16 = "Fan_Output_1" }
+fixed = ["D1901", "D1902", "D1903"]   # status and power LEDs behind the back-panel light pipes
+[R2.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+Power_Output_1 = [32, 13, 43, 49]
+Power_Output_2 = [43, 13, 54, 49]
+Power_Output_3 = [54, 13, 65, 49]
+Stepper_Supply_1 = [65, 15, 71, 40]
+Stepper_Channel_1 = [71, 15, 84.5, 40]
+Logic_Power_1 = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
+Ambient_Sensor_1 = [76, 4, 84.5, 15]
+MCU_1 = [[65, 40, 84.5, 49], [56, 49, 84.5, 64]]
+IO_Expander_1 = [32, 49, 56, 56]
+EEPROM_1 = [32, 49, 56, 56]
+Fan_Output_1 = [32, 56, 56, 67]
+Light_Output_1 = [[32, 67, 56, 82], [20, 74, 32, 92]]
+Servo_Rail_1 = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
+Power_Output_4 = [2.5, 74, 20, 104]
+Dew_Probe_1 = [20, 92, 34, 104]
+Power_Output_5 = [[34, 82, 50, 104], [50, 82, 56, 94]]
+Dew_Probe_2 = [50, 94, 62, 104]
+Stepper_Channel_2 = [62, 80, 84.5, 104]
+[R2.anchor]
+Input_Protection_1 = [10, 20]
+MCU_1 = [84, 54]
+Servo_Rail_1 = [88, 104]
+Power_Output_4 = [10, 104]
+Power_Output_5 = [41, 104]
+Stepper_Channel_2 = [71, 104]
+
+# #178 (2026-10-29): where H3 goes. `move` puts the hole's courtyard top-left corner; Input_Protection gets the
+# area H3 leaves below J1. Only the Input Protection block is packed.
+[P0]
+title = "P0: H3 at (11.5, 24), today"
+short = "H3 today"
+fixed = ["D1901", "D1902", "D1903"]
+[P0.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [21, 13, 32, 28]]
+[P0.anchor]
+Input_Protection_1 = [10, 20]
+
+[P1]
+title = "P1: H3 at (17.5, 23), an 11.5 mm corridor under J1"
+short = "H3 to (17.5, 23)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [14.0, 19.5] }
+[P1.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 14, 28], [21, 13, 32, 28]]
+[P1.anchor]
+Input_Protection_1 = [10, 20]
+
+[P2]
+title = "P2: H3 at (26.5, 21), the whole area under J1 free"
+short = "H3 to (26.5, 21)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [23.0, 17.5] }
+[P2.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]
+[P2.anchor]
+Input_Protection_1 = [10, 20]
+
+[P3]
+title = "P3: H3 at (26.5, 16), behind J6, under J1 and the right rect free"
+short = "H3 to (26.5, 16)"
+fixed = ["D1901", "D1902", "D1903"]
+move = { H3 = [23.0, 12.5] }
+[P3.blocks]
+Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]
+[P3.anchor]
+Input_Protection_1 = [10, 20]

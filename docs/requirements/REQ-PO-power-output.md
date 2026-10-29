@@ -1,6 +1,6 @@
 # REQ-PO: Power Output channel block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-25 · Issue #28
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-25 · Issue #28
 
 The contract for one Power Output channel sheet (`power_output.kicad_sch`), written before the circuit (SCH-CAL-01). The same sheet is instantiated once per channel; the four Dew Channels reuse the switch stage but get their own contract. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-PO](TRACE-PO.md); the numbers live in `hw/calc/power_output.py`.
 
@@ -40,7 +40,7 @@ The contract for one Power Output channel sheet (`power_output.kicad_sch`), writ
 | PO-07 | IN_BIAS at +3V3 turns the channel on with the MCU pin floating; IN_BIAS at GND keeps it off. | With `IN_BIAS` at `+3V3` and the MCU pin high-impedance, `IN` SHALL be above the switch's maximum input threshold with margin; with `IN_BIAS` at `GND` the channel SHALL stay off. | CALC |
 | PO-08 | DEN has its own series resistor on each sheet, so one MCU pin drives the DEN of every channel. | `DEN` SHALL go through its own series resistor on each sheet, so one MCU pin can drive the DEN of every channel on a board. | HR |
 | PO-09 | The BTS7004-1EPP fits unchanged; only the firmware sense-ratio constant differs. | The footprint and every passive SHALL serve the BTS7004-1EPP unchanged; only the firmware sense-ratio constant differs. | CALC (sense range for both) + HR (footprint) |
-| PO-10 | Switch junction below 120 °C at 50 °C ambient on 300 mm² of VS copper, at 6 A DC and 3 A PWM. | The switch junction SHALL stay below 0.8 × TJ max (120 °C) at the maximum ambient on 300 mm² of VS copper per switch (thermal path, #80), for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
+| PO-10 | Switch junction below 120 °C at 50 °C ambient at the RthJA target, at 6 A DC and 3 A PWM. | The switch junction SHALL stay below 0.8 × TJ max (120 °C) at the maximum ambient at the per-switch RthJA target of the thermal path (#80 rule 2 as restated in #116: 70 K/W), for 6 A DC and for 3 A PWM at 100 Hz. | CALC |
 | PO-11 | Every part meets the SCH-ELE-01 derating at 50 °C ambient. | Every part SHALL meet the SCH-ELE-01 derating at the maximum ambient: ceramic capacitors rated ≥ 2× working voltage, resistors ≤ 50 % of rated power, semiconductors ≤ 80 % of rated voltage and current. | CALC |
 | PO-12 | External parts follow the BTS7008-1EPP application circuit; deviations listed with reasons. | The external components SHALL follow the datasheet application circuit (BTS7008-1EPP Rev 1.11, Figure 37 p50, Table 22 p51); every deviation from the suggested values SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | PO-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |

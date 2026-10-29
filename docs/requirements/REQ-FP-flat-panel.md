@@ -1,6 +1,6 @@
 # REQ-FP: Flat Panel Port block contract
 
-Status: **DRAFT** · Owner: MartinLaza · Created 2026-10-26 · Issue #60
+Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaza · Created 2026-10-26 · Issue #60
 
 The contract for two sheets on the Base Unit (SCH-CAL-01):
 

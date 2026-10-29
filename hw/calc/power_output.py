@@ -15,7 +15,9 @@ TJ_MAX = ds(150, "°C", S08, "Rev 1.11 p7 Table 3 P_4.1.0.19 TJ max")
 IL_NOM = ds(11, "A", S08, "Rev 1.11 p28 Table 13 P_7.5.20.8 IL(NOM) at TA = 85 °C")
 TA_IL_NOM = ds(85, "°C", S08, "Rev 1.11 p28 Table 13 P_7.5.20.8 test condition")
 RDS_150 = ds(0.016, "Ω", S08, "Rev 1.11 p27 Table 13 P_7.5.20.2 RDS(ON)_150 max")
-RTH_JA = ds(51, "K/W", S08, "Rev 1.11 p12 Figure 10, 1s0p at 300 mm² cooling area, read from graph; #80: 300 mm² VS copper per switch")
+RTH_JA_2S2P = ds(33.7, "K/W", S08, "Rev 1.11 p10 Table 6 P_4.4.0.3 RthJA typ, JEDEC 2s2p, EP vias into the first inner layer")
+RTH_JA = decided(70, "K/W", "#80 rule 2 as restated in #116: per-switch RthJA target, met by the plane path "
+                 "(docs/design/thermal-path.md); the datasheet's 2s2p figure times about 1.7 for 0.5 oz inner copper")
 E_ON = ds(1.5e-3, "J", S08, "Rev 1.11 p29 P_7.5.20.14 EON typ at VS = 18 V")
 E_OFF = ds(1.65e-3, "J", S08, "Rev 1.11 p29 P_7.5.20.15 EOFF typ at VS = 18 V")
 VDI_TH_MAX = ds(2.0, "V", S08, "Rev 1.11 p14 Table 7 P_5.4.0.1 VDI(TH) max")
@@ -114,7 +116,9 @@ def checks():
     out.append(at_most("PO-02", "TVS clamp vs VS abs max", V_TVS, min(VS_ABS_MAX, VS_ABS_MAX_04), "V", "transient"))
     out.append(at_most("PO-01", "TA max within the IL(NOM) test condition", TA_MAX, TA_IL_NOM, "°C"))
 
-    # PO-10: junction temperature on 300 mm² of VS copper (#80), derated to 0.8 x TJ max (SCH-ELE-01, #80)
+    # PO-10: junction temperature at the #80 rule 2 target RthJA, derated to 0.8 x TJ max (SCH-ELE-01, #80)
+    out.append(at_least("PO-10", "RthJA target / datasheet 2s2p", RTH_JA / RTH_JA_2S2P, 1.7, "",
+                        "the board's one 0.5 oz +12V plane against JEDEC's two 1 oz planes"))
     p_dc = I_OUT ** 2 * RDS_150
     out.append(at_most("PO-10", "TJ at 6 A DC", TA_MAX + p_dc * RTH_JA, 0.8 * TJ_MAX, "°C", f"P = {p_dc:.3f} W"))
     p_pwm = I_PWM ** 2 * RDS_150 + (E_ON + E_OFF) * F_PWM
@@ -122,7 +126,7 @@ def checks():
                        f"P = {p_pwm:.3f} W, switching energy at 18 V (conservative)"))
     p_dc04 = I_OUT ** 2 * RDS_150_04
     out.append(at_most("PO-09", "BTS7004 TJ at 6 A DC", TA_MAX + p_dc04 * RTH_JA, 0.8 * TJ_MAX, "°C",
-                       "same footprint, RthJA of the BTS7008 graph"))
+                       "same footprint and copper, the BTS7008 target"))
 
     # PO-04: sense range at the fast trip, for both switches
     for name, k, tol in (("BTS7008", K08, K08_TOL), ("BTS7004", K04, K04_TOL)):
