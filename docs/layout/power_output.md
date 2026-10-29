@@ -1,6 +1,6 @@
 # Power Output: layout constraints
 
-`[placement.power_output]` (PO1–3 and PO5, still the `seed.py` table) and `[placement.power_output_4]` (Dew Channel 1, J9) in `hw/base_unit/board.toml`. PO4 is laid out here; the other four instances are #116's. Status values as in [input_protection.md](input_protection.md).
+`[placement.power_output]` (PO1–3, still the `seed.py` table), `[placement.power_output_4]` (Dew Channel 1, J9) and `[placement.power_output_5]` (Dew Channel 2, J10) in `hw/base_unit/board.toml`. PO4 and PO5 are laid out here; PO1–3 are still open in #116. Status values as in [input_protection.md](input_protection.md).
 
 ## Documents
 
@@ -24,15 +24,16 @@
 
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
-| PO-L1 | T1 | #80 rule 2: ≥ 300 mm² of top-layer VS copper per switch, its own | deviation D1 (approved #182): 128 mm² on top, plus a 51 mm² B.Cu island and 8 exposed-pad vias into the In2 +12V plane |
+| PO-L1 | T1 | #80 rule 2 as restated in #116 ([thermal-path.md](../design/thermal-path.md)): RthJA ≤ 70 K/W per switch, met by ≥ 8 exposed-pad vias into the unbroken In2 +12V plane and top VS copper around the package | ok, PO4 and PO5: 8 vias (2 × 4, 0.3 mm), In2 solid under both switches, VS strip and wings on top, B.Cu island. Replaces D1 |
 | PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered), 8 mm from U1's centre (was 19 mm before the block slid down to J9, MartinLaza 2026-10-29). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
 | PO-L3 | T1 | CVS and CVSGND at VS and GND, small loop (block test #105) | check: CVS.1 → U1.15 ≤ 4, CVSGND.2 → U1.1 ≤ 4 |
 | PO-L4 | T1 | Control and sense parts at their pins: IN, DEN, IS, the GND resistor (block test) | check: RIN, RDEN, RGND, RSENSE, RIS_PROT at ≤ 2.5–3.5 mm, facing |
 | PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29) |
+| PO-L6 | T2 | PO5 as PO4 (#116) | ok: PO4's table turned the same way at J10 (U1 at (41.5, 100.5)); the strip and left wing stop at board x 34.5, clear of H2's keep-out (x 27–34). Checks PO-L2 to PO-L4 pass for U1501 with the same distances |
 
 ## Deviations
 
-D1 approved by MartinLaza on PR #182, 2026-10-29.
+D1 approved by MartinLaza on PR #182, 2026-10-29. Superseded in #116 by the restated #80 rule 2, which PO4 meets; kept for the record.
 
 - **D1: PO4 has 128 mm² of top VS copper, not 300 mm² (PO-L1).**
   - **Why:** the rect leaves room for a strip between the pin rows and two wings beside the package, nothing more.
@@ -43,8 +44,11 @@ D1 approved by MartinLaza on PR #182, 2026-10-29.
     - both are under the 120 °C limit (PO-10).
 - **Earlier estimate corrected:** the R1 floorplan proposal (#113) put PO1–3's 248 mm² at "about 55 K/W". Fig 10 reads about 60 K/W at 250 mm² on 2 oz, so the #80 recheck in #116 should use the plane path, not top area alone.
 
-## For #116
+## PO1–3: open (#116)
 
-- **The four other instances:** PO1–3 and PO5 still use the seed table. They need the same treatment: the block-test layout turned towards their connector, the OUT pour to the connector pin, exposed-pad vias into In2.
-- **#80 rule 2:** restate it as a thermal-resistance target that the plane path meets, rather than a top-layer area.
-- **J10:** PO5's RCA (J10) is the same AV-5 part as J9.
+The top-edge outputs can't be turned straight to their connectors yet; this needs a decision.
+
+- **Connectors** (Micro-Fit 2×1, fixed): J6 (PO1, Host 5 A) at x 26.6, J7 (PO2) at 36.6, J8 (PO3) at 46.6. Pin 1 (OUT) is at y 8.1, the far pin; pin 2 (GND) at y 11.1 sits between it and the switch.
+- **Switches** (R1 rects): x 37.5, 48.5 and 59.5, each about 11 mm right of its connector.
+- **J6's column is taken:** H3 (keep-out x 23–30, y 12.5–19.5, #178) and the Input Protection copper (x 23.5–32, y 20–28) sit under J6.
+- **Width:** PO4's parts need about 11 mm across, against a 10 mm connector pitch, so three switches can't sit side by side under three connectors without a tighter layout.

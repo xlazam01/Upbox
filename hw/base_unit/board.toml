@@ -411,9 +411,10 @@ rects = [[20, 92, 34, 104]]
 at = [24.5, 98.5]         # left of H2 (moved here 2026-10-29)
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 104], [50, 82, 56, 94]]
-at = [41.00, 98.50]
-rotation = 90         # seed (seed.py)
+rects = [[34, 82, 50, 107.6], [50, 82, 56, 94]]   # down to J10's courtyard (y 107.6)
+at = [41.5, 100.5]        # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
+rotation = 270
+placement = "power_output_5"
 anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
@@ -1062,6 +1063,47 @@ copper = [
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 9.3], priority = 1, solid = true, name = "VS strip {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 9.3], priority = 0, solid = true, name = "VS wing {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
+]
+near = [
+  { role = "CVS",    pad = "1", to = "15", max = 4.0 },
+  { role = "CVSGND", pad = "2", to = "1",  max = 4.0, face = false },  # spans VS (EP 15) and GND pin 1: both pads are U1's
+  { role = "RGND",   pad = "1", to = "1",  max = 3.0 },
+  { role = "RSENSE", pad = "1", to = "4",  max = 3.0 },
+  { role = "RIN",    pad = "2", to = "2",  max = 2.5 },    # IN
+  { role = "RDEN",   pad = "2", to = "3",  max = 2.5 },    # DEN
+  { role = "RIS_PROT", pad = "1", to = "4", max = 3.5 },   # IS
+  { role = "COUT",   pad = "1", to = "8",  max = 3.5 },    # OUT
+  { role = "RPD",    pad = "1", to = "14", max = 3.5 },
+]
+
+
+# Power Output 5 (Dew Channel 2, J10 RCA): PO4's table, the strip and left wing stopped at local y 7.0 (board x 34.5)
+# to stay in the rect and clear of H2's keep-out (x 27-34). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
+[placement.power_output_5]
+anchor = "U1"
+place = [
+  { role = "CVS",      at = [1.0, -3.9],  rotation = 0 },
+  { role = "CVSGND",   at = [-3.4, -4.6], rotation = 180 },
+  { role = "RGND",     at = [-5.4, -2.6], rotation = 180 },
+  { role = "RIN",      at = [-5.4, -1.3], rotation = 0 },
+  { role = "RDEN",     at = [-5.4, -0.15], rotation = 0 },
+  { role = "RSENSE",   at = [-5.4, 1.0],  rotation = 180 },
+  { role = "RIS_PROT", at = [-5.4, 2.15], rotation = 180 },
+  { role = "DZ1",      at = [-4.4, 4.2],  rotation = 0 },
+  { role = "RADC",     at = [-8.0, 2.15], rotation = 180 },
+  { role = "CSENSE",   at = [-10.0, 2.15], rotation = 180 },
+  { role = "RBIAS",    at = [-8.0, -1.3], rotation = 0 },
+  { role = "COUT",     at = [5.6, 3.9],   rotation = 270 },
+  { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
+]
+copper = [
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
+  { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -7.7, 2.0, 7.0], priority = 1, solid = true, name = "VS strip {sheet}" },
+  { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, 4.9, 4.0, 7.0], priority = 0, solid = true, name = "VS wing {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-10.0, -7.7, 4.0, -4.9], priority = 0, solid = true, name = "VS wing 2 {sheet}" },
 ]
 near = [
