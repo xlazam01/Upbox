@@ -62,6 +62,28 @@ def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
     return best
 
 
+def narrowest_along(layers, path, window, step=0.25):
+    """The narrowest cross-section (mm, and where) of a carrier's fill along a board-frame polyline `path` from the
+    switch to the connector pad: the fill within ±window across each leg, summed over `layers` ([(zones, layer)]),
+    so a run that hops to another layer to cross a pour of another net is measured on both. Samples within `window` of a bend are
+    skipped (the cross-section there runs along the other leg), as are the last `window` mm, round the connector
+    pad's drill hole."""
+    best = (math.inf, None)
+    segs = list(layout.segments(path))
+    for i, ((x0, y0), (x1, y1)) in enumerate(segs):
+        ln = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+        t = step / 2
+        while t < ln:
+            if (i == 0 or t >= window) and ln - t >= window:
+                x, y = x0 + ux * t, y0 + uy * t
+                w = sum(coverage(zones, layer, x, y, -uy, ux, window)[0] for zones, layer in layers)
+                if w < best[0]:
+                    best = (w, (x, y))
+            t += step
+    return best
+
+
 def carriers(board, cfg):
     """Track width against net-class current, and each current carrier: wide enough by IPC-2221 and holding every
     switch and connector pad of its net."""
@@ -95,6 +117,7 @@ def carriers(board, cfg):
             nets_pads.setdefault(p.GetNetname(), []).append((fp.GetReference(), p))
     for c in (c for c in classes if "carrier" in c):
         k = c["carrier"]
+        measured = set()
         if k.get("spine"):
             lines.append(f"info carrier {c['name']}: sized by the spine check")
             continue
@@ -125,7 +148,22 @@ def carriers(board, cfg):
             # measured: the fill between switch and connector, where a pad of another net can narrow it
             sw = [p for r, p in pads if r[0] == "U"]
             cn = [p for r, p in pads if r[0] == "J"]
-            if k.get("measure") and sw and len(cn) == 1 and not missing:
+            # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
+            if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
+                if z.GetNetname() in measured:
+                    continue
+                measured.add(z.GetNetname())
+                ox, oy = cfg["board"]["origin"]
+                # the net's copper on both outer layers: the run may hop to F.Cu over another net's L4 pour
+                outer = [([o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
+                           and o.IsOnLayer(lid)], lid) for lid in (pcbnew.F_Cu, pcbnew.B_Cu)]
+                w, at = narrowest_along(outer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']} along its path: narrowest {w:.2f} mm "
+                             f"at ({at[0] - ox:.1f}, {at[1] - oy:.1f}) to {cn[0].GetParentFootprint().GetReference()}."
+                             f"{cn[0].GetNumber()}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+            elif k.get("measure") and sw and len(cn) == 1 and not missing:
                 w, at = narrowest(same, layer, sw, cn[0])
                 ok = w >= need
                 fails += not ok
@@ -346,8 +384,10 @@ def transfers(board, cfg, s, share):
         ok = i_via <= per_via_max
         fails += not ok
         if near:
-            r_one = thickness / (math.pi * to_mm(near[0].GetDrillValue()) * plating)  # mm⁻¹, × ρ = resistance
-            extra += share ** 2 * r_one / len(near) * a_nom
+            # the vias in parallel, each by its own drill (mm⁻¹, × ρ = resistance); the first via's drill for all of
+            # them made the length follow the board's via order (0.2 mm fan-out vs 0.3 mm stitching vias)
+            r_par = 1 / sum(math.pi * to_mm(v.GetDrillValue()) * plating / thickness for v in near)
+            extra += share ** 2 * r_par * a_nom
         need = math.ceil(share * current / per_via_max)
         lines.append(f"{'ok  ' if ok else 'FAIL'} spine end {e['ref']}.{','.join(e['pads'])} ({s['net']}): "
                      f"{len(near)} vias within {radius} mm carry {share:.0%} of {current} A, "
