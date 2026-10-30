@@ -217,13 +217,13 @@ A draft only: this PR does not edit the skill. Each block is ready to paste into
 **`references/rule-checks.md`: new rows**
 
 ```markdown
-| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `min_connection` 0.15 mm → DRC `connection_width` | Missing (ticket) |
-| CU-43 | Acute pour wedges | DRC `copper_sliver`, severity error once the In2.Cu warning is fixed | Warned → Enforced (ticket) |
-| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` in `layout.py` | Missing (ticket) |
-| CU-32 | Teardrops | polish step after `--route` | Missing (ticket) |
-| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing (ticket) |
-| CUR-08, review 7 | Via count with ×1.25, pitch ≥ 1.5 mm on 12 V | `ends` count; new pitch check | Count enforced (margin missing); pitch missing (ticket) |
-| CU-48 | ≥ 2 thermal spokes | `resolved_spokes = 2`, scoped so plane-net pads with their own via don't flag | Missing (ticket) |
+| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `min_connection` 0.15 mm → DRC `connection_width` | Missing #207 |
+| CU-43 | Acute pour wedges | DRC `copper_sliver`, severity error once the In2.Cu warning is fixed | Warned → Enforced #207 |
+| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` in `layout.py` | Missing #207 |
+| CU-32 | Teardrops | polish step after `--route` | Missing #208 |
+| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing #208 |
+| CUR-08, review 7 | Via count with ×1.25, pitch ≥ 1.5 mm on 12 V | `ends` count; new pitch check | Count enforced (margin missing); pitch missing #209 |
+| CU-48 | ≥ 2 thermal spokes | `resolved_spokes = 2`, scoped so plane-net pads with their own via don't flag | Missing #207 |
 ```
 
 **`references/open-items.md`: new rows**
