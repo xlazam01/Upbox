@@ -1,6 +1,6 @@
 # Board-level refinement, round 2: scores and proposed block moves
 
-Part of #108. The #165 metrics on the board after #200 and #201 (`pcbgen --check`, `[metrics]`), and four candidate block moves, each run as a `--variant` through `--place --check`. Nothing here is applied to `board.toml` yet. The moves wait for MartinLaza's review.
+Part of #108. The #165 metrics on the board after #200 and #201 (`pcbgen --check`, `[metrics]`), and four candidate block moves, each run as a `--variant` through `--place --check`. MartinLaza approved P1 and P2 on 2026-10-30, and both are applied in `board.toml`.
 
 ## Baseline (main, f78a52d + #200)
 
