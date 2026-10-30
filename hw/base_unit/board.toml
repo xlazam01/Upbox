@@ -1220,7 +1220,13 @@ copper = [
   { kind = "vias", role = "U1", pad = "5", cols = [-13.9, -11.3], rows = [11.5, 12.2] },
   { kind = "vias", role = "U1", pad = "6", cols = [-13.8, -13.0, -12.2, -11.4], rows = [7.3] },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
-  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, -7.8, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed {sheet}" },
+  # the feed runs on L4 so U202/U203's signals cross it on F.Cu (Input Protection hotspot); F.Cu keeps a stub at each
+  # end for 3 vias at 0.8 mm (2.0 A LightIn, <= 1 A per 0.3 mm via, pcb-layout CUR-07/08)
+  { kind = "zone", role = "U1", pad = "6", layer = "B.Cu", rect = [-7.7, -7.8, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, -7.8, -6.5, -5.0], priority = 2, solid = true, name = "LIGHT_VIN feed top {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, 4.9, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed bottom {sheet}" },
+  { kind = "vias", role = "U1", pad = "6", cols = [-7.1], rows = [-7.3, -6.5, -5.7] },
+  { kind = "vias", role = "U1", pad = "6", cols = [-7.1], rows = [5.4, 6.2, 7.0] },
   # over Stepper Channel 2's L4 VMOT strip (x 62.5-65) on F.Cu, then down to L4 east of it through 4 vias (1 A each)
   # in one column at x 65.6: east of it (x >= 66) the J14 spine samples In2 (PB-10)
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [15.4, -7.8, 27.4, -5.8], priority = 2, solid = true, name = "Light hop {sheet}" },
