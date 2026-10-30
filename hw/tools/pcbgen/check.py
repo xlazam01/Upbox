@@ -5,7 +5,9 @@ import fnmatch
 import json
 import math
 import os
+import shutil
 import subprocess
+import tempfile
 import time
 
 import pcbnew
@@ -589,6 +591,32 @@ def render(pcb, cfg, out):
                         *map(str, (ox - 1, oy - 1, ox + b["width"] + 1, oy + b["length"] + 1))], capture_output=True)
         if os.path.exists(pdf):
             os.remove(pdf)
-    for side in ("top", "bottom"):
-        subprocess.run([pcbgen.KICAD_CLI, "pcb", "render", "--side", side, "--width", "1600", "--height", "1200",
-                        "--zoom", "1.0", "-o", os.path.join(out, f"render_{side}.png"), pcb], capture_output=True)
+    with tempfile.TemporaryDirectory() as home:
+        env = render_config(home)
+        for side in ("top", "bottom"):
+            subprocess.run([pcbgen.KICAD_CLI, "pcb", "render", "--side", side, "--width", "1600", "--height", "1200",
+                            "--zoom", "1.0", "-o", os.path.join(out, f"render_{side}.png"), pcb], capture_output=True,
+                           env=env)
+
+
+def render_config(home):
+    """kicad-cli render takes the 3D viewer's model switches from the user's KiCad settings, where through-hole
+    models (show_footprints_normal) may be off: then the connectors are missing. Render from a copy with every
+    fitted model shown, leaving the user's settings alone."""
+    version = "10.0"
+    user = os.environ.get("KICAD_CONFIG_HOME") or (os.path.join(os.environ["APPDATA"], "kicad") if os.name == "nt"
+                                                    else os.path.expanduser("~/.config/kicad"))
+    dst = os.path.join(home, version)
+    if os.path.isdir(os.path.join(user, version)):
+        shutil.copytree(os.path.join(user, version), dst, ignore=shutil.ignore_patterns("*-backups", "3d"))
+    else:
+        os.makedirs(dst)
+    path = os.path.join(dst, "3d_viewer.json")
+    settings = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            settings = json.load(f)
+    settings.setdefault("render", {}).update(show_footprints_normal=True, show_footprints_insert=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=2)
+    return dict(os.environ, KICAD_CONFIG_HOME=home)

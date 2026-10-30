@@ -85,6 +85,8 @@ def board_facts(path):
             "x": round(mm(pos.x), 3), "y": round(mm(pos.y), 3), "rot": round(fp.GetOrientationDegrees(), 2),
             "side": "bottom" if fp.IsFlipped() else "top", "locked": fp.IsLocked(),
             "nets": {p.GetNumber(): p.GetNetname() for p in fp.Pads()},
+            "models": [f"{m.m_Filename} {m.m_Offset.x:g},{m.m_Offset.y:g},{m.m_Offset.z:g} "
+                       f"{m.m_Rotation.x:g},{m.m_Rotation.y:g},{m.m_Rotation.z:g}" for m in fp.Models()],
         }
     bb = b.GetBoardEdgesBoundingBox()
     outline = [round(mm(v), 3) for v in (bb.GetX(), bb.GetY(), bb.GetRight(), bb.GetBottom())]
@@ -128,6 +130,8 @@ def board_diff(a, b):
         for k in ("side", "fpid", "value", "locked"):
             if fa[k] != fb[k]:
                 bits.append(f"{k} {fa[k]} → {fb[k]}")
+        if fa["models"] != fb["models"]:
+            bits.append(f"3D model {'; '.join(fa['models']) or '∅'} → {'; '.join(fb['models']) or '∅'}")
         pads = sorted(set(fa["nets"]) | set(fb["nets"]))
         nets = [f"{p}: {fa['nets'].get(p, '∅')} → {fb['nets'].get(p, '∅')}" for p in pads
                 if fa["nets"].get(p) != fb["nets"].get(p)]

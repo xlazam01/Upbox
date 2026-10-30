@@ -35,6 +35,8 @@ import pcbnew
 KICAD_FP = os.environ.get("KICAD10_FOOTPRINT_DIR", "C:/Program Files/KiCad/10.0/share/kicad/footprints")
 KICAD_CLI = os.environ.get("KICAD_CLI", "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe")
 PROJECT_LIB = os.path.join(os.path.dirname(__file__), "..", "..", "lib")
+MODELS = os.path.join(PROJECT_LIB, "UpBox.3dshapes")
+LIB_MODELS = "${KIPRJMOD}/../lib/UpBox.3dshapes/"  # how footprints name a project model: right one level under hw/
 STAMP = ".pcbgen-stamp"  # sha256 of the board as the tool last wrote it
 
 
@@ -58,7 +60,49 @@ def load_footprint(lib_id):
     if fp is None:
         raise SystemExit(f"footprint not found: {lib_id}")
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
+    o = model_overrides().get(lib_id)
+    if o:  # a stock footprint whose library model KiCad doesn't ship (hw/lib/UpBox.3dshapes/models.toml)
+        m = pcbnew.FP_3DMODEL()
+        m.m_Filename = o["model"] if o["model"].startswith("${") else LIB_MODELS + o["model"]
+        m.m_Offset.x, m.m_Offset.y, m.m_Offset.z = o.get("offset", (0, 0, 0))
+        m.m_Rotation.x, m.m_Rotation.y, m.m_Rotation.z = o.get("rotate", (0, 0, 0))
+        fp.Models().clear()
+        fp.Models().push_back(m)
     return fp
+
+
+_overrides = None
+
+
+def model_overrides():
+    global _overrides
+    if _overrides is None:
+        import tomllib
+        with open(os.path.join(MODELS, "models.toml"), "rb") as f:
+            _overrides = tomllib.load(f).get("footprints", {})
+    return _overrides
+
+
+_lib_models = {}
+
+
+def set_models(fp, project_dir):
+    """Give a placed footprint its library footprint's 3D models, so a model change in hw/lib reaches the board.
+    A project model is named relative to this project, which may sit deeper than one level under hw/."""
+    lid = lib_id(fp)
+    if lid not in _lib_models:
+        xyz = lambda v: (v.x, v.y, v.z)
+        _lib_models[lid] = [(m.m_Filename, xyz(m.m_Offset), xyz(m.m_Rotation), xyz(m.m_Scale))
+                            for m in load_footprint(lid).Models()]
+    prefix = "${KIPRJMOD}/" + os.path.relpath(MODELS, project_dir).replace(os.sep, "/") + "/"
+    fp.Models().clear()
+    for name, off, rot, scale in _lib_models[lid]:
+        m = pcbnew.FP_3DMODEL()
+        m.m_Filename = name.replace(LIB_MODELS, prefix)
+        m.m_Offset.x, m.m_Offset.y, m.m_Offset.z = off
+        m.m_Rotation.x, m.m_Rotation.y, m.m_Rotation.z = rot
+        m.m_Scale.x, m.m_Scale.y, m.m_Scale.z = scale
+        fp.Models().push_back(m)
 
 
 def read_netlist(sch):
@@ -203,10 +247,10 @@ def lib_id(fp):
     return f"{fp.GetFPID().GetLibNickname()}:{fp.GetFPID().GetLibItemName()}"
 
 
-def sync(board, comps, nets):
+def sync(board, comps, nets, project_dir):
     """Bring the board's footprints in line with the netlist, matched by schematic path: new parts are added,
-    removed parts deleted, a changed footprint swapped in place, and every pad gets its net. Returns the
-    footprints by reference and the references that are new."""
+    removed parts deleted, a changed footprint swapped in place, every pad gets its net and every footprint its
+    library's 3D models. Returns the footprints by reference and the references that are new."""
     netinfo = {}
     by_path = {fp.GetPath().AsString(): fp for fp in board.GetFootprints() if fp.GetPath().AsString()}
     paths = {c["path"] for c in comps.values()}
@@ -236,6 +280,7 @@ def sync(board, comps, nets):
             board.Add(fp)
             new.append(ref)
         set_fields(board, fp, ref, c, nets, netinfo)
+        set_models(fp, project_dir)
         fps[ref] = fp
     return fps, new
 
@@ -570,7 +615,7 @@ def place(project_dir, name, cfg, pcb, out):
     else:
         board = pcbnew.LoadBoard(pcb)
     before = layout.footprint_state(board)
-    fps, new = sync(board, comps, nets)
+    fps, new = sync(board, comps, nets, project_dir)
     mechanical(board, cfg, fps, new, comps, fresh)
     layout.place_blocks(board, cfg, comps, fps)
     if "counterparts" in cfg:

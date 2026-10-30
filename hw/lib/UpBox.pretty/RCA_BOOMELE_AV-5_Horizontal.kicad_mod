@@ -155,4 +155,15 @@
 		(layer "F.SilkS")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/BOOMELE_AV-5.step"
+		(offset
+			(xyz 0 6.1 -6.95)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 180)
+		)
+	)
 )

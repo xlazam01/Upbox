@@ -155,4 +155,15 @@
 		(layer "F.SilkS")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/XUNPU_PJ-242.step"
+		(offset
+			(xyz 0 -5.37 1.6)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 180)
+		)
+	)
 )

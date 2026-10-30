@@ -525,7 +525,7 @@
 			(uuid "0def8bf0-f012-45e1-929e-4982003baec1")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HVSSOP-10-1EP_3x3mm_P0.5mm_EP1.83x1.89mm.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1996,15 +1996,15 @@
 			(uuid "f37cc4ad-b251-4267-bf9d-838895ce2c4e")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0200.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -1.5 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -3738,6 +3738,17 @@
 			(uuid "f60d5bb9-ff1b-40ec-bd2b-45a25979d98a")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_MJ1-3510-SMT-TR.step"
+			(offset
+				(xyz 0 3 2.5)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz -90 0 180)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
@@ -4403,6 +4414,17 @@
 			(uuid "97bd2fc6-74c6-46a9-8068-9afb7a9f1295")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_TPS259470LRPWR.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -6133,15 +6155,15 @@
 			(uuid "8369fba8-99e6-46ca-8f26-d0c274f911a2")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0200.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -1.5 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -9362,15 +9384,15 @@
 			(uuid "d6bf9f2d-7b2f-4eab-8524-667a330a9e83")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_AMASS.3dshapes/AMASS_XT60PW-M_1x02_P7.20mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/AMASS_XT60PW-M.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 3.6 7 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 -90)
 			)
 		)
 	)
@@ -10387,6 +10409,17 @@
 			(uuid "9baadad4-2aa5-4083-9ac0-a3529333fc73")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_RCJ-041.step"
+			(offset
+				(xyz 0 -1.5 6.5)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz -90 0 -90)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
@@ -13640,7 +13673,7 @@
 			(uuid "cb11e97a-f0a3-4018-b365-73a0ff31d19d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -17498,15 +17531,15 @@
 			(uuid "f4586b26-5782-473c-936a-421419dc6284")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0600.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 6 0.04 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -18784,15 +18817,15 @@
 			(uuid "36b303a7-2de8-4b49-80d1-db44baeeac11")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0200.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -1.5 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -20015,6 +20048,17 @@
 			(uuid "be4adb35-5b8a-4f63-908f-6cdc5864b87c")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_TPS259470LRPWR.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
@@ -21068,15 +21112,15 @@
 			(uuid "2aa83ca9-5de7-46ad-944b-d5fd6dd6e400")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0400.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 1.5 3.93 3.12)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -22724,15 +22768,15 @@
 			(uuid "b247e532-6797-42c3-8641-c36e73c719db")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0200.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -1.5 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -31613,6 +31657,17 @@
 			(uuid "4ce92056-8ae5-4720-af83-97b142750d7a")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_LM74800QDRRRQ1.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "UpBox:RCA_SameSky_RCJ-04_Horizontal"
 		(locked yes)
@@ -31887,6 +31942,17 @@
 			(uuid "0a62c11c-3750-4475-83b7-20e70e443083")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_RCJ-041.step"
+			(offset
+				(xyz 0 -1.5 6.5)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz -90 0 -90)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -33698,7 +33764,7 @@
 			(uuid "a23b9953-959f-4040-93fe-580795a56706")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -38213,7 +38279,7 @@
 			)
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Sensor_Humidity.3dshapes/Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Sensirion_SHT40-AD1F-R2.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -39857,6 +39923,17 @@
 			(uuid "3347a43d-7a02-4d19-a485-2768f700f0fb")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/XUNPU_PJ-242.step"
+			(offset
+				(xyz 0 -5.37 1.6)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 180)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0805_2012Metric"
 		(layer "F.Cu")
@@ -41273,7 +41350,7 @@
 			(uuid "7259ca48-fd8f-4855-8f47-7d2d6d1599ac")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -42504,7 +42581,7 @@
 			(uuid "5536fbbe-c2b8-4a57-a748-3553b081655d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -44290,7 +44367,7 @@
 			(uuid "ee7390cb-92cc-4369-a0c9-e9f15d27678d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -45684,15 +45761,15 @@
 			(uuid "539da164-d023-468c-a32b-2238406a6295")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_USB.3dshapes/USB_C_Receptacle_HRO_TYPE-C-31-M-12.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/HRO_TYPE-C-31-M-12.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -0.79 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -48751,6 +48828,17 @@
 			(uuid "8c82df7f-a025-471f-a5a2-76857f3a64b4")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_TPS259470LRPWR.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Connector_JST:JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical"
 		(locked yes)
@@ -50572,7 +50660,7 @@
 			(uuid "4b5670f8-b755-4f81-8f84-da7e714d8565")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/WQFN-24-1EP_4x4mm_P0.5mm_EP2.45x2.45mm.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -53798,6 +53886,17 @@
 			(uuid "0f95fe89-ebe0-4fb7-87c1-981504810ddd")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_MJ1-3510-SMT-TR.step"
+			(offset
+				(xyz 0 3 2.5)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz -90 0 180)
+			)
+		)
 	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
@@ -55074,7 +55173,7 @@
 			(uuid "cab3e358-b07a-4c50-ab4d-6f6eb1681d66")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -60757,15 +60856,15 @@
 			(uuid "2108e528-94a2-43d3-afd1-97b60c25f87d")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0600.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 6 0.04 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -61063,6 +61162,17 @@
 			(uuid "28985c86-4ebe-4092-aa7c-2ad5d929709a")
 		)
 		(embedded_fonts no)
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_TPS259470LRPWR.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
@@ -63240,15 +63350,15 @@
 			(uuid "062084fb-9826-46e0-a2c5-6b81ea4d5231")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Connector_Molex.3dshapes/Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal.step"
+		(model "${KIPRJMOD}/../lib/UpBox.3dshapes/Molex_43045-0200.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 0 -1.5 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 0 0 180)
 			)
 		)
 	)
@@ -64878,7 +64988,7 @@
 			(uuid "a5ddd30b-2cfd-4729-8a38-b94f1033c724")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -72253,7 +72363,7 @@
 			(uuid "39a65a6e-a43f-4503-b48e-0e0e0ebcd714")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HTSOP-8-1EP_3.9x4.9mm_Pitch1.27mm.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HTSOP-8-1EP_3.9x4.9mm_P1.27mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
