@@ -16,44 +16,44 @@ Project checks:
   ok   track /STEPPER2_OB2: narrowest 0.35 mm on F.Cu, IPC-2221 needs 0.34 mm for 1.1 A at 10 K
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
-  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT Stepper_Supply_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT feed L Stepper_Channel_1 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT feed R Stepper_Channel_2 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT feed R Stepper_Channel_1 holds 0/0 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT feed L Stepper_Channel_2 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT feed R Stepper_Channel_1 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT feed R Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT strip Stepper_Channel_2 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT feed L Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
-  ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier LightOut along its path: narrowest 1.20 mm at (82.1, 85.1) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
   ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier ServoOut: 1.5 mm wide outer, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
   ok   carrier zone SERVO_V Servo_Rail_1 holds 2/2 switch and connector pads
   ok   carrier zone SERVO_V Servo_Rail_1: narrowest 2.00 mm at (88.6, 103.0) between J13.2 and the switch, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
@@ -359,4 +359,4 @@ Project checks:
   info congestion Power_Output_5: max 0.47, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.34, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.73, 1 cells over 0.7
-Checked in 14 s
+Checked in 11 s
