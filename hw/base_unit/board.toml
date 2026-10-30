@@ -241,6 +241,11 @@ ref = "J16"  # Fan (#83), JST PH 4-pin vertical, bottom of the Fan Output rect: 
              # tach parts above it. Pads below y 56, out of the J14 spine's In2 window (y 36-56), so they don't cut the +12V plane
 at = [47.34, 78.6]      # Rev2 (#192): with the Fan Output block, 20 mm toward the front
 [[part]]
+ref = "J15"  # SWD (DNP), JST PH 3-pin vertical: GND, SWCLK, SWDIO upward, above U801's pins 45-46 (#117). Pads above
+             # y 41, out of the J14 spine's In2 window (y 41-51 on the y 46 leg), clear of J14 and L301
+at = [81.0, 39.5]
+rotation = 90
+[[part]]
 ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
 at = [77.775, 2.2]
 rotation = 90
@@ -424,8 +429,8 @@ at = [78.3, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_
 [[block]]
 sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD). Rev2 (#192): also Stepper Channel 1's old area
 rects = [[56, 44, 84.5, 64], [71, 15, 84.5, 44]]
-at = [77.50, 54.00]         # seed (seed.py)
-anchor = [84, 54]
+at = [75.0, 49.5]         # U1 (#117): the BOOT0 and DEN_BASE pull-downs fit before J14 (x 84.9); the crystal and
+                          # NRST cap end above the Light+ hop (F.Cu y 60-62, vias at x 65.6)
 refs = ["J15"]
 [[block]]
 sheet = "IO_Expander_1"   # shares its row with EEPROM_1; the MCU side of U1 faces the EEPROM (docs/layout/io_expander_eeprom.md)
@@ -1241,45 +1246,53 @@ near = [
   { role = "RPWM", pad = "1", to_role = "Q3", to = "1", max = 2.5 },   # Q3 gate pull-down
 ]
 
-# mcu: seed placement from hw/tools/pcbgen/seed.py (#116/#117 starting point). The pcb-layout datasheet
-# step and placement review still apply; `near` rows hold what the seed achieved.
+# MCU (#117), relative to U1 (STM32G0B1RCT6, LQFP64 0.5 mm: pins 1-16 left top-down, 17-32 bottom, 33-48 right
+# bottom-up, 49-64 top right-to-left; pad centres 5.675 mm off the axis). From the #114 block test (hw/blocktest/mcu,
+# docs/layout/fanout_spike_114.md); datasheet rules in docs/layout/mcu.md. The supply pins sit together on the left
+# (6 VBAT, 7 VREF+, 8 VDD/VDDA, 9 VSS/VSSA), then 10-11 the HSE and 12 NRST. A 0402 can't sit in the 0.5 mm pin row,
+# so the three 100 nF caps fan out to a column at 1 mm pitch, signal pad inwards and GND pad and vias outwards
+# (MCU-07, MCU-30). Bulk and ferrites in a second column 1.4 mm further out, room for the 2 GND vias a cap pad between.
 [placement.mcu]
 anchor = "U1"
-anchor_rotation = 0
 place = [
-  { role = "Y1", at = [-10.03, 0.75], rotation = 0 },
-  { role = "CVDD1", at = [-7.67, -3.03], rotation = 90 },
-  { role = "FBVDD", at = [-10.46, -2.25], rotation = 0 },
-  { role = "FBREF", at = [-10.46, -4.25], rotation = 180 },
-  { role = "RBOOT", at = [5.69, -7.75], rotation = 0 },
-  { role = "RSCL", at = [-2.26, -7.67], rotation = 0 },
-  { role = "RSDA", at = [-4.26, -7.67], rotation = 0 },
-  { role = "RDENPD", at = [5.69, 7.75], rotation = 0 },
-  { role = "RUART", at = [0.24, -7.67], rotation = 0 },
-  { role = "RUARTPU", at = [-0.78, -9.17], rotation = 0 },
-  { role = "CX1", at = [-13.88, 0.27], rotation = 90 },
-  { role = "CVDD2", at = [-9.19, -5.75], rotation = 180 },
-  { role = "CX2", at = [-8.19, 3.75], rotation = 180 },
-  { role = "CNRST", at = [-8.16, 5.25], rotation = 180 },
-  { role = "CVBAT", at = [-7.67, -5.73], rotation = 90 },
-  { role = "CREF1", at = [-11.27, -5.75], rotation = 180 },
-  { role = "CREF2", at = [-13.23, -5.75], rotation = 180 },
+  { role = "CVDD2",   at = [-8.3, -0.25], rotation = 180 },  # 100 nF, pin 8 VDD
+  { role = "CREF2",   at = [-8.3, -1.25], rotation = 180 },  # 100 nF, pin 7 VREF+
+  { role = "CVBAT",   at = [-8.3, -2.25], rotation = 180 },  # 100 nF, pin 6 VBAT
+  { role = "CVDD1",   at = [-12.1, 0.9],  rotation = 180 },  # 4.7 uF VDD bulk; 0.3 mm lower than the block test, so CREF1 gets its 2nd GND via
+  { role = "CREF1",   at = [-11.6, -0.75], rotation = 180 }, # 1 uF VREF+
+  { role = "FBVDD",   at = [-12.1, -2.0], rotation = 0 },    # +3V3 -> VDD
+  { role = "FBREF",   at = [-12.1, -3.5], rotation = 180 },  # VDD -> VREF+
+  { role = "Y1",      at = [-9.6, 5.5],   rotation = 90 },   # pad 2 (PF0) at the top, nearest pin 10; 0.6 mm below the block test, room for CNRST
+  { role = "CX2",     at = [-12.7, 3.65], rotation = 180 },  # PF0 load cap, at Y1 pad 2
+  { role = "CX1",     at = [-12.7, 7.35], rotation = 180 },  # PF1 load cap, at Y1 pad 1
+  { role = "CNRST",   at = [-8.3, 1.75],  rotation = 180 },  # NRST filter, in the cap column straight out from pin 12 (DS13560 5.3.15)
+  { role = "RBOOT",   at = [8.6, -2.75],  rotation = 0 },    # pin 46 PA14-BOOT0 pull-down
+  { role = "RDENPD",  at = [8.6, 0.75],   rotation = 0 },    # pin 39 DEN_BASE pull-down
+  { role = "RUART",   at = [0.75, -8.3],  rotation = 270 },  # pin 55 PD5, 1 kOhm series (MC-15)
+  { role = "RUARTPU", at = [0.75, -10.2], rotation = 270 },  # TMC_UART pull-up, at RUART's bus side
+  { role = "RSCL",    at = [-1.75, -9.0], rotation = 270 },  # pin 60 I2C_INT_SCL pull-up
+  { role = "RSDA",    at = [-2.75, -9.0], rotation = 270 },  # pin 61 I2C_INT_SDA pull-up
 ]
 near = [
-  { role = "CVDD1", pad = "1", to = "8", max = 3.5 },
-  { role = "FBVDD", pad = "2", to = "8", max = 5.0 },
-  { role = "FBREF", pad = "1", to = "7", max = 6.0 },
-  { role = "RBOOT", pad = "1", to = "46", max = 5.5 },
-  { role = "RSCL", pad = "2", to = "60", max = 2.5 },
-  { role = "RSDA", pad = "2", to = "61", max = 3.0 },
-  { role = "RDENPD", pad = "1", to = "39", max = 7.5 },
-  { role = "RUART", pad = "2", to = "55", max = 2.5 },
-  { role = "RUARTPU", pad = "1", to = "6", max = 9.5 },
-  { role = "CX1", pad = "1", to = "11", max = 9.0 },
-  { role = "CVDD2", pad = "1", to = "8", max = 7.0 },
-  { role = "CX2", pad = "1", to = "10", max = 4.0 },
-  { role = "CNRST", pad = "1", to = "12", max = 4.5 },
-  { role = "CVBAT", pad = "1", to = "6", max = 5.0 },
-  { role = "CREF1", pad = "1", to = "7", max = 7.5 },
-  { role = "CREF2", pad = "1", to = "7", max = 9.0 },
+  { role = "CVDD2",   pad = "1", to = "8",  max = 3.0 },  # bypass <= 3 mm (pcb-layout 3.7)
+  { role = "CREF2",   pad = "1", to = "7",  max = 3.0 },
+  { role = "CVBAT",   pad = "1", to = "6",  max = 3.0 },
+  { role = "CVDD1",   pad = "1", to = "8",  max = 6.0 },  # bulk: after the 100 nF
+  { role = "CREF1",   pad = "1", to = "7",  max = 6.0 },
+  { role = "FBVDD",   pad = "2", to = "8",  max = 6.5 },
+  { role = "FBREF",   pad = "1", to = "7",  max = 6.5 },
+  { role = "CX2",     pad = "1", to = "10", max = 7.5 },  # with Y1: HSE traces < 10 mm (MCU-44)
+  { role = "CX1",     pad = "1", to = "11", max = 9.0 },
+  { role = "CNRST",   pad = "1", to = "12", max = 3.0 },
+  { role = "RBOOT",   pad = "1", to = "46", max = 3.0 },
+  { role = "RDENPD",  pad = "1", to = "39", max = 3.0 },
+  { role = "RUART",   pad = "2", to = "55", max = 3.0 },
+  { role = "RUARTPU", pad = "2", to = "55", max = 5.0, face = false },  # pulls the bus side of RUART, not the pin
+  { role = "RSCL",    pad = "2", to = "60", max = 4.0 },
+  { role = "RSDA",    pad = "2", to = "61", max = 4.5 },
+]
+# MCU-10: no tracks or vias of any net between Y1's pads (pads at +-1.85 mm, 2 mm long: the gap is +-0.85), across
+# its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no rule there on the block test.
+copper = [
+  { kind = "keepout", name = "{sheet} Y1 no signals", rect = [-11.7, 4.8, -7.5, 6.2] },
 ]

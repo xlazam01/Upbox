@@ -404,13 +404,21 @@ def fix(fp, x, y, rot, bottom, locked, fresh, errors, refix=False):
                       "update board.toml or move it back")
 
 
+def in_copper(item):
+    """Block keep-outs (a `keepout` in a placement's copper) belong to the script's copper, not to `[[keepout]]`."""
+    import layout
+
+    g = item.GetParentGroup()
+    return g is not None and g.GetName().startswith(layout.COPPER)
+
+
 def mechanical(board, cfg, fps, new, comps, fresh_board):
     """Outline, keep-outs and holes are the script's: redrawn every run. Fixed parts and holes are placed once."""
     b = cfg["board"]
     ox, oy = b["origin"]
     redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts],
            lambda: add_outline(board, b["width"], b["length"], b["corner_radius"], ox, oy))
-    redraw(board, lambda: [z for z in board.Zones() if z.GetIsRuleArea()],
+    redraw(board, lambda: [z for z in board.Zones() if z.GetIsRuleArea() and not in_copper(z)],
            lambda: [add_keepout(board, k, ox, oy) for k in cfg.get("keepout", [])])
 
     errors = []
