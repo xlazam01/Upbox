@@ -33,7 +33,7 @@
 
 ## Schematic findings (the schematic is frozen, G2)
 
-- **S1:** COUT is 100 nF 50 V X7R; SLVSFC9C §8.4.1 asks for ≥ 1 µF ceramic at OUT. The SS14 clamps the fan's inductive kick, so this is not a failure, but it is short of the datasheet. Change request under #173.
+- **S1:** COUT is 100 nF 50 V X7R; SLVSFC9C §8.4.1 asks for ≥ 1 µF ceramic at OUT. The SS14 clamps the fan's inductive kick, so this is not a failure, but it is short of the datasheet. Filed on #172 (under #173): COUT to C377773, 2.2 µF 50 V X5R 0805, same footprint.
 
 ## Routing notes (#119)
 
