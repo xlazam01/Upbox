@@ -195,7 +195,5 @@
 		)
 		(layer "F.SilkS")
 	)
-		(layer "F.SilkS")
-	)
 	(embedded_fonts no)
 )
