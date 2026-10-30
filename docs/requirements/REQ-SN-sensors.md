@@ -43,6 +43,8 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 
 `probe_head`: `VDD`, `SDA`, `SCL`, `GND` to the cable.
 
+`internal_sensor` (#188): `I2C_INT_SDA`, `I2C_INT_SCL` on the internal bus; `+3V3`, `GND`.
+
 ## Requirements
 
 | ID | Summary | Requirement | Check |
@@ -61,6 +63,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 | SN-12 | External parts follow SHT4x Figure 1 and SCH-ELE-05/06; deviations listed with reasons. | The external components SHALL follow SHT4x Figure 1 and SCH-ELE-05/06; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | SN-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | SN-14 | Dew Probe tip ESD clamp for IEC 61000-4-2 level 4, off up to +3V3, leakage counted in SN-08. | Each Dew Probe tip SHALL have an ESD clamp at the jack for IEC 61000-4-2 level 4 (#81) that stays off up to `+3V3`; its leakage SHALL be counted in SN-08, and a strike SHALL not move the ADC pin out of its rails. | CALC |
+| SN-15 | An SHT40 reads the Base Unit's inside air on the internal I²C, placed away from the hot groups; firmware reports it, warns and feeds the motor thermal-budget model. | The Base Unit SHALL measure its inside air with an SHT40 at 0x44 on the internal I²C (#188), placed away from the hot groups (thermal-path rule 12). Firmware SHALL report the reading, warn above a configurable limit, and use it in the motor thermal-budget model (REQ-ST open point 8). Bring-up SHALL compare it with the PB-08 model. | HR |
 
 ## Application circuit and deviations
 

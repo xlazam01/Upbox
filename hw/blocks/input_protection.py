@@ -274,5 +274,35 @@ def build():
     p.wire((86, ly + 36), rlat.pin(1), qlat.pin(1))
     p.junction(rlat.pin(1))
     gnd(rlat.pin(2))
+    # bring-up test pads (#175): bare copper, no BOM line, placed by board.toml
+    tp = p.part("Connector:TestPoint", "TP1", "VIN_RAW", (40, 185), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPVIN",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (40, 189))
+    p.label("VIN_RAW", (40, 189))
+    tp = p.part("Connector:TestPoint", "TP2", "+12V_TAP", (56, 185), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPTAP",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (56, 189))
+    p.label("+12V_TAP", (56, 189))
+    tp = p.part("Connector:TestPoint", "TP3", "+12V_IN", (72, 185), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPIN",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (tp.pin(1)[0], tp.pin(1)[1] + 4))
+    p.part("power:+12V", "#PWR98", "+12V_IN", (tp.pin(1)[0], tp.pin(1)[1] + 4), 180, txt="lib")
+    tp = p.part("Connector:TestPoint", "TP4", "GND", (88, 185), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPGND",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    gnd(tp.pin(1))
+    tp = p.part("Connector:TestPoint", "TP5", "HSWAP_PGD", (104, 185), 0, "TestPoint:TestPoint_Pad_D1.0mm", Role="TPPGD",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (104, 189))
+    p.label("HSWAP_PGD", (104, 189))
+    tp = p.part("Connector:TestPoint", "TP6", "INA_ALERT", (120, 185), 0, "TestPoint:TestPoint_Pad_D1.0mm", Role="TPALERT",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (120, 189))
+    p.label("INA_ALERT", (120, 189))
     p.sides(FUNCTION)
     return p

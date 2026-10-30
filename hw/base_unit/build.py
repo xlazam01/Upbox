@@ -13,6 +13,7 @@ HW = HERE.parent
 sys.path[:0] = [str(HW / "tools" / "schgen"), str(HW / "blocks")]
 
 import ambient_sensor  # noqa: E402
+import internal_sensor  # noqa: E402
 import dew_probe  # noqa: E402
 import eeprom  # noqa: E402
 import fan_output  # noqa: E402
@@ -172,6 +173,7 @@ def build():
     sheet("Fan_Output_1", fan_output.build(), (40, 205), {"FAN_EN": "FAN_EFUSE_EN", "FAN_FLT": "FAN_EFUSE_FLT"})
     sheet("IO_Expander_1", io_expander.build(), (140, 180))      # last, so the pages above keep their numbers
     sheet("EEPROM_1", eeprom.build(), (140, 210))
+    sheet("Internal_Sensor_1", internal_sensor.build(), (140, 225))   # #188, last: earlier pages keep their numbers
 
     # ---------------------------------------------------------------- connectors (back and front panel, link)
     x = 380
