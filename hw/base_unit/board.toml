@@ -463,7 +463,7 @@ at = [50.5, 38.0]         # U1 (thermal-path rule 12: away from the switch row, 
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN), swapped with Light
 rects = [[32, 70, 56, 82]]
-at = [37.5, 75.6]         # U1, the TPS259470L (docs/layout/fan_output.md)
+at = [37.25, 75.6]        # U1, the TPS259470L (docs/layout/fan_output.md); 0.25 mm left so the 1206 COUT fits
 refs = ["J16"]
 [[block]]
 sheet = "Light_Output_1"   # Rev2 (#192): swapped with Fan Output
@@ -1009,15 +1009,15 @@ place = [
   { role = "CDVDT", at = [1.45, -3.0], rotation = 90 },   # dV/dt (pin 7)
   { role = "REN", at = [-0.95, 2.6], rotation = 270 },    # EN (pin 1); the gap to RFLT takes the pin 2 GND via
   { role = "RFLT", at = [0.95, 2.6], rotation = 90 },     # FLT (pin 4)
-  { role = "COUT", at = [2.6, 0.7], rotation = 270 },     # FAN_VP on top, at the OUT strip's right end
-  { role = "DOUT", at = [5.45, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
-  { role = "Q1", at = [16.1, -1.3], rotation = 270 },     # drain down to J16.4
-  { role = "RS", at = [14.8, -3.85], rotation = 180 },    # source resistor, above the source
-  { role = "RPU", at = [17.4, -3.85], rotation = 180 },   # gate pull-up, above the gate
-  { role = "RTS", at = [13.3, -0.35], rotation = 90 },    # tach series resistor above J16.3
-  { role = "RTPU", at = [12.26, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
-  { role = "CT", at = [13.1, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
-  { role = "DT", at = [9.9, -3.2], rotation = 180 },
+  { role = "COUT", at = [2.7, 1.225], rotation = 270 },   # FAN_VP on top, at the OUT strip's right end (1206, #172)
+  { role = "DOUT", at = [5.7, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
+  { role = "Q1", at = [16.35, -1.3], rotation = 270 },     # drain down to J16.4
+  { role = "RS", at = [15.05, -3.85], rotation = 180 },    # source resistor, above the source
+  { role = "RPU", at = [17.65, -3.85], rotation = 180 },   # gate pull-up, above the gate
+  { role = "RTS", at = [13.55, -0.35], rotation = 90 },    # tach series resistor above J16.3
+  { role = "RTPU", at = [12.51, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
+  { role = "CT", at = [13.35, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
+  { role = "DT", at = [10.15, -3.2], rotation = 180 },
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
