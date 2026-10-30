@@ -497,9 +497,10 @@ class Obstacles:
         c = next((c for c in self.classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
         return c["clearance"] if c else self.min_clear
 
-    def free(self, x, y, net, size=None, own=None, path=()):
+    def free(self, x, y, net, size=None, own=None, path=(), spacing=None):
         """Room for a via of `net` at (x, y), and for the straight track to it from the points in `path`;
-        `own` is the pad the via serves (its own pad does not block the track)."""
+        `own` is the pad the via serves (its own pad does not block the track). `spacing`: the least distance to
+        the vias placed so far (default: pad + 0.25 mm)."""
         rad = (size or self.size)[0] / 2
         ex0, ey0, ex1, ey1 = self.edge
         if not (ex0 < x < ex1 and ey0 < y < ey1):
@@ -508,7 +509,7 @@ class Obstacles:
             return False
         if any(z.Outline().Contains(vec(x, y)) for z in self.rules):
             return False
-        if any(math.hypot(x - vx, y - vy) < (size or self.size)[0] + 0.25 for vx, vy in self.vias):
+        if any(math.hypot(x - vx, y - vy) < (spacing or (size or self.size)[0] + 0.25) for vx, vy in self.vias):
             return False
         for p, x0, y0, x1, y1 in self.boxes:
             gap = max(self.clearance(net), self.clearance(p.GetNetname()))
@@ -694,6 +695,8 @@ def spine(board, cfg, s, add, obs):
         return
     size = cfg["rules"]["via"]
     half = v.get("half", min(s["layers"].values()) / 2 - size[0] / 2 - 0.3)
+    # #209 V3: the planes keep a web between two antipads: pad + 2 x the net's clearance + via_web
+    spacing = size[0] + 2 * obs.clearance(s["net"]) + cfg.get("copper", {}).get("via_web", 0.3)
     placed = 0
     for (x0, y0), (x1, y1) in segments(path):
         ln = math.hypot(x1 - x0, y1 - y0)
@@ -703,7 +706,7 @@ def spine(board, cfg, s, add, obs):
             k = -half
             while k <= half + 1e-6:
                 x, y = x0 + ux * t - uy * k, y0 + uy * t + ux * k
-                if obs.free(x, y, s["net"], size=size):
+                if obs.free(x, y, s["net"], size=size, spacing=spacing):
                     add(via(board, s["net"], (x, y), size))
                     obs.vias.append((x, y))
                     placed += 1
