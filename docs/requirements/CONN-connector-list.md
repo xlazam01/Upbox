@@ -23,8 +23,8 @@ Panels are 1.6 mm FR4 end plates on the 1455L1201 (#41).
 | 3 A Power Outputs | back | 2 | Molex 43045-0200 (C122431) | C239459 | 43025-0200 + 43030-0007 | 7 A / 3.3 A |
 | Stepper Channels 1-2 | back | 2 | Molex 43045-0600, Micro-Fit 2×3 RA (C127367, Ext, 33.5k) | CJT C3030WR-2x3P (C239461) | 43025-0600 + 43030-0007, 22-24 AWG | 4.5 A / 1.5 A |
 | USB-C | back | 1 | Hroparts TYPE-C-31-M-12 (C165948, Ext, 324k) | TYPE-C-31-M-12A (C5337088) | standard USB-C cable | 5 A / 0.5 A |
-| Dew Channels 1-2 | front | 2 | RCA jack RA, BOOMELE AV-5 (C18080, Ext, 3.3k) | none found | RCA plug on the strap | ~1 A / 1.65 A (accepted) |
-| Dew Probes 1-2 | front | 2 | PJ-320D 3.5 mm (C431535, Ext, 74.7k) | PJ-342 (C668606) | 3.5 mm plug on the probe | 1 A / 0.3 mA |
+| Dew Channels 1-2 | front | 2 | RCA jack RA, Same Sky RCJ-041 (C4992759, Ext, 22); or a Micro-Fit 2×1 (C122431) on the overlapping footprint, one per channel (#188) | RCJ-043 (C4992825) | RCA plug on the strap (or Micro-Fit 2×1) | ~1 A / 1.65 A (accepted) |
+| Dew Probes 1-2 | front | 2 | Same Sky MJ1-3510-SMT-TR 3.5 mm mono (C4992325, Ext, 0 at JLC; Digi-Key 2.7k), stereo SJ1-351x land pattern (#194) | SJ1-3515-SMT-TR stereo (C22359767, 397) | 3.5 mm TS/TRS plug on the probe | 1 A / 0.3 mA |
 | Ambient Sensor | front | 1 | XUNPU PJ-242 2.5 mm TRRS (C49284719, Ext, 1.9k) | Hooya PJ-242-X (C19190913) | TRRS cable to the probe head | 0.5 A / 33 mA |
 | Flat Panel Port | front | 1 | Molex 43045-0400, Micro-Fit 2×2 RA (C122413, Ext, 5.5k) | CJT C3030WR-2x2P (C5362472) | 43025-0400 + 43030-0007 | 5.5 A / 4 A peak (GND pin: servo 3 A + light 1 A) |
 | Fan Output | inside, front | 1 | JST PH B4B-PH-K-S, 1×4 2.0 mm vertical (C131334, Ext, 175.7k) | HCTL WAFER-PH2.0-4PZZ (C5359601) | PHR-4 + SPH-002T-P0.5S on the shortened fan cable | 2 A / 0.62 A |
@@ -56,13 +56,13 @@ The Flat Panel Port pinout is ADR 0004's. The XT60, Power Output, Stepper Channe
 | Power Outputs, Micro-Fit 2×1 | 1 = switched 12 V, 2 = GND |
 | Stepper Channels, Micro-Fit 2×3 | 1 = GND, 2 = B2, 3 = A2, 4 = HOME, 5 = B1, 6 = A1: each coil pair in one column (2/5, 3/6). It's the pinout of the earlier UpBox boards (Upbox, UpboxAddon, UpboxCompactV2), so motor cables carry over (MartinLaza, 2026-10-30, #198; replaces PR #76's 1 = A1 … 6 = GND) |
 | Dew Channels, RCA | centre = switched 12 V, shell = GND |
-| Dew Probes, PJ-320D | tip = probe, R1, R2 and sleeve = GND (#38) |
+| Dew Probes, MJ1-3510 / SJ1-351x | tip = probe, sleeve = GND; on a stereo jack ring = GND (#38); switch pads not connected. Mono preferred (#194) |
 | Ambient Sensor, PJ-242 | 1G = tip (AMB_VDD), 5 = R1 (AMB_SDA), 2 = R2 (AMB_SCL), 1 = sleeve (GND), 3 and 4 unused. The signals per contact are decided (#38); which footprint pad is which contact is read from the datasheet's schematic and still to be checked on a sample (#19) |
 | Flat Panel, Micro-Fit 2×2 | 1 = GND, 2 = servo V+, 3 = light +, 4 = servo signal (ADR 0004) |
 | Fan Output, JST PH 1×4 | 1 = GND, 2 = +12 V, 3 = tach, 4 = PWM (PC fan pinout, decided on #83, 2026-10-26) |
 | Board-to-board link | `fw/pinmap/board_pins.toml`; its `+12V_EXT` block is `+12V_IN` on the Base Unit |
 
-The RCA (AV-5) and PJ-242 footprints are project footprints drawn from their datasheets (`hw/lib/UpBox.pretty`). Check them against the drawings before fab.
+The RCA (RCJ-04), 3.5 mm (SJ1-351x) and PJ-242 footprints are project footprints drawn from their datasheets (`hw/lib/UpBox.pretty`). Check them against the drawings before fab.
 
 ## Dew strap guidance (for the user documentation)
 

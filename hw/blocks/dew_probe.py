@@ -18,7 +18,7 @@ Status: REVIEW
 Interface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)
 Key refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)
 Bulk capacitors: C2 (CVBUS, 100 nF at the clamp's VBUS pin on +3V3, ST Doc ID 11265 Fig. 18, #172)
-Open: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."""
+Open: the jack's other contacts go to GND at the root (MJ1-3510 mono, or SJ1-3515 stereo with its ring, #194); U1 next to the jack."""
 
 CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519", "CVBUS": "C1525"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
 R0402 = "Resistor_SMD:R_0402_1005Metric"
