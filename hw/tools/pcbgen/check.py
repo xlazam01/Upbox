@@ -11,6 +11,7 @@ import time
 import pcbnew
 import layout
 import metrics
+import polish
 import pcbgen
 from pcbgen import mm, to_mm, vec
 
@@ -541,6 +542,7 @@ def run(pcb, cfg, sch, out, unrouted=False):
         fails += f
         lines += l
     lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)
+    lines += polish.report(board, cfg)  # --polish (#208): stitching vias, teardrops, fingers listed
     pcbgen.save(board, pcb)
     counts = drc(pcb, out)
     summary = ["DRC (kicad-cli, schematic parity):"]

@@ -21,15 +21,11 @@ Project checks:
   ok   track angles: 0 tracks off 0/45/90
   ok   spine 12V spine (+12V_IN): 28 cross-sections, narrowest 4.9 oz·mm at (28.0, 17.5), floor 4.1; 28 mm sampled = 227.8 mm at 60 oz·mm
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
-  info metrics Power_Output_1: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
-  info metrics Power_Output_2: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
-  info metrics inter-block: 6 nets, HPWL 171 mm, ratsnest 139 mm, 5 crossings
-  info metrics board: 16 nets, HPWL 206 mm, ratsnest 170 mm, 5 crossings
-  info metrics longest /DEN: 38.9 mm, Power_Output_1 + Power_Output_2 + board
-  info metrics longest +3V3: 23.9 mm, Power_Output_2 + board
-  info metrics longest /PO2_IN: 20.2 mm, Power_Output_2 + board
-  info metrics longest /PO1_IN: 20.1 mm, Power_Output_1 + board
-  info metrics longest /PO2_SENSE: 18.3 mm, Power_Output_2 + board
-  info metrics longest /PO1_SENSE: 17.3 mm, Power_Output_1 + board
-  ok   congestion: max 0.44 at (24.5, 13.5), 95th percentile 0.21, 0 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
-Checked in 4 s
+  info metrics board: 0 nets, HPWL 0 mm, ratsnest 0 mm, 0 crossings
+  ok   congestion: max 0.00 at (0.5, 0.5), 95th percentile 0.00, 0 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
+  info polish: 74 GND stitching vias at 5.5 mm, 73 teardrops
+  warn polish finger B.Cu (35.7, 33.9): 1.2 mm² farther than the pitch from a via
+  warn polish finger B.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
+  warn polish finger F.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
+  info polish: 3 fingers listed for review
+Checked in 5 s

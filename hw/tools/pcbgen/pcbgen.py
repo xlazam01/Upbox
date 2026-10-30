@@ -604,6 +604,8 @@ def main():
     ap.add_argument("project_dir")
     ap.add_argument("--place", action="store_true", help="sync, place and draw the power copper")
     ap.add_argument("--route", action="store_true", help="autoroute with Freerouting and pour the outer layers")
+    ap.add_argument("--polish", action="store_true",
+                    help="after --route: teardrops and GND stitching vias in the outer pours (#208)")
     ap.add_argument("--check", action="store_true", help="DRC with schematic parity and the project checks")
     ap.add_argument("--unrouted", action="store_true",
                     help="with --check: unconnected items are listed but do not fail (placed, not routed yet)")
@@ -614,8 +616,8 @@ def main():
     ap.add_argument("--variant", help="lay this TOML over board.toml and work on a scratch copy of the project, "
                                       "<project>.variant-<name>/ beside it; the committed board is never written")
     a = ap.parse_args()
-    if not (a.place or a.route or a.check or a.render or a.counterparts):
-        ap.error("name a step: --place, --route, --check, --render or --counterparts")
+    if not (a.place or a.route or a.polish or a.check or a.render or a.counterparts):
+        ap.error("name a step: --place, --route, --polish, --check, --render or --counterparts")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import config
     project_dir = os.path.abspath(a.project_dir)
@@ -630,7 +632,7 @@ def main():
     name = pros[0][:-len(".kicad_pro")]
     pcb = os.path.join(project_dir, f"{name}.kicad_pcb")
     out = os.path.abspath(a.out) if a.out else pcb
-    if not a.out and not a.variant and (a.place or a.route or a.check or a.counterparts):  # --check writes the spine layer
+    if not a.out and not a.variant and (a.place or a.route or a.polish or a.check or a.counterparts):  # --check writes the spine layer
         guard(pcb)
 
     if a.counterparts:
@@ -646,6 +648,22 @@ def main():
         layout.route(board, cfg, os.path.join(project_dir, "out"), name)
         save(board, out)
         print(f"wrote {out}")
+    if a.polish:
+        import layout
+        import polish
+        board = pcbnew.LoadBoard(out)
+        layout.drop_group(board, polish.STITCH)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        n = polish.stitch(board, cfg)
+        t = polish.teardrops(board, cfg)
+        save(board, out)
+        # pcbnew's Python sets teardrop parameters but cannot draw them; kicad-cli's refill does
+        subprocess.run([KICAD_CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o",
+                        os.path.join(project_dir, "out", "polish-drc.rpt"), out], capture_output=True)
+        os.remove(os.path.join(project_dir, "out", "polish-drc.rpt"))
+        with open(os.path.join(os.path.dirname(out), STAMP), "w", encoding="utf-8") as f:  # kicad-cli wrote it last
+            f.write(digest(out) + "\n")
+        print(f"polish: {n} stitching vias, teardrops enabled on {t} pads and vias")
     status = 0
     if a.check:
         import check
