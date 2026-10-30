@@ -154,7 +154,8 @@ def fillet(z):
     """Round the zone's outline corners, the radius growing with the pour: a fifth of its mean width
     (2 x area / perimeter), 0.25 to 1.0 mm, in 0.05 mm steps (#207; MartinLaza, 2026-10-30: small pours small
     fillets, large ones larger). KiCad takes one radius per zone, so the cap keeps a merged pour's narrow arm from
-    turning into a half-circle."""
+    turning into a half-circle. KiCad's fillet rounds only the outline's outward corners; the inward ones are
+    rounded here by closing the outline (grow by r, shrink by r), which adds an r-radius arc in each."""
     o = z.Outline()
     area = o.Area() / 1e12
     perim = 0.0
@@ -164,6 +165,12 @@ def fillet(z):
         perim += sum(math.dist((ol.CPoint(i).x, ol.CPoint(i).y), (ol.CPoint((i + 1) % n).x, ol.CPoint((i + 1) % n).y))
                      for i in range(n)) / 1e6
     r = min(1.0, max(0.25, round(0.2 * 2 * area / perim / 0.05) * 0.05)) if perim else 0.25
+    closed = pcbnew.SHAPE_POLY_SET(o)
+    closed.Inflate(mm(r), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, mm(0.005))
+    closed.Inflate(-mm(r), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, mm(0.005))
+    closed.Simplify()
+    o.RemoveAllContours()
+    o.Append(closed)  # a copy: SetOutline would take the Python-owned polygon and crash the save
     z.SetCornerSmoothingType(pcbnew.ZONE_SETTINGS.SMOOTHING_FILLET)
     z.SetCornerRadius(mm(r))
 
