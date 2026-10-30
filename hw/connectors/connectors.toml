@@ -58,7 +58,7 @@ required_a = 3.3
 required_src = "#33: 3 A rating x 1.1 slow firmware trip"
 
 [STEPPER_BASE]
-function = "Stepper Channels 1-2 (Focuser 1, Focuser 2): A+, A-, B+, B-, Home, GND"
+function = "Stepper Channels 1-2 (Focuser 1, Focuser 2): 1 GND, 2 B2, 3 A2, 4 Home, 5 B1, 6 A1 (earlier UpBox boards, #198)"
 board = "base"
 panel = "back"
 qty = 2

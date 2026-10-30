@@ -79,8 +79,8 @@ A low driver with the bulk caps above it was drawn by hand and not run: the VS/K
 
 - **R1, fine-pitch fan-out (#114): done.** The VS, BRA/BRB, CVCP and coil-pin tracks, `ep_ties`, and the 0.15 mm island clearance are in the tables (see the VMOT section and SC-2/3/6/8).
 - **R2, coil routing:**
-  - The driver's coil order along the top edge is OB2, OB1, OA1, OA2, and the connector needs OB2, OA1, OA2, OB1. So one coil line has to change layer: OB1, through two vias next to pin 26, then on L4 to J11.3 (J12.3), a THT pin. A J11/J12 pinout fix is change request #198 (G2 batch #173); until it lands, each layer change has 2 vias.
-  - OA1 goes through the gap between J11.4 and J11.5, OA2 round J11.6 into the gap between the rows, and OB2 straight up the left.
+  - **Pinout (#198, 2026-10-30):** J11/J12 now use the pinout of the earlier UpBox boards: 1 GND, 2 OB2, 3 OA2 (outer row), 4 HOME, 5 OB1, 6 OA1 (inner row). Each coil pair sits in one column, B in the middle and A on the right, which matches the driver's order along its top edge (OB2, OB1, OA1, OA2). No coil line crosses the other pair. Within a pair, the outer-row line (OB2 to pin 2, OA2 to pin 3) passes beside its inner-row pin. HOME is in the left column, on the home clamp's side. The 470 pF caps moved under their columns: CMB2/CMB1 under pins 2/5, CMA1/CMA2 under pins 3/6, right of RSA's courtyard. Ratsnest −15 mm and 6 fewer crossings board-wide.
+  - J12 is turned 180° with the same pinout, so a motor cable fits either channel and the earlier boxes.
   - The `Coil` net class (track 0.5 mm, 1.1 A RMS, IPC-2221 0.34 mm) sizes the coil tracks, so `--check` fails a thin one. The pin stubs are 0.35 mm, the class's IPC-2221 minimum, with 0.2 mm to the neighbouring pad.
 - **R3, RthJA:** measure TJ at bring-up at 1.1 A, or lower the run cap if it reaches the prewarning (ST-03).
 

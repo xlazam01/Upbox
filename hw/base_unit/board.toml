@@ -1089,10 +1089,12 @@ place = [
   { role = "CVS2", at = [2.4, -4.9], rotation = 90 },      # VS pin 22
   { role = "RSB", at = [-2.3, -8.5], rotation = 90 },      # BRB (27), Kelvin: pad 1 towards the pin, own GND via
   { role = "RSA", at = [2.3, -8.5], rotation = 90 },       # BRA (23), mirror of RSB
-  { role = "CMB2", at = [-5.8, -10.0], rotation = 180 },    # 470 pF on the coil lines under J11 (Figure 3.4)
-  { role = "CMA1", at = [-0.55, -10.0], rotation = 270 },
+  # 470 pF on the coil lines under J11 (Figure 3.4), in the connector's columns (#198): B pair under pins 2/5, A pair
+  # under pins 3/6; HOME is pin 4, the left column, on the home clamp's side
+  { role = "CMB2", at = [-0.55, -10.0], rotation = 270 },
   { role = "CMB1", at = [0.55, -10.0], rotation = 270 },
-  { role = "CMA2", at = [4.0, -9.6], rotation = 270 },
+  { role = "CMA1", at = [3.85, -10.0], rotation = 270 },   # right of RSA's courtyard
+  { role = "CMA2", at = [4.95, -10.0], rotation = 270 },
   { role = "DHE", at = [-7.35, -8.0], rotation = 90 },      # home clamp at the connector, then the home filter chain
   { role = "RHPU", at = [-7.5, -6.1], rotation = 90 },
   { role = "RHS", at = [-7.5, -4.1], rotation = 90 },
@@ -1156,7 +1158,7 @@ near = [
   { role = "CVS4", pad = "1", to = "22", max = 20.0, face = false },
   # the 470 pF sit on the coil lines at J11, so their distance to the driver pin is the line's (review)
   { role = "CMA1", pad = "1", to = "24", max = 9.0, face = false },
-  { role = "CMA2", pad = "1", to = "21", max = 9.0, face = false },
+  { role = "CMA2", pad = "1", to = "21", max = 10.0, face = false },   # under J11 pin 3 since #198
   { role = "CMB1", pad = "1", to = "26", max = 9.0, face = false },
   { role = "CMB2", pad = "1", to = "1", max = 11.0, face = false },
   { role = "RHPU", pad = "1", to = "15", max = 14.0, face = false },

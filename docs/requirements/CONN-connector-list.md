@@ -54,7 +54,7 @@ The Flat Panel Port pinout is ADR 0004's. The XT60, Power Output, Stepper Channe
 |---|---|
 | 12 V input, XT60PW-M | 1 = +, 2 = − (footprint pads 1 and 2) |
 | Power Outputs, Micro-Fit 2×1 | 1 = switched 12 V, 2 = GND |
-| Stepper Channels, Micro-Fit 2×3 | 1 = A1, 2 = A2, 3 = B1, 4 = B2, 5 = HOME, 6 = GND |
+| Stepper Channels, Micro-Fit 2×3 | 1 = GND, 2 = B2, 3 = A2, 4 = HOME, 5 = B1, 6 = A1: each coil pair in one column (2/5, 3/6). It's the pinout of the earlier UpBox boards (Upbox, UpboxAddon, UpboxCompactV2), so motor cables carry over (MartinLaza, 2026-10-30, #198; replaces PR #76's 1 = A1 … 6 = GND) |
 | Dew Channels, RCA | centre = switched 12 V, shell = GND |
 | Dew Probes, PJ-320D | tip = probe, R1, R2 and sleeve = GND (#38) |
 | Ambient Sensor, PJ-242 | 1G = tip (AMB_VDD), 5 = R1 (AMB_SDA), 2 = R2 (AMB_SCL), 1 = sleeve (GND), 3 and 4 unused. The signals per contact are decided (#38); which footprint pad is which contact is read from the datasheet's schematic and still to be checked on a sample (#19) |
