@@ -1074,8 +1074,9 @@ near = [
 # Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
 # turned 270 degrees by its block so the OUT pins face J9 below. Local frame as the block test: control parts on -x,
 # OUT pins on +x. Copper, all relative to U1:
-# - OUT pour from the OUT pins straight to J9 pin 1 (local x 12.7 = board y 111, short of the GND pin at 113.5), and a
-#   side piece to the Micro-Fit option's pin 1, 4 mm to the left (#188).
+# - OUT pour from the OUT pins straight to J9 pin 1 (local x 13.7 = board y 112, short of the GND pin at 113.5), and a
+#   side piece to the Micro-Fit option's pin 1, 4 mm to the left (#188): board y 107.6-112.0, between that option's
+#   GND pin and its peg, 4.4 mm across for the 6 A carrier.
 # - VS: 8 exposed-pad vias into the In2 +12V plane (VS is +12V_IN) and a B.Cu island, the datasheet's 2s2p case
 #   (Fig 9: about 33 K/W). On top, a strip between the pin rows and two wings beside the package, as far as the rect
 #   allows; #80 rule 2's 300 mm² of top copper is the 1s0p case at 70 um (Fig 5, Fig 10).
@@ -1097,8 +1098,8 @@ place = [
   { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
 ]
 copper = [
-  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 12.7, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
-  { kind = "zone", pad = "8", layer = "F.Cu", rect = [10.2, 3.0, 12.7, 5.4], solid = true, no_fanout = true, name = "OUT Micro-Fit {sheet}" },
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 13.7, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [9.3, 3.0, 13.7, 5.4], solid = true, no_fanout = true, name = "OUT Micro-Fit {sheet}" },
   { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
   { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
