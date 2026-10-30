@@ -43,6 +43,9 @@ custom = """(version 1)
 (rule "VS, sense and coil escapes at the TMC2209 pins"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
+(rule "Dew Channel: RCA or Micro-Fit, only one fitted (#188)"
+  (constraint courtyard_clearance (min -20mm))
+  (condition "(A.Reference == 'J9' && B.Reference == 'J17') || (A.Reference == 'J17' && B.Reference == 'J9') || (A.Reference == 'J10' && B.Reference == 'J18') || (A.Reference == 'J18' && B.Reference == 'J10')"))
 """
 
 [copper]

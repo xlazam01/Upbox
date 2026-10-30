@@ -3,7 +3,7 @@
 	(generator "upbox")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "RCA jack Same Sky RCJ-04x, right angle, through hole; from the RCJ-04 datasheet p2 Recommended PCB Layout (rev 1.07, 10/15/2026). Origin at the centre pin, mouth at -y, body face at y -8.5. Pad 1 = centre contact (datasheet terminal 2), pad 2 = shell (datasheet terminal 1), numbered after Conn_Coaxial. The two front studs (1.5 x 1.5 x 1.5 mm) go into the NPTH slots, so the body floor sits on the board and the axis is 6.5 mm up. Slots 2.6 x 1.8 (the datasheet's 1.8 x 1.7 rectangles as round-ended routed slots). Barrel (Fab) overhangs the board edge. UpBox project footprint: verify against a sample before fab.")
+	(descr "RCA jack Same Sky RCJ-04x, right angle, through hole; from the RCJ-04 datasheet p2 Recommended PCB Layout (rev 1.07, 10/15/2026). Origin at the centre pin, mouth at -y, body face at y -8.5. Pad 1 = centre contact (datasheet terminal 2), pad 2 = shell (datasheet terminal 1), numbered after Conn_Coaxial. The two front studs (1.5 x 1.5 x 1.5 mm) go into the NPTH slots, so the body floor sits on the board and the axis is 6.5 mm up; 0.4 mm local clearance keeps the inner planes 0.3 mm (copper to edge) off the slots. Slots 2.6 x 1.8 (the datasheet's 1.8 x 1.7 rectangles as round-ended routed slots). Barrel (Fab) overhangs the board edge. UpBox project footprint: verify against a sample before fab.")
 	(property "Reference" "REF**"
 		(at 0 3.2 0)
 		(layer "F.SilkS")
@@ -42,12 +42,14 @@
 		(size 2.6 1.8)
 		(drill oval 2.6 1.8)
 		(layers "*.Cu" "*.Mask")
+		(clearance 0.4)
 	)
 	(pad "" np_thru_hole oval
 		(at 4.25 -7.75)
 		(size 2.6 1.8)
 		(drill oval 2.6 1.8)
 		(layers "*.Cu" "*.Mask")
+		(clearance 0.4)
 	)
 	(fp_line
 		(start -5.0 -8.5)
@@ -177,11 +179,22 @@
 	)
 	(fp_line
 		(start -5.12 1.62)
+		(end -1.25 1.62)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start 1.25 1.62)
 		(end 5.12 1.62)
 		(stroke
 			(width 0.12)
 			(type solid)
 		)
+		(layer "F.SilkS")
+	)
 		(layer "F.SilkS")
 	)
 	(embedded_fonts no)
