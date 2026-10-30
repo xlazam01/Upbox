@@ -22,7 +22,7 @@
 | LP-5 | T1 | FB divider at the FB pin; the VOUT sense trace away from SW and the inductor, ideally on another layer with GND between (§11.1.2; PW-32, PW-33) | check: RFBB.1 → U.3 ≤ 4 (3.44). Review: route the VOUT → RFBT trace on L4 under L2, not under LBUCK (#119) |
 | LP-6 | T2 | GND, VIN and SW copper as heat paths, vias to the inner GND plane (§11.1 item 5) | review: fan-out gives the GND pins their L2 vias; the #112 thermal check decides whether the buck needs more |
 | LP-7 | T1 | USB ESD as close as possible to the connector, in the path connector → ESD → MCU (USB-01, USB-02, Fig. 18) | ok: UESD.1 is 3.2 mm from the nearest J2 D+ pad, connector-side pins 1/3, MCU-side pins 4/6 |
-| LP-8 | T1 | 100 nF CBUS at the USBLC6 VBUS pin (Fig. 18) | schematic finding S1 |
+| LP-8 | T1 | 100 nF CBUS at the USBLC6 VBUS pin (Fig. 18) | **#172:** check CVBUS.1 → UESD.5 ≤ 2.0 (1.66), facing. CVBUS (C306) takes RCC1's old slot beside pin 5, on the VBUS line to RVB1 and F2; its GND pad has 2 vias. RCC1 moved to the free row under the USBLC6 |
 | LP-9 | T1 | Shield to GND through RC (USB-03) | ok: RSH and CSH at the receptacle |
 | LP-10 | T2 | GP-25: support parts face their pins | **#177:** CIN1 and RFBB turned 180° (RFBB 3.44 → 2.62 mm), new checks for RFBT at FB (1.77), RVB1 at the ESD VBUS pin (2.76). RQG moved under QUSB and turned (6.1 → 3.28 mm to the gate), DQG one row down |
 
@@ -34,4 +34,4 @@ Approved by MartinLaza on PR #171, 2026-10-29 (IP D4: option A).
 
 ## Schematic findings (the schematic is frozen, G2)
 
-- **S1:** no capacitor on VBUS_CONN. The USBLC6 layout figure shows 100 nF CBUS at VBUS, which also gives the clamp's Zener a low-impedance reference.
+- **S1 (closed by #172):** no capacitor on VBUS_CONN. The USBLC6 layout figure shows 100 nF CBUS at VBUS, which also gives the clamp's Zener a low-impedance reference. Added as CVBUS (C306, C1525) and checked under LP-8.

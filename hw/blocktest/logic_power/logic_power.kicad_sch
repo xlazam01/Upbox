@@ -2490,7 +2490,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Logic Power\nPurpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.\nRequirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)\nStatus: REVIEW\nInterface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)\nKey refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)\nPackage exceptions: R1 (RTAP 1206, tap-short pulse), L1 (11.6 x 10 mm inductor, the Servo Rail and Light Output part, #152)\nBulk capacitors: C5 (COUT, buck output on +3V3)\nSymbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).\nOpen: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."
+	(text_box "Logic Power\nPurpose: 3.3 V logic rail for both boards from the 12 V tap (RTAP, FTAP, M7) or, with no 12 V, from USB VBUS (USBLC6-2SC6 with a 100 nF VBUS bypass, 500 mA PTC, AO3401A switch held off by +12V_TAP, its VGS clamped by an 8.2 V zener); TPS560430X buck; VBUS sense; USB-C sink CC pull-downs and shield RC.\nRequirements: LP-01, LP-02, LP-03, LP-05, LP-06, LP-07, LP-08, LP-09, LP-10, LP-11, LP-12, LP-13, LP-14, LP-15, LP-16 (docs/requirements/REQ-LP-logic-power.md)\nStatus: REVIEW\nInterface: +12V_TAP, VBUS_CONN, SHIELD (in); VBUS_SENSE (out); CC1, CC2, DP_CONN, DM_CONN, USB_DP, USB_DM (bidir); +3V3, GND (system rails, +3V3 driven here)\nKey refs: TPS560430 SLVSE22B Fig 18 and Table 1 p15; values and checks hw/calc/logic_power.py; deviations in REQ-LP (approved on PR #56)\nPackage exceptions: R1 (RTAP 1206, tap-short pulse), L1 (11.6 x 10 mm inductor, the Servo Rail and Light Output part, #152)\nBulk capacitors: C5 (COUT, buck output on +3V3)\nSymbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pins: CB 1, GND 2, FB 3, EN 4, VIN 5, SW 6); D1 uses the stock SS14 symbol renamed M7 (SMA, K 1, A 2).\nOpen: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 257.81 26.67)
@@ -3428,6 +3428,12 @@
 		(uuid "6a866d28-15f4-56bc-a886-ac22b35cabc4")
 	)
 	(junction
+		(at 154.94 118.11)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4d3ab6bc-ed31-5c54-9f84-cfd223dcbd5e")
+	)
+	(junction
 		(at 162.56 104.14)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3716,6 +3722,16 @@
 			(type default)
 		)
 		(uuid "682735a2-a1d3-5373-a69c-24796d4992b1")
+	)
+	(wire
+		(pts
+			(xy 144.78 118.11) (xy 154.94 118.11)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cef5b4d5-a6d8-5e44-84b5-fcf16af5ca07")
 	)
 	(wire
 		(pts
@@ -5419,8 +5435,122 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 144.78 121.92 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ad1dfb3e-df36-59ff-8dbf-61ae4d435361")
+		(property "Reference" "C6"
+			(at 142.24 120.904 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "100nF 16V X7R"
+			(at 142.24 122.936 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CVBUS"
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CL05B104KO5NNNC"
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 144.78 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "64523517-d5f1-5c97-bb47-9f2e3bacf68b")
+		)
+		(pin "2"
+			(uuid "3229fceb-c45b-59ab-8a96-cc9da09b3999")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "C206")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
-		(at 154.94 147.32 0)
+		(at 144.78 125.73 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5430,6 +5560,83 @@
 		(dnp no)
 		(uuid "f79d4c6b-9c34-5de8-b5b2-3495aac1c92e")
 		(property "Reference" "#PWR2"
+			(at 144.78 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 144.78 129.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 144.78 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 144.78 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 144.78 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7a0a6df8-3560-5089-a20f-94ed23fc4c34")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "#PWR202")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 154.94 147.32 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "e7d56488-7f33-595b-a0e5-174915943e6c")
+		(property "Reference" "#PWR3"
 			(at 154.94 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -5484,12 +5691,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "7a0a6df8-3560-5089-a20f-94ed23fc4c34")
+			(uuid "cb4d3dc1-bf11-5aa7-836b-11988773a28a")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR202")
+					(reference "#PWR203")
 					(unit 1)
 				)
 			)
@@ -5619,8 +5826,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e7d56488-7f33-595b-a0e5-174915943e6c")
-		(property "Reference" "#PWR3"
+		(uuid "c99459f2-3ae8-5984-9214-0cd550cf9736")
+		(property "Reference" "#PWR4"
 			(at 203.2 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -5675,12 +5882,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "cb4d3dc1-bf11-5aa7-836b-11988773a28a")
+			(uuid "b449a6aa-ec4d-5b97-ab78-7ae558c95273")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR203")
+					(reference "#PWR204")
 					(unit 1)
 				)
 			)
@@ -5810,8 +6017,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "c99459f2-3ae8-5984-9214-0cd550cf9736")
-		(property "Reference" "#PWR4"
+		(uuid "016780fd-f70e-53e7-b931-4e276b9924d1")
+		(property "Reference" "#PWR5"
 			(at 203.2 161.29 0)
 			(hide yes)
 			(show_name no)
@@ -5866,12 +6073,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b449a6aa-ec4d-5b97-ab78-7ae558c95273")
+			(uuid "3ab7374e-c485-5eda-8ea8-ea916a707449")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR204")
+					(reference "#PWR205")
 					(unit 1)
 				)
 			)
@@ -6115,8 +6322,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "016780fd-f70e-53e7-b931-4e276b9924d1")
-		(property "Reference" "#PWR5"
+		(uuid "ce72b810-37b3-58ad-b69b-e77a216f0aee")
+		(property "Reference" "#PWR6"
 			(at 233.68 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -6171,12 +6378,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ab7374e-c485-5eda-8ea8-ea916a707449")
+			(uuid "fd9ac1c3-3576-5062-a0bf-01498e08106d")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR205")
+					(reference "#PWR206")
 					(unit 1)
 				)
 			)
@@ -6192,8 +6399,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ce72b810-37b3-58ad-b69b-e77a216f0aee")
-		(property "Reference" "#PWR6"
+		(uuid "fce5dd1f-682e-572e-abe7-9ffc8fb80895")
+		(property "Reference" "#PWR7"
 			(at 246.38 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -6248,12 +6455,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "fd9ac1c3-3576-5062-a0bf-01498e08106d")
+			(uuid "e26e669d-4ad4-5550-a32b-54c3c0b2a9d9")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR206")
+					(reference "#PWR207")
 					(unit 1)
 				)
 			)
@@ -6623,8 +6830,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "fce5dd1f-682e-572e-abe7-9ffc8fb80895")
-		(property "Reference" "#PWR7"
+		(uuid "ad4de902-690e-57d4-9740-45a178d7308b")
+		(property "Reference" "#PWR8"
 			(at 223.52 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -6679,12 +6886,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e26e669d-4ad4-5550-a32b-54c3c0b2a9d9")
+			(uuid "dc2bd056-231f-5a37-a118-5065988c6615")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR207")
+					(reference "#PWR208")
 					(unit 1)
 				)
 			)
@@ -6700,8 +6907,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ad4de902-690e-57d4-9740-45a178d7308b")
-		(property "Reference" "#PWR8"
+		(uuid "b51d078f-52d2-5ecd-9770-a6117fddd291")
+		(property "Reference" "#PWR9"
 			(at 246.38 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -6756,12 +6963,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "dc2bd056-231f-5a37-a118-5065988c6615")
+			(uuid "4d85469b-2117-5745-b1d2-be2e3f38c9f2")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR208")
+					(reference "#PWR209")
 					(unit 1)
 				)
 			)
@@ -6777,8 +6984,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b51d078f-52d2-5ecd-9770-a6117fddd291")
-		(property "Reference" "#PWR9"
+		(uuid "6f67c67e-111c-5923-86de-f85b11f58a8e")
+		(property "Reference" "#PWR10"
 			(at 281.94 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -6833,12 +7040,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "4d85469b-2117-5745-b1d2-be2e3f38c9f2")
+			(uuid "34cdfa47-ba21-539a-8b1b-23b1e687a8e3")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR209")
+					(reference "#PWR210")
 					(unit 1)
 				)
 			)
@@ -7422,8 +7629,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "6f67c67e-111c-5923-86de-f85b11f58a8e")
-		(property "Reference" "#PWR10"
+		(uuid "d7ea6310-58f1-5eeb-ab28-935d5c0c5162")
+		(property "Reference" "#PWR11"
 			(at 332.74 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -7478,12 +7685,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "34cdfa47-ba21-539a-8b1b-23b1e687a8e3")
+			(uuid "fb20727d-8b82-5a9c-8891-5e612093d4c8")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR210")
+					(reference "#PWR211")
 					(unit 1)
 				)
 			)
@@ -7499,8 +7706,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "d7ea6310-58f1-5eeb-ab28-935d5c0c5162")
-		(property "Reference" "#PWR11"
+		(uuid "f1c2b894-7b0c-5f72-a6f3-f0f875dfbdf7")
+		(property "Reference" "#PWR12"
 			(at 355.6 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -7555,12 +7762,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "fb20727d-8b82-5a9c-8891-5e612093d4c8")
+			(uuid "f5e2da55-e9a2-568f-84f6-f8c7e0af8b35")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR211")
+					(reference "#PWR212")
 					(unit 1)
 				)
 			)
@@ -7654,8 +7861,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f1c2b894-7b0c-5f72-a6f3-f0f875dfbdf7")
-		(property "Reference" "#PWR12"
+		(uuid "5bb2457e-6ca1-5e96-bb38-4acfe36b8604")
+		(property "Reference" "#PWR13"
 			(at 373.38 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -7710,12 +7917,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f5e2da55-e9a2-568f-84f6-f8c7e0af8b35")
+			(uuid "434e952c-78b4-5c21-939d-7ea53eb4f2fc")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR212")
+					(reference "#PWR213")
 					(unit 1)
 				)
 			)

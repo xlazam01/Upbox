@@ -1022,7 +1022,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Dew Probe (one probe)\nPurpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3, ≤ 150 nA counted in SN-08.\nRequirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements/REQ-SN-sensors.md)\nStatus: REVIEW\nInterface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)\nKey refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)\nOpen: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."
+	(text_box "Dew Probe (one probe)\nPurpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3 with a 100 nF bypass (#172), ≤ 150 nA counted in SN-08.\nRequirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements/REQ-SN-sensors.md)\nStatus: REVIEW\nInterface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)\nKey refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)\nOpen: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 127 21.59)
@@ -1621,6 +1621,26 @@
 	)
 	(wire
 		(pts
+			(xy 180.34 60.96) (xy 180.34 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "293e4df7-10c9-504c-a86a-b669af9c7f31")
+	)
+	(wire
+		(pts
+			(xy 180.34 55.88) (xy 190.5 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ce46ce1-0c33-5017-a7f9-b71da2fbeed8")
+	)
+	(wire
+		(pts
 			(xy 184.15 45.72) (xy 195.58 45.72)
 		)
 		(stroke
@@ -2153,8 +2173,8 @@
 		)
 	)
 	(symbol
-		(lib_id "power:+3V3")
-		(at 180.34 60.96 0)
+		(lib_id "Device:C")
+		(at 190.5 59.69 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2162,30 +2182,31 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ae13eb23-26f1-5e24-b454-e287868f032d")
-		(property "Reference" "#PWR2"
-			(at 180.34 64.77 0)
-			(hide yes)
+		(uuid "8ce2b0bd-112f-55fe-8e11-34da71535969")
+		(property "Reference" "C2"
+			(at 193.675 58.674 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
-		(property "Value" "+3V3"
-			(at 180.34 57.404 0)
+		(property "Value" "100nF 16V X7R"
+			(at 193.675 60.706 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
-		(property "Footprint" ""
-			(at 180.34 60.96 0)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 190.5 59.69 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2196,7 +2217,124 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 180.34 60.96 0)
+			(at 190.5 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 190.5 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CVBUS"
+			(at 190.5 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CL05B104KO5NNNC"
+			(at 190.5 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 190.5 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6a794e2a-54fc-50ed-bea2-25bb2a985df8")
+		)
+		(pin "2"
+			(uuid "359a957b-f3ce-5d0f-a1cf-3e2b100c49f6")
+		)
+		(instances
+			(project "sensors_test"
+				(path "/300683bf-3830-55b6-a3eb-e208645d6b5d/e541c408-d175-5566-9357-1a326a3b5366"
+					(reference "C402")
+					(unit 1)
+				)
+				(path "/300683bf-3830-55b6-a3eb-e208645d6b5d/68a7d1ca-9d44-50db-af0b-0a6a4db1538f"
+					(reference "C502")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 180.34 55.88 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "ae13eb23-26f1-5e24-b454-e287868f032d")
+		(property "Reference" "#PWR2"
+			(at 180.34 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 180.34 52.324 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 180.34 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 180.34 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2207,7 +2345,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 180.34 60.96 0)
+			(at 180.34 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2228,6 +2366,87 @@
 				)
 				(path "/300683bf-3830-55b6-a3eb-e208645d6b5d/68a7d1ca-9d44-50db-af0b-0a6a4db1538f"
 					(reference "#PWR502")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 190.5 63.5 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8faa6ffd-6981-5fde-8018-7c3e1517e4b4")
+		(property "Reference" "#PWR4"
+			(at 190.5 69.85 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 190.5 67.31 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 190.5 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 190.5 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 190.5 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2daff02f-6a23-53b4-9efc-924e77abd7c1")
+		)
+		(instances
+			(project "sensors_test"
+				(path "/300683bf-3830-55b6-a3eb-e208645d6b5d/e541c408-d175-5566-9357-1a326a3b5366"
+					(reference "#PWR404")
+					(unit 1)
+				)
+				(path "/300683bf-3830-55b6-a3eb-e208645d6b5d/68a7d1ca-9d44-50db-af0b-0a6a4db1538f"
+					(reference "#PWR504")
 					(unit 1)
 				)
 			)

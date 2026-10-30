@@ -14,10 +14,11 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
 
 R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1005Metric",
                        "Capacitor_SMD:C_0805_2012Metric")
+C1206 = "Capacitor_SMD:C_1206_3216Metric"
 
 # role -> LCSC, as in DESIGN of hw/calc/fan_output.py
 CODES = {"U1": "C3662793", "CIN": "C49678", "RILMA": "C25900", "RILMB": "C25867", "CDVDT": "C1538", "CTMR": "C1538",
-         "REN": "C25741", "RFLT": "C25744", "COUT": "C49678", "DOUT": "C2480",
+         "REN": "C25741", "RFLT": "C25744", "COUT": "C29823", "DOUT": "C2480",
          "RPU": "C25744", "Q1": "C8545", "RS": "C25104",
          "RTPU": "C25744", "RTS": "C25744", "DT": "C19077421", "CT": "C15195"}
 
@@ -27,6 +28,7 @@ Requirements: FN-01, FN-02, FN-03, FN-04, FN-05, FN-06, FN-07, FN-09, FN-10 (doc
 Status: REVIEW
 Interface: FAN_EN, FAN_PWM, FAN_TACH_CONN (in); FAN_FLT, FAN_TACH, FAN_VP, FAN_PWM_CONN (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, 6.5 ILIM row 6.65 kΩ; Intel 4-wire PWM fan spec rev 1.3; values and checks hw/calc/fan_output.py; deviations in REQ-FN
+Package exceptions: C4 (COUT 1206, 4.7 µF 50 V: keeps ≥ 1 µF at the rail's DC bias, #172)
 Project symbol: UpBox:TPS259470L for U1 (as Stepper Supply). Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm.
 Open: PWM duty is inverted (FAN_PWM high = fan PWM pin low); 2N7002 ratings from the listing (REQ-FN open point 1); ESD on the fan cable to align with #81."""
 
@@ -91,7 +93,7 @@ def build():
     gnd((136, ovlo[1]))
 
     # output: FAN_VP to connector pin 2, with COUT and the SS14 clamp
-    cout = cap("C4", "COUT", "100nF 50V X7R", (190, 83), C0805)
+    cout = cap("C4", "COUT", "4.7uF 50V X7R", (190, 83), C1206)  # SLVSFC9C 8.3.1: > 1 µF at OUT (#172)
     dout = part("Diode:SS14", "D1", "DOUT", "SS14", (212, 83), 270, "Diode_SMD:D_SMA",
                 txt={"Reference": (2, -1, "left"), "Value": (2, 1, "left")})
     p.wire(out, (162, out[1]), (162, 80), cout.pin(1), dout.pin(1), (230, 80))

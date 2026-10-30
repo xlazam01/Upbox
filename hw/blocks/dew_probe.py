@@ -12,14 +12,14 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
     PARTS = tomllib.load(_f)["parts"]
 
 NOTE = """Dew Probe (one probe)
-Purpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3, ≤ 150 nA counted in SN-08.
+Purpose: 10 kΩ B3950 NTC input: 10 kΩ 1 % pull-up to the ADC's own reference (ratiometric), 1 kΩ + 100 nF filter at the ADC; unplugged and shorted probes read outside -40..+125 °C. USBLC6-2SC6 ESD clamp on the tip (#81, IEC 61000-4-2 level 4): I/O1 only, VBUS on +3V3 with a 100 nF bypass (#172), ≤ 150 nA counted in SN-08.
 Requirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements/REQ-SN-sensors.md)
 Status: REVIEW
 Interface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)
 Key refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)
 Open: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."""
 
-CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
+CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519", "CVBUS": "C1525"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 
 FUNCTION = """One Dew Probe input: a 10 kΩ NTC thermistor on a 3.5 mm jack, for the temperature the dew control works from.
@@ -59,7 +59,12 @@ def build():
     p.junction((50, 76))
     for n in (3, 4, 6):                                           # I/O2 unused; pin 6 is I/O1's other end
         p.nc(u.pin(n))
-    p.part("power:+3V3", "#PWR2", "+3V3", u.pin(5), txt="lib")
+    vb = (u.pin(5)[0], u.pin(5)[1] - 4)
+    cvb = p.part("Device:C", "C2", "100nF 16V X7R", (vb[0] + 8, vb[1] + 3), 0, "Capacitor_SMD:C_0402_1005Metric",
+                 Role="CVBUS", **lcsc(CODES["CVBUS"]))               # VBUS bypass at the clamp (ST Doc ID 11265 Fig. 18, #172)
+    p.wire(u.pin(5), vb, cvb.pin(1))
+    p.part("power:+3V3", "#PWR2", "+3V3", vb, txt="lib")
+    p.part("power:GND", "#PWR4", "GND", cvb.pin(2), txt="lib")
     p.part("power:GND", "#PWR3", "GND", u.pin(2), txt="lib")
     p.wire(rs.pin(2), cf.pin(1), (86, 60))
     p.junction(cf.pin(1))

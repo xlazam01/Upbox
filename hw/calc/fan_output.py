@@ -57,7 +57,7 @@ DESIGN = {
     "RILMA": ("C25900", 4.7e3), "RILMB": ("C25867", 1.5e3),   # in series: 6.2 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
-    "COUT": ("C49678", 100e-9), "DOUT": ("C2480", None),
+    "COUT": ("C29823", 4.7e-6), "DOUT": ("C2480", None),
     "RPU": ("C25744", 10e3), "Q1": ("C8545", None), "RS": ("C25104", 330),
     "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C19077421", 3.3), "CT": ("C15195", 10e-9),
 }
@@ -128,6 +128,11 @@ def checks():
                        f"rise {1e3 * t_rise:.0f} ms"))
     sr_slow = st.K_DVDT / (val("CDVDT") * 1e12 * (1 + C_TOL)) * st.I_DVDT[0] / st.I_DVDT_TYP
     out.append(at_most("FN-02", "slowest rise time", V_RAIL_MAX / sr_slow * 1e-3, 0.2, "s"))
+    i_cout = sr * 1e3 * val("COUT") * (1 + C_TOL)
+    out.append(at_most("FN-02", "COUT charging current at the fastest slew / minimum trip", i_cout / lo, 0.1, "",
+                       f"{1e3 * i_cout:.1f} mA"))
+    out.append(at_least("FN-02", "COUT after tolerance and bias / SLVSFC9C 8.3.1 minimum",
+                        val("COUT") * (1 - C_TOL) * st.C_BIAS_EO, st.C_OUT_EF, "F", "#172"))
     t_tmr_max = val("CTMR") * (1 + C_TOL) * st.DV_TMR[1] / st.I_TMR[0]
     out.append(at_most("FN-02", "current-limit blanking, max", t_tmr_max, 10e-3, "s", "a short is cut within 10 ms"))
 

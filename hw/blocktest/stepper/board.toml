@@ -133,8 +133,9 @@ place = [
   { role = "RILMA", at = [3.0, -0.85], rotation = 0 },
   { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
   { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },
-  { role = "REN", at = [-1.0, 6.0], rotation = 0 },
-  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+  { role = "COUT", at = [0.8, 3.87], rotation = 270 },   # #172, as on the Base Unit
+  { role = "REN", at = [-1.0, 6.75], rotation = 0 },
+  { role = "RFLT", at = [1.0, 6.75], rotation = 180 },
 ]
 copper = [
   # #114: the Base Unit's IN and VMOT pours reach into the 2 x 2 mm package to y = -0.3 / 0.3 and enclose the side
@@ -157,10 +158,11 @@ copper = [
   { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
   { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
   { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
-  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+  { kind = "vias", pad = "6", cols = [-1.4, -0.6], rows = [2.4, 3.2] },   # #172: left of COUT
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  { role = "COUT", pad = "1", to = "6", max = 2.5 },   # #172
   { role = "RILMA", pad = "1", to = "9", max = 2.5 },
   { role = "RILMB", pad = "1", to = "9", max = 2.5 },
   { role = "CDVDT", pad = "1", to = "7", max = 2.5 },

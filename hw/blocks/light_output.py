@@ -19,12 +19,12 @@ C0402, C0805, C1206 = ("Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 
 NOTE = """Light Output
-Purpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).
+Purpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up, 4.7 µF at OUT) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).
 Requirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)
 Status: REVIEW
 Interface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)
-Package exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)
+Package exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), C9 (CEO 1206, 4.7 µF 50 V at the eFuse OUT, #172), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)
 Project symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.
 Open: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."""
 
@@ -34,7 +34,7 @@ CODES = {"U1": "C3662793", "CEF": "C49678", "RILM": "C25879", "CDVDT": "C1538", 
          "RSNS1": "C2929805", "RSNS2": "C2929805", "RSNS3": "C2929805", "Q1": "C15127", "D1": "C8678",
          "L1": "C285792", "ROFF": "C25756", "COFF": "C1530", "RUV1": "C25744", "RUV2": "C25792", "RADJ1": "C25756",
          "RADJ2": "C25900", "CADJ": "C5378", "RENL": "C25741", "Q2": "C15127", "RG1": "C4410", "RG2": "C17944",
-         "Q3": "C8545", "RPWM": "C25741", "DOUT": "C8678"}
+         "Q3": "C8545", "RPWM": "C25741", "DOUT": "C8678", "CEO": "C29823"}
 
 LEFT = {"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")}
 
@@ -198,7 +198,10 @@ def build():
               txt={"Reference": (2, 6, "right"), "Value": (2, 7.5, "right")})   # flips when mirrored
     rpwm = res("R15", "RPWM", "100k", (268, 105))
     q2s = q2.pin(2)                                               # LIGHT_VIN along the top, to Q2's source and RG1
-    p.wire(out, (72, out[1]), (72, y), (80, y))                  # LIGHT_VIN on to the two paths
+    ceo = cap("C9", "CEO", "4.7uF 50V X7R", (76, y + 3), fp=C1206)  # at the eFuse OUT pins (SLVSFC9C 8.3.1, #172)
+    p.wire(out, (72, out[1]), (72, y), ceo.pin(1), (80, y))      # LIGHT_VIN on to the two paths
+    p.junction(ceo.pin(1))
+    gnd(ceo.pin(2))
     p.label("LIGHT_VIN", (80, y))
     p.label("LIGHT_VIN", (150, y), 180)
     p.wire((150, y), cin[1].pin(1), cin[0].pin(1), (186, y), (lvin[0], y), (216, y), (222, y),

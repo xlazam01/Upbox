@@ -21,7 +21,7 @@
 | FN-L3 | T0 | GND pins to the plane at the pin, shortest trace (§8.4.1) | review: no pours round this eFuse, so pins 2 and 8 get their fan-out vias (unlike SS-3); pin 2's lands in the gap between REN and RFLT |
 | FN-L4 | T1 | Separate quiet ground island (§8.4.1) | deviation D1 |
 | FN-L5 | T1 | RILM, CdVdT, CITIMER and the EN resistor close to their pins, other end to GND by the shortest path; ILM node small (§8.4.1) | check: the approved Stepper Supply column turned 90° into a row above the package: CTMR.1 → U1.10, RILMA.1 → U1.9, RILMB.1 → U1.9, CDVDT.1 → U1.7, all ≤ 2.5. REN.1 → U1.1 and RFLT.2 → U1.4 ≤ 2.0 below it (1.22) (the SS D1 deviation doesn't arise here) |
-| FN-L6 | T1 | ≥ 1 µF ceramic at OUT; Schottky OUT to GND for an inductive load; small loop (§8.4.1) | check: COUT.1 → U1.6 ≤ 3.0 (2.6), DOUT.1 → U1.6 ≤ 6.0 (5.45). COUT is 100 nF, not 1 µF: schematic finding S1 |
+| FN-L6 | T1 | ≥ 1 µF ceramic at OUT; Schottky OUT to GND for an inductive load; small loop (§8.4.1) | check: COUT.1 → U1.6 ≤ 3.0 (2.70), DOUT.1 → U1.6 ≤ 6.0 (5.70). **#172:** COUT is 4.7 µF 50 V X7R 1206 (C29823, ≥ 2.96 µF after tolerance and DC bias, FN-02); its GND pad has 2 vias. To fit the 1206 between U1 and DOUT, the eFuse group moved 0.25 mm left (block `at` x 37.25) and DOUT 0.25 mm right of it; the PWM and tach parts stay where they were |
 | FN-L7 | T1 | PW-12, PW-50: COUT, CIN, DOUT and the tach C/D to the plane through two vias a pad | fan-out (`[fanout] multi`) |
 | FN-L8 | T1 | PWM sink: gate pull-up at the gate, source resistor at the source, drain short to J16.4 | check: RPU.2 → Q1.1, RS.1 → Q1.2 ≤ 2.0. Q1 drain is 3.4 mm above J16.4 |
 | FN-L9 | T1 | Tach input: series resistor at the connector side, clamp and filter at the MCU side of it | check: RTPU.2 → RTS.1, CT.1 → RTS.2 ≤ 1.5 (1.04, 1.08), DT.1 → CT.1 ≤ 2.5 (2.01) |
@@ -33,7 +33,7 @@
 
 ## Schematic findings (the schematic is frozen, G2)
 
-- **S1:** COUT is 100 nF 50 V X7R; SLVSFC9C §8.4.1 asks for ≥ 1 µF ceramic at OUT. The SS14 clamps the fan's inductive kick, so this is not a failure, but it is short of the datasheet. Change request under #173.
+- **S1 (closed by #172):** COUT was 100 nF 50 V X7R; SLVSFC9C §8.4.1 asks for ≥ 1 µF ceramic at OUT. Now 4.7 µF 50 V X7R 1206, checked under FN-L6.
 
 ## Routing notes (#119)
 

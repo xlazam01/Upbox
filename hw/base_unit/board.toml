@@ -459,7 +459,8 @@ rotation = 180
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN), swapped with Light
 rects = [[32, 70, 56, 82]]
-at = [37.5, 75.6]         # U1, the TPS259470L (docs/layout/fan_output.md)
+at = [37.25, 75.6]        # U1, the TPS259470L (docs/layout/fan_output.md); 0.25 mm left so the 1206 COUT fits
+                          # between U1 and DOUT (#172); the PWM and tach parts keep their place (+0.25 in the table)
 refs = ["J16"]
 [[block]]
 sheet = "Light_Output_1"   # Rev2 (#192): swapped with Fan Output
@@ -662,7 +663,8 @@ anchor = "UBUCK"
 anchor_rotation = 180     # SW and VIN on the left, SW over the inductor pin 1
 place = [
   { role = "UESD", at = [-1.1, -5.0], rotation = 0 },    # USBLC6 under the receptacle
-  { role = "RCC1", at = [1.7, -5.5], rotation = 90 },
+  { role = "CVBUS", at = [1.7, -5.5], rotation = 90 },  # #172: VBUS pad down, level with UESD.5, on the VBUS line to F2
+  { role = "RCC1", at = [0.8, -2.5], rotation = 0 },    # #172: the row under the USBLC6, CVBUS took its slot
   { role = "RCC2", at = [-5.5, -2.5], rotation = 90 },
   { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
   { role = "CSH", at = [-4.3, -4.8], rotation = 90 },
@@ -693,6 +695,7 @@ near = [
   { role = "RFBT", pad = "2", to = "3", max = 4.0 },
   { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
   { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
+  { role = "CVBUS", pad = "1", to_role = "UESD", to = "5", max = 2.0 },   # 100 nF at the VBUS pin (ST Doc ID 11265 Fig. 18, #172)
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
 ]
 # Hot loops (#165, pcb-layout PW-01/PW-08): pad centres in loop order, area before routing. The max is the area as
@@ -713,8 +716,9 @@ place = [
   { role = "RILMA", at = [3.0, -0.85], rotation = 0 },   # ILM (pin 9)
   { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
   { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },    # dV/dt (pin 7)
-  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # EN and FLT (left-side pins 1, 4) below the VMOT pour
-  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+  { role = "COUT", at = [0.8, 3.87], rotation = 270 },   # #172: 4.7 µF 1206 on the VMOT pour, VMOT pad up at the OUT strip (8.4.1)
+  { role = "REN", at = [-1.0, 6.75], rotation = 0 },     # EN and FLT (left-side pins 1, 4) below the VMOT pour and COUT
+  { role = "RFLT", at = [1.0, 6.75], rotation = 180 },
 ]
 copper = [
   # #114 (deviation D2): the IN and VMOT pours stop at the package edge, with a neck the width of the IN and OUT
@@ -735,10 +739,12 @@ copper = [
   { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
   { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
   { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
-  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+  { kind = "vias", pad = "6", cols = [-1.4, -0.6], rows = [2.4, 3.2] },   # #172: left of COUT, out of its VMOT pad
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
+  # #172 (SLVSFC9C 8.4.1): 2.5, not 2.0: the package and 1206 courtyards keep the pad centre >= 2.3 mm off pin 6's centre
+  { role = "COUT", pad = "1", to = "6", max = 2.5 },
   { role = "RILMA", pad = "1", to = "9", max = 2.5 },    # ILM
   { role = "RILMB", pad = "1", to = "9", max = 2.5 },
   { role = "CDVDT", pad = "1", to = "7", max = 2.5 },    # dV/dt
@@ -980,15 +986,15 @@ place = [
   { role = "CDVDT", at = [1.45, -3.0], rotation = 90 },   # dV/dt (pin 7)
   { role = "REN", at = [-0.95, 2.6], rotation = 270 },    # EN (pin 1); the gap to RFLT takes the pin 2 GND via
   { role = "RFLT", at = [0.95, 2.6], rotation = 90 },     # FLT (pin 4)
-  { role = "COUT", at = [2.6, 0.7], rotation = 270 },     # FAN_VP on top, at the OUT strip's right end
-  { role = "DOUT", at = [5.45, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
-  { role = "Q1", at = [16.1, -1.3], rotation = 270 },     # drain down to J16.4
-  { role = "RS", at = [14.8, -3.85], rotation = 180 },    # source resistor, above the source
-  { role = "RPU", at = [17.4, -3.85], rotation = 180 },   # gate pull-up, above the gate
-  { role = "RTS", at = [13.3, -0.35], rotation = 90 },    # tach series resistor above J16.3
-  { role = "RTPU", at = [12.26, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
-  { role = "CT", at = [13.1, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
-  { role = "DT", at = [9.9, -3.2], rotation = 180 },
+  { role = "COUT", at = [2.7, 1.225], rotation = 270 },   # FAN_VP on top, at the OUT strip's right end (1206, #172)
+  { role = "DOUT", at = [5.7, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
+  { role = "Q1", at = [16.35, -1.3], rotation = 270 },     # drain down to J16.4
+  { role = "RS", at = [15.05, -3.85], rotation = 180 },    # source resistor, above the source
+  { role = "RPU", at = [17.65, -3.85], rotation = 180 },   # gate pull-up, above the gate
+  { role = "RTS", at = [13.55, -0.35], rotation = 90 },    # tach series resistor above J16.3
+  { role = "RTPU", at = [12.51, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
+  { role = "CT", at = [13.35, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
+  { role = "DT", at = [10.15, -3.2], rotation = 180 },
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
@@ -1018,6 +1024,7 @@ place = [
   { role = "RPU", at = [-2.75, 1.14],  rotation = 0 },
   { role = "RS",  at = [-2.75, 0.10],  rotation = 180 },
   { role = "CF",  at = [-2.75, -0.94], rotation = 0 },
+  { role = "CVBUS", at = [0.0, -3.1], rotation = 90 },   # #172: +3V3 pad down at UESD.5 (VBUS), GND pad up
 ]
 copper = [
   { kind = "zone", pad = "2", layer = "F.Cu", rect = [-0.45, 0.6, 1.45, 2.9], solid = true, name = "{net} ESD {sheet}" },
@@ -1027,6 +1034,7 @@ near = [
   { role = "RPU", pad = "2", to = "1", max = 1.5 },
   { role = "RS", pad = "1", to = "1", max = 2.0 },
   { role = "CF", pad = "1", to_role = "RS", to = "2", max = 1.5 },
+  { role = "CVBUS", pad = "1", to = "5", max = 2.0 },    # 100 nF at the VBUS pin (ST Doc ID 11265 Fig. 18, #172)
 ]
 
 # Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
@@ -1229,15 +1237,16 @@ place = [
   { role = "RG1", at = [5.8, -3.3], rotation = 90 },   # gate pull-up, LIGHT_VIN pad down at Q2's source
   { role = "RG2", at = [9.85, -0.8], rotation = 0 },   # gate divider, Q2 gate end left
   { role = "DOUT", at = [14.0, -1.6], rotation = 270 },   # SS34 clamp: cathode up on the Light+ pour, anode down to GND
-  { role = "U1", at = [-12.6, 9.7], rotation = 180 },   # TPS259470L: OUT strip end up, IN strip end down
-  { role = "CDVDT", at = [-15.5, 9.0], rotation = 180 },   # dV/dt (pin 7)
-  { role = "RILM", at = [-15.5, 10.05], rotation = 180 },   # ILM (pin 9)
-  { role = "CTMR", at = [-15.5, 11.1], rotation = 180 },   # ITIMER (pin 10)
-  { role = "RFLT", at = [-9.3, 9.0], rotation = 180 },   # FLT (pin 4)
-  { role = "REN", at = [-9.3, 10.4], rotation = 0 },   # EN (pin 1)
-  { role = "CEF", at = [-12.6, 13.05], rotation = 270 },   # IN cap at the IN strip's free end
+  { role = "U1", at = [-12.6, 10.2], rotation = 180 },   # TPS259470L: OUT strip end up, IN strip end down; 0.5 mm down for CEO (#172)
+  { role = "CDVDT", at = [-15.5, 9.5], rotation = 180 },   # dV/dt (pin 7)
+  { role = "RILM", at = [-15.5, 10.55], rotation = 180 },   # ILM (pin 9)
+  { role = "CTMR", at = [-15.5, 11.6], rotation = 180 },   # ITIMER (pin 10)
+  { role = "RFLT", at = [-9.3, 9.5], rotation = 180 },   # FLT (pin 4)
+  { role = "REN", at = [-9.3, 10.9], rotation = 0 },   # EN (pin 1)
+  { role = "CEF", at = [-12.6, 13.55], rotation = 270 },   # IN cap at the IN strip's free end
   { role = "Q3", at = [-15.6, 17.7], rotation = 0 },   # PWM level shifter
   { role = "RPWM", at = [-18.5, 17.7], rotation = 270 },   # gate pull-down
+  { role = "CEO", at = [-14.325, 7.45], rotation = 180 },   # #172: 4.7 µF 1206 on the OUT pour above U1, LIGHT_VIN pad right over pin 6
 ]
 copper = [
   { kind = "zone", role = "L1", pad = "1", layer = "F.Cu", rect = [-1.35, -13.7, 6.0, -9.3], priority = 2, solid = true, name = "SW {sheet}" },
@@ -1251,11 +1260,11 @@ copper = [
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [10.4, -13.3, 15.9, -2.7], priority = 2, solid = true, name = "Q2 drain {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [10.4, -13.3, 15.9, -2.7], priority = 2, solid = true, name = "Light+ {sheet}" },
   { kind = "vias", role = "L1", pad = "2", cols = [12.7, 13.9, 15.1], rows = [-8.2, -7.0, -5.8] },
-  { kind = "zone", role = "U1", pad = "5", layer = "F.Cu", rect = [-14.1, 10.6, -11.1, 12.6], priority = 2, solid = true, name = "{net} in {sheet}" },
-  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -11.1, 8.8], priority = 2, solid = true, name = "LIGHT_VIN {sheet}" },
-  { kind = "zone", role = "U1", pad = "6", layer = "In2.Cu", rect = [-14.1, 6.5, -11.1, 8.7], priority = 2, solid = true, name = "LIGHT_VIN island {sheet}" },
-  { kind = "vias", role = "U1", pad = "5", cols = [-13.9, -11.3], rows = [11.5, 12.2] },
-  { kind = "vias", role = "U1", pad = "6", cols = [-13.8, -13.0, -12.2, -11.4], rows = [7.3] },
+  { kind = "zone", role = "U1", pad = "5", layer = "F.Cu", rect = [-14.1, 11.1, -11.1, 13.1], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -11.1, 9.3], priority = 2, solid = true, name = "LIGHT_VIN {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "In2.Cu", rect = [-14.1, 6.5, -9.4, 9.2], priority = 2, solid = true, name = "LIGHT_VIN island {sheet}" },
+  { kind = "vias", role = "U1", pad = "5", cols = [-13.9, -11.3], rows = [12.0, 12.7] },
+  { kind = "vias", role = "U1", pad = "6", cols = [-13.8, -11.4, -10.6, -9.8], rows = [7.3] },   # either side of CEO's LIGHT_VIN pad (#172)
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
   # the feed runs on L4 so U202/U203's signals cross it on F.Cu (Input Protection hotspot); F.Cu keeps a stub at each
   # end for 3 vias at 0.8 mm (2.0 A LightIn, <= 1 A per 0.3 mm via, pcb-layout CUR-07/08)
@@ -1297,6 +1306,7 @@ near = [
   { role = "RG1", pad = "2", to_role = "Q2", to = "1", max = 4.0 },   # Q2 gate
   { role = "RG2", pad = "1", to_role = "Q2", to = "1", max = 4.5 },
   { role = "CEF", pad = "1", to_role = "U1", to = "5", max = 3.0 },   # IN cap (SLVSFC9C 8.4.1)
+  { role = "CEO", pad = "1", to_role = "U1", to = "6", max = 3.0 },   # OUT cap (8.4.1, #172): 3.0, not 2.0, U1 and 1206 courtyards
   { role = "CDVDT", pad = "1", to_role = "U1", to = "7", max = 2.0 },   # dV/dt
   { role = "RILM", pad = "1", to_role = "U1", to = "9", max = 2.0 },   # ILM
   { role = "CTMR", pad = "1", to_role = "U1", to = "10", max = 2.0 },   # ITIMER

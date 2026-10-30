@@ -74,6 +74,7 @@ DV_TMR = (ds(1.286, "V", S_EF, "SLVSFC9C p10 6.5 ΔVITIMER min"), ds(1.741, "V",
 P_TSD_100MS = ds(4.0, "W", S_EF, "SLVSFC9C p45 Figure 8-3: about 4 W gives 100 ms to thermal shutdown, read from graph")
 RTH_EF = ds(41.7, "K/W", S_EF, "SLVSFC9C p8 6.4 RθJA, 4-layer board with 8 thermal vias under the device (#80 layout constraint)")
 TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
+C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
 
 # ---------------------------------------------------------------- project decisions
 I_RUN_MAX = decided(1.1, "A", "#127 (review decision A7, STRICT-05, 2026-10-27): firmware caps the run current at 1.1 A RMS (was 1.3 A, PR #58), so the driver stays at 0.8 x TJ max running continuously")
@@ -92,6 +93,8 @@ V_TVS = ip.VC_TVS
 
 # ---------------------------------------------------------------- no datasheet yet
 C_EXTRA_MOTOR = assume(10e-6, "F", "ceramics on the motor rail besides the bulk capacitors (driver and eFuse decoupling)")
+C_BIAS_EO = assume(0.7, "", "4.7 µF 50 V X7R 1206 (C29823) capacitance left at 11-16 V DC bias, as C_BIAS in "
+                   "flat_panel.py; no capacitor datasheet")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
@@ -109,6 +112,7 @@ SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in 
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3),  # Base: 750 Ω; Extension: 2 x 3.3 kΩ (C25890) = 1.65 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
+    "COUT": ("C29823", 4.7e-6),  # #172: eFuse OUT capacitor on VMOT (8.3.1)
 }
 ILIM_EXT_R = ("C25890", 3.3e3)
 CHANNELS = {"Base": 2, "Ext": 1}
@@ -312,6 +316,9 @@ def checks():
     out.append(at_most("ST-08", "current-limit blanking, max", t_tmr_max, 10e-3, "s", "a jammed output is cut within 10 ms"))
     out.append(at_least("ST-08", "CDVDT rating / (VIN + 5 V)", spart("CDVDT")["voltage_v"] / (V_RAIL_MAX + 5), 2.0, ""))
     out.append(at_least("ST-08", "CIN rating / rail", spart("CIN")["voltage_v"] / V_RAIL_MAX, 2.0, ""))
+    out.append(at_least("ST-08", "COUT after tolerance and bias / SLVSFC9C 8.3.1 minimum",
+                        sval("COUT") * (1 - C_TOL) * C_BIAS_EO, C_OUT_EF, "F", "counted in C_EXTRA_MOTOR for the inrush"))
+    out.append(at_least("ST-08", "COUT rating / rail", spart("COUT")["voltage_v"] / V_RAIL_MAX, 2.0, ""))
 
     # ST-09: enable and fault lines (off at power-up)
     v_en_reset = I_EN_LKG * sval("REN") * (1 + R_TOL)

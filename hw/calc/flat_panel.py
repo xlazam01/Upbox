@@ -192,6 +192,7 @@ LIGHT = {  # light_output.kicad_sch
     "RADJ1": ("C25756", 15e3), "RADJ2": ("C25900", 4.7e3), "CADJ": ("C5378", 220e-9), "RENL": ("C25741", 100e3),  # #126
     "Q2": ("C15127", None), "RG1": ("C4410", 1e3), "RG2": ("C17944", 2e3), "Q3": ("C8545", None),
     "RPWM": ("C25741", 100e3), "DOUT": ("C8678", None),  # #126: no shunt or INA226 (review decision A5)
+    "CEO": ("C29823", 4.7e-6),  # #172: eFuse OUT capacitor on LIGHT_VIN (8.3.1)
 }
 R_TOL, C_TOL = 0.01, 0.10
 
@@ -494,9 +495,12 @@ def checks():
     out.append(at_most("FP-07", "Light eFuse limit max / SS34 IF(AV)", hi / IF_D, 0.8, ""))
     p_on = I_LIGHT ** 2 * st.RON_EF
     out.append(at_most("FP-07", "Light eFuse TJ at 1 A", TA_MAX + p_on * st.RTH_EF, 0.8 * st.TJ_EF, "°C"))
-    c_light = (lval("CIN1") + lval("CIN2")) * (1 + C_TOL) + lval("CVCC")
+    c_light = (lval("CIN1") + lval("CIN2") + lval("CEO")) * (1 + C_TOL) + lval("CVCC")
     i_inrush = st.K_DVDT / (lval("CDVDT") * 1e12 * (1 - C_TOL)) * st.I_DVDT[1] / st.I_DVDT_TYP * 1e3 * c_light
     out.append(at_most("FP-07", "Light inrush current / minimum trip", i_inrush / lo, 0.5, ""))
+    out.append(at_least("FP-07", "Light CEO after tolerance and bias / SLVSFC9C 8.3.1 minimum",
+                        lval("CEO") * (1 - C_TOL) * C_BIAS, C_OUT_EF, "F", "#172"))
+    out.append(at_least("FP-07", "Light CEO rating / rail", lpart("CEO")["voltage_v"] / V_RAIL_MAX, 2.0, ""))
     t_tmr_min = lval("CTMR") * (1 - C_TOL) * st.DV_TMR[0] / st.I_TMR[1]
     t_tmr_max = lval("CTMR") * (1 + C_TOL) * st.DV_TMR[1] / st.I_TMR[0]
     out.append(at_least("FP-07", "current-limit blanking min (both eFuses)", t_tmr_min, 1e-3, "s"))

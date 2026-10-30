@@ -14,9 +14,11 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
 
 R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1005Metric",
                        "Capacitor_SMD:C_0805_2012Metric")
+C1206 = "Capacitor_SMD:C_1206_3216Metric"
 
 # role -> LCSC, as in SUPPLY of hw/calc/stepper.py; RILM per board (ILIM_EXT_R for the Extension Module)
-CODES = {"U1": "C3662793", "CIN": "C49678", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
+CODES = {"U1": "C3662793", "CIN": "C49678", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744",
+         "COUT": "C29823"}
 RILM = {"Base": ("C25867", "1.5k", "4 A"), "Ext": ("C25890", "3.3k", "2 A")}
 
 FUNCTION = """The switched motor supply VMOT for this board's stepper drivers.
@@ -38,11 +40,12 @@ def lcsc(code):
 def note(board):
     code, val, amps = RILM[board]
     return f"""Stepper Supply ({'Base Unit' if board == 'Base' else 'Extension Module'})
-Purpose: TPS259470L eFuse for this board's motor rail VMOT: {amps} limit (R2 ‖ R3 = 2 × {val}), off at power-up (EN pull-down), latched off on a fault, FLT open drain with pull-up; OVLO to GND (input OV is REQ-IP's).
+Purpose: TPS259470L eFuse for this board's motor rail VMOT: {amps} limit (R2 ‖ R3 = 2 × {val}), 4.7 µF at OUT, off at power-up (EN pull-down), latched off on a fault, FLT open drain with pull-up; OVLO to GND (input OV is REQ-IP's).
 Requirements: ST-01, ST-08, ST-09, ST-10, ST-11 (docs/requirements/REQ-ST-stepper.md)
 Status: REVIEW
 Interface: EN (in); FLT, VMOT (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Table 8-1 ILM rows; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58)
+Package exceptions: C4 (COUT 1206, 4.7 µF 50 V: keeps ≥ 1 µF at the rail's DC bias, #172)
 Project symbol: UpBox:TPS259470L for U1: no stock symbol (TPS2596xx is another package and pinout).
 Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm, drawn from the SLVSFC9C p73 land pattern (no stock RPW footprint; RPU differs).
 Open: check the RPW footprint against the drawing before fab; AUXOFF unused; JLCPCB assembly of the VQFN-HR to confirm."""
@@ -91,8 +94,11 @@ def build(board="Base"):
     p.wire(ovlo, (136, ovlo[1]))
     gnd((136, ovlo[1]))
 
-    # output: VMOT to the channels
-    p.wire(out, (162, out[1]), (162, 80), (230, 80))
+    # output: VMOT to the channels, with COUT at the OUT pins (SLVSFC9C 8.3.1, #172)
+    cout = cap("C4", "COUT", "4.7uF 50V X7R", (176, 83), C1206)
+    p.wire(out, (162, out[1]), (162, 80), cout.pin(1), (230, 80))
+    p.junction(cout.pin(1))
+    gnd(cout.pin(2))
     p.hlabel("VMOT", (230, 80), "output", 0)
 
     # FLT open drain with its pull-up; AUXOFF unused

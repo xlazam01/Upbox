@@ -2226,7 +2226,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Light Output\nPurpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).\nRequirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)\nPackage exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)\nProject symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.\nOpen: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."
+	(text_box "Light Output\nPurpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up, 4.7 µF at OUT) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).\nRequirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)\nPackage exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), C9 (CEO 1206, 4.7 µF 50 V at the eFuse OUT, #172), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)\nProject symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.\nOpen: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 384.81 24.13)
@@ -2858,6 +2858,12 @@
 		(uuid "528dfc5f-320a-5815-b0b3-0cab4a0298ee")
 	)
 	(junction
+		(at 204.47 46.99)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b1561d59-d6ba-59b0-a1b6-307007767aa6")
+	)
+	(junction
 		(at 250.19 69.85)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3431,13 +3437,23 @@
 	)
 	(wire
 		(pts
-			(xy 199.39 46.99) (xy 209.55 46.99)
+			(xy 199.39 46.99) (xy 204.47 46.99)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e2bbb073-4fd6-527f-987e-433f10020442")
+		(uuid "015dcb8f-50f1-5ac5-b7c6-7d7ab11f8995")
+	)
+	(wire
+		(pts
+			(xy 204.47 46.99) (xy 209.55 46.99)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b98eb6d5-985e-5739-846f-ea19c71ed4bf")
 	)
 	(wire
 		(pts
@@ -8653,8 +8669,122 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 204.47 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "5c18c6ad-d42e-58f3-91e3-846ee98a68dc")
+		(property "Reference" "C9"
+			(at 207.645 49.784 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7uF 50V X7R"
+			(at 207.645 51.816 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CEO"
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1206B475K500NT"
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C29823"
+			(at 204.47 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "20df5406-0588-5e13-9346-fd9a9e42171e")
+		)
+		(pin "2"
+			(uuid "b38b42b5-45d0-5b9c-b6cf-dc9fc1c6daac")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/dfd0875b-44f4-5c73-95e5-4c5999736b69"
+					(reference "C309")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
-		(at 433.07 80.01 0)
+		(at 204.47 54.61 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -8664,6 +8794,83 @@
 		(dnp no)
 		(uuid "17cb6a31-dedd-5b51-85ef-245c386af70d")
 		(property "Reference" "#PWR20"
+			(at 204.47 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 204.47 58.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 204.47 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 204.47 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 204.47 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6d64c166-821d-5ffd-81d7-b129d49d9dfe")
+		)
+		(instances
+			(project "flat_panel_test"
+				(path "/56fe2598-3619-5962-b426-64b480607c04/dfd0875b-44f4-5c73-95e5-4c5999736b69"
+					(reference "#PWR320")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 433.07 80.01 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "dfcc7101-60c2-5e76-a2c3-67a47f44e57c")
+		(property "Reference" "#PWR21"
 			(at 433.07 86.36 0)
 			(hide yes)
 			(show_name no)
@@ -8718,12 +8925,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "6d64c166-821d-5ffd-81d7-b129d49d9dfe")
+			(uuid "f3124cdf-47ea-5de6-9530-66ab3949da32")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/dfd0875b-44f4-5c73-95e5-4c5999736b69"
-					(reference "#PWR320")
+					(reference "#PWR321")
 					(unit 1)
 				)
 			)
@@ -8739,8 +8946,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "dfcc7101-60c2-5e76-a2c3-67a47f44e57c")
-		(property "Reference" "#PWR21"
+		(uuid "c9996fb6-9a32-5bb1-b412-9e592a37495d")
+		(property "Reference" "#PWR22"
 			(at 448.31 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -8795,12 +9002,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f3124cdf-47ea-5de6-9530-66ab3949da32")
+			(uuid "e63f3860-687a-5d6a-9101-9e12df549043")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/dfd0875b-44f4-5c73-95e5-4c5999736b69"
-					(reference "#PWR321")
+					(reference "#PWR322")
 					(unit 1)
 				)
 			)
@@ -8930,8 +9137,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "c9996fb6-9a32-5bb1-b412-9e592a37495d")
-		(property "Reference" "#PWR22"
+		(uuid "0d0a39a1-739d-5217-85d1-f164f9f34516")
+		(property "Reference" "#PWR23"
 			(at 476.25 139.7 0)
 			(hide yes)
 			(show_name no)
@@ -8986,12 +9193,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e63f3860-687a-5d6a-9101-9e12df549043")
+			(uuid "e1e7af4e-f8b0-5a75-b27f-de16ec66d4db")
 		)
 		(instances
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/dfd0875b-44f4-5c73-95e5-4c5999736b69"
-					(reference "#PWR322")
+					(reference "#PWR323")
 					(unit 1)
 				)
 			)

@@ -117,7 +117,7 @@ K_IR_Z_HOT = assume(2 ** 2.5, "", "MMSZ5237B leakage at 50 °C over 25 °C, doub
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
     "RTAP": ("C17928", 1.0), "FTAP": ("C45157", None), "DTAP": ("C95872", None),
-    "UESD": ("C7519", None), "FUSB": ("C75464", None), "QUSB": ("C15127", None), "RQG": ("C25744", 10e3),
+    "UESD": ("C7519", None), "CVBUS": ("C1525", 100e-9), "FUSB": ("C75464", None), "QUSB": ("C15127", None), "RQG": ("C25744", 10e3),
     "DQG": ("C22395557", None),
     "RCC1": ("C25905", 5.1e3), "RCC2": ("C25905", 5.1e3), "RSH": ("C26083", 1e6), "CSH": ("C1538", 4.7e-9),
     "RVB1": ("C25779", 33e3), "RVB2": ("C25794", 51e3),
@@ -280,6 +280,8 @@ def checks():
         out.append(at_least("LP-13", f"{ref} rating / tap voltage", part(ref)["voltage_v"] / VIN_TAP_MAX, 2.0, ""))
     out.append(at_least("LP-13", "CBOOT rating", part("CBOOT")["voltage_v"], 16, "V", "SLVSE22B 9.2.2.7"))
     out.append(at_least("LP-13", "CSH rating / VBUS max", part("CSH")["voltage_v"] / V_VBUS_MAX, 2.0, ""))
+    out.append(at_least("LP-13", "CVBUS rating / VBUS max", part("CVBUS")["voltage_v"] / V_VBUS_MAX, 2.0, "",
+                        "USBLC6 VBUS bypass, ST Doc ID 11265 Fig. 18 (#172)"))
 
     # LP-14: heat at the REQ-PB worst 3.3 V load
     p_buck = V3V3_MAX * I_3V3_MAX * (1 / ETA - 1)
