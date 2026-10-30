@@ -56,4 +56,21 @@ Project checks:
   ok   near R404.1 to U401.15: 23.13 mm (max 25.0)
   ok   track angles: 0 tracks off 0/45/90
   ok   plane vias of capacitors and TVS: every pad has its vias
+  info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
+  info metrics Stepper_Channel_1: 6 nets, HPWL 14 mm, ratsnest 11 mm, 0 crossings
+  info metrics Stepper_Channel_2: 6 nets, HPWL 14 mm, ratsnest 11 mm, 2 crossings
+  info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 0 crossings
+  info metrics inter-block: 23 nets, HPWL 807 mm, ratsnest 734 mm, 26 crossings
+  info metrics board: 38 nets, HPWL 843 mm, ratsnest 764 mm, 26 crossings
+  info metrics longest +3V3: 118.8 mm, Stepper_Channel_1 + Stepper_Channel_2 + Stepper_Supply_1 + board
+  info metrics longest /ENN_BASE: 59.1 mm, Stepper_Channel_1 + Stepper_Channel_2 + board
+  info metrics longest /TMC_UART: 55.7 mm, Stepper_Channel_1 + Stepper_Channel_2 + board
+  info metrics longest /HOME2: 43.8 mm, Stepper_Channel_2 + board
+  info metrics longest /HOME1: 43.8 mm, Stepper_Channel_1 + board
+  info metrics longest /STEP2: 33.5 mm, Stepper_Channel_2 + board
+  info metrics longest /DIR2: 32.8 mm, Stepper_Channel_2 + board
+  info metrics longest /M2_OB2: 25.0 mm, Stepper_Channel_2 + board
+  info metrics longest /M1_OB2: 25.0 mm, Stepper_Channel_1 + board
+  info metrics longest /DIR1: 24.8 mm, Stepper_Channel_1 + board
+  warn congestion: max 0.81 at (30.5, 30.5), 95th percentile 0.28, 2 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
 Checked in 5 s
