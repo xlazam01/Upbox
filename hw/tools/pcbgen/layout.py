@@ -20,6 +20,7 @@ from pcbgen import mm, to_mm, vec
 
 COPPER = "pcbgen copper"
 POURS = "pcbgen pours"
+TRACK_MAX = 4.0  # a straight script pour narrower than this (mm) is drawn as a track (MartinLaza, 2026-10-30)
 LAYER_NO = {"F.Cu": 1, "In1.Cu": 2, "In2.Cu": 3, "B.Cu": 4}
 # Freerouting 1.9.0 jar on Java 17: the 2.5.0 native Windows CLI crashes on loading a board (GraalVM
 # serialization error) and 2.x jars need Java 21.
@@ -37,13 +38,28 @@ def group(board, name, create=False):
     return g
 
 
+def flat(g):
+    """A group's items with nested groups opened: a strip's tracks sit in a group named after the strip (#207)."""
+    for it in list(g.GetItems()):
+        if isinstance(it, pcbnew.PCB_GROUP):
+            yield from flat(it)
+        else:
+            yield it
+
+
+def drop_items(board, g):
+    for item in list(g.GetItems()):
+        g.RemoveItem(item)
+        if isinstance(item, pcbnew.PCB_GROUP):
+            drop_items(board, item)
+        board.Delete(item)
+
+
 def drop_group(board, name):
     g = group(board, name)
     if g is None:
         return
-    for item in list(g.GetItems()):
-        g.RemoveItem(item)
-        board.Delete(item)
+    drop_items(board, g)
     board.Delete(g)
 
 
@@ -64,7 +80,7 @@ def copper_signature(items):
             o = it.Outline()
             pts = tuple((o.CVertex(i).x, o.CVertex(i).y) for i in range(o.TotalVertices()))
             sig.append(("zone", it.GetZoneName(), it.GetNetname(), it.GetFirstLayer(), it.GetAssignedPriority(),
-                        it.GetLocalClearance(), pts))
+                        it.GetLocalClearance(), it.GetCornerSmoothingType(), it.GetCornerRadius(), pts))
         elif it.GetClass() == "PCB_VIA":
             sig.append(("via", it.GetPosition().x, it.GetPosition().y, it.GetNetname(), it.GetWidth(pcbnew.F_Cu),
                         it.GetDrill()))
@@ -77,7 +93,7 @@ def copper_signature(items):
 def clear_routing(board):
     """Delete the autorouted copper: every track and via that is neither the script's nor locked by hand."""
     g = group(board, COPPER)
-    ours = {it.m_Uuid.AsString() for it in g.GetItems()} if g else set()
+    ours = {it.m_Uuid.AsString() for it in flat(g)} if g else set()
     gone = [t for t in board.GetTracks() if not t.IsLocked() and t.m_Uuid.AsString() not in ours]
     for t in gone:
         board.Delete(t)
@@ -94,6 +110,7 @@ def zone(board, net, layer, pts, priority=0, name="", solid=False, poly=None):
     z.SetAssignedPriority(priority)
     z.SetZoneName(name or net)
     z.SetLocalClearance(0)  # KiCad's 0.5 mm zone default would beat the net-class clearance (0.15 / 0.3 mm)
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)  # KiCad's default today, set so it stays (#207)
     z.SetMinThickness(mm(0.2))
     z.SetThermalReliefGap(mm(0.3))
     z.SetThermalReliefSpokeWidth(mm(0.4))
@@ -128,6 +145,123 @@ def keepout(board, name, pts):
         poly.Append(mm(x), mm(y))
     board.Add(z)
     return z
+
+
+def fillet(z):
+    """Round the zone's outline corners, the radius growing with the pour: a fifth of its mean width
+    (2 x area / perimeter), 0.25 to 1.0 mm, in 0.05 mm steps (#207; MartinLaza, 2026-10-30: small pours small
+    fillets, large ones larger). KiCad takes one radius per zone, so the cap keeps a merged pour's narrow arm from
+    turning into a half-circle."""
+    o = z.Outline()
+    area = o.Area() / 1e12
+    perim = 0.0
+    for k in range(o.OutlineCount()):
+        ol = o.Outline(k)
+        n = ol.PointCount()
+        perim += sum(math.dist((ol.CPoint(i).x, ol.CPoint(i).y), (ol.CPoint((i + 1) % n).x, ol.CPoint((i + 1) % n).y))
+                     for i in range(n)) / 1e6
+    r = min(1.0, max(0.25, round(0.2 * 2 * area / perim / 0.05) * 0.05)) if perim else 0.25
+    z.SetCornerSmoothingType(pcbnew.ZONE_SETTINGS.SMOOTHING_FILLET)
+    z.SetCornerRadius(mm(r))
+
+
+def merge_pours(board, g, zones, planes, carriers=()):
+    """One zone per connected piece of a net's script pours on a layer (#207): separate rects each round their own
+    fill, which leaves notches where they meet. Pours merge when they share net, layer, pad connection and
+    clearance; each piece takes the name of a pour inside it (one a net class's `carrier` pattern names first, so
+    the carrier check still finds it, else the largest), the first pour's place in `zones` (the #170 order) and
+    the highest priority of its pours."""
+    keyed = {}
+    for i, z in enumerate(zones):
+        if z.GetZoneName() in planes:
+            continue
+        keyed.setdefault((z.GetNetname(), z.GetFirstLayer(), z.GetPadConnection(), z.GetLocalClearance()), []).append(i)
+    out = list(zones)
+    for (net, layer, conn, clear), idx in keyed.items():
+        if len(idx) < 2:
+            continue
+        u = pcbnew.SHAPE_POLY_SET()
+        for i in idx:
+            u.BooleanAdd(zones[i].Outline())
+        u.Simplify()
+        prio = max(zones[i].GetAssignedPriority() for i in idx)
+        pieces = []
+        for k in range(u.OutlineCount()):
+            p = pcbnew.SHAPE_POLY_SET()
+            p.AddOutline(u.Outline(k))
+            for h in range(u.HoleCount(k)):
+                p.AddHole(u.Hole(k, h))
+            inside = [zones[i] for i in idx if p.Contains(zones[i].GetBoundingBox().Centre())] or [zones[idx[0]]]
+            named = [z for z in inside if any(fnmatch.fnmatch(z.GetZoneName(), c) for c in carriers)]
+            name = (named or sorted(inside, key=lambda z: -z.Outline().Area()))[0].GetZoneName()
+            z = zone(board, net, layer, None, priority=prio, name=name,
+                     solid=conn == pcbnew.ZONE_CONNECTION_FULL, poly=p)
+            z.SetLocalClearance(clear)
+            g.AddItem(z)
+            pieces.append(z)
+        for i in idx:
+            g.RemoveItem(zones[i])
+            board.Delete(zones[i])
+            out[i] = None
+        out[idx[0]] = pieces
+    merged = []
+    for z in out:
+        if isinstance(z, list):
+            merged += z
+        elif z is not None:
+            merged.append(z)
+    return merged
+
+
+def strip(board, g, net, layer, box, name, anchors, blocked, pours):
+    """A straight pour narrower than TRACK_MAX as a track along its centreline (#207), in a group named after it so
+    the carrier checks still find it. The track is split at every same-net pad and via the centreline crosses, and
+    inside every same-net pour it crosses, so each one holds a track end (KiCad connects by end points).
+    The reason, and nothing drawn, when the strip has to stay a pour (None when drawn): a pad or via of the net touches it off the
+    centreline, or copper of another net comes nearer the track than their clearance (`blocked`: pads, vias,
+    tracks and pours, each with its clearance), which a pour flows round and a track would short."""
+    x0, y0, x1, y1 = box
+    w, ln = min(x1 - x0, y1 - y0), max(x1 - x0, y1 - y0)
+    if ln - w < 0.05:
+        return "square"
+    horiz = x1 - x0 >= y1 - y0
+    c = (y0 + y1) / 2 if horiz else (x0 + x1) / 2
+    lo, hi = (x0, x1) if horiz else (y0, y1)  # to the strip's ends: the round caps overlap the copper met there
+    seg = pcbnew.SEG(vec(lo, c), vec(hi, c)) if horiz else pcbnew.SEG(vec(c, lo), vec(c, hi))
+    for shape, gap in blocked:
+        if shape.Collide(seg, mm(gap + w / 2) - 1):
+            return "another net's copper within clearance"
+    cuts = {lo, hi}
+    for z in pours:  # a same-net pour the strip meets: a cut inside it, or the strip stays a pour
+        bb = z.GetBoundingBox()
+        if (to_mm(bb.GetRight()) < x0 - 0.01 or to_mm(bb.GetLeft()) > x1 + 0.01
+                or to_mm(bb.GetBottom()) < y0 - 0.01 or to_mm(bb.GetTop()) > y1 + 0.01):
+            continue
+        a, b = (to_mm(bb.GetLeft()), to_mm(bb.GetRight())) if horiz else (to_mm(bb.GetTop()), to_mm(bb.GetBottom()))
+        a, b = max(a, lo), min(b, hi)
+        t = (a + b) / 2
+        if a > b or not z.Outline().Contains(vec(t, c) if horiz else vec(c, t)):
+            return "meets a pour of its net along its side"  # a pour joins there, a track end would not
+        cuts.add(t)
+    for ax, ay, item in anchors:
+        bb = item.GetBoundingBox()
+        if to_mm(bb.GetRight()) < x0 or to_mm(bb.GetLeft()) > x1 or to_mm(bb.GetBottom()) < y0 or to_mm(bb.GetTop()) > y1:
+            continue  # not touching the strip
+        t = min(max(ax if horiz else ay, lo), hi)
+        q = vec(t, c) if horiz else vec(c, t)
+        if not item.HitTest(q, 0):
+            return "a pad or via of its net off the centreline"
+        cuts.add(t)
+    sub = pcbnew.PCB_GROUP(board)
+    sub.SetName(name)
+    board.Add(sub)
+    g.AddItem(sub)
+    pts = sorted(cuts)
+    for a, b in zip(pts, pts[1:]):
+        if b - a > 1e-3:
+            sub.AddItem(track(board, net, vec(a, c) if horiz else vec(c, a), vec(b, c) if horiz else vec(c, b), w,
+                              layer))
+    return None
 
 
 def rect(x0, y0, x1, y1):
@@ -228,6 +362,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
     bx0, by0, bx1, by1 = ox + inset, oy + inset, ox + b["width"] - inset, oy + b["length"] - inset
     keep = []  # no fan-out vias here: current-carrying pours
     zones = []
+    strips = []  # block pours narrower than TRACK_MAX
 
     def add(item):
         g.AddItem(item)
@@ -254,6 +389,10 @@ def power_copper(board, cfg, comps, clear_routing_too):
                 x0, x1 = max(min(x0, x1), bx0), min(max(x0, x1), bx1)
                 y0, y1 = max(min(y0, y1), by0), min(max(y0, y1), by1)
                 layer = board.GetLayerID(c["layer"])
+                name = c.get("name", "{net}").format(net=net, sheet=blk["sheet"])
+                if min(x1 - x0, y1 - y0) < TRACK_MAX and "clearance" not in c and not c.get("pour"):
+                    strips.append((net, layer, (x0, y0, x1, y1), name, c))  # drawn as a track once the vias exist
+                    continue
                 z = add(zone(board, net, layer, rect(x0, y0, x1, y1), priority=c.get("priority", 2),
                              name=c.get("name", "{net}").format(net=net, sheet=blk["sheet"]),
                              solid=c.get("solid", False)))
@@ -272,21 +411,52 @@ def power_copper(board, cfg, comps, clear_routing_too):
             else:
                 raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias, track or keepout")
 
+    classes = cfg.get("netclass", [])
+
+    def clearance(a, b):  # the larger net-class clearance of two nets, as DRC takes it
+        return max(next((c["clearance"] for c in classes if any(fnmatch.fnmatch(n, p) for p in pcbgen.patterns(c))),
+                        cfg["rules"]["min_clearance"]) for n in (a, b))
+
+    planes = {p["name"] for p in cfg.get("plane", [])}
+    for net, layer, rbox, name, c in strips:
+        anchors = [(to_mm(p.GetPosition().x), to_mm(p.GetPosition().y), p) for fp in board.GetFootprints()
+                   for p in fp.Pads() if p.GetNetname() == net and p.IsOnLayer(layer)]
+        anchors += [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y), v) for v in flat(g)
+                    if v.GetClass() == "PCB_VIA" and v.GetNetname() == net]
+        blocked = [(p.GetEffectiveShape(layer), clearance(net, p.GetNetname())) for fp in board.GetFootprints()
+                   for p in fp.Pads() if p.GetNetname() != net and p.IsOnLayer(layer)]
+        blocked += [(t.GetEffectiveShape(layer), clearance(net, t.GetNetname())) for t in flat(g)
+                    if t.GetClass() in ("PCB_VIA", "PCB_TRACK") and t.GetNetname() != net and t.IsOnLayer(layer)]
+        blocked += [(z.Outline(), clearance(net, z.GetNetname())) for z in zones
+                    if z.GetNetname() != net and z.IsOnLayer(layer) and z.GetZoneName() not in planes]
+        pours = [z for z in zones if z.GetNetname() == net and z.IsOnLayer(layer)]
+        why = strip(board, g, net, layer, rbox, name, anchors, blocked, pours)
+        if why:
+            print(f"  {name}: kept as a pour, {why}")
+            add(zone(board, net, layer, rect(*rbox), priority=c.get("priority", 2), name=name,
+                     solid=c.get("solid", False)))
+
     obstacles = Obstacles(board, cfg, keep)
-    obstacles.vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y)) for v in g.GetItems()
+    obstacles.vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y)) for v in flat(g)
                       if v.GetClass() == "PCB_VIA"]
     obstacles.tracks = [(to_mm(t.GetStart().x), to_mm(t.GetStart().y), to_mm(t.GetEnd().x), to_mm(t.GetEnd().y),
-                         to_mm(t.GetWidth()) / 2, t.GetNetname()) for t in g.GetItems() if t.GetClass() == "PCB_TRACK"]
+                         to_mm(t.GetWidth()) / 2, t.GetNetname()) for t in flat(g) if t.GetClass() == "PCB_TRACK"]
     for s in cfg.get("spine", []):
         spine(board, cfg, s, add, obstacles)
     fanout(board, cfg, add, obstacles)
+    planes = {p["name"] for p in cfg.get("plane", [])}
+    zones[:] = merge_pours(board, g, zones, planes,
+                           [c["carrier"]["zone"] for c in cfg.get("netclass", []) if "zone" in c.get("carrier", {})])
+    for z in zones:
+        if z.GetZoneName() not in planes:
+            fillet(z)
     # #170: two pours of different nets with the same priority share their gap with whichever one KiCad fills first,
     # and that follows the zones' UUIDs, which change on every rebuild. Spread each priority over the order the
     # pours are made in (board.toml order), so the first one wins every tie, however the file orders the zones.
     for i, z in enumerate(zones):
         z.SetAssignedPriority(z.GetAssignedPriority() * 1000 + len(zones) - i)
 
-    same = old is not None and copper_signature(old.GetItems()) == copper_signature(g.GetItems())
+    same = old is not None and copper_signature(flat(old)) == copper_signature(flat(g))
     if same:  # keep the old copper and its fill: no UUID churn in the board file
         drop_group(board, COPPER)
         old.SetName(COPPER)

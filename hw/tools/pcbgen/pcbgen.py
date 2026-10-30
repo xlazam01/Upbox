@@ -470,7 +470,8 @@ def write_rules(project_dir, name, cfg):
     pro["board"]["design_settings"]["rules"].update(
         min_clearance=r["min_clearance"], min_track_width=r["min_track"], min_via_diameter=r["min_via"][0],
         min_through_hole_diameter=r["min_via"][1], min_copper_edge_clearance=r["copper_edge"],
-        min_resolved_spokes=r.get("resolved_spokes", 2))
+        min_resolved_spokes=r.get("resolved_spokes", 2), min_connection=r.get("min_connection", 0.0))
+    pro["board"]["design_settings"].setdefault("rule_severities", {}).update(r.get("severities", {}))
     ns = pro["net_settings"]
     default = ns["classes"][0]
     default.update(clearance=r["min_clearance"], track_width=r.get("track", 0.2), via_diameter=r["via"][0],

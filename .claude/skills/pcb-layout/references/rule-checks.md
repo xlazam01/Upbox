@@ -33,10 +33,10 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | §3.3, MCU-19 | Test points | Not decided (#108 lists silkscreen; test points are not on it yet) | Review |
 | DFM-20/21/33, §3.2 | Silkscreen, pin-1 marks, CPL rotation | KiCad silk DRC warnings; CPL at G4 | Review |
 | GP-30…33, PW-37 | Bends and angles | `--check` fails any track off 0/45/90°; the fan-out stubs are snapped to those angles | Enforced |
-| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `min_connection` 0.15 mm → DRC `connection_width` | Missing #207 |
-| CU-43 | Acute pour wedges | DRC `copper_sliver`, severity error once the In2.Cu warning is fixed | Warned; Enforced in #207 |
-| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` in `layout.py` | Missing #207 |
-| CU-48 | ≥ 2 thermal spokes | `resolved_spokes = 2`, scoped so plane-net pads with their own via don't flag | Missing #207 |
+| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `[rules] min_connection = 0.15` → DRC `connection_width` | Enforced (warning; 2 tangent contacts listed on #207) |
+| CU-43 | Acute pour wedges | DRC `copper_sliver`, `[rules] severities` sets it to error | Enforced (#207) |
+| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` sets island removal Always; `merge_pours()` unions a net's script pours per layer and `fillet()` rounds each with a radius from its mean width (0.25–1.0 mm) | Enforced (#207) |
+| CU-48 | ≥ 2 thermal spokes | `[rules] resolved_spokes = 2`; no pad flagged on the Base Unit, so no scoping rule was needed | Enforced (#207) |
 | CU-32 | Teardrops | polish step after `--route` | Missing #208 |
 | CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing #208 |
 | CUR-08, review 7 | Via count ×1.25, pitch ≥ 1.5 mm on 12 V, rows across the flow | `ends` count; new pitch and arrangement check | Count enforced without the margin; margin, pitch and VMOT ends missing #209 |
