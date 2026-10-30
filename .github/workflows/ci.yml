@@ -107,7 +107,7 @@ jobs:
       KICAD_CLI: kicad-cli
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update -qq && apt-get install -y -qq git
+      - run: apt-get update -qq && apt-get install -y -qq git python3-numpy python3-pil   # numpy, PIL: metrics.py (#165)
       - name: Install KiCad's default library tables (DRC compares footprints with their libraries)
         run: |
           mkdir -p "$HOME/.config/kicad/10.0"
@@ -122,10 +122,12 @@ jobs:
           python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/mcu --check
           python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/stepper --check
       - name: The committed summaries and spine lengths are current
+        # the #165 metrics lines are reported, not checked: their congestion raster may differ by a digit between
+        # Pillow versions
         run: |
-          git diff --stat -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'
-          git diff --quiet -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json' \
-            || { git diff -I '^Checked in' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'; \
+          git diff --stat -I '^Checked in' -I ' (metrics|congestion)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'
+          git diff --quiet -I '^Checked in' -I ' (metrics|congestion)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json' \
+            || { git diff -I '^Checked in' -I ' (metrics|congestion)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'; \
                  echo "out/ differs from what pcbgen --check gives: run it and commit out/"; exit 1; }
 
   host-software:
