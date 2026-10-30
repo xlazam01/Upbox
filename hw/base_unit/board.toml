@@ -52,7 +52,9 @@ spine_nominal = 60.0      # oz·mm, the #111 spine cross-section the power budge
 oz_mm = 0.0348            # mm of copper per oz
 # Spine end vias (pcb-layout CUR-07/08, both [VERIFY]): TI lists 0.84-1.1 A for a 0.3-0.4 mm via at 10 K; JLC's
 # plated barrel is taken as 20 µm.
-via_current = 1.0         # A per via
+via_current = 1.0         # A per 0.6/0.3 via
+via_current_small = 0.7   # A per 0.45/0.2 fan-out via (#209, copper-polish V2)
+via_margin = 1.25         # #209: ends carry 1.25 x their share, never fewer than 2 vias
 via_plating = 0.020       # mm
 
 # Net classes (#105: 0.3 mm on 12 V nets, 0.15 mm on signals). Tracks on a carrier net are branches.
@@ -76,7 +78,9 @@ pattern = "/VMOT"
 track = 1.0
 clearance = 0.3
 current = 4.0             # TPS259470L current limit, Base Unit 2 x 1.5 kΩ (REQ-ST)
-carrier = { zone = "VMOT*", width = 4.0, outer = true }
+carrier = { zone = "VMOT*", width = 4.0, outer = true, ends = [   # #209: VMOT reaches each driver's VS pins through vias
+  { ref = "U1601", pads = ["22", "28"], current = 1.5, pending = "#209 re-lay at 1.5 mm" },
+  { ref = "U1701", pads = ["22", "28"], current = 1.5, pending = "#209 re-lay at 1.5 mm" } ] }   # #13: 1.5 A RMS per motor
 [[netclass]]
 name = "Coil"
 pattern = "/STEPPER*_O*"  # the TMC2209 coil outputs to J11/J12; the pin neck is the fan-out's (#114)
@@ -142,7 +146,7 @@ window = 23.5
 layers = { "F.Cu" = 29.5, "In2.Cu" = 29.5, "B.Cu" = 29.5 }
 pour = [[2.5, 14.0, 21.5, 28.0], [2.5, 28.0, 14.6, 33.4]]   # #116 O1b: the piece under J6 went to PO1   # round the H3 keep-out (#178)
 vias = { pitch = 3.0, across = 2.5, half = 5.5 }
-ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"] }]   # J1 is THT: its barrel joins every layer
+ends = [{ ref = "Q201", pads = ["2", "3", "5", "6", "7"], pending = "#209 re-lay at 1.5 mm" }]   # J1 is THT: its barrel joins every layer
 [[spine]]
 name = "12V spine drain"     # QRP tab to QOV tab, the common drain; tab vias are in [placement.input_protection]
 net = "Net-(Q201-D)"
@@ -164,7 +168,7 @@ skip = 2.0
 layers = { "F.Cu" = 12.4, "In2.Cu" = 15.7, "B.Cu" = 15.7 }
 pour = { "F.Cu" = [[2.5, 56.7, 14.9, 68.0]], "In2.Cu" = [[2.5, 56.7, 18.2, 68.0]], "B.Cu" = [[2.5, 56.7, 18.2, 68.0]] }
 vias = { pitch = 3.0, across = 2.5, half = 5.0 }
-ends = [{ ref = "Q204", pads = ["2", "3", "5", "6", "7"] }, { ref = "R201", pads = ["1"] }]
+ends = [{ ref = "Q204", pads = ["2", "3", "5", "6", "7"], pending = "#209 re-lay at 1.5 mm" }, { ref = "R201", pads = ["1"], pending = "#209 re-lay at 1.5 mm" }]
 [[spine]]
 name = "12V spine IN"        # QHS sources up to CBULK; L3 and L4 also take the strip under URP
 net = "+12V_IN"
@@ -176,7 +180,7 @@ layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
 pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }   # L3 is the +12V plane's own copper: a
 # second same-net zone there left notches against it (the copper_sliver warning after #201); only vias join it here
 vias = { pitch = 3.0, across = 2.5, half = 4.5 }
-ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"], pending = "#209 re-lay at 1.5 mm" }, { ref = "C207", pads = ["1"], pending = "#209 re-lay at 1.5 mm" }]
 [[spine]]
 name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
 net = "+12V_IN"
@@ -187,7 +191,7 @@ window = 10.0
 layers = { "In2.Cu" = 20.0 }
 pour = []
 current = 10.8            # A through the link in the Extension heat case (#121)
-ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }]   # the link leaves the L1 QHS sources on L3
+ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"], pending = "#209 re-lay at 1.5 mm" }]   # the link leaves the L1 QHS sources on L3
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube

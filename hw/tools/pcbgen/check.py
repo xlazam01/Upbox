@@ -407,39 +407,108 @@ def net_current(cfg, net):
     return c.get("current")
 
 
+def via_amps(cfg, v):
+    """The current one via may carry: `[copper] via_current` for a 0.3 mm drill and up, `via_current_small` for a
+    smaller one, the 0.45/0.2 fan-out via (#209, copper-polish V2)."""
+    c = cfg.get("copper", {})
+    return c.get("via_current", 1.0) if to_mm(v.GetDrillValue()) >= 0.3 - 1e-6 else c.get("via_current_small", 0.7)
+
+
+def net_clearance(cfg, net):
+    c = next((c for c in cfg.get("netclass", []) if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
+    return c["clearance"] if c else cfg["rules"]["min_clearance"]
+
+
 def transfers(board, cfg, s, share):
-    """The vias that move a spine's current between layers at each of its `ends`: pads on F.Cu only (SMD), where
-    the share of the current that the other layers carry (`share`, the spine's average off-F.Cu copper) has to go
-    through the vias of the spine net within `end_radius` of the pads. Fails when a via carries more than
-    `[copper] via_current`. Their resistance is returned as extra equivalent length at the nominal cross-section:
-    share² × R_vias (a fixed split; the real one dissipates less, so this is an upper bound)."""
+    """The vias that move a carrier's current between layers at each of its `ends` (#111, #209): pads on F.Cu only
+    (SMD), where `share` of the current (a spine's average off-F.Cu copper; 1 for a block carrier, or the end's
+    own `share`) goes through the vias of the net within `end_radius` of the pads. Per end (copper-polish V2-V4):
+    - count: at least 2 vias, carrying 1.25 x the share at `via_current` (`via_current_small` for a 0.2 mm drill);
+    - pitch: two of them at least their pads' mean + 2 x the clearance to each [[plane]] net + 0.3 mm apart, so
+      the plane keeps a 0.3 mm web between their antipads; fails below;
+    - arrangement (warning): more than 3 in one line along the current, rather than rows across it.
+    Their resistance is returned as extra equivalent length at the nominal cross-section: share² × R_vias (a fixed
+    split; the real one dissipates less, so this is an upper bound)."""
     c = cfg.get("copper", {})
     fails, lines, extra = 0, [], 0.0
     if not s.get("ends"):
         return fails, lines, extra
-    current = s.get("current") or net_current(cfg, s["net"])
     a_nom = c.get("spine_nominal", 60.0) * c.get("oz_mm", 0.0348)  # mm² of the nominal cross-section
     plating, thickness = c.get("via_plating", 0.020), cfg["board"]["thickness"]
-    per_via_max, radius = c.get("via_current", 1.0), s.get("end_radius", 3.0)
+    radius = s.get("end_radius", 3.0)
+    margin = c.get("via_margin", 1.25)
+    web = c.get("via_web", 0.3)
+    plane_gap = max([max(net_clearance(cfg, s["net"]), net_clearance(cfg, p["net"])) for p in cfg.get("plane", [])
+                     if p["net"] != s["net"]] or [net_clearance(cfg, s["net"])])
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == s["net"]]
     for e in s["ends"]:
+        current = e.get("current") or s.get("current") or net_current(cfg, s["net"])
+        sh = e.get("share", share)
         pads = [p for p in fps[e["ref"]].Pads() if p.GetNumber() in e["pads"]]
         near = [v for v in vias if any(p.GetBoundingBox().Distance(v.GetPosition()) <= mm(radius) for p in pads)]
-        i_via = share * current / len(near) if near else math.inf
-        ok = i_via <= per_via_max
-        fails += not ok
+        cap = sum(via_amps(cfg, v) for v in near)
+        need_a = margin * sh * current
+        need_n = max(2, math.ceil(need_a / c.get("via_current", 1.0)))
+        ok_n = len(near) >= 2 and cap >= need_a
         if near:
             # the vias in parallel, each by its own drill (mm⁻¹, × ρ = resistance); the first via's drill for all of
             # them made the length follow the board's via order (0.2 mm fan-out vs 0.3 mm stitching vias)
             r_par = 1 / sum(math.pi * to_mm(v.GetDrillValue()) * plating / thickness for v in near)
-            extra += share ** 2 * r_par * a_nom
-        need = math.ceil(share * current / per_via_max)
-        lines.append(f"{'ok  ' if ok else 'FAIL'} spine end {e['ref']}.{','.join(e['pads'])} ({s['net']}): "
-                     f"{len(near)} vias within {radius} mm carry {share:.0%} of {current} A, "
-                     f"{i_via:.2f} A each (max {per_via_max}, needs {need})")
-    lines.append(f"info spine {s['name']}: the end vias add {extra:.1f} mm at {c.get('spine_nominal', 60.0):g} oz·mm")
+            extra += sh ** 2 * r_par * a_nom
+        # pitch: the closest pair against their own minimum
+        worst = None
+        for i, a in enumerate(near):
+            for b in near[i + 1:]:
+                d = to_mm(int((a.GetPosition() - b.GetPosition()).EuclideanNorm()))
+                need = (to_mm(a.GetWidth(pcbnew.F_Cu)) + to_mm(b.GetWidth(pcbnew.F_Cu))) / 2 + 2 * plane_gap + web
+                if worst is None or d - need < worst[0] - worst[1]:
+                    worst = (d, need)
+        ok_p = worst is None or worst[0] >= worst[1] - 1e-6
+        pend = e.get("pending")  # a ticket that re-lays this end's vias: reported, not failed
+        tag = lambda ok: "ok  " if ok else ("pend" if pend else "FAIL")
+        fails += (not pend) * ((not ok_n) + (not ok_p))
+        ref = f"{e['ref']}.{','.join(e['pads'])} ({s['net']})"
+        note = f"; pending {pend}" if pend and not (ok_n and ok_p) else ""
+        lines.append(f"{tag(ok_n)} via end {ref}: {len(near)} vias within {radius} mm carry "
+                     f"{sh:.0%} of {current} A x {margin} = {need_a:.2f} A, capacity {cap:.2f} A (needs {need_n} "
+                     f"of 0.3 mm){note if not ok_n else ''}")
+        if worst is not None:
+            lines.append(f"{tag(ok_p)} via pitch {ref}: closest {worst[0]:.2f} mm, min {worst[1]:.2f} "
+                         f"(pad + 2 x {plane_gap} plane clearance + {web} web){note if not ok_p else ''}")
+        # arrangement: the current leaves the pads towards the vias' centre; vias stacked along that line > 3 deep
+        if len(near) > 3:
+            pc = [sum(to_mm(p.GetPosition().x) for p in pads) / len(pads), sum(to_mm(p.GetPosition().y) for p in pads) / len(pads)]
+            vc = [sum(to_mm(v.GetPosition().x) for v in near) / len(near), sum(to_mm(v.GetPosition().y) for v in near) / len(near)]
+            ln = math.hypot(vc[0] - pc[0], vc[1] - pc[1])
+            if ln > 1e-3:
+                ux, uy = (vc[0] - pc[0]) / ln, (vc[1] - pc[1]) / ln
+                across = sorted(round(-(to_mm(v.GetPosition().x) - vc[0]) * uy + (to_mm(v.GetPosition().y) - vc[1]) * ux, 1)
+                                for v in near)
+                deep = max(across.count(a) for a in set(across))
+                if deep > 3:
+                    lines.append(f"warn via rows {ref}: {deep} vias in one line along the current; rows across it "
+                                 f"share it better (copper-polish V4)")
+    if s.get("name"):
+        lines.append(f"info spine {s['name']}: the end vias add {extra:.1f} mm at {c.get('spine_nominal', 60.0):g} oz·mm")
     return fails, lines, extra
+
+
+def carrier_ends(board, cfg):
+    """`ends` on a block carrier's net class (#209): the same via count, pitch and arrangement checks as a spine's
+    ends, with the whole current through the vias unless the end gives its `share`."""
+    fails, lines = 0, []
+    for c in cfg.get("netclass", []):
+        k = c.get("carrier", {})
+        if not k.get("ends"):
+            continue
+        for net in sorted({p.GetNetname() for fp in board.GetFootprints() for p in fp.Pads()
+                           if any(fnmatch.fnmatch(p.GetNetname(), pat) for pat in pcbgen.patterns(c))}):
+            f, ls, _ = transfers(board, cfg, {"net": net, "ends": k["ends"], "current": c["current"],
+                                              "end_radius": k.get("end_radius", 3.0)}, 1.0)
+            fails += f
+            lines += ls
+    return fails, lines
 
 
 def drc(pcb, out):
@@ -467,8 +536,8 @@ def run(pcb, cfg, sch, out, unrouted=False):
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
     roles = {}
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), loops(board, cfg, comps), tracks(board, cfg),
-                 spines(board, cfg, roles)):
+    for f, l in (carriers(board, cfg), carrier_ends(board, cfg), distances(board, cfg, comps),
+                 loops(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
         fails += f
         lines += l
     lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)
