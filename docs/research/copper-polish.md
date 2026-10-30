@@ -176,7 +176,7 @@ A polished pour, in one list:
 
 ## 7. Draft changes to the pcb-layout skill
 
-A draft only: this PR does not edit the skill. Each block is ready to paste into the named file and follows the decisions above. Rule IDs CU-40 to CU-58 are new; the others replace existing lines.
+Applied to the skill in the follow-up PR stacked on #206 (branch `docs/pcb-layout-copper-polish`); new open-items rows were renumbered C18 and G38–G41 because C17 and G34–G37 were taken. Each block is ready to paste into the named file and follows the decisions above. Rule IDs CU-40 to CU-58 are new; the others replace existing lines.
 
 **`references/patterns/copper-thermal.md`: replace CU-27 and CU-32, add an exception to CU-30**
 
