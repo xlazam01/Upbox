@@ -96,6 +96,27 @@ class Panel:
         return "".join(head) + body + t + "</g>"
 
 
+def fillet(pts, r, n=6):
+    """Round every corner of a closed polygon with radius r (a quadratic Bezier per corner, n segments)."""
+    out = []
+    k = len(pts)
+    for i in range(k):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % k]
+        v1 = (p0[0] - p1[0], p0[1] - p1[1])
+        v2 = (p2[0] - p1[0], p2[1] - p1[1])
+        l1, l2 = math.hypot(*v1), math.hypot(*v2)
+        u1, u2 = (v1[0] / l1, v1[1] / l1), (v2[0] / l2, v2[1] / l2)
+        ang = math.acos(max(-1, min(1, u1[0] * u2[0] + u1[1] * u2[1])))
+        t = min(r / math.tan(ang / 2), l1 / 2, l2 / 2)
+        a = (p1[0] + u1[0] * t, p1[1] + u1[1] * t)
+        b = (p1[0] + u2[0] * t, p1[1] + u2[1] * t)
+        for j in range(n + 1):
+            s = j / n
+            out.append(((1 - s) ** 2 * a[0] + 2 * (1 - s) * s * p1[0] + s * s * b[0],
+                        (1 - s) ** 2 * a[1] + 2 * (1 - s) * s * p1[1] + s * s * b[1]))
+    return out
+
+
 def figure(path, panels, caption, legend=None):
     gap, top, left = 24, 34, 12
     W = left * 2 + sum(p.w * S for p in panels) + gap * (len(panels) - 1)
@@ -171,9 +192,7 @@ def fig_pour(out):
     a.callout(15.6, 10.05, 16.6, 9.3, "finger 0.24 mm", BAD)
 
     b = Panel(W, H, "Polished", "good")
-    c = 0.8  # 45° chamfer leg
-    b.poly([(1.0 + c, 2.0), (17.2 - c, 2.0), (17.2, 2.0 + c), (17.2, 7.25),
-            (14.6, 8.98), (2.0, 8.98), (1.0, 7.98), (1.0, 2.0 + c)], F_CU, op=0.55)
+    b.poly(fillet([(1.0, 2.0), (17.2, 2.0), (17.2, 7.25), (14.6, 8.98), (1.0, 8.98)], 0.8), F_CU, op=0.55)
     # foreign signal drops to B.Cu outside the pour and passes underneath
     b.line([(8.0, 0.9), (8.0, 1.25)], FOREIGN, 0.15)
     b.via(8.0, 1.25, 0.45, 0.2, FOREIGN)
@@ -183,7 +202,7 @@ def fig_pour(out):
     # cap pad joined by a real track instead of a finger
     b.line([(15.6, 8.6), (15.6, 10.2)], F_CU, 0.5, op=0.85)
     common(b)
-    b.callout(1.2, 2.2, 1.5, 1.2, "45° chamfers, same 0.3 mm gap everywhere", OK)
+    b.callout(1.2, 2.2, 1.5, 1.2, "filleted corners, same 0.3 mm gap everywhere", OK)
     b.callout(8.0, 1.25, 9.5, 0.95, "signal hops to B.Cu outside the pour", OK)
     b.callout(15.6, 9.6, 11.0, 10.3, "0.5 mm track, not a neck", OK)
     b.callout(3.0, 8.98, 3.6, 10.6, "no slivers or islands", OK)
@@ -192,7 +211,7 @@ def fig_pour(out):
 
     figure(os.path.join(out, "01-pour-before-after.svg"), [a, b],
            "Fig. 1  Pour polish on a +12V net (12 V clearance 0.3 mm). Left: what a raw fill leaves after autorouting. Right: the same area after the polish pass:\n"
-           "obstacle moved off the current path, outline chamfered at 45°, a sub-minimum neck replaced by a sized track, sliver and island deleted.  Rules P2-P6.",
+           "obstacle moved off the current path, outline corners filleted, a sub-minimum neck replaced by a sized track, sliver and island deleted.  Rules P2-P6.",
            LEG_POUR)
 
 
@@ -288,7 +307,7 @@ def fig_teardrops(out):
 
 # ---------------------------------------------------------------- 4. stitching rows along a GND pour edge
 def fig_stitching(out):
-    W, H = 15, 8
+    W, H = 18, 8
 
     a = Panel(W, H, "Edge row and finger stitching", "good")
     a.line([(0.3, 0.6), (W - 0.3, 0.6)], EDGE, 0.06)
@@ -296,18 +315,18 @@ def fig_stitching(out):
     a.poly([(0.3, 0.9), (W - 0.3, 0.9), (W - 0.3, 7.6), (0.3, 7.6)], IN1, op=0.30)  # GND pour on F.Cu
     a.line([(0.3, 3.5), (6.0, 3.5), (6.75, 4.25), (W - 0.3, 4.25)], FOREIGN, 0.15)
     a.line([(0.3, 6.2), (W - 0.3, 6.2)], FOREIGN, 0.15)
-    pitch = 3.0
+    pitch = 5.5
     x = 1.0
     while x < W - 0.5:
         a.via(x, 1.5, 0.45, 0.2, IN1)
         x += pitch
     # finger between two signals stitched at both ends and every pitch
-    for xv in (1.0, 4.0, 7.0, 10.0, 13.0):
+    for xv in (1.0, 6.5, 12.0, 17.0):
         a.via(xv, 5.2, 0.45, 0.2, IN1)
-    a.dim(1.0, 1.5, 4.0, 1.5, "3.0 mm", -0.55)
+    a.dim(1.0, 1.5, 6.5, 1.5, "5.5 mm", -0.55)
     a.dim(0.4, 0.6, 0.4, 0.9, "", 0)
     a.callout(0.45, 0.75, 1.6, 2.6, "pour 0.3 mm from edge (copper_edge)", MUTED)
-    a.callout(13.0, 5.2, 11.2, 7.25, "finger stitched along its length", OK)
+    a.callout(12.0, 5.2, 12.6, 7.25, "finger stitched along its length", OK)
 
     b = Panel(W, H, "Unstitched finger and bare edge", "bad")
     b.line([(0.3, 0.6), (W - 0.3, 0.6)], EDGE, 0.06)
@@ -315,12 +334,12 @@ def fig_stitching(out):
     b.line([(0.3, 3.5), (6.0, 3.5), (6.75, 4.25), (W - 0.3, 4.25)], FOREIGN, 0.15)
     b.line([(0.3, 6.2), (W - 0.3, 6.2)], FOREIGN, 0.15)
     b.via(1.0, 5.2, 0.45, 0.2, IN1)
-    b.callout(8.0, 5.2, 8.5, 7.3, "14 mm finger tied at one end: a stub antenna", BAD)
+    b.callout(8.0, 5.2, 8.5, 7.3, "17 mm finger tied at one end: a stub antenna", BAD)
     b.callout(7.0, 1.3, 8.0, 2.4, "no edge vias: the edge radiates", BAD)
 
     figure(os.path.join(out, "04-gnd-stitching.svg"), [a, b],
-           "Fig. 4  GND pour on an outer layer stitched to the L2 plane with 0.45/0.2 vias. The 3 mm pitch matches the project's spine stitching and is below λ/20 well past 1 GHz.\n"
-           "Every pour finger gets a via at each end and along its length; nothing longer than the stitch pitch hangs free.  Rules S1-S3.",
+           "Fig. 4  GND pour on an outer layer stitched to the L2 plane with 0.45/0.2 vias. The 5.5 mm pitch (decided 2026-10-30) is λ/20 at about 1.4 GHz.\n"
+           "Every pour finger longer than the pitch gets a via at its free end and one per pitch along it.  Rules S1-S3.",
            [(IN1, "GND pour (F.Cu)", "box"), (FOREIGN, "signal", "box"), (IN1, "GND via 0.45/0.2", "via")])
 
 
@@ -338,21 +357,21 @@ def fig_epad(out):
             p.rect(5 - 2.35, 4.5 + o, 0.7, 0.25, PAD)
             p.rect(5 + 2.35, 4.5 + o, 0.7, 0.25, PAD)
 
-    a = Panel(W, H, "Via grid, solid, tented, windowpane paste", "good")
+    a = Panel(W, H, "Via grid, solid, open vias, windowpane paste", "good")
     a.rect(5, 4.5, 8.6, 8.0, F_CU, op=0.30)        # GND pour around the package
     a.rect(5, 4.5, 6.4, 6.4, "#fbfaf7", op=1)
     a.rect(5, 4.5, 3.1, 3.1, PAD)
     pkg(a)
     for i in (-1, 0, 1):
         for j in (-1, 0, 1):
-            a.via(5 + i * 1.0, 4.5 + j * 1.0, 0.6, 0.3, F_CU, tent=True)
+            a.via(5 + i * 1.0, 4.5 + j * 1.0, 0.6, 0.3, F_CU)
     for (cx, cy) in ((4.5, 4.0), (5.5, 4.0), (4.5, 5.0), (5.5, 5.0)):
         a.rect(cx, cy, 0.62, 0.62, "none", op=0, stroke="#555", sw=0.025, dash="2,2")
     a.dim(4.0, 3.5, 5.0, 3.5, "1.0", -0.35)
-    a.callout(6.0, 5.5, 6.4, 8.6, "0.3 mm drill, tented on B.Cu", OK)
+    a.callout(6.0, 5.5, 6.4, 8.6, "0.3 mm drill, open (≤ 0.33 mm)", OK)
     a.callout(5.5, 5.0, 7.6, 0.6, "paste windows between vias", OK)
 
-    b = Panel(W, H, "Spokes on the pad, open vias at the pins", "bad")
+    b = Panel(W, H, "Spokes on the pad, one via", "bad")
     b.rect(5, 4.5, 8.6, 8.0, F_CU, op=0.30)
     b.rect(5, 4.5, 6.4, 6.4, "#fbfaf7", op=1)
     b.rect(5, 4.5, 4.0, 4.0, F_CU, op=0.30)
@@ -362,15 +381,12 @@ def fig_epad(out):
         b.line([(x1, y1), (x2, y2)], F_CU, 0.25)
     pkg(b)
     b.via(5, 4.5, 0.6, 0.3)
-    b.via(7.6, 1.3, 0.6, 0.3)
-    b.line([(5.5, 1.8), (5.5, 1.3), (7.6, 1.3)], F_CU, 0.25)
     b.callout(5, 6.2, 6.0, 8.6, "spokes on an exposed pad", BAD)
-    b.callout(7.6, 1.3, 7.9, 0.5, "open via by a pin", BAD)
     b.callout(5.0, 4.5, 1.0, 8.6, "one via", BAD)
 
     figure(os.path.join(out, "05-epad-thermal-vias.svg"), [a, b],
-           "Fig. 5  Exposed pad of a 5 × 5 mm QFN on 0.5 mm pitch (TMC2209-class). 3 × 3 vias 0.6/0.3 at 1.0 mm pitch into L2 GND, solid connection, tented,\n"
-           "paste split into windows that miss the vias. Follow the part's datasheet land pattern first.  Rules E1-E4.",
+           "Fig. 5  Exposed pad of a 5 × 5 mm QFN on 0.5 mm pitch (TMC2209-class). 3 × 3 vias 0.6/0.3 at 1.0 mm pitch into L2 GND, solid connection, open\n"
+           "(drill ≤ 0.33 mm limits wicking, TI SLMA002H; decided 2026-10-30), paste split into windows that miss the vias. Follow the part's datasheet land pattern first.  Rules E1-E4.",
            [(PAD, "pad", "box"), (F_CU, "GND pour", "box"), (F_CU, "via 0.6/0.3", "via")])
 
 

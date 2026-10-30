@@ -13,10 +13,29 @@ Sources that were read are listed in §8. The KiCad numbers were checked against
 3. **Put vias in rows across the current flow, at the pad end, at a pitch of at least 1.5 mm.** With 0.6/0.3 vias at the 12 V clearance, the antipad on L2 is 1.2 mm, so a closer pitch merges the antipads into a slot in the GND plane. (V3, V4)
 4. **KiCad's copper-sliver check only finds acute wedges**: angles under 20° whose base is wider than 0.08 mm. These are advanced-config keys, not Board Setup fields. Thin necks are caught by the zone's *Minimum width* at fill time and by the *Minimum connection width* DRC, which the project has at 0 (off). (K1–K3)
 5. **Teardrops are now sourced.** The KiCad defaults (best length 50 %, max 1 mm, width 100 %, max 2 mm, skip when the track is wider than 90 % of the pad) fit 0.15 mm tracks into 0.45/0.2 vias and small pads. That closes the CU-32 [VERIFY]. (T1)
-6. **Exposed pads take 0.3 mm vias at a 1.0–1.2 mm pitch with a solid connection.** Size the via count so that barrel copper is about 1 % of the land area (TI SLMA002H). The two TI notes disagree on tenting the far side. (E1–E4)
+6. **Exposed pads take 0.3 mm vias at a 1.0–1.2 mm pitch with a solid connection.** Size the via count so that barrel copper is about 1 % of the land area (TI SLMA002H). The two TI notes disagree on tenting the far side; the decision is to leave them open. (E1–E4)
 7. **No primary source gives numbers** for pour versus track, 45° versus round outlines, acid traps, or a λ/20 stitching pitch. Those rules are marked [INFERENCE] or [CONVENTION]; §7 lists them.
 
 Figures 1–6 (in `img/copper-polish/`) show each rule as a dimensioned template drawn with this project's numbers. They are my drawings, not copies of vendor figures.
+
+## Decisions (MartinLaza, 2026-10-30)
+
+Settled in the review questionnaire on PR #206. Where a decision differs from the research proposal, the rule below follows the decision and says so.
+
+| Topic | Decision | Rules |
+|---|---|---|
+| Current per 0.6/0.3 via | 1.0 A; `board.toml` `via_current` stays | V2 |
+| Sharing margin | ×1.25 on top: ⌈1.25 · I / 1 A⌉ vias, ≥ 2 | V2 |
+| Via pitch on 12 V | ≥ 1.5 mm, keeping a 0.3 mm GND web between L2 antipads | V4 |
+| Outer GND stitching pitch | **5.5 mm**, looser than the 3–5 mm proposed: λ/20 at about 1.4 GHz | S1 |
+| Stitching extras | edge via row and stitching of long fingers. Deleting fingers that cannot take a via was **not** chosen; such fingers go to review | S2, S3 |
+| Teardrops | on all vias and pads, KiCad defaults | T1 |
+| Pour outline corners | **fillet**, not the proposed chamfer | P6, K7 |
+| Zone minimum width | 0.2 mm, pcbgen's current value | P3, K1 |
+| DRC | `min_connection` 0.15 mm; `copper_sliver` to error once the In2.Cu warning is fixed; island removal *Always* set explicitly; at least 2 thermal spokes. Per-carrier `connection_width` rules were **not** chosen | K2, K3, K5, K6 |
+| 12 V input THT pins | solid; preheat when hand soldering | R3 |
+| Exposed-pad thermal vias | **open** (untented), relying on the 0.3 mm drill (≤ 0.33 mm per TI SLMA002H) | E3 |
+| Via-in-pad | POFV allowed if the 4-layer price is acceptable; decided in #174 | V5 |
 
 ## 1. Pour versus track; necks, slivers, islands, reliefs
 
@@ -27,7 +46,7 @@ Figures 1–6 (in `img/copper-polish/`) show each rule as a dimensioned template
 | P3 | **Slivers.** Zone minimum width is at least 0.2 mm (pcbgen) and preferably 0.25 mm, JLC's same-net spacing. No copper strip narrower than that survives the fill. | [CITED] JLC same-net spacing 0.25 mm (parameters.md); fab floor 0.09 mm on 4-layer 1 oz [CITED JLC capabilities] | Agrees with CU-22/CU-24. pcbgen sets 0.2 mm (`layout.py` `zone()`), and KiCad's default is 0.25 mm |
 | P4 | **Acute angles.** No pour corner under 45°. Tracks at 0/45/90° (GP-30) already keep pour edges at 45° or 135° where they meet; a wedge appears only where a track or outline runs off-angle. KiCad flags wedges under 20° as *copper sliver* (K2). | [INFERENCE] for 45°; [CITED] KiCad sliver algorithm. "Acid trap" has no owning primary source [VERIFY] | Extends GP-30 to pour outlines |
 | P5 | **Islands.** Island removal is set to *Always* on every pour. A copper area with a via to its net is not an island. A GND island too small for two stitching vias is deleted. | [CITED] KiCad island modes and default *Always*, 10 mm² below-area limit (KiCad 10 source `zone_settings.cpp`) | Agrees with CU-22. pcbgen relies on the KiCad default and should set it explicitly (proposal 3) |
-| P6 | **Outline.** Drawn pour outlines take 45° chamfers at their corners, about 0.5 mm. The fill keeps the same net-class gap to every obstacle along its whole edge, with no local clearance below the net class except the documented fine-pitch exceptions. | [CITED] KiCad corner smoothing none/chamfer/fillet, applied to outer corners only unless *Allow fillets outside zone outline* is on; [CONVENTION] chamfer, not round, to keep the outline in segments | Extends CU-22. Clearance consistency agrees with PR #201 (`SetLocalClearance(0)`) |
+| P6 | **Outline.** Drawn pour outlines take fillets at their corners, about 0.5 mm radius (decided; the research proposed chamfers). The fill keeps the same net-class gap to every obstacle along its whole edge, with no local clearance below the net class except the documented fine-pitch exceptions. | [CITED] KiCad corner smoothing none/chamfer/fillet, applied to outer corners only unless *Allow fillets outside zone outline* is on; [CONVENTION] fillet (decision 2026-10-30) | Extends CU-22. Clearance consistency agrees with PR #201 (`SetLocalClearance(0)`) |
 | P7 | **Ending a pour at a fine-pitch pin.** The pour stops outside the pin row. A track at the pin's own width leaves the pin straight out, past the toe of the row, before it widens or joins the pour (Fig. 6). Where a pour has to reach the pin, use a per-pad connection override, not a lower clearance for the whole zone. | [INFERENCE]; per-pad *Pad connection*, *Relief gap* and *Spoke width* overrides exist [CITED KiCad 10 manual: since KiCad 9, 0 means 0 and blank inherits] | Agrees with the #114 fixed escapes "at the pin's width" |
 
 **Thermal reliefs versus solid connections**
@@ -42,11 +61,11 @@ Figures 1–6 (in `img/copper-polish/`) show each rule as a dimensioned template
 
 ![Fig. 1: unpolished vs polished pour](img/copper-polish/01-pour-before-after.svg)
 
-*Fig. 1: rules P2–P6. The obstacle moves off the current path, the outline gets 45° chamfers, a sub-minimum neck to the bypass cap becomes a 0.5 mm track, and the sliver and island are deleted. [INFERENCE] layout; [CITED] KiCad fill behaviour.*
+*Fig. 1: rules P2–P6. The obstacle moves off the current path, the outline corners get fillets, a sub-minimum neck to the bypass cap becomes a 0.5 mm track, and the sliver and island are deleted. [INFERENCE] layout; [CITED] KiCad fill behaviour.*
 
 A polished pour, in one list:
 
-- **Outline:** segments at 0/45/90° with about 0.5 mm chamfers (P6). Corner smoothing changes only the drawn outline; corners in the fill around pads and vias come from the clearance shapes. [INFERENCE from the KiCad manual's description]
+- **Outline:** segments at 0/45/90° with about 0.5 mm fillets at the corners (P6). Corner smoothing changes only the drawn outline; corners in the fill around pads and vias come from the clearance shapes. [INFERENCE from the KiCad manual's description]
 - **Minimum feature:** zone minimum width 0.2–0.25 mm (P3), no necks below the carrier width on current nets (P2).
 - **Clearance:** the net-class value all round, with no zone-local override (P6, #201).
 - **No islands** (P5) and no wedges under 45° (P4).
@@ -61,13 +80,13 @@ A polished pour, in one list:
 | ID | Rule | Tag | Relation |
 |---|---|---|---|
 | T1 | **Teardrops** on every track-to-via and track-to-pad joint where the track is narrower than 90 % of the pad's smaller dimension, which covers all 0.15 mm signals into 0.45/0.2 vias, 0.6/0.3 vias and small SMD pads. Use KiCad's defaults: best length 50 % of the pad (max 1.0 mm), best width 100 % (max 2.0 mm), straight edges, two track segments allowed, none on pads inside a zone of their own net. Teardrops guard against a misregistered drill cutting the track off and stiffen the joint. KiCad draws them as zones, so they need a refill. | [CITED] KiCad 10 manual (Teardrops), `pcbnew/teardrop/teardrop_parameters.h` @ 10.0; JLC states no teardrop rule [CITED as not stated]; IPC breakout/tangency wording [VERIFY] | Replaces CU-32's "geometry numbers: no source" |
-| S1 | **GND stitching on outer pours.** Stitch outer GND pours to L2 at a 3–5 mm pitch. λ/20 at an effective εr of 3.5 is about 80 mm at 100 MHz and about 8 mm at 1 GHz, so a 3 mm pitch holds to about 2.7 GHz. On this board the pitch is set by current, heat and leftover copper, not by wavelength. | [INFERENCE]; the λ/10–λ/20 rule was found only on blogs [SECONDARY], with no TI/ADI/Infineon note found | Narrows CU-27 (5–10 mm) to 3–5 mm. 3 mm matches the spine's `vias.pitch` |
+| S1 | **GND stitching on outer pours.** Stitch outer GND pours to L2 at a **5.5 mm** pitch (decided). λ/20 at an effective εr of 3.5 is about 80 mm at 100 MHz and about 8 mm at 1 GHz, so 5.5 mm holds to about 1.4 GHz, and a 3 mm pitch to about 2.7 GHz. On this board the pitch is set by current, heat and leftover copper, not by wavelength. | [INFERENCE]; the λ/10–λ/20 rule was found only on blogs [SECONDARY], with no TI/ADI/Infineon note found | Narrows CU-27 (5–10 mm) to 5.5 mm. The spine keeps its own 3 mm `vias.pitch` for current |
 | S2 | **Edge row.** A row of GND vias runs along the board edge inside each outer GND pour, at the S1 pitch, within about 1 mm of the pour edge. The pour itself stays `copper_edge` (0.3 mm) from the edge. | [INFERENCE] pitch; [CITED] JLC routed-edge copper ≥ 0.2 mm (project uses 0.3) | Extends CU-27 |
-| S3 | **Fingers.** Any outer pour finger longer than the S1 pitch gets a via at its free end and at least one per pitch along it. A finger that cannot take a via is deleted. | [INFERENCE] (an unterminated finger is a stub) | New |
+| S3 | **Fingers.** Any outer pour finger longer than the S1 pitch gets a via at its free end and at least one per pitch along it. A finger that cannot take a via is listed for review; it is not deleted automatically (decided). | [INFERENCE] (an unterminated finger is a stub) | New |
 
 ![Fig. 4: GND stitching](img/copper-polish/04-gnd-stitching.svg)
 
-*Fig. 4: rules S1–S3. [INFERENCE].*
+*Fig. 4: rules S1–S3, drawn at the decided 5.5 mm pitch. [INFERENCE].*
 
 ## 3. Vias on power tracks
 
@@ -98,13 +117,13 @@ A polished pour, in one list:
 
 ![Fig. 5: exposed pad vias](img/copper-polish/05-epad-thermal-vias.svg)
 
-*Fig. 5: rules E1–E4. [CITED] TI SLMA002H / SLMA004B, AN-1229 pitch (parameters.md §3.6); [INFERENCE] count arithmetic.*
+*Fig. 5: rules E1–E4, with open vias as decided. [CITED] TI SLMA002H / SLMA004B, AN-1229 pitch (parameters.md §3.6); [INFERENCE] count arithmetic.*
 
 | ID | Rule | Tag | Relation |
 |---|---|---|---|
 | E1 | **Datasheet land pattern first.** Use the part's exposed-pad via pattern when the datasheet gives one. | [CITED] DS-1…DS-5 | Agrees |
 | E2 | **Solid** pad and via connection to the plane, with no spokes, on every layer the heat should reach. | [CITED] TI SLMA004B step 5 | Agrees with CU-30 |
-| E3 | **Drill ≤ 0.33 mm** (the project's 0.3 mm qualifies) at a **1.0–1.2 mm pitch**. Wicking stays acceptable at that drill with 1 oz plating. The TI notes disagree on how to cover the vias: SLMA004B says to cover the bottom side with solder mask to stop wicking, while SLMA002H says an unplugged via can be capped with mask on the component side (via diameter + 0.1 mm) and that tenting the opposite side increases voiding. Default: tent the far side and split the paste into windows between the vias. | [CITED] SLMA002H §2.4 p. 8–9; SLMA004B step 7; TI AN-1229 1–1.2 mm grid; the tenting conflict is [VERIFY] | Agrees with CU-30 and §3.6; the tenting conflict goes to open-items |
+| E3 | **Drill ≤ 0.33 mm** (the project's 0.3 mm qualifies) at a **1.0–1.2 mm pitch**. Wicking stays acceptable at that drill with 1 oz plating. The TI notes disagree on how to cover the vias: SLMA004B says to cover the bottom side with solder mask to stop wicking, while SLMA002H says an unplugged via can be capped with mask on the component side (via diameter + 0.1 mm) and that tenting the opposite side increases voiding. **Decided: leave the vias open** and rely on the 0.3 mm drill (SLMA002H), with the paste split into windows that miss the vias. | [CITED] SLMA002H §2.4 p. 8–9; SLMA004B step 7; TI AN-1229 1–1.2 mm grid; the tenting conflict is [VERIFY] | **Contradicts** CU-30's "tented/plugged/filled" for this board, by decision; CU-30 needs an exception |
 | E4 | **Count.** Make the barrel copper about 1 % of the land area (TI's 0.33 mm / 1 oz pattern). With 0.3 mm / 18 µm barrels (0.018 mm²) that is N ≈ 0.56 × land area in mm². Examples: a 3.1 × 3.1 mm QFN pad (9.6 mm²) needs 6, so use the 3 × 3 grid; a 25 mm² FET tab needs about 14. TI calls 5–9 vias adequate for a small die, with diminishing returns beyond. | [CITED] SLMA002H §2.4 (1 %, 5–9 vias); [INFERENCE] scaling to 18 µm | Extends §3.6 with a count rule |
 | E5 | **FET tabs** (LFPAK, TO-252, PowerPAK). Use the same grid across the drain tab, solid, into the layers named by the block's thermal path (`docs/design/thermal-path.md`). | Nexperia AN90003 and AN90019 could not be fetched (403/timeout) [VERIFY] | Agrees with placement review 13 |
 
@@ -118,13 +137,13 @@ A polished pour, in one list:
 |---|---|---|---|---|---|
 | K1 | Zone *Minimum width* (removes necks and slivers below it at fill) | 0.25 mm (`zones.h`) | 0.2 mm (`layout.py`) | keep 0.2; 0.25 where it fits | [CITED] |
 | K2 | **Copper sliver** DRC: advanced-config `DRCSliverWidthTolerance` 0.08 mm (0.01–0.25), `DRCSliverAngleTolerance` 20° (1–90), `DRCSliverMinimumLength` 0.0008 mm. It flags a vertex with an interior angle under the tolerance, pointing into copper, whose base is wider than the width tolerance, and skips polygons of 5 points or fewer. It is not in Board Setup. | as stated | severity *warning* (`.kicad_pro`); one warning on In2.Cu | keep defaults, raise severity to error once the known In2.Cu warning is fixed | [CITED] `common/advanced_config.cpp` and `drc_test_provider_sliver_checker.cpp` @ 10.0 |
-| K3 | *Minimum connection width* (`connection_width`): flags necks in fills, tracks and pads narrower than the value | — | `min_connection` 0.0, i.e. off | board 0.15 mm, plus a custom rule per carrier class (proposal 4) | [CITED] manual constraint reference; `drc_test_provider_connection_width.cpp` |
+| K3 | *Minimum connection width* (`connection_width`): flags necks in fills, tracks and pads narrower than the value | — | `min_connection` 0.0, i.e. off | board 0.15 mm (decided; no per-carrier rules) | [CITED] manual constraint reference; `drc_test_provider_connection_width.cpp` |
 | K4 | Thermal relief gap / spoke | 0.5 / 0.5 mm | 0.3 / 0.4 mm | keep | [CITED] |
-| K5 | *Minimum thermal relief spoke count* (Board Setup > Constraints), DRC *starved thermal* | — | `resolved_spokes = 1` | 2 for signal pads in pours | [CITED] manual; `drc_test_provider_zone_connections.cpp` |
+| K5 | *Minimum thermal relief spoke count* (Board Setup > Constraints), DRC *starved thermal* | — | `resolved_spokes = 1` | 2 (decided). Plane-net pads that have their own via and one spoke into the outer pour will flag, so scope it with a custom rule or check the count first | [CITED] manual; `drc_test_provider_zone_connections.cpp` |
 | K6 | Island removal (*Always / Never / Below area*) | Always, 10 mm² | KiCad default | set *Always* explicitly | [CITED] `zone_settings.cpp` @ 10.0 |
-| K7 | Corner smoothing (*None / Chamfer / Fillet*) | None | None | chamfer 0.5 mm on drawn outlines | [CITED] manual |
+| K7 | Corner smoothing (*None / Chamfer / Fillet*) | None | None | fillet 0.5 mm on drawn outlines (decided) | [CITED] manual |
 | K8 | Teardrops (Board Setup > Teardrops; Edit > Edit Teardrops) | see T1 | none | add after routing | [CITED]; whether the pcbnew Python API can add them headless is unverified [VERIFY] |
-| K9 | Via protection IPC-4761 per via; board tenting default | — | — | type I (tented) by default; VII only with POFV | [CITED] manual |
+| K9 | Via protection IPC-4761 per via; board tenting default | — | — | type I (tented) by default; exposed-pad thermal vias untented (E3); VII only with POFV | [CITED] manual |
 | K10 | Zone priority from the Zone Manager's list order | — | numeric priorities in `board.toml` | check that pcbgen's numbers survive a KiCad 10 save | [CITED] manual; which of these are new in 10.0 [VERIFY] |
 
 **The known In2.Cu copper_sliver warning.** By the algorithm in K2, the warning is a fill vertex sharper than 20° with a base wider than 0.08 mm on L3. The likely cause is an island rect (VMOT, LIGHT_VIN or eFuse) meeting a via antipad or an obstacle at an angle. Fix it by chamfering that island's rect or moving the via that cuts it, not by loosening the tolerance. [INFERENCE]
@@ -152,28 +171,70 @@ A polished pour, in one list:
 - **Contradicts:**
   - The 0.45/0.2 fan-out via is not below a JLC minimum. JLC's via rule is pad ≥ hole + 0.1 mm (0.15 preferred), which 0.45 − 0.2 = 0.25 meets. The 0.15 mm annular-ring minimum is the *PTH* row. JLC charges extra only for a 0.2/0.25 mm hole with a pad *under* 0.45 mm. This corrects the research agent's first reading, not the skill.
   - CUR-08's default of 1 via per 0.5 A is stricter than the derived 1 A per 0.3 mm via; pcbgen already uses 1 A.
-  - CU-27's 5–10 mm stitching pitch is looser than the 3–5 mm proposed here. Neither has a primary source.
+  - CU-27's 5–10 mm stitching pitch: the decided 5.5 mm sits at its tight end. Neither has a primary source.
+  - CU-30 asks for tented, plugged or filled thermal vias; the decision is open vias at 0.3 mm (E3).
 
-## 7. Proposed rules for the pcb-layout skill
+## 7. Draft changes to the pcb-layout skill
 
-Proposals only; the skill is not edited by this PR.
+A draft only: this PR does not edit the skill. Each block is ready to paste into the named file and follows the decisions above. Rule IDs CU-40 to CU-58 are new; the others replace existing lines.
 
-1. **Add a "Copper polish" section** to `patterns/copper-thermal.md` with P1–P7, R1–R3, T1 and S1–S3, tagged as above, and link Figures 1–6 as the reference pictures.
-2. **Replace CUR-08's default** with V2: ⌈1.25 · I⌉ vias of 0.6/0.3 at 1 A each, 0.7 A for 0.45/0.2, ≥ 2 per layer change. Add V3 and V4 (rows across the flow, pitch ≥ 1.5 mm on 12 V) to placement review 7.
-3. **pcbgen `zone()`:** set island removal *Always* and 0.5 mm chamfer corner smoothing explicitly. Keep minimum width 0.2 mm, gap 0.3 mm and spoke 0.4 mm.
-4. **Turn on the neck check:** `min_connection = 0.15`, plus a custom rule for each carrier class, for example `(rule "12 V necks" (condition "A.NetClass == 'Power12V'") (constraint connection_width (min 0.5mm)))`, sized from the class's carrier width. Raise `copper_sliver` to an error once the In2.Cu warning is fixed.
-5. **A polish step after `--route`:**
-   - add teardrops (T1);
-   - delete outer GND copper that cannot take two vias (P5/S3);
-   - add stitching to fingers longer than 3 mm (S3);
-   - check via-block pitch against the antipad (V4).
-   Each becomes a `rule-checks.md` row.
-6. **Add to `open-items.md`:**
-   - the SLMA002H vs SLMA004B tenting conflict (E3);
-   - the JLC POFV price on 4-layer;
-   - IPC-2152 via data;
-   - Nexperia LFPAK via numbers;
-   - a primary source for the stitching pitch (S1).
+**`references/patterns/copper-thermal.md`: replace CU-27 and CU-32, add an exception to CU-30**
+
+```markdown
+- CU-27 T2 [INFERENCE] Stitch outer GND pours to L2 at 5.5 mm pitch (decided 2026-10-30; λ/20 ≈ 1.4 GHz at εr,eff 3.5), plus an edge row inside each outer GND pour within ~1 mm of its edge. Spines keep their own 3 mm pitch. (docs/research/copper-polish.md S1, S2)
+- CU-32 T2 [CITED] Teardrops on every track-to-via and track-to-pad joint where the track is < 90 % of the pad's smaller size: KiCad 10 defaults, best length 50 % (max 1.0 mm), best width 100 % (max 2.0 mm), straight edges, none on pads in a zone of their own net. (KiCad 10 manual; teardrop_parameters.h @ 10.0)
+- CU-30 exception (Base Unit, decided 2026-10-30): exposed-pad thermal vias stay open (untented) at 0.3 mm drill, which TI SLMA002H §2.4 finds acceptable for wicking (≤ 0.33 mm, 1 oz). Paste windows miss the vias.
+```
+
+**`references/patterns/copper-thermal.md`: new section after "Via rules (thermal)"**
+
+```markdown
+**Copper polish (after routing)**: pictures in docs/research/img/copper-polish/ (Fig. 1–6)
+- CU-40 T2 [INFERENCE] Pour for plane nets, nets > ~2 A where an IPC-width track won't fit, heat spreading, and many same-net pads in one area; a track for point-to-point connections and every signal. (P1)
+- CU-41 T1 [INFERENCE] No pour section on a carrier net narrower than its carrier width: move the obstacle (via the foreign track down before the pour), else replace the neck with a track sized for the current. A GND neck < 0.5 mm with copper beyond it gets a stitching via beyond it. (P2)
+- CU-42 T2 [CITED] Zone minimum width 0.2 mm (pcbgen; KiCad default 0.25); no strip narrower survives the fill. (P3, K1)
+- CU-43 T2 [INFERENCE] No pour corner < 45°; tracks at 0/45/90° keep pour edges at 45°/135°. KiCad flags wedges < 20° with a base > 0.08 mm as copper sliver. (P4, K2)
+- CU-44 T2 [CITED] Island removal Always, set explicitly on every zone. (P5, K6)
+- CU-45 T3 [CONVENTION] Drawn pour outlines take ~0.5 mm fillets at their corners (decided 2026-10-30); same net-class gap all round, no zone-local clearance (#201). (P6, K7)
+- CU-46 T1 [INFERENCE] A pour ends outside a fine-pitch pin row; a pad-width track leaves the pin straight out past the toe before widening. Use per-pad connection overrides, not a lower zone clearance. (P7)
+- CU-47 T1 [CITED] Solid connection for every current pad (12 V spine, switch and connector pins, exposed pads, FET tabs, their vias): 4 × 0.25 mm spokes carry ~2.4 A at 10 K. 12 V input THT pins solid, preheat when hand soldering (decided). (R1, R3; TI SLMA004B)
+- CU-48 T2 [CITED] Small passives and signal pins in a pour: thermal relief, same on both pads, spokes ≥ 0.2 mm, gap ≥ 0.2 mm, at least 2 spokes. (R2; Eurocircuits)
+- CU-49 T2 [INFERENCE] An outer pour finger longer than the 5.5 mm stitch pitch gets a via at its free end and one per pitch; a finger that can't take one is listed for review, not deleted. (S3)
+```
+
+**`references/parameters.md`: replace CUR-08**
+
+```markdown
+- CUR-08 T1 [INFERENCE] Vias per layer change: ⌈1.25 · I / 1.0 A⌉ of 0.6/0.3 (0.7 A each for 0.45/0.2), never fewer than 2. From the barrel cross-section π(d+t)t at JLC's 18 µm plating and the IPC-2221 internal fit at 20 K; matches the TI list (CUR-07). Decided 2026-10-30; replaces "1 via per 0.5 A". (docs/research/copper-polish.md V2)
+```
+
+**`SKILL.md`: placement review item 7, append**
+
+```markdown
+   Vias sit in rows across the current flow at the pad end, at most 2–3 rows deep (add vias by widening the block), at a pitch ≥ via pad + 2 × plane clearance + 0.3 mm: 1.5 mm for 0.6/0.3 vias on 12 V nets, so the L2 GND web between antipads stays ≥ 0.3 mm (V3, V4).
+```
+
+**`references/rule-checks.md`: new rows**
+
+```markdown
+| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `min_connection` 0.15 mm → DRC `connection_width` | Missing (ticket) |
+| CU-43 | Acute pour wedges | DRC `copper_sliver`, severity error once the In2.Cu warning is fixed | Warned → Enforced (ticket) |
+| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` in `layout.py` | Missing (ticket) |
+| CU-32 | Teardrops | polish step after `--route` | Missing (ticket) |
+| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing (ticket) |
+| CUR-08, review 7 | Via count with ×1.25, pitch ≥ 1.5 mm on 12 V | `ends` count; new pitch check | Count enforced (margin missing); pitch missing (ticket) |
+| CU-48 | ≥ 2 thermal spokes | `resolved_spokes = 2`, scoped so plane-net pads with their own via don't flag | Missing (ticket) |
+```
+
+**`references/open-items.md`: new rows**
+
+```markdown
+| C17 | Thermal via covering | TI SLMA004B: mask on the bottom; TI SLMA002H: cap the top, bottom tenting adds voids | Measure voiding at bring-up | Open vias (decided 2026-10-30) |
+| G34 | Via ampacity | Derived from IPC-2221 fit, not IPC-2152 via data | IPC-2152 (paywalled) | 1 A per 0.3 mm via |
+| G35 | Stitching pitch | No vendor note for λ/10–λ/20 | TI/ADI EMI app notes | 5.5 mm (decided) |
+| G36 | JLC POFV on 4-layer | Price not published | Order form | Decide in #174 |
+| G37 | LFPAK/FET tab vias | Nexperia AN90003/AN90019 not reached | Nexperia site | E4 count rule |
+```
 
 ## 8. Sources
 
