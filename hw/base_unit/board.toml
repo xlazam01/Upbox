@@ -436,17 +436,19 @@ at = [78.3, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_
 [[block]]
 sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD). Rev2 (#192): also Stepper Channel 1's old area
 rects = [[56, 44, 84.5, 64], [71, 15, 84.5, 44]]
-at = [75.0, 49.5]         # U1 (#117): the BOOT0 and DEN_BASE pull-downs fit before J14 (x 84.9); the crystal and
-                          # NRST cap end above the Light+ hop (F.Cu y 60-62, vias at x 65.6)
+at = [72.0, 49.5]         # U1 (#117), 3 mm left of #117's x 75 for the fan-out to J14 (refinement R2 P2,
+                          # docs/layout/refinement_r2.md); the crystal and NRST cap end above the Light+ hop (F.Cu y 60-62)
 refs = ["J15"]
 [[block]]
 sheet = "IO_Expander_1"   # shares its row with EEPROM_1; the MCU side of U1 faces the EEPROM (docs/layout/io_expander_eeprom.md)
 rects = [[32, 44, 56, 51]]
-at = [37.0, 47.5]         # U1, the TCA6416A
+at = [49.5, 47.5]         # U1, the TCA6416A: swapped with the EEPROM and turned 180°, nearer the MCU and the eFuses
+rotation = 180            # it drives (refinement R2 P1, docs/layout/refinement_r2.md)
 [[block]]
-sheet = "EEPROM_1"   # shares its row with IO_Expander_1; bus pins towards the MCU
+sheet = "EEPROM_1"   # shares its row with IO_Expander_1; bus pins towards the IO expander
 rects = [[32, 44, 56, 51]]
-at = [49.5, 47.5]         # U1, the AT24C256C
+at = [38.0, 47.5]         # U1, the AT24C256C (R2 P1): 1 mm right of x 37 so C2001 clears Q202's courtyard
+rotation = 180
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN), swapped with Light
 rects = [[32, 70, 56, 82]]
