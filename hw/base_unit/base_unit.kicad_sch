@@ -4144,7 +4144,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: REVIEW\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).\nOpen: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19).\nSWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."
+	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: REVIEW\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).\nOpen: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19).\nSWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 533.4 25.4)
@@ -9058,17 +9058,7 @@
 		)
 		(uuid "16ed1f59-d935-54ff-a51a-032d2096c21a")
 	)
-	(label "STEPPER1_OA1"
-		(at 469.9 321.31 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "fc28d2d2-5b65-55f8-8b08-8d8a2a9fa678")
-	)
-	(label "STEPPER1_OA2"
+	(label "STEPPER1_OB2"
 		(at 469.9 323.85 180)
 		(effects
 			(font
@@ -9076,9 +9066,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "b91d4347-ee3f-548e-b871-489c4f531827")
+		(uuid "9d63aa8b-bda1-5b59-9fcf-f1bd1ed67ad1")
 	)
-	(label "STEPPER1_OB1"
+	(label "STEPPER1_OA2"
 		(at 469.9 326.39 180)
 		(effects
 			(font
@@ -9086,9 +9076,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "585f449c-32a4-5368-aa5b-1a6a4d2ce391")
+		(uuid "c854228f-379c-51cc-8721-cdb8bb7f6a1d")
 	)
-	(label "STEPPER1_OB2"
+	(label "HOME_CONN1"
 		(at 497.84 321.31 0)
 		(effects
 			(font
@@ -9096,9 +9086,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "152b00dc-c9af-59a9-ae44-78125b563a78")
+		(uuid "98dacbba-b056-5083-b030-fc07df83f7ee")
 	)
-	(label "HOME_CONN1"
+	(label "STEPPER1_OB1"
 		(at 497.84 323.85 0)
 		(effects
 			(font
@@ -9106,19 +9096,19 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "931d7452-5447-51cb-9243-2a63ec01c75d")
+		(uuid "46e79a5e-f8fd-5b10-a79d-e26e9442a1ba")
 	)
-	(label "STEPPER2_OA1"
-		(at 469.9 340.36 180)
+	(label "STEPPER1_OA1"
+		(at 497.84 326.39 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "4e96142e-b0dc-50c5-b84f-b9f01c95e04f")
+		(uuid "1017ecdc-568a-5408-8a28-ddcfe77abc3a")
 	)
-	(label "STEPPER2_OA2"
+	(label "STEPPER2_OB2"
 		(at 469.9 342.9 180)
 		(effects
 			(font
@@ -9126,9 +9116,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "0a9fe983-3d30-53e8-b0d5-3d04af718f09")
+		(uuid "75194230-8ff7-5e76-af81-a685e6860ef1")
 	)
-	(label "STEPPER2_OB1"
+	(label "STEPPER2_OA2"
 		(at 469.9 345.44 180)
 		(effects
 			(font
@@ -9136,9 +9126,9 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "3d4c72ea-d4d5-5e20-884c-8dbec9e5ce57")
+		(uuid "5c09cdab-063a-5a55-bb8c-75e55dadcb49")
 	)
-	(label "STEPPER2_OB2"
+	(label "HOME_CONN2"
 		(at 497.84 340.36 0)
 		(effects
 			(font
@@ -9146,9 +9136,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9bd9994b-9c38-561f-bc40-3f70e03e2825")
+		(uuid "782e908d-2a3a-5f04-8d4a-98431ba5543f")
 	)
-	(label "HOME_CONN2"
+	(label "STEPPER2_OB1"
 		(at 497.84 342.9 0)
 		(effects
 			(font
@@ -9156,7 +9146,17 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "5b0b85c9-3676-5e2c-85c9-c8e47b608613")
+		(uuid "4995f645-bf1b-56fd-b798-05548f96cc37")
+	)
+	(label "STEPPER2_OA1"
+		(at 497.84 345.44 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ddeb9c47-4bac-51fe-bf5d-4469f941f48a")
 	)
 	(label "FP_SERVO_V"
 		(at 469.9 370.84 180)
@@ -12561,7 +12561,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 497.84 326.39 90)
+		(at 469.9 321.31 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12571,7 +12571,7 @@
 		(dnp no)
 		(uuid "3f14da21-2863-59de-adaf-1ff28bbb3646")
 		(property "Reference" "#PWR24"
-			(at 504.19 326.39 270)
+			(at 463.55 321.31 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12582,7 +12582,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 501.65 326.39 270)
+			(at 466.09 321.31 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12592,7 +12592,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 497.84 326.39 270)
+			(at 469.9 321.31 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12603,7 +12603,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 497.84 326.39 270)
+			(at 469.9 321.31 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12614,7 +12614,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 497.84 326.39 270)
+			(at 469.9 321.31 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12753,7 +12753,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 497.84 345.44 90)
+		(at 469.9 340.36 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12763,7 +12763,7 @@
 		(dnp no)
 		(uuid "f41ccadc-ec7e-5a90-a016-05fa0072d862")
 		(property "Reference" "#PWR25"
-			(at 504.19 345.44 270)
+			(at 463.55 340.36 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12774,7 +12774,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 501.65 345.44 270)
+			(at 466.09 340.36 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12784,7 +12784,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 497.84 345.44 270)
+			(at 469.9 340.36 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12795,7 +12795,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 497.84 345.44 270)
+			(at 469.9 340.36 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12806,7 +12806,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 497.84 345.44 270)
+			(at 469.9 340.36 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

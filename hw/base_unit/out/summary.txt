@@ -16,44 +16,44 @@ Project checks:
   ok   track /STEPPER2_OB2: narrowest 0.35 mm on F.Cu, IPC-2221 needs 0.34 mm for 1.1 A at 10 K
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
-  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT Stepper_Supply_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT Stepper_Supply_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT feed L Stepper_Channel_1 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT feed R Stepper_Channel_1 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT feed R Stepper_Channel_2 holds 0/0 switch and connector pads
-  ok   carrier zone VMOT strip Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT feed L Stepper_Channel_2 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT feed R Stepper_Channel_2 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT feed R Stepper_Channel_1 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT strip Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_2 holds 0/0 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
   ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier LightOut along its path: narrowest 1.20 mm at (82.1, 85.1) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
   ok   carrier ServoOut: 1.5 mm wide outer, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
   ok   carrier zone SERVO_V Servo_Rail_1 holds 2/2 switch and connector pads
   ok   carrier zone SERVO_V Servo_Rail_1: narrowest 2.00 mm at (88.6, 103.0) between J13.2 and the switch, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
@@ -126,10 +126,10 @@ Project checks:
   ok   near R1603.2 to U1601.2: 3.10 mm (max 3.5)
   ok   near C1601.1 to U1601.22: 11.61 mm (max 13.0)
   ok   near C1614.1 to U1601.22: 18.99 mm (max 20.0)
-  ok   near C1610.1 to U1601.24: 8.10 mm (max 9.0)
-  ok   near C1611.1 to U1601.21: 8.72 mm (max 9.0)
+  ok   near C1610.1 to U1601.24: 8.70 mm (max 9.0)
+  ok   near C1611.1 to U1601.21: 9.32 mm (max 10.0)
   ok   near C1612.1 to U1601.26: 8.10 mm (max 9.0)
-  ok   near C1613.1 to U1601.1: 8.97 mm (max 11.0)
+  ok   near C1613.1 to U1601.1: 9.18 mm (max 11.0)
   ok   near R1604.1 to U1601.15: 12.22 mm (max 14.0)
   ok   near C303.1 to U302.5: 2.18 mm (max 3.0)
   ok   near C302.1 to U302.5: 4.08 mm (max 5.0)
@@ -277,10 +277,10 @@ Project checks:
   ok   near R1703.2 to U1701.2: 3.10 mm (max 3.5)
   ok   near C1701.1 to U1701.22: 15.80 mm (max 17.0)
   ok   near C1714.1 to U1701.22: 9.53 mm (max 11.0)
-  ok   near C1710.1 to U1701.24: 8.10 mm (max 9.0)
-  ok   near C1711.1 to U1701.21: 8.72 mm (max 9.0)
+  ok   near C1710.1 to U1701.24: 8.70 mm (max 9.0)
+  ok   near C1711.1 to U1701.21: 9.32 mm (max 10.0)
   ok   near C1712.1 to U1701.26: 8.10 mm (max 9.0)
-  ok   near C1713.1 to U1701.1: 8.97 mm (max 11.0)
+  ok   near C1713.1 to U1701.1: 9.18 mm (max 11.0)
   ok   near R1704.1 to U1701.15: 12.22 mm (max 14.0)
   ok   loop Logic_Power_1 input (100 nF): 2.95 mm² (max 3.3), C303.1 U302.5 U302.2 C303.2
   ok   loop Logic_Power_1 input (2.2 uF): 6.83 mm² (max 7.6), C302.1 U302.5 U302.2 C302.2
@@ -323,11 +323,11 @@ Project checks:
   info metrics Power_Output_4: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
   info metrics Power_Output_5: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
   info metrics Servo_Rail_1: 9 nets, HPWL 40 mm, ratsnest 27 mm, 5 crossings
-  info metrics Stepper_Channel_1: 6 nets, HPWL 22 mm, ratsnest 19 mm, 1 crossings
-  info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 2 crossings
+  info metrics Stepper_Channel_1: 6 nets, HPWL 22 mm, ratsnest 19 mm, 3 crossings
+  info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 4 crossings
   info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 0 crossings
-  info metrics inter-block: 96 nets, HPWL 4404 mm, ratsnest 3239 mm, 813 crossings
-  info metrics board: 193 nets, HPWL 5184 mm, ratsnest 3829 mm, 821 crossings
+  info metrics inter-block: 96 nets, HPWL 4393 mm, ratsnest 3225 mm, 807 crossings
+  info metrics board: 193 nets, HPWL 5172 mm, ratsnest 3815 mm, 815 crossings
   info metrics power +3V3: ratsnest 369 mm (not in the totals)
   info metrics longest /DEN_BASE: 149.1 mm, MCU_1 + Power_Output_1 + Power_Output_2 + Power_Output_3 + Power_Output_4 + Power_Output_5
   info metrics longest /I2C_INT_SCL: 99.2 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + MCU_1 + board
@@ -339,7 +339,7 @@ Project checks:
   info metrics longest /IS_DEW1: 74.0 mm, MCU_1 + Power_Output_4
   info metrics longest /DEW_PROBE1: 69.2 mm, Dew_Probe_1 + MCU_1
   info metrics longest /INA_ALERT: 67.6 mm, Input_Protection_1 + MCU_1
-  warn congestion: max 1.93 at (29.5, 67.5), 95th percentile 0.43, 51 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
+  warn congestion: max 1.93 at (29.5, 67.5), 95th percentile 0.44, 51 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
   info congestion Input_Protection_1: max 1.93, 13 cells over 0.7
   info congestion Power_Output_1: max 0.35, 0 cells over 0.7
   info congestion Power_Output_2: max 0.37, 0 cells over 0.7
@@ -359,4 +359,4 @@ Project checks:
   info congestion Power_Output_5: max 0.47, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.34, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.73, 1 cells over 0.7
-Checked in 11 s
+Checked in 14 s

@@ -37,7 +37,7 @@ Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
 Status: REVIEW
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
-Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 A1, 2 A2, 3 B1, 4 B2, 5 HOME, 6 GND; RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
+Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
 Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19).
 SWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."""
 
@@ -203,8 +203,8 @@ def build():
     for c in (1, 2):
         connector("Connector_Generic:Conn_02x03_Top_Bottom", f"J{10 + c}", f"Stepper {c}", "C127367",
                   (x, 240 + 15 * c), "Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal",
-                  {"1": f"STEPPER{c}_OA1", "2": f"STEPPER{c}_OA2", "3": f"STEPPER{c}_OB1", "4": f"STEPPER{c}_OB2",
-                   "5": f"HOME_CONN{c}", "6": "GND"})
+                  {"1": "GND", "2": f"STEPPER{c}_OB2", "3": f"STEPPER{c}_OA2", "4": f"HOME_CONN{c}",
+                   "5": f"STEPPER{c}_OB1", "6": f"STEPPER{c}_OA1"})
     connector("Connector_Generic:Conn_02x02_Top_Bottom", "J13", "Flat Panel", "C122413", (x, 290),
               "Connector_Molex:Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal",
               {"1": "GND", "2": "FP_SERVO_V", "3": "FP_LIGHT", "4": "FP_SERVO_SIG"})        # ADR 0004
