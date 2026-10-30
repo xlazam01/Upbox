@@ -8,7 +8,7 @@ The contract for three sheets (SCH-CAL-01):
 - `probe_head.kicad_sch`: the SHT40 on the break-off tab at the far end of the cable.
 - `dew_probe.kicad_sch`: one NTC input, instantiated per Dew Probe. There are two on the Base Unit into MCU ADC pins, and two on the Extension Module into the TLA2528.
 
-The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
+The jacks (PJ-242; MJ1-3510-SMT-TR, #194) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
 
 **SHALL** is mandatory. **Check**: **CALC** is an assertion in the calculations, **CI** a script or ERC, **HR** human review at the design-note approval.
 
@@ -37,7 +37,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 | Label | Direction | Meaning |
 |---|---|---|
 | `VREF_PROBE` | input | Pull-up reference: VREF+ from the MCU sheet on the Base Unit, the TLA2528 reference on the Extension Module |
-| `PROBE` | bidirectional | To the PJ-320D tip (other contacts at the root to GND) |
+| `PROBE` | bidirectional | To the 3.5 mm jack's tip (sleeve, and a stereo jack's ring, at the root to GND) |
 | `ADC` | output | Filtered probe voltage to the ADC input |
 | `GND` | system rail | |
 

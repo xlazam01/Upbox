@@ -175,6 +175,11 @@ def carriers(board, cfg):
             # measured: the fill between switch and connector, where a pad of another net can narrow it
             sw = [p for r, p in pads if r[0] == "U"]
             cn = [p for r, p in pads if r[0] == "J"]
+            if len(cn) > 1 and sw:  # RCA or Micro-Fit (#188): measure to the connector the pour runs straight to,
+                # the one nearest the switch; the other hangs off a side piece, a review item in the layout doc
+                sx = sum(p.GetPosition().x for p in sw) / len(sw)
+                sy = sum(p.GetPosition().y for p in sw) / len(sw)
+                cn = [min(cn, key=lambda p: math.hypot(p.GetPosition().x - sx, p.GetPosition().y - sy))]
             # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
             if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
                 if znet in measured:
