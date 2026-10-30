@@ -192,16 +192,27 @@ def build():
     connector("UpBox:PJ-242", "J3", "Ambient Sensor", "C49284719", (x, 130),
               "UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal", {"1G": "AMB_VDD", "5": "AMB_SDA", "2": "AMB_SCL", "1": "GND"})
     for c, y in ((1, 150), (2, 165)):
-        connector("Connector_Audio:AudioJack4", f"J{3 + c}", f"Dew Probe {c}", "C431535", (x, y),
-                  "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
-                  {"T": f"PROBE{c}", "R1": "GND", "R2": "GND", "S": "GND"})
+        connector("Connector_Audio:AudioJack3", f"J{3 + c}", f"Dew Probe {c}", "C4992325", (x, y),
+                  "UpBox:Jack_3.5mm_SameSky_SJ1-351x_Horizontal", {"T": f"PROBE{c}", "R": "GND", "S": "GND"})
+    p.note("Dew Probes J4, J5 (#194): mono or stereo 3.5 mm jack, mono preferred. Fitted: Same Sky MJ1-3510-SMT-TR "
+           "(mono, C4992325). The footprint is the stereo SJ1-351x-SMT land pattern, so the stereo SJ1-3515-SMT-TR "
+           "(C22359767) fits too: its ring R goes to GND (#38), its switch pads have no net. Probe cable: TS or TRS "
+           "plug.", (x + 22, 147), (70, 8))
     for i, (ch, name) in enumerate((("PO6_BASE", "Host 5A"), ("PO3_1", "3A Output 1"), ("PO3_2", "3A Output 2"))):
         connector("Connector_Generic:Conn_01x02", f"J{6 + i}", name, "C122431", (x, 185 + 10 * i),
                   "Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal",
                   {"1": f"OUT_{ch}", "2": "GND"})
     for i, ch in enumerate(("DEW1", "DEW2")):
-        connector("Connector:Conn_Coaxial", f"J{9 + i}", f"Dew Channel {i + 1}", "C18080", (x, 220 + 14 * i),
-                  "UpBox:RCA_BOOMELE_AV-5_Horizontal", {"1": f"OUT_{ch}", "2": "GND"})
+        connector("Connector:Conn_Coaxial", f"J{9 + i}", f"Dew Channel {i + 1}", "C4992759", (x, 220 + 14 * i),
+                  "UpBox:RCA_SameSky_RCJ-04_Horizontal", {"1": f"OUT_{ch}", "2": "GND"})
+        mf = connector("Connector_Generic:Conn_01x02", f"J{17 + i}", f"Dew Channel {i + 1} Micro-Fit (DNP)",
+                       "C122431", (x + 30, 220 + 14 * i),
+                       "Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal",
+                       {"1": f"OUT_{ch}", "2": "GND"})
+        mf.dnp = True                                          # footprint only: fitted instead of the RCA (#188)
+    p.note("Dew Channels (#188): RCA J9/J10 (Same Sky RCJ-04x) or Micro-Fit 2x1 J17/J18, one per channel. The "
+           "footprints overlap, so only one is ever fitted. Default: RCA fitted, Micro-Fit DNP. For Micro-Fit, swap "
+           "the two in the assembly BOM.", (x + 60, 217), (60, 8))
     for c in (1, 2):
         connector("Connector_Generic:Conn_02x03_Top_Bottom", f"J{10 + c}", f"Stepper {c}", "C127367",
                   (x, 240 + 15 * c), "Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal",

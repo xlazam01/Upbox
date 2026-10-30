@@ -222,21 +222,29 @@ ref = "J2"   # USB-C
 at = [89.83, 2.7]
 rotation = 180
 [[part]]
-ref = "J9"   # Dew Channel 1, RCA. Body face flush with the board edge, only the barrel crosses the gap and the plate
-at = [12.15, 109.7]
+ref = "J9"   # Dew Channel 1, RCA RCJ-04 (#194). Body face 0.5 mm in from the board edge so the stud slots keep 0.35 mm
+at = [12.15, 109.0]  # of board in front of them; only the barrel crosses the gap and the plate
 rotation = 180
 [[part]]
-ref = "J4"   # Dew Probe 1, PJ-320D. Nose tip in line with the Micro-Fit body faces (cosmetic, MartinLaza 2026-10-28)
-at = [26.738, 110.725]
-rotation = 90
+ref = "J17"  # Dew Channel 1, Micro-Fit 2x1 option (#188, DNP), overlapping J9; 4 mm left so pin 1 shares PO4's OUT pour.
+at = [8.15, 109.53]  # Face 0.4 mm short of J12's, so its Ø3 peg keeps 0.5 mm from J9's stud slot
+rotation = 180
+[[part]]
+ref = "J4"   # Dew Probe 1, MJ1-3510 / SJ1-351x (#194). Nose tip where the PJ-320D's was, y 118.95 (MartinLaza 2026-10-28)
+at = [26.738, 115.95]
+rotation = 180
 [[part]]
 ref = "J10"  # Dew Channel 2
-at = [41.327, 109.7]
+at = [41.327, 109.0]
+rotation = 180
+[[part]]
+ref = "J18"  # Dew Channel 2, Micro-Fit 2x1 option (#188, DNP), as J17
+at = [37.327, 109.53]
 rotation = 180
 [[part]]
 ref = "J5"   # Dew Probe 2
-at = [55.915, 110.725]
-rotation = 90
+at = [55.915, 115.95]
+rotation = 180
 [[part]]
 ref = "J12"  # Stepper Channel 2
 at = [74.375, 109.932]
@@ -279,7 +287,7 @@ ref = "H3"
 at = [41.5, 34.0]        # floorplan Rev2 (#192, MartinLaza 2026-10-29): J11's column went to Stepper Channel 1
 [[hole]]
 ref = "H2"
-at = [30.5, 99.0]        # MartinLaza 2026-10-29: out of PO4, which now runs straight to J9 (RCA)
+at = [23.7, 99.0]        # #194: 6.8 mm left, so Dew Probe 1's clamp can sit above the MJ1-3510's tip pad (x 31.3)
 locked = false   # start position only: free to move for the 12 V input power path in placement (MartinLaza 2026-10-28)
 
 [holes]
@@ -306,8 +314,8 @@ name = "ledge right, bottom parts"
 rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
 [[keepout]]
-name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head, moved out of PO4 (2026-10-29)
-rect = [27.0, 95.5, 34.0, 102.5]
+name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head; follows H2 (#194)
+rect = [20.2, 95.5, 27.2, 102.5]
 layers = "copper"
 [[keepout]]
 name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#116 O1b: under J11)
@@ -365,21 +373,21 @@ height = 6.5
 length = 30.0
 axis = 1.65
 [[counterpart]]
-footprint = "RCA_BOOMELE_AV-5_Horizontal"
+footprint = "RCA_SameSky_RCJ-04_Horizontal"
 name = "RCA plug, large metal"
 width = 14.0
 round = true
 length = 40.0
-axis = 8.0
-protrude = 9.35
+axis = 6.5        # RCJ-04 studs in the board, body floor on it (#194)
+protrude = 9.4
 [[counterpart]]
-footprint = "Jack_3.5mm_PJ320D_Horizontal"
+footprint = "Jack_3.5mm_SameSky_SJ1-351x_Horizontal"
 name = "3.5 mm plug, large straight"
 width = 10.0
 round = true
 length = 35.0
 axis = 2.5
-protrude = 2.0
+protrude = 3.0
 [[counterpart]]
 footprint = "Jack_2.5mm_XUNPU_PJ-242_Horizontal"
 name = "2.5 mm TRRS plug"
@@ -477,26 +485,26 @@ at = [58.8, 76.0]         # U1, the TPS5430: power pins down into the [56, 80, 6
 anchor = [59, 76]
 [[block]]
 sheet = "Power_Output_4"   # J9
-rects = [[2.5, 74, 20, 107.6]]   # down to J9's courtyard (y 107.6)
-at = [12.3, 100.5]        # its own table: OUT pins towards J9 below; slid down so COUT/RPD stop 0.4 mm short of J9's courtyard (MartinLaza, 2026-10-29)
+rects = [[2.5, 74, 20, 105.2]]   # down to J17's courtyard (y 105.28, #188)
+at = [12.3, 98.3]         # its own table: OUT pins towards J9 below; 2.2 mm up from 100.5 (MartinLaza, 2026-10-29) so COUT/RPD clear the Micro-Fit option J17 (#188)
 rotation = 270
 placement = "power_output_4"
 anchor = [10, 104]
 [[block]]
 sheet = "Dew_Probe_1"   # J4
-rects = [[20, 92, 34, 104]]
-at = [24.2, 101.0]        # UESD.1 above J4's tip pad (x 23.5), left of H2's keep-out
+rects = [[27.5, 92, 34, 104]]
+at = [32.05, 100.75]      # UESD.1 above J4's tip pad (MJ1-3510 / SJ1-351x pad #2, x 31.34, #194), right of H2's keep-out
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 107.6], [50, 82, 56, 94]]   # down to J10's courtyard (y 107.6)
-at = [41.5, 100.5]        # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
+rects = [[34, 82, 50, 105.2], [50, 82, 56, 94]]   # down to J18's courtyard (y 105.28, #188)
+at = [41.5, 98.3]         # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
 rotation = 270
 placement = "power_output_5"
 anchor = [41, 104]
 [[block]]
 sheet = "Dew_Probe_2"   # J5
 rects = [[50, 94, 62, 104]]
-at = [53.75, 101.0]       # as Dew_Probe_1 at J5's tip pad (x 52.7); 0.1 mm right of it so RPU stays in the rect
+at = [60.0, 100.75]       # as Dew_Probe_1 at J5's tip pad (x 60.5), 1.6 mm further left so UESD stays out of Stepper Channel 2's rect (x 62)
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 84.5, 104]]
@@ -1036,7 +1044,7 @@ near = [
   { role = "DT", pad = "1", to_role = "CT", to = "1", max = 2.5 },
 ]
 
-# Dew Probe (J4, J5 PJ-320D; docs/layout/dew_probe.md): the USBLC6 turned 90 degrees so I/O1 (pin 1) and GND
+# Dew Probe (J4, J5 MJ1-3510 / SJ1-351x, #194; docs/layout/dew_probe.md): the USBLC6 turned 90 degrees so I/O1 (pin 1) and GND
 # (pin 2) face the jack's tip pad below; the probe line runs tip -> UESD.1 -> RPU/RS, clamp first (DP-L1). RPU, RS
 # and CF stack on the pin-1 side, PROBE pads facing UESD.1, CF at RS's ADC end; VREF_PROBE and ADC leave upwards.
 # GND pin: a solid F.Cu pour down to two vias into the In1 plane, the clamp current's return (placement review 10).
@@ -1063,7 +1071,8 @@ near = [
 # Power Output 4 (Dew Channel 1, J9 RCA): the #105 block-test layout (BTS7008-1EPP Rev 1.11, reviewed in the spike),
 # turned 270 degrees by its block so the OUT pins face J9 below. Local frame as the block test: control parts on -x,
 # OUT pins on +x. Copper, all relative to U1:
-# - OUT pour from the OUT pins straight to J9 pin 1 (local x 10.5 = board y 111, short of the GND pin at 113.6).
+# - OUT pour from the OUT pins straight to J9 pin 1 (local x 12.7 = board y 111, short of the GND pin at 113.5), and a
+#   side piece to the Micro-Fit option's pin 1, 4 mm to the left (#188).
 # - VS: 8 exposed-pad vias into the In2 +12V plane (VS is +12V_IN) and a B.Cu island, the datasheet's 2s2p case
 #   (Fig 9: about 33 K/W). On top, a strip between the pin rows and two wings beside the package, as far as the rect
 #   allows; #80 rule 2's 300 mm² of top copper is the 1s0p case at 70 um (Fig 5, Fig 10).
@@ -1085,7 +1094,8 @@ place = [
   { role = "RPD",      at = [5.6, -3.6],  rotation = 90 },
 ]
 copper = [
-  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 10.5, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 12.7, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
+  { kind = "zone", pad = "8", layer = "F.Cu", rect = [10.2, 3.0, 12.7, 5.4], solid = true, no_fanout = true, name = "OUT Micro-Fit {sheet}" },
   { kind = "vias", pad = "15", cols = [-0.6, 0.6], rows = [-1.5, -0.5, 0.5, 1.5] },
   { kind = "zone", pad = "15", layer = "B.Cu", rect = [-4.0, -3.2, 4.0, 3.2], name = "{net} island {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.2, -5.2, 1.6, 0.0], priority = 3, solid = true, name = "{net} bridge {sheet}" },
@@ -1107,7 +1117,7 @@ near = [
 
 
 # Power Output 5 (Dew Channel 2, J10 RCA): PO4's table, the strip and left wing stopped at local y 7.0 (board x 34.5)
-# to stay in the rect and clear of H2's keep-out (x 27-34). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
+# to stay in the rect and clear of Dew Probe 1 (x 27.5-34; H2 moved left in #194). Thermal: #80 rule 2 as restated in #116 (8 EP vias).
 [placement.power_output_5]
 extends = "power_output_4"
 copper = [
@@ -1139,7 +1149,7 @@ copper = [
   { kind = "zone", pad = "8", layer = "F.Cu", rect = [2.0, -3.0, 13.0, 3.3], solid = true, no_fanout = true, name = "OUT {sheet}" },
   { kind = "zone", pad = "15", layer = "F.Cu", rect = [-2.0, -4.8, 2.0, 4.8], priority = 1, solid = true, name = "VS strip {sheet}" },
 ]
-drop = ["VS wing {sheet}", "VS wing 2 {sheet}"]
+drop = ["VS wing {sheet}", "VS wing 2 {sheet}", "OUT Micro-Fit {sheet}"]
 
 # Stepper Channel 1 (J11): the TMC2209 under J11 with its top row (VS, BRA/BRB, OA1, OB1) facing the connector, as
 # far right in the Rev2 rect as the U701 IN pour lets the OA2 line pass (#80 rule 6: away from PO3). Per pin side:

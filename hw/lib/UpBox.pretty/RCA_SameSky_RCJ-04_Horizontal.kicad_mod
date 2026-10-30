@@ -1,0 +1,188 @@
+(footprint "RCA_SameSky_RCJ-04_Horizontal"
+	(version 20241229)
+	(generator "upbox")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "RCA jack Same Sky RCJ-04x, right angle, through hole; from the RCJ-04 datasheet p2 Recommended PCB Layout (rev 1.07, 10/15/2026). Origin at the centre pin, mouth at -y, body face at y -8.5. Pad 1 = centre contact (datasheet terminal 2), pad 2 = shell (datasheet terminal 1), numbered after Conn_Coaxial. The two front studs (1.5 x 1.5 x 1.5 mm) go into the NPTH slots, so the body floor sits on the board and the axis is 6.5 mm up. Slots 2.6 x 1.8 (the datasheet's 1.8 x 1.7 rectangles as round-ended routed slots). Barrel (Fab) overhangs the board edge. UpBox project footprint: verify against a sample before fab.")
+	(property "Reference" "REF**"
+		(at 0 3.2 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "RCA_SameSky_RCJ-04_Horizontal"
+		(at 0 -19.0 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(pad "1" thru_hole oval
+		(at 0 0)
+		(size 1.8 3.3)
+		(drill oval 1.0 2.5)
+		(layers "*.Cu" "*.Mask")
+	)
+	(pad "2" thru_hole oval
+		(at 0 -4.5)
+		(size 3.3 1.8)
+		(drill oval 2.5 1.0)
+		(layers "*.Cu" "*.Mask")
+	)
+	(pad "" np_thru_hole oval
+		(at -4.25 -7.75)
+		(size 2.6 1.8)
+		(drill oval 2.6 1.8)
+		(layers "*.Cu" "*.Mask")
+	)
+	(pad "" np_thru_hole oval
+		(at 4.25 -7.75)
+		(size 2.6 1.8)
+		(drill oval 2.6 1.8)
+		(layers "*.Cu" "*.Mask")
+	)
+	(fp_line
+		(start -5.0 -8.5)
+		(end 5.0 -8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 5.0 -8.5)
+		(end 5.0 1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 5.0 1.5)
+		(end -5.0 1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -5.0 1.5)
+		(end -5.0 -8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -4.15 -17.9)
+		(end 4.15 -17.9)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 4.15 -17.9)
+		(end 4.15 -8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start 4.15 -8.5)
+		(end -4.15 -8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -4.15 -8.5)
+		(end -4.15 -17.9)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -5.85 -8.9)
+		(end 5.85 -8.9)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 5.85 -8.9)
+		(end 5.85 1.9)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start 5.85 1.9)
+		(end -5.85 1.9)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start -5.85 1.9)
+		(end -5.85 -8.9)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+	)
+	(fp_line
+		(start -5.12 -6.6)
+		(end -5.12 1.62)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start 5.12 -6.6)
+		(end 5.12 1.62)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start -5.12 1.62)
+		(end 5.12 1.62)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(embedded_fonts no)
+)
