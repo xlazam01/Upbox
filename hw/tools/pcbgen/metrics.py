@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 import pcbnew
+import layout
 from pcbgen import to_mm
 
 PX = 10  # raster pixels per mm for the free-copper map
@@ -158,6 +159,9 @@ def run(board, cfg, comps, out=None):
     nx, ny = int(math.ceil(b["width"])), int(math.ceil(b["length"]))
     planes = {p["net"] for p in cfg.get("plane", [])}
     poured = {z.GetNetname() for z in board.Zones() if not z.GetIsRuleArea()}
+    g = layout.group(board, layout.COPPER)  # a narrow pour drawn as a strip of track still counts as poured (#207)
+    poured |= {t.GetNetname() for sub in (g.GetItems() if g else []) if isinstance(sub, pcbnew.PCB_GROUP)
+               for t in sub.GetItems()}
     power, critical, weight = m.get("power", []), m.get("critical", []), m.get("critical_weight", 3)
 
     sheet = lambda ref: comps.get(ref, {}).get("sheet", "/").strip("/") or "board"

@@ -33,6 +33,35 @@ def oz(cfg, layer):
     return c.get("outer_oz", 1.0) if layer in ("F.Cu", "B.Cu") else c.get("inner_oz", 0.5)
 
 
+def filled(it, layer, pt, tol=0):
+    """Copper of a zone's fill or of a track or via at `pt` on `layer`: since #207 a narrow script pour is a track."""
+    if isinstance(it, pcbnew.ZONE):
+        return it.HitTestFilledArea(layer, pt, tol)
+    return it.IsOnLayer(layer) and it.HitTest(pt, tol)
+
+
+def net_copper(board, net, layer):
+    """A net's poured copper on a layer: zone fills and the script's strips (#207), not routed tracks, which carry
+    no current a carrier or spine is sized for."""
+    g = layout.group(board, layout.COPPER)
+    strips = [t for sub in (g.GetItems() if g else []) if isinstance(sub, pcbnew.PCB_GROUP) for t in sub.GetItems()]
+    return ([z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == net and z.IsOnLayer(layer)]
+            + [t for t in strips if t.GetNetname() == net and t.IsOnLayer(layer)])
+
+
+def named(board, pattern):
+    """The script's named copper matching `pattern`: (name, net, layer) of each pour, and of each strip, the
+    track group a narrow pour became (#207)."""
+    out = [(z.GetZoneName(), z.GetNetname(), z.GetFirstLayer()) for z in board.Zones()
+           if not z.GetIsRuleArea() and fnmatch.fnmatch(z.GetZoneName(), pattern)]
+    g = layout.group(board, layout.COPPER)
+    for sub in ([it for it in g.GetItems() if isinstance(it, pcbnew.PCB_GROUP)] if g else []):
+        items = list(sub.GetItems())
+        if items and fnmatch.fnmatch(sub.GetName(), pattern):
+            out.append((sub.GetName(), items[0].GetNetname(), items[0].GetLayer()))
+    return out
+
+
 def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
     """The narrowest cross-section (mm, and where) of a carrier's fill between its switch pads and the connector pad:
     the net's fill summed across the zone's short axis, sampled along the long one. Stops a pad radius short of the
@@ -57,7 +86,7 @@ def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
         for j in range(int((hi - lo) / res) + 1):
             v = lo + (j + 0.5) * res
             pt = vec(u, v) if horiz else vec(v, u)
-            hits += any(z.HitTestFilledArea(layer, pt, 0) for z in zones)
+            hits += any(filled(z, layer, pt) for z in zones)
         if hits * res < best[0]:
             best = (hits * res, (u, (lo + hi) / 2) if horiz else ((lo + hi) / 2, u))
     return best
@@ -127,22 +156,18 @@ def carriers(board, cfg):
         fails += not ok
         lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']}: {k['width']} mm wide "
                      f"{'outer' if k['outer'] else 'inner'}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
-        for z in board.Zones():
-            if z.GetIsRuleArea() or not fnmatch.fnmatch(z.GetZoneName(), k["zone"]):
-                continue
-            layer = z.GetFirstLayer()
-            pads = [(r, p) for r, p in nets_pads.get(z.GetNetname(), []) if p.IsOnLayer(layer) and r[0] in "UJ"]
-            # the net's copper on that layer, whichever zone fills it (a spine pour may cover part of a plane)
-            same = [o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
-                    and o.IsOnLayer(layer)]
+        for zname, znet, layer in named(board, k["zone"]):
+            pads = [(r, p) for r, p in nets_pads.get(znet, []) if p.IsOnLayer(layer) and r[0] in "UJ"]
+            # the net's copper on that layer, whichever pour, plane or track holds it
+            same = net_copper(board, znet, layer)
             # tolerance = pad radius: a THT pad's centre is its drill hole, which the fill leaves open
             missing = [f"{r}.{p.GetNumber()}" for r, p in pads
-                       if not any(o.HitTestFilledArea(layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
+                       if not any(filled(o, layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
             # parts whose carrier copper a later ticket lays: listed, not failed
             pend = [m for m in missing if m.split(".")[0] in k.get("pending", [])]
             missing = [m for m in missing if m not in pend]
             fails += bool(missing)
-            lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {z.GetZoneName()} holds "
+            lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {zname} holds "
                          f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
                          + (f", missing {' '.join(missing)}" if missing else "")
                          + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
@@ -151,13 +176,12 @@ def carriers(board, cfg):
             cn = [p for r, p in pads if r[0] == "J"]
             # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
             if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
-                if z.GetNetname() in measured:
+                if znet in measured:
                     continue
-                measured.add(z.GetNetname())
+                measured.add(znet)
                 ox, oy = cfg["board"]["origin"]
                 # the net's copper on both outer layers: the run may hop to F.Cu over another net's L4 pour
-                outer = [([o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
-                           and o.IsOnLayer(lid)], lid) for lid in (pcbnew.F_Cu, pcbnew.B_Cu)]
+                outer = [(net_copper(board, znet, lid), lid) for lid in (pcbnew.F_Cu, pcbnew.B_Cu)]
                 w, at = narrowest_along(outer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
                 ok = w >= need
                 fails += not ok
@@ -168,7 +192,7 @@ def carriers(board, cfg):
                 w, at = narrowest(same, layer, sw, cn[0])
                 ok = w >= need
                 fails += not ok
-                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier zone {z.GetZoneName()}: narrowest {w:.2f} mm at "
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier zone {zname}: narrowest {w:.2f} mm at "
                              f"({at[0] - cfg['board']['origin'][0]:.1f}, {at[1] - cfg['board']['origin'][1]:.1f}) between "
                              f"{cn[0].GetParentFootprint().GetReference()}.{cn[0].GetNumber()} and the switch, "
                              f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
@@ -237,7 +261,7 @@ def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     width, lo, hi = 0.0, 0.0, 0.0
     t = -window + step / 2
     while t < window:
-        if any(z.HitTestFilledArea(layer, vec(x + nx * t, y + ny * t)) for z in zones):
+        if any(filled(z, layer, vec(x + nx * t, y + ny * t)) for z in zones):
             width += step
             lo, hi = min(lo, t), max(hi, t)
         t += step
@@ -284,8 +308,7 @@ def sample_spines(board, cfg, layer_id, roles_out=None):
     for s in cfg.get("spine", []):
         path = [(ox + x, oy + y) for x, y in s["path"]]
         names = [n for n in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")]
-        zones = {n: [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == s["net"]
-                     and z.IsOnLayer(board.GetLayerID(n))] for n in names}
+        zones = {n: net_copper(board, s["net"], board.GetLayerID(n)) for n in names}
         window = s.get("window", max(s["layers"].values()) / 2 + 0.5)  # the spine's corridor, planes included
         skip = s.get("skip", max(s["layers"].values()) / 2)
         step = s.get("sample", 1.0)

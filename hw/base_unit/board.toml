@@ -23,7 +23,9 @@ min_clearance = 0.15
 via = [0.6, 0.3]          # default via: pad, drill
 min_via = [0.45, 0.2]     # fan-out via
 copper_edge = 0.3
-resolved_spokes = 1       # every plane-net pad gets its own via; the outer pour is extra
+resolved_spokes = 2       # #207: a thermal pad needs 2 spokes; plane-net pads also have their own via
+min_connection = 0.15     # #207: DRC connection_width, the narrowest copper a pour may leave between two pads
+severities = { copper_sliver = "error" }   # #207, once the In2.Cu sliver was gone (#204)
 # The 12 V net classes keep 0.3 mm (#105), which a fine-pitch package cannot hold between its own pins (0.20 mm
 # pad gaps on the BTS7008, the LM5069 and INA226 MSOPs, the TPS259470L strips). Pad to pad the gap is the land
 # pattern's (KiCad rules cannot test "same footprint"; courtyards keep separate parts apart), so 0.15 mm, the fab
