@@ -94,7 +94,7 @@ sha256 = "a79acb5f14f1495914d8114c4b3907858a282267082c13e349c64bb0e57d48a1"
 [footprints."Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal"]
 model = "AMASS_XT60PW-M.step"
 offset = [3.6, 7.0, 0]
-rotate = [0, 0, -90]
+rotate = [0, 0, 90]   # mating face out over the board edge (was -90: face into the board)
 
 [footprints."Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal"]
 model = "Molex_43045-0200.step"

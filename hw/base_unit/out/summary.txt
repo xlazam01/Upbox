@@ -372,4 +372,4 @@ Project checks:
   info congestion Power_Output_5: max 0.40, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.27, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.73, 1 cells over 0.7
-Checked in 15 s
+Checked in 14 s
