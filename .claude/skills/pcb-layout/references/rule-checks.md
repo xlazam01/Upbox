@@ -24,7 +24,8 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | DFM-01, DFM-02 | Fiducials, rails | — | Missing #166 |
 | GP-20, GP-23, MCU-31 | Orientation and polarity consistency | — | Missing #166 (warning) |
 | GP-25, §4.2 | Passives face their pin and sit at it | `near` fails when the other pad of a two-pad part is closer; `--check` warns on passives on an IC pin without a `near` row | Enforced (facing), warned (coverage) |
-| USB-20…28, MCU-09/10/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
+| MCU-10 | No signals under the crystal | `keepout` copper in the block's table between the crystal's pads: a rule area that forbids tracks and vias on every layer, which DRC enforces and the router gets as a DSN keep-out | Enforced (the MCU, #117) |
+| USB-20…28, MCU-09/44/50, MCU-18 | USB pair, crystal and SWD routing | Scripted routes | Missing #118 |
 | §4.5 | DRC on every committed board | CI job `board-checks`: `pcbgen --check` on each board in the KiCad 10.0.0 container, and the committed `out/summary.txt` and `out/spine.json` must match (a stale summary fails) | Enforced |
 | DS-1…DS-7 | Datasheet layout looked up and followed | Skill step 1, `docs/layout/<block>.md` | Review; #168 for the #115 blocks |
 | PW-03/21/31/32/33, PW-20, GP-24, PW-23 | Buck order, inductor and SW node, FB away from noise | Placement order in the table, `near` for the parts | Declared, review |

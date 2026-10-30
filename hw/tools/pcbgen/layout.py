@@ -109,6 +109,26 @@ def zone(board, net, layer, pts, priority=0, name="", solid=False, poly=None):
     return z
 
 
+def keepout(board, name, pts):
+    """A rule area that forbids tracks and vias but keeps pads, footprints and zone fills: the planes stay whole
+    under it, and Freerouting gets it as a keep-out in the DSN."""
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    z.SetZoneName(name)
+    z.SetLayerSet(pcbnew.LSET.AllCuMask(board.GetCopperLayerCount()))
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowFootprints(False)
+    z.SetDoNotAllowZoneFills(False)
+    poly = z.Outline()
+    poly.NewOutline()
+    for x, y in pts:
+        poly.Append(mm(x), mm(y))
+    board.Add(z)
+    return z
+
+
 def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
@@ -222,6 +242,11 @@ def power_copper(board, cfg, comps, clear_routing_too):
     for blk, spec, by_role, xf, rot in instances(cfg, comps, fps):
         anchor = by_role[spec["anchor"]]
         for c in spec.get("copper", []):
+            if c["kind"] == "keepout":  # no tracks or vias of any net, on every copper layer (a crystal's MCU-10)
+                (x0, y0), (x1, y1) = xf(*c["rect"][:2]), xf(*c["rect"][2:])
+                g.AddItem(keepout(board, c["name"].format(sheet=blk["sheet"]),
+                                  rect(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))))
+                continue
             net = by_role[c.get("role", spec["anchor"])].FindPadByNumber(c["pad"]).GetNetname()
             if c["kind"] == "zone":
                 (x0, y0), (x1, y1) = xf(*c["rect"][:2]), xf(*c["rect"][2:])
@@ -244,7 +269,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
                 for a, b in zip(pts, pts[1:]):
                     add(track(board, net, a, b, c["width"], board.GetLayerID(c.get("layer", "F.Cu"))))
             else:
-                raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias or track")
+                raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias, track or keepout")
 
     obstacles = Obstacles(board, cfg, keep)
     obstacles.vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y)) for v in g.GetItems()
