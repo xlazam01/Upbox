@@ -2,188 +2,260 @@
 
 Research for [#194](https://github.com/xlazam01/Upbox/issues/194): replacing the no-name jacks (Ambient Sensor J3, Dew Probes J4/J5, Dew Channels J9/J10) with Same Sky (formerly CUI Devices) parts that a builder can buy from Mouser, Digi-Key or TME and solder by hand. Nothing in the design changes until MartinLaza decides from this note. Any change then goes through the G2 reopen batch (#173).
 
-Researched 2026-10-30. Source tags follow the pcb-layout skill: **[CITED]** means I opened the owning source (the Same Sky datasheet, the JLC/LCSC parts backend, a repo file); **[VERIFY]** means the source was secondary or the drawing is ambiguous, so check it on a sample or with the vendor; **[INFERENCE]** means I derived it, with the working shown. Board coordinates are the `board.toml` frame: back edge y = 0, front edge y = 118.
+Researched 2026-10-30. Revision 2 (same day) follows MartinLaza's picks:
+- Ambient: **SJ1-42534-SMT-TR**.
+- Dew Probes: the mono **MJ1-3510-SMT-TR**.
+- Dew Channels: a deeper look at whether **RCJ-04** is the AV-5's body.
+
+Source tags follow the pcb-layout skill:
+- **[CITED]**: I opened the owning source (the Same Sky datasheet, the JLC/LCSC parts backend, a distributor page, a repo file).
+- **[VERIFY]**: the source was secondary or the drawing is ambiguous, so check it on a sample or with the vendor.
+- **[INFERENCE]**: I derived it, with the working shown. Dimensions marked "scaled" were measured off the drawing, not read from a dimension.
+
+Board coordinates are the `board.toml` frame: back edge y = 0, front edge y = 118.
 
 The Same Sky datasheets are **linked, not stored** in `hw/datasheets/`. Same Sky's terms of use say site content "may not be copied, modified, or reproduced without prior written consent" (sameskydevices.com/terms-of-use, read 2026-10-30).
 
 ## 0. Summary
 
-1. **The proposed Ambient part is wrong for the job.** SJ-252x-SMT is a 3-conductor (TRS) jack: sleeve, tip, ring, plus a tip switch on the SJ-2524 [CITED SJ-252X-SMT p2]. The Ambient Sensor needs 4 conductors. The Same Sky part that fits is **SJ2-25414D-SMT-TR**: 2.5 mm, 4 conductors (TRRS), tip and ring-1 switches, 1 A / 12 V dc, JLC C4992008, 96 in stock.
-2. **SJ2-35364B-SMT-TR fits the Dew Probes electrically.** It is a 3.5 mm 4-conductor jack with a tip switch, rated 1 A / 12 V dc. A TS or TRS plug grounds ring 1, ring 2 and sleeve, which keeps the #38 decision. On the board, its tip pad comes out on the **other side** of the jack from the PJ-320D's. On J4 that puts the probe clamp inside the H2 standoff keep-out, so Dew Probe 1 has to be re-placed.
-3. **RCJ-04x does not remove the borrowed RCA rating.** Its datasheet gives **no rated current or voltage at all**, and its operating range is −25 to **70 °C** [CITED RCJ-04 p1]. The figure `DEW_BASE.rated_src` borrows today (1 A) comes from the RCJ-01 datasheet, which states 1 A / 24 V dc [CITED RCJ-01 p1]. No Same Sky RCA I read states ≥ 1.65 A, so the #30 accepted risk stays whichever part is fitted. JLC holds 22 RCJ-041 (black), which is about two batches.
-4. **Fees do not change. Part prices do.** Every swap replaces one Extended part with one Extended part, so the unique-part fee stays at 3 × $3.07 per batch for these jacks. Swapping all three adds about **$8.50 per box** in part prices (§5).
-5. **None of the current LCSC parts drops onto the new footprints.** Each needs a new project footprint, and each current part becomes `no_alternative` or stays only after a sample check (§4).
+1. **Ambient: SJ1-42534-SMT-TR works.** It is a 2.5 mm, 4-conductor (TRRS) jack with no switch, rated 12 V dc / **1 A**. Revision 1 said 300 mA / 16 V; that came from a listing and is wrong [CITED SJ1-4253X-SMT p1]. Digi-Key has 53,019 in stock; JLC has 60 (C4992566, Extended). The land pattern is unlike the PJ-242's: 10.5 mm over the side tabs against 6.2 mm. J3 has to move about 0.5 mm right to clear J11, and the Ambient Sensor block has to move about 3 mm right (§1).
+2. **Dew Probes: MJ1-3510-SMT-TR works with the probe plugs.** It is a 3.5 mm mono jack (tip, sleeve and a tip switch), rated 12 V dc / 1 A.
+   - A TS plug works fully. On a TRS plug the ring touches nothing, but the NTC sits between tip and sleeve, so the reading is the same.
+   - The #38 "rings grounded" rule no longer applies, because there are no ring contacts.
+   - The axis is **2.5 mm** above the board, the same as the PJ-320D, so the front-plate holes do not move.
+   - Two drawbacks. Its tip pad comes out on the +x side at J4, which runs Dew Probe 1's clamp into the H2 keep-out, as the SJ2-35364B did. And **JLC has 0 in stock**; Digi-Key has 2,708 (§2).
+3. **RCJ-04 and AV-5 are the same body.**
+   - Both are 10 × 10 mm with an Ø8.3/8.4 barrel about 9.4 mm long, 13 mm tall, and a 1.5 mm foot at each front corner.
+   - The axis is 8.0 mm above the foot bottoms and 6.5 mm above the body floor.
+   - The pins match in shape and direction. The positions differ slightly: 4.0 / 8.5 mm behind the face against 4.4 / 8.3.
+   - The difference is the recommended layout. RCJ-04 adds two rectangular holes so the feet drop into the board, which lowers the axis to 6.5 mm. The AV-5 drawing has no foot holes, so its feet sit on the board at 8.0 mm.
+   - **A footprint without the foot holes and a 0.4 mm longer centre slot takes either part** at today's 8.0 mm axis and plate holes (§3) [INFERENCE, VERIFY on a sample]. That makes RCJ-04x a Digi-Key-buyable `alternative` (12,626 in stock) at no layout cost.
+   - RCJ-04 still states no current or voltage rating, so the #30 accepted risk is unchanged.
+4. **Fees do not change.** Each swap replaces one Extended part with another, so the fee stays at 3 × $3.07 per batch for these jacks. Ambient plus Dew Probes adds about **$2.70 per box** at JLC prices (§5).
 
-## 1. Ambient Sensor (`AMBIENT`, J3)
+## 1. Ambient Sensor (`AMBIENT`, J3): SJ1-42534-SMT-TR
 
 **Today:** XUNPU PJ-242, 2.5 mm TRRS, SMD, C49284719 (alt HOOYA PJ-242-X, C19190913). Rated DC 30 V / 0.5 A [CITED hw/datasheets/xunpu-pj-242-datasheet.pdf]. Required 33 mA (`connectors.toml`).
 
-### 1.1 Proposed SJ-252x-SMT: rejected
+Datasheet: <https://www.sameskydevices.com/product/resource/sj1-4253x-smt.pdf> (rev 1.07, 09/12/2024; product re-engineered in rev 1.06, 11/21/2022).
 
 | Item | Finding | Tag |
 |---|---|---|
-| Variants | SJ-2523-SMT-TR (no switch), SJ-2524-SMT-TR (tip switch) | [CITED] datasheet p1 part-number key |
-| Conductors | **3**: pin 1 sleeve, 2 tip, 3 ring, 4 = NP (2523) or tip switch (2524) | [CITED] p2 pin table and Ø2.5 mating plug drawing (3 contacts) |
-| Ratings | 12 V dc, 1 A, 50 mΩ, −25 to 85 °C, 5,000 cycles | [CITED] p1 |
-| Sourcing | JLC C4991836 (2523) Extended, 254 in stock, $1.38; C18623825 (2524) Extended, 121, $1.55 | [CITED] JLC parts backend, 2026-10-30 |
+| MPN | **SJ1-42534-SMT-TR**: series SJ1-4253X, switch option 4 = no switch, TR = tape and reel (1,000/reel) | [CITED] p1 part-number key, p3 |
+| Conductors | 4: pin 1 sleeve, 2 tip, 3 ring 1, 4 ring 2. Pins 5 and 6 are "NP" on this model (tip and ring switches on -42535TS / -42536). Mating plug Ø2.5, 11 mm. Contact order from the mouth: 1, 4, 3, 2 | [CITED] p2 pin table and plug drawing |
+| Ratings | 12 V dc, **1 A**, 50 mΩ to the plug (30 mΩ closed circuit), 100 MΩ, 500 V ac, −25 to 85 °C, 5,000 cycles, PA9T UL94V-0. **30× margin** on the 33 mA required | [CITED] p1 |
+| JLC / LCSC | C4992566, **Extended**, **60** in stock, $1.83 (1) / $1.53 (10). -42535TS (C4991678) and -42536 (C4992860) are listed with 0 stock | [CITED] JLC parts backend, 2026-10-30 |
+| Distributors | Digi-Key **53,019** in stock, $1.57 (1) / $1.34 (10), Active, 13-week factory lead | [CITED] digikey.com product 659908, 2026-10-30 |
 
-It cannot carry AMB_VDD, SDA, SCL and GND. Using it would need a bus change (#38) and is out of scope.
+**Body** [CITED p2]:
+- 8.0 wide, 10.5 over the side tabs, 4.45 tall.
+- 9.5 long plus a 2.5 nose, Ø5.0.
+- The axis height is not dimensioned. From the front view it is about the middle of the 4.45 [INFERENCE, VERIFY on a sample].
 
-### 1.2 Same Sky part that fits: SJ2-25414D-SMT-TR
+**Land pattern** [CITED p2 "Recommended PCB Layout, Top View"]. The reference line is the body face, and positions are measured behind it:
 
-Datasheet: <https://www.sameskydevices.com/product/resource/sj2-25414d-smt-tr.pdf> (rev date 09/12/2024).
+| Pad | Contact | Size (across × along the axis) | Behind the face | Across the axis |
+|---|---|---|---|---|
+| #4 (two pads) | ring 2 | 2.5 × 2.0 | 2.5 | ±4.5 (inner edges 6.5 apart) |
+| #2 | tip | 2.5 × 1.5 | 6.5 | −3.9 (scaled) |
+| #3 | ring 1 | 2.5 × 1.5 | 6.5 | +3.9 (scaled) |
+| #5 / #6 | NP on -42534 | 2.5 × 1.5 | 9.0 | ∓2.75 (5.5 between centres) |
+| #1 | sleeve | 1.5 × 2.5 | 8.75 (pad runs to 10.0) | 0 |
+| 2 × Ø1.5 holes | locating posts | | 2.0 and 6.5 | 0 |
+
+The ±3.9 position of #2/#3 is scaled from the drawing [VERIFY against Same Sky's "PCB Footprint" download]. Lay #5/#6 as unconnected pads, so -42535TS / -42536 fit as alternatives. Their switch pins would then touch nothing [INFERENCE].
+
+**Pads at J3** [INFERENCE]: J3 has its mouth at −y, which is the drawing's orientation, so there is no rotation.
+
+| Position at J3 | Pad | Net |
+|---|---|---|
+| front, both sides | #4 ring 2 | AMB_SCL |
+| middle, −x | #2 tip | AMB_VDD |
+| middle, +x | #3 ring 1 | AMB_SDA |
+| rear, centre | #1 sleeve | GND |
+| rear, ±x | #5, #6 | not connected |
+
+**Footprint and placement** [INFERENCE from `board.toml` and the KiCad 10 Micro-Fit footprint]:
+- **Edge:** keep the nose tip where the PJ-242's is, at y −1.2. The body face then sits at y 1.3 and the body runs to about y 11.3, against 10.9 today.
+- **Width:** the pads span the axis ±5.75. At x 72.375 the left pads reach x 66.6, but **J11's courtyard ends at x 66.68** (KiCad's Micro-Fit 43045-0600 courtyard runs to +10.08 from pin 1). J3 has to move to about **x 72.9**.
+- **Ambient Sensor block:** the right pads then reach about x 78.65, against the block rect [76, 4, 84.5, 15], with UESD at (78.3, 6.6). The block moves to start at x ≈ 79 and is left 5.5 mm wide. Whether UESD, its caps and the current limiter fit in 5.5 × 11 mm, or the rect has to grow, is a placement pass. Run that pass with the pcb-layout skill, including the placement review [VERIFY].
+- **Escapes:** VDD and SDA leave from the middle row, SCL from the front row (both sides, joined under the body or on In2). GND leaves from the rear centre pad. That differs from `docs/layout/ambient_sensor.md`, so the escapes are re-routed.
+- **Plate hole:** nose Ø5.0 against Ø4 class today. The back-plate hole grows, and its height waits on the sample [VERIFY].
+- **Panel mismatch:** `board.toml` puts J3 on the **back** edge, while `connectors.toml` and CONN-connector-list say `panel = "front"`. This note follows the board (§7).
+
+**Pin mapping (layout gate #79):** use KiCad's `Connector_Audio:AudioJack4` symbol, the one the Dew Probes use today. Name the project footprint's pads after its pins: S = #1, T = #2, R1 = #3, and R2 for both #4 pads. Leave #5/#6 unnamed. The `build.py` map becomes `{"T": "AMB_VDD", "R1": "AMB_SDA", "R2": "AMB_SCL", "S": "GND"}`, and the project symbol `UpBox:PJ-242` drops out. The mapping comes from a manufacturer pin table, so the PJ-242 "verify on a sample" item (#19) closes.
+
+**Alternatives:** PJ-242 / PJ-242-X do not fit this land pattern. SJ1-42535TS-SMT-TR and SJ1-42536-SMT-TR do, through the NC #5/#6 pads, but JLC has 0 of either. Record `alt_lcsc = "C4991678"`, noting it is the same land pattern [INFERENCE].
+
+### 1.1 Also considered
+
+| Part | Why not first choice |
+|---|---|
+| SJ-252x-SMT (the #194 proposal) | 3 conductors (TRS): it can't carry VDD, SDA, SCL and GND [CITED SJ-252X-SMT p2] |
+| SJ2-25414D-SMT-TR | 4 conductors, 1 A / 12 V, and its land pattern is close to the PJ-242's (columns 1.7 / 5.4 / 9.1 against 1.7 / 5.4 / 9.2), so J3 and the block would not move. But Digi-Key holds 866 against SJ1's 53k, and it costs about the same ($1.55 at JLC, 96 in stock, C4992008) [CITED]. Keep it as the fallback if the Ambient block won't fit beside a 10.5 mm wide jack |
+
+## 2. Dew Probes 1-2 (`DEW_PROBE_BASE`, J4/J5): MJ1-3510-SMT-TR
+
+**Today:** SHOU HAN PJ-320D, 3.5 mm 4-pole SMD, C431535 (alt PJ-342, C668606), KiCad `Connector_Audio:Jack_3.5mm_PJ320D_Horizontal`. Rated 1 A (JLC listing). Required 0.33 mA (#38). Cable: "3.5 mm TS/TRS plug on the probe" (`connectors.toml`).
+
+Datasheet: <https://www.sameskydevices.com/product/resource/mj1-3510-smt.pdf> (rev 1.03, 09/12/2024; re-engineered in rev 1.02, 12/12/2022).
 
 | Item | Finding | Tag |
 |---|---|---|
-| MPN | **SJ2-25414D-SMT-TR**: 2.5 mm, right angle, SMT, gold-plated contacts, tape and reel | [CITED] p1–p2 |
-| Conductors | 4: pin 1 sleeve, 2 tip, 3 ring 1, 4 ring 2, 10 tip switch, 11 ring-1 switch | [CITED] p2 pin table |
-| Ratings | 12 V dc, **1 A**, 30 mΩ, −25 to 85 °C, 5,000 cycles. Against the 33 mA required and the 0.5 A stored today, this is a 2× higher datasheet rating | [CITED] p1 |
-| JLC / LCSC | C4992008, **Extended**, 96 in stock, $1.55 (qty 1) | [CITED] JLC parts backend, 2026-10-30 |
-| Distributors | Digi-Key 866 in stock, $1.34 (1) / $1.14 (10), Active | [CITED] digikey.com product 6619288, 2026-10-30 |
-| Other variants | SJ2-2541x A/B/C, SJ2-2540x, SJ2-2577x are listed at JLC with 0 stock. SJ1-42534-SMT-TR (C4992566, 60 in stock) is rated only 300 mA / 16 V | [CITED] JLC |
+| MPN | **MJ1-3510-SMT-TR**: 3.5 mm, right angle, SMT, gold flash, 600/reel. One model, no variants | [CITED] p1–p3 |
+| Conductors | pin 1 sleeve, 2 tip, 10 tip switch (touches the tip with no plug in). Mating plug Ø3.5, 14 mm | [CITED] p2 |
+| Ratings | 12 V dc, **1 A**, 50 mΩ to the plug (30 mΩ to the shunt), 100 MΩ, 500 V ac, −25 to 85 °C, 5,000 cycles. The same 1 A as stored today, now from a datasheet | [CITED] p1 |
+| JLC / LCSC | C4992325, **Extended**, **0 in stock**, $0.77 listed | [CITED] JLC parts backend, 2026-10-30 |
+| Distributors | Digi-Key **2,708** in stock, $1.56 (1) / $1.32 (10), Active, 12-week factory lead | [CITED] digikey.com product 659909, 2026-10-30 |
 
-**Body and land pattern** [CITED p2 drawing; positions along the axis are from the body face, behind the 0.8 mm nose]:
+**Plugs and #38** [INFERENCE from the p2 section A-A and plug drawing]:
+- **TS plug:** tip goes to #2, sleeve to #1. Fully correct.
+- **TRS plug:** the jack's sleeve spring sits 4.5 mm in from the nose front. On a standard TRS plug that point is on the sleeve, so tip and sleeve still connect and the ring touches nothing. The probe NTC is tip to sleeve, so the reading does not change.
+- **TRRS plug** (a phone headset cable): the 4.5 mm point may land on ring 2. It is not a supported cable.
+- Check a TRS plug in a sample [VERIFY].
+- **#38 effect:** #38 grounded rings 1 and 2 so a TRS plug's ring could not float on a board contact. With a mono jack there is no ring contact on the board at all. The rule changes from "rings grounded" to "no ring contacts". MartinLaza should confirm that, since #38 was a recorded decision.
+- **Tip switch (10):** leave it unconnected. An empty jack then reads as an open NTC, the same as today.
 
-| | PJ-242 (today) | SJ2-25414D |
+**Body** [CITED p2]:
+- 15.0 long, of which the nose is 3.0 (Ø5.0 ± 0.15).
+- 12.0 over the SMT legs; the body runs 5.0 / 4.5 either side of the axis.
+- 5.0 tall, **axis 2.50 ± 0.15 above the board**.
+- Two Ø1.5 locating pegs on the axis, 3.0 and 9.0 behind the face.
+
+**Land pattern** [CITED p2 "Recommended PCB Layout, Top View"]. The "Connector Edge" is the body face, and positions are measured behind it:
+
+| Pad | Contact | Behind the face | Across the axis (mouth up, as drawn) |
+|---|---|---|---|
+| #1 | sleeve | 2.8 | **+** side, inner edge 3.60 from the axis, 3.0 wide → centre +5.1 |
+| #10 | tip switch | 4.9 | **−** side, inner edge 3.10 from the axis, 3.0 wide → centre −4.6 |
+| #2 | tip | 9.3 (9.0 to the peg) | − side, centre −4.6 |
+| 2 × Ø1.8 holes | pegs | 3.0 and 9.0 | 0 |
+
+Pad lengths along the axis read 2.0 (#1, #2) and 1.5 (#10) [VERIFY against the "PCB Footprint" download].
+
+**Placement at J4 / J5** [INFERENCE from `board.toml`: J4 axis x 26.74, J5 axis x 55.92, rotation 90 so the mouth points to +y]:
+- **Edge:** keep the nose tip at y ≈ 119.45, as #185 placed it. The face then sits at y 116.45 and the body runs back to y 104.45, about where the PJ-320D's rear is (104.65).
+- **Pads at J4:** the jack turns 180° from the drawing.
+  - Sleeve #1: x 21.6, y 113.65.
+  - Tip switch #10: x 31.3, y 111.55.
+  - **Tip #2: x 31.3, y 107.15.**
+  - The pads span x 20.1–32.9, which clears J9 (courtyard to x ≈ 17.4) and J10 (from x ≈ 36.1).
+- **J4 clamp:** today's tip pad is at x 23.5. The tip moving to +x is the same conflict the SJ2-35364B had. DP-L1 puts UESD (USBLC6-2SC6, courtyard about 5.5 × 4.2 mm) straight above the tip pad, which is now x ≈ 29–34, y ≈ 99–104. That is **inside the H2 keep-out [27, 95.5, 34, 102.5]**. The free band between the keep-out (y 102.5) and the jack body (y 104.45) is under 2 mm, too small for a SOT-23-6. The options:
+  - (a) Move H2 (`locked = false`, #98). It is the Extension's standoff, so this touches #98/#185.
+  - (b) Run a 7–8 mm tip trace back to today's clamp spot. That breaks DP-L1 (clamp first).
+  - (c) Keep the PJ-320D on J4 only. That adds a second unique part ($3.07 per batch).
+- **J5:** the tip moves to x ≈ 60.5. The pads reach x 62.0, the edge of Stepper_Channel_2's rect (x 62). Dew_Probe_2's `at` moves about 7 mm right, and its parts stay left of x 62 [VERIFY in a placement pass].
+- **Front plate (#96):** the axis stays at 2.5 mm and the nose is Ø5.0, so **the plate holes don't change** (the PJ-320D's are at 2.5 mm).
+
+**Pin mapping (#79):** KiCad 10 has `Connector_Audio:AudioJack2_SwitchT` (pins T, S, TN). Name the project footprint's pads T = #2, S = #1, TN = #10, then map `{"T": f"PROBE{c}", "S": "GND"}` with TN not connected. KiCad has no MJ1-3510 footprint, so it is a project footprint in `hw/lib`.
+
+**Alternatives:** PJ-320D / PJ-342 don't fit (4 pads in two rows, different pegs). Record `no_alternative`. **JLC has no stock**, so a JLC-assembled board needs global sourcing or a consigned part. The other route is DNP with the builder hand-soldering. The pads sit wholly outside the body, so that is easy [INFERENCE].
+
+### 2.1 Also considered: SJ2-35364B-SMT-TR
+
+4 conductors with a tip switch, 1 A / 12 V dc, JLC C4991888 (100 in stock, $1.98 at qty 10). Digi-Key shows no stock and a 9-week lead [CITED]. It has the same +x tip-pad problem at J4. Its axis is about 2.1 mm high, so the plate holes would drop 0.4 mm. MJ1-3510 is cheaper, keeps the plate holes, and has Digi-Key stock. The SJ2 only wins if JLC stock matters more than the #38 ring rule.
+
+## 3. Dew Channels 1-2 (`DEW_BASE`, J9/J10): RCJ-04 against AV-5
+
+**Today:** BOOMELE AV-5, RCA, right angle, THT, C18080, no alternative, footprint `UpBox:RCA_BOOMELE_AV-5_Horizontal`. `rated_a = 1.0` is borrowed from the CUI RCJ-01 datasheet. `required_a = 1.65` (#30, 1.5 A × 1.1 trip), accepted risk. #188 asks whether PO-10's 3 A PWM case becomes the connector requirement.
+
+Sources:
+- RCJ-04 datasheet <https://www.sameskydevices.com/product/resource/rcj-04.pdf> (rev 1.07, 10/15/2026, "updated drawing").
+- AV-5 drawing AVK8 3.662.0005 (2006-10-23), `hw/datasheets/boomele-av-5-rca-datasheet.pdf`.
+
+### 3.1 Side by side
+
+| | AV-5 [CITED drawing] | RCJ-04 [CITED p2] |
 |---|---|---|
-| Body | 10.6 long + 1.5 nose, 5.0 wide (6.2 over the tabs) | 12.0 long + 0.8 nose, 5.0 wide (6.0 over the tabs), 4.0 tall |
-| Pad columns (along the axis) | 1.7 / 5.4 / 9.2 | 1.7 / 5.4 / 9.1 |
-| Pad rows (across) | 6.5 over the pads | 7.0 over the pads, 1.5 × 1.5 pads (6) |
-| Locating posts | Ø1.5 holes at 2.8 and 7.8 | Ø1.4 holes at 2.8 and 7.8 |
+| Body width × depth | 10 × 10 (19.3 overall − 9.3 barrel) | 10 × 10 |
+| Barrel | Ø8.4 × 9.3 | Ø8.3 ± 0.1 × 9.4 |
+| Height | 13.1 (5.1 above the axis + 8) | 13 |
+| Axis to foot bottom | **8** | 6.5 + 1.5 = **8.0** |
+| Axis to body floor between the feet | ≈ 6.45 (scaled) | **6.5** |
+| Front corner feet | ≈ 1.4 wide × 1.6 tall (scaled) | 1.5 wide × 1.5 tall |
+| Front pin (shell spring) | 4.4 behind the face, blade 2 wide across the axis, t 0.4 | 4.0 behind the face, blade 2 wide across the axis |
+| Rear pin (centre contact) | 8.3 behind the face, along the axis, t 0.3 | 8.5 behind the face, along the axis, hooked |
+| Pin length below the foot bottom | 3.2 / 4.5 | 2.5 / 2.4 |
+| PCB holes | slot 2.5 × 1.5 (front), slot 2.2 × 1 (rear) | slot 2.5 × 1 (front), slot 1 × 2.5 (rear), **plus 2 rectangles 1.8 × 1.7 at the front corners** (10.3 outer / 6.7 inner, 0 to 1.7 behind the face) |
+| Contact plating | Cu/Sn (QSn6.5-0.1) | terminal 1 nickel, terminal 2 tin (brass) |
+| Housing | ABS | PBT UL94V-0, 7 colours |
+| Rating | none | none (temperature −25 to 70 °C in the datasheet; Digi-Key lists −20 to 85 °C) |
 
-The two grids are almost the same. The PJ-242 looks like a copy of the SJ2-2541x land pattern [INFERENCE]. **The contact on each pad is not the same.** I read the SJ2 drawing as a top view with the mouth to the left, then turned it to J3's orientation (rotation 0, mouth at −y). The result:
+**These are the same body** [INFERENCE]. Outline, barrel, feet, axis height and pin shapes agree to within the drawings' ±0.2–0.3 mm. The pin positions differ slightly: 0.4 mm on the shell, 0.2 mm on the centre.
 
-| Pad position at J3 | PJ-242 (CONN-connector-list, still unverified, #19) | SJ2-25414D [INFERENCE from p2 drawing] |
-|---|---|---|
-| front, −x | 1 = sleeve → GND | 4 = ring 2 → AMB_SCL |
-| front, +x | 1G = tip → AMB_VDD | 1 = sleeve → GND |
-| middle, −x | 5 = ring 1 → AMB_SDA | 2 = tip → AMB_VDD |
-| middle, +x | 2 = ring 2 → AMB_SCL | 3 = ring 1 → AMB_SDA |
-| rear, −x | 4 = switch | 10 = tip switch, no connect |
-| rear, +x | 3 = switch | 11 = ring-1 switch, no connect |
+**The axis height depends on the footprint, not the part.** RCJ-04's two rectangles are holes for the 1.5 mm front feet; Digi-Key lists the part with a board lock [CITED digikey.com 408505]. With them, the feet drop into the board, the body floor sits on it, and the axis is **6.5**. Without them, the feet stand on the board and the axis is **8.0**, which is the AV-5 case. Revision 1's "axis 6.5, plate holes drop 1.5 mm" assumed the foot holes. Revision 1 also read the rectangles as tabs at ±5.15, 1.7 mm behind the face; that was wrong, and the table above corrects it.
 
-**Footprint and placement** [INFERENCE]:
-- J3 stays at (72.375, 0.3). The body runs 1.4 mm deeper into the board (rear at about y 12.3, against 10.9 today). Its courtyard reaches about x 76.2, and the Ambient Sensor block rect starts at x 76, so the block either moves 0.3 mm right or keeps its parts below y 12.5.
-- All four signal pads change sides, so the escapes in `docs/layout/ambient_sensor.md` (VDD and SCL in the right column) are re-routed. The block's parts can stay where they are.
-- The nose is the same Ø4 class. The cutout size probably stays, but check the axis height on a sample [VERIFY].
-- `board.toml` puts J3 on the **back** edge (y 0.3, beside USB-C), while `connectors.toml` and CONN-connector-list say `panel = "front"`. This note follows the board. The mismatch is a follow-up (§7).
+### 3.2 One footprint for both
 
-**Pin mapping (layout gate #79):** KiCad 10 ships `Connector_Audio:AudioJack4_SwitchTR1`, which matches the tip and ring-1 switches. The footprint pads would be T = 2, R1 = 3, R2 = 4, S = 1, with the switch pads left as no-connects. The `build.py` map becomes `{"2": "AMB_VDD", "3": "AMB_SDA", "4": "AMB_SCL", "1": "GND"}`. This mapping comes from a real manufacturer pin table, so the "verify on a sample" note on PJ-242 (#19) would go.
+Keep today's footprint with **no foot holes** (axis 8.0, plate holes unchanged), with the face flush with the board edge as now (centre pin at y 109.7):
 
-**Alternatives:** PJ-242 and PJ-242-X cannot be `alternative` on the SJ2 footprint unless a sample shows the contacts match the SJ2 pad by pad. Per the table above they probably don't. Record `no_alternative = "no stocked LCSC TRRS 2.5 mm part shares the SJ2-2541x pinout"` until a sample says otherwise [VERIFY].
+| Hole | AV-5 footprint today | RCJ-04 pin lands at | Fits? |
+|---|---|---|---|
+| Front (shell), drill 2.5 across × 1.5 along, centre 4.4 behind the face, spans 3.65–5.15 | AV-5 at 4.4 | 4.0, blade about 0.5 along the axis → 3.75–4.25 | yes [INFERENCE] |
+| Rear (centre), drill 1.0 across × 2.2 along, centre 8.3, spans 7.2–9.4 | AV-5 at 8.3 | 8.5. Same Sky's slot is 2.5 long, so the blade is about ≤ 1.9 → 7.55–9.45 | **marginal**, 0.05 over |
 
-## 2. Dew Probes 1-2 (`DEW_PROBE_BASE`, J4/J5)
+**Change the rear drill to 1.0 × 2.6, centred 8.4 behind the face** (spans 7.1–9.7). Then both parts fit with margin, and the pad grows from 1.6 × 2.8 to 1.6 × 3.2 [INFERENCE].
 
-**Today:** SHOU HAN PJ-320D, 3.5 mm 4-pole SMD, C431535 (alt PJ-342, C668606), KiCad footprint `Connector_Audio:Jack_3.5mm_PJ320D_Horizontal`. Rated 1 A (JLC listing). Required 0.33 mA (#38).
+Over a 1.6 mm board, RCJ-04's pins stick out about 0.9 / 0.8 mm. That is enough for a visible fillet, but shorter than the AV-5's 1.6 / 2.9 [INFERENCE]. Check a sample in the drilled footprint, both the fit and the solder joint [VERIFY].
 
-Datasheet: <https://www.sameskydevices.com/product/resource/sj2-35364b-smt-tr.pdf> (rev 1.05, 11/05/2024).
+**Which terminal is which** [INFERENCE]: the RCJ-04 layout labels the front slot "1" and the rear slot "2". Its schematic puts 1 on the barrel and 2 on the centre spring. So terminal 1 = shell (GND) and terminal 2 = centre (OUT). The project footprint keeps its own numbering (1 = centre, 2 = shield, after `Conn_Coaxial`), so the `build.py` map `{"1": OUT, "2": GND}` does not change.
 
-| Item | Finding | Tag |
-|---|---|---|
-| MPN | **SJ2-35364B-SMT-TR**: 3.5 mm, right angle, SMT, silver-plated, tape and reel (600/reel). There is only one variant, no suffix to choose | [CITED] p1–p3 |
-| Conductors | 4: pin 1 sleeve, 2 tip, 3 ring 1, 4 ring 2, 10 tip switch. Mating plug 14 mm (the standard 3.5 mm length) | [CITED] p2 |
-| TS / TRS plug | A TS plug's sleeve spans the sleeve and both ring contacts, and a TRS plug's ring lands on ring 1. With pins 1, 3 and 4 on GND, every plug grounds everything except the tip. **This keeps the #38 decision** | [INFERENCE] from the p2 contact order (1, 4, 3, 2 from the mouth) |
-| Tip switch (10) | Touches the tip contact with no plug in. Left unconnected, an empty jack reads as an open NTC, the same as today | [INFERENCE] |
-| Ratings | 12 V dc, **1 A**, 50 mΩ, −25 to 85 °C, 5,000 cycles. Same 1 A as stored today, and now from a datasheet rather than a JLC listing | [CITED] p1 |
-| JLC / LCSC | C4991888, **Extended**, 100 in stock, $2.36 (1) / $1.98 (10) | [CITED] JLC backend and LCSC API, 2026-10-30 |
-| Distributors | Digi-Key Active, $1.32 (1) / $1.12 (10), **no stock shown, 9-week lead time**. Arrow: 0 stock, 1,800 minimum | [CITED] Digi-Key search page; Arrow [VERIFY, secondary snippet] |
+**What the shared footprint buys:**
+- `DEW_BASE` gets an `alternative`: RCJ-041 (black). It is Digi-Key stocked (12,626, $2.07 / $1.76 at 10) and at JLC (C4992759, 22 in stock).
+- The `no_alternative` note on the RCA goes. #188's room beside the RCA does not change. J9/J10 placement and the end-plate holes (#96) do not change.
 
-**Body and land pattern** [CITED p2]: body 12.0 long + 2.0 nose (Ø5.5), 6.0 wide, 4.3 tall. Five SMD pads 2.0 (along the axis) × 2.9 (across), in two rows with their centres 4.5 mm either side of the axis. Pads 4, 3 and 10 are in one row, pads 1 and 2 in the other, at about 1.9 / 5.2 / 11.5 mm behind the body face. Two Ø1.1 locating holes on the axis, 1.9 and 6.5 mm behind the face [VERIFY: which reference line the 11.50 dimension uses].
+**What it doesn't buy:** a rating. Neither datasheet states a current or voltage. The 1 A figure stays borrowed from RCJ-01x, and the #30 1.65 A accepted risk stays. RCJ-04's 70 °C datasheet limit leaves about 19 K over the 50.5 °C inside air (PB-08) [INFERENCE]. AV-5 states no temperature at all.
 
-| | PJ-320D (today) | SJ2-35364B |
-|---|---|---|
-| Length incl. nose | 14.8 | 14.0 |
-| Over the pads, across | 9.0 (pads ±3.25, 2.5 long) | 11.9 (pads ±4.5, 2.9 long) |
-| Tip pad | rear, −x side at J4 (board x 23.5) | rear, **+x** side at J4 (axis + 4.5 = x 31.2) [INFERENCE: drawing turned 90° CCW so the mouth points to +y] |
+### 3.3 Also considered: RCJ-01x
 
-**Footprint and placement** [INFERENCE from `board.toml`]:
-- Keep the nose tip where #185 put it, in line with the Micro-Fit body faces at y ≈ 119.45. The body then spans y ≈ 105.45–117.45, which is 0.8 mm shorter at the rear than today.
-- The pads reach x 20.8–32.7 at J4 and 50.0–61.9 at J5. That clears J9 (courtyard to x ≈ 17.4) and J10 (from x ≈ 36.1).
-- **J4: the tip pad moves to x ≈ 31.2.** The Dew Probe placement puts UESD.1 at the tip pad (DP-L1: clamp first), and that spot is inside the **H2 standoff keep-out [27, 95.5, 34, 102.5]**. Dew_Probe_1's rect [20, 92, 34, 104] would have to move, or H2 would have to move. H2 is `locked = false` (#98), but it is the Extension's standoff, so moving it touches #98/#185.
-- **J5:** the tip pad moves to x ≈ 60.4. That is still inside Dew_Probe_2's rect [50, 94, 62, 104], but next to Stepper Channel 2's rect at x 62. The block's `at` moves about 8 mm right (from the tip pad at x 52.7).
-- The front cutouts (#96): the axis is about 2.1 mm above the board against 2.5 mm today, and the nose is Ø5.5. The plate holes drop about 0.4 mm [VERIFY: the 2.10 dimension reads as the axis height].
+RCJ-01x is the one Same Sky RCA with a stated rating: 24 V dc, **1 A**, −40 to 85 °C, 1,500 cycles. Datasheet: <https://www.sameskydevices.com/product/resource/rcj-01.pdf>, 08/12/2026 [CITED p1]. JLC has RCJ-014 (yellow) C4991844, 196 in stock at $1.69 [CITED].
 
-**Pin mapping (#79):** use KiCad 10's `Connector_Audio:AudioJack4_SwitchT1`, with pads named by the datasheet: T = 2 → PROBEn, R1 = 3 → GND, R2 = 4 → GND, S = 1 → GND, switch 10 not connected. KiCad has no Same Sky SJ2-3536x footprint, so the footprint is a project one in `hw/lib`. Same Sky's own "PCB Footprint" download could be the starting point if its licence allows.
-
-**Alternatives:** PJ-320D and PJ-342 do not fit this land pattern (different pad rows and holes). Record `no_alternative` [INFERENCE].
-
-## 3. Dew Channels 1-2 (`DEW_BASE`, J9/J10)
-
-**Today:** BOOMELE AV-5, RCA, right angle, THT, C18080, no alternative. `rated_a = 1.0` borrowed from the CUI RCJ-01 datasheet. `required_a = 1.65` (#30, 1.5 A × 1.1 trip), with an accepted risk. PO-10's "3 A PWM" is the switch's thermal case (REQ-PO), not a connector requirement. #188 asks whether it should become one.
-
-Datasheet: <https://www.sameskydevices.com/product/resource/rcj-04.pdf> (rev 1.07, 10/15/2026, "updated drawing").
-
-| Item | Finding | Tag |
-|---|---|---|
-| MPN | **RCJ-04x**, through hole, right angle, 2 contacts. Colour suffix: 1 black, 2 red, 3 white, 4 yellow, 5 blue, 6 green, 7 orange | [CITED] p1 |
-| Ratings | **No rated current, no rated voltage.** Contact resistance ≤ 30 mΩ, 500 V ac withstand, **−25 to 70 °C**, 5,000 cycles | [CITED] p1 spec table |
-| Against required | Neither the 1.65 A in `connectors.toml` nor the 1 A stored today is backed by this datasheet. At 1.65 A and 30 mΩ, each contact dissipates about 82 mW [INFERENCE]. 70 °C leaves about 19 K above the 50.5 °C inside air (PB-08) for self-heating plus the strap's heat [INFERENCE] | |
-| JLC / LCSC | RCJ-041 (black) C4992759 **22**; RCJ-043 (white) C4992825 6; RCJ-042/044/045/046/047 at 0. All Extended. RCJ-041 is $1.86 (1) / $1.81 (10) | [CITED] JLC backend, 2026-10-30 |
-| Distributors | RCJ-041: Digi-Key 12,626 in stock, $2.07 (1) / $1.76 (10), Active | [CITED] digikey.com product 408505 |
-
-**RCJ-01x, for comparison** (the series `rated_src` cites; <https://www.sameskydevices.com/product/resource/rcj-01.pdf>, 08/12/2026): **24 V dc, 1 A**, −40 to 85 °C, 1,500 cycles [CITED p1]. JLC has RCJ-014 (yellow) C4991844 with 196 in stock at $1.69, plus RCJ-012 (27), RCJ-011 (21) and RCJ-017 (22) [CITED]. Its body differs: 11.0 wide (11.6 over the shell legs), 12.0 tall, axis 6.6, three Ø2.6 shell holes 5.0 apart in a row and the centre pin Ø1.7 4.5 mm behind [CITED p2]. I did not do the placement check for RCJ-01x. It is in this note only because it is the one Same Sky RCA with a stated rating.
-
-**RCJ-04 body and land pattern** [CITED p2; VERIFY slot orientation]: body 10 wide × 10 deep × 13 tall, barrel Ø8.3 × 9.4 long, axis **6.5** mm above the board. Terminal 1 is 4.0 mm behind the body face and terminal 2 is 8.5 mm behind, both oval slots. Two board-lock tabs sit 1.7 mm behind the face, 10.3 mm apart.
-
-| | AV-5 (today, `hw/lib`) | RCJ-04 |
-|---|---|---|
-| Body | 10 wide, ≈ 10.1 deep | 10 wide, 10 deep |
-| Centre pin | 8.3 mm behind the face (pad 1) | 8.5 mm (terminal 2) |
-| Shell pin | 4.4 mm behind the face (pad 2) | 4.0 mm (terminal 1) |
-| Extra holes | — | 2 board-lock tabs at ±5.15, 1.7 mm behind the face |
-| Axis above the board | 8.0 (`[[counterpart]]`) | 6.5 |
-
-**Which terminal is which** [INFERENCE, VERIFY on a sample]: terminal 1 is nickel-plated brass and terminal 2 is tin-plated brass. The barrel in the photo is nickel. The side view shows the ground spring at 4.0 mm and the centre-pin tail at 8.5 mm. So **terminal 1 = shell (GND), terminal 2 = centre (OUT)**, the reverse of the AV-5 footprint's pad numbers. Number the new footprint's pads after the `Conn_Coaxial` symbol (1 = centre, 2 = shield) and note the datasheet numbers in its description. Then the `build.py` map `{"1": OUT, "2": GND}` stays as it is.
-
-**Footprint and placement** [INFERENCE from `board.toml`]:
-- J9 stays at x 12.15 and J10 at x 41.327, with the body face flush with the front edge. The centre pin moves to y 109.5, 0.2 mm further in, so PO4/PO5's OUT pour still covers it. The shell pin moves to y 114.0, 0.4 mm further out, so the GND pour reaches a little further.
-- The board-lock tabs at x 7.0 / 17.3 (J9) and 36.2 / 46.5 (J10), y 116.3, need small GND or unconnected holes in the front strip. They are close to the J4 and J5 pad rows (x 20.8 and 50.0) but clear.
-- **End plate (#96):** the RCA holes drop 1.5 mm (axis 6.5 against 8.0). The barrel is Ø8.3.
-- **#188 Micro-Fit beside each RCA:** the RCJ-04 body has the AV-5's width, so the room for a second footprint is the same. The board-lock tabs at ±5.15 sit where an overlapping Micro-Fit courtyard would go, so settle the tab holes in the same layout pass as #188.
-
-**Alternatives:** AV-5's pins are 3.9 mm apart against 4.5 mm, and it has no tab holes. It does not fit the RCJ-04 land pattern, so keep `no_alternative`. RCJ-041 to 047 differ only in housing colour [CITED p1], so the other colours can be the alternative, although JLC has stock of only two of them.
+It is a different body: 11.0 wide, 12.0 tall, axis 6.6, three Ø2.6 shell holes plus a centre pin. So it needs a new footprint, new plate holes, and a #188 re-check. Its stated 1 A still falls short of the 1.65 A required. It only replaces the borrowed figure with the part's own.
 
 ## 4. Footprints and alternatives at a glance
 
-| Connector | New footprint | Today's part as `alternative`? | KiCad symbol |
-|---|---|---|---|
-| Ambient (SJ2-25414D) | project, from the p2 land pattern | No, unless a PJ-242 sample matches the SJ2 contacts pad by pad [VERIFY] | `AudioJack4_SwitchTR1` |
-| Dew Probe (SJ2-35364B) | project, from the p2 land pattern | No: different pad rows and holes | `AudioJack4_SwitchT1` |
-| Dew Channel (RCJ-04x) | project, from the p2 land pattern | No: 3.9 mm vs 4.5 mm pitch, no tab holes. Another RCJ-04 colour can be | `Conn_Coaxial` (unchanged) |
+| Connector | Part | Footprint | `alternative` | KiCad symbol |
+|---|---|---|---|---|
+| Ambient (J3) | SJ1-42534-SMT-TR | new project footprint (p2 land pattern), #5/#6 as NC pads | SJ1-42535TS-SMT-TR (same land pattern, 0 at JLC). PJ-242 does not fit | `Connector_Audio:AudioJack4` |
+| Dew Probe (J4/J5) | MJ1-3510-SMT-TR | new project footprint (p2 land pattern) | none: PJ-320D / PJ-342 do not fit | `Connector_Audio:AudioJack2_SwitchT` |
+| Dew Channel (J9/J10) | AV-5 stays primary | today's footprint, rear drill 1.0 × 2.6 at 8.4 | **RCJ-04x** (any colour) [VERIFY on a sample] | `Conn_Coaxial` (unchanged) |
 
-The Extension Module uses the same RCA and PJ-320D parts (CONN-connector-list). A swap on the Base Unit should carry over to it when the Extension comes back into scope.
+The Extension Module uses the same RCA and PJ-320D parts (CONN-connector-list). Whatever the Base Unit picks should carry over when the Extension comes back into scope.
 
 ## 5. Cost
 
-Fee rule: $3.07 per unique Extended part per order batch. Batch = 5 boxes. Prices are JLC at qty 10 where shown, otherwise qty 1 [CITED JLC, 2026-10-30].
+Fee rule: $3.07 per unique Extended part per order batch. Batch = 5 boxes. Prices are JLC at qty 10 unless marked [CITED JLC / Digi-Key, 2026-10-30].
 
-| Connector | Qty/box | Today $/pc | Same Sky $/pc | Δ parts $/box | Δ unique Extended | Δ fee $/box |
+| Connector | Qty/box | Today $/pc | New $/pc | Δ parts $/box | Δ unique Extended | Δ fee $/box |
 |---|---|---|---|---|---|---|
-| Ambient | 1 | 0.244 | 1.55 (SJ2-25414D) | +1.31 | 0 (one replaces one) | 0 |
-| Dew Probe | 2 | 0.054 | 1.98 (SJ2-35364B) | +3.85 | 0 | 0 |
-| Dew Channel | 2 | 0.136 | 1.81 (RCJ-041) | +3.35 | 0 | 0 |
-| **All three** | | | | **≈ +8.51** | 0 | 0 |
+| Ambient | 1 | 0.244 | 1.53 (SJ1-42534) | +1.29 | 0 | 0 |
+| Dew Probe | 2 | 0.054 | 0.77 (MJ1-3510, JLC list, **0 stock**) / 1.32 (Digi-Key) | +1.43 / +2.53 | 0 | 0 |
+| Dew Channel | 2 | 0.136 | AV-5 stays; RCJ-041 only as the alternative (1.81) | 0 | 0 | 0 |
+| **Ambient + Dew Probe** | | | | **≈ +2.72** (JLC) | 0 | 0 |
 
-Stock per batch: 10 RCA, 10 probe jacks, 1 × 5 ambient. JLC covers about two batches of RCJ-041 (22), ten of SJ2-35364B (100) and nineteen of SJ2-25414D (96). Past that the routes are:
-- **JLC global sourcing or a consigned part**, so JLC still fits it. I did not check the fees or lead time [VERIFY].
-- **DNP, hand-soldered by the builder.** The RCJ-04 is THT and easy. On the 2.5 mm jack the SJ2 pads reach 1.0 mm past the body, and on the 3.5 mm one they lie wholly outside it, so a fine iron reaches them [INFERENCE]. The Dew Probe has no Digi-Key stock today (9-week lead).
+If J4 keeps the PJ-320D and only J5 takes the MJ1 (§2, option c), that adds one unique Extended part: +$3.07 per batch, +$0.61 per box.
+
+Stock per batch: 5 ambient, 10 probe jacks. JLC covers about 12 batches of SJ1-42534 (60) and **none** of MJ1-3510. The Dew Probe then needs one of these, both unchecked [VERIFY]:
+- JLC global sourcing, or a consigned part. I didn't check fees or lead time.
+- DNP and hand-soldering.
 
 ## 6. Decision table
 
-| Connector | Options | Cost / box | Layout impact | Sourcing risk | Recommendation |
+| Connector | Options | Cost / box | Layout impact | Sourcing | Recommendation |
 |---|---|---|---|---|---|
-| **Ambient Sensor (J3)** | (a) keep PJ-242 · (b) **SJ2-25414D-SMT-TR** (the proposed SJ-252x is TRS and does not work) | (b) +$1.31, fee unchanged | (b) new footprint on nearly the same grid. All 4 signal pads change sides, so re-route the Ambient block escapes. Body 1.4 mm deeper | (a) 1.8k at JLC, pinout unverified (#19) · (b) 96 at JLC, 866 at Digi-Key | **Switch to (b).** It needs 4 conductors, and SJ2-25414D brings a published pin table (closes the #19 sample check), 1 A, and local stock. PJ-242 becomes `no_alternative` unless a sample matches |
-| **Dew Probes (J4/J5)** | (a) keep PJ-320D · (b) **SJ2-35364B-SMT-TR** | (b) +$3.85, fee unchanged | (b) pads 3 mm wider across. Tip pad on the +x side: **Dew_Probe_1 runs into the H2 keep-out**, so move the block or H2. Dew_Probe_2 shifts about 8 mm right. Cutout about 0.4 mm lower | (a) 72k at JLC · (b) 100 at JLC, **no Digi-Key stock, 9 weeks** | **Keep (a) for v1** unless local buying matters more than re-placing J4 next to H2. If you switch, decide the H2 move first |
-| **Dew Channels (J9/J10)** | (a) keep AV-5 · (b) RCJ-04x · (c) RCJ-01x (rated 1 A, not placed) | (b) +$3.35, (c) ≈ +$3.1. Fee unchanged | (b) pins within 0.4 mm of today, plus 2 tab holes. **Plate holes drop 1.5 mm.** Tabs interact with #188 · (c) different body and 4 holes, not checked | (a) 2.7–3.1k at JLC · (b) 22 RCJ-041 at JLC, 12.6k at Digi-Key · (c) 196 RCJ-014 at JLC | **Don't switch to RCJ-04x.** It states no current rating and tops out at 70 °C, so it removes nothing from the #30 risk. If you want Same Sky here, evaluate RCJ-01x instead: rated 1 A / 24 V, so `rated_src` becomes its own part's datasheet. The 1.65 A accepted risk stays either way |
+| **Ambient Sensor (J3)** | (a) keep PJ-242 · (b) **SJ1-42534-SMT-TR** · (c) SJ2-25414D-SMT-TR | (b) +$1.29 · (c) +$1.31. Fee unchanged | (b) new land pattern 11.5 mm over the pads. **J3 to x ≈ 72.9 (J11), Ambient block about 3 mm right into 5.5 mm.** Escapes re-routed · (c) nearly today's grid, block stays | (a) 1.8k at JLC, pinout unverified (#19) · (b) 60 at JLC, **53k at Digi-Key** · (c) 96 at JLC, 866 at Digi-Key | **(b), if the Ambient block fits in 5.5 × 11 mm** after the placement pass. Otherwise (c). Either closes #19 with a published pin table and gives 1 A |
+| **Dew Probes (J4/J5)** | (a) keep PJ-320D · (b) **MJ1-3510-SMT-TR** · (c) SJ2-35364B-SMT-TR | (b) +$1.43 (JLC list) · (c) +$3.85. Fee unchanged | (b) plate holes unchanged. Tip pad on +x: **J4's clamp runs into the H2 keep-out**. J5 shifts about 7 mm right · (c) same J4 problem, plate holes 0.4 mm lower | (a) 72k at JLC · (b) **0 at JLC**, 2.7k at Digi-Key · (c) 100 at JLC, 0 at Digi-Key | **(b) electrically and mechanically**, but only after deciding H2 (#98) and the JLC route (consigned / global / DNP). Until then keep (a) for v1 |
+| **Dew Channels (J9/J10)** | (a) AV-5 only · (b) **AV-5 primary + RCJ-04x as the alternative on one footprint** · (c) RCJ-01x | (b) 0 | (b) rear drill 1.0 × 2.6 at 8.4. Axis and plate holes unchanged · (c) new footprint and plate holes | (a) 3.1k at JLC · (b) + RCJ-041 22 at JLC, 12.6k at Digi-Key · (c) 196 at JLC | **(b).** Same body, a one-drill change, and a Digi-Key-buyable second source. No rating gain: #30's accepted risk stays |
 
 ### Open questions for MartinLaza
 
-1. **Ambient:** accept SJ2-25414D-SMT-TR in place of the proposed SJ-252x (which is TRS)?
-2. **Dew Probe:** is local buying worth re-placing Dew Probe 1 around H2 (or moving H2, #98)? Or keep the PJ-320D for v1?
-3. **Dew Channel:** keep AV-5, or have RCJ-01x checked (footprint, plate cutout, #188)? If an RCA changes, which housing colour? JLC holds black RCJ-041 (22) and yellow RCJ-014 (196).
-4. **Required current:** does the RCA requirement stay at 1.65 A (#30), or become the 3 A PWM case of PO-10 that #188 raises? No Same Sky RCA states either.
-5. **Out of stock at JLC:** consigned or global-sourced parts, or DNP and hand-soldered by the builder?
-6. **Ambient panel:** `board.toml` has J3 on the back edge, while `connectors.toml` says front. Which is right?
+1. **Ambient:** go with SJ1-42534, accepting J3 at x ≈ 72.9 and a placement pass for the Ambient block? Or SJ2-25414D if the block doesn't fit?
+2. **Dew Probe, #38:** is "no ring contacts" (mono jack) acceptable in place of "rings grounded"?
+3. **Dew Probe, J4:** move H2 (#98), keep the PJ-320D on J4 only (+1 unique part), or accept a longer tip trace before the clamp (breaks DP-L1)?
+4. **Dew Probe, sourcing:** MJ1-3510 has 0 at JLC. Consigned, global sourcing, or DNP and hand-soldered?
+5. **Dew Channel:** adopt the shared footprint and RCJ-04x as the alternative? If so, which colour (JLC holds black RCJ-041 and white RCJ-043)? A sample check of pin fit and joint comes first.
+6. **Required current:** does the RCA stay at 1.65 A (#30) or become the 3 A PWM case (#188)? No Same Sky RCA states either.
+7. **Ambient panel:** `board.toml` has J3 on the back edge, while `connectors.toml` says front. Which is right?
 
 ## 7. Follow-ups found while researching (not acted on)
 
@@ -193,12 +265,16 @@ Stock per batch: 10 RCA, 10 probe jacks, 1 × 5 ambient. JLC covers about two ba
 
 ## 8. Sources
 
-- Same Sky SJ-252X-SMT datasheet, 09/12/2024, <https://www.sameskydevices.com/product/resource/sj-252x-smt.pdf>
-- Same Sky SJ2-25414D-SMT-TR datasheet, 09/12/2024, <https://www.sameskydevices.com/product/resource/sj2-25414d-smt-tr.pdf>
-- Same Sky SJ2-35364B-SMT-TR datasheet, rev 1.05, 11/05/2024, <https://www.sameskydevices.com/product/resource/sj2-35364b-smt-tr.pdf>
+- Same Sky SJ1-4253X-SMT datasheet, rev 1.07, 09/12/2024, <https://www.sameskydevices.com/product/resource/sj1-4253x-smt.pdf>
+- Same Sky MJ1-3510-SMT-TR datasheet, rev 1.03, 09/12/2024, <https://www.sameskydevices.com/product/resource/mj1-3510-smt.pdf>
 - Same Sky RCJ-04 datasheet, rev 1.07, 10/15/2026, <https://www.sameskydevices.com/product/resource/rcj-04.pdf>
 - Same Sky RCJ-01 datasheet, 08/12/2026, <https://www.sameskydevices.com/product/resource/rcj-01.pdf>
+- Same Sky SJ-252X-SMT, 09/12/2024, <https://www.sameskydevices.com/product/resource/sj-252x-smt.pdf>
+- Same Sky SJ2-25414D-SMT-TR, 09/12/2024, <https://www.sameskydevices.com/product/resource/sj2-25414d-smt-tr.pdf>
+- Same Sky SJ2-35364B-SMT-TR, rev 1.05, 11/05/2024, <https://www.sameskydevices.com/product/resource/sj2-35364b-smt-tr.pdf>
 - Same Sky terms of use, <https://www.sameskydevices.com/terms-of-use>
-- JLCPCB parts backend (`selectSmtComponentList`) and LCSC product API, read 2026-10-30: C4991836, C18623825, C4992008, C4991888, C4992759, C4992825, C4991844, C18080, C431535, C49284719
-- Digi-Key product pages: RCJ-041 (408505), SJ2-25414D-SMT-TR (6619288), search for SJ2-35364B-SMT-TR, read 2026-10-30
-- Repo: `hw/connectors/connectors.toml`, `hw/parts.toml`, `hw/base_unit/board.toml` (`[[part]]`, `[[block]]`, `[[keepout]]`, `[[counterpart]]`), `hw/base_unit/build.py`, `hw/lib/UpBox.pretty/*`, `hw/datasheets/xunpu-pj-242-datasheet.pdf`, KiCad 10 `Connector_Audio` library, `docs/requirements/CONN-connector-list.md`, REQ-PO PO-10, #188
+- BOOMELE AV-5 drawing AVK8 3.662.0005, `hw/datasheets/boomele-av-5-rca-datasheet.pdf`
+- JLCPCB parts backend (`selectSmtComponentList`), read 2026-10-30: C4992566, C4991678, C4992860, C4992325, C4992759, C4992825, C18080, C4991888, C4992008, C4991844
+- Digi-Key product pages, read 2026-10-30: SJ1-42534-SMT-TR (659908), MJ1-3510-SMT-TR (659909), RCJ-041 (408505), SJ2-25414D-SMT-TR (6619288)
+- KiCad 10 `Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal` (J11 courtyard)
+- Repo: `hw/connectors/connectors.toml`, `hw/parts.toml`, `hw/base_unit/board.toml` (`[[part]]`, `[[block]]`, `[[keepout]]`), `hw/base_unit/build.py`, `hw/lib/UpBox.pretty/*`, `docs/layout/dew_probe.md` (DP-L1, DP-L7), `docs/layout/ambient_sensor.md`, `docs/requirements/CONN-connector-list.md`, #38, #188
