@@ -98,6 +98,9 @@ def clear_routing(board):
     for t in gone:
         board.Delete(t)
     drop_group(board, POURS)
+    drop_group(board, "pcbgen stitching")  # --polish (#208)
+    for z in [z for z in board.Zones() if z.IsTeardropArea()]:  # KiCad's teardrops on the routed joints
+        board.Delete(z)
     return len(gone)
 
 
