@@ -33,6 +33,13 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | §3.3, MCU-19 | Test points | Not decided (#108 lists silkscreen; test points are not on it yet) | Review |
 | DFM-20/21/33, §3.2 | Silkscreen, pin-1 marks, CPL rotation | KiCad silk DRC warnings; CPL at G4 | Review |
 | GP-30…33, PW-37 | Bends and angles | `--check` fails any track off 0/45/90°; the fan-out stubs are snapped to those angles | Enforced |
+| CU-41, CU-42 | Pour necks and slivers | zone minimum width 0.2 mm at fill; `min_connection` 0.15 mm → DRC `connection_width` | Missing #207 |
+| CU-43 | Acute pour wedges | DRC `copper_sliver`, severity error once the In2.Cu warning is fixed | Warned; Enforced in #207 |
+| CU-44, CU-45 | Islands Always, filleted outlines | `zone()` in `layout.py` | Missing #207 |
+| CU-48 | ≥ 2 thermal spokes | `resolved_spokes = 2`, scoped so plane-net pads with their own via don't flag | Missing #207 |
+| CU-32 | Teardrops | polish step after `--route` | Missing #208 |
+| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing #208 |
+| CUR-08, review 7 | Via count ×1.25, pitch ≥ 1.5 mm on 12 V, rows across the flow | `ends` count; new pitch and arrangement check | Count enforced without the margin; margin, pitch and VMOT ends missing #209 |
 | PW-12, MOT-41, CUR-08 | Bypass and clamp parts reach the plane through more than one via | `[fanout] multi`: 2 vias a pad (3 on ≥ 4 mm²); `--check` warns about a short pad | Enforced (fan-out), warned (check) |
 | HV-*, RF-* | High voltage, antennas | The Base Unit has no net above 15 V and no radio; HV-04's < 15 V row (0.13 mm) is below the fab minimum | n/a |
 | STK-*, USB-20 impedance | Controlled impedance | #105: no impedance control, so USB FS follows USB-28 (short pair over unbroken GND) | n/a, review |

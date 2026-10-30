@@ -7,9 +7,9 @@
 | # | Topic | Conflict | Check / where | Default meanwhile |
 |---|---|---|---|---|
 | C1 | Crystal-to-clock-pin distance | Espressif C3/S3: >= 2.0 mm; Espressif C6 wording: 2.4 mm | Module/chip datasheet layout section | Use 2.4 mm if space allows |
-| C2 | Via current rule | TI AN-1149: 1 via per 200 mA; TI SLYT614/SLVA773: 1 via per amp; TI list 0.2-1.1 A each by size | IPC-2152 via data, JLC plating (18 um avg); Saturn PCB Toolkit | 1 via per 0.5 A, >= 2 per power transition |
+| C2 | Via current rule | TI AN-1149: 1 via per 200 mA; TI SLYT614/SLVA773: 1 via per amp; TI list 0.2-1.1 A each by size | IPC-2152 via data | Decided 2026-10-30: 1 A per 0.3 mm via with x1.25 margin, >= 2 (CUR-08, derived in docs/research/copper-polish.md) |
 | C3 | TI via-current list | Non-monotonic (12 mil 0.84 A vs 10 mil 0.81 A); diameter meaning unspecified | TI motor-driver doc | Order-of-magnitude ~1 A |
-| C4 | Thermal via spec | TI 0.3 mm/1-1.2 mm pitch; TI motor 8 mil hole/20 mil pad; NextPCB 0.2-0.25 mm at 0.6-1.0 mm pitch; Espressif >= 9; LCSC 9-25 | Specific IC datasheet exposed-pad layout | Datasheet figure; else 0.3 mm/1.0 mm pitch, tented |
+| C4 | Thermal via spec | TI 0.3 mm/1-1.2 mm pitch; TI motor 8 mil hole/20 mil pad; NextPCB 0.2-0.25 mm at 0.6-1.0 mm pitch; Espressif >= 9; LCSC 9-25 | Specific IC datasheet exposed-pad layout | Datasheet figure; else 0.3 mm/1.0 mm pitch, open on the Base Unit (decided 2026-10-30) |
 | C5 | Active part to board edge | 1-2 mm (BestPCBs) vs 3 mm (PCBPower) vs 3.35 mm (JLC fiducial keepout) | JLC PCBA technical guidelines page | >= 3 mm |
 | C6 | Decoupling distance | NextPCB < 0.5 mm / < 1 mm (inconsistent), ~3 mm; TI motor < 0.5 cm; own 2-3 mm | Vendor datasheet of the specific IC | <= 3 mm gate, target 1-2 mm |
 | C7 | USB intra-pair skew | 2 mil vs 20-50 mil in same source; hobby 0.5 mm FS / 0.1-0.15 mm HS | USB-IF HS design guidelines; TI SPRAAR7 (not fetched) | Tighter value |
@@ -20,9 +20,10 @@
 | C12 | Power trace width (ESP32) | "Other power": 10 mil (C3) vs 12-15 mil (ESP32) | Chip-specific Espressif page | Use the matching chip page |
 | C13 | I2C pull-up | Sensirion STC 10 kohm vs convention 2.2-4.7 kohm | Sensor datasheet, bus capacitance | Per sensor |
 | C14 | SEN6x vs SEN5x orientation | Different wording about vertical mount | Sensirion guide for the exact part | Per part guide |
-| C15 | Via-in-pad on 4-layer | JLC filled/capped default 6L+; 4-layer availability not stated | JLC order form/price | Avoid via-in-pad |
+| C15 | Via-in-pad on 4-layer | JLC POFV (filled, capped, 0.15-0.55 mm) default 6L+, offered on 4-layer at extra cost; price not published | JLC order form/price | Avoid via-in-pad; POFV allowed if the price is acceptable, decided in #174 |
 | C16 | Copper weight | JLC blog inconsistent on 3 oz+ multilayer | JLC capabilities page | 1 oz outer, 2 oz only if needed |
 | C17 | Trace-width table | Altium table internal/external not stated; TI thumb rules (12-15 mil/A) differ | IPC-2152 tables, JLC calculator | Use the wider result |
+| C18 | Thermal via covering | TI SLMA004B: mask on the bottom to stop wicking; TI SLMA002H: cap the top, bottom tenting adds voids | Voiding at bring-up | Open vias at 0.3 mm (decided 2026-10-30) |
 
 ### 8.2 Unconfirmed items and gaps
 
@@ -35,9 +36,9 @@
 | G5 | IEC clearance/creepage tables | IEC 60664-1, 62368-1, 60950 not retrieved; 60335-1 extract only; IPC-2221B values from a secondary site; IPC revision B vs C | IEC/IPC standards; Altium IPC-2221 calculator |
 | G6 | Slot width and creepage across slots | 1 mm min slot (PD2) recalled from memory | IEC 60664-1 |
 | G7 | Optocoupler isolation slots, mains-adjacent low-power circuits | Not researched | Standards, vendor notes |
-| G8 | Per-via current by drill/plating | No sourced per-via ampacity | IPC-2152; Saturn PCB Toolkit |
+| G8 | Per-via current by drill/plating | Derived from the IPC-2221 fit on the barrel (docs/research/copper-polish.md §3), not IPC-2152 via data | IPC-2152 (paywalled) |
 | G9 | 2 oz and external-layer trace-width tables; temperature rise beyond 10 C | Not retrieved | IPC-2152 tables |
-| G10 | Neck-down and thermal-relief derating | No source | IPC-2152 / Altium |
+| G10 | Neck-down and thermal-relief derating | Spokes derived (4 x 0.25 mm ~ 2.4 A at 10 K, docs/research/copper-polish.md); neck-down still no source | IPC-2152 / Altium |
 | G11 | JLC PCBA technical guidelines | Component spacing table, pad shape for 0402/0603, extended-part fee, stencil, tenting default | jlcpcb.com PCBA guidelines/capabilities |
 | G12 | IPC-7351 courtyard excess (0.25/0.5/1.0 mm) | From memory | IPC-7351 |
 | G13 | Rework clearance (hot-air nozzle 3-5 mm) | Not found | Rework guides |
@@ -49,7 +50,7 @@
 | G19 | AN2867 section 7.1 crystal layout text | Trace length limits, guard rules not retrieved | ST AN2867 |
 | G20 | USB-C CC resistors, shell RC | No source | USB-C spec / vendor notes |
 | G21 | BGA fan-out and decoupling pattern | Not sourced | Vendor guidelines |
-| G22 | Teardrop geometry; acute-angle threshold; copper balance/warpage numbers; island removal thresholds | No source | KiCad docs; fab notes |
+| G22 | Copper balance/warpage numbers | No source (teardrop geometry, sliver angle and island threshold now from KiCad 10, CU-32/43/44) | Fab notes |
 | G23 | Mounting-hole keepout, test-point policy for hobby boards | Conventions only | |
 | G24 | Switcher: hot-loop target in mm2/nH; SW-copper area; FB-to-SW distance; shielded vs unshielded inductor EMI | None in primary sources | Würth/TDK/Murata/ADI app notes |
 | G25 | Noisy-to-sensitive separation distances | None numeric | TI/ADI analog layout guides |
@@ -65,3 +66,7 @@
 | G35 | ESP32-C3 secondary NextPCB claims (keepout contents, <10 mm matching, 1 mm decoupling) | Not checked against Espressif | Espressif HDG |
 | G36 | JLC double-sided assembly fee/constraints | Not retrieved | JLC pricing page |
 | G37 | Castellated ">= 1 mm from board edge" | Ambiguous | JLC capabilities |
+| G38 | Stitching pitch | No vendor note for lambda/10-lambda/20; 5.5 mm decided | TI/ADI EMI app notes |
+| G39 | LFPAK/FET tab vias | Nexperia AN90003/AN90019 not reached (403) | Nexperia site |
+| G40 | Acid traps and 45 degree vs round pour outlines | No owning primary source | Fab DFM notes |
+| G41 | Headless teardrops | Whether the pcbnew Python API can add teardrops without the GUI (#208) | KiCad 10 API |
