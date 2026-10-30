@@ -208,6 +208,28 @@ def distances(board, cfg, comps):
     return fails, lines
 
 
+def loops(board, cfg, comps):
+    """Loop areas of each placed block instance (#165): `loop` in its [placement], each row a `path` of
+    "ROLE.pad" in loop order (a hot loop such as Cin -> VIN -> GND -> Cin, or a decoupling loop cap -> supply pin ->
+    GND pin -> cap). The area is the polygon through the pad centres, before routing; it fails above `max` mm²."""
+    fails, lines = 0, []
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    for blk, spec, by_role, xf, rot in layout.instances(cfg, comps, fps):
+        for lp in spec.get("loop", []):
+            pts = []
+            for step in lp["path"]:
+                role, pad = step.rsplit(".", 1)
+                c = by_role[role].FindPadByNumber(pad).GetPosition()
+                pts.append((to_mm(c.x), to_mm(c.y)))
+            area = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
+            ok = area <= lp["max"]
+            fails += not ok
+            refs = " ".join(f"{by_role[s.rsplit('.', 1)[0]].GetReference()}.{s.rsplit('.', 1)[1]}" for s in lp["path"])
+            lines.append(f"{'ok  ' if ok else 'FAIL'} loop {blk['sheet']} {lp['name']}: {area:.2f} mm² "
+                         f"(max {lp['max']}), {refs}")
+    return fails, lines
+
+
 def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     """Copper of `zones` on the line through (x, y) along (nx, ny), within ±window: the summed width (mm) of every
     part inside the filled copper (copper on both sides of a hole carries current in parallel), and the outermost
@@ -422,7 +444,8 @@ def run(pcb, cfg, sch, out, unrouted=False):
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
     roles = {}
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
+    for f, l in (carriers(board, cfg), distances(board, cfg, comps), loops(board, cfg, comps), tracks(board, cfg),
+                 spines(board, cfg, roles)):
         fails += f
         lines += l
     lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)

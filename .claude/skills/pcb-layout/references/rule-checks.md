@@ -14,8 +14,8 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | CUR-07, CUR-08, PW-53 | Vias per amp at a layer change | `ends` in each `[[spine]]`: vias near each SMD end against `[copper] via_current`, their resistance added to the spine length | Enforced on the 12 V spine; not yet on block carriers (VMOT) |
 | §3.7, MCU-07, PW-06/07/10, MOT-04/05, USB-01, PW-12 | Decoupling cap, TVS and ESD part close to their pin or connector | `near` (pad → pad, `max` mm) in `[placement.<block>]` | Declared, so every block must declare one per cap/protection part |
 | MOT-02/03/10, BLDC-08, AN-33 | Kelvin and sense routing, sense resistors symmetric | `near` for placement; the sense routes in the block's `copper` | Declared, review |
-| PW-01/08, MOT-04, BLDC-02 | Hot-loop area | — | Missing #165 |
-| MCU-30, §3.7 loop | Decoupling loop polygon | — | Missing #165 |
+| PW-01/08, MOT-04, BLDC-02 | Hot-loop area | `loop` rows in a block's `[placement]`: pad-centre polygon area against `max`, pre-route | Enforced where declared (Logic Power buck input, #165); other converters still to declare |
+| MCU-30, §3.7 loop | Decoupling loop polygon | `loop` rows (cap pad → supply pin → VSS → cap GND pad) beside `near` | Enforced where declared (MCU VDD, VREF+, VBAT, #165) |
 | §6.4 | HPWL, ratsnest crossings, congestion ≤ 0.7 | `--check` reports them per block and board-wide (`[metrics]`, `metrics.py`) and writes `out/congestion.png`; a `warn` line when cells exceed 0.7 | Reported, not failed (#165) |
 | §6 | Block variants scored by one scorer | `pcbgen --variant opt.toml` runs one variant through the same `--check` on a scratch copy; scoring and the §6.7 table are by hand | Partly; metrics #165, scorer #167 |
 | MOT-01, MOT-40, §3.6, PW-55 | Thermal vias and copper under hot parts, L2 unbroken under them | — | Missing #112 |

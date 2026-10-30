@@ -171,7 +171,8 @@ oz_mm = 8.7
 path = [[26.0, 48.0], [26.0, 41.5]]   # QHS source pads to the CBULK + pad
 window = 11.5
 layers = { "F.Cu" = 11.6, "In2.Cu" = 17.1, "B.Cu" = 17.1 }
-pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [[14.9, 28.4, 32.0, 52.7]], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }
+pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [], "B.Cu" = [[14.9, 28.4, 32.0, 52.7]] }   # L3 is the +12V plane's own copper: a
+# second same-net zone there left notches against it (the copper_sliver warning after #201); only vias join it here
 vias = { pitch = 3.0, across = 2.5, half = 4.5 }
 ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
 [[spine]]
@@ -658,6 +659,12 @@ near = [
   { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
   { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
+]
+# Hot loops (#165, pcb-layout PW-01/PW-08): pad centres in loop order, area before routing. The max is the area as
+# placed on 2026-10-30 plus 10 %, a regression guard: TI gives no number, only "as close as possible" (SLVSE22B 11.1)
+loop = [
+  { name = "input (100 nF)", path = ["CIN2.1", "UBUCK.5", "UBUCK.2", "CIN2.2"], max = 3.3 },
+  { name = "input (2.2 uF)", path = ["CIN1.1", "UBUCK.5", "UBUCK.2", "CIN1.2"], max = 7.6 },
 ]
 
 # Stepper Supply (TPS259470L, SLVSFC9C 11.2): IN from the switch row above, VMOT out below towards the drivers,
@@ -1299,6 +1306,13 @@ near = [
   { role = "RUARTPU", pad = "2", to = "55", max = 5.0, face = false },  # pulls the bus side of RUART, not the pin
   { role = "RSCL",    pad = "2", to = "60", max = 4.0 },
   { role = "RSDA",    pad = "2", to = "61", max = 4.5 },
+]
+# Decoupling loops (#165, pcb-layout MCU-30, 3.7): cap pad -> supply pin -> VSS (pin 9) -> cap GND pad; max as
+# placed on 2026-10-30 plus 10 %, a regression guard beside the `near` rows
+loop = [
+  { name = "VDD 100 nF", path = ["CVDD2.1", "U1.8", "U1.9", "CVDD2.2"], max = 0.9 },
+  { name = "VREF+ 100 nF", path = ["CREF2.1", "U1.7", "U1.9", "CREF2.2"], max = 2.0 },
+  { name = "VBAT 100 nF", path = ["CVBAT.1", "U1.6", "U1.9", "CVBAT.2"], max = 3.1 },
 ]
 # MCU-10: no tracks or vias of any net between Y1's pads (pads at +-1.85 mm, 2 mm long: the gap is +-0.85), across
 # its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no rule there on the block test.
