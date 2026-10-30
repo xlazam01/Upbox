@@ -183,7 +183,8 @@ SERVO = {  # servo_rail.kicad_sch
     "CEO": ("C29823", 4.7e-6), "DSE": ("C477994", None),  # #81: eFuse OUT capacitor (8.3.1) and servo signal ESD clamp
 }
 LIGHT = {  # light_output.kicad_sch
-    "U1": ("C3662793", None), "CEF": ("C49678", 100e-9), "RILM": ("C25879", 2.2e3), "CDVDT": ("C1538", 4.7e-9),
+    "U1": ("C3662793", None), "CEF": ("C49678", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
+    "RILM": ("C25879", 2.2e3), "CDVDT": ("C1538", 4.7e-9),
     "CTMR": ("C1538", 4.7e-9), "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
     "U2": ("C527401", None), "CIN1": ("C29823", 4.7e-6), "CIN2": ("C29823", 4.7e-6), "CVCC": ("C52923", 1e-6),
     "RSNS1": ("C2929805", 0.1), "RSNS2": ("C2929805", 0.1), "RSNS3": ("C2929805", 0.1),  # RSNS1 + (RSNS2 ‖ RSNS3)

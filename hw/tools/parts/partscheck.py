@@ -23,8 +23,8 @@ def check(netlist, parts):
     bad, fee = [], set()
     for c in ET.parse(netlist).getroot().find("components"):
         ref = c.get("ref")
-        if ref.startswith("#"):
-            continue
+        if ref.startswith("#") or any(q.get("name") == "exclude_from_bom" for q in c.iter("property")):
+            continue  # power symbols, and board copper with no BOM line (test pads, #175)
         fields = {f.get("name"): (f.text or "") for f in c.iter("field")}
         fp = c.findtext("footprint") or ""
         lcsc = fields.get("LCSC", "")

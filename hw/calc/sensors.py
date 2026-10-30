@@ -79,8 +79,9 @@ AMBIENT = {  # ambient_sensor.kicad_sch (Base Unit)
     "RPSDA": ("C25879", 2.2e3), "RPSCL": ("C25879", 2.2e3), "UESD": ("C7519", None),
 }
 PROBE_HEAD = {"U1": ("C7461846", None), "C1": ("C1525", 100e-9)}  # probe_head.kicad_sch (break-off tab)
+INTERNAL = {"U1": ("C7461846", None), "C1": ("C1525", 100e-9)}  # internal_sensor.kicad_sch (#188, inside air)
 DEW = {"RPU": ("C25744", 10e3), "RS": ("C11702", 1e3), "CF": ("C1525", 100e-9),  # dew_probe.kicad_sch, per probe
-       "UESD": ("C7519", None)}  # #81: ESD clamp on the jack tip, I/O1 only, VBUS on +3V3
+       "UESD": ("C7519", None), "CVBUS": ("C1525", 100e-9)}  # #172: 100 nF at UESD VBUS (ST Fig. 18)  # #81: ESD clamp on the jack tip, I/O1 only, VBUS on +3V3
 PROBES_ON_VREF = 2  # Dew Probes 1-2 on the Base Unit pull up to VREF+
 R_TOL = 0.01
 
@@ -273,7 +274,7 @@ def checks():
     for table, ref, v in ((DEW, "RPU", v_hi), (DEW, "RS", v_hi), (AMBIENT, "RPSDA", v_hi)):
         out.append(at_most("SN-11", f"{ref} power / rating", v ** 2 / val(table, ref) / part(table, ref)["power_w"], 0.5, "",
                            "whole rail across it, upper bound"))
-    for table, ref in ((AMBIENT, "CAMB"), (DEW, "CF"), (PROBE_HEAD, "C1")):
+    for table, ref in ((AMBIENT, "CAMB"), (DEW, "CF"), (PROBE_HEAD, "C1"), (INTERNAL, "C1")):
         out.append(at_least("SN-11", f"{ref} rating / +3V3 max", part(table, ref)["voltage_v"] / v_hi, 2.0, ""))
     return out
 
@@ -281,6 +282,7 @@ def checks():
 def report():
     lines = []
     for title, table in (("Ambient Sensor (Base Unit)", AMBIENT), ("Probe head (break-off tab)", PROBE_HEAD),
+                         ("Internal Sensor (Base Unit, #188)", INTERNAL),
                          ("Dew Probe input (per probe)", DEW)):
         lines += [f"{title}:", "", "| Ref | Part | Value |", "|---|---|---|"]
         lines += [f"| {r} | {PARTS[c]['mpn']} ({c}) | {v if v is not None else ''} |" for r, (c, v) in table.items()]

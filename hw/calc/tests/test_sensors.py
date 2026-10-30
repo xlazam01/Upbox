@@ -21,7 +21,7 @@ def test_check_ids_exist_in_the_contract():
 
 
 def test_design_parts_are_approved():
-    for ref, (lcsc, _) in [*sn.AMBIENT.items(), *sn.PROBE_HEAD.items(), *sn.DEW.items()]:
+    for ref, (lcsc, _) in [*sn.AMBIENT.items(), *sn.PROBE_HEAD.items(), *sn.INTERNAL.items(), *sn.DEW.items()]:
         part = sn.PARTS[lcsc]
         if part["class"] != "basic":
             assert part.get("alternative") in sn.PARTS, f"{ref} {lcsc} needs a listed alternative"

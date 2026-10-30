@@ -28,6 +28,7 @@ class Part:
         self.text = {}  # field -> (x, y, justify or None) in grid units; absent = hidden at the origin
         self.lib_text = False  # True: keep the library's field placement (power symbols)
         self.dnp = False  # True: footprint only, not fitted at assembly (no setup fee)
+        self.in_bom = True  # False: board copper only, no BOM line or placement file entry (a test pad, #175)
 
     @property
     def power(self):
