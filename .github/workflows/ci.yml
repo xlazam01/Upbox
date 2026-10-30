@@ -7,7 +7,7 @@ on:
 
 jobs:
   firmware:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,7 +24,7 @@ jobs:
         run: pio test -d fw -e native
 
   pin-map:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
         run: python fw/pinmap/pinmap.py --check
 
   schematic-rules:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,7 +59,7 @@ jobs:
           python -m schcheck $projects
 
   schematic-generator:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     # same KiCad as the designers' install: the generator embeds its stock symbols in every sheet (ADR 0008)
     container:
       image: kicad/kicad:10.0.0
@@ -97,7 +97,7 @@ jobs:
           done
 
   board-checks:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     # #110: pcbgen --check on every committed board (DRC with schematic parity and the project checks), and the
     # committed summaries must be what the check gives now. No routing: Freerouting isn't deterministic (ADR 0012).
     container:
@@ -131,7 +131,7 @@ jobs:
                  echo "out/ differs from what pcbgen --check gives: run it and commit out/"; exit 1; }
 
   host-software:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
