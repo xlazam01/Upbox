@@ -16,7 +16,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | MOT-02/03/10, BLDC-08, AN-33 | Kelvin and sense routing, sense resistors symmetric | `near` for placement; the sense routes in the block's `copper` | Declared, review |
 | PW-01/08, MOT-04, BLDC-02 | Hot-loop area | — | Missing #165 |
 | MCU-30, §3.7 loop | Decoupling loop polygon | — | Missing #165 |
-| §6.4 | HPWL, ratsnest crossings, congestion ≤ 0.7 | — | Missing #165 |
+| §6.4 | HPWL, ratsnest crossings, congestion ≤ 0.7 | `--check` reports them per block and board-wide (`[metrics]`, `metrics.py`) and writes `out/congestion.png`; a `warn` line when cells exceed 0.7 | Reported, not failed (#165) |
 | §6 | Block variants scored by one scorer | `pcbgen --variant opt.toml` runs one variant through the same `--check` on a scratch copy; scoring and the §6.7 table are by hand | Partly; metrics #165, scorer #167 |
 | MOT-01, MOT-40, §3.6, PW-55 | Thermal vias and copper under hot parts, L2 unbroken under them | — | Missing #112 |
 | CU-20, AN-01, PW-35, GP-03 | Ground plane ≥ 75 % intact, no splits under loops | L2 is a solid GND `[[plane]]`; #112 checks it under hot parts only | Partly #112, review |

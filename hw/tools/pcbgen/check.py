@@ -10,6 +10,7 @@ import time
 
 import pcbnew
 import layout
+import metrics
 import pcbgen
 from pcbgen import mm, to_mm, vec
 
@@ -424,6 +425,7 @@ def run(pcb, cfg, sch, out, unrouted=False):
     for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
         fails += f
         lines += l
+    lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)
     pcbgen.save(board, pcb)
     counts = drc(pcb, out)
     summary = ["DRC (kicad-cli, schematic parity):"]

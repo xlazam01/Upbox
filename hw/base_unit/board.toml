@@ -113,6 +113,13 @@ net = "+12V_IN"
 layer = "In2.Cu"
 name = "+12V plane"
 
+# Placement metrics (#165, pcb-layout §6.4), reported by --check. `power`: routed supply nets, reported on their own
+# line and left out of the totals. `critical`: nets whose HPWL counts `critical_weight` times.
+[metrics]
+power = ["+3V3"]
+critical = ["/USB_D?", "/D?_CONN", "/SWCLK", "/SWDIO", "/NRST", "Net-(U801-PF?)", "Net-(U302-FB)", "Net-(U901-VSENSE)"]
+critical_weight = 3
+
 # Plane nets: every SMD pad on the board gets its own via to its plane before autorouting
 [fanout]
 nets = ["GND", "+12V_IN"]
