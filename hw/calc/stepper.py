@@ -105,7 +105,7 @@ CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
     "DHE": ("C477994", None),  # #81: motor output capacitors (Figure 3.4) and the home input ESD clamp
 }
 SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in parallel, value per board
-    "U1": ("C3662793", None), "CIN": ("C49678", 100e-9),
+    "U1": ("C3662793", None), "CIN": ("C49678", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3),  # Base: 750 Ω; Extension: 2 x 3.3 kΩ (C25890) = 1.65 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
@@ -312,6 +312,8 @@ def checks():
     out.append(at_most("ST-08", "current-limit blanking, max", t_tmr_max, 10e-3, "s", "a jammed output is cut within 10 ms"))
     out.append(at_least("ST-08", "CDVDT rating / (VIN + 5 V)", spart("CDVDT")["voltage_v"] / (V_RAIL_MAX + 5), 2.0, ""))
     out.append(at_least("ST-08", "CIN rating / rail", spart("CIN")["voltage_v"] / V_RAIL_MAX, 2.0, ""))
+    out.append(at_least("ST-08", "CEO rating / rail", spart("CEO")["voltage_v"] / V_RAIL_MAX, 2.0, "",
+                        "#172: 4.7 uF X7R 1206 keeps >= 1 uF (SLVSFC9C 8.4.1) at 15 V even at -60 % DC bias"))
 
     # ST-09: enable and fault lines (off at power-up)
     v_en_reset = I_EN_LKG * sval("REN") * (1 + R_TOL)

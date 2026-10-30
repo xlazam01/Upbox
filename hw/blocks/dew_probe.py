@@ -17,9 +17,10 @@ Requirements: SN-08, SN-09, SN-10, SN-11, SN-12, SN-13, SN-14 (docs/requirements
 Status: REVIEW
 Interface: VREF_PROBE (in); ADC (out); PROBE (bidir); +3V3, GND (system rails)
 Key refs: values and checks hw/calc/sensors.py; deviations in REQ-SN (approved on PR #62 and #81)
+Bulk capacitors: C2 (CVBUS, 100 nF at the clamp's VBUS pin on +3V3, ST Doc ID 11265 Fig. 18, #172)
 Open: the jack's other contacts go to GND at the root (PJ-320D); U1 next to the jack."""
 
-CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
+CODES = {"RPU": "C25744", "RS": "C11702", "CF": "C1525", "UESD": "C7519", "CVBUS": "C1525"}  # role -> LCSC, as in DEW of hw/calc/sensors.py
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 
 FUNCTION = """One Dew Probe input: a 10 kΩ NTC thermistor on a 3.5 mm jack, for the temperature the dew control works from.
@@ -61,6 +62,10 @@ def build():
         p.nc(u.pin(n))
     p.part("power:+3V3", "#PWR2", "+3V3", u.pin(5), txt="lib")
     p.part("power:GND", "#PWR3", "GND", u.pin(2), txt="lib")
+    cvb = p.part("Device:C", "C2", "100nF 16V X7R", (80, 80), 0, "Capacitor_SMD:C_0402_1005Metric", Role="CVBUS",
+                 **lcsc(CODES["CVBUS"]))  # #172: at the clamp's VBUS pin (ST Fig. 18)
+    p.part("power:+3V3", "#PWR4", "+3V3", cvb.pin(1), txt="lib")
+    p.part("power:GND", "#PWR5", "GND", cvb.pin(2), txt="lib")
     p.wire(rs.pin(2), cf.pin(1), (86, 60))
     p.junction(cf.pin(1))
     p.part("power:GND", "#PWR1", "GND", cf.pin(2), txt="lib")

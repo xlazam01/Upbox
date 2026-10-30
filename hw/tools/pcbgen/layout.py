@@ -349,7 +349,8 @@ def place_blocks(board, cfg, comps, fps):
                 g.RemoveItem(fp)
             fp.SetOrientationDegrees((r + rot) % 360)
             fp.SetPosition(vec(*xf(dx, dy)))
-            if fp.GetAttributes() & pcbnew.FP_SMD:  # no room for references on the silkscreen at 0402
+            if fp.GetAttributes() & pcbnew.FP_SMD or fp.GetReference().startswith("TP"):  # no room for references
+                # on the silkscreen at 0402; test pads (#175) wait for the silkscreen decision (#108)
                 fp.Reference().SetLayer(pcbnew.F_Fab)
         unplaced = sorted(fp.GetReference() for role, fp in by_role.items() if role not in {r for r, _, _ in roles})
         print(f"  {blk['sheet']}: {len(roles) - len(kept)} placed"

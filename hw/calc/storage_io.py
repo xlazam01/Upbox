@@ -96,6 +96,7 @@ ADDR = {  # internal I2C bus, 7-bit addresses (#39)
     "TLA2528 (Extension Module)": decided(0x10, "", "#39: TLA2528 at 0x10, ADDR resistors not fitted (SBAS961A Table 2 p15)"),
     "TCA6416A": decided(0x20, "", "#39: TCA6416A at 0x20, ADDR to GND (SCPS194F Figure 9-1 note A)"),
     "INA226 input": decided(0x40, "", "#39: INA226 input 0x40"),
+    "SHT40 internal": decided(0x44, "", "#188: SHT40-AD1F inside-air sensor, fixed 0x44 (SHT4x Table 7); free since #126"),
     "AT24C256C": decided(0x50, "", "#39: AT24C256C at 0x50, A2-A0 to GND (Atmel-8568F section 7 p9)"),
 }
 N_INA = sum(name.startswith("INA226") for name in ADDR)  # the input one only (#126 and its follow-up dropped the Light and Servo ones)
