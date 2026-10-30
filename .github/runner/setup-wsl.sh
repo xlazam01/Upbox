@@ -11,6 +11,9 @@ VERSION=2.338.2            # https://github.com/actions/runner/releases
 LABELS=self-hosted,linux,x64
 GH="gh.exe"
 
+# host compiler for the firmware job's native tests (GitHub's hosted images ship it)
+sudo apt-get update -qq && sudo apt-get install -y -qq build-essential
+
 # Docker: the KiCad jobs run in the kicad/kicad container
 if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sudo sh
