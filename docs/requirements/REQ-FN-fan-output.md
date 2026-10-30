@@ -50,7 +50,7 @@ Decided on #83, 2026-10-26:
 
 ## Application circuit and deviations
 
-U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 100 nF 50 V 0805 and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ5226B (C19077421, Preferred; BZT52C3V3 alternative, #152) and CT 10 nF at the MCU side, `FAN_TACH` out.
+U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0805) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 4.7 µF 50 V X7R 1206 (≥ 1 µF at OUT per SLVSFC9C §8.3.1 after DC bias, #172) and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ5226B (C19077421, Preferred; BZT52C3V3 alternative, #152) and CT 10 nF at the MCU side, `FAN_TACH` out.
 
 The deviations and design choices below were approved by MartinLaza on 2026-10-26 (#83), including the current-limited PWM sink (option 1) and its ≥ 3.3 kΩ fan pull-up limit.
 
@@ -61,7 +61,7 @@ The deviations and design choices below were approved by MartinLaza on 2026-10-2
 | PWM drive | Intel spec: open drain sinking up to 5 mA at ≤ 0.8 V | 2N7002 with a 330 Ω source resistor: sinks at most 7.4 mA | Decided 2026-10-26 (option 1). It survives 16.5 V on the pin indefinitely (Q1 108 °C, limit 120 °C), but it guarantees ≤ 0.8 V only for a fan pull-up ≥ 3.3 kΩ, not the full 5 mA of the spec |
 | PWM default | — | 10 kΩ pull-up on PA3: sink on, fan PWM low, at reset | PA3 is the bootloader's USART2_RX probe pin, kept at the UART idle level (pin-map rule). The eFuse is off at reset, so the fan does not run |
 | Tach input | — | the stepper home input circuit (10 k pull-up, 10 k series, 3.3 V zener, 10 nF) | Survives 12 V on the pin and reuses parts and checks already on the Base Unit (ST-07) |
-| Output clamp | not specified | SS14 from `FAN_VP` to GND, COUT 100 nF | Holds the eFuse output above about −0.5 V when cable inductance is cut, as REQ-FP's SS34 clamps do; COUT is the output's ESD measure, as on the Power Outputs |
+| Output clamp | not specified | SS14 from `FAN_VP` to GND, COUT 4.7 µF | Holds the eFuse output above about −0.5 V when cable inductance is cut, as REQ-FP's SS34 clamps do; COUT is the output's ESD measure, as on the Power Outputs |
 
 ## Open points
 

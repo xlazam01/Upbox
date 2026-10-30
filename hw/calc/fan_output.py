@@ -22,6 +22,9 @@ ILIM_6650 = (ds(0.425, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 6.65 kΩ")
 K_ILIM = ds(3334, "Ω·A", S_EF, "SLVSFC9C p30 Equation 5: RILM = 3334 / ILIM")
 RILM_MAX = ds(6650, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM max")
 
+C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
+C_BIAS_EO = assume(0.7, "", "4.7 µF 50 V X7R 1206 capacitance left at 11-16 V DC bias; no capacitor datasheet")
+
 # ---------------------------------------------------------------- output clamp: SS14 (MDD)
 VRRM_D = ds(40, "V", S_D, "Rev 2025A5 p1 SS14 VRRM")
 IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 SS14 IF(AV)")
@@ -57,7 +60,7 @@ DESIGN = {
     "RILMA": ("C25900", 4.7e3), "RILMB": ("C25867", 1.5e3),   # in series: 6.2 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
-    "COUT": ("C49678", 100e-9), "DOUT": ("C2480", None),
+    "COUT": ("C29823", 4.7e-6), "DOUT": ("C2480", None),
     "RPU": ("C25744", 10e3), "Q1": ("C8545", None), "RS": ("C25104", 330),
     "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C19077421", 3.3), "CT": ("C15195", 10e-9),
 }
@@ -128,6 +131,11 @@ def checks():
                        f"rise {1e3 * t_rise:.0f} ms"))
     sr_slow = st.K_DVDT / (val("CDVDT") * 1e12 * (1 + C_TOL)) * st.I_DVDT[0] / st.I_DVDT_TYP
     out.append(at_most("FN-02", "slowest rise time", V_RAIL_MAX / sr_slow * 1e-3, 0.2, "s"))
+    i_cout = sr * 1e3 * val("COUT") * (1 + C_TOL)
+    out.append(at_most("FN-02", "COUT charging current at the fastest slew / minimum trip", i_cout / lo, 0.1, "",
+                       f"{1e3 * i_cout:.1f} mA"))
+    out.append(at_least("FN-02", "COUT after tolerance and bias / SLVSFC9C 8.3.1 minimum",
+                        val("COUT") * (1 - C_TOL) * C_BIAS_EO, C_OUT_EF, "F", "#172"))
     t_tmr_max = val("CTMR") * (1 + C_TOL) * st.DV_TMR[1] / st.I_TMR[0]
     out.append(at_most("FN-02", "current-limit blanking, max", t_tmr_max, 10e-3, "s", "a short is cut within 10 ms"))
 
