@@ -5,19 +5,19 @@ Project checks:
   ok   carrier zone +12V plane holds 1/1 switch and connector pads
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
   ok   carrier zone VMOT Stepper_Supply_1 holds 2/6 switch and connector pads; pending (VMOT to the drivers, #117): U301.22 U301.28 U401.22 U401.28
-  ok   carrier zone VMOT J4 Stepper_Supply_1 holds 2/6 switch and connector pads; pending (VMOT to the drivers, #117): U301.22 U301.28 U401.22 U401.28
   ok   carrier zone VMOT neck Stepper_Supply_1 holds 2/6 switch and connector pads; pending (VMOT to the drivers, #117): U301.22 U301.28 U401.22 U401.28
-  ok   carrier zone VMOT island J4 Stepper_Supply_1 holds 1/1 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 1/1 switch and connector pads
+  ok   carrier zone VMOT island J4 Stepper_Supply_1 holds 1/1 switch and connector pads
   ok   carrier Ground: 58.0 mm wide inner, IPC-2221 needs 10.58 mm for 4.0 A at 10 K
   ok   carrier zone GND plane holds 37/37 switch and connector pads
   ok   near C201.1 to U201.5: 2.56 mm (max 3.0)
+  ok   near C204.1 to U201.6: 2.46 mm (max 2.5)
   ok   near R202.1 to U201.9: 1.71 mm (max 2.5)
   ok   near R203.1 to U201.9: 1.67 mm (max 2.5)
   ok   near C202.1 to U201.7: 1.88 mm (max 2.5)
   ok   near C203.1 to U201.10: 2.12 mm (max 2.5)
-  ok   near R205.2 to U201.4: 5.48 mm (max 7.5)
-  ok   near R204.1 to U201.1: 6.73 mm (max 7.5)
+  ok   near R205.2 to U201.4: 6.21 mm (max 7.5)
+  ok   near R204.1 to U201.1: 7.47 mm (max 7.5)
   ok   near R301.1 to U301.23: 1.65 mm (max 2.0)
   ok   near R302.1 to U301.27: 1.65 mm (max 2.0)
   ok   near C302.1 to U301.22: 2.45 mm (max 2.5)
@@ -62,7 +62,7 @@ Project checks:
   info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 0 crossings
   info metrics inter-block: 23 nets, HPWL 807 mm, ratsnest 734 mm, 26 crossings
   info metrics board: 38 nets, HPWL 843 mm, ratsnest 764 mm, 26 crossings
-  info metrics longest +3V3: 118.8 mm, Stepper_Channel_1 + Stepper_Channel_2 + Stepper_Supply_1 + board
+  info metrics longest +3V3: 118.6 mm, Stepper_Channel_1 + Stepper_Channel_2 + Stepper_Supply_1 + board
   info metrics longest /ENN_BASE: 59.1 mm, Stepper_Channel_1 + Stepper_Channel_2 + board
   info metrics longest /TMC_UART: 55.7 mm, Stepper_Channel_1 + Stepper_Channel_2 + board
   info metrics longest /HOME2: 43.8 mm, Stepper_Channel_2 + board
@@ -72,5 +72,5 @@ Project checks:
   info metrics longest /M2_OB2: 25.0 mm, Stepper_Channel_2 + board
   info metrics longest /M1_OB2: 25.0 mm, Stepper_Channel_1 + board
   info metrics longest /DIR1: 24.8 mm, Stepper_Channel_1 + board
-  warn congestion: max 0.81 at (30.5, 30.5), 95th percentile 0.28, 2 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
-Checked in 5 s
+  warn congestion: max 0.81 at (30.5, 30.5), 95th percentile 0.29, 3 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
+Checked in 4 s
