@@ -1,0 +1,5 @@
+# The vendor models are fetched, not committed (README.md)
+*.step
+*.stp
+*.wrl
+*.zip

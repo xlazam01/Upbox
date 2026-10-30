@@ -3800,7 +3800,7 @@
 			(uuid "acc67761-ce10-4df9-a75b-83ae98ad5a15")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -5972,7 +5972,7 @@
 			(uuid "bf96bff9-424a-40e0-8287-4d0157a02d94")
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step"
+		(model "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
 			(offset
 				(xyz 0 0 0)
 			)

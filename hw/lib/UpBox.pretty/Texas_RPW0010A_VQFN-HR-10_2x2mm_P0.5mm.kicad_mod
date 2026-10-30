@@ -192,4 +192,15 @@
 		(roundrect_rratio 0.167)
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_TPS259470LRPWR.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )
