@@ -93,6 +93,7 @@ def zone(board, net, layer, pts, priority=0, name="", solid=False, poly=None):
     z.SetNetCode(board.FindNet(net).GetNetCode())
     z.SetAssignedPriority(priority)
     z.SetZoneName(name or net)
+    z.SetLocalClearance(0)  # KiCad's 0.5 mm zone default would beat the net-class clearance (0.15 / 0.3 mm)
     z.SetMinThickness(mm(0.2))
     z.SetThermalReliefGap(mm(0.3))
     z.SetThermalReliefSpokeWidth(mm(0.4))
