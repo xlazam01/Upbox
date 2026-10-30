@@ -218,7 +218,8 @@ Revision 2's shared footprint is withdrawn: a part on the wrong one sits 1.5 mm 
 - The axis is **6.5 mm**: the front-plate RCA holes drop 1.5 mm (`[[counterpart]]` updated, #96).
 
 The Micro-Fit 2×1 option per channel (#188), J17/J18 as DNP footprints:
-- Each sits 4 mm left of its RCA, with its face 0.4 mm short of the other Micro-Fits'. That keeps its Ø3 peg 0.5 mm from the RCA's stud slot.
+- Each sits 3.5 mm right of its RCA, towards that channel's Dew Probe jack, so each Micro-Fit is next to its own probe (J17 by J4, J18 by J5); its courtyard ends 0.07 mm short of the jack's. Its face is 0.4 mm short of the other Micro-Fits'. That keeps its Ø3 peg 0.5 mm from the RCA's stud slot.
+- The first build put them 4 mm left of the RCA, which put J18 next to Dew Probe 1 (10.6 mm) rather than its own (18.6 mm); MartinLaza asked for the pairing (2026-10-30).
 - Pin 1 takes a side piece of the OUT pour, 4.4 mm across, enough for the 6 A carrier. PO4/PO5 move 2.2 mm up to make room.
 - A custom DRC rule lets only these two pairs overlap.
 
