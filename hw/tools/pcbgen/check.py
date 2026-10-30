@@ -395,7 +395,7 @@ def tracks(board, cfg):
                 bb = p.GetBoundingBox()
                 want = 3 if to_mm(bb.GetWidth()) * to_mm(bb.GetHeight()) >= 4.0 else 2
                 n = sum(1 for v in vias if v.GetNetname() == p.GetNetname()
-                        and bb.Distance(v.GetPosition()) <= pcbnew.FromMM(2.0))
+                        and box_dist(bb, v.GetPosition()) <= 2.0)
                 if n < want:
                     short.append(f"{fp.GetReference()}.{p.GetNumber()} {n}/{want}")
         lines.append(f"{'warn' if short else 'ok  '} plane vias of capacitors and TVS"
@@ -413,6 +413,14 @@ def via_amps(cfg, v):
     smaller one, the 0.45/0.2 fan-out via (#209, copper-polish V2)."""
     c = cfg.get("copper", {})
     return c.get("via_current", 1.0) if to_mm(v.GetDrillValue()) >= 0.3 - 1e-6 else c.get("via_current_small", 0.7)
+
+
+def box_dist(bb, pt):
+    """mm from a point to a box (0 inside). BOX2I.Distance(VECTOR2I) from Python returns 0 for far points in
+    KiCad 10, which made every via of the net count as near an end (#209)."""
+    dx = max(bb.GetLeft() - pt.x, 0, pt.x - bb.GetRight())
+    dy = max(bb.GetTop() - pt.y, 0, pt.y - bb.GetBottom())
+    return to_mm(int(math.hypot(dx, dy)))
 
 
 def net_clearance(cfg, net):
@@ -447,7 +455,7 @@ def transfers(board, cfg, s, share):
         current = e.get("current") or s.get("current") or net_current(cfg, s["net"])
         sh = e.get("share", share)
         pads = [p for p in fps[e["ref"]].Pads() if p.GetNumber() in e["pads"]]
-        near = [v for v in vias if any(p.GetBoundingBox().Distance(v.GetPosition()) <= mm(radius) for p in pads)]
+        near = [v for v in vias if any(box_dist(p.GetBoundingBox(), v.GetPosition()) <= radius for p in pads)]
         cap = sum(via_amps(cfg, v) for v in near)
         need_a = margin * sh * current
         need_n = max(2, math.ceil(need_a / c.get("via_current", 1.0)))

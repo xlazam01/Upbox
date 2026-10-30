@@ -18,27 +18,27 @@ Project checks:
   ok   track /STEPPER2_OB2: narrowest 0.35 mm on F.Cu, IPC-2221 needs 0.34 mm for 1.1 A at 10 K
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_4 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (12.1, 104.0) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_5 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (41.3, 104.0) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
-  ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
@@ -49,10 +49,10 @@ Project checks:
   ok   carrier ServoOut: 1.5 mm wide outer, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
   ok   carrier zone SERVO_V Servo_Rail_1 holds 2/2 switch and connector pads
   ok   carrier zone SERVO_V Servo_Rail_1: narrowest 2.00 mm at (88.6, 103.0) between J13.2 and the switch, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
-  ok   via end U1601.22,28 (/VMOT): 22 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 22.00 A (needs 2 of 0.3 mm)
-  pend via pitch U1601.22,28 (/VMOT): closest 0.80 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  ok   via end U1701.22,28 (/VMOT): 5 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 5.00 A (needs 2 of 0.3 mm)
-  pend via pitch U1701.22,28 (/VMOT): closest 0.90 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
+  ok   via end U1601.22,28 (/VMOT): 4 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 4.00 A (needs 2 of 0.3 mm)
+  ok   via pitch U1601.22,28 (/VMOT): closest 1.60 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end U1701.22,28 (/VMOT): 4 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 4.00 A (needs 2 of 0.3 mm)
+  ok   via pitch U1701.22,28 (/VMOT): closest 1.60 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
   ok   near U202.1 to R201.2: 5.62 mm (max 8.0)
   ok   near U202.2 to R201.1: 11.37 mm (max 14.0)
   ok   near U203.10 to R201.1: 3.63 mm (max 4.5)
@@ -284,37 +284,37 @@ Project checks:
   ok   loop MCU_1 VREF+ 100 nF: 1.79 mm² (max 2.0), C805.1 U801.7 U801.9 C805.2
   ok   loop MCU_1 VBAT 100 nF: 2.81 mm² (max 3.1), C803.1 U801.6 U801.9 C803.2
   ok   track angles: 0 tracks off 0/45/90
-  ok   plane vias of capacitors and TVS: every pad has its vias
+  warn plane vias of capacitors and TVS: D904.2 0/2 C1102.1 1/2 C1302.1 1/2 C1614.2 0/3 C1202.1 1/2
   ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 27.3 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 18.5 mm at 60 oz·mm
-  ok   via end Q201.2,3,5,6,7 (/VIN_RAW): 9 vias within 3.0 mm carry 62% of 11.5 A x 1.25 = 8.94 A, capacity 9.00 A (needs 9 of 0.3 mm)
-  pend via pitch Q201.2,3,5,6,7 (/VIN_RAW): closest 1.12 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  info spine 12V spine VIN_RAW: the end vias add 7.6 mm at 60 oz·mm
+  ok   via end Q201.2,3,5,6,7 (/VIN_RAW): 18 vias within 3.0 mm carry 62% of 11.5 A x 1.25 = 8.94 A, capacity 18.00 A (needs 9 of 0.3 mm)
+  ok   via pitch Q201.2,3,5,6,7 (/VIN_RAW): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine VIN_RAW: the end vias add 3.8 mm at 60 oz·mm
   ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 30.2 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
-  ok   via end Q201.4 (Net-(Q201-D)): 32 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 32.00 A (needs 9 of 0.3 mm)
+  ok   via end Q201.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 20.00 A (needs 9 of 0.3 mm)
   ok   via pitch Q201.4 (Net-(Q201-D)): closest 2.00 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
-  warn via rows Q201.4 (Net-(Q201-D)): 8 vias in one line along the current; rows across it share it better (copper-polish V4)
+  warn via rows Q201.4 (Net-(Q201-D)): 5 vias in one line along the current; rows across it share it better (copper-polish V4)
   ok   via end Q204.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 20.00 A (needs 9 of 0.3 mm)
   ok   via pitch Q204.4 (Net-(Q201-D)): closest 2.00 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
   warn via rows Q204.4 (Net-(Q201-D)): 5 vias in one line along the current; rows across it share it better (copper-polish V4)
-  info spine 12V spine drain: the end vias add 5.2 mm at 60 oz·mm
+  info spine 12V spine drain: the end vias add 6.4 mm at 60 oz·mm
   ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 6.9 mm at 60 oz·mm
-  ok   via end Q204.2,3,5,6,7 (/+12V_TAP): 12 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 12.00 A (needs 9 of 0.3 mm)
-  pend via pitch Q204.2,3,5,6,7 (/+12V_TAP): closest 1.16 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  pend via end R201.1 (/+12V_TAP): 8 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 8.00 A (needs 9 of 0.3 mm); pending #209 re-lay at 1.5 mm
-  pend via pitch R201.1 (/+12V_TAP): closest 1.16 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  info spine 12V spine TAP: the end vias add 13.3 mm at 60 oz·mm
+  ok   via end Q204.2,3,5,6,7 (/+12V_TAP): 17 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 17.00 A (needs 9 of 0.3 mm)
+  ok   via pitch Q204.2,3,5,6,7 (/+12V_TAP): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end R201.1 (/+12V_TAP): 9 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 9.00 A (needs 9 of 0.3 mm)
+  ok   via pitch R201.1 (/+12V_TAP): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine TAP: the end vias add 10.8 mm at 60 oz·mm
   ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 38.8 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.0 mm at 60 oz·mm
-  ok   via end Q202.2,3,5,6,7 (+12V_IN): 34 vias within 3.0 mm carry 71% of 11.5 A x 1.25 = 10.19 A, capacity 31.60 A (needs 11 of 0.3 mm)
-  pend via pitch Q202.2,3,5,6,7 (+12V_IN): closest 0.70 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  ok   via end C207.1 (+12V_IN): 49 vias within 3.0 mm carry 71% of 11.5 A x 1.25 = 10.19 A, capacity 46.60 A (needs 11 of 0.3 mm)
-  pend via pitch C207.1 (+12V_IN): closest 0.70 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  info spine 12V spine IN: the end vias add 4.8 mm at 60 oz·mm
+  ok   via end Q202.2,3,5,6,7 (+12V_IN): 17 vias within 3.0 mm carry 71% of 11.5 A x 1.25 = 10.19 A, capacity 17.00 A (needs 11 of 0.3 mm)
+  ok   via pitch Q202.2,3,5,6,7 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end C207.1 (+12V_IN): 30 vias within 3.0 mm carry 71% of 11.5 A x 1.25 = 10.19 A, capacity 30.00 A (needs 11 of 0.3 mm)
+  ok   via pitch C207.1 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine IN: the end vias add 8.2 mm at 60 oz·mm
   ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 8.7 oz·mm at (42.0, 46.0), floor 8.2; 47 mm sampled = 289.7 mm at 60 oz·mm
-  ok   via end Q202.2,3,5,6,7 (+12V_IN): 34 vias within 3.0 mm carry 100% of 10.8 A x 1.25 = 13.50 A, capacity 31.60 A (needs 14 of 0.3 mm)
-  pend via pitch Q202.2,3,5,6,7 (+12V_IN): closest 0.70 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web); pending #209 re-lay at 1.5 mm
-  info spine 12V spine J14: the end vias add 5.7 mm at 60 oz·mm
-  info spine role in: 69.2 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 295.3 mm at 60 oz·mm (the power budget's length)
+  ok   via end Q202.2,3,5,6,7 (+12V_IN): 17 vias within 3.0 mm carry 100% of 10.8 A x 1.25 = 13.50 A, capacity 17.00 A (needs 14 of 0.3 mm)
+  ok   via pitch Q202.2,3,5,6,7 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine J14: the end vias add 10.4 mm at 60 oz·mm
+  info spine role in: 67.6 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 300.1 mm at 60 oz·mm (the power budget's length)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics Ambient_Sensor_1: 1 nets, HPWL 2 mm, ratsnest 2 mm, 0 crossings
   info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 7 crossings
@@ -365,4 +365,4 @@ Project checks:
   info congestion Power_Output_5: max 0.47, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.34, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.73, 1 cells over 0.7
-Checked in 11 s
+Checked in 14 s
