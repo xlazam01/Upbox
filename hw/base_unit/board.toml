@@ -1408,4 +1408,11 @@ loop = [
 # its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no rule there on the block test.
 copper = [
   { kind = "keepout", name = "{sheet} Y1 no signals", rect = [-11.7, 4.8, -7.5, 6.2] },
+  # SWD to J15 (#118), routed by script and locked: SWCLK (pin 46) on L1 past RBOOT and up beside J15's GND pad;
+  # SWDIO (pin 45) drops to L4 under the SWCLK stub (fan-out via) and runs up to J15.3
+  { kind = "track", pad = "46", path = [[5.67, -2.75], [8.09, -2.75]], width = 0.2, name = "SWCLK to RBOOT" },
+  { kind = "track", pad = "46", path = [[7.1, -2.75], [7.1, -12.0], [9.0, -12.0]], width = 0.2, name = "SWCLK to J15" },
+  { kind = "track", pad = "45", path = [[5.67, -2.25], [6.9, -2.25]], width = 0.2, name = "SWDIO escape" },
+  { kind = "vias", pad = "45", cols = [6.9], rows = [-2.25], size = [0.45, 0.2], name = "SWDIO via" },
+  { kind = "track", pad = "45", path = [[6.9, -2.25], [6.9, -14.0], [9.0, -14.0]], width = 0.2, layer = "B.Cu", name = "SWDIO to J15" },
 ]

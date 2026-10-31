@@ -414,7 +414,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
             elif c["kind"] == "vias":
                 for cx in c["cols"]:
                     for cy in c["rows"]:
-                        add(via(board, net, xf(cx, cy), cfg["rules"]["via"]))
+                        add(via(board, net, xf(cx, cy), c.get("size", cfg["rules"]["via"])))
             elif c["kind"] == "track":  # a fixed escape from a fine-pitch pin the router can't reach (#114)
                 pts = [vec(*xf(x, y)) for x, y in c["path"]]
                 for a, b in zip(pts, pts[1:]):

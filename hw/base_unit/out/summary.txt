@@ -1,5 +1,5 @@
 DRC (kicad-cli, schematic parity):
-  433 unconnected_items error unconnected_items
+  430 unconnected_items error unconnected_items
    35 violations warning silk_edge_clearance
    14 violations warning silk_over_copper
    12 violations warning silk_overlap
@@ -17,27 +17,27 @@ Project checks:
   ok   track /STEPPER2_OB2: narrowest 0.35 mm on F.Cu, IPC-2221 needs 0.34 mm for 1.1 A at 10 K
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_5 holds 8/8 switch and connector pads
-  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (42.6, 101.8) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_4 holds 8/8 switch and connector pads
-  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (13.4, 101.8) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 8/8 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (13.4, 101.8) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_5 holds 8/8 switch and connector pads
+  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (42.6, 101.8) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
-  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
@@ -349,7 +349,7 @@ Project checks:
   info metrics longest /IS_DEW1: 72.9 mm, MCU_1 + Power_Output_4
   info metrics longest /INA_ALERT: 69.1 mm, Input_Protection_1 + MCU_1
   info metrics longest /HSWAP_UVLO_LATCH: 64.2 mm, Input_Protection_1 + MCU_1
-  warn congestion: max 1.86 at (29.5, 67.5), 95th percentile 0.45, 54 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
+  warn congestion: max 1.86 at (29.5, 67.5), 95th percentile 0.45, 56 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
   info congestion Input_Protection_1: max 1.86, 15 cells over 0.7
   info congestion Power_Output_1: max 0.35, 0 cells over 0.7
   info congestion Power_Output_2: max 0.37, 0 cells over 0.7
@@ -358,7 +358,7 @@ Project checks:
   info congestion Stepper_Channel_1: max 0.81, 1 cells over 0.7
   info congestion Logic_Power_1: max 0.59, 0 cells over 0.7
   info congestion Ambient_Sensor_1: max 0.53, 0 cells over 0.7
-  info congestion MCU_1: max 1.02, 24 cells over 0.7
+  info congestion MCU_1: max 1.02, 26 cells over 0.7
   info congestion IO_Expander_1: max 0.60, 0 cells over 0.7
   info congestion EEPROM_1: max 0.60, 0 cells over 0.7
   info congestion Internal_Sensor_1: max 0.44, 0 cells over 0.7
@@ -370,4 +370,4 @@ Project checks:
   info congestion Power_Output_5: max 0.40, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.27, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.73, 1 cells over 0.7
-Checked in 16 s
+Checked in 25 s
