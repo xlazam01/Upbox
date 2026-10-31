@@ -122,6 +122,56 @@ net = "+12V_IN"
 layer = "In2.Cu"
 name = "+12V plane"
 
+# Script routes across blocks (#118), board frame as [[spine]], locked so the autorouter keeps them. The USB pair:
+# 0.26 mm lines 0.15 mm apart on L1 over the L2 GND, about 90 ohm differential on JLC's 7628 stack (pcb-layout
+# STK-03, a calculation: confirm in JLC's impedance calculator before ordering), necked to 0.2 mm in the breakouts.
+# The USBLC6 pins (4 D- / 6 D+) and the MCU's (43 D- below 44 D+) need one crossover whichever way UESD turns: D-
+# takes it on L4 under D+ at the UESD breakout, where there is room. Centreline from a grid search over the placed
+# board, 38 mm, under USB-22's 100 mm.
+[[route]]
+name = "USB D+"
+net = "/USB_DP"
+legs = [
+  { path = [[88.46, 11.75], [88.46, 12.45], [85.845, 12.45], [85.845, 13.35]], width = 0.2 },   # U301 pin 6 down, under CVBUS's GND via, into the pair
+  { path = [[85.845, 13.35], [85.845, 14.165], [84.665, 15.345], [84.045, 15.345], [84.045, 23.55], [83.895, 23.7], [83.62, 23.7], [83.47, 23.85], [83.47, 24.35], [83.62, 24.5], [83.895, 24.5], [84.045, 24.65], [84.045, 25.45], [83.895, 25.6], [83.62, 25.6], [83.47, 25.75], [83.47, 26.25], [83.62, 26.4], [83.895, 26.4], [84.045, 26.55], [84.045, 27.35], [83.895, 27.5], [83.62, 27.5], [83.47, 27.65], [83.47, 28.15], [83.62, 28.3], [83.895, 28.3], [84.045, 28.45], [84.045, 29.25], [83.895, 29.4], [83.62, 29.4], [83.47, 29.55], [83.47, 30.05], [83.62, 30.2], [83.895, 30.2], [84.045, 30.35], [84.045, 44.865], [81.16, 47.75], [79.5, 47.75]], width = 0.26 },
+  { path = [[79.5, 47.75], [77.67, 47.75]], width = 0.2 },   # to pin 44, past the SWDIO via
+]
+
+[[route]]
+name = "USB D-"
+net = "/USB_DM"
+vias = [[86.15, 11.55], [86.55, 13.0]]
+legs = [
+  { path = [[88.46, 9.85], [87.7, 9.85], [87.15, 9.3], [86.15, 9.3], [86.15, 11.55]], width = 0.2 },   # U301 pin 4 over CVBUS
+  { path = [[86.15, 11.55], [86.15, 12.6], [86.55, 13.0]], width = 0.2, layer = "B.Cu" },   # the one crossover, under D+
+  { path = [[86.55, 13.0], [86.255, 13.295], [86.255, 13.35]], width = 0.2 },
+  { path = [[86.255, 13.35], [86.255, 14.335], [84.835, 15.755], [84.455, 15.755], [84.455, 45.035], [81.33, 48.16], [79.5, 48.16]], width = 0.26 },
+  { path = [[79.5, 48.16], [79.41, 48.25], [77.67, 48.25]], width = 0.2 },   # to pin 43
+]
+
+# Receptacle side (#118): J2's rows interleave B6 D+, A7 D-, A6 D+, B7 D-. D+ leaves UESD pin 1 under the body
+# (between its pin columns) and tees up to B6 and A6; D- runs straight up to B7, and A7 joins it through two vias
+# and L4 (a 2 mm stub, USB-25). 0.2 mm, about 5 mm each.
+[[route]]
+name = "USB D+ receptacle"
+net = "/DP_CONN"
+legs = [
+  { path = [[90.74, 11.75], [89.6, 11.75], [89.6, 8.6]], width = 0.2 },
+  { path = [[89.08, 8.6], [90.08, 8.6]], width = 0.2 },
+  { path = [[89.08, 8.6], [89.08, 6.75]], width = 0.2 },
+  { path = [[90.08, 8.6], [90.08, 6.75]], width = 0.2 },
+]
+
+[[route]]
+name = "USB D- receptacle"
+net = "/DM_CONN"
+vias = [[89.58, 8.0], [90.74, 9.16]]
+legs = [
+  { path = [[90.74, 9.85], [90.74, 8.2], [90.58, 8.04], [90.58, 6.75]], width = 0.2 },
+  { path = [[89.58, 8.0], [89.58, 6.75]], width = 0.2 },
+  { path = [[89.58, 8.0], [90.74, 9.16]], width = 0.2, layer = "B.Cu" },
+]
+
 # Placement metrics (#165, pcb-layout §6.4), reported by --check. `power`: routed supply nets, reported on their own
 # line and left out of the totals. `critical`: nets whose HPWL counts `critical_weight` times.
 [metrics]
@@ -682,11 +732,11 @@ near = [
 anchor = "UBUCK"
 anchor_rotation = 180     # SW and VIN on the left, SW over the inductor pin 1
 place = [
-  { role = "UESD", at = [-1.1, -5.0], rotation = 0 },    # USBLC6 under the receptacle
+  { role = "UESD", at = [-1.1, -5.0], rotation = 180 },  # USBLC6 under the receptacle; MCU-side pins 4/6 left, towards the MCU (#118)
   { role = "RCC1", at = [1.7, -5.5], rotation = 90 },
   { role = "RCC2", at = [-5.5, -2.5], rotation = 90 },
   { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
-  { role = "CSH", at = [-4.3, -4.8], rotation = 90 },
+  { role = "CSH", at = [-5.5, -6.8], rotation = 90 },    # above RSH, clear of the D- line (#118)
   { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
   { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
   { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
@@ -703,7 +753,7 @@ place = [
   { role = "RTAP", at = [3.15, 28.8], rotation = 0 },
   { role = "FTAP", at = [3.15, 31.3], rotation = 0 },
   { role = "DTAP", at = [3.15, 36.2], rotation = 90 },
-  { role = "CVBUS", at = [1.44, -3.6], rotation = 270 },   # #172: 100 nF at UESD VBUS (ST Fig. 18), 1.7 mm
+  { role = "CVBUS", at = [-3.8, -5.0], rotation = 270 },   # #172: 100 nF at UESD VBUS (ST Fig. 18), between D- and D+ (#118), GND pad down
   { role = "TP3V3", at = [4.65, -0.09], rotation = 0 },   # #175: +3V3, 1.8 mm from its pin (near)
   { role = "TPGND", at = [-7.25, -1.76], rotation = 0 },   # #175: GND, 2.2 mm from its pin (near)
 ]
@@ -716,12 +766,22 @@ near = [
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
   { role = "RFBT", pad = "2", to = "3", max = 4.0 },
   { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
-  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.0 },    # VBUS sense at the ESD part
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.5 },    # VBUS sense at the ESD part (5.04 since #118 turned UESD)
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
   { role = "CVBUS", pad = "1", to_role = "UESD", to = "5", max = 2.0 },   # #172
 ]
 # Hot loops (#165, pcb-layout PW-01/PW-08): pad centres in loop order, area before routing. The max is the area as
 # placed on 2026-10-30 plus 10 %, a regression guard: TI gives no number, only "as close as possible" (SLVSE22B 11.1)
+# #118: UESD turned, VBUS (pin 5) faces D- and D+: its cap sits between them, linked straight from the pin, with
+# its GND via under it above the D+ line
+copper = [
+  { kind = "track", role = "UESD", pad = "5", path = [[-2.24, -5.0], [-3.32, -5.0], [-3.8, -5.48]], width = 0.3, name = "VBUS to CVBUS" },
+  { kind = "track", role = "CVBUS", pad = "2", path = [[-3.8, -4.52], [-3.8, -4.0]], width = 0.3, name = "CVBUS GND" },
+  { kind = "vias", role = "CVBUS", pad = "2", cols = [-3.8], rows = [-4.0], size = [0.45, 0.2], name = "CVBUS GND via" },   # one: no room for a second between D-, D+ and pin 6
+  # the clamp's GND (pin 2) via right beside the pin (USB-02): D+ takes the gap under the body to the receptacle
+  { kind = "track", role = "UESD", pad = "2", path = [[0.04, -5.0], [0.95, -5.0]], width = 0.3, name = "UESD GND" },
+  { kind = "vias", role = "UESD", pad = "2", cols = [0.95], rows = [-5.0], size = [0.45, 0.2], name = "UESD GND via" },
+]
 loop = [
   { name = "input (100 nF)", path = ["CIN2.1", "UBUCK.5", "UBUCK.2", "CIN2.2"], max = 3.3 },
   { name = "input (2.2 uF)", path = ["CIN1.1", "UBUCK.5", "UBUCK.2", "CIN1.2"], max = 7.6 },

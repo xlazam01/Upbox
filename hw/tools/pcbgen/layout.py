@@ -422,6 +422,15 @@ def power_copper(board, cfg, comps, clear_routing_too):
             else:
                 raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias, track or keepout")
 
+    for r in cfg.get("route", []):  # #118: board-level routes the script owns across blocks, board frame as [[spine]]
+        for leg in r["legs"]:
+            pts = [vec(ox + x, oy + y) for x, y in leg["path"]]
+            for a, b in zip(pts, pts[1:]):
+                add(track(board, r["net"], a, b, leg.get("width", r.get("width")),
+                          board.GetLayerID(leg.get("layer", "F.Cu"))))
+        for x, y in r.get("vias", []):
+            add(via(board, r["net"], (ox + x, oy + y), r.get("via", cfg["rules"]["min_via"])))
+
     classes = cfg.get("netclass", [])
 
     def clearance(a, b):  # the larger net-class clearance of two nets, as DRC takes it
