@@ -8,7 +8,7 @@ The contract for three sheets (SCH-CAL-01):
 - `probe_head.kicad_sch`: the SHT40 on the break-off tab at the far end of the cable.
 - `dew_probe.kicad_sch`: one NTC input, instantiated per Dew Probe. There are two on the Base Unit into MCU ADC pins, and two on the Extension Module into the TLA2528.
 
-The jacks (PJ-242; MJ1-3510-SMT-TR, #194) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
+The jacks (SJ1-42534-SMT-TR; MJ1-3510-SMT-TR, #194) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
 
 **SHALL** is mandatory. **Check**: **CALC** is an assertion in the calculations, **CI** a script or ERC, **HR** human review at the design-note approval.
 
@@ -29,7 +29,7 @@ The jacks (PJ-242; MJ1-3510-SMT-TR, #194) are chosen at the root ([connector lis
 |---|---|---|
 | `AMB_PWR_EN_N` | input | Expander output, low turns the probe supply on (100 kΩ gate pull-up keeps it off in reset) |
 | `I2C_AMB_SDA`, `I2C_AMB_SCL` | bidirectional | To MCU I2C2 (PB4, PB3) |
-| `AMB_VDD`, `AMB_SDA`, `AMB_SCL` | output / bidirectional | To the PJ-242 jack: Tip, R1, R2 (Sleeve = GND) |
+| `AMB_VDD`, `AMB_SDA`, `AMB_SCL` | output / bidirectional | To the SJ1-42534 jack: Tip, R1, R2 (Sleeve = GND) |
 | `+3V3`, `GND` | system rails | |
 
 `dew_probe` (per probe):

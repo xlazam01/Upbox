@@ -258,7 +258,9 @@ Stock per batch: 5 ambient, 10 probe jacks. JLC covers about 12 batches of SJ1-4
 
 ## 6. Decision table
 
-**Revision 3:** MartinLaza decided the Dew Probes (MJ1-3510 on the stereo pattern, H2 moved) and the Dew Channels (RCJ-04 plus the #188 Micro-Fit option); see §2.1 and §3.2. The rows below are the revision 2 options. Ambient is still open.
+**Revision 3:** MartinLaza decided the Dew Probes (MJ1-3510 on the stereo pattern, H2 moved) and the Dew Channels (RCJ-04 plus the #188 Micro-Fit option); see §2.1 and §3.2. The rows below are the revision 2 options.
+
+**Revision 4 (2026-10-31):** Ambient built as (b), **SJ1-42534-SMT-TR** (MartinLaza's pick from revision 2). Footprint `UpBox:Jack_2.5mm_SameSky_SJ1-4253x_Horizontal`; #2/#3 measured at ±4.0 on the p2 drawing (§1 had ±3.9 scaled). J3 at (72.9, 1.3); the Ambient block fits right of the jack and under its tail without growing; D1903 moved 2.2 mm right and the D1901/D1902 pair 0.5 mm, so the back-panel light pipes (#41) move with them. The Same Sky 3D model is a manual download like the others (`hw/lib/UpBox.3dshapes/models.toml`).
 
 | Connector | Options | Cost / box | Layout impact | Sourcing | Recommendation |
 |---|---|---|---|---|---|

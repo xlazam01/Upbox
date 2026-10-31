@@ -218,8 +218,8 @@ at = [46.605, 8.068]
 ref = "J11"  # Stepper Channel 1, Micro-Fit 2x3
 at = [56.6, 8.068]
 [[part]]
-ref = "J3"   # Ambient Sensor, PJ-242
-at = [72.375, 0.3]
+ref = "J3"   # Ambient Sensor, SJ1-42534-SMT-TR (#194). Nose tip where the PJ-242's was (y -1.2), so the body face sits at
+at = [72.9, 1.3]  # y 1.3; x 72.9 keeps its courtyard (pads ±5.75) clear of J11's (x 66.68)
 [[part]]
 ref = "J2"   # USB-C
 at = [89.83, 2.7]
@@ -271,16 +271,16 @@ ref = "J15"  # SWD (DNP), JST PH 3-pin vertical: GND, SWCLK, SWDIO upward, above
 at = [81.0, 39.5]
 rotation = 90
 [[part]]
-ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102)
-at = [77.775, 2.2]
+ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102). 2.2 mm right
+at = [79.95, 2.2]   # for the SJ1-42534's ring-2 pad (#194)
 rotation = 90
 [[part]]
-ref = "D1901"  # status green; shares one light pipe with D1902
-at = [81.475, 2.2]
+ref = "D1901"  # status green; shares one light pipe with D1902 (pair 0.5 mm right for D1903, #194)
+at = [81.95, 2.2]
 rotation = 90
 [[part]]
 ref = "D1902"  # status red
-at = [83.275, 2.2]
+at = [83.75, 2.2]
 rotation = 90
 
 # Board-only holes (no schematic symbol): M3 for the 11 mm Extension standoffs.
@@ -392,13 +392,13 @@ length = 35.0
 axis = 2.5
 protrude = 3.0
 [[counterpart]]
-footprint = "Jack_2.5mm_XUNPU_PJ-242_Horizontal"
+footprint = "Jack_2.5mm_SameSky_SJ1-4253x_Horizontal"
 name = "2.5 mm TRRS plug"
 width = 8.0
 round = true
 length = 30.0
-axis = 1.6
-protrude = 1.5
+axis = 2.2       # about the middle of the 4.45 body (SJ1-4253X p2 front view), VERIFY on a sample
+protrude = 1.2
 
 # Block floorplan R1 (#113: option A approved 2026-10-28, revision R1 approved by MartinLaza 2026-10-29): each
 # sheet's parts go inside its rectangles [x0, y0, x1, y1] in the board frame.
@@ -449,8 +449,8 @@ rects = [[84.5, 9, 96.5, 33], [91.2, 33, 96.5, 56]]
 at = [90.7, 15.8]         # UBUCK (#115)
 [[block]]
 sheet = "Ambient_Sensor_1"   # J3
-rects = [[76, 4, 84.5, 15]]
-at = [78.3, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_sensor.md)
+rects = [[79, 4, 84.5, 8.8], [77.1, 8.8, 84.6, 15]]   # right of the SJ1-42534's pads, then under its tail (#194)
+at = [81.1, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_sensor.md)
 [[block]]
 sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD). Rev2 (#192): also Stepper Channel 1's old area
 rects = [[56, 44, 84.5, 64], [71, 15, 84.5, 44]]
@@ -964,12 +964,12 @@ near = [
 anchor = "UESD"
 anchor_rotation = 180
 place = [
-  { role = "RPSCL", at = [3.3, -0.95], rotation = 0 },    # I2C_AMB_SCL (pin 3)
-  { role = "RPSDA", at = [3.3, 0.95], rotation = 180 },   # I2C_AMB_SDA (pin 1)
-  { role = "CAMB", at = [5.3, -0.7], rotation = 90 },     # AMB_VDD hold-up at RLIM.2 and the pull-ups' VDD ends
-  { role = "RLIM", at = [5.0, 3.85], rotation = 90 },
-  { role = "QAMB", at = [1.8, 5.3], rotation = 0 },       # drain towards RLIM.1
-  { role = "RGATE", at = [-0.8, 5.3], rotation = 90 },    # gate pull-up between gate and source
+  { role = "RPSCL", at = [2.65, -1.5], rotation = 90 },   # I2C_AMB_SCL (pin 3); upright, J2 starts at x 84.5 (#194)
+  { role = "RPSDA", at = [2.65, 0.5], rotation = 270 },   # I2C_AMB_SDA (pin 1)
+  { role = "CAMB", at = [0.0, 2.7], rotation = 180 },     # AMB_VDD hold-up under UESD, pad 1 at RLIM.2
+  { role = "RLIM", at = [2.3, 3.8], rotation = 90 },     # between RPSDA and TP302 (Logic Power)
+  { role = "QAMB", at = [-0.9, 5.3], rotation = 0 },      # drain towards RLIM.1
+  { role = "RGATE", at = [-3.4, 5.3], rotation = 90 },    # gate pull-up between gate and source, beside the jack's tail
 ]
 near = [
   { role = "RPSCL", pad = "1", to = "3", max = 2.0 },
