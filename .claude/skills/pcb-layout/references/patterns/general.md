@@ -32,7 +32,7 @@
 - GP-30 T3 [CONVENTION] Default 45-degree routing; arcs for USB/RF/clock; no acute angles (< 90 degrees; etch traps).
 - GP-31 T3 [CITED] Altium simulation: 90-degree bends are not an SI problem at typical digital frequencies (~20 fF; differences only above ~80 GHz). Vendors still say avoid: TI "two 45s or an arc"; Espressif RF "135 degrees or arcs"; JLC "bend radius > 3x width". Treat 90 degrees as a warning for GPIO, a fix-it for USB/RF/clock. [CONVENTION]
 - GP-32 T1 [CITED] TI AN-1229 / TI motor docs: no right angles in switcher/motor power paths; use obtuse.
-- GP-33 T3 [CONVENTION] Default top layer horizontal, bottom vertical on 2-layer when the bottom is not a ground reference; if the bottom is the ground reference keep bottom routing to short perpendicular jumpers.
+- GP-33 T3 [CONVENTION] Default top layer horizontal, bottom vertical on 2-layer when the bottom is not a ground reference; if the bottom is the ground reference keep bottom routing to short perpendicular jumpers. Superseded by RT-01…RT-04 (`routing.md`) on the 4-layer Base Unit.
 
 **Via rules**
 - GP-40 T1 [CITED] Where a signal changes layers add a stitching ground via adjacent. (JLCPCB stackup article)

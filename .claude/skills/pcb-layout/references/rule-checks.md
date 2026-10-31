@@ -43,3 +43,14 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | PW-12, MOT-41, CUR-08 | Bypass and clamp parts reach the plane through more than one via | `[fanout] multi`: 2 vias a pad (3 on ≥ 4 mm²); `--check` warns about a short pad | Enforced (fan-out), warned (check) |
 | HV-*, RF-* | High voltage, antennas | The Base Unit has no net above 15 V and no radio; HV-04's < 15 V row (0.13 mm) is below the fab minimum | n/a |
 | STK-*, USB-20 impedance | Controlled impedance | #105: no impedance control, so USB FS follows USB-28 (short pair over unbroken GND) | n/a, review |
+| RT-05, RT-40 | No signal track on L2/L3 | `[autoroute]`: In1/In2 inactive in the DSN (`prepare_dsn`); `routing()` fails a routed track there | Enforced (#119) |
+| RT-10, RT-11 | No 90-degree or acute corner | Script paths chamfered on drawing (`layout.chamfer()`); `routing()` fails any two-segment node of 90 degrees or sharper, or an acute junction, away from pads and vias | Enforced (#119) |
+| RT-12 | Chamfer ≥ 1.5 × width | `routing()` warns | Reported (#119) |
+| RT-44 | Class B/D nets stay on L1 | `[autoroute] l1_only`; `routing()` fails router copper of those nets with a via or off L1 | Enforced on router copper (#119); the router isn't told yet |
+| RT-66, RT-82 | Routed tracks at their class width | `routing()` fails a narrower routed track | Enforced (#119) |
+| RT-50 | ≤ 2 vias per signal net | `routing()` warns | Reported (#119) |
+| RT-81, RT-61, RT-62 | Router keeps off pours, skips plane classes, keeps earlier copper | `prepare_dsn` pour keep-outs; stage `skip` → `-inc`; each stage's copper locked in `pcbgen routed` | Enforced in the pipeline (#119) |
+| RT-20…RT-25 | Bus corridors and cohesion | — | Missing #119 follow-up |
+| RT-30…RT-36 | Class spacing and parallel length | — | Missing #119 follow-up (keep-outs around class A copper) |
+| RT-42, RT-43 | Plane-jumper cap at L4 vias; no L4 track over an L3 gap | — | Missing #119 follow-up |
+| RT-64 | Neck ≤ 1.5 mm | — | Missing #119 follow-up |
