@@ -113,6 +113,11 @@ current = 3.0             # FP: 1.5 A continuous, 3 A peaks (the eFuse limits at
 carrier = { zone = "SERVO_V*", width = 1.5, outer = true, measure = true }
 
 [[netclass]]
+name = "Logic3V3"
+pattern = "+3V3"          # its own class so it routes with the power nets, before the signals take the room (#119)
+track = 0.3
+clearance = 0.15
+[[netclass]]
 name = "Ground"
 pattern = "GND"           # its own class so the router can skip it (pcb-layout RT-61): GND is pours, planes and fan-out
 track = 0.3
@@ -134,8 +139,8 @@ l1_only = ["/STEP1", "/STEP2", "/NRST", "Net-(U302-FB)", "Net-(U901-VSENSE)", "/
 stages = [
   { name = "power", skip = ["kicad_default", "Ground"] },
   # each block's own nets (pads on one sheet) before the nets between blocks (MartinLaza, 2026-10-31)
-  { name = "local", local = true, skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut"] },
-  { name = "signals", skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut"] },
+  { name = "local", local = true, skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
+  { name = "signals", skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
 ]
 
 # Outer GND pours, after routing (RT-60)

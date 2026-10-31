@@ -16,7 +16,7 @@ import os
 import tomllib
 
 KEYS = {"block": "sheet", "part": "ref", "hole": "ref", "keepout": "name", "spine": "name", "plane": "name",
-        "netclass": "name", "route": "name"}
+        "netclass": "name", "route": "name", "bus": "name"}
 
 
 def overlay(base, over):

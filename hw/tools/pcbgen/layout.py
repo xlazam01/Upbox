@@ -287,6 +287,21 @@ def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def offset(pts, d):
+    """A polyline moved d mm to the left of its direction (board frame, y down), mitred at each bend so parallel
+    copies keep their pitch through 45-degree corners."""
+    ns = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = math.hypot(x1 - x0, y1 - y0)
+        ns.append(((y1 - y0) / n, -(x1 - x0) / n))
+    out = [(pts[0][0] + d * ns[0][0], pts[0][1] + d * ns[0][1])]
+    for (x, y), a, b in zip(pts[1:-1], ns, ns[1:]):
+        k = d / (1 + a[0] * b[0] + a[1] * b[1])
+        out.append((x + k * (a[0] + b[0]), y + k * (a[1] + b[1])))
+    out.append((pts[-1][0] + d * ns[-1][0], pts[-1][1] + d * ns[-1][1]))
+    return out
+
+
 def chamfer(pts, width):
     """A script path with every 90-degree corner cut to a 45-degree chamfer (pcb-layout RT-10): each arm loses
     1.1 x the width, so the chamfer is at least 1.5 x the width long (RT-12), never more than 45 % of an arm."""
@@ -455,6 +470,15 @@ def power_copper(board, cfg, comps, clear_routing_too):
                           board.GetLayerID(leg.get("layer", "F.Cu"))))
         for x, y in r.get("vias", []):
             add(via(board, r["net"], (ox + x, oy + y), r.get("via", cfg["rules"]["min_via"])))
+
+    for bus in cfg.get("bus", []):  # #119: parallel trunks along one centre path; the router joins the pins to the ends
+        w = bus.get("width", cfg["rules"].get("track", 0.2))
+        nets = bus["nets"]
+        for k, net in enumerate(nets):
+            d = (k - (len(nets) - 1) / 2) * bus["pitch"]  # left of the path's direction for d > 0
+            pts = [vec(*p) for p in chamfer([(ox + x, oy + y) for x, y in offset(bus["path"], d)], w)]
+            for a, b in zip(pts, pts[1:]):
+                add(track(board, net, a, b, w, board.GetLayerID(bus.get("layer", "F.Cu"))))
 
     classes = cfg.get("netclass", [])
 
