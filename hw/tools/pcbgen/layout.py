@@ -414,13 +414,22 @@ def power_copper(board, cfg, comps, clear_routing_too):
             elif c["kind"] == "vias":
                 for cx in c["cols"]:
                     for cy in c["rows"]:
-                        add(via(board, net, xf(cx, cy), cfg["rules"]["via"]))
+                        add(via(board, net, xf(cx, cy), c.get("size", cfg["rules"]["via"])))
             elif c["kind"] == "track":  # a fixed escape from a fine-pitch pin the router can't reach (#114)
                 pts = [vec(*xf(x, y)) for x, y in c["path"]]
                 for a, b in zip(pts, pts[1:]):
                     add(track(board, net, a, b, c["width"], board.GetLayerID(c.get("layer", "F.Cu"))))
             else:
                 raise SystemExit(f"[placement] copper kind {c['kind']!r}: zone, vias, track or keepout")
+
+    for r in cfg.get("route", []):  # #118: board-level routes the script owns across blocks, board frame as [[spine]]
+        for leg in r["legs"]:
+            pts = [vec(ox + x, oy + y) for x, y in leg["path"]]
+            for a, b in zip(pts, pts[1:]):
+                add(track(board, r["net"], a, b, leg.get("width", r.get("width")),
+                          board.GetLayerID(leg.get("layer", "F.Cu"))))
+        for x, y in r.get("vias", []):
+            add(via(board, r["net"], (ox + x, oy + y), r.get("via", cfg["rules"]["min_via"])))
 
     classes = cfg.get("netclass", [])
 

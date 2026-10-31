@@ -8,7 +8,7 @@ A `[placement.<name>]` table may say `extends = "<other>"`. It starts from the o
 
 A variant file (`pcbgen --variant opt.toml`) is laid over board.toml before that. Tables merge key by key. Lists of
 tables merge by their identity key (`[[block]]` by `sheet`, `[[part]]` and `[[hole]]` by `ref`, `[[keepout]]`,
-`[[spine]]`, `[[plane]]` and `[[netclass]]` by `name`): a matching entry merges into the board's, `drop = true`
+`[[spine]]`, `[[plane]]`, `[[netclass]]` and `[[route]]` by `name`): a matching entry merges into the board's, `drop = true`
 removes it, and a new one is added. Every other value replaces the board's.
 """
 import copy
@@ -16,7 +16,7 @@ import os
 import tomllib
 
 KEYS = {"block": "sheet", "part": "ref", "hole": "ref", "keepout": "name", "spine": "name", "plane": "name",
-        "netclass": "name"}
+        "netclass": "name", "route": "name"}
 
 
 def overlay(base, over):
