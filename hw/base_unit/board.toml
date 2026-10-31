@@ -870,7 +870,7 @@ copper = [
   { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 19.4, 34.4, 23.9], priority = 3, solid = true, name = "{net} column 2 {sheet}" },
   { kind = "vias", role = "CTMR", pad = "2", cols = [33.9, 34.9], rows = [18.9] },
   { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [28.6, 26.4, 32.6, 28.2], priority = 3, solid = true, name = "{net} ESD {sheet}" },
-  { kind = "vias", role = "CEO", pad = "2", cols = [31.2, 32.1], rows = [27.85] },
+  { kind = "vias", role = "CEO", pad = "2", cols = [29.7, 30.6], rows = [27.85] },  # within 2 mm of the DSE GND pad (PW-12)
 ]
 near = [
   { role = "CIN1", pad = "1", to = "7", max = 3.5 },  # VIN bypass (SLVS632L 7.4.1)
