@@ -852,6 +852,8 @@ def prepare_dsn(text, board, cfg, stage, axis):
     settings = ("    (autoroute_settings\n      (fanout off)\n      (autoroute on)\n      (postroute on)\n"
                 f"      (vias on)\n      (via_costs {rc.get('via_costs', 50)})\n      (plane_via_costs 5)\n"
                 "      (start_ripup_costs 100)\n      (start_pass_no 1)\n" + "\n".join(rules) + "\n    )\n")
+    for ln in ("In1.Cu", "In2.Cu"):  # `(active off)` alone left 78 signal wires on L2/L3: a power layer takes none
+        text = text.replace(f"(layer {ln}\n      (type signal)", f"(layer {ln}\n      (type power)", 1)
     s = text.index("(structure")
     stop = text.index("\n    (boundary", s)
     last = s
@@ -910,7 +912,12 @@ def route(board, cfg, out, name):
             try:
                 p.wait(timeout=rc.get("timeout", 5400))
             except subprocess.TimeoutExpired:
-                p.kill()  # the JVM goes on routing, and writes its session late, unless it is killed
+                # The JVM goes on routing, and writes its session late, unless it is killed. On Windows `java` is
+                # the javapath launcher, so the JVM is its child: kill the tree.
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+                else:
+                    p.kill()
                 p.wait()
                 raise SystemExit(f"Freerouting stage {st['name']} timed out, see {log}")
         if not os.path.exists(ses):
