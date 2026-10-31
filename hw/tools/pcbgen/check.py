@@ -123,9 +123,12 @@ def carriers(board, cfg):
     fails, lines = 0, []
     classes = cfg.get("netclass", [])
     worst = {}
+    import layout
+    g = layout.group(board, layout.COPPER)
+    script = {it.m_Uuid.AsString() for it in layout.flat(g)} if g else set()
     for t in board.GetTracks():
-        if t.GetClass() != "PCB_TRACK":
-            continue
+        if t.GetClass() != "PCB_TRACK" or t.m_Uuid.AsString() in script:  # script taps and necks are sized in
+            continue                                                         # board.toml on purpose (RT-64)
         net = t.GetNetname()
         c = next((c for c in classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
         if c is None:
