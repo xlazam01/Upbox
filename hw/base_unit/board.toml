@@ -133,6 +133,8 @@ layers = { "F.Cu" = { along = 1.0, against = 1.3 }, "B.Cu" = { along = 1.2, agai
 l1_only = ["/STEP1", "/STEP2", "/NRST", "Net-(U302-FB)", "Net-(U901-VSENSE)", "/DEW_PROBE?", "/IS_DEW?", "/VREF_PROBE"]
 stages = [
   { name = "power", skip = ["kicad_default", "Ground"] },
+  # each block's own nets (pads on one sheet) before the nets between blocks (MartinLaza, 2026-10-31)
+  { name = "local", local = true, skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut"] },
   { name = "signals", skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut"] },
 ]
 

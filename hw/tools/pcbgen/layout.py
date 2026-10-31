@@ -12,6 +12,7 @@ pours of --route in POURS. Anything else that is copper was routed or locked by 
 import fnmatch
 import math
 import os
+import re
 import subprocess
 import time
 
@@ -22,6 +23,7 @@ from pcbgen import mm, to_mm, vec
 COPPER = "pcbgen copper"
 POURS = "pcbgen pours"
 ROUTED = "pcbgen routed"
+DEFERRED = "deferred"  # the DSN class of the nets a `local` route stage leaves to later stages
 TRACK_MAX = 4.0  # a straight script pour narrower than this (mm) is drawn as a track (MartinLaza, 2026-10-30)
 LAYER_NO = {"F.Cu": 1, "In1.Cu": 2, "In2.Cu": 3, "B.Cu": 4}
 # Freerouting 1.9.0 jar on Java 17: the 2.5.0 native Windows CLI crashes on loading a board (GraalVM
@@ -877,7 +879,29 @@ def prepare_dsn(text, board, cfg, stage, axis):
                 o = fill.Outline(k)
                 pts = "  ".join(f"{o.CPoint(m).x / 1000:g} {-o.CPoint(m).y / 1000:g}" for m in range(o.PointCount()))
                 keep.append(f'    (keepout "" (polygon {board.GetLayerName(layer)} 0  {pts}))\n')
-    return text[:last + 1] + settings + "".join(keep) + text[last + 1:]
+    text = text[:last + 1] + settings + "".join(keep) + text[last + 1:]
+    if stage.get("local"):
+        text = defer_global(text, board)
+    return text
+
+
+def defer_global(text, board):
+    """A `local` stage routes each block's own nets (MartinLaza, #119): every default-class net whose pads sit on
+    more than one schematic sheet, or on board-level parts, moves to the class DEFERRED, which route() skips."""
+    sheets = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            if p.GetNetname():
+                sheets.setdefault(p.GetNetname(), set()).add(fp.GetSheetname())
+    i = text.index("(class kicad_default ")
+    j = text.index("(circuit", i)
+    end = sexpr_end(text, i)
+    names = re.findall(r'"[^"]*"|\S+', text[i + len("(class kicad_default "):j])
+    local = [n for n in names if len(sheets.get(n.strip('"'), {""})) == 1 and "" not in sheets[n.strip('"')]]
+    other = [n for n in names if n not in local]
+    body = text[j:end]
+    scope = lambda cls, nets: f"(class {cls} " + " ".join(nets) + "\n      " + body
+    return text[:i] + scope("kicad_default", local) + "\n    " + scope(DEFERRED, other) + text[end:]
 
 
 def route(board, cfg, out, name):
@@ -903,8 +927,9 @@ def route(board, cfg, out, name):
             f.write(text)
         args = ["java", "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", str(rc.get("passes", 30)),
                 "-mt", str(rc.get("threads", 1)), "-oit", str(rc.get("improve", 1.0)), "-l", "en"]
-        if st.get("skip"):
-            args += ["-inc", ",".join(st["skip"])]
+        skip = st.get("skip", []) + ([DEFERRED] if st.get("local") else [])
+        if skip:
+            args += ["-inc", ",".join(skip)]
         t0 = time.time()
         log = os.path.join(out, f"freerouting-{st['name']}.log")
         with open(log, "w", encoding="utf-8") as f:
