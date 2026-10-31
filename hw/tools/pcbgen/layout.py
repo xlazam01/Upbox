@@ -564,9 +564,15 @@ def fanout(board, cfg, add, obs):
     ties = cfg.get("fanout", {}).get("ep_ties", False)
     g = group(board, COPPER)
     pours = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE) and z.GetFirstLayer() == pcbnew.F_Cu]
+    # runs that cross other blocks, measured along their `path`: a via there notches the run (#207)
+    carriers = [c["carrier"]["zone"] for c in cfg.get("netclass", []) if "path" in c.get("carrier", {})]
+    foreign = [z for z in g.GetItems() if isinstance(z, pcbnew.ZONE)
+               and any(fnmatch.fnmatch(z.GetZoneName(), p) for p in carriers)]
     width = 0.3
     rad = obs.rad
     placed = tied = 0
+    net_vias = [(to_mm(v.GetPosition().x), to_mm(v.GetPosition().y), v.GetNetname()) for v in flat(g)
+                if v.GetClass() == "PCB_VIA"]
     for pad in obs.pads:  # the same proxies as the obstacle boxes: `own` is compared by identity
         fp = pad.GetParentFootprint()
         net = pad.GetNetname()
@@ -580,7 +586,9 @@ def fanout(board, cfg, add, obs):
         if any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and q.GetNetname() == net and pad.HitTest(q.GetPosition())
                for q in fp.Pads()):
             continue  # the footprint's own thermal vias (an exposed pad with vias in its land pattern)
-        if any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours):
+        is_multi = bool(multi) and fp.GetReference().startswith(multi)
+        in_pour = any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours)
+        if in_pour and not is_multi:
             continue  # inside a pour of its own net, which has its own vias
         if ties and ep_tie(board, pad, net, obs, add):
             tied += 1
@@ -589,21 +597,52 @@ def fanout(board, cfg, add, obs):
         base = round(math.degrees(math.atan2(dy, dx)) / 90) * 90  # away from the part, snapped to an axis
         bb = pad.GetBoundingBox()
         w, h = to_mm(bb.GetWidth()), to_mm(bb.GetHeight())
-        want = (3 if w * h >= 4.0 else 2) if multi and fp.GetReference().startswith(multi) else 1
+        want = (3 if w * h >= 4.0 else 2) if is_multi else 1
+        own = [z for z in pours if z.GetNetname() == net]
+
+        strips = [t for t in obs.tracks if t[5] == net and t[4] >= rad]
+        others = [z for z in foreign if z.GetNetname() != net]
+
+        def where(x, y):
+            """'in' its net's pour or strip, 'graze' (just outside, joined through a sliver: connection_width, #207),
+            'foreign' (in another net's carrier run on any layer, checked first) or 'out'."""
+            if any(z.Outline().Contains(vec(x + (rad + obs.clearance(z.GetNetname())) * math.cos(k * math.pi / 4),
+                                            y + (rad + obs.clearance(z.GetNetname())) * math.sin(k * math.pi / 4)))
+                   for z in others for k in range(8)):
+                return "foreign"
+            if any(z.Outline().Contains(vec(x, y)) for z in own) or any(
+                    seg_dist(x, y, ax, ay, bx, by) <= hw for ax, ay, bx, by, hw, _ in strips):
+                return "in"
+            if any(seg_dist(x, y, ax, ay, bx, by) < hw + rad + 0.1 for ax, ay, bx, by, hw, _ in strips) or any(
+                    z.Outline().Contains(vec(x + (rad + 0.1) * math.cos(k * math.pi / 8),
+                                             y + (rad + 0.1) * math.sin(k * math.pi / 8)))
+                    for z in own for k in range(16)):
+                return "graze"
+            return "out"
+
+        if in_pour:  # the pour's vias within 2 mm of the pad count, as in the check; top up the rest
+            x0, y0 = to_mm(bb.GetLeft()), to_mm(bb.GetTop())
+            want -= sum(1 for vx, vy, n in net_vias if n == net and math.hypot(
+                max(x0 - vx, 0, vx - x0 - w), max(y0 - vy, 0, vy - y0 - h)) <= 2.0)
+            if want <= 0:
+                continue
         got = 0
         for _ in range(want):
             spot = None
-            for d in (0.25, 0.6, 1.0):
-                for turn in (0, 90, -90, 45, -45, 135, -135, 180):
-                    a = math.radians(base + turn)
-                    ca, sa = round(math.cos(a), 6), round(math.sin(a), 6)
-                    # from the pad centre out past the pad edge along this direction
-                    reach = (w / 2 / abs(ca) if abs(ca) > 1e-6 else math.inf)
-                    reach = min(reach, h / 2 / abs(sa) if abs(sa) > 1e-6 else math.inf)
-                    x, y = px + (reach + rad + d) * ca, py + (reach + rad + d) * sa
-                    path = [(px + (x - px) * t, py + (y - py) * t, width / 2) for t in (0.25, 0.5, 0.75)]
-                    if obs.free(x, y, net, own=pad, path=path):
-                        spot = (x, y)
+            for ok in (("in",), ("in", "out")):  # a spot in its own copper first: it ties pad and pour together
+                for d in (0.25, 0.6, 1.0):
+                    for turn in (0, 90, -90, 45, -45, 135, -135, 180):
+                        a = math.radians(base + turn)
+                        ca, sa = round(math.cos(a), 6), round(math.sin(a), 6)
+                        # from the pad centre out past the pad edge along this direction
+                        reach = (w / 2 / abs(ca) if abs(ca) > 1e-6 else math.inf)
+                        reach = min(reach, h / 2 / abs(sa) if abs(sa) > 1e-6 else math.inf)
+                        x, y = px + (reach + rad + d) * ca, py + (reach + rad + d) * sa
+                        path = [(px + (x - px) * t, py + (y - py) * t, width / 2) for t in (0.25, 0.5, 0.75)]
+                        if where(x, y) in ok and obs.free(x, y, net, own=pad, path=path):
+                            spot = (x, y)
+                            break
+                    if spot:
                         break
                 if spot:
                     break
@@ -612,6 +651,7 @@ def fanout(board, cfg, add, obs):
             add(via(board, net, spot, obs.size))
             add(track(board, net, pad.GetPosition(), vec(*spot), width))
             obs.vias.append(spot)
+            net_vias.append((*spot, net))
             got += 1
         placed += got
         if got < want:
