@@ -1415,4 +1415,14 @@ copper = [
   { kind = "track", pad = "45", path = [[5.67, -2.25], [6.9, -2.25]], width = 0.2, name = "SWDIO escape" },
   { kind = "vias", pad = "45", cols = [6.9], rows = [-2.25], size = [0.45, 0.2], name = "SWDIO via" },
   { kind = "track", pad = "45", path = [[6.9, -2.25], [6.9, -14.0], [9.0, -14.0]], width = 0.2, layer = "B.Cu", name = "SWDIO to J15" },
+  # HSE (#118, MCU-44): PF0 on L1 from Y1's top pad up the left of CNRST and in above it to pin 10; PF1 can't
+  # cross it on L1 (pins PF0, PF1, NRST, with CNRST between the crystal and the pins), so it drops to L4 right of
+  # the Y1 keep-out and comes up beside pin 11: 6.8 mm and 10.0 mm
+  { kind = "track", pad = "10", path = [[-9.6, 3.65], [-9.6, 0.75], [-5.67, 0.75]], width = 0.2, name = "PF0 to pin 10" },
+  { kind = "track", pad = "11", path = [[-9.6, 7.35], [-7.0, 7.35]], width = 0.2, name = "PF1 from Y1" },
+  { kind = "track", pad = "10", path = [[-12.22, 3.65], [-9.6, 3.65]], width = 0.2, name = "CX2 to Y1" },   # load caps straight in
+  { kind = "track", pad = "11", path = [[-12.22, 7.35], [-9.6, 7.35]], width = 0.2, name = "CX1 to Y1" },
+  { kind = "vias", pad = "11", cols = [-7.0], rows = [7.35, 1.25], size = [0.45, 0.2], name = "PF1 vias" },
+  { kind = "track", pad = "11", path = [[-7.0, 7.35], [-7.0, 1.25]], width = 0.2, layer = "B.Cu", name = "PF1 on L4" },
+  { kind = "track", pad = "11", path = [[-7.0, 1.25], [-5.67, 1.25]], width = 0.2, name = "PF1 to pin 11" },
 ]
