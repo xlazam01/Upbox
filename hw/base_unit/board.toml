@@ -40,6 +40,9 @@ custom = """(version 1)
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+(rule "12 V sense taps at the controllers' 0.5 mm pins (#119)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U202') || B.intersectsCourtyard('U202') || A.intersectsCourtyard('U203') || B.intersectsCourtyard('U203') || A.intersectsCourtyard('U1002') || B.intersectsCourtyard('U1002')"))
 (rule "VS, sense and coil escapes at the TMC2209 pins"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
@@ -733,6 +736,17 @@ copper = [
   { kind = "vias", role = "QHS", pad = "2", cols = [15.59], rows = [-3.80] },
   { kind = "vias", role = "QHS", pad = "2", cols = [21.59], rows = [2.10] },
   { kind = "vias", role = "QHS", pad = "2", cols = [13.19], rows = [2.10] },
+  # #119 thin taps: the 12 V sense pins at 0.5 mm pitch the router can't leave at class width (pcb-layout RT-64)
+  { kind = "track", role = "UHS", pad = "1", path = [[15.7, 28.5], [14.6, 28.5], [14.2, 28.1]], width = 0.25, name = "Q202-D tap: SENSE to the drain pour on L4" },
+  { kind = "vias", role = "UHS", pad = "1", cols = [14.2], rows = [28.1], size = [0.45, 0.2] },
+  { kind = "track", role = "UHS", pad = "2", path = [[15.7, 29.0], [11.9, 29.0], [11.05, 28.15], [9.4, 28.15], [9.2, 27.95]], width = 0.25, name = "+12V_TAP tap: VIN to the TAP pour on L4" },
+  { kind = "vias", role = "UHS", pad = "2", cols = [9.2], rows = [27.95], size = [0.45, 0.2] },
+  { kind = "track", role = "UHS", pad = "3", path = [[15.7, 29.5], [13.6, 29.5], [12.85, 30.25]], width = 0.25, name = "Q203-D: SENSE-side escape to QUV" },
+  { kind = "track", role = "UMON", pad = "8", path = [[7.7, 29.05], [7.7, 27.95], [9.2, 27.95]], width = 0.25, name = "+12V_TAP tap: VBUS to the TAP via" },
+  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 29.05], [6.7, 27.95], [6.0, 27.95]], width = 0.25, name = "+12V_TAP tap: IN+ to the TAP pour" },
+  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 27.95], [7.7, 27.95]], width = 0.25 },
+  { kind = "track", role = "UMON", pad = "9", path = [[7.2, 29.05], [7.2, 30.5], [7.7, 31.0], [10.3, 31.0]], width = 0.25, name = "Q202-D tap: IN- under the body to the drain pour on L4" },
+  { kind = "vias", role = "UMON", pad = "9", cols = [10.3], rows = [31.0], size = [0.45, 0.2] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [
@@ -1415,6 +1429,14 @@ copper = [
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 16.5, 46.3, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },   # the lane the Servo Rail keeps clear (PR #197), left of its eFuse
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 36.1, 49.1, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.4, 36.1, 48.95, 39.88], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  # #119 thin taps: LIGHT_VIN, VCC and the CSN/PGATE escapes at the LM3409's 0.5 mm pins (pcb-layout RT-64)
+  { kind = "track", role = "U2", pad = "10", path = [[2.15, -1.0], [2.8, -1.0], [3.4, -1.6], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN to RIN" },
+  { kind = "track", role = "U2", pad = "9", path = [[2.15, -0.5], [3.85, -0.5]], width = 0.25, name = "VCC to CVCC" },
+  { kind = "track", role = "U2", pad = "8", path = [[2.15, 0.0], [4.6, 0.0], [5.1, -0.5], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN through CVCC to RIN" },
+  { kind = "track", role = "U2", pad = "7", path = [[2.15, 0.5], [2.95, 0.5], [3.4, 0.95]], width = 0.25, name = "CSN escape to L4" },
+  { kind = "vias", role = "U2", pad = "7", cols = [3.4], rows = [0.95], size = [0.45, 0.2] },
+  { kind = "track", role = "U2", pad = "6", path = [[2.15, 1.0], [2.5, 1.0], [3.1, 1.6]], width = 0.25, name = "PGATE escape to L4" },
+  { kind = "vias", role = "U2", pad = "6", cols = [3.1], rows = [1.6], size = [0.45, 0.2] },
 ]
 near = [
   { role = "CIN1", pad = "2", to_role = "D1", to = "2", max = 3.0 },   # hot loop return: CIN GND pad at the catch diode anode (SNVS602L 11.1)
