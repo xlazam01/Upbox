@@ -1364,6 +1364,24 @@ package = "PJ320D"
 alternative = "C431535"
 rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
 
+[parts.C4992566]
+desc = "2.5 mm TRRS jack SJ1-42534-SMT-TR, SMD, no switch (Ambient Sensor, #194)"
+mpn = "SJ1-42534-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-4253x"
+alternative = "C4991678"
+rating_src = "Same Sky SJ1-4253X-SMT datasheet rev 1.07 p1: 12 V dc, 1 A (linked in docs/research/front-jacks-same-sky.md; not stored, licence)"
+
+[parts.C4991678]
+desc = "2.5 mm TRRS jack SJ1-42535TS-SMT-TR, tip switch (alternative for C4992566, same land pattern; switch pad #5 has no net)"
+mpn = "SJ1-42535TS-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-4253x"
+alternative = "C4992566"
+rating_src = "Same Sky SJ1-4253X-SMT datasheet rev 1.07 p1: 12 V dc, 1 A"
+
 [parts.C49284719]
 desc = "2.5 mm TRRS jack PJ-242, SMD (Ambient Sensor)"
 mpn = "PJ-242"

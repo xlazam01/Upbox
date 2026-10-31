@@ -1108,6 +1108,235 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Audio:AudioJack4"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "AudioJack4"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Audio Jack, 4 Poles (TRRS)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "audio jack receptacle stereo headphones TRRS connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Jack*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AudioJack4_0_1"
+				(rectangle
+					(start -6.35 -5.08)
+					(end -7.62 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy -5.715 -5.08) (xy -5.08 -5.715) (xy -4.445 -5.08) (xy -4.445 2.54) (xy 2.54 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.905 -5.08) (xy -1.27 -5.715) (xy -0.635 -5.08) (xy -0.635 -2.54) (xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -5.08) (xy 0.635 -5.715) (xy 1.27 -5.08) (xy 2.54 -5.08)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 2.54 3.81)
+					(end -6.35 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 0) (xy -2.54 0) (xy -2.54 -5.08) (xy -3.175 -5.715) (xy -3.81 -5.08)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "AudioJack4_1_1"
+				(pin passive line
+					(at 5.08 -2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "R1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "R2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "S"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 -5.08 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "T"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic:Conn_01x02"
 			(pin_names
 				(offset 1.016)
@@ -3419,192 +3648,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "UpBox:PJ-242"
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "J"
-				(at -5.08 8.89 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "PJ-242"
-				(at -5.08 -11.43 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" "UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal"
-				(at 0 -13.97 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "hw/datasheets/xunpu-pj-242-datasheet.pdf"
-				(at 0 -16.51 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "2.5 mm TRRS jack, SMD, XUNPU PJ-242. Pin numbers are the datasheet's contacts; the T/R1/R2/S names are read from its schematic (1 sleeve, 1G tip, 5 R1, 2 R2, 3/4 switch contacts): verify on a sample. UpBox project symbol, no stock symbol"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "PJ-242_0_1"
-				(rectangle
-					(start -5.08 7.62)
-					(end 2.54 -10.16)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(symbol "PJ-242_1_1"
-				(pin passive line
-					(at -7.62 5.08 0)
-					(length 2.54)
-					(name "T"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1G"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -7.62 2.54 0)
-					(length 2.54)
-					(name "R1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -7.62 0 0)
-					(length 2.54)
-					(name "R2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -7.62 -2.54 0)
-					(length 2.54)
-					(name "S"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -7.62 -5.08 0)
-					(length 2.54)
-					(name "SW3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -7.62 -7.62 0)
-					(length 2.54)
-					(name "SW4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "power:+12V"
 			(power global)
 			(pin_numbers
@@ -4114,7 +4157,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: REVIEW\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).\nOpen: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19).\nSWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."
+	(text_box "UpBox Base Unit\nPurpose: root of the Base Unit: every block sheet and every panel connector (CONN-connector-list.md), joined by net labels; the board-to-board link socket per fw/pinmap/board_pins.toml.\nRequirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04\nStatus: REVIEW\nInterface: none (root)\nKey refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]\nPinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).\nAmbient Sensor J3: Same Sky SJ1-42534-SMT-TR, pinout from Same Sky's pin table (#194; closes the PJ-242 check, #19).\nSWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."
 		(exclude_from_sim no)
 		(at 15.24 12.7 0)
 		(size 533.4 25.4)
@@ -4221,14 +4264,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "8c6236f8-ffcb-51ce-884b-325e4609466b")
-	)
-	(no_connect
-		(at 474.98 170.18)
-		(uuid "e240ad98-4f61-565f-a963-0e4813f6353f")
-	)
-	(no_connect
-		(at 474.98 172.72)
-		(uuid "37b98c18-d8f0-5d71-bed6-2c4ec044522b")
 	)
 	(no_connect
 		(at 523.24 114.3)
@@ -6230,43 +6265,43 @@
 	)
 	(wire
 		(pts
-			(xy 474.98 160.02) (xy 467.36 160.02)
+			(xy 487.68 167.64) (xy 495.3 167.64)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "45991c29-b865-500c-bc25-091b76be60c1")
+		(uuid "5d06da6e-46dc-5443-a507-90e311c80b6f")
 	)
 	(wire
 		(pts
-			(xy 474.98 162.56) (xy 467.36 162.56)
+			(xy 487.68 165.1) (xy 495.3 165.1)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d2fe10ad-2d0e-5b86-a87a-7434e56ab3af")
+		(uuid "70089081-fb39-5475-897d-57f8a69a6b27")
 	)
 	(wire
 		(pts
-			(xy 474.98 165.1) (xy 467.36 165.1)
+			(xy 487.68 162.56) (xy 495.3 162.56)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "37c66ecf-3cf9-518e-bd21-22ec319499d0")
+		(uuid "a0359bdd-7072-577f-a617-53cce2625bce")
 	)
 	(wire
 		(pts
-			(xy 474.98 167.64) (xy 467.36 167.64)
+			(xy 487.68 170.18) (xy 495.3 170.18)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e003b9bf-a0dc-504b-b192-47384ac09626")
+		(uuid "9f99295c-6125-55d2-9048-29e5cf2b7802")
 	)
 	(wire
 		(pts
@@ -9028,35 +9063,35 @@
 		)
 		(uuid "14e900b4-7213-55a2-b083-935f84985d1f")
 	)
-	(label "AMB_VDD"
-		(at 467.36 160.02 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "37453f17-ecec-5e36-9b04-8903cc673835")
-	)
 	(label "AMB_SDA"
-		(at 467.36 162.56 180)
+		(at 495.3 167.64 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "00808c46-c3bb-5751-a26d-c25a660b759c")
+		(uuid "59b4c717-a19e-5a4b-a761-0eb33765eb6b")
 	)
 	(label "AMB_SCL"
-		(at 467.36 165.1 180)
+		(at 495.3 165.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "fc2a15ff-74b3-51c7-b426-7a6ba13cf002")
+		(uuid "c83732b8-a938-5507-a994-c332d7373716")
+	)
+	(label "AMB_VDD"
+		(at 495.3 170.18 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0d4ea2b3-dd7a-5ba7-92c5-d359a5f77ec1")
 	)
 	(label "PROBE1"
 		(at 495.3 193.04 0)
@@ -10763,7 +10798,7 @@
 		)
 	)
 	(symbol
-		(lib_id "UpBox:PJ-242")
+		(lib_id "Connector_Audio:AudioJack4")
 		(at 482.6 165.1 0)
 		(unit 1)
 		(body_style 1)
@@ -10774,17 +10809,6 @@
 		(dnp no)
 		(uuid "3c7f821e-d085-54db-b11d-0462385d7b18")
 		(property "Reference" "J3"
-			(at 483.87 153.67 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "Ambient Sensor"
 			(at 483.87 156.21 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10795,7 +10819,18 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal"
+		(property "Value" "Ambient Sensor"
+			(at 483.87 158.75 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "UpBox:Jack_2.5mm_SameSky_SJ1-4253x_Horizontal"
 			(at 482.6 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -10806,7 +10841,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "hw/datasheets/xunpu-pj-242-datasheet.pdf"
+		(property "Datasheet" ""
 			(at 482.6 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -10817,7 +10852,7 @@
 				)
 			)
 		)
-		(property "Description" "2.5 mm TRRS jack, SMD, XUNPU PJ-242. Pin numbers are the datasheet's contacts; the T/R1/R2/S names are read from its schematic (1 sleeve, 1G tip, 5 R1, 2 R2, 3/4 switch contacts): verify on a sample. UpBox project symbol, no stock symbol"
+		(property "Description" "Audio Jack, 4 Poles (TRRS)"
 			(at 482.6 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -10828,7 +10863,7 @@
 				)
 			)
 		)
-		(property "MPN" "PJ-242"
+		(property "MPN" "SJ1-42534-SMT-TR"
 			(at 482.6 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -10839,7 +10874,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49284719"
+		(property "LCSC" "C4992566"
 			(at 482.6 165.1 0)
 			(hide yes)
 			(show_name no)
@@ -10850,23 +10885,17 @@
 				)
 			)
 		)
-		(pin "1G"
-			(uuid "50d5a7ba-f100-54ab-ac65-0ec30a6b13b2")
+		(pin "R1"
+			(uuid "b3c202d1-f62a-5af7-a349-f812b0aa301e")
 		)
-		(pin "5"
-			(uuid "6f2e9495-5e78-5673-a40b-e1063ec8fa8a")
+		(pin "R2"
+			(uuid "f4e63c31-8a2d-56f7-90a3-fe8b6c672cfe")
 		)
-		(pin "2"
-			(uuid "fa3a824b-3604-5c91-bad0-b7c61374374c")
+		(pin "S"
+			(uuid "fae4fde9-f8d6-5fbe-8ac6-a9279e6b0b42")
 		)
-		(pin "1"
-			(uuid "d29ff04e-133d-5f4c-a79c-90d23c684aac")
-		)
-		(pin "3"
-			(uuid "a4ab2fd6-98e7-576e-b021-0a9a382d6739")
-		)
-		(pin "4"
-			(uuid "1b19f76b-85f6-5ae1-8b79-eb1261d1adbf")
+		(pin "T"
+			(uuid "d250255a-7dd3-56e1-96df-cfbeae47804d")
 		)
 		(instances
 			(project "base_unit"
@@ -10879,7 +10908,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 467.36 167.64 270)
+		(at 495.3 162.56 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -10889,7 +10918,7 @@
 		(dnp no)
 		(uuid "da1b1e41-bf05-563f-90d8-565478b3da08")
 		(property "Reference" "#PWR12"
-			(at 461.01 167.64 90)
+			(at 501.65 162.56 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10900,7 +10929,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 463.55 167.64 90)
+			(at 499.11 162.56 270)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -10910,7 +10939,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 467.36 167.64 90)
+			(at 495.3 162.56 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10921,7 +10950,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 467.36 167.64 90)
+			(at 495.3 162.56 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10932,7 +10961,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 467.36 167.64 90)
+			(at 495.3 162.56 270)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

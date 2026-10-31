@@ -29,6 +29,12 @@ manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Downloa
 licence = "Same Sky CAD Model Terms, as for RCJ-041"
 sha256 = "1f6eac46827674d349bb1ad2f777eac74740b63cd1edc7a90e7dea609993dbb8"
 
+[models."SameSky_SJ1-42534-SMT-TR.step"]
+part = "Same Sky SJ1-42534-SMT-TR 2.5 mm TRRS jack (C4992566), J3"
+page = "https://www.sameskydevices.com/product/resource/3dmodel/sj1-42534-smt-tr"
+manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Download; save the .step from the zip under this name, then check its alignment in the 3D view (footprint origin: axis at the body face, mouth at -y) and record sha256 here"
+licence = "Same Sky CAD Model Terms, as for RCJ-041"
+
 [models."XUNPU_PJ-242.step"]
 part = "XUNPU PJ-242 2.5 mm jack (C49284719), J3"
 url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/8a0590f1c3d2447a9afdcca734818c02"

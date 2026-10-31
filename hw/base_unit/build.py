@@ -39,7 +39,7 @@ Status: REVIEW
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
 Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
-Open: PJ-242 pad-to-contact mapping read from its datasheet schematic (verify on a sample, #19).
+Ambient Sensor J3: Same Sky SJ1-42534-SMT-TR, pinout from Same Sky's pin table (#194; closes the PJ-242 check, #19).
 SWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."""
 
 
@@ -189,8 +189,9 @@ def build():
            **{n: "GND" for n in ("A1", "A12", "B1", "B12")}, "SH": "SHIELD"}
     connector("Connector:USB_C_Receptacle_USB2.0_16P", "J2", "USB-C", "C165948", (x + 20, 80),
               "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", usb)
-    connector("UpBox:PJ-242", "J3", "Ambient Sensor", "C49284719", (x, 130),
-              "UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal", {"1G": "AMB_VDD", "5": "AMB_SDA", "2": "AMB_SCL", "1": "GND"})
+    connector("Connector_Audio:AudioJack4", "J3", "Ambient Sensor", "C4992566", (x, 130),     # SJ1-42534 (#194)
+              "UpBox:Jack_2.5mm_SameSky_SJ1-4253x_Horizontal",
+              {"T": "AMB_VDD", "R1": "AMB_SDA", "R2": "AMB_SCL", "S": "GND"})
     for c, y in ((1, 150), (2, 165)):
         connector("Connector_Audio:AudioJack3", f"J{3 + c}", f"Dew Probe {c}", "C4992325", (x, y),
                   "UpBox:Jack_3.5mm_SameSky_SJ1-351x_Horizontal", {"T": f"PROBE{c}", "R": "GND", "S": "GND"})

@@ -30,8 +30,8 @@ def main(argv):
     bad = 0
     for name, m in sorted(models.items()):
         path = os.path.join(HERE, name)
-        if os.path.exists(path) and sha256(path) == m["sha256"]:
-            print(f"ok       {name}")
+        if os.path.exists(path) and m.get("sha256") in (None, sha256(path)):   # no sha256 yet: a new manual model
+            print(f"ok       {name}" + ("" if "sha256" in m else " (no sha256 recorded yet)"))
             continue
         if "url" in m and not args.check:
             with urllib.request.urlopen(m["url"], timeout=60) as r:
