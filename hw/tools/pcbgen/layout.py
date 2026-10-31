@@ -471,6 +471,21 @@ def power_copper(board, cfg, comps, clear_routing_too):
         for x, y in r.get("vias", []):
             add(via(board, r["net"], (ox + x, oy + y), r.get("via", cfg["rules"]["min_via"])))
 
+    for a in cfg.get("area", []):  # #119: a named rule area with no restriction, for a [rules] custom condition
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetZoneName(a["name"])
+        z.SetLayerSet(pcbnew.LSET.AllCuMask(board.GetCopperLayerCount()))
+        for allow in ("Tracks", "Vias", "Pads", "Footprints", "ZoneFills"):
+            getattr(z, f"SetDoNotAllow{allow}")(False)
+        x0, y0, x1, y1 = a["rect"]
+        poly = z.Outline()
+        poly.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            poly.Append(mm(ox + x), mm(oy + y))
+        board.Add(z)
+        g.AddItem(z)
+
     for bus in cfg.get("bus", []):  # #119: parallel trunks along one centre path; the router joins the pins to the ends
         w = bus.get("width", cfg["rules"].get("track", 0.2))
         nets = bus["nets"]
@@ -880,6 +895,13 @@ def prepare_dsn(text, board, cfg, stage, axis):
                 "      (start_ripup_costs 100)\n      (start_pass_no 1)\n" + "\n".join(rules) + "\n    )\n")
     for ln in ("In1.Cu", "In2.Cu"):  # `(active off)` alone left 78 signal wires on L2/L3: a power layer takes none
         text = text.replace(f"(layer {ln}\n      (type signal)", f"(layer {ln}\n      (type power)", 1)
+    ox, oy = cfg["board"]["origin"]
+    for a in cfg.get("area", []):  # KiCad exports every rule area as a keep-out, even one that forbids nothing
+        x0, y0 = a["rect"][:2]
+        for lay in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"):
+            i = text.find(f'(keepout "" (polygon {lay} 0  {(ox + x0) * 1000:g} {-(oy + y0) * 1000:g} ')
+            if i >= 0:
+                text = text[:i] + text[sexpr_end(text, i):]
     s = text.index("(structure")
     stop = text.index("\n    (boundary", s)
     last = s

@@ -8,6 +8,12 @@
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+(rule "Input Protection controllers: 12 V at 0.15 mm (#119; IPC-2221 B2 asks 0.1 mm at 12 V)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsArea('IP controllers') || B.intersectsArea('IP controllers')"))
+(rule "12 V sense taps at the controllers' 0.5 mm pins (#119)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U202') || B.intersectsCourtyard('U202') || A.intersectsCourtyard('U203') || B.intersectsCourtyard('U203') || A.intersectsCourtyard('U1002') || B.intersectsCourtyard('U1002')"))
 (rule "VS, sense and coil escapes at the TMC2209 pins"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))

@@ -40,6 +40,9 @@ custom = """(version 1)
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+(rule "Input Protection controllers: 12 V at 0.15 mm (#119; IPC-2221 B2 asks 0.1 mm at 12 V)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsArea('IP controllers') || B.intersectsArea('IP controllers')"))
 (rule "12 V sense taps at the controllers' 0.5 mm pins (#119)"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U202') || B.intersectsCourtyard('U202') || A.intersectsCourtyard('U203') || B.intersectsCourtyard('U203') || A.intersectsCourtyard('U1002') || B.intersectsCourtyard('U1002')"))
@@ -209,6 +212,11 @@ legs = [
   { path = [[89.58, 8.0], [89.58, 6.75]], width = 0.2 },
   { path = [[89.58, 8.0], [90.74, 9.16]], width = 0.2, layer = "B.Cu" },
 ]
+
+# Rule areas for [rules] custom conditions (#119), board frame
+[[area]]
+name = "IP controllers"   # Input Protection: the LM74800 and LM5069 clusters, their gate and sense tracks (MartinLaza, 2026-10-31)
+rect = [2.5, 28.0, 32.0, 74.0]
 
 # Placement metrics (#165, pcb-layout §6.4), reported by --check. `power`: routed supply nets, reported on their own
 # line and left out of the totals. `critical`: nets whose HPWL counts `critical_weight` times.
@@ -744,9 +752,59 @@ copper = [
   { kind = "track", role = "UHS", pad = "3", path = [[15.7, 29.5], [13.6, 29.5], [12.85, 30.25]], width = 0.25, name = "Q203-D: SENSE-side escape to QUV" },
   { kind = "track", role = "UMON", pad = "8", path = [[7.7, 29.05], [7.7, 27.95], [9.2, 27.95]], width = 0.25, name = "+12V_TAP tap: VBUS to the TAP via" },
   { kind = "track", role = "UMON", pad = "10", path = [[6.7, 29.05], [6.7, 27.95], [6.0, 27.95]], width = 0.25, name = "+12V_TAP tap: IN+ to the TAP pour" },
-  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 27.95], [7.7, 27.95]], width = 0.25 },
+  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 27.95], [8.3, 27.95]], width = 0.25 },
   { kind = "track", role = "UMON", pad = "9", path = [[7.2, 29.05], [7.2, 30.5], [7.7, 31.0], [10.3, 31.0]], width = 0.25, name = "Q202-D tap: IN- under the body to the drain pour on L4" },
   { kind = "vias", role = "UMON", pad = "9", cols = [10.3], rows = [31.0], size = [0.45, 0.2] },
+  # #119 controller cluster: gate, sense and support tracks found by Freerouting on this cluster alone at 0.25 mm
+  # and the 'IP controllers' 0.15 mm rule, frozen here and reviewed (scratchpad cluster_dsn.py + freeze.py)
+  { kind = "track", role = "CCATH", pad = "1", path = [[6.506, 18.665], [6.567, 18.604], [6.567, 11.293], [11.34, 6.519], [11.421, 6.519]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "CCATH", pad = "1", path = [[7.7, 29.496], [7.7, 31.88], [9.267, 33.447]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "CCATH", pad = "1", path = [[2.3, 29.288], [2.3, 32.05]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[6.0, 23.85], [6.9, 22.95]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[7.838, 28.087], [7.7, 27.95], [7.7, 27.95]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[9.267, 33.447], [10.52, 34.7], [11.79, 34.7], [11.79, 36.45]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[11.421, 6.519], [11.191, 6.75], [10.09, 6.75]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[15.7, 29.0], [16.5, 29.0], [17.22, 29.72], [17.22, 31.49], [16.61, 32.1]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "2", path = [[4.963, -7.475], [6.016, -6.421], [6.016, 4.888], [6.016, 11.057], [6.065, 11.106]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "2", path = [[6.016, 4.888], [6.878, 5.75], [7.31, 5.75], [7.31, 6.25]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "2", path = [[6.065, 11.106], [6.065, 11.311], [6.398, 11.644], [8.07, 11.644], [8.698, 11.016], [8.698, 10.755], [8.905, 10.548], [9.086, 10.548], [9.397, 10.237], [9.397, 8.578], [9.122, 8.303], [7.863, 8.303], [7.31, 7.75]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[-0.15, 15.6], [-0.15, 23.124], [-0.561, 23.535]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[10.015, 4.734], [10.17, 4.888], [11.77, 4.888]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[12.143, 6.538], [11.8, 6.881], [11.8, 7.779]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[-0.561, 23.535], [0.0, 22.974], [0.0, 20.65]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[0.0, -2.6], [0.0, -7.65]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[10.09, 5.25], [10.015, 5.175], [10.015, 4.734], [8.55, 3.269], [8.55, 3.1]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[11.77, 4.888], [11.77, 6.017]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[11.8, 7.779], [10.429, 9.15], [10.4, 9.15]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[12.143, 6.538], [12.143, 6.39], [11.77, 6.017], [11.214, 6.017], [10.981, 6.25], [10.09, 6.25]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "1", path = [[7.31, 5.25], [7.31, -2.04], [3.81, -5.54], [3.81, -7.65]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "1", path = [[17.3, 16.817], [17.3, 11.85]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "10", path = [[19.9, 28.5], [20.588, 27.812], [21.9, 27.812], [22.984, 26.728], [22.984, 16.209], [21.11, 14.335], [21.11, 11.85]], width = 0.25 },
+  { kind = "track", role = "RUV1", pad = "2", path = [[12.85, 30.25], [12.85, 31.043], [12.85, 34.66], [12.81, 34.7]], width = 0.25 },
+  { kind = "track", role = "RUV1", pad = "2", path = [[13.79, 34.7], [12.89, 34.7], [12.85, 34.66]], width = 0.25 },
+  { kind = "track", role = "QOV", pad = "1", path = [[10.09, 7.25], [10.141, 7.199], [12.897, 7.199], [13.445, 7.747], [13.445, 8.225], [11.908, 9.762], [11.908, 11.24], [5.198, 17.95], [-2.882, 17.95], [-3.81, 18.878], [-3.81, 20.65]], width = 0.25 },
+  { kind = "track", role = "RSVT2", pad = "1", path = [[7.76, 9.95], [7.76, 11.0]], width = 0.25 },
+  { kind = "track", role = "RSVB1", pad = "2", path = [[8.8, 8.89], [7.77, 8.89], [7.76, 8.9]], width = 0.25 },
+  { kind = "track", role = "URP", pad = "11", path = [[10.45, 3.1], [10.682, 3.332], [10.682, 5.475], [10.407, 5.75], [10.09, 5.75]], width = 0.25 },
+  { kind = "track", role = "RSVT2", pad = "2", path = [[6.74, 9.95], [6.74, 8.9], [6.701, 8.861], [6.701, 7.561], [7.013, 7.25], [7.31, 7.25]], width = 0.25 },
+  { kind = "track", role = "RSVT1", pad = "1", path = [[7.31, 6.75], [6.919, 6.75], [6.163, 7.507], [6.163, 10.423], [6.74, 11.0]], width = 0.25 },
+  { kind = "track", role = "ROV1", pad = "2", path = [[15.7, 30.0], [16.481, 30.0], [16.764, 30.283], [16.764, 30.926], [15.59, 32.1], [15.59, 33.2]], width = 0.25 },
+  { kind = "track", role = "RPWR", pad = "1", path = [[19.9, 30.0], [21.54, 30.0]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "6", path = [[19.9, 30.5], [19.9, 32.45], [19.85, 32.5]], width = 0.25 },
+  { kind = "vias", role = "CCATH", pad = "1", cols = [9.267], rows = [33.447], size = [0.45, 0.2] },
+  { kind = "vias", role = "CCATH", pad = "1", cols = [11.421], rows = [6.519], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [6.016], rows = [4.888], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [6.065], rows = [11.106], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [-0.561], rows = [23.535], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [10.015], rows = [4.734], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [11.77], rows = [4.888], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [11.8], rows = [7.779], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [12.143], rows = [6.538], size = [0.45, 0.2] },
+  # the cluster's drain vias reach the L3 drain spine: it stops at x 14.6, the vias sit under the strip (#119)
+  { kind = "zone", role = "QRP", pad = "4", layer = "In2.Cu", rect = [5.3, 4.1, 12.6, 8.3], name = "drain L3 to URP" },
+  # LM5069 VIN (+12V_IN) between RPGD and RPWR to the L3 +12V plane east of the block (#119)
+  { kind = "track", role = "QHS", pad = "2", path = [[19.9, 29.0], [20.8, 29.0], [21.05, 29.25], [23.7, 29.25]], width = 0.25 },
+  { kind = "vias", role = "QHS", pad = "2", cols = [23.7], rows = [29.25], size = [0.45, 0.2] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [
