@@ -53,4 +53,4 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | RT-20…RT-25 | Bus corridors and cohesion | — | Missing #119 follow-up |
 | RT-30…RT-36 | Class spacing and parallel length | — | Missing #119 follow-up (keep-outs around class A copper) |
 | RT-42, RT-43 | Plane-jumper cap at L4 vias; no L4 track over an L3 gap | — | Missing #119 follow-up |
-| RT-64 | Neck ≤ 1.5 mm | — | Missing #119 follow-up |
+| RT-64 | Neck ≤ 1.5 mm | Script taps and necks in `[placement]` copper (`track` kind); the current check skips script copper | Reviewed by hand (#119) |

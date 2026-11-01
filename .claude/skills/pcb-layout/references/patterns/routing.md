@@ -65,6 +65,8 @@ full source notes. Tags and tiers: ../../SKILL.md. Load for every block when rou
 - RT-64 T1 [INFERENCE] / [VERIFY] A current track leaves a fine-pitch pin at the pad width, straight out past the toe, for ≤ 1.5 mm, then steps to its class width. (IPC-2221 fit; G10)
 - RT-65 T1 [INFERENCE] A neck carries one pin's share: a multi-pin power net joins its pins outside the pin row first. (CUR-01)
 - RT-66 T3 [CITED] Outside a neck, a routed track has its class width. (Freerouting #978)
+- RT-67 T1 [INFERENCE] A 0.5 mm-pitch controller whose pins carry pour nets (12 V sense, gates) is routed as a cluster before the board: Freerouting on its nets alone at 0.25 mm and the courtyard clearance, pours crossable, the result reviewed and frozen as `[placement]` copper. Gates of D2PAK-7 FETs sit at the end of a pin row inside the source pour and need such a track. (#119 Input Protection)
+- RT-68 T2 [CONVENTION] Route each block's own nets (pads on one sheet) in their own stage before the nets between blocks (`local = true`). (MartinLaza, #119)
 
 **Freerouting and the DSN** (`layout.prepare_dsn()`)
 - RT-80 T0 [CITED] `autoroute_settings` straight after the last `(layer …)` scope (1.9.0 ignores it after a plane or keep-out): In1/In2 `(active off)`, a preferred direction and costs per outer layer, via costs. (Freerouting `Structure.read_scope`)
@@ -75,3 +77,6 @@ full source notes. Tags and tiers: ../../SKILL.md. Load for every block when rou
 - RT-85 T1 [CITED] `-mt 1`: 1.9.0's multi-threaded optimizer leaves clearance violations.
 - RT-86 T3 [CITED] `-mp 30 -oit 1` and a stage timeout (the 1.9.0 default threshold 0.001 % ran 35 minutes); `-mt 0` skips the optimizer for a draft.
 - RT-87 T3 [CITED] Stay on 1.9.0 (2.x needs Java 21; its native CLI crashed, ADR 0012).
+- RT-88 T0 [VERIFIED] 1.9.0 ignores `(active off)` for a signal layer: L2/L3 must be `(type power)` in the DSN, or signals cut the planes (78 wires in the first #119 run). It then counts a via as joined to any plane of its net on a power layer: check that each router via lands in a fill.
+- RT-89 T0 [VERIFIED] KiCad exports every rule area as a router keep-out, even one that forbids nothing; `prepare_dsn` drops the `[[area]]` ones.
+- RT-90 T1 [VERIFIED] On Windows `java` is a launcher; a stage timeout kills the process tree, or the JVM routes on and writes its session late.

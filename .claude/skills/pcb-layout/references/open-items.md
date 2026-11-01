@@ -70,5 +70,5 @@
 | G39 | LFPAK/FET tab vias | Nexperia AN90003/AN90019 not reached (403) | Nexperia site |
 | G40 | Acid traps and 45 degree vs round pour outlines | No owning primary source | Fab DFM notes |
 | G41 | Headless teardrops | Whether the pcbnew Python API can add teardrops without the GUI (#208) | KiCad 10 API |
-| G42 | Narrow router tracks on power nets (#119 first run) | KiCad exports class widths correctly; cause not found | Re-check with `routing()` class width (RT-66, RT-82) |
+| G42 | Narrow router tracks on power nets (#119 first run) | Cause found: Freerouting necks a class-width track down to reach a 0.5 mm-pitch pin (LIGHT_VIN 0.56 mm at U1002). Script taps (RT-64) fixed LIGHT_VIN; STEPPER2_OB1 still necks at a driver pin | Script a neck at each such pin; `routing()` class width catches the rest |
 | G43 | *s* in the 1/(1+(s/h)²) coupling fit | Centre to centre assumed | LearnEMC / Hubing |
