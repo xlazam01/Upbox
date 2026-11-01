@@ -584,8 +584,9 @@ def routing(board, cfg):
             bends = sum(1 for q in (s_, e) if len(nodes.get((q.x // 1000, q.y // 1000, t.GetLayer(),
                                                               t.GetNetname()), [])) == 2)
             short += bends == 2
-    fails += bool(sharp)
-    lines.append(f"{'FAIL' if sharp else 'ok  '} corners: {len(sharp)} of 90 degrees or sharper (RT-10, RT-11)"
+    warn_only = cfg.get("autoroute", {}).get("corners") == "warn"  # a board routed before RT-10
+    fails += bool(sharp) and not warn_only
+    lines.append(f"{('warn' if warn_only else 'FAIL') if sharp else 'ok  '} corners: {len(sharp)} of 90 degrees or sharper (RT-10, RT-11)"
                  + (f": {', '.join(sharp[:6])}" + (" ..." if len(sharp) > 6 else "") if sharp else ""))
     lines.append(f"{'warn' if short else 'ok  '} chamfers: {short} shorter than 1.5 x the track width (RT-12)")
     g = layout.group(board, layout.ROUTED)

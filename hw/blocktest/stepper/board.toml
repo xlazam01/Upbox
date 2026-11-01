@@ -240,3 +240,6 @@ near = [
   { role = "CMB2", pad = "1", to = "1",  max = 22.0, face = false },
   { role = "RHPU", pad = "1", to = "15", max = 25.0, face = false },  # the home pull-up, at the connector
 ]
+
+[autoroute]
+corners = "warn"   # routed before the corner rule (pcb-layout RT-10, #119); a re-route fixes it
