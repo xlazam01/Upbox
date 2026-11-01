@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" font-family="Segoe UI, sans-serif">
+<rect width="900" height="410" fill="white"/>
+<text x="20" y="28" font-size="18" font-weight="600">Autorouter: open connections after each change (PR #235)</text>
+<text x="240" y="73.4" font-size="13" text-anchor="end">First pass (cut the planes)</text><rect x="250" y="50" width="570" height="36" fill="#2a6fdb"/><text x="828" y="73.4" font-size="13">421</text>
+<text x="240" y="119.4" font-size="13" text-anchor="end">8 passes, L2/L3 typed power</text><rect x="250" y="96" width="199" height="36" fill="#2a6fdb"/><text x="457" y="119.4" font-size="13">147</text>
+<text x="240" y="165.4" font-size="13" text-anchor="end">+ block-local stage</text><rect x="250" y="142" width="207" height="36" fill="#2a6fdb"/><text x="465" y="165.4" font-size="13">153</text>
+<text x="240" y="211.4" font-size="13" text-anchor="end">+ +3V3 in power stage</text><rect x="250" y="188" width="175" height="36" fill="#2a6fdb"/><text x="433" y="211.4" font-size="13">129</text>
+<text x="240" y="257.4" font-size="13" text-anchor="end">+ 12 V taps</text><rect x="250" y="234" width="167" height="36" fill="#2a6fdb"/><text x="425" y="257.4" font-size="13">123</text>
+<text x="240" y="303.4" font-size="13" text-anchor="end">+ Input Protection frozen</text><rect x="250" y="280" width="146" height="36" fill="#2a6fdb"/><text x="404" y="303.4" font-size="13">108</text>
+<text x="240" y="349.4" font-size="13" text-anchor="end">30 passes, 1 h 34 min</text><rect x="250" y="326" width="114" height="36" fill="#c0392b"/><text x="372" y="349.4" font-size="13">84</text>
+<text x="250" y="400" font-size="12" fill="#555">84 still open: the human finishes by hand</text></svg>

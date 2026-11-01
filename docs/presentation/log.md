@@ -137,6 +137,39 @@ Template:
   - When a rule can't be met as written (300 mm² of copper per switch), restating it as the physics it stands for (RthJA) found a layout that meets it.
 - **For the talk:** a before/after of the board, the empty outline on 27 Oct (`2026-10-27-schematic-v1/pcb/render_top.png`) against every block placed on 29 Oct (`2026-10-29-blocks-laid-out/pcb/render_top.png`), plus the line "every review comment becomes a check".
 
+## 2026-11-01: the autorouter hits its limit, the human takes over routing
+
+- **Gate:** routing hand-off on the way to G4 ("Full-board autoroute, cleanup and all checks green" #119, then "Layout review gate (G4 entry)" #120, both open). **This is the first point in the project where the agents could not finish a step, and the plan changed to "human finishes by hand".**
+- **What happened:**
+  - Placement finished, with every block off its seed position, and the agents scripted the critical routes: USB pair, crystal and SWD (PR #233).
+  - The rest went to a staged autorouter (Freerouting driven by `pcbgen --route`): power first, then each block's own nets, then the signals between blocks (PR #235).
+  - Its first pass left 421 connections unrouted and cut through the planes. Each fix brought the count down: typed power layers, block-local stages, 12 V taps, and freezing the Input Protection cluster as script copper.
+  - It stalled at **84 open connections after 30 passes (1 h 34 min)**.
+  - A pin swap cut ratsnest crossings by 15 % but not the open count, so it was dropped.
+- **What the human decided:** stop tuning the router, open the PR, and **hand-finish the routing in KiCad**, starting from the 30-pass routed variant. The router's copper is locked in its own group so the hand work builds on it. The 0.15 mm 12 V clearance area around the Input Protection controllers was approved.
+- **Why the agent stopped:** with signals limited to two layers (L1/L4, because L2 is GND and L3 is the 12 V plane), the router runs out of channels around the MCU, the board link (J14) and Input Protection. Every further change moved the open count by a few connections, not tens.
+- **What the agents left the human:**
+  - **A known-failure list** for the routed variant: the J14 spine at 8.1 against 8.2 oz·mm, FP_LIGHT open, a 0.25 mm neck on STEPPER2_OB1, 3 nets off their required layer, and 17 sharp corners.
+  - **Routing rules RT-01…RT-90** in the `pcb-layout` skill, with checks, so `pcbgen --check` still judges the hand-routed board.
+- **Also since the last entry (29 Oct evening to 1 Nov), 36 PRs merged:**
+  - placement of the Stepper, Light, Servo and MCU blocks;
+  - placement metrics (HPWL, crossings, congestion) and loop-area checks;
+  - copper polish (merged pours, fillets, teardrops, GND stitching) and via-block checks;
+  - a reopened G2 batch (#173: datasheet capacitors, bring-up test pads, an inside-air sensor);
+  - new front jacks;
+  - 3D models for every footprint;
+  - CI moved to self-hosted WSL runners.
+- **Snapshot:** [`snapshots/2026-11-01-autoroute-limit/`](snapshots/2026-11-01-autoroute-limit/):
+  - `placed/`: `main`, fully placed, unrouted;
+  - `routed_30_passes/`: the router's best result, with `copper_all-01.png` showing F.Cu + B.Cu;
+  - `open_connections.svg/.csv`: the open count after each router change.
+- **Lessons:**
+  - **Know where the agent stops.** The agents took the board from an empty outline to fully placed, with scripted power copper and critical routes. Dense signal routing on a 4-layer board with two signal layers is where autorouting plus rules stopped converging.
+  - The right move was to recognise the plateau (−24 over the last steps against −274 at the start) and hand over with a failure list and checks, instead of tuning for another day.
+  - The hand-off is cheap because the checks stay. The human routes, and the same `--check` tells them when the board is done.
+  - Freezing a cluster that is hard to route (Input Protection) as script copper helped more than any router setting.
+- **For the talk:** an **important point**, its own slide. Pictures: `open_connections.svg` (the plateau) and `routed_30_passes/copper_all-01.png`. One line: "The agents placed the board and drew the critical routes; the dense signal routing came back to the human, with a list of what's open and the checks to prove it's finished."
+
 ## 2026-10-26 to now: G3 mechanical baseline and G4 placement, in progress
 
 - **Gate:** G3 Mechanical interface freeze, open

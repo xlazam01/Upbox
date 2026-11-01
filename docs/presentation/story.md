@@ -164,7 +164,23 @@ Visuals:
 - `snapshots/2026-10-28-g2-review/floorplan/option_A_approved.png`.
 - `snapshots/2026-10-29-blocks-laid-out/pcb/copper_top-01.png` (spine pours and fan-out).
 
-### 11. What worked, what didn't (1.5 min)
+### 11. Where the agents stop: routing comes back to the human (1.5 min) ⚠ key point
+
+The first time in the project that the agents could not finish a step.
+
+- Placement was done by the agents: every block placed from rules and checks, power copper and the 12 V spine scripted, and the USB pair, crystal and SWD routed by script.
+- The remaining signal routing went to a staged autorouter (Freerouting driven by `pcbgen --route`: power, then each block's own nets, then the signals between blocks).
+- Its first pass left **421** connections open. Each improvement lowered the count (typed power layers, block-local stages, 12 V taps, freezing the Input Protection cluster), and after **30 passes and 1 h 34 min** it plateaued at **84**. Two signal layers on a 4-layer board are too few for the channels around the MCU, the board link and Input Protection.
+- **The human decided to stop tuning and route the rest by hand** in KiCad, starting from the router's best result. The agents handed over a failure list (an open net, a necked track, a spine 0.1 oz·mm short, corners) and 90 routing rules that `pcbgen --check` enforces, so the same checks say when the hand-routed board is done.
+
+Speaker note: this is the honest part of the talk. The agents are very good at the parts that can be written down as rules and checks: decisions, contracts, calculations, generated schematics, placement. Dense routing is still craft. The skill is spotting the plateau early and handing over cleanly, with the open list and the checks, instead of tuning for another day.
+
+Visuals:
+- `snapshots/2026-11-01-autoroute-limit/open_connections.svg` (the plateau: 421 → 84)
+- `snapshots/2026-11-01-autoroute-limit/routed_30_passes/copper_all-01.png` (the router's best result)
+- `snapshots/2026-11-01-autoroute-limit/placed/render_top.png` (what the agents delivered: fully placed)
+
+### 12. What worked, what didn't (1.5 min)
 
 Worked:
 
@@ -181,13 +197,15 @@ Didn't, or needed a fix:
 - Stacked PRs merged out of order left one branch behind its base (#58/#61) → explicit merge order.
 - Agents can't download most datasheets (sites block scripts) → the human fetches them, the agent cites them.
 - One review round was not enough: the re-review before the freeze still found a blocker.
+- Dense signal routing: the autorouter plateaued at 84 open connections, and the human routes the rest by hand (slide 11).
 - Footprints and pad mappings for new parts still need a human check before layout (#79). Agents verify against datasheets, but nobody has held the part yet.
 
-### 12. Takeaways (1 min)
+### 13. Takeaways (1 min)
 
 1. Put the process in the repo, not in your head: agents follow files.
 2. Turn every requirement into a check that can fail.
 3. Keep the human on the decisions and the gates, and let agents do the volume, including reviewing each other.
+4. Know where the agents stop, and hand over with the open list and the checks still running.
 
 Q&A.
 

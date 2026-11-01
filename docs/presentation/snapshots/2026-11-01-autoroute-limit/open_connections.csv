@@ -1,0 +1,8 @@
+run,open
+"First pass (cut the planes)",421
+"8 passes, L2/L3 typed power",147
+"+ block-local stage",153
+"+ +3V3 in power stage",129
+"+ 12 V taps",123
+"+ Input Protection frozen",108
+"30 passes, 1 h 34 min",84
