@@ -94,12 +94,18 @@ def main():
     obstacles = []
     for fp in board.GetFootprints():
         s = fp.GetSheetname()
-        if fp.GetReference() in spec.get("fixed", []): obstacles.append(cbox(fp))   # board.toml [[part]]
+        if fp.GetReference() in spec.get("move", {}):   # before the sheet: a block's fixed connector may move too
+            move_to(fp, *spec["move"][fp.GetReference()]); obstacles.append(cbox(fp))
+        elif fp.GetReference() in spec.get("fixed", []): obstacles.append(cbox(fp))   # board.toml [[part]]
         elif s: groups[s].append(fp)
         elif fp.GetReference() in spec.get("extra", {}): groups[spec["extra"][fp.GetReference()]].append(fp)
-        elif fp.GetReference() in spec.get("move", {}):
-            move_to(fp, *spec["move"][fp.GetReference()]); obstacles.append(cbox(fp))
         elif cbox(fp)[0] < 99: obstacles.append(cbox(fp))   # fixed parts on the board
+    # R2: blocks the option doesn't pack stay where the board has them, as obstacles; reserved areas too
+    if spec.get("others") == "obstacles":
+        for blk, fps_ in groups.items():
+            if blk not in spec["blocks"]:
+                obstacles += [cbox(f) for f in fps_ if cbox(f)[0] < 99]
+    obstacles += [list(r) for r in spec.get("reserve", {}).values()]
     rows, left_all = [], []
     for blk, r in spec["blocks"].items():
         rects = r if isinstance(r[0], list) else [r]

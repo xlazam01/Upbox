@@ -132,7 +132,7 @@ Other current/width rules:
 - CUR-05 T1 [CITED] IPC-2221 constants: k = 0.048 external, 0.024 internal, b = 0.44, c = 0.725; I = k * dT^0.44 * A^0.725 (A in mil^2). (LCSC calculator; Cadence; Olson)
 - CUR-06 T1 [CITED] IPC-2152: old external chart safe only for boards > 3x3 in with planes; adjacent 1 oz plane >= 3x3 in at 20 mil gives multiplier ~0.47; vacuum/high altitude runs 35-55% hotter. (Jack Olson article)
 - CUR-07 T1 [CITED] TI via-current list (1 oz, 10 C): 6 mil 0.2 A; 8 mil 0.55 A; 10 mil 0.81 A; 12 mil 0.84 A; 16 mil 1.1 A. "Via diameter" meaning (hole vs pad) unspecified and list is non-monotonic. (TI motor-driver layout doc)
-- CUR-08 T1 [VERIFY] Vias per current: 1 via per 200 mA (TI AN-1149, conservative) vs 1 via per amp (TI SLYT614, SLVA773) vs TI list ~0.2-1.1 A each. 5x disagreement. Default: 1 via per 0.5 A on power nets that carry real current, always >= 2 vias per layer change [INFERENCE/CONVENTION]; ask if current > 5 A.
+- CUR-08 T1 [INFERENCE] Vias per layer change: ceil(1.25 x I / 1.0 A) of 0.6/0.3 (0.7 A each for 0.45/0.2), never fewer than 2. From the barrel cross-section pi(d+t)t at JLC's 18 um plating and the IPC-2221 internal fit at 20 K (0.3 mm: 0.018 mm2, ~1.0 A, ~1.5 mOhm); matches the TI list (CUR-07). Decided 2026-10-30; replaces "1 via per 0.5 A". The TI app-note spread (1 per 200 mA vs 1 per A) stays in C2. (docs/research/copper-polish.md V2)
 - CUR-09 T1 [CITED] 1 cm x 1 cm plane: 71.4 C/W at 1 oz, 35.7 C/W at 2 oz. (TI motor-driver layout doc)
 - CUR-10 T2 [CITED] 1 oz = 1.37 mil (34.8 um); 2 oz = 2.74 mil (69.6 um); min trace/space by weight 1 oz 3.5 mil, 2 oz 8 mil, 3 oz 10 mil, 4 oz 14 mil (fab dependent). (NextPCB)
 - CUR-11 T1 [CITED] 1 oz double-sided may plate to ~1.4 oz effective; FR4 below 120 C. (TI AN-1229)
@@ -151,7 +151,9 @@ Other current/width rules:
 | TMC2209 5x5 QFN | 0.3 mm / 0.6 mm pad, ~1.0 mm pitch, ~9 vias | | [INFERENCE] |
 | HV860 | thermal vias filled or tented | | [CITED] |
 
-Rule: defer to the IC datasheet exposed-pad figure. Otherwise start at 0.3 mm drill, 1.0 mm pitch, tented, windowpane paste [CONVENTION]. All via arrays and pitch for small pads need [VERIFY] against the datasheet.
+Datasheet RthJA figures come from their own test board: 1s0p is a copper area on one 70 µm layer with no planes, and JEDEC 2s2p has two 35 µm inner planes. This board has 1 oz outer and 0.5 oz inner copper. Don't copy a datasheet copper area as a rule. Set an RthJA target from the junction limit (calc), and state the path that meets it here, tagged [INFERENCE] until bring-up measures it. The BTS7008 (#116) takes the 2s2p 33.7 K/W × about 1.7 for one 0.5 oz plane, against a 70 K/W target.
+
+Rule: defer to the IC datasheet exposed-pad figure. Otherwise start at 0.3 mm drill, 1.0 mm pitch, windowpane paste [CONVENTION]; on the Base Unit the vias stay open (decided 2026-10-30, CU-30). All via arrays and pitch for small pads need [VERIFY] against the datasheet.
 
 ### 3.7 Decoupling and loop distances (conflicting, see Section 5.2)
 

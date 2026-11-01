@@ -2,8 +2,8 @@ DRC (kicad-cli, schematic parity):
   clean
 Project checks:
   ok   carrier Output: 6.3 mm wide outer, IPC-2221 needs 1.56 mm for 3.3 A at 10 K
-  ok   carrier zone /PO1_OUT holds 7/7 switch and connector pads
   ok   carrier zone /PO2_OUT holds 7/7 switch and connector pads
+  ok   carrier zone /PO1_OUT holds 7/7 switch and connector pads
   ok   carrier Power12V: 44.0 mm wide inner, IPC-2221 needs 21.10 mm for 6.6 A at 10 K
   ok   carrier zone +12V plane holds 1/1 switch and connector pads
   ok   carrier Ground: 44.0 mm wide inner, IPC-2221 needs 21.10 mm for 6.6 A at 10 K
@@ -20,4 +20,12 @@ Project checks:
   warn near Power_Output_2: no row for C303 R301 R302 R305 R307 (on an IC pin)
   ok   track angles: 0 tracks off 0/45/90
   ok   spine 12V spine (+12V_IN): 28 cross-sections, narrowest 4.9 oz·mm at (28.0, 17.5), floor 4.1; 28 mm sampled = 227.8 mm at 60 oz·mm
-Checked in 4 s
+  info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
+  info metrics board: 0 nets, HPWL 0 mm, ratsnest 0 mm, 0 crossings
+  ok   congestion: max 0.00 at (0.5, 0.5), 95th percentile 0.00, 0 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
+  info polish: 74 GND stitching vias at 5.5 mm, 73 teardrops
+  warn polish finger B.Cu (35.7, 33.9): 1.2 mm² farther than the pitch from a via
+  warn polish finger B.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
+  warn polish finger F.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
+  info polish: 3 fingers listed for review
+Checked in 5 s

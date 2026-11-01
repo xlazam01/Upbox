@@ -203,3 +203,25 @@ move = { H3 = [23.0, 12.5] }
 Input_Protection_1 = [[2.5, 28, 32, 74], [2.5, 18.5, 21, 28], [21, 13, 32, 28]]
 [P3.anchor]
 Input_Protection_1 = [10, 20]
+
+# Rev2 (2026-10-29, #116 follow-up; not the R2 above, which was R1's unused fallback): the blocks still on seed tables. MartinLaza chose Stepper Channel 1 under J11 and
+# H3 at (41.5, 34). Blocks already placed stay where the board has them (`others = "obstacles"`).
+[Rev2]
+title = "R2: Stepper 1 under J11, H3 at (41.5, 34), Fan and J16 toward the front, temperature sensor reserved"
+short = "R2: ST1 under J11, H3 (41.5, 34)"
+fixed = ["D1901", "D1902", "D1903"]
+others = "obstacles"
+move = { H3 = [38.0, 30.5], J16 = [40.0, 77.0] }
+reserve = { "TEMP #188" = [50.0, 84.0, 56.0, 90.0] }
+[Rev2.blocks]
+Stepper_Channel_1 = [51.5, 13, 65, 44]
+MCU_1 = [[56, 44, 84.5, 64], [71, 15, 84.5, 44]]
+Fan_Output_1 = [32, 70, 56, 82]
+Light_Output_1 = [[32, 51, 56, 70], [20, 74, 32, 92]]
+Servo_Rail_1 = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
+[Rev2.anchor]
+Stepper_Channel_1 = [58, 13]
+MCU_1 = [84, 54]
+Fan_Output_1 = [45, 82]
+Light_Output_1 = [44, 51]
+Servo_Rail_1 = [88, 104]

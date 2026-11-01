@@ -28,7 +28,7 @@ Symbol: U2 uses the stock LMR50410 symbol renamed TPS560430X (SOT-23-6, same pin
 Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the receptacle."""
 
 # role -> LCSC, as in DESIGN of hw/calc/logic_power.py
-CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "FUSB": "C75464", "QUSB": "C15127",
+CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "CVBUS": "C1525", "FUSB": "C75464", "QUSB": "C15127",
          "RQG": "C25744", "DQG": "C22395557", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538",
          "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
          "LBUCK": "C285792", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
@@ -126,6 +126,11 @@ def build():
     p.wire((34, yv), uesd.pin(5))
     p.junction((34, yv))
     gnd(uesd.pin(2))
+    cvbus = cap("C6", "CVBUS", "100nF 16V X7R", (28, 106), C0402,
+                txt={"Reference": (-2, -1, "right"), "Value": (-2, 1, "right")})  # #172: at the clamp's VBUS pin (ST Fig. 18)
+    p.wire(cvbus.pin(1), (28, yv))
+    p.junction((28, yv))
+    gnd(cvbus.pin(2))
     for pin, name in ((1, "DP_CONN"), (3, "DM_CONN")):           # I/O1 = D+, I/O2 = D-, flow-through
         a = uesd.pin(pin)
         p.wire(a, (18, a[1]))
@@ -188,5 +193,15 @@ def build():
     p.junction((202, 74))
     flag((202, 70))                                               # +3V3 is made here
     rail("+3V3", "+3V3", (206, 74))
+    # bring-up test pads (#175): bare copper, no BOM line, placed by board.toml
+    tp = p.part("Connector:TestPoint", "TP1", "+3V3", (40, 160), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TP3V3",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (tp.pin(1)[0], tp.pin(1)[1] + 4))
+    p.part("power:+3V3", "#PWR99", "+3V3", (tp.pin(1)[0], tp.pin(1)[1] + 4), 180, txt="lib")
+    tp = p.part("Connector:TestPoint", "TP2", "GND", (56, 160), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPGND",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    gnd(tp.pin(1))
     p.sides(FUNCTION)
     return p

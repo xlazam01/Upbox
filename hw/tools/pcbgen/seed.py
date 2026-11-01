@@ -16,11 +16,11 @@ import math
 import os
 import re
 import sys
-import tomllib
 
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(__file__))
+import config  # noqa: E402
 import pcbgen  # noqa: E402
 
 GAP = 0.05        # courtyard to courtyard (courtyards carry their own margin)
@@ -36,8 +36,9 @@ def fmm(v):
 class Board:
     def __init__(self, project_dir):
         self.dir = project_dir
-        self.name = os.path.basename(os.path.normpath(project_dir))
-        self.cfg = tomllib.load(open(os.path.join(project_dir, "board.toml"), "rb"))
+        # the project's name, as pcbgen finds it (a block test's project is <dir>_test)
+        self.name = next(f[:-len(".kicad_pro")] for f in os.listdir(project_dir) if f.endswith(".kicad_pro"))
+        self.cfg = config.load(project_dir)
         self.board = pcbnew.LoadBoard(os.path.join(project_dir, self.name + ".kicad_pcb"))
         self.ox, self.oy = self.cfg["board"]["origin"]
         self.fps = {f.GetReference(): f for f in self.board.GetFootprints()}
@@ -239,6 +240,10 @@ def main():
     by_sheet = {}
     for ref, c in B.comps.items():
         by_sheet.setdefault(c["sheet"].strip("/"), []).append(ref)
+    # the parts of the blocks being seeded are moving: where the board still has them is no obstacle (a block whose
+    # rects changed would otherwise collide with its own, or another moved block's, old place)
+    seeding = {r for b in blocks for r in by_sheet.get(b["sheet"], []) if r not in B.fixed}
+    B.boxes = [B.box(f) for r, f in B.fps.items() if r not in seeding and B.box(f)[0] < B.edge[2] + 1]
     stem = lambda s: os.path.splitext(os.path.basename(B.comps[by_sheet[s][0]]["sheetfile"]))[0]
     # tightest first: parts area over rect area
     def fill(b):

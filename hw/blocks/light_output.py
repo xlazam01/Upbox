@@ -24,12 +24,12 @@ Requirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (doc
 Status: REVIEW
 Interface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)
-Package exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)
+Package exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), C9 (CEO 1206, 4.7 µF 50 V, #172), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)
 Project symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.
 Open: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."""
 
 # role -> LCSC, as in LIGHT of hw/calc/flat_panel.py
-CODES = {"U1": "C3662793", "CEF": "C49678", "RILM": "C25879", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741",
+CODES = {"U1": "C3662793", "CEF": "C49678", "CEO": "C29823", "RILM": "C25879", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741",
          "RFLT": "C25744", "U2": "C527401", "CIN1": "C29823", "CIN2": "C29823", "CVCC": "C52923",
          "RSNS1": "C2929805", "RSNS2": "C2929805", "RSNS3": "C2929805", "Q1": "C15127", "D1": "C8678",
          "L1": "C285792", "ROFF": "C25756", "COFF": "C1530", "RUV1": "C25744", "RUV2": "C25792", "RADJ1": "C25756",
@@ -199,6 +199,9 @@ def build():
     rpwm = res("R15", "RPWM", "100k", (268, 105))
     q2s = q2.pin(2)                                               # LIGHT_VIN along the top, to Q2's source and RG1
     p.wire(out, (72, out[1]), (72, y), (80, y))                  # LIGHT_VIN on to the two paths
+    ceo = cap("C9", "CEO", "4.7uF 50V X7R", (140, y + 3), fp=C1206, txt={"Reference": (-2, -1, "right"), "Value": (-2, 1, "right")})  # #172: >= 1 uF at the eFuse OUT (8.4.1);
+    p.wire(ceo.pin(1), (150, y))                                  # placed at U1 pin 6 on the board
+    gnd(ceo.pin(2))
     p.label("LIGHT_VIN", (80, y))
     p.label("LIGHT_VIN", (150, y), 180)
     p.wire((150, y), cin[1].pin(1), cin[0].pin(1), (186, y), (lvin[0], y), (216, y), (222, y),

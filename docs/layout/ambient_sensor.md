@@ -1,6 +1,6 @@
 # Ambient Sensor: layout constraints
 
-`[placement.ambient_sensor]` in `hw/base_unit/board.toml`, block rect [76, 4, 84.5, 15] right of J3 (PJ-242, 2.5 mm TRRS). Status values as in [input_protection.md](input_protection.md).
+`[placement.ambient_sensor]` in `hw/base_unit/board.toml`, block rects [79, 4, 84.5, 8.8] and [77.1, 8.8, 84.6, 15], right of J3 and under its tail (Same Sky SJ1-42534-SMT-TR, 2.5 mm TRRS, #194). The SJ1's pads span ±5.75 mm, so J3 moved to x 72.9 (J11's courtyard ends at 66.68), the block 2.8 mm right, and the LEDs D1903/D1901/D1902 2.2/0.5/0.5 mm right. Status values as in [input_protection.md](input_protection.md).
 
 ## Documents
 
@@ -15,7 +15,7 @@
 
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
-| AS-1 | T1 | ESD array at the connector, in the path jack → USBLC6 → MCU, flow-through (Fig. 18, PW-12, GP-02) | review: UESD turned 180° so its jack-side pins (4 SCL, 5 VDD, 6 SDA) face J3. UESD.4 is 2.33 mm from J3.2 (AMB_SCL), as close as the rect edge (x 76) lets it go. J3 is a root part, so no `near` row can name it |
+| AS-1 | T1 | ESD array at the connector, in the path jack → USBLC6 → MCU, flow-through (Fig. 18, PW-12, GP-02) | review: UESD turned 180° so its jack-side pins (4 SCL, 5 VDD, 6 SDA) face J3. UESD (81.1, 6.6) sits right of J3's ring pads: UESD.6 (AMB_SDA) is 3.1 mm from J3 R1 (#3), UESD.4 (AMB_SCL) 3.2 mm from the right R2 (#4); the two courtyards are 0.1 mm apart. J3 is a root part, so no `near` row can name it |
 | AS-2 | T1 | 100 nF at the USBLC6 VBUS pin (Fig. 18) | review: VBUS is AMB_VDD. CAMB (1 µF) sits on that net at RLIM.2, 6.4 mm from UESD.5, because UESD.5 is boxed in between the SCL and SDA pins on the jack side. Same gap as Logic Power S1; no new part asked for |
 | AS-3 | T1 | I2C pull-ups at the MCU-side pins, after the current limit (block note) | check: RPSCL.1 → UESD.3 ≤ 2.0, RPSDA.2 → UESD.1 ≤ 2.0 (1.65 each) |
 | AS-4 | T1 | Supply switch chain short: QAMB drain → RLIM → AMB_VDD; gate pull-up at the gate | check: RLIM.1 → QAMB.3 ≤ 3.0 (2.26), RGATE.2 → QAMB.1 ≤ 2.5 (1.72) |
@@ -25,5 +25,6 @@
 
 ## Routing notes (#119)
 
-- The jack's pin order (VDD and SCL in the right column, SDA in the left one) and the USBLC6's (VBUS between the two I/O lines) cannot be joined on one layer: AMB_VDD reaches UESD.5 through a via. J3.1G joins the VDD node over the top of the block (y ≈ 4.3, below the LEDs), SCL goes straight across from J3.2, and SDA runs from J3.5 under the jack body.
+- SJ1-42534 (#194): SDA (R1) and one SCL pad (R2) face UESD on the right; VDD (T) is on the far side of the jack and SCL's second R2 pad too. AMB_VDD reaches UESD.5 and RLIM.2 through a via (under the body or on In2); the two R2 pads join under the body. GND is the rear centre pad (S).
+- The pull-ups stand upright at x 83.75 (J2 starts at 84.5), CAMB sits under UESD with pad 1 at RLIM.2, RLIM between RPSDA and Logic Power's TP302.
 - The I2C pair leaves the MCU-side pins towards the MCU block below; QAMB and RLIM sit in the way on top, so the pair drops to L4.

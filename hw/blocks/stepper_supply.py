@@ -16,7 +16,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
                        "Capacitor_SMD:C_0805_2012Metric")
 
 # role -> LCSC, as in SUPPLY of hw/calc/stepper.py; RILM per board (ILIM_EXT_R for the Extension Module)
-CODES = {"U1": "C3662793", "CIN": "C49678", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
+CODES = {"U1": "C3662793", "CIN": "C49678", "CEO": "C29823", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
 RILM = {"Base": ("C25867", "1.5k", "4 A"), "Ext": ("C25890", "3.3k", "2 A")}
 
 FUNCTION = """The switched motor supply VMOT for this board's stepper drivers.
@@ -43,6 +43,7 @@ Requirements: ST-01, ST-08, ST-09, ST-10, ST-11 (docs/requirements/REQ-ST-steppe
 Status: REVIEW
 Interface: EN (in); FLT, VMOT (out); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Table 8-1 ILM rows; values and checks hw/calc/stepper.py; deviations in REQ-ST (approved on PR #58)
+Package exceptions: C4 (CEO 1206, 4.7 µF 50 V, >= 1 µF at OUT under DC bias, #172)
 Project symbol: UpBox:TPS259470L for U1: no stock symbol (TPS2596xx is another package and pinout).
 Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm, drawn from the SLVSFC9C p73 land pattern (no stock RPW footprint; RPU differs).
 Open: check the RPW footprint against the drawing before fab; AUXOFF unused; JLCPCB assembly of the VQFN-HR to confirm."""
@@ -92,7 +93,10 @@ def build(board="Base"):
     gnd((136, ovlo[1]))
 
     # output: VMOT to the channels
-    p.wire(out, (162, out[1]), (162, 80), (230, 80))
+    ceo = cap("C4", "CEO", "4.7uF 50V X7R", (190, 83), "Capacitor_SMD:C_1206_3216Metric")  # #172: >= 1 uF (8.4.1)
+    p.wire(out, (162, out[1]), (162, 80), ceo.pin(1), (230, 80))
+    p.junction(ceo.pin(1))
+    gnd(ceo.pin(2))
     p.hlabel("VMOT", (230, 80), "output", 0)
 
     # FLT open drain with its pull-up; AUXOFF unused
@@ -116,5 +120,20 @@ def build(board="Base"):
     for q in (ctmr, ra, rb, cdv):
         gnd(q.pin(2))
     gnd(u.pin(8))
+    # bring-up test pads (#175): bare copper, no BOM line, placed by board.toml
+    tp = p.part("Connector:TestPoint", "TP1", "VMOT", (110, 140), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPVMOT",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (110, 144))
+    p.label("VMOT", (110, 144))
+    tp = p.part("Connector:TestPoint", "TP2", "FLT", (126, 140), 0, "TestPoint:TestPoint_Pad_D1.0mm", Role="TPFLT",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    p.wire(tp.pin(1), (126, 144))
+    p.label("FLT", (126, 144))
+    tp = p.part("Connector:TestPoint", "TP3", "GND", (142, 140), 0, "TestPoint:TestPoint_Pad_D1.5mm", Role="TPGND",
+                txt={"Reference": (2, -5, "left"), "Value": (2, -3.4, "left")})
+    tp.in_bom = False
+    gnd(tp.pin(1))
     p.sides(FUNCTION)
     return p

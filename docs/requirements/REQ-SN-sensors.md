@@ -8,7 +8,7 @@ The contract for three sheets (SCH-CAL-01):
 - `probe_head.kicad_sch`: the SHT40 on the break-off tab at the far end of the cable.
 - `dew_probe.kicad_sch`: one NTC input, instantiated per Dew Probe. There are two on the Base Unit into MCU ADC pins, and two on the Extension Module into the TLA2528.
 
-The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
+The jacks (SJ1-42534-SMT-TR; MJ1-3510-SMT-TR, #194) are chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-SN](TRACE-SN.md); the numbers live in `hw/calc/sensors.py`.
 
 **SHALL** is mandatory. **Check**: **CALC** is an assertion in the calculations, **CI** a script or ERC, **HR** human review at the design-note approval.
 
@@ -29,7 +29,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 |---|---|---|
 | `AMB_PWR_EN_N` | input | Expander output, low turns the probe supply on (100 kΩ gate pull-up keeps it off in reset) |
 | `I2C_AMB_SDA`, `I2C_AMB_SCL` | bidirectional | To MCU I2C2 (PB4, PB3) |
-| `AMB_VDD`, `AMB_SDA`, `AMB_SCL` | output / bidirectional | To the PJ-242 jack: Tip, R1, R2 (Sleeve = GND) |
+| `AMB_VDD`, `AMB_SDA`, `AMB_SCL` | output / bidirectional | To the SJ1-42534 jack: Tip, R1, R2 (Sleeve = GND) |
 | `+3V3`, `GND` | system rails | |
 
 `dew_probe` (per probe):
@@ -37,11 +37,13 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 | Label | Direction | Meaning |
 |---|---|---|
 | `VREF_PROBE` | input | Pull-up reference: VREF+ from the MCU sheet on the Base Unit, the TLA2528 reference on the Extension Module |
-| `PROBE` | bidirectional | To the PJ-320D tip (other contacts at the root to GND) |
+| `PROBE` | bidirectional | To the 3.5 mm jack's tip (sleeve, and a stereo jack's ring, at the root to GND) |
 | `ADC` | output | Filtered probe voltage to the ADC input |
 | `GND` | system rail | |
 
 `probe_head`: `VDD`, `SDA`, `SCL`, `GND` to the cable.
+
+`internal_sensor` (#188): `I2C_INT_SDA`, `I2C_INT_SCL` on the internal bus; `+3V3`, `GND`.
 
 ## Requirements
 
@@ -61,6 +63,7 @@ The jacks (PJ-242, PJ-320D) are chosen at the root ([connector list](CONN-connec
 | SN-12 | External parts follow SHT4x Figure 1 and SCH-ELE-05/06; deviations listed with reasons. | The external components SHALL follow SHT4x Figure 1 and SCH-ELE-05/06; every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | SN-13 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
 | SN-14 | Dew Probe tip ESD clamp for IEC 61000-4-2 level 4, off up to +3V3, leakage counted in SN-08. | Each Dew Probe tip SHALL have an ESD clamp at the jack for IEC 61000-4-2 level 4 (#81) that stays off up to `+3V3`; its leakage SHALL be counted in SN-08, and a strike SHALL not move the ADC pin out of its rails. | CALC |
+| SN-15 | An SHT40 reads the Base Unit's inside air on the internal I²C, placed away from the hot groups; firmware reports it, warns and feeds the motor thermal-budget model. | The Base Unit SHALL measure its inside air with an SHT40 at 0x44 on the internal I²C (#188), placed away from the hot groups (thermal-path rule 12). Firmware SHALL report the reading, warn above a configurable limit, and use it in the motor thermal-budget model (REQ-ST open point 8). Bring-up SHALL compare it with the PB-08 model. | HR |
 
 ## Application circuit and deviations
 

@@ -5,11 +5,15 @@ import fnmatch
 import json
 import math
 import os
+import shutil
 import subprocess
+import tempfile
 import time
 
 import pcbnew
 import layout
+import metrics
+import polish
 import pcbgen
 from pcbgen import mm, to_mm, vec
 
@@ -30,6 +34,87 @@ def ipc2221_width(current, outer, oz, rise=10.0):
 def oz(cfg, layer):
     c = cfg.get("copper", {})
     return c.get("outer_oz", 1.0) if layer in ("F.Cu", "B.Cu") else c.get("inner_oz", 0.5)
+
+
+def filled(it, layer, pt, tol=0):
+    """Copper of a zone's fill or of a track or via at `pt` on `layer`: since #207 a narrow script pour is a track."""
+    if isinstance(it, pcbnew.ZONE):
+        return it.HitTestFilledArea(layer, pt, tol)
+    return it.IsOnLayer(layer) and it.HitTest(pt, tol)
+
+
+def net_copper(board, net, layer):
+    """A net's poured copper on a layer: zone fills and the script's strips (#207), not routed tracks, which carry
+    no current a carrier or spine is sized for."""
+    g = layout.group(board, layout.COPPER)
+    strips = [t for sub in (g.GetItems() if g else []) if isinstance(sub, pcbnew.PCB_GROUP) for t in sub.GetItems()]
+    return ([z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == net and z.IsOnLayer(layer)]
+            + [t for t in strips if t.GetNetname() == net and t.IsOnLayer(layer)])
+
+
+def named(board, pattern):
+    """The script's named copper matching `pattern`: (name, net, layer) of each pour, and of each strip, the
+    track group a narrow pour became (#207)."""
+    out = [(z.GetZoneName(), z.GetNetname(), z.GetFirstLayer()) for z in board.Zones()
+           if not z.GetIsRuleArea() and fnmatch.fnmatch(z.GetZoneName(), pattern)]
+    g = layout.group(board, layout.COPPER)
+    for sub in ([it for it in g.GetItems() if isinstance(it, pcbnew.PCB_GROUP)] if g else []):
+        items = list(sub.GetItems())
+        if items and fnmatch.fnmatch(sub.GetName(), pattern):
+            out.append((sub.GetName(), items[0].GetNetname(), items[0].GetLayer()))
+    return out
+
+
+def narrowest(zones, layer, switch, conn, step=0.1, res=0.05):
+    """The narrowest cross-section (mm, and where) of a carrier's fill between its switch pads and the connector pad:
+    the net's fill summed across the zone's short axis, sampled along the long one. Stops a pad radius short of the
+    connector pad, whose drill hole the fill leaves open."""
+    box = zones[0].GetBoundingBox()
+    for z in zones[1:]:
+        box.Merge(z.GetBoundingBox())
+    horiz = box.GetWidth() > box.GetHeight()
+    along = (lambda q: to_mm(q.x)) if horiz else (lambda q: to_mm(q.y))
+    c = conn.GetPosition()
+    toward = 1 if along(c) > sum(along(p.GetPosition()) for p in switch) / len(switch) else -1
+    reach = [along(p.GetPosition()) + toward * to_mm(max(p.GetBoundingBox().GetWidth(), p.GetBoundingBox().GetHeight())) / 2
+             for p in switch]
+    u0 = max(reach) if toward > 0 else min(reach)
+    u1 = along(c) - toward * to_mm(conn.GetBoundingRadius())
+    lo, hi = ((to_mm(box.GetTop()), to_mm(box.GetBottom())) if horiz else (to_mm(box.GetLeft()), to_mm(box.GetRight())))
+    best = (math.inf, None)
+    n = int(abs(u1 - u0) / step)
+    for i in range(n + 1):
+        u = u0 + toward * i * step
+        hits = 0
+        for j in range(int((hi - lo) / res) + 1):
+            v = lo + (j + 0.5) * res
+            pt = vec(u, v) if horiz else vec(v, u)
+            hits += any(filled(z, layer, pt) for z in zones)
+        if hits * res < best[0]:
+            best = (hits * res, (u, (lo + hi) / 2) if horiz else ((lo + hi) / 2, u))
+    return best
+
+
+def narrowest_along(layers, path, window, step=0.25):
+    """The narrowest cross-section (mm, and where) of a carrier's fill along a board-frame polyline `path` from the
+    switch to the connector pad: the fill within ±window across each leg, summed over `layers` ([(zones, layer)]),
+    so a run that hops to another layer to cross a pour of another net is measured on both. Samples within `window` of a bend are
+    skipped (the cross-section there runs along the other leg), as are the last `window` mm, round the connector
+    pad's drill hole."""
+    best = (math.inf, None)
+    segs = list(layout.segments(path))
+    for i, ((x0, y0), (x1, y1)) in enumerate(segs):
+        ln = math.hypot(x1 - x0, y1 - y0)
+        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+        t = step / 2
+        while t < ln:
+            if (i == 0 or t >= window) and ln - t >= window:
+                x, y = x0 + ux * t, y0 + uy * t
+                w = sum(coverage(zones, layer, x, y, -uy, ux, window)[0] for zones, layer in layers)
+                if w < best[0]:
+                    best = (w, (x, y))
+            t += step
+    return best
 
 
 def carriers(board, cfg):
@@ -65,6 +150,7 @@ def carriers(board, cfg):
             nets_pads.setdefault(p.GetNetname(), []).append((fp.GetReference(), p))
     for c in (c for c in classes if "carrier" in c):
         k = c["carrier"]
+        measured = set()
         if k.get("spine"):
             lines.append(f"info carrier {c['name']}: sized by the spine check")
             continue
@@ -73,25 +159,51 @@ def carriers(board, cfg):
         fails += not ok
         lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']}: {k['width']} mm wide "
                      f"{'outer' if k['outer'] else 'inner'}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
-        for z in board.Zones():
-            if z.GetIsRuleArea() or not fnmatch.fnmatch(z.GetZoneName(), k["zone"]):
-                continue
-            layer = z.GetFirstLayer()
-            pads = [(r, p) for r, p in nets_pads.get(z.GetNetname(), []) if p.IsOnLayer(layer) and r[0] in "UJ"]
-            # the net's copper on that layer, whichever zone fills it (a spine pour may cover part of a plane)
-            same = [o for o in board.Zones() if not o.GetIsRuleArea() and o.GetNetname() == z.GetNetname()
-                    and o.IsOnLayer(layer)]
+        for zname, znet, layer in named(board, k["zone"]):
+            pads = [(r, p) for r, p in nets_pads.get(znet, []) if p.IsOnLayer(layer) and r[0] in "UJ"]
+            # the net's copper on that layer, whichever pour, plane or track holds it
+            same = net_copper(board, znet, layer)
             # tolerance = pad radius: a THT pad's centre is its drill hole, which the fill leaves open
             missing = [f"{r}.{p.GetNumber()}" for r, p in pads
-                       if not any(o.HitTestFilledArea(layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
+                       if not any(filled(o, layer, p.GetPosition(), p.GetBoundingRadius()) for o in same)]
             # parts whose carrier copper a later ticket lays: listed, not failed
             pend = [m for m in missing if m.split(".")[0] in k.get("pending", [])]
             missing = [m for m in missing if m not in pend]
             fails += bool(missing)
-            lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {z.GetZoneName()} holds "
+            lines.append(f"{'FAIL' if missing else 'ok  '} carrier zone {zname} holds "
                          f"{len(pads) - len(missing) - len(pend)}/{len(pads)} switch and connector pads"
                          + (f", missing {' '.join(missing)}" if missing else "")
                          + (f"; pending ({k.get('pending_note', 'later ticket')}): {' '.join(pend)}" if pend else ""))
+            # measured: the fill between switch and connector, where a pad of another net can narrow it
+            sw = [p for r, p in pads if r[0] == "U"]
+            cn = [p for r, p in pads if r[0] == "J"]
+            if len(cn) > 1 and sw:  # RCA or Micro-Fit (#188): measure to the connector the pour runs straight to,
+                # the one nearest the switch; the other hangs off a side piece, a review item in the layout doc
+                sx = sum(p.GetPosition().x for p in sw) / len(sw)
+                sy = sum(p.GetPosition().y for p in sw) / len(sw)
+                cn = [min(cn, key=lambda p: math.hypot(p.GetPosition().x - sx, p.GetPosition().y - sy))]
+            # a carrier with a `path` (a run of several pours) is measured once along it, from the switch side
+            if k.get("measure") and k.get("path") and len(cn) == 1 and not missing:
+                if znet in measured:
+                    continue
+                measured.add(znet)
+                ox, oy = cfg["board"]["origin"]
+                # the net's copper on both outer layers: the run may hop to F.Cu over another net's L4 pour
+                outer = [(net_copper(board, znet, lid), lid) for lid in (pcbnew.F_Cu, pcbnew.B_Cu)]
+                w, at = narrowest_along(outer, [(ox + x, oy + y) for x, y in k["path"]], k["width"])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier {c['name']} along its path: narrowest {w:.2f} mm "
+                             f"at ({at[0] - ox:.1f}, {at[1] - oy:.1f}) to {cn[0].GetParentFootprint().GetReference()}."
+                             f"{cn[0].GetNumber()}, IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
+            elif k.get("measure") and sw and len(cn) == 1 and not missing:
+                w, at = narrowest(same, layer, sw, cn[0])
+                ok = w >= need
+                fails += not ok
+                lines.append(f"{'ok  ' if ok else 'FAIL'} carrier zone {zname}: narrowest {w:.2f} mm at "
+                             f"({at[0] - cfg['board']['origin'][0]:.1f}, {at[1] - cfg['board']['origin'][1]:.1f}) between "
+                             f"{cn[0].GetParentFootprint().GetReference()}.{cn[0].GetNumber()} and the switch, "
+                             f"IPC-2221 needs {need:.2f} mm for {c['current']} A at 10 K")
     return fails, lines
 
 
@@ -128,6 +240,28 @@ def distances(board, cfg, comps):
     return fails, lines
 
 
+def loops(board, cfg, comps):
+    """Loop areas of each placed block instance (#165): `loop` in its [placement], each row a `path` of
+    "ROLE.pad" in loop order (a hot loop such as Cin -> VIN -> GND -> Cin, or a decoupling loop cap -> supply pin ->
+    GND pin -> cap). The area is the polygon through the pad centres, before routing; it fails above `max` mm²."""
+    fails, lines = 0, []
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    for blk, spec, by_role, xf, rot in layout.instances(cfg, comps, fps):
+        for lp in spec.get("loop", []):
+            pts = []
+            for step in lp["path"]:
+                role, pad = step.rsplit(".", 1)
+                c = by_role[role].FindPadByNumber(pad).GetPosition()
+                pts.append((to_mm(c.x), to_mm(c.y)))
+            area = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
+            ok = area <= lp["max"]
+            fails += not ok
+            refs = " ".join(f"{by_role[s.rsplit('.', 1)[0]].GetReference()}.{s.rsplit('.', 1)[1]}" for s in lp["path"])
+            lines.append(f"{'ok  ' if ok else 'FAIL'} loop {blk['sheet']} {lp['name']}: {area:.2f} mm² "
+                         f"(max {lp['max']}), {refs}")
+    return fails, lines
+
+
 def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     """Copper of `zones` on the line through (x, y) along (nx, ny), within ±window: the summed width (mm) of every
     part inside the filled copper (copper on both sides of a hole carries current in parallel), and the outermost
@@ -135,14 +269,14 @@ def coverage(zones, layer, x, y, nx, ny, window, step=0.1):
     width, lo, hi = 0.0, 0.0, 0.0
     t = -window + step / 2
     while t < window:
-        if any(z.HitTestFilledArea(layer, vec(x + nx * t, y + ny * t)) for z in zones):
+        if any(filled(z, layer, vec(x + nx * t, y + ny * t)) for z in zones):
             width += step
             lo, hi = min(lo, t), max(hi, t)
         t += step
     return width, -lo, hi
 
 
-def spines(board, cfg):
+def spines(board, cfg, roles_out=None):
     """Sample each spine's cross-section along its centreline: Σ width × oz of the spine net's copper on every layer
     inside the corridor, against the spine's floor `oz_mm`. Samples within half a pour width of a bend are skipped
     (the cross-section there runs along the other leg). The copper's resistance is reported as an equivalent length
@@ -153,11 +287,11 @@ def spines(board, cfg):
     board.SetLayerName(layer_id, SPINE_LAYER[1])
     result = []
     pcbgen.redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == layer_id],
-                  lambda: result.append(sample_spines(board, cfg, layer_id)))
+                  lambda: result.append(sample_spines(board, cfg, layer_id, roles_out)))
     return result[0]
 
 
-def sample_spines(board, cfg, layer_id):
+def sample_spines(board, cfg, layer_id, roles_out=None):
     def line(a, b, w):
         s = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_SEGMENT)
         s.SetStart(vec(*a))
@@ -182,8 +316,7 @@ def sample_spines(board, cfg, layer_id):
     for s in cfg.get("spine", []):
         path = [(ox + x, oy + y) for x, y in s["path"]]
         names = [n for n in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")]
-        zones = {n: [z for z in board.Zones() if not z.GetIsRuleArea() and z.GetNetname() == s["net"]
-                     and z.IsOnLayer(board.GetLayerID(n))] for n in names}
+        zones = {n: net_copper(board, s["net"], board.GetLayerID(n)) for n in names}
         window = s.get("window", max(s["layers"].values()) / 2 + 0.5)  # the spine's corridor, planes included
         skip = s.get("skip", max(s["layers"].values()) / 2)
         step = s.get("sample", 1.0)
@@ -233,6 +366,8 @@ def sample_spines(board, cfg, layer_id):
         l_eq += extra
         if "role" in s:
             roles[s["role"]] = roles.get(s["role"], 0.0) + l_eq
+    if roles_out is not None:
+        roles_out.update({r: round(l, 1) for r, l in roles.items()})
     for role, l in sorted(roles.items()):
         lines.append(f"info spine role {role}: {l:.1f} mm at {nominal:g} oz·mm (the power budget's length)")
     return fails, lines
@@ -267,7 +402,7 @@ def tracks(board, cfg):
                 bb = p.GetBoundingBox()
                 want = 3 if to_mm(bb.GetWidth()) * to_mm(bb.GetHeight()) >= 4.0 else 2
                 n = sum(1 for v in vias if v.GetNetname() == p.GetNetname()
-                        and bb.Distance(v.GetPosition()) <= pcbnew.FromMM(2.0))
+                        and box_dist(bb, v.GetPosition()) <= 2.0)
                 if n < want:
                     short.append(f"{fp.GetReference()}.{p.GetNumber()} {n}/{want}")
         lines.append(f"{'warn' if short else 'ok  '} plane vias of capacitors and TVS"
@@ -280,37 +415,116 @@ def net_current(cfg, net):
     return c.get("current")
 
 
+def via_amps(cfg, v):
+    """The current one via may carry: `[copper] via_current` for a 0.3 mm drill and up, `via_current_small` for a
+    smaller one, the 0.45/0.2 fan-out via (#209, copper-polish V2)."""
+    c = cfg.get("copper", {})
+    return c.get("via_current", 1.0) if to_mm(v.GetDrillValue()) >= 0.3 - 1e-6 else c.get("via_current_small", 0.7)
+
+
+def box_dist(bb, pt):
+    """mm from a point to a box (0 inside). BOX2I.Distance(VECTOR2I) from Python returns 0 for far points in
+    KiCad 10, which made every via of the net count as near an end (#209)."""
+    dx = max(bb.GetLeft() - pt.x, 0, pt.x - bb.GetRight())
+    dy = max(bb.GetTop() - pt.y, 0, pt.y - bb.GetBottom())
+    return to_mm(int(math.hypot(dx, dy)))
+
+
+def net_clearance(cfg, net):
+    c = next((c for c in cfg.get("netclass", []) if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
+    return c["clearance"] if c else cfg["rules"]["min_clearance"]
+
+
 def transfers(board, cfg, s, share):
-    """The vias that move a spine's current between layers at each of its `ends`: pads on F.Cu only (SMD), where
-    the share of the current that the other layers carry (`share`, the spine's average off-F.Cu copper) has to go
-    through the vias of the spine net within `end_radius` of the pads. Fails when a via carries more than
-    `[copper] via_current`. Their resistance is returned as extra equivalent length at the nominal cross-section:
-    share² × R_vias (a fixed split; the real one dissipates less, so this is an upper bound)."""
+    """The vias that move a carrier's current between layers at each of its `ends` (#111, #209): pads on F.Cu only
+    (SMD), where `share` of the current (a spine's average off-F.Cu copper; 1 for a block carrier, or the end's
+    own `share`) goes through the vias of the net within `end_radius` of the pads. Per end (copper-polish V2-V4):
+    - count: at least 2 vias, carrying 1.25 x the share at `via_current` (`via_current_small` for a 0.2 mm drill);
+    - pitch: two of them at least their pads' mean + 2 x the clearance to each [[plane]] net + 0.3 mm apart, so
+      the plane keeps a 0.3 mm web between their antipads; fails below;
+    - arrangement (warning): more than 3 in one line along the current, rather than rows across it.
+    Their resistance is returned as extra equivalent length at the nominal cross-section: share² × R_vias (a fixed
+    split; the real one dissipates less, so this is an upper bound)."""
     c = cfg.get("copper", {})
     fails, lines, extra = 0, [], 0.0
     if not s.get("ends"):
         return fails, lines, extra
-    current = s.get("current") or net_current(cfg, s["net"])
     a_nom = c.get("spine_nominal", 60.0) * c.get("oz_mm", 0.0348)  # mm² of the nominal cross-section
     plating, thickness = c.get("via_plating", 0.020), cfg["board"]["thickness"]
-    per_via_max, radius = c.get("via_current", 1.0), s.get("end_radius", 3.0)
+    radius = s.get("end_radius", 3.0)
+    margin = c.get("via_margin", 1.25)
+    web = c.get("via_web", 0.3)
+    plane_gap = max([max(net_clearance(cfg, s["net"]), net_clearance(cfg, p["net"])) for p in cfg.get("plane", [])
+                     if p["net"] != s["net"]] or [net_clearance(cfg, s["net"])])
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == s["net"]]
     for e in s["ends"]:
+        current = e.get("current") or s.get("current") or net_current(cfg, s["net"])
+        sh = e.get("share", share)
         pads = [p for p in fps[e["ref"]].Pads() if p.GetNumber() in e["pads"]]
-        near = [v for v in vias if any(p.GetBoundingBox().Distance(v.GetPosition()) <= mm(radius) for p in pads)]
-        i_via = share * current / len(near) if near else math.inf
-        ok = i_via <= per_via_max
-        fails += not ok
+        near = [v for v in vias if any(box_dist(p.GetBoundingBox(), v.GetPosition()) <= radius for p in pads)]
+        cap = sum(via_amps(cfg, v) for v in near)
+        need_a = margin * sh * current
+        need_n = max(2, math.ceil(need_a / c.get("via_current", 1.0)))
+        ok_n = len(near) >= 2 and cap >= need_a
         if near:
-            r_one = thickness / (math.pi * to_mm(near[0].GetDrillValue()) * plating)  # mm⁻¹, × ρ = resistance
-            extra += share ** 2 * r_one / len(near) * a_nom
-        need = math.ceil(share * current / per_via_max)
-        lines.append(f"{'ok  ' if ok else 'FAIL'} spine end {e['ref']}.{','.join(e['pads'])} ({s['net']}): "
-                     f"{len(near)} vias within {radius} mm carry {share:.0%} of {current} A, "
-                     f"{i_via:.2f} A each (max {per_via_max}, needs {need})")
-    lines.append(f"info spine {s['name']}: the end vias add {extra:.1f} mm at {c.get('spine_nominal', 60.0):g} oz·mm")
+            # the vias in parallel, each by its own drill (mm⁻¹, × ρ = resistance); the first via's drill for all of
+            # them made the length follow the board's via order (0.2 mm fan-out vs 0.3 mm stitching vias)
+            r_par = 1 / sum(math.pi * to_mm(v.GetDrillValue()) * plating / thickness for v in near)
+            extra += sh ** 2 * r_par * a_nom
+        # pitch: the closest pair against their own minimum
+        worst = None
+        for i, a in enumerate(near):
+            for b in near[i + 1:]:
+                d = to_mm(int((a.GetPosition() - b.GetPosition()).EuclideanNorm()))
+                need = (to_mm(a.GetWidth(pcbnew.F_Cu)) + to_mm(b.GetWidth(pcbnew.F_Cu))) / 2 + 2 * plane_gap + web
+                if worst is None or d - need < worst[0] - worst[1]:
+                    worst = (d, need)
+        ok_p = worst is None or worst[0] >= worst[1] - 1e-6
+        pend = e.get("pending")  # a ticket that re-lays this end's vias: reported, not failed
+        tag = lambda ok: "ok  " if ok else ("pend" if pend else "FAIL")
+        fails += (not pend) * ((not ok_n) + (not ok_p))
+        ref = f"{e['ref']}.{','.join(e['pads'])} ({s['net']})"
+        note = f"; pending {pend}" if pend and not (ok_n and ok_p) else ""
+        lines.append(f"{tag(ok_n)} via end {ref}: {len(near)} vias within {radius} mm carry "
+                     f"{sh:.0%} of {current} A x {margin} = {need_a:.2f} A, capacity {cap:.2f} A (needs {need_n} "
+                     f"of 0.3 mm){note if not ok_n else ''}")
+        if worst is not None:
+            lines.append(f"{tag(ok_p)} via pitch {ref}: closest {worst[0]:.2f} mm, min {worst[1]:.2f} "
+                         f"(pad + 2 x {plane_gap} plane clearance + {web} web){note if not ok_p else ''}")
+        # arrangement: the current leaves the pads towards the vias' centre; vias stacked along that line > 3 deep
+        if len(near) > 3:
+            pc = [sum(to_mm(p.GetPosition().x) for p in pads) / len(pads), sum(to_mm(p.GetPosition().y) for p in pads) / len(pads)]
+            vc = [sum(to_mm(v.GetPosition().x) for v in near) / len(near), sum(to_mm(v.GetPosition().y) for v in near) / len(near)]
+            ln = math.hypot(vc[0] - pc[0], vc[1] - pc[1])
+            if ln > 1e-3:
+                ux, uy = (vc[0] - pc[0]) / ln, (vc[1] - pc[1]) / ln
+                across = sorted(round(-(to_mm(v.GetPosition().x) - vc[0]) * uy + (to_mm(v.GetPosition().y) - vc[1]) * ux, 1)
+                                for v in near)
+                deep = max(across.count(a) for a in set(across))
+                if deep > 3:
+                    lines.append(f"warn via rows {ref}: {deep} vias in one line along the current; rows across it "
+                                 f"share it better (copper-polish V4)")
+    if s.get("name"):
+        lines.append(f"info spine {s['name']}: the end vias add {extra:.1f} mm at {c.get('spine_nominal', 60.0):g} oz·mm")
     return fails, lines, extra
+
+
+def carrier_ends(board, cfg):
+    """`ends` on a block carrier's net class (#209): the same via count, pitch and arrangement checks as a spine's
+    ends, with the whole current through the vias unless the end gives its `share`."""
+    fails, lines = 0, []
+    for c in cfg.get("netclass", []):
+        k = c.get("carrier", {})
+        if not k.get("ends"):
+            continue
+        for net in sorted({p.GetNetname() for fp in board.GetFootprints() for p in fp.Pads()
+                           if any(fnmatch.fnmatch(p.GetNetname(), pat) for pat in pcbgen.patterns(c))}):
+            f, ls, _ = transfers(board, cfg, {"net": net, "ends": k["ends"], "current": c["current"],
+                                              "end_radius": k.get("end_radius", 3.0)}, 1.0)
+            fails += f
+            lines += ls
+    return fails, lines
 
 
 def drc(pcb, out):
@@ -337,9 +551,13 @@ def run(pcb, cfg, sch, out, unrouted=False):
     board = pcbnew.LoadBoard(pcb)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     fails, lines = 0, []
-    for f, l in (carriers(board, cfg), distances(board, cfg, comps), tracks(board, cfg), spines(board, cfg)):
+    roles = {}
+    for f, l in (carriers(board, cfg), carrier_ends(board, cfg), distances(board, cfg, comps),
+                 loops(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
         fails += f
         lines += l
+    lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)
+    lines += polish.report(board, cfg)  # --polish (#208): stitching vias, teardrops, fingers listed
     pcbgen.save(board, pcb)
     counts = drc(pcb, out)
     summary = ["DRC (kicad-cli, schematic parity):"]
@@ -348,6 +566,11 @@ def run(pcb, cfg, sch, out, unrouted=False):
     summary += [f"Checked in {time.time() - t:.0f} s"]
     with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(summary) + "\n")
+    if roles:  # the spine lengths hw/calc/power_budget.py reads, mm at spine_nominal
+        with open(os.path.join(out, "spine.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"nominal_oz_mm": cfg.get("copper", {}).get("spine_nominal", 60.0), "roles_mm": roles}, f,
+                      indent=2, sort_keys=True)
+            f.write("\n")
     print("\n".join(summary))
     errors = [k for k in counts if k[1] == "error" and not (unrouted and k[0] == "unconnected_items")]
     return 1 if fails or errors else 0
@@ -368,6 +591,32 @@ def render(pcb, cfg, out):
                         *map(str, (ox - 1, oy - 1, ox + b["width"] + 1, oy + b["length"] + 1))], capture_output=True)
         if os.path.exists(pdf):
             os.remove(pdf)
-    for side in ("top", "bottom"):
-        subprocess.run([pcbgen.KICAD_CLI, "pcb", "render", "--side", side, "--width", "1600", "--height", "1200",
-                        "--zoom", "1.0", "-o", os.path.join(out, f"render_{side}.png"), pcb], capture_output=True)
+    with tempfile.TemporaryDirectory() as home:
+        env = render_config(home)
+        for side in ("top", "bottom"):
+            subprocess.run([pcbgen.KICAD_CLI, "pcb", "render", "--side", side, "--width", "1600", "--height", "1200",
+                            "--zoom", "1.0", "-o", os.path.join(out, f"render_{side}.png"), pcb], capture_output=True,
+                           env=env)
+
+
+def render_config(home):
+    """kicad-cli render takes the 3D viewer's model switches from the user's KiCad settings, where through-hole
+    models (show_footprints_normal) may be off: then the connectors are missing. Render from a copy with every
+    fitted model shown, leaving the user's settings alone."""
+    version = "10.0"
+    user = os.environ.get("KICAD_CONFIG_HOME") or (os.path.join(os.environ["APPDATA"], "kicad") if os.name == "nt"
+                                                    else os.path.expanduser("~/.config/kicad"))
+    dst = os.path.join(home, version)
+    if os.path.isdir(os.path.join(user, version)):
+        shutil.copytree(os.path.join(user, version), dst, ignore=shutil.ignore_patterns("*-backups", "3d"))
+    else:
+        os.makedirs(dst)
+    path = os.path.join(dst, "3d_viewer.json")
+    settings = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            settings = json.load(f)
+    settings.setdefault("render", {}).update(show_footprints_normal=True, show_footprints_insert=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=2)
+    return dict(os.environ, KICAD_CONFIG_HOME=home)

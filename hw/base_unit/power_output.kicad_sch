@@ -1852,7 +1852,7 @@
 				)
 				(uuid "d21dc657-2a38-5f44-ae91-4ef898033b27")
 			)
-			(table_cell "Switch junction below 120 °C at 50 °C ambient on 300 mm² of VS copper,\nat 6 A DC and 3 A PWM."
+			(table_cell "Switch junction below 120 °C at 50 °C ambient at the RthJA target, at 6 A\nDC and 3 A PWM."
 				(exclude_from_sim no)
 				(at 466.16 90.01 0)
 				(size 96.52 7.08)

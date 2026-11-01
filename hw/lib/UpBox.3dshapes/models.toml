@@ -1,0 +1,142 @@
+# 3D models for the footprints KiCad's 3D library has none for: the UpBox.pretty footprints, and stock footprints
+# whose `(model ...)` names a file KiCad 10 doesn't ship. The STEP files are not committed (no licence allows it):
+# `python hw/lib/UpBox.3dshapes/fetch.py` downloads them into this folder and checks their hashes. README.md says why.
+#
+# [models."<file>"]: one STEP file in this folder.
+#   part     the part it shows (LCSC number from hw/parts.toml)
+#   url      direct download (fetch.py gets it), or
+#   page     a page that needs a person (terms to accept); `manual` says what to do there
+#   licence  what the source says about reuse
+#
+# [footprints."<lib:name>"]: a stock footprint's model, replacing its library one. pcbgen applies it when it places
+# the footprint (load_footprint). `model` is a file above, or a ${KICAD10_3DMODEL_DIR} path for a stock model of the
+# same package. offset (mm, KiCad's y up) and rotate (degrees) as in KiCad's 3D model dialog.
+# The UpBox.pretty footprints carry their `(model ...)` themselves, as ${KIPRJMOD}/../lib/UpBox.3dshapes/<file>.
+
+# --- files ---------------------------------------------------------------------------------------------------------
+
+[models."SameSky_RCJ-041.step"]
+part = "Same Sky RCJ-041 RCA jack (C4992759), J9/J10"
+page = "https://www.sameskydevices.com/product/resource/3dmodel/rcj-041"
+manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Download; save Same_Sky_RCJ-041.step from the zip under this name"
+licence = "Same Sky CAD Model Terms (https://www.sameskydevices.com/cad-model-terms): the models stay Same Sky's property, for designing in their parts; no redistribution grant"
+sha256 = "12c13c9706d168bb4b4f9ad3cf02ab52eb72a43bb21ddea84deb2e82aaf7921a"
+
+[models."SameSky_MJ1-3510-SMT-TR.step"]
+part = "Same Sky MJ1-3510-SMT-TR 3.5 mm jack (C4992325), J4/J5"
+page = "https://www.sameskydevices.com/product/resource/3dmodel/mj1-3510-smt-tr"
+manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Download; save Same_Sky_MJ1-3510-SMT-TR.step from the zip under this name"
+licence = "Same Sky CAD Model Terms, as for RCJ-041"
+sha256 = "1f6eac46827674d349bb1ad2f777eac74740b63cd1edc7a90e7dea609993dbb8"
+
+[models."SameSky_SJ1-42534-SMT-TR.step"]
+part = "Same Sky SJ1-42534-SMT-TR 2.5 mm TRRS jack (C4992566), J3"
+page = "https://www.sameskydevices.com/product/resource/3dmodel/sj1-42534-smt-tr"
+manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Download; save the .step from the zip under this name, then check its alignment in the 3D view (footprint origin: axis at the body face, mouth at -y) and record sha256 here"
+licence = "Same Sky CAD Model Terms, as for RCJ-041"
+
+[models."XUNPU_PJ-242.step"]
+part = "XUNPU PJ-242 2.5 mm jack (C49284719), J3"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/8a0590f1c3d2447a9afdcca734818c02"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "72d69c01ff54350381ff90e7c3ffb7014e0c79f535b7c7aa39c499de7f78e636"
+
+[models."BOOMELE_AV-5.step"]
+part = "BOOMELE AV-5 RCA jack (C18080), not fitted (the RCJ-04's earlier option)"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/65329576119e4f649d86e20de1ceee23"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "7d4a76703d9c4c1c4ab1ee4d9f1f6aa572406d585d297ec2ca0735201dc7d8c9"
+
+[models."TI_LM74800QDRRRQ1.step"]
+part = "TI LM74800QDRRRQ1, WSON-12 DRR0012E (C3215600), U201"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/1854c2b24ae24774bee7204e908f999c"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "97a012cf3099189d0d1316ab03fb15ecd9af42033026b789bd384d113f00eee8"
+
+[models."TI_TPS259470LRPWR.step"]
+part = "TI TPS259470LRPWR, VQFN-HR-10 RPW0010A (C3662793), U701/U902/U1001/U1801"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/262834a5342148ebb2da8f3848ec58ce"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "d7a805b97e8c24cc388b72ed83b5ae958a63b7f9920c710381bf13da05fc5dd2"
+
+[models."AMASS_XT60PW-M.step"]
+part = "AMASS XT60PW-M (C98732), J1"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/d22c67b9ac914fc88e11c9408076081e"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "3b036d033f3037f3bb025b765d33774d9f1a53459046d49200378027d424d01a"
+
+[models."Molex_43045-0200.step"]
+part = "Molex Micro-Fit 3.0 43045-0200 (C122431), J6/J7/J8/J17/J18"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/fab434fdf53b40db84d290d49935d3fe"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "d87c90831b749fbfc8cd188847a4a35feac3821abb2fc6f879fa49402569dce8"
+
+[models."Molex_43045-0400.step"]
+part = "Molex Micro-Fit 3.0 43045-0400 (C122413), J13"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/f9ce0c193ca545c3b12a0ac8c72285cc"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "38060bd724ade39292c20473ff9b332ebac5caeb26fc8fa093fd611c9e229987"
+
+[models."Molex_43045-0600.step"]
+part = "Molex Micro-Fit 3.0 43045-0600 (C127367), J11/J12"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/f481c26ee69d494b971cf8869fddb70b"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "18e6aa3578d392897eeab97e5a21831f9ac3e0ec3ddd0bd9e99843ab60f742b0"
+
+[models."HRO_TYPE-C-31-M-12.step"]
+part = "HRO TYPE-C-31-M-12 USB-C (C165948), J2"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/617b05f9bba7410b96c001093d8189e4"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "b083e67ce4d06850a2c3835a6366f4012b2def64f8f2781636381ebcaa33e9a0"
+
+[models."Sensirion_SHT40-AD1F-R2.step"]
+part = "Sensirion SHT40-AD1F-R2, DFN-4 1.5 x 1.5 (C7461846), U2101"
+url = "https://modules.easyeda.com/qAxj6KHrDKw4blvCG8QJPs7Y/7392884896244b2385c2f9b6c89e38cd"
+licence = "LCSC/EasyEDA 3D model; none stated"
+sha256 = "a79acb5f14f1495914d8114c4b3907858a282267082c13e349c64bb0e57d48a1"
+
+# --- stock footprints ----------------------------------------------------------------------------------------------
+
+[footprints."Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal"]
+model = "AMASS_XT60PW-M.step"
+offset = [3.6, 7.0, 0]
+rotate = [0, 0, 90]   # mating face out over the board edge (was -90: face into the board)
+
+[footprints."Connector_Molex:Molex_Micro-Fit_3.0_43045-0200_2x01_P3.00mm_Horizontal"]
+model = "Molex_43045-0200.step"
+offset = [0, -1.5, 0]
+rotate = [0, 0, 180]
+
+[footprints."Connector_Molex:Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal"]
+model = "Molex_43045-0400.step"
+offset = [1.5, 3.93, 3.12]
+rotate = [0, 0, 180]
+
+[footprints."Connector_Molex:Molex_Micro-Fit_3.0_43045-0600_2x03_P3.00mm_Horizontal"]
+model = "Molex_43045-0600.step"
+offset = [6, 0.04, 0]
+rotate = [0, 0, 180]
+
+[footprints."Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"]
+model = "HRO_TYPE-C-31-M-12.step"
+offset = [0, -0.79, 0]
+rotate = [0, 0, 180]
+
+[footprints."Sensor_Humidity:Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad"]
+model = "Sensirion_SHT40-AD1F-R2.step"
+
+# stock models of the same package (body and pitch), under another name
+[footprints."Package_SO:TI_SO-PowerPAD-8_ThermalVias"]
+model = "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/HTSOP-8-1EP_3.9x4.9mm_P1.27mm.step"  # the library names a file that doesn't exist (…_Pitch1.27mm)
+
+[footprints."Package_DFN_QFN:WQFN-24-1EP_4x4mm_P0.5mm_EP2.45x2.45mm"]
+model = "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm.step"  # TCA6416A is RTW
+
+[footprints."Package_DFN_QFN:VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias"]
+model = "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-28-1EP_5x5mm_P0.5mm_EP3.35x3.35mm.step"  # pad 3.35 against 3.7
+
+[footprints."Package_SO:HVSSOP-10-1EP_3x3mm_P0.5mm_EP1.83x1.89mm"]
+model = "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm.step"  # no exposed pad drawn
+
+[footprints."Package_SO:Infineon_PG-TSDSO-14-22"]
+model = "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"  # body 4.4 wide against 3.9

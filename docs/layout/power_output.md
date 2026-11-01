@@ -7,7 +7,8 @@
 | Part | Role | Document | Layout guidance |
 |---|---|---|---|
 | BTS7008-1EPP | U1 | Infineon datasheet Rev 1.11 (2024-07-29), §4.4 | Thermal only: Fig 5–8 PCB setups, Fig 9 Zth, Fig 10 Rth against cooling area (1s0p) |
-| AV-5 RCA jack | J9, J10 | BOOMELE AVK3.662.0005 (2006), one drawing | Footprint only: two slotted pins 3.9 and 4.4 mm apart, a 10 mm body. No current rating; the BOM gives none either |
+| RCJ-04x RCA jack | J9, J10 | Same Sky RCJ-04 rev 1.07 (10/15/2026), linked in `docs/research/front-jacks-same-sky.md` | Footprint only: slotted pins 4.0 and 8.5 mm behind the face, two front studs in NPTH slots, a 10 mm body. No current rating |
+| Micro-Fit 2×1 option | J17, J18 (DNP) | Molex 43045-0200, KiCad footprint | Overlaps the RCA (#188): only one is fitted per channel |
 
 ## What the BTS7008 thermal data says
 
@@ -25,11 +26,11 @@
 | ID | Tier | Constraint (source) | Status |
 |---|---|---|---|
 | PO-L1 | T1 | #80 rule 2 as restated in #116 ([thermal-path.md](../design/thermal-path.md)): RthJA ≤ 70 K/W per switch, met by ≥ 8 exposed-pad vias into the unbroken In2 +12V plane and top VS copper around the package | ok, all five: 8 vias (2 × 4, 0.3 mm), In2 solid under both switches, VS strip and wings on top, B.Cu island. Replaces D1 |
-| PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered), 8 mm from U1's centre (was 19 mm before the block slid down to J9, MartinLaza 2026-10-29). IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
+| PO-L2 | T1 | OUT from the OUT pins (8–10, 12–14) to the load connector, sized for the channel (3 A class, 3.3 A carrier; the sheet's 6 A, PO-01) | ok: F.Cu pour 6.3 mm wide from the OUT pins straight down to J9 pin 1 (pad covered), 10.7 mm from U1's centre (U1 2.2 mm up for the Micro-Fit option, #188). A side piece 4.4 mm across (filled, board y 107.6–112.0) feeds the Micro-Fit option's pin 1, 3.5 mm right of J9, towards its Dew Probe J4: review item, `--check` measures the straight run to J9.1. IPC-2221 needs 1.56 mm at 3.3 A, about 3.6 mm at 6 A |
 | PO-L3 | T1 | CVS and CVSGND at VS and GND, small loop (block test #105) | check: CVS.1 → U1.15 ≤ 4, CVSGND.2 → U1.1 ≤ 4 |
 | PO-L4 | T1 | Control and sense parts at their pins: IN, DEN, IS, the GND resistor (block test) | check: RIN, RDEN, RGND, RSENSE, RIS_PROT at ≤ 2.5–3.5 mm, facing |
-| PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29) |
-| PO-L6 | T2 | PO5 as PO4 (#116) | ok: PO4's table turned the same way at J10 (U1 at (41.5, 100.5)); the strip and left wing stop at board x 34.5, clear of H2's keep-out (x 27–34). Checks PO-L2 to PO-L4 pass for U1501 with the same distances |
+| PO-L5 | T2 | Nothing in the OUT path to the connector | ok: H2 moved from (11.5, 92) to (30.5, 99), out of PO4's rect (MartinLaza, 2026-10-29), then to (23.7, 99) for Dew Probe 1 (#194) |
+| PO-L6 | T2 | PO5 as PO4 (#116) | ok: PO4's table turned the same way at J10 (U1 at (41.5, 98.3)); the strip and left wing stop at board x 34.5, clear of Dew Probe 1 (x 27.5–34). Checks PO-L2 to PO-L4 pass for U1501 with the same distances |
 
 ## Deviations
 

@@ -7,7 +7,7 @@ on:
 
 jobs:
   firmware:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,7 +24,7 @@ jobs:
         run: pio test -d fw -e native
 
   pin-map:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
         run: python fw/pinmap/pinmap.py --check
 
   schematic-rules:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,7 +59,7 @@ jobs:
           python -m schcheck $projects
 
   schematic-generator:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     # same KiCad as the designers' install: the generator embeds its stock symbols in every sheet (ADR 0008)
     container:
       image: kicad/kicad:10.0.0
@@ -96,8 +96,42 @@ jobs:
             python3 hw/tools/parts/partscheck.py /tmp/net.xml
           done
 
+  board-checks:
+    runs-on: [self-hosted, linux, x64]
+    # #110: pcbgen --check on every committed board (DRC with schematic parity and the project checks), and the
+    # committed summaries must be what the check gives now. No routing: Freerouting isn't deterministic (ADR 0012).
+    container:
+      image: kicad/kicad:10.0.0
+      options: --user root
+    env:
+      KICAD_CLI: kicad-cli
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -y -qq git python3-numpy python3-pil   # numpy, PIL: metrics.py (#165)
+      - name: Install KiCad's default library tables (DRC compares footprints with their libraries)
+        run: |
+          mkdir -p "$HOME/.config/kicad/10.0"
+          cp /usr/share/kicad/template/sym-lib-table "$HOME/.config/kicad/10.0/"
+          cp /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
+      - name: pcbgen --check on every board
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          # the Base Unit is placed but not routed yet (#119): open connections are listed, not failed
+          python3 hw/tools/pcbgen/pcbgen.py hw/base_unit --check --unrouted
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/power_output --check
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/mcu --check
+          python3 hw/tools/pcbgen/pcbgen.py hw/blocktest/stepper --check
+      - name: The committed summaries and spine lengths are current
+        # the #165 metrics lines are reported, not checked: their congestion raster may differ by a digit between
+        # Pillow versions
+        run: |
+          git diff --stat -I '^Checked in' -I ' (metrics|congestion|polish)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'
+          git diff --quiet -I '^Checked in' -I ' (metrics|congestion|polish)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json' \
+            || { git diff -I '^Checked in' -I ' (metrics|congestion|polish)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'; \
+                 echo "out/ differs from what pcbgen --check gives: run it and commit out/"; exit 1; }
+
   host-software:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

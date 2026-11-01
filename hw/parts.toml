@@ -1310,6 +1310,42 @@ package = "AV-5"
 no_alternative = "none stocked on this footprint (CONN-connector-list open point 3)"
 rating_src = "hw/connectors/connectors.toml DEW_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
 
+[parts.C4992759]
+desc = "RCA jack RCJ-041 (black), right angle, through hole, front studs into the board (Dew Channels, #194)"
+mpn = "RCJ-041"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "RCJ-04"
+alternative = "C4992825"
+rating_src = "Same Sky RCJ-04 datasheet rev 1.07 p1: no current or voltage rating, 30 mΩ, -25 to 70 °C (linked in docs/research/front-jacks-same-sky.md; not stored, licence)"
+
+[parts.C4992825]
+desc = "RCA jack RCJ-043 (white), same body as RCJ-041 (alternative for C4992759)"
+mpn = "RCJ-043"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "RCJ-04"
+alternative = "C4992759"
+rating_src = "Same Sky RCJ-04 datasheet rev 1.07 p1 (as C4992759)"
+
+[parts.C4992325]
+desc = "3.5 mm mono jack MJ1-3510-SMT-TR, SMD, tip switch (Dew Probes, #194); on the SJ1-351x stereo land pattern"
+mpn = "MJ1-3510-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-351x"
+alternative = "C22359767"
+rating_src = "Same Sky MJ1-3510-SMT-TR datasheet rev 1.03 p1: 12 V dc, 1 A (linked in docs/research/front-jacks-same-sky.md; not stored, licence)"
+
+[parts.C22359767]
+desc = "3.5 mm stereo jack SJ1-3515-SMT-TR, SMD, tip and ring switches (alternative for C4992325, ring to GND)"
+mpn = "SJ1-3515-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-351x"
+alternative = "C4992325"
+rating_src = "Same Sky SJ1-351X-SMT datasheet 09/12/2024 p1: 12 V dc, 1 A (linked in docs/research/front-jacks-same-sky.md; not stored, licence)"
+
 [parts.C431535]
 desc = "3.5 mm jack PJ-320D, SMD (Dew Probes)"
 mpn = "PJ-320D"
@@ -1327,6 +1363,24 @@ class = "extended"
 package = "PJ320D"
 alternative = "C431535"
 rating_src = "hw/connectors/connectors.toml DEW_PROBE_BASE (Molex PS-43045 / maker catalogue; JLCPCB listing read 2026-10-26)"
+
+[parts.C4992566]
+desc = "2.5 mm TRRS jack SJ1-42534-SMT-TR, SMD, no switch (Ambient Sensor, #194)"
+mpn = "SJ1-42534-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-4253x"
+alternative = "C4991678"
+rating_src = "Same Sky SJ1-4253X-SMT datasheet rev 1.07 p1: 12 V dc, 1 A (linked in docs/research/front-jacks-same-sky.md; not stored, licence)"
+
+[parts.C4991678]
+desc = "2.5 mm TRRS jack SJ1-42535TS-SMT-TR, tip switch (alternative for C4992566, same land pattern; switch pad #5 has no net)"
+mpn = "SJ1-42535TS-SMT-TR"
+manufacturer = "Same Sky (CUI Devices)"
+class = "extended"
+package = "SJ1-4253x"
+alternative = "C4992566"
+rating_src = "Same Sky SJ1-4253X-SMT datasheet rev 1.07 p1: 12 V dc, 1 A"
 
 [parts.C49284719]
 desc = "2.5 mm TRRS jack PJ-242, SMD (Ambient Sensor)"

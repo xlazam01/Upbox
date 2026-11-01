@@ -23,10 +23,10 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
@@ -35,6 +35,8 @@ import pcbnew
 KICAD_FP = os.environ.get("KICAD10_FOOTPRINT_DIR", "C:/Program Files/KiCad/10.0/share/kicad/footprints")
 KICAD_CLI = os.environ.get("KICAD_CLI", "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe")
 PROJECT_LIB = os.path.join(os.path.dirname(__file__), "..", "..", "lib")
+MODELS = os.path.join(PROJECT_LIB, "UpBox.3dshapes")
+LIB_MODELS = "${KIPRJMOD}/../lib/UpBox.3dshapes/"  # how footprints name a project model: right one level under hw/
 STAMP = ".pcbgen-stamp"  # sha256 of the board as the tool last wrote it
 
 
@@ -58,7 +60,49 @@ def load_footprint(lib_id):
     if fp is None:
         raise SystemExit(f"footprint not found: {lib_id}")
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
+    o = model_overrides().get(lib_id)
+    if o:  # a stock footprint whose library model KiCad doesn't ship (hw/lib/UpBox.3dshapes/models.toml)
+        m = pcbnew.FP_3DMODEL()
+        m.m_Filename = o["model"] if o["model"].startswith("${") else LIB_MODELS + o["model"]
+        m.m_Offset.x, m.m_Offset.y, m.m_Offset.z = o.get("offset", (0, 0, 0))
+        m.m_Rotation.x, m.m_Rotation.y, m.m_Rotation.z = o.get("rotate", (0, 0, 0))
+        fp.Models().clear()
+        fp.Models().push_back(m)
     return fp
+
+
+_overrides = None
+
+
+def model_overrides():
+    global _overrides
+    if _overrides is None:
+        import tomllib
+        with open(os.path.join(MODELS, "models.toml"), "rb") as f:
+            _overrides = tomllib.load(f).get("footprints", {})
+    return _overrides
+
+
+_lib_models = {}
+
+
+def set_models(fp, project_dir):
+    """Give a placed footprint its library footprint's 3D models, so a model change in hw/lib reaches the board.
+    A project model is named relative to this project, which may sit deeper than one level under hw/."""
+    lid = lib_id(fp)
+    if lid not in _lib_models:
+        xyz = lambda v: (v.x, v.y, v.z)
+        _lib_models[lid] = [(m.m_Filename, xyz(m.m_Offset), xyz(m.m_Rotation), xyz(m.m_Scale))
+                            for m in load_footprint(lid).Models()]
+    prefix = "${KIPRJMOD}/" + os.path.relpath(MODELS, project_dir).replace(os.sep, "/") + "/"
+    fp.Models().clear()
+    for name, off, rot, scale in _lib_models[lid]:
+        m = pcbnew.FP_3DMODEL()
+        m.m_Filename = name.replace(LIB_MODELS, prefix)
+        m.m_Offset.x, m.m_Offset.y, m.m_Offset.z = off
+        m.m_Rotation.x, m.m_Rotation.y, m.m_Rotation.z = rot
+        m.m_Scale.x, m.m_Scale.y, m.m_Scale.z = scale
+        fp.Models().push_back(m)
 
 
 def read_netlist(sch):
@@ -203,10 +247,10 @@ def lib_id(fp):
     return f"{fp.GetFPID().GetLibNickname()}:{fp.GetFPID().GetLibItemName()}"
 
 
-def sync(board, comps, nets):
+def sync(board, comps, nets, project_dir):
     """Bring the board's footprints in line with the netlist, matched by schematic path: new parts are added,
-    removed parts deleted, a changed footprint swapped in place, and every pad gets its net. Returns the
-    footprints by reference and the references that are new."""
+    removed parts deleted, a changed footprint swapped in place, every pad gets its net and every footprint its
+    library's 3D models. Returns the footprints by reference and the references that are new."""
     netinfo = {}
     by_path = {fp.GetPath().AsString(): fp for fp in board.GetFootprints() if fp.GetPath().AsString()}
     paths = {c["path"] for c in comps.values()}
@@ -236,6 +280,7 @@ def sync(board, comps, nets):
             board.Add(fp)
             new.append(ref)
         set_fields(board, fp, ref, c, nets, netinfo)
+        set_models(fp, project_dir)
         fps[ref] = fp
     return fps, new
 
@@ -386,19 +431,30 @@ def at_spec(fp, x, y, rot, bottom=False):
             and fp.IsFlipped() == bottom)
 
 
-def fix(fp, x, y, rot, bottom, locked, fresh, errors):
-    """A footprint the spec fixes: placed when new; later only checked, because the board keeps hand edits."""
+def fix(fp, x, y, rot, bottom, locked, fresh, errors, refix=False):
+    """A footprint the spec fixes: placed when new; later only checked, because the board keeps hand edits.
+    `refix` (a variant) moves it to the spec instead: a variant may move fixed parts and holes."""
     if fresh:
-        if bottom:
+        if fp.IsFlipped() != bottom:
             fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
         fp.SetOrientationDegrees(rot)
         fp.SetPosition(vec(x, y))
         fp.SetLocked(locked)
+    elif not at_spec(fp, x, y, rot, bottom) and locked and refix:
+        fix(fp, x, y, rot, bottom, locked, True, errors)
     elif not at_spec(fp, x, y, rot, bottom) and locked:
         p = fp.GetPosition()
         errors.append(f"{fp.GetReference()} sits at ({to_mm(p.x):.3f}, {to_mm(p.y):.3f}) "
                       f"{fp.GetOrientationDegrees():g}°, board.toml fixes it at ({x:.3f}, {y:.3f}) {rot:g}°: "
                       "update board.toml or move it back")
+
+
+def in_copper(item):
+    """Block keep-outs (a `keepout` in a placement's copper) belong to the script's copper, not to `[[keepout]]`."""
+    import layout
+
+    g = item.GetParentGroup()
+    return g is not None and g.GetName().startswith(layout.COPPER)
 
 
 def mechanical(board, cfg, fps, new, comps, fresh_board):
@@ -407,13 +463,13 @@ def mechanical(board, cfg, fps, new, comps, fresh_board):
     ox, oy = b["origin"]
     redraw(board, lambda: [d for d in board.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts],
            lambda: add_outline(board, b["width"], b["length"], b["corner_radius"], ox, oy))
-    redraw(board, lambda: [z for z in board.Zones() if z.GetIsRuleArea()],
+    redraw(board, lambda: [z for z in board.Zones() if z.GetIsRuleArea() and not in_copper(z)],
            lambda: [add_keepout(board, k, ox, oy) for k in cfg.get("keepout", [])])
 
     errors = []
     for e in cfg.get("part", []):
         fix(fps[e["ref"]], ox + e["at"][0], oy + e["at"][1], e.get("rotation", 0), e.get("side") == "bottom",
-            True, e["ref"] in new, errors)
+            True, e["ref"] in new, errors, cfg.get("_variant", False))
     holes = {fp.GetReference(): fp for fp in board.GetFootprints() if not fp.GetPath().AsString()}
     for h in cfg.get("hole", []):
         fp = holes.get(h["ref"])
@@ -424,7 +480,8 @@ def mechanical(board, cfg, fps, new, comps, fresh_board):
             fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                              | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
             board.Add(fp)
-        fix(fp, ox + h["at"][0], oy + h["at"][1], 0, False, h.get("locked", True), h["ref"] not in holes, errors)
+        fix(fp, ox + h["at"][0], oy + h["at"][1], 0, False, h.get("locked", True), h["ref"] not in holes, errors,
+            cfg.get("_variant", False))
     if errors:
         raise SystemExit("fixed parts moved outside board.toml:\n  " + "\n  ".join(errors))
 
@@ -458,7 +515,8 @@ def write_rules(project_dir, name, cfg):
     pro["board"]["design_settings"]["rules"].update(
         min_clearance=r["min_clearance"], min_track_width=r["min_track"], min_via_diameter=r["min_via"][0],
         min_through_hole_diameter=r["min_via"][1], min_copper_edge_clearance=r["copper_edge"],
-        min_resolved_spokes=r.get("resolved_spokes", 2))
+        min_resolved_spokes=r.get("resolved_spokes", 2), min_connection=r.get("min_connection", 0.0))
+    pro["board"]["design_settings"].setdefault("rule_severities", {}).update(r.get("severities", {}))
     ns = pro["net_settings"]
     default = ns["classes"][0]
     default.update(clearance=r["min_clearance"], track_width=r.get("track", 0.2), via_diameter=r["via"][0],
@@ -557,7 +615,7 @@ def place(project_dir, name, cfg, pcb, out):
     else:
         board = pcbnew.LoadBoard(pcb)
     before = layout.footprint_state(board)
-    fps, new = sync(board, comps, nets)
+    fps, new = sync(board, comps, nets, project_dir)
     mechanical(board, cfg, fps, new, comps, fresh)
     layout.place_blocks(board, cfg, comps, fps)
     if "counterparts" in cfg:
@@ -572,12 +630,27 @@ def place(project_dir, name, cfg, pcb, out):
     print(f"wrote {out}")
 
 
+def variant_copy(project_dir, variant):
+    """A scratch copy of the project beside it (same depth, so ${KIPRJMOD}/../lib still resolves), fresh each run."""
+    name = os.path.splitext(os.path.basename(variant))[0]
+    vdir = f"{project_dir}.variant-{name}"
+    if os.path.isdir(vdir):
+        shutil.rmtree(vdir)
+    os.makedirs(os.path.join(vdir, "out"))
+    for f in os.listdir(project_dir):
+        if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_dru", ".kicad_pcb", "-lib-table")):
+            shutil.copy2(os.path.join(project_dir, f), vdir)
+    return vdir
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("project_dir")
     ap.add_argument("--place", action="store_true", help="sync, place and draw the power copper")
     ap.add_argument("--route", action="store_true", help="autoroute with Freerouting and pour the outer layers")
+    ap.add_argument("--polish", action="store_true",
+                    help="after --route: teardrops and GND stitching vias in the outer pours (#208)")
     ap.add_argument("--check", action="store_true", help="DRC with schematic parity and the project checks")
     ap.add_argument("--unrouted", action="store_true",
                     help="with --check: unconnected items are listed but do not fail (placed, not routed yet)")
@@ -585,20 +658,26 @@ def main():
     ap.add_argument("--counterparts", action="store_true",
                     help="only redraw the counterparts layer of the existing board, leaving everything else")
     ap.add_argument("--out", help="write here instead of the project's board (the guard does not apply)")
+    ap.add_argument("--variant", help="lay this TOML over board.toml and work on a scratch copy of the project, "
+                                      "<project>.variant-<name>/ beside it; the committed board is never written")
     a = ap.parse_args()
-    if not (a.place or a.route or a.check or a.render or a.counterparts):
-        ap.error("name a step: --place, --route, --check, --render or --counterparts")
+    if not (a.place or a.route or a.polish or a.check or a.render or a.counterparts):
+        ap.error("name a step: --place, --route, --polish, --check, --render or --counterparts")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import config
     project_dir = os.path.abspath(a.project_dir)
-    with open(os.path.join(project_dir, "board.toml"), "rb") as f:
-        cfg = tomllib.load(f)
+    cfg = config.load(project_dir, a.variant)
+    if a.variant:
+        project_dir = variant_copy(project_dir, a.variant)
+        cfg["_variant"] = True
+        print(f"variant: working in {project_dir}")
     pros = [f for f in os.listdir(project_dir) if f.endswith(".kicad_pro")]
     if len(pros) != 1:
         raise SystemExit(f"expected one .kicad_pro in {project_dir}, found {len(pros)}")
     name = pros[0][:-len(".kicad_pro")]
     pcb = os.path.join(project_dir, f"{name}.kicad_pcb")
     out = os.path.abspath(a.out) if a.out else pcb
-    if not a.out and (a.place or a.route or a.check or a.counterparts):  # --check writes the spine layer
+    if not a.out and not a.variant and (a.place or a.route or a.polish or a.check or a.counterparts):  # --check writes the spine layer
         guard(pcb)
 
     if a.counterparts:
@@ -614,6 +693,22 @@ def main():
         layout.route(board, cfg, os.path.join(project_dir, "out"), name)
         save(board, out)
         print(f"wrote {out}")
+    if a.polish:
+        import layout
+        import polish
+        board = pcbnew.LoadBoard(out)
+        layout.drop_group(board, polish.STITCH)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        n = polish.stitch(board, cfg)
+        t = polish.teardrops(board, cfg)
+        save(board, out)
+        # pcbnew's Python sets teardrop parameters but cannot draw them; kicad-cli's refill does
+        subprocess.run([KICAD_CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o",
+                        os.path.join(project_dir, "out", "polish-drc.rpt"), out], capture_output=True)
+        os.remove(os.path.join(project_dir, "out", "polish-drc.rpt"))
+        with open(os.path.join(os.path.dirname(out), STAMP), "w", encoding="utf-8") as f:  # kicad-cli wrote it last
+            f.write(digest(out) + "\n")
+        print(f"polish: {n} stitching vias, teardrops enabled on {t} pads and vias")
     status = 0
     if a.check:
         import check

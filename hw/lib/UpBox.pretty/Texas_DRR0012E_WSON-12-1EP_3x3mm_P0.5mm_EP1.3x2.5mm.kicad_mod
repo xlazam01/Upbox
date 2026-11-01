@@ -225,4 +225,15 @@
 		(roundrect_rratio 0.0454545)
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/TI_LM74800QDRRRQ1.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )
