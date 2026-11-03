@@ -1,0 +1,70 @@
+{
+ "U801 PD3": [
+  "HOME3",
+  "DIAG1"
+ ],
+ "U801 PC7": [
+  "DEN_BASE",
+  "DIAG2"
+ ],
+ "U801 PB5": [
+  "IN_DEW1",
+  "IN_PO3_1"
+ ],
+ "U801 PB9": [
+  "STEP2",
+  "STEP1"
+ ],
+ "U801 PC2": [
+  "DIAG2",
+  "DEN_BASE"
+ ],
+ "U801 PD6": [
+  "STEP_EFUSE_EN_EXT",
+  "EXP_INT"
+ ],
+ "U801 PD4": [
+  "DIAG3",
+  "INA_ALERT"
+ ],
+ "U801 PD2": [
+  "ENN_EXT",
+  "IN_PO6_BASE"
+ ],
+ "U801 PD0": [
+  "DEN_EXT",
+  "IN_PO3_2"
+ ],
+ "U801 PC0": [
+  "DIAG1",
+  "HSWAP_UVLO_LATCH"
+ ],
+ "U801 PA15": [
+  "IN_PO3_2",
+  "DEN_EXT"
+ ],
+ "U801 PA10": [
+  "IN_PO6_BASE",
+  "ENN_EXT"
+ ],
+ "U801 PC8": [
+  "HSWAP_UVLO_LATCH",
+  "HOME3"
+ ],
+ "U801 PD9": [
+  "INA_ALERT",
+  "DIAG3"
+ ],
+ "U801 PD8": [
+  "EXP_INT",
+  "STEP_EFUSE_EN_EXT"
+ ],
+ "U801 PA7": [
+  "IN_PO3_1",
+  "IN_DEW1"
+ ],
+ "U801 PC6": [
+  "STEP1",
+  "STEP2"
+ ]
+}

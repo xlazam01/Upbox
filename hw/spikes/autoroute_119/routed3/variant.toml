@@ -1,0 +1,4 @@
+# #119 draft: fewer passes, no optimizer
+[autoroute]
+passes = 8
+threads = 0
