@@ -170,12 +170,49 @@ Template:
   - Freezing a cluster that is hard to route (Input Protection) as script copper helped more than any router setting.
 - **For the talk:** an **important point**, its own slide. Pictures: `open_connections.svg` (the plateau) and `routed_30_passes/copper_all-01.png`. One line: "The agents placed the board and drew the critical routes; the dense signal routing came back to the human, with a list of what's open and the checks to prove it's finished."
 
-## 2026-10-26 to now: G3 mechanical baseline and G4 placement, in progress
+## 2026-11-04: hand-off to human routing, the end of the talk's story
 
-- **Gate:** G3 Mechanical interface freeze, open
-- **Status:**
-  - The board baseline (outline, edge connectors, holes) is merged (PR #101).
-  - The approved floorplan (option A) is in `board.toml` (PR #145).
-  - Placement and routing has its own map, "Base Unit placement and routing (G4 entry)" (#108), with 12 tickets.
-  - Still open from G3: the enclosure fit check (#99, #100).
-- **Next entry:** at G3: the placed board, the fit check, and the printed dummy board in the Hammond 1455L1201.
+- **Gate:** routing hand-off before the G4 "Layout review gate (G4 entry)" (#120). PR #235 merged on 4 Nov. **The talk ends here: from now on the human routes, and the agents check.**
+- **What happened after 1 Nov:** one more push, three days with only a handful of commits but long agent sessions:
+  - Tried and dropped: JLC's 0.127 mm signal rules gave 80 open, and pin-facing swaps made it worse at 92.
+  - **The agent scripted the power nets itself** (`hw/tools/pcbgen/netroute.py`): the stepper coils with via-pair hops on L4, a +3V3 trunk mostly on In2, and GND / +12 V stitch vias. That brought the count from 90 to 69, then 64.
+  - The full run from the committed `board.toml` leaves **61 open connections**.
+  - The committed board passes `pcbgen --check --unrouted` with 0 FAIL.
+  - CI had to skip the board-only spike archives before the merge.
+- **What the human decided:** merge the router and the scripted power routes, and **finish the remaining 61 connections by hand in KiCad**, starting from the routed copy `hw/base_unit.variant-final` (autoroute worktree, untracked). The routed copper sits in the locked group `pcbgen routed`. Approved along the way: the 0.15 mm DRU rule that adds U1801 to the TPS259470L.
+- **The whole router story in one chart:** 421 → 84 by tuning Freerouting, then 84 → 61 by having the agent script the power nets the router handled badly. The last ~60 are dense signal escapes around the MCU, the board link (J14) and the frozen Input Protection cluster, where two signal layers run out of channels.
+- **Numbers at the hand-off:**
+  - 12 days of work (23 Oct–4 Nov);
+  - 117 issues (81 closed), 117 PRs merged;
+  - 265 commits on main, 315 co-authored by Claude;
+  - 12 ADRs;
+  - about 75 Claude sessions in 36 worktrees.
+- **Snapshot:** [`snapshots/2026-11-04-handoff-to-human-routing/`](snapshots/2026-11-04-handoff-to-human-routing/):
+  - `routed_final/`: renders, top copper, F.Cu + B.Cu of the board handed to the human;
+  - `open_connections.svg/.csv`: the full 421 → 61 history, coloured by router tuning, tried, scripted, handed over;
+  - `timeline.svg`: activity per day; the last three days show the routing grind.
+- **Lessons:**
+  - When the general tool plateaus, an agent writing a *specific* tool for the hard part (scripted power nets) still gains ground (−29). It doesn't close the gap.
+  - Stop on a plateau, not on a deadline: the last three attempts moved the count by single digits.
+  - What the human gets is not just a half-routed board. It comes with a list of what's open, locked agent copper, and the same checks that will judge the finished board.
+
+## Next steps after the talk (the plan as of 2026-11-04)
+
+1. **Human routing** (#119): route the 61 open connections from `base_unit.variant-final`, until `pcbgen --check` passes with 0 FAIL and no unrouted nets.
+2. **Agents review the human's routing:** the same `--check`, DRC, the spine and thermal checks, and a layout review against the `pcb-layout` rules, ending at the "Layout review gate (G4 entry)" (#120). The roles from the schematic stage are reversed.
+3. **Open layout tickets before fab:**
+   - thermal vias in the FET tab pads (#174);
+   - the board finish, ENIG for the 0.5 mm pitch parts (#176);
+   - DFM checks: part-to-edge, fiducials, orientation (#166);
+   - copper polish zone settings (#207);
+   - Stepper 2 VMOT cap (#229);
+   - the Extension link J14 and standoff holes (#228, #230);
+   - the open change requests (#173 G2 reopen batch, #188, #194).
+4. **G3 Mechanical:** order a Hammond 1455L1201 (#99) and fit-check a printed dummy board in it (#100).
+5. **Layout gate #79:** check the project footprints and pad mappings against real samples (needs #19, order samples).
+6. **G4 Fab release:** a live JLCPCB stock check of the BOM (buy the TPS259470L and STM32G0B1 ahead), then the human places the order.
+7. **G5 Bring-up:** the block contracts become the measurement checklist. The named risks get measured first: the BTS7008 turning on into a 2.2 mF Host, box heat, and stepper ripple.
+8. **Firmware and host software** (the G1 slices #22–#27: USB identity, switch and meter a Power Output from the UpBox Server, NINA and Ekos, short-circuit reporting, host protocol v0). Under the agreed process these run unattended between gates, with Claude merging on green CI.
+9. **G6 Release.**
+
+- **Next log entry:** when the routing passes `--check`, or at the G4 layout review gate (#120), whichever comes first.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 604" font-family="Segoe UI, sans-serif">
+<rect width="920" height="604" fill="white"/>
+<text x="20" y="30" font-size="18" font-weight="600">Routing: open connections after each change</text>
+<text x="260" y="70.4" font-size="13" text-anchor="end">First pass (cut the planes)</text><rect x="270" y="50" width="580" height="30" fill="#2a6fdb"/><text x="858" y="70.4" font-size="13">421</text>
+<text x="260" y="108.4" font-size="13" text-anchor="end">8 passes, L2/L3 typed power</text><rect x="270" y="88" width="203" height="30" fill="#2a6fdb"/><text x="481" y="108.4" font-size="13">147</text>
+<text x="260" y="146.4" font-size="13" text-anchor="end">+ block-local stage</text><rect x="270" y="126" width="211" height="30" fill="#2a6fdb"/><text x="489" y="146.4" font-size="13">153</text>
+<text x="260" y="184.4" font-size="13" text-anchor="end">+ +3V3 in power stage</text><rect x="270" y="164" width="178" height="30" fill="#2a6fdb"/><text x="456" y="184.4" font-size="13">129</text>
+<text x="260" y="222.4" font-size="13" text-anchor="end">+ 12 V taps</text><rect x="270" y="202" width="169" height="30" fill="#2a6fdb"/><text x="447" y="222.4" font-size="13">123</text>
+<text x="260" y="260.4" font-size="13" text-anchor="end">+ Input Protection frozen</text><rect x="270" y="240" width="149" height="30" fill="#2a6fdb"/><text x="427" y="260.4" font-size="13">108</text>
+<text x="260" y="298.4" font-size="13" text-anchor="end">30 passes, 1 h 34 min (1 Nov)</text><rect x="270" y="278" width="116" height="30" fill="#2a6fdb"/><text x="394" y="298.4" font-size="13">84</text>
+<text x="260" y="336.4" font-size="13" text-anchor="end">JLC 0.127 mm signal rules</text><rect x="270" y="316" width="110" height="30" fill="#9aa5b1"/><text x="388" y="336.4" font-size="13">80</text>
+<text x="260" y="374.4" font-size="13" text-anchor="end">Pin-facing swaps (dropped)</text><rect x="270" y="354" width="127" height="30" fill="#9aa5b1"/><text x="405" y="374.4" font-size="13">92</text>
+<text x="260" y="412.4" font-size="13" text-anchor="end">Scripted coil routes</text><rect x="270" y="392" width="124" height="30" fill="#2f9e6e"/><text x="402" y="412.4" font-size="13">90</text>
+<text x="260" y="450.4" font-size="13" text-anchor="end">+ scripted +3V3 trunk on In2</text><rect x="270" y="430" width="95" height="30" fill="#2f9e6e"/><text x="373" y="450.4" font-size="13">69</text>
+<text x="260" y="488.4" font-size="13" text-anchor="end">+ GND / 12 V stitch vias</text><rect x="270" y="468" width="88" height="30" fill="#2f9e6e"/><text x="366" y="488.4" font-size="13">64</text>
+<text x="260" y="526.4" font-size="13" text-anchor="end">Merged in PR #235 (4 Nov)</text><rect x="270" y="506" width="84" height="30" fill="#c0392b"/><text x="362" y="526.4" font-size="13">61</text>
+<rect x="20" y="571" width="12" height="12" fill="#2a6fdb"/><text x="38" y="582" font-size="13">Freerouting tuning</text>
+<rect x="235" y="571" width="12" height="12" fill="#9aa5b1"/><text x="253" y="582" font-size="13">tried, not adopted</text>
+<rect x="450" y="571" width="12" height="12" fill="#2f9e6e"/><text x="468" y="582" font-size="13">power nets scripted by the agent</text>
+<rect x="665" y="571" width="12" height="12" fill="#c0392b"/><text x="683" y="582" font-size="13">handed to the human</text>
+</svg>

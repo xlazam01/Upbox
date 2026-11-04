@@ -1,26 +1,27 @@
 # How we built UpBox: an AI-agent hardware workflow
 
-Material for a ~20 minute talk to colleagues. The main theme is the agent workflow: how Claude Code was set up and how the work was split between agents and a human. UpBox is the worked example. Numbers are from the repository on 2026-10-28. [log.md](log.md) records each gate as it happens; `snapshots/<date>-<name>/` holds the images taken at that point and `data/` the raw exports.
+Material for a ~20 minute talk to colleagues. The main theme is the agent workflow: how Claude Code was set up and how the work was split between agents and a human. UpBox is the worked example. Numbers are from the repository on 2026-11-04. [log.md](log.md) records each gate as it happens; `snapshots/<date>-<name>/` holds the images taken at that point and `data/` the raw exports.
 
 ## The one-line story
 
-Between **23 and 28 October 2026**, one engineer and Claude Code agents took UpBox from "loose idea" to a **complete, CI-checked v1 Base Unit schematic** (20 sheets), put it through two rounds of review by agent reviewers, brought it to the G2 schematic freeze, and approved a board floorplan. The engineer made the decisions and approved them. Agents did the research, the writing, the calculations and the code that generates the schematic.
+Between **23 and 28 October 2026**, one engineer and Claude Code agents took UpBox from "loose idea" to a **complete, CI-checked v1 Base Unit schematic** (20 sheets), put it through two rounds of review by agent reviewers, brought it to the G2 schematic freeze, and approved a board floorplan. By **4 November** the agents had placed the whole board and routed all but 61 connections, and the routing was handed back to the human. The engineer made the decisions and approved them. Agents did the research, the writing, the calculations and the code that generates the schematic.
 
 ## Key numbers
 
 | | |
 |---|---|
-| Active days | 6 (23–28 Oct): 4 to a complete schematic, 2 to review it and reach G2 |
-| Issues | 96 (66 closed), most of them decision tickets; 12 are change requests from the reviews |
-| Pull requests | 65 merged |
-| Commits on main | 150 non-merge, 160 co-authored by Claude across all branches |
+| Active days | 12 (23 Oct–4 Nov): 4 to a complete schematic, 2 to review it and reach G2, 6 to place the board and push the router until the hand-off |
+| Issues | 117 (81 closed), most of them decision tickets; change requests from the reviews and the layout |
+| Pull requests | 117 merged |
+| Commits on main | 265 non-merge, 315 co-authored by Claude across all branches |
 | ADRs | 12 architecture decisions |
 | Design reviews | 2 rounds × 2 reviewer agents (strict engineer, DIY cost), 83 findings, 14 human decisions |
 | Block contracts | 10 (`REQ-*`) with 10 traceability tables (`TRACE-*`) |
 | Schematic style rules | 55 (`REQ-SCH`), checked in CI by our own checker |
 | Python written for hardware | ~2,000 lines of block code, ~3,000 tools, ~3,500 calculations |
 | Datasheets cited by calculations | 37, stored in the repo |
-| Claude sessions | ~51 sessions, 42 git worktrees for parallel work |
+| Claude sessions | ~75 sessions, 36 git worktrees open at the hand-off |
+| Routing | 421 open connections on the first autoroute → 61 at the hand-off to the human |
 | Schematic | 20 sheets: 1 root + 19 block instances (Power Output ×5, Stepper ×2, Dew Probe ×2…) |
 
 `lines_added` in `snapshots/2026-10-27-schematic-v1/timeline.csv` is mostly generated KiCad files, so don't use it as a "lines of code" figure.
@@ -171,13 +172,14 @@ The first time in the project that the agents could not finish a step.
 - Placement was done by the agents: every block placed from rules and checks, power copper and the 12 V spine scripted, and the USB pair, crystal and SWD routed by script.
 - The remaining signal routing went to a staged autorouter (Freerouting driven by `pcbgen --route`: power, then each block's own nets, then the signals between blocks).
 - Its first pass left **421** connections open. Each improvement lowered the count (typed power layers, block-local stages, 12 V taps, freezing the Input Protection cluster), and after **30 passes and 1 h 34 min** it plateaued at **84**. Two signal layers on a 4-layer board are too few for the channels around the MCU, the board link and Input Protection.
-- **The human decided to stop tuning and route the rest by hand** in KiCad, starting from the router's best result. The agents handed over a failure list (an open net, a necked track, a spine 0.1 oz·mm short, corners) and 90 routing rules that `pcbgen --check` enforces, so the same checks say when the hand-routed board is done.
+- The agent then wrote its own router for the power nets the autorouter handled badly (`netroute.py`: stepper coils, a +3V3 trunk on In2, stitch vias), which took it to **61**. That was still not done, and the last three attempts moved the count by single digits.
+- **The human decided to stop tuning and route the remaining 61 by hand** in KiCad (4 Nov, PR #235 merged), starting from the router's best result. The agents handed over a failure list (an open net, a necked track, a spine 0.1 oz·mm short, corners) and 90 routing rules that `pcbgen --check` enforces, so the same checks say when the hand-routed board is done.
 
 Speaker note: this is the honest part of the talk. The agents are very good at the parts that can be written down as rules and checks: decisions, contracts, calculations, generated schematics, placement. Dense routing is still craft. The skill is spotting the plateau early and handing over cleanly, with the open list and the checks, instead of tuning for another day.
 
 Visuals:
-- `snapshots/2026-11-01-autoroute-limit/open_connections.svg` (the plateau: 421 → 84)
-- `snapshots/2026-11-01-autoroute-limit/routed_30_passes/copper_all-01.png` (the router's best result)
+- `snapshots/2026-11-04-handoff-to-human-routing/open_connections.svg` (the whole history: 421 → 84 by tuning, → 61 by scripting, then handed over)
+- `snapshots/2026-11-04-handoff-to-human-routing/routed_final/copper_all-01.png` (the board handed to the human)
 - `snapshots/2026-11-01-autoroute-limit/placed/render_top.png` (what the agents delivered: fully placed)
 
 ### 12. What worked, what didn't (1.5 min)
@@ -197,10 +199,23 @@ Didn't, or needed a fix:
 - Stacked PRs merged out of order left one branch behind its base (#58/#61) → explicit merge order.
 - Agents can't download most datasheets (sites block scripts) → the human fetches them, the agent cites them.
 - One review round was not enough: the re-review before the freeze still found a blocker.
-- Dense signal routing: the autorouter plateaued at 84 open connections, and the human routes the rest by hand (slide 11).
+- Dense signal routing: the autorouter plateaued at 84 open connections, and the agent's own power router got it to 61. The human routes the rest by hand (slide 11).
 - Footprints and pad mappings for new parts still need a human check before layout (#79). Agents verify against datasheets, but nobody has held the part yet.
 
-### 13. Takeaways (1 min)
+### 13. What's next (1 min)
+
+From here the roles flip: **the human routes, and the agents check.**
+
+1. **Human routing:** the 61 open connections, until `pcbgen --check` passes with 0 FAIL.
+2. **Agents review the human's layout:** the same checks plus a review against the `pcb-layout` rules, ending at the G4 layout review gate.
+3. **Before fab:** thermal vias, the ENIG finish, DFM checks, the Extension link position, a fit check of a printed dummy board in the Hammond enclosure, and footprints verified against real samples.
+4. **G4 fab release:** a live JLCPCB stock check, then the human orders.
+5. **G5 bring-up:** every block contract line becomes a measurement. The named risks come first: the Host turn-on into 2.2 mF, box heat, and stepper ripple.
+6. **In parallel:** firmware and host software (USB identity, switching and metering from the UpBox Server, NINA and Ekos), run by the agents between gates.
+
+Visual: the gate ladder G0–G6, with G2 done and the board between G3 and G4, plus `snapshots/2026-11-04-handoff-to-human-routing/routed_final/render_top.png`.
+
+### 14. Takeaways (1 min)
 
 1. Put the process in the repo, not in your head: agents follow files.
 2. Turn every requirement into a check that can fail.
@@ -213,7 +228,7 @@ Q&A.
 
 ## Asset index
 
-Each gate has its own snapshot folder; [log.md](log.md) says what each one shows. Newest: `snapshots/2026-10-28-g2-review/`, which adds `floorplan/` (options A and B) and `pnr_spike/` (the routed Power Output test board) to the same structure as below.
+Each gate has its own snapshot folder; [log.md](log.md) says what each one shows. Newest: `snapshots/2026-11-04-handoff-to-human-routing/` (the board handed to the human, the full routing chart, the 12-day timeline). The G2 snapshot `snapshots/2026-10-28-g2-review/` adds `floorplan/` (options A and B) and `pnr_spike/` (the routed Power Output test board) to the same structure as below.
 
 ### Snapshot 2026-10-27-schematic-v1
 
