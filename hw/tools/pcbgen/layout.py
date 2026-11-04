@@ -993,6 +993,9 @@ def route(board, cfg, out, name):
                 raise SystemExit(f"Freerouting stage {st['name']} timed out, see {log}")
         if not os.path.exists(ses):
             raise SystemExit(f"Freerouting stage {st['name']} wrote no session (exit {p.returncode}), see {log}")
+        with open(log, encoding="utf-8", errors="replace") as f:
+            if "Exception" in f.read():  # a crash mid-route still saves the session, with the passes cut short
+                raise SystemExit(f"Freerouting stage {st['name']} threw an exception, see {log}")
         before = {t.m_Uuid.AsString() for t in board.GetTracks()}
         if not pcbnew.ImportSpecctraSES(board, ses):
             raise SystemExit("SES import failed")

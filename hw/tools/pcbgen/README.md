@@ -80,6 +80,10 @@ Parts are matched to roles by the schematic `Role` field, inside the block's she
 - Fan-out skips pads that are still off board and pads inside a pour of their own net (the pour has its own vias).
 - `.claude/skills/kicad-regen` runs `--place` on every `board.toml` and compares the boards by content.
 
+## Script routes for power nets
+
+`netroute.py` writes `[[route]]` tables for nets the autorouter handles badly (#119): the stepper coils with L4 via-pair hops, the +3V3 trunk mostly on In2, and GND/+12V_IN stitch vias at pads the fan-out cannot reach. It reads a `--place` board and its DRC JSON and routes each open connection by grid A* around everything already placed, keeping clear of the fan-out sites pcbgen adds later. Its docstring lists the options and the #119 runs. The tables go into board.toml; rerun it after a placement change rather than editing them by hand.
+
 ## Seed placement
 
 `seed.py <project_dir> [--write]` writes a `[placement]` table and an `at` for every `[[block]]` that has no `at` yet. Per block, tightest first, on a scratch copy of the board, it does three things:
