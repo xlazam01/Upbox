@@ -20,6 +20,8 @@ Project checks:
   warn near Power_Output_2: no row for C303 R301 R302 R305 R307 (on an IC pin)
   ok   track angles: 0 tracks off 0/45/90
   ok   spine 12V spine (+12V_IN): 28 cross-sections, narrowest 4.9 oz·mm at (28.0, 17.5), floor 4.1; 28 mm sampled = 227.8 mm at 60 oz·mm
+  warn corners: 1 of 90 degrees or sharper (RT-10, RT-11): +3V3 at (103.50, 115.50)
+  ok   chamfers: 0 shorter than 1.5 x the track width (RT-12)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics board: 0 nets, HPWL 0 mm, ratsnest 0 mm, 0 crossings
   ok   congestion: max 0.00 at (0.5, 0.5), 95th percentile 0.00, 0 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out

@@ -5,12 +5,14 @@ that corner sits on the sheet. A block's parts are placed relative to its anchor
 `[placement.<sheet file stem>]`, once per `[[block]]` instance that has an `at`.
 
 The script's copper (planes, block copper, spine pours and via arrays, fan-out) lives in the group COPPER and is
-redrawn on every --place. The outer pours of --route live in POURS. Everything else that is copper is routing.
+redrawn on every --place. The autorouter's tracks and vias live in ROUTED, locked between its stages, and the outer
+pours of --route in POURS. Anything else that is copper was routed or locked by hand.
 """
 
 import fnmatch
 import math
 import os
+import re
 import subprocess
 import time
 
@@ -20,6 +22,8 @@ from pcbgen import mm, to_mm, vec
 
 COPPER = "pcbgen copper"
 POURS = "pcbgen pours"
+ROUTED = "pcbgen routed"
+DEFERRED = "deferred"  # the DSN class of the nets a `local` route stage leaves to later stages
 TRACK_MAX = 4.0  # a straight script pour narrower than this (mm) is drawn as a track (MartinLaza, 2026-10-30)
 LAYER_NO = {"F.Cu": 1, "In1.Cu": 2, "In2.Cu": 3, "B.Cu": 4}
 # Freerouting 1.9.0 jar on Java 17: the 2.5.0 native Windows CLI crashes on loading a board (GraalVM
@@ -91,12 +95,17 @@ def copper_signature(items):
 
 
 def clear_routing(board):
-    """Delete the autorouted copper: every track and via that is neither the script's nor locked by hand."""
+    """Delete the autorouted copper: the ROUTED group (locked between --route stages), and every other track and
+    via that is neither the script's nor locked by hand."""
     g = group(board, COPPER)
     ours = {it.m_Uuid.AsString() for it in flat(g)} if g else set()
+    r = group(board, ROUTED)
+    n = len(list(flat(r))) if r else 0
+    drop_group(board, ROUTED)
     gone = [t for t in board.GetTracks() if not t.IsLocked() and t.m_Uuid.AsString() not in ours]
     for t in gone:
         board.Delete(t)
+    gone += [None] * n
     drop_group(board, POURS)
     drop_group(board, "pcbgen stitching")  # --polish (#208)
     for z in [z for z in board.Zones() if z.IsTeardropArea()]:  # KiCad's teardrops on the routed joints
@@ -278,6 +287,37 @@ def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def offset(pts, d):
+    """A polyline moved d mm to the left of its direction (board frame, y down), mitred at each bend so parallel
+    copies keep their pitch through 45-degree corners."""
+    ns = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = math.hypot(x1 - x0, y1 - y0)
+        ns.append(((y1 - y0) / n, -(x1 - x0) / n))
+    out = [(pts[0][0] + d * ns[0][0], pts[0][1] + d * ns[0][1])]
+    for (x, y), a, b in zip(pts[1:-1], ns, ns[1:]):
+        k = d / (1 + a[0] * b[0] + a[1] * b[1])
+        out.append((x + k * (a[0] + b[0]), y + k * (a[1] + b[1])))
+    out.append((pts[-1][0] + d * ns[-1][0], pts[-1][1] + d * ns[-1][1]))
+    return out
+
+
+def chamfer(pts, width):
+    """A script path with every 90-degree corner cut to a 45-degree chamfer (pcb-layout RT-10): each arm loses
+    1.1 x the width, so the chamfer is at least 1.5 x the width long (RT-12), never more than 45 % of an arm."""
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        (ax, ay), (px, py), (bx, by) = pts[i - 1], pts[i], pts[i + 1]
+        ux, uy, wx, wy = px - ax, py - ay, bx - px, by - py
+        lu, lw = math.hypot(ux, uy), math.hypot(wx, wy)
+        if lu < 1e-6 or lw < 1e-6 or abs(ux * wx + uy * wy) > 1e-6 * lu * lw:
+            out.append(pts[i])
+            continue
+        c = min(1.1 * width, 0.45 * lu, 0.45 * lw)
+        out += [(px - ux / lu * c, py - uy / lu * c), (px + wx / lw * c, py + wy / lw * c)]
+    return out + [pts[-1]]
+
+
 def via(board, net, at, size):
     v = pcbnew.PCB_VIA(board)
     v.SetPosition(vec(*at))
@@ -416,7 +456,7 @@ def power_copper(board, cfg, comps, clear_routing_too):
                     for cy in c["rows"]:
                         add(via(board, net, xf(cx, cy), c.get("size", cfg["rules"]["via"])))
             elif c["kind"] == "track":  # a fixed escape from a fine-pitch pin the router can't reach (#114)
-                pts = [vec(*xf(x, y)) for x, y in c["path"]]
+                pts = [vec(*p) for p in chamfer([xf(x, y) for x, y in c["path"]], c["width"])]
                 for a, b in zip(pts, pts[1:]):
                     add(track(board, net, a, b, c["width"], board.GetLayerID(c.get("layer", "F.Cu"))))
             else:
@@ -424,12 +464,36 @@ def power_copper(board, cfg, comps, clear_routing_too):
 
     for r in cfg.get("route", []):  # #118: board-level routes the script owns across blocks, board frame as [[spine]]
         for leg in r["legs"]:
-            pts = [vec(ox + x, oy + y) for x, y in leg["path"]]
+            pts = [vec(*p) for p in chamfer([(ox + x, oy + y) for x, y in leg["path"]], leg.get("width", r.get("width")))]
             for a, b in zip(pts, pts[1:]):
                 add(track(board, r["net"], a, b, leg.get("width", r.get("width")),
                           board.GetLayerID(leg.get("layer", "F.Cu"))))
         for x, y in r.get("vias", []):
             add(via(board, r["net"], (ox + x, oy + y), r.get("via", cfg["rules"]["min_via"])))
+
+    for a in cfg.get("area", []):  # #119: a named rule area with no restriction, for a [rules] custom condition
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetZoneName(a["name"])
+        z.SetLayerSet(pcbnew.LSET.AllCuMask(board.GetCopperLayerCount()))
+        for allow in ("Tracks", "Vias", "Pads", "Footprints", "ZoneFills"):
+            getattr(z, f"SetDoNotAllow{allow}")(False)
+        x0, y0, x1, y1 = a["rect"]
+        poly = z.Outline()
+        poly.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            poly.Append(mm(ox + x), mm(oy + y))
+        board.Add(z)
+        g.AddItem(z)
+
+    for bus in cfg.get("bus", []):  # #119: parallel trunks along one centre path; the router joins the pins to the ends
+        w = bus.get("width", cfg["rules"].get("track", 0.2))
+        nets = bus["nets"]
+        for k, net in enumerate(nets):
+            d = (k - (len(nets) - 1) / 2) * bus["pitch"]  # left of the path's direction for d > 0
+            pts = [vec(*p) for p in chamfer([(ox + x, oy + y) for x, y in offset(bus["path"], d)], w)]
+            for a, b in zip(pts, pts[1:]):
+                add(track(board, net, a, b, w, board.GetLayerID(bus.get("layer", "F.Cu"))))
 
     classes = cfg.get("netclass", [])
 
@@ -774,29 +838,174 @@ def spine(board, cfg, s, add, obs):
 
 # --- routing ---------------------------------------------------------------------------------------------------
 
+def net_class(cfg, net):
+    """The [[netclass]] a net falls in, or KiCad's default class as Freerouting names it."""
+    return next((c["name"] for c in cfg.get("netclass", []) if any(fnmatch.fnmatch(net, p)
+                                                                   for p in pcbgen.patterns(c))), "kicad_default")
+
+
+def ratsnest_axis(board, cfg):
+    """The routed nets' dominant direction (RT-03): the sums of each signal net's pad spread in x and in y, over
+    the nets in the default class. L4 takes this axis, L1 the other."""
+    pads = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            n = p.GetNetname()
+            if n and net_class(cfg, n) == "kicad_default":
+                pads.setdefault(n, []).append(p.GetPosition())
+    dx = sum(max(q.x for q in v) - min(q.x for q in v) for v in pads.values() if len(v) > 1)
+    dy = sum(max(q.y for q in v) - min(q.y for q in v) for v in pads.values() if len(v) > 1)
+    return "vertical" if dy >= dx else "horizontal"
+
+
+def sexpr_end(text, i):
+    """Index just past the S-expression that opens at text[i] == '('."""
+    depth, quoted = 0, False
+    while True:
+        ch = text[i]
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and ch == "(":
+            depth += 1
+        elif not quoted and ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+
+
+def prepare_dsn(text, board, cfg, stage, axis):
+    """KiCad's DSN made fit for the router (pcb-layout routing.md):
+    - `autoroute_settings` straight after the last layer scope, before any plane or keep-out, where Freerouting
+      1.9.0 still reads it (RT-80): inner layers off (RT-05), a preferred direction per outer layer with its
+      costs, L4 on the ratsnest's axis (RT-02, RT-03), via costs (RT-84);
+    - every script pour on an outer layer whose net this stage doesn't route becomes a keep-out of its fill, so
+      no foreign track cuts it (RT-81: KiCad exports zones as planes, which Freerouting lets other nets cross)."""
+    rc = cfg.get("autoroute", {})
+    other = "horizontal" if axis == "vertical" else "vertical"
+    rules = []
+    for ln, active in (("F.Cu", True), ("In1.Cu", False), ("In2.Cu", False), ("B.Cu", True)):
+        lr = rc.get("layers", {}).get(ln, {})
+        rules.append(f"      (layer_rule {ln}\n        (active {'on' if active else 'off'})\n"
+                     f"        (preferred_direction {axis if ln == 'B.Cu' else other})\n"
+                     f"        (preferred_direction_trace_costs {lr.get('along', 1.0)})\n"
+                     f"        (against_preferred_direction_trace_costs {lr.get('against', 2.0)})\n      )")
+    settings = ("    (autoroute_settings\n      (fanout off)\n      (autoroute on)\n      (postroute on)\n"
+                f"      (vias on)\n      (via_costs {rc.get('via_costs', 50)})\n      (plane_via_costs 5)\n"
+                "      (start_ripup_costs 100)\n      (start_pass_no 1)\n" + "\n".join(rules) + "\n    )\n")
+    for ln in ("In1.Cu", "In2.Cu"):  # `(active off)` alone left 78 signal wires on L2/L3: a power layer takes none
+        text = text.replace(f"(layer {ln}\n      (type signal)", f"(layer {ln}\n      (type power)", 1)
+    ox, oy = cfg["board"]["origin"]
+    for a in cfg.get("area", []):  # KiCad exports every rule area as a keep-out, even one that forbids nothing
+        x0, y0 = a["rect"][:2]
+        for lay in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"):
+            i = text.find(f'(keepout "" (polygon {lay} 0  {(ox + x0) * 1000:g} {-(oy + y0) * 1000:g} ')
+            if i >= 0:
+                text = text[:i] + text[sexpr_end(text, i):]
+    s = text.index("(structure")
+    stop = text.index("\n    (boundary", s)
+    last = s
+    while True:
+        i = text.find("\n    (layer ", last)
+        if i < 0 or i > stop:
+            break
+        last = sexpr_end(text, i + 5)
+    skip = set(stage.get("skip", []))
+    g = group(board, COPPER)
+    keep = []
+    for z in [z for z in flat(g) if isinstance(z, pcbnew.ZONE)] if g else []:
+        if z.GetIsRuleArea() or net_class(cfg, z.GetNetname()) not in skip:
+            continue
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if not z.IsOnLayer(layer):
+                continue
+            fill = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(layer))
+            fill.Fracture()
+            for k in range(fill.OutlineCount()):
+                o = fill.Outline(k)
+                pts = "  ".join(f"{o.CPoint(m).x / 1000:g} {-o.CPoint(m).y / 1000:g}" for m in range(o.PointCount()))
+                keep.append(f'    (keepout "" (polygon {board.GetLayerName(layer)} 0  {pts}))\n')
+    text = text[:last + 1] + settings + "".join(keep) + text[last + 1:]
+    if stage.get("local"):
+        text = defer_global(text, board)
+    return text
+
+
+def defer_global(text, board):
+    """A `local` stage routes each block's own nets (MartinLaza, #119): every default-class net whose pads sit on
+    more than one schematic sheet, or on board-level parts, moves to the class DEFERRED, which route() skips."""
+    sheets = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            if p.GetNetname():
+                sheets.setdefault(p.GetNetname(), set()).add(fp.GetSheetname())
+    i = text.index("(class kicad_default ")
+    j = text.index("(circuit", i)
+    end = sexpr_end(text, i)
+    names = re.findall(r'"[^"]*"|\S+', text[i + len("(class kicad_default "):j])
+    local = [n for n in names if len(sheets.get(n.strip('"'), {""})) == 1 and "" not in sheets[n.strip('"')]]
+    other = [n for n in names if n not in local]
+    body = text[j:end]
+    scope = lambda cls, nets: f"(class {cls} " + " ".join(nets) + "\n      " + body
+    return text[:i] + scope("kicad_default", local) + "\n    " + scope(DEFERRED, other) + text[end:]
+
+
 def route(board, cfg, out, name):
-    """Freerouting over Specctra: clear the old routing, export DSN, route headless, import the session, then pour
-    the outer layers ([[pour]]) into POURS."""
+    """Freerouting over Specctra in the `[autoroute] stages` (pcb-layout routing.md, #119): each stage exports the
+    board, prepares the DSN (prepare_dsn), routes headless with its net classes skipped (`-inc`), imports the
+    session and locks what it routed in ROUTED, so the next stage keeps it (RT-62: an SES import deletes every
+    unlocked track). Then the outer layers are poured ([[pour]]) into POURS."""
     os.makedirs(out, exist_ok=True)
     clear_routing(board)
-    dsn, ses = os.path.join(out, f"{name}.dsn"), os.path.join(out, f"{name}.ses")
-    for f in (dsn, ses):
-        if os.path.exists(f):
-            os.remove(f)
-    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-    if not pcbnew.ExportSpecctraDSN(board, dsn):
-        raise SystemExit("DSN export failed")
-    t = time.time()
-    r = subprocess.run(["java", "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", "30", "-l", "en"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       stdin=subprocess.DEVNULL, timeout=1800, cwd=out)
-    with open(os.path.join(out, "freerouting.log"), "w", encoding="utf-8") as f:
-        f.write(r.stdout + r.stderr)
-    if not os.path.exists(ses):
-        raise SystemExit(f"Freerouting wrote no session (exit {r.returncode}), see {out}/freerouting.log")
-    if not pcbnew.ImportSpecctraSES(board, ses):
-        raise SystemExit("SES import failed")
-    print(f"autorouted in {time.time() - t:.0f} s")
+    rc = cfg.get("autoroute", {})
+    axis = ratsnest_axis(board, cfg)
+    for st in rc.get("stages", [{"name": "all", "skip": []}]):
+        dsn, ses = os.path.join(out, f"{name}-{st['name']}.dsn"), os.path.join(out, f"{name}-{st['name']}.ses")
+        for f in (dsn, ses):
+            if os.path.exists(f):
+                os.remove(f)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        if not pcbnew.ExportSpecctraDSN(board, dsn):
+            raise SystemExit("DSN export failed")
+        with open(dsn, encoding="utf-8") as f:
+            text = prepare_dsn(f.read(), board, cfg, st, axis)
+        with open(dsn, "w", encoding="utf-8") as f:
+            f.write(text)
+        args = ["java", "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", str(rc.get("passes", 30)),
+                "-mt", str(rc.get("threads", 1)), "-oit", str(rc.get("improve", 1.0)), "-l", "en"]
+        skip = st.get("skip", []) + ([DEFERRED] if st.get("local") else [])
+        if skip:
+            args += ["-inc", ",".join(skip)]
+        t0 = time.time()
+        log = os.path.join(out, f"freerouting-{st['name']}.log")
+        with open(log, "w", encoding="utf-8") as f:
+            p = subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=out)
+            try:
+                p.wait(timeout=rc.get("timeout", 5400))
+            except subprocess.TimeoutExpired:
+                # The JVM goes on routing, and writes its session late, unless it is killed. On Windows `java` is
+                # the javapath launcher, so the JVM is its child: kill the tree.
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+                else:
+                    p.kill()
+                p.wait()
+                raise SystemExit(f"Freerouting stage {st['name']} timed out, see {log}")
+        if not os.path.exists(ses):
+            raise SystemExit(f"Freerouting stage {st['name']} wrote no session (exit {p.returncode}), see {log}")
+        with open(log, encoding="utf-8", errors="replace") as f:
+            if "Exception" in f.read():  # a crash mid-route still saves the session, with the passes cut short
+                raise SystemExit(f"Freerouting stage {st['name']} threw an exception, see {log}")
+        before = {t.m_Uuid.AsString() for t in board.GetTracks()}
+        if not pcbnew.ImportSpecctraSES(board, ses):
+            raise SystemExit("SES import failed")
+        g = group(board, ROUTED, create=True)
+        new = [t for t in board.GetTracks() if t.m_Uuid.AsString() not in before]
+        for t in new:
+            t.SetLocked(True)
+            g.AddItem(t)
+        print(f"  route {st['name']}: {len(new)} tracks and vias in {time.time() - t0:.0f} s, L4 {axis}"
+              + (f", skipping {', '.join(st['skip'])}" if st.get("skip") else ""))
     b = cfg["board"]
     ox, oy = b["origin"]
     g = group(board, POURS, create=True)

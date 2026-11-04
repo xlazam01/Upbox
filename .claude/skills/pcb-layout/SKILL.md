@@ -46,6 +46,7 @@ Load only what the block needs.
   | MCU, IO Expander, EEPROM | `mcu.md` (and `usb.md` for the MCU) |
   | Ambient Sensor, Dew Probe | `analog-sensors.md` |
   | Every block | `general.md`, `dfm.md`, plus `references/anti-patterns.md` |
+  | Every block, when routing or reviewing a route | `routing.md` (layers, corners, buses, spacing, return paths, router settings) |
 
   `rf.md` and `high-voltage.md` don't apply to the Base Unit (no radio, nothing above 15 V).
 - `references/parameters.md`: the number tables (JLC fab and assembly limits, test points, net-class defaults, current, thermal vias, decoupling distances).

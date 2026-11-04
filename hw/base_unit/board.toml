@@ -18,9 +18,11 @@ origin = [37.5, 36.3]   # where the back-left corner sits on the KiCad sheet
 
 # Fab rules (#105 inputs, JLC 4-layer 1 oz outer / 0.5 oz inner, no surcharge), written into the project
 [rules]
-min_track = 0.15
-min_clearance = 0.15
+track = 0.127             # #119: JLC 4-layer minimums for signals; power classes keep their own widths and clearances
+min_track = 0.127
+min_clearance = 0.127
 via = [0.6, 0.3]          # default via: pad, drill
+signal_via = [0.45, 0.2]  # #119: router via for signals
 min_via = [0.45, 0.2]     # fan-out via
 copper_edge = 0.3
 resolved_spokes = 2       # #207: a thermal pad needs 2 spokes; plane-net pads also have their own via
@@ -29,7 +31,7 @@ severities = { copper_sliver = "error" }   # #207, once the In2.Cu sliver was go
 # The 12 V net classes keep 0.3 mm (#105), which a fine-pitch package cannot hold between its own pins (0.20 mm
 # pad gaps on the BTS7008, the LM5069 and INA226 MSOPs, the TPS259470L strips). Pad to pad the gap is the land
 # pattern's (KiCad rules cannot test "same footprint"; courtyards keep separate parts apart), so 0.15 mm, the fab
-# minimum, applies there, and to the pours that meet the eFuse strips.
+# minimum, applies there, and to the pours that meet the eFuse strips (U1801 is the fourth TPS259470L, #119).
 custom = """(version 1)
 (rule "NC pads in a 12 V pin row"
   (constraint clearance (min 0.15mm))
@@ -39,7 +41,13 @@ custom = """(version 1)
   (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
 (rule "pours at the TPS259470L strips"
   (constraint clearance (min 0.15mm))
-  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001')"))
+  (condition "A.intersectsCourtyard('U701') || B.intersectsCourtyard('U701') || A.intersectsCourtyard('U902') || B.intersectsCourtyard('U902') || A.intersectsCourtyard('U1001') || B.intersectsCourtyard('U1001') || A.intersectsCourtyard('U1801') || B.intersectsCourtyard('U1801')"))
+(rule "Input Protection controllers: 12 V at 0.15 mm (#119; IPC-2221 B2 asks 0.1 mm at 12 V)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsArea('IP controllers') || B.intersectsArea('IP controllers')"))
+(rule "12 V sense taps at the controllers' 0.5 mm pins (#119)"
+  (constraint clearance (min 0.15mm))
+  (condition "A.intersectsCourtyard('U202') || B.intersectsCourtyard('U202') || A.intersectsCourtyard('U203') || B.intersectsCourtyard('U203') || A.intersectsCourtyard('U1002') || B.intersectsCourtyard('U1002')"))
 (rule "VS, sense and coil escapes at the TMC2209 pins"
   (constraint clearance (min 0.15mm))
   (condition "A.intersectsCourtyard('U1601') || B.intersectsCourtyard('U1601') || A.intersectsCourtyard('U1701') || B.intersectsCourtyard('U1701')"))
@@ -112,6 +120,43 @@ clearance = 0.15
 current = 3.0             # FP: 1.5 A continuous, 3 A peaks (the eFuse limits at about 4 A and latches off)
 carrier = { zone = "SERVO_V*", width = 1.5, outer = true, measure = true }
 
+[[netclass]]
+name = "Logic3V3"
+pattern = "+3V3"          # its own class so it routes with the power nets, before the signals take the room (#119)
+track = 0.3
+clearance = 0.15
+[[netclass]]
+name = "Ground"
+pattern = "GND"           # its own class so the router can skip it (pcb-layout RT-61): GND is pours, planes and fan-out
+track = 0.3
+clearance = 0.15
+
+# Autorouting (#119, pcb-layout routing.md). Freerouting 1.9.0 routes the stages in order; each stage skips the
+# listed net classes (-inc) and locks what it routed before the next. The power classes' open pins go first, at
+# their class widths, then the signals with every power and GND pour on L1/L4 a keep-out (RT-81). L4 takes the
+# ratsnest's dominant axis with a strong preference, L1 the other with a weak one (RT-01..RT-03).
+[autoroute]
+passes = 30               # RT-63: more rarely helps
+threads = 1               # RT-85: 1.9.0's multi-threaded optimizer leaves clearance violations
+improve = 1.0             # RT-86: % per optimizer pass (-oit); the 1.9.0 default 0.001 % ran for 35 min
+via_costs = 100           # RT-84: keeps class B nets on L1
+timeout = 5400            # s per stage
+layers = { "F.Cu" = { along = 1.0, against = 1.3 }, "B.Cu" = { along = 1.2, against = 3.0 } }   # RT-02
+# RT-44: stay on L1 over L2 end to end (the router's copper is checked; #118's script routes have their own vias)
+l1_only = ["/STEP1", "/STEP2", "/NRST", "Net-(U302-FB)", "Net-(U901-VSENSE)", "/DEW_PROBE?", "/IS_DEW?", "/VREF_PROBE"]
+stages = [
+  { name = "power", skip = ["kicad_default", "Ground"] },
+  # each block's own nets (pads on one sheet) before the nets between blocks (MartinLaza, 2026-10-31)
+  { name = "local", local = true, skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
+  { name = "signals", skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
+]
+
+# Outer GND pours, after routing (RT-60)
+[[pour]]
+net = "GND"
+layers = ["F.Cu", "B.Cu"]
+name = "GND pour"
+
 # #80 decision 1: L2 solid GND, L3 power pours. +12V_IN fills L3 wherever no other 12 V net's spine takes it.
 [[plane]]
 net = "GND"
@@ -157,9 +202,7 @@ name = "USB D+ receptacle"
 net = "/DP_CONN"
 legs = [
   { path = [[90.74, 11.75], [89.6, 11.75], [89.6, 8.6]], width = 0.2 },
-  { path = [[89.08, 8.6], [90.08, 8.6]], width = 0.2 },
-  { path = [[89.08, 8.6], [89.08, 6.75]], width = 0.2 },
-  { path = [[90.08, 8.6], [90.08, 6.75]], width = 0.2 },
+  { path = [[89.08, 6.75], [89.08, 8.6], [90.08, 8.6], [90.08, 6.75]], width = 0.2 },   # B6 and A6, the riser tees in
 ]
 
 [[route]]
@@ -171,6 +214,240 @@ legs = [
   { path = [[89.58, 8.0], [89.58, 6.75]], width = 0.2 },
   { path = [[89.58, 8.0], [90.74, 9.16]], width = 0.2, layer = "B.Cu" },
 ]
+
+# Rule areas for [rules] custom conditions (#119), board frame
+# #119 scripted power nets, placed before fan-out and the autorouter: stepper coils with L4 via-pair hops, the
+# +3V3 trunk mostly on In2 (kept off the [[spine]] strips), and GND/+12V_IN stitch vias at pads the fan-out
+# cannot reach. Written by hw/tools/pcbgen/netroute.py; regenerate rather than hand-edit.
+[[route]]
+name = "/STEPPER1_OB1 coil"
+net = "/STEPPER1_OB1"
+legs = [
+  { path = [[59.837, 12.755], [59.837, 11.755]], width = 0.5 },
+  { path = [[59.088, 20.158], [59.162, 20.084]], width = 0.5 },
+  { path = [[59.162, 20.083], [60.888, 18.357], [60.888, 13.058]], width = 0.5, layer = "B.Cu" },
+  { path = [[60.888, 13.058], [60.338, 13.058]], width = 0.5 },
+  { path = [[59.162, 20.083], [59.162, 19.283]], width = 0.5 },
+  { path = [[59.162, 20.083], [59.162, 19.283]], width = 0.5, layer = "B.Cu" },
+  { path = [[60.888, 13.058], [60.888, 12.258]], width = 0.5 },
+  { path = [[60.888, 13.058], [60.888, 12.258]], width = 0.5, layer = "B.Cu" },
+]
+vias = [[59.162, 20.083], [59.162, 19.283], [60.888, 13.058], [60.888, 12.258]]
+via = [0.6, 0.3]
+
+[[route]]
+name = "/STEPPER1_OA1 coil"
+net = "/STEPPER1_OA1"
+legs = [
+  { path = [[63.087, 12.78], [63.087, 11.63]], width = 0.5 },
+  { path = [[59.963, 20.133], [59.963, 17.333], [59.162, 16.532]], width = 0.35 },
+  { path = [[59.162, 16.533], [57.713, 15.084], [57.713, 13.708], [58.362, 13.059], [58.362, 10.258], [58.888, 9.732], [60.312, 9.732]], width = 0.35, layer = "B.Cu" },
+  { path = [[60.312, 9.732], [63.338, 12.758]], width = 0.35 },
+  { path = [[59.162, 16.533], [59.162, 15.732]], width = 0.35 },
+  { path = [[59.162, 16.533], [59.162, 15.732]], width = 0.35, layer = "B.Cu" },
+  { path = [[60.312, 9.732], [61.112, 9.732]], width = 0.35 },
+  { path = [[60.312, 9.732], [61.112, 9.732]], width = 0.35, layer = "B.Cu" },
+]
+vias = [[59.162, 16.533], [59.162, 15.732], [60.312, 9.732], [61.112, 9.732]]
+via = [0.6, 0.3]
+
+[[route]]
+name = "/STEPPER1_OB2 coil"
+net = "/STEPPER1_OB2"
+legs = [
+  { path = [[58.737, 12.755], [58.288, 12.306], [58.288, 9.78], [59.312, 8.756]], width = 0.5 },
+  { path = [[56.662, 21.907], [54.837, 21.907], [54.812, 21.882], [54.812, 14.408], [56.738, 12.482], [58.263, 12.482], [58.662, 12.881]], width = 0.35 },
+]
+
+[[route]]
+name = "/STEPPER2_OA1 coil"
+net = "/STEPPER2_OA1"
+legs = [
+  { path = [[69.062, 106.642], [69.986, 105.718], [70.438, 105.718], [72.037, 104.119], [72.037, 103.742]], width = 0.5 },
+  { path = [[72.438, 103.688], [72.938, 104.188]], width = 0.35 },
+  { path = [[72.938, 104.188], [73.788, 105.038], [75.213, 105.038], [77.788, 102.463], [77.788, 101.388], [75.638, 99.238]], width = 0.35, layer = "B.Cu" },
+  { path = [[75.638, 99.237], [75.513, 99.112], [75.513, 96.362]], width = 0.35 },
+  { path = [[72.938, 104.188], [72.363, 104.763]], width = 0.35 },
+  { path = [[72.938, 104.188], [72.363, 104.763]], width = 0.35, layer = "B.Cu" },
+  { path = [[75.638, 99.237], [75.638, 100.038]], width = 0.35 },
+  { path = [[75.638, 99.237], [75.638, 100.038]], width = 0.35, layer = "B.Cu" },
+]
+vias = [[72.938, 104.188], [72.363, 104.762], [75.638, 99.237], [75.638, 100.038]]
+via = [0.6, 0.3]
+
+[[route]]
+name = "/STEPPER1_OA2 coil"
+net = "/STEPPER1_OA2"
+legs = [
+  { path = [[64.237, 12.755], [64.237, 10.105], [62.887, 8.755]], width = 0.5 },
+  { path = [[62.862, 21.982], [64.238, 21.982], [64.338, 21.882], [64.338, 16.133]], width = 0.5 },
+  { path = [[64.338, 16.133], [65.938, 14.533], [65.938, 13.433], [65.663, 13.158]], width = 0.5, layer = "B.Cu" },
+  { path = [[65.663, 13.158], [64.738, 13.158]], width = 0.5 },
+  { path = [[64.338, 16.133], [64.338, 16.933]], width = 0.5 },
+  { path = [[64.338, 16.133], [64.338, 16.933]], width = 0.5, layer = "B.Cu" },
+  { path = [[65.663, 13.158], [65.663, 12.357]], width = 0.5 },
+  { path = [[65.663, 13.158], [65.663, 12.357]], width = 0.5, layer = "B.Cu" },
+]
+vias = [[64.338, 16.133], [64.338, 16.933], [65.663, 13.158], [65.663, 12.357]]
+via = [0.6, 0.3]
+
+[[route]]
+name = "/STEPPER2_OB1 coil"
+net = "/STEPPER2_OB1"
+legs = [
+  { path = [[72.062, 106.642], [75.162, 103.542]], width = 0.5 },
+  { path = [[75.163, 103.438], [74.612, 103.438]], width = 0.5 },
+  { path = [[74.612, 103.438], [74.612, 98.087], [76.312, 96.387]], width = 0.5, layer = "B.Cu" },
+  { path = [[76.312, 96.388], [76.388, 96.312]], width = 0.5 },
+  { path = [[74.612, 103.438], [74.612, 104.237]], width = 0.5 },
+  { path = [[74.612, 103.438], [74.612, 104.237]], width = 0.5, layer = "B.Cu" },
+  { path = [[76.312, 96.388], [76.312, 97.188]], width = 0.5 },
+  { path = [[76.312, 96.388], [76.312, 97.188]], width = 0.5, layer = "B.Cu" },
+]
+vias = [[74.612, 103.438], [74.612, 104.237], [76.312, 96.388], [76.312, 97.188]]
+via = [0.6, 0.3]
+
+[[route]]
+name = "/STEPPER2_OA2 coil"
+net = "/STEPPER2_OA2"
+legs = [
+  { path = [[68.037, 109.267], [67.062, 108.292], [67.062, 106.043], [69.488, 103.617], [70.763, 103.617]], width = 0.5 },
+  { path = [[70.763, 103.288], [69.787, 103.288], [69.487, 102.988], [69.487, 96.288], [71.263, 94.512], [72.638, 94.512]], width = 0.5 },
+]
+
+[[route]]
+name = "/STEPPER2_OB2 coil"
+net = "/STEPPER2_OB2"
+legs = [
+  { path = [[72.062, 109.642], [73.062, 108.642], [74.662, 108.642], [76.438, 106.866], [76.438, 103.742]], width = 0.5 },
+  { path = [[76.837, 103.688], [77.161, 104.012], [78.787, 104.012], [80.713, 102.086], [80.713, 94.638], [80.663, 94.588], [78.838, 94.588]], width = 0.35 },
+]
+
+
+[[route]]
+name = "+3V3 trunk"
+net = "+3V3"
+legs = [
+  { path = [[47.138, 47.287], [46.838, 47.287], [46.788, 47.337], [46.788, 48.162], [46.863, 48.237], [47.138, 48.237]], width = 0.3 },
+  { path = [[69.938, 39.988], [69.562, 39.988]], width = 0.3 },
+  { path = [[47.137, 48.287], [46.837, 48.287], [46.512, 48.612]], width = 0.3 },
+  { path = [[32.038, 98.962], [32.038, 98.512]], width = 0.3 },
+  { path = [[59.987, 98.962], [59.987, 98.512]], width = 0.3 },
+  { path = [[73.163, 91.413], [73.013, 91.413], [72.538, 90.938]], width = 0.3 },
+  { path = [[62.338, 25.087], [62.487, 25.087], [62.963, 25.563]], width = 0.3 },
+  { path = [[84.737, 98.813], [83.763, 98.813]], width = 0.3 },
+  { path = [[77.987, 12.612], [78.562, 12.612]], width = 0.3 },
+  { path = [[34.038, 49.413], [34.562, 49.413]], width = 0.3 },
+  { path = [[93.912, 15.713], [94.613, 15.713]], width = 0.3 },
+  { path = [[17.562, 67.512], [18.913, 67.512]], width = 0.3 },
+  { path = [[83.288, 1.262], [82.638, 1.262]], width = 0.3 },
+  { path = [[45.938, 46.937], [46.238, 47.237], [47.138, 47.237]], width = 0.3 },
+  { path = [[81.263, 1.262], [80.638, 1.262]], width = 0.3 },
+  { path = [[44.438, 49.087], [44.438, 49.862], [44.964, 50.388], [45.862, 50.388], [46.162, 50.088], [46.162, 49.187]], width = 0.3 },
+  { path = [[65.563, 48.237], [65.288, 48.237], [64.438, 47.387]], width = 0.3 },
+  { path = [[72.438, 38.963], [71.563, 39.838], [70.562, 39.838]], width = 0.3 },
+  { path = [[92.588, 33.688], [91.688, 32.788]], width = 0.3 },
+  { path = [[88.188, 32.788], [88.188, 33.188]], width = 0.3 },
+  { path = [[88.188, 33.188], [87.188, 34.188]], width = 0.3, layer = "In2.Cu" },
+  { path = [[63.987, 46.963], [63.987, 46.088], [63.112, 45.213], [60.062, 45.213], [59.887, 45.388], [59.887, 46.662], [59.462, 47.087]], width = 0.3 },
+  { path = [[52.763, 22.837], [52.362, 22.436]], width = 0.3 },
+  { path = [[52.362, 22.437], [52.713, 22.086], [52.713, 18.062]], width = 0.3, layer = "In2.Cu" },
+  { path = [[52.713, 18.062], [52.312, 18.062]], width = 0.3 },
+  { path = [[82.737, 93.663], [83.138, 94.064]], width = 0.3 },
+  { path = [[83.138, 94.063], [82.787, 94.414], [82.787, 98.438]], width = 0.3, layer = "In2.Cu" },
+  { path = [[82.787, 98.438], [83.188, 98.438]], width = 0.3 },
+  { path = [[49.888, 74.487], [49.888, 74.062]], width = 0.3 },
+  { path = [[49.888, 74.062], [53.638, 74.062], [55.237, 72.463]], width = 0.3, layer = "In2.Cu" },
+  { path = [[55.237, 72.463], [55.237, 72.062]], width = 0.3 },
+  { path = [[13.962, 73.088], [13.962, 71.388], [15.187, 70.163], [17.438, 70.163]], width = 0.3 },
+  { path = [[17.438, 70.163], [17.438, 68.687]], width = 0.3, layer = "B.Cu" },
+  { path = [[17.438, 68.687], [17.438, 68.288]], width = 0.3 },
+  { path = [[69.013, 39.737], [69.013, 35.737]], width = 0.3 },
+  { path = [[69.013, 35.737], [68.662, 35.386], [68.662, 33.713]], width = 0.3, layer = "In2.Cu" },
+  { path = [[68.662, 33.713], [68.662, 33.312]], width = 0.3 },
+  { path = [[37.963, 78.963], [37.963, 79.388]], width = 0.3 },
+  { path = [[37.963, 79.388], [37.188, 80.163], [34.487, 80.163], [32.763, 78.439], [32.763, 77.738], [31.987, 76.962]], width = 0.3, layer = "In2.Cu" },
+  { path = [[31.987, 76.963], [31.562, 76.963]], width = 0.3 },
+  { path = [[43.938, 48.987], [43.763, 49.162], [42.738, 49.162]], width = 0.3 },
+  { path = [[42.738, 49.162], [36.888, 49.162]], width = 0.3, layer = "B.Cu" },
+  { path = [[36.888, 49.162], [36.463, 49.162]], width = 0.3 },
+  { path = [[67.088, 48.213], [67.388, 48.213], [67.763, 47.838], [67.763, 41.338], [68.938, 40.163]], width = 0.3 },
+  { path = [[50.963, 38.538], [46.788, 42.713]], width = 0.3 },
+  { path = [[46.788, 42.713], [46.788, 45.713]], width = 0.3, layer = "B.Cu" },
+  { path = [[46.788, 45.713], [46.788, 47.163], [46.863, 47.238], [47.138, 47.238]], width = 0.3 },
+  { path = [[31.513, 66.762], [32.388, 66.762], [33.762, 65.388], [34.138, 65.388]], width = 0.3 },
+  { path = [[34.138, 65.388], [35.162, 65.388], [35.537, 65.763], [35.537, 69.888], [33.763, 71.662], [33.763, 72.663], [33.787, 72.687], [33.787, 75.362], [32.186, 76.963], [31.987, 76.963]], width = 0.3, layer = "In2.Cu" },
+  { path = [[78.013, 12.237], [78.413, 11.837]], width = 0.3 },
+  { path = [[78.413, 11.837], [78.413, 3.487], [79.738, 2.162]], width = 0.3, layer = "In2.Cu" },
+  { path = [[79.738, 2.162], [79.738, 1.737]], width = 0.3 },
+  { path = [[89.938, 69.888], [90.288, 69.538]], width = 0.3 },
+  { path = [[90.288, 69.537], [91.537, 69.537], [96.088, 74.088], [96.088, 76.638]], width = 0.3, layer = "In2.Cu" },
+  { path = [[96.088, 76.638], [95.463, 77.263], [95.463, 80.687]], width = 0.3 },
+  { path = [[37.963, 79.388], [37.963, 79.238], [42.313, 74.888], [49.038, 74.888]], width = 0.3, layer = "In2.Cu" },
+  { path = [[49.038, 74.888], [49.463, 74.888]], width = 0.3 },
+  { path = [[60.237, 97.987], [60.662, 97.987]], width = 0.3 },
+  { path = [[60.662, 97.987], [67.186, 91.463], [70.062, 91.463]], width = 0.3, layer = "In2.Cu" },
+  { path = [[70.062, 91.463], [71.688, 91.463], [72.162, 90.989]], width = 0.3 },
+  { path = [[85.987, 34.588], [74.112, 34.588], [72.987, 35.713]], width = 0.3, layer = "In2.Cu" },
+  { path = [[72.987, 35.713], [72.987, 38.538]], width = 0.3 },
+  { path = [[79.987, 13.037], [80.412, 13.037]], width = 0.3 },
+  { path = [[80.412, 13.037], [84.713, 13.037], [87.164, 15.488], [88.938, 15.488], [89.463, 14.963], [94.312, 14.963]], width = 0.3, layer = "In2.Cu" },
+  { path = [[94.312, 14.963], [94.312, 15.138], [93.912, 15.538]], width = 0.3 },
+  { path = [[91.812, 29.312], [91.812, 28.888]], width = 0.3 },
+  { path = [[91.812, 28.888], [94.312, 26.388], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
+  { path = [[94.312, 16.463], [94.312, 16.338], [93.887, 15.913]], width = 0.3 },
+  { path = [[33.787, 49.713], [33.787, 50.713]], width = 0.3 },
+  { path = [[33.787, 50.713], [33.787, 58.688]], width = 0.3, layer = "B.Cu" },
+  { path = [[33.787, 58.688], [33.787, 63.238], [33.438, 63.587], [33.438, 64.688], [34.138, 65.388]], width = 0.3, layer = "In2.Cu" },
+  { path = [[83.138, 94.063], [86.389, 90.812], [88.987, 90.812], [96.037, 83.762], [96.037, 81.713]], width = 0.3, layer = "In2.Cu" },
+  { path = [[96.037, 81.713], [95.562, 81.238]], width = 0.3 },
+  { path = [[32.213, 97.913], [32.213, 97.487]], width = 0.3 },
+  { path = [[32.213, 97.487], [37.963, 91.737], [37.963, 79.388]], width = 0.3, layer = "In2.Cu" },
+  { path = [[37.963, 79.388], [37.963, 78.963]], width = 0.3 },
+  { path = [[24.438, 27.862], [23.962, 27.862]], width = 0.3 },
+  { path = [[23.962, 27.862], [26.888, 30.788], [31.263, 30.788], [36.162, 35.687]], width = 0.3, layer = "In2.Cu" },
+  { path = [[36.162, 35.687], [36.162, 48.562], [34.612, 50.112]], width = 0.3, layer = "B.Cu" },
+  { path = [[34.612, 50.112], [34.037, 49.537]], width = 0.3 },
+  { path = [[55.238, 72.062], [55.238, 72.463]], width = 0.3 },
+  { path = [[55.238, 72.463], [55.238, 75.937], [62.312, 83.011], [62.312, 83.588], [65.812, 87.088], [67.312, 87.088], [68.363, 88.139], [68.363, 89.762], [70.062, 91.461]], width = 0.3, layer = "In2.Cu" },
+]
+vias = [[88.188, 33.188], [52.362, 22.437], [52.713, 18.062], [83.138, 94.063], [82.787, 98.438], [49.888, 74.062], [55.237, 72.463], [17.438, 70.163], [17.438, 68.687], [69.013, 35.737], [68.662, 33.713], [37.963, 79.388], [31.987, 76.963], [42.738, 49.162], [36.888, 49.162], [46.788, 42.713], [46.788, 45.713], [34.138, 65.388], [78.413, 11.837], [79.738, 2.162], [90.288, 69.537], [96.088, 76.638], [49.038, 74.888], [60.662, 97.987], [70.062, 91.463], [72.987, 35.713], [80.412, 13.037], [94.312, 14.963], [91.812, 28.888], [94.312, 16.463], [33.787, 50.713], [33.787, 58.688], [96.037, 81.713], [32.213, 97.487], [23.962, 27.862], [36.162, 35.687], [34.612, 50.112]]
+via = [0.45, 0.2]
+
+[[route]]
+name = "+12V_IN stitch"
+net = "+12V_IN"
+legs = [
+  { path = [[36.062, 75.813], [35.763, 75.813], [35.638, 75.688], [35.638, 75.262]], width = 0.3 },
+  { path = [[59.138, 78.888], [58.888, 79.138], [58.888, 80.012], [58.713, 80.187], [58.713, 81.512]], width = 0.2 },
+  { path = [[27.763, 78.687], [27.763, 78.963], [27.837, 79.037], [29.463, 79.037]], width = 0.3 },
+  { path = [[66.763, 25.812], [66.763, 25.412]], width = 0.3 },
+]
+vias = [[35.638, 75.262], [58.713, 81.512], [29.463, 79.037], [66.763, 25.412]]
+via = [0.45, 0.2]
+
+[[route]]
+name = "GND stitch"
+net = "GND"
+legs = [
+  { path = [[70.688, 28.713], [71.188, 29.213]], width = 0.3 },
+  { path = [[70.738, 28.588], [71.763, 29.613]], width = 0.3 },
+  { path = [[84.888, 12.962], [84.562, 13.288], [84.562, 14.437], [84.588, 14.463]], width = 0.3 },
+  { path = [[91.388, 10.887], [91.763, 11.262], [91.763, 11.487], [91.788, 11.512]], width = 0.3 },
+  { path = [[93.363, 7.287], [93.787, 7.287]], width = 0.3 },
+  { path = [[86.288, 7.287], [85.888, 7.287]], width = 0.3 },
+  { path = [[86.763, 7.462], [86.763, 7.863]], width = 0.3 },
+  { path = [[93.262, 7.462], [93.262, 7.863]], width = 0.3 },
+  { path = [[59.188, 14.238], [60.013, 15.063], [60.013, 15.437]], width = 0.3 },
+  { path = [[76.312, 102.262], [75.812, 101.762], [75.812, 101.163]], width = 0.3 },
+  { path = [[57.612, 99.513], [57.037, 98.938]], width = 0.3 },
+]
+vias = [[71.188, 29.213], [71.763, 29.612], [84.588, 14.462], [91.788, 11.512], [93.787, 7.287], [85.888, 7.287], [86.763, 7.863], [93.262, 7.863], [60.013, 15.437], [75.812, 101.163], [57.037, 98.938]]
+via = [0.45, 0.2]
+
+[[area]]
+name = "IP controllers"   # Input Protection: the LM74800 and LM5069 clusters, their gate and sense tracks (MartinLaza, 2026-10-31)
+rect = [2.5, 28.0, 32.0, 74.0]
 
 # Placement metrics (#165, pcb-layout §6.4), reported by --check. `power`: routed supply nets, reported on their own
 # line and left out of the totals. `critical`: nets whose HPWL counts `critical_weight` times.
@@ -698,6 +975,67 @@ copper = [
   { kind = "vias", role = "QHS", pad = "2", cols = [15.59], rows = [-3.80] },
   { kind = "vias", role = "QHS", pad = "2", cols = [21.59], rows = [2.10] },
   { kind = "vias", role = "QHS", pad = "2", cols = [13.19], rows = [2.10] },
+  # #119 thin taps: the 12 V sense pins at 0.5 mm pitch the router can't leave at class width (pcb-layout RT-64)
+  { kind = "track", role = "UHS", pad = "1", path = [[15.7, 28.5], [14.6, 28.5], [14.2, 28.1]], width = 0.25, name = "Q202-D tap: SENSE to the drain pour on L4" },
+  { kind = "vias", role = "UHS", pad = "1", cols = [14.2], rows = [28.1], size = [0.45, 0.2] },
+  { kind = "track", role = "UHS", pad = "2", path = [[15.7, 29.0], [11.9, 29.0], [11.05, 28.15], [9.4, 28.15], [9.2, 27.95]], width = 0.25, name = "+12V_TAP tap: VIN to the TAP pour on L4" },
+  { kind = "vias", role = "UHS", pad = "2", cols = [9.2], rows = [27.95], size = [0.45, 0.2] },
+  { kind = "track", role = "UHS", pad = "3", path = [[15.7, 29.5], [13.6, 29.5], [12.85, 30.25]], width = 0.25, name = "Q203-D: SENSE-side escape to QUV" },
+  { kind = "track", role = "UMON", pad = "8", path = [[7.7, 29.05], [7.7, 27.95], [9.2, 27.95]], width = 0.25, name = "+12V_TAP tap: VBUS to the TAP via" },
+  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 29.05], [6.7, 27.95], [6.0, 27.95]], width = 0.25, name = "+12V_TAP tap: IN+ to the TAP pour" },
+  { kind = "track", role = "UMON", pad = "10", path = [[6.7, 27.95], [8.3, 27.95]], width = 0.25 },
+  { kind = "track", role = "UMON", pad = "9", path = [[7.2, 29.05], [7.2, 30.5], [7.7, 31.0], [10.3, 31.0]], width = 0.25, name = "Q202-D tap: IN- under the body to the drain pour on L4" },
+  { kind = "vias", role = "UMON", pad = "9", cols = [10.3], rows = [31.0], size = [0.45, 0.2] },
+  # #119 controller cluster: gate, sense and support tracks found by Freerouting on this cluster alone at 0.25 mm
+  # and the 'IP controllers' 0.15 mm rule, frozen here and reviewed (scratchpad cluster_dsn.py + freeze.py)
+  { kind = "track", role = "CCATH", pad = "1", path = [[6.506, 18.665], [6.567, 18.604], [6.567, 11.293], [11.34, 6.519], [11.421, 6.519]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "CCATH", pad = "1", path = [[7.7, 29.496], [7.7, 31.88], [9.267, 33.447]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "CCATH", pad = "1", path = [[2.3, 29.288], [2.3, 32.05]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[6.0, 23.85], [6.9, 22.95]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[7.838, 28.087], [7.7, 27.95], [7.7, 27.95]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[9.267, 33.447], [10.52, 34.7], [11.79, 34.7], [11.79, 36.45]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[11.421, 6.519], [11.191, 6.75], [10.09, 6.75]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[15.7, 29.0], [16.5, 29.0], [17.22, 29.72], [17.22, 31.49], [16.61, 32.1]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "2", path = [[4.963, -7.475], [6.016, -6.421], [6.016, 4.888], [6.016, 11.057], [6.065, 11.106]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "2", path = [[6.016, 4.888], [6.878, 5.75], [7.31, 5.75], [7.31, 6.25]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "2", path = [[6.065, 11.106], [6.065, 11.311], [6.398, 11.644], [8.07, 11.644], [8.698, 11.016], [8.698, 10.755], [8.905, 10.548], [9.086, 10.548], [9.397, 10.237], [9.397, 8.578], [9.122, 8.303], [7.863, 8.303], [7.31, 7.75]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[-0.15, 15.6], [-0.15, 23.124], [-0.561, 23.535]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[10.015, 4.734], [10.17, 4.888], [11.77, 4.888]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[12.143, 6.538], [11.8, 6.881], [11.8, 7.779]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "QRP", pad = "4", path = [[-0.561, 23.535], [0.0, 22.974], [0.0, 20.65]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[0.0, -2.6], [0.0, -7.65]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[10.09, 5.25], [10.015, 5.175], [10.015, 4.734], [8.55, 3.269], [8.55, 3.1]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[11.77, 4.888], [11.77, 6.017]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[11.8, 7.779], [10.429, 9.15], [10.4, 9.15]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "4", path = [[12.143, 6.538], [12.143, 6.39], [11.77, 6.017], [11.214, 6.017], [10.981, 6.25], [10.09, 6.25]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "1", path = [[7.31, 5.25], [7.31, -2.04], [3.81, -5.54], [3.81, -7.65]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "1", path = [[17.3, 16.817], [17.3, 11.85]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "10", path = [[19.9, 28.5], [20.588, 27.812], [21.9, 27.812], [22.984, 26.728], [22.984, 16.209], [21.11, 14.335], [21.11, 11.85]], width = 0.25 },
+  { kind = "track", role = "RUV1", pad = "2", path = [[12.85, 30.25], [12.85, 31.043], [12.85, 34.66], [12.81, 34.7]], width = 0.25 },
+  { kind = "track", role = "RUV1", pad = "2", path = [[13.79, 34.7], [12.89, 34.7], [12.85, 34.66]], width = 0.25 },
+  { kind = "track", role = "QOV", pad = "1", path = [[10.09, 7.25], [10.141, 7.199], [12.897, 7.199], [13.445, 7.747], [13.445, 8.225], [11.908, 9.762], [11.908, 11.24], [5.198, 17.95], [-2.882, 17.95], [-3.81, 18.878], [-3.81, 20.65]], width = 0.25 },
+  { kind = "track", role = "RSVT2", pad = "1", path = [[7.76, 9.95], [7.76, 11.0]], width = 0.25 },
+  { kind = "track", role = "RSVB1", pad = "2", path = [[8.8, 8.89], [7.77, 8.89], [7.76, 8.9]], width = 0.25 },
+  { kind = "track", role = "URP", pad = "11", path = [[10.45, 3.1], [10.682, 3.332], [10.682, 5.475], [10.407, 5.75], [10.09, 5.75]], width = 0.25 },
+  { kind = "track", role = "RSVT2", pad = "2", path = [[6.74, 9.95], [6.74, 8.9], [6.701, 8.861], [6.701, 7.561], [7.013, 7.25], [7.31, 7.25]], width = 0.25 },
+  { kind = "track", role = "RSVT1", pad = "1", path = [[7.31, 6.75], [6.919, 6.75], [6.163, 7.507], [6.163, 10.423], [6.74, 11.0]], width = 0.25 },
+  { kind = "track", role = "ROV1", pad = "2", path = [[15.7, 30.0], [16.481, 30.0], [16.764, 30.283], [16.764, 30.926], [15.59, 32.1], [15.59, 33.2]], width = 0.25 },
+  { kind = "track", role = "RPWR", pad = "1", path = [[19.9, 30.0], [21.54, 30.0]], width = 0.25 },
+  { kind = "track", role = "UHS", pad = "6", path = [[19.9, 30.5], [19.9, 32.45], [19.85, 32.5]], width = 0.25 },
+  { kind = "vias", role = "CCATH", pad = "1", cols = [9.267], rows = [33.447], size = [0.45, 0.2] },
+  { kind = "vias", role = "CCATH", pad = "1", cols = [11.421], rows = [6.519], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [6.016], rows = [4.888], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "2", cols = [6.065], rows = [11.106], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [-0.561], rows = [23.535], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [10.015], rows = [4.734], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [11.77], rows = [4.888], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [11.8], rows = [7.779], size = [0.45, 0.2] },
+  { kind = "vias", role = "QRP", pad = "4", cols = [12.143], rows = [6.538], size = [0.45, 0.2] },
+  # the cluster's drain vias reach the L3 drain spine: it stops at x 14.6, the vias sit under the strip (#119)
+  { kind = "zone", role = "QRP", pad = "4", layer = "In2.Cu", rect = [5.3, 4.1, 12.6, 8.3], name = "drain L3 to URP" },
+  # LM5069 VIN (+12V_IN) between RPGD and RPWR to the L3 +12V plane east of the block (#119)
+  { kind = "track", role = "QHS", pad = "2", path = [[19.9, 29.0], [20.8, 29.0], [21.05, 29.25], [23.7, 29.25]], width = 0.25 },
+  { kind = "vias", role = "QHS", pad = "2", cols = [23.7], rows = [29.25], size = [0.45, 0.2] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [
@@ -1380,6 +1718,14 @@ copper = [
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 16.5, 46.3, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },   # the lane the Servo Rail keeps clear (PR #197), left of its eFuse
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 36.1, 49.1, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.4, 36.1, 48.95, 39.88], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  # #119 thin taps: LIGHT_VIN, VCC and the CSN/PGATE escapes at the LM3409's 0.5 mm pins (pcb-layout RT-64)
+  { kind = "track", role = "U2", pad = "10", path = [[2.15, -1.0], [2.8, -1.0], [3.4, -1.6], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN to RIN" },
+  { kind = "track", role = "U2", pad = "9", path = [[2.15, -0.5], [3.85, -0.5]], width = 0.25, name = "VCC to CVCC" },
+  { kind = "track", role = "U2", pad = "8", path = [[2.15, 0.0], [4.6, 0.0], [5.1, -0.5], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN through CVCC to RIN" },
+  { kind = "track", role = "U2", pad = "7", path = [[2.15, 0.5], [2.95, 0.5], [3.4, 0.95]], width = 0.25, name = "CSN escape to L4" },
+  { kind = "vias", role = "U2", pad = "7", cols = [3.4], rows = [0.95], size = [0.45, 0.2] },
+  { kind = "track", role = "U2", pad = "6", path = [[2.15, 1.0], [2.5, 1.0], [3.1, 1.6]], width = 0.25, name = "PGATE escape to L4" },
+  { kind = "vias", role = "U2", pad = "6", cols = [3.1], rows = [1.6], size = [0.45, 0.2] },
 ]
 near = [
   { role = "CIN1", pad = "2", to_role = "D1", to = "2", max = 3.0 },   # hot loop return: CIN GND pad at the catch diode anode (SNVS602L 11.1)

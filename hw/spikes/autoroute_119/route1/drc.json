@@ -1,0 +1,3994 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-10-31T12:45:35",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.0",
+    "schematic_parity": [],
+    "source": "base_unit.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 7 [Net-(Q1001-S)] of U1002 on F.Cu",
+                    "pos": {
+                        "x": 79.75,
+                        "y": 104.6
+                    },
+                    "uuid": "e99a6ac1-174f-4668-9578-610764575937"
+                },
+                {
+                    "description": "Track [Net-(Q1001-S)] on F.Cu, length 0,7000 mm",
+                    "pos": {
+                        "x": 80.4,
+                        "y": 101.2
+                    },
+                    "uuid": "1708b61b-2e78-4571-b1b5-5c57b0157f81"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/Light_Output_1/LIGHT_VIN] on B.Cu, length 0,7000 mm",
+                    "pos": {
+                        "x": 70.5,
+                        "y": 111.1
+                    },
+                    "uuid": "bd4a717a-992d-4e7c-af57-363518de5ff5"
+                },
+                {
+                    "description": "Track [/Light_Output_1/LIGHT_VIN] on In2.Cu, length 0,3000 mm",
+                    "pos": {
+                        "x": 66.2,
+                        "y": 111.7
+                    },
+                    "uuid": "1dd609be-963d-4dd8-a583-24e6a9abd7ef"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/Light_Output_1/LIGHT_VIN] of R1004 on F.Cu",
+                    "pos": {
+                        "x": 75.0875,
+                        "y": 99.2
+                    },
+                    "uuid": "cfdc702a-0e1d-4ff9-808f-b8317dafbf1f"
+                },
+                {
+                    "description": "Pad 1 [/Light_Output_1/LIGHT_VIN] of R1009 on F.Cu",
+                    "pos": {
+                        "x": 72.39,
+                        "y": 99.3
+                    },
+                    "uuid": "94780330-f872-4238-a368-e6c9f01436c2"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [/Light_Output_1/LIGHT_VIN] of U1002 on F.Cu",
+                    "pos": {
+                        "x": 79.75,
+                        "y": 103.1
+                    },
+                    "uuid": "42d25f3d-60de-42db-a234-1de99eccaee9"
+                },
+                {
+                    "description": "Pad 8 [/Light_Output_1/LIGHT_VIN] of U1002 on F.Cu",
+                    "pos": {
+                        "x": 79.75,
+                        "y": 104.1
+                    },
+                    "uuid": "b7464c7e-7117-41a8-807f-4dfee365d5e1"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 8 [/Light_Output_1/LIGHT_VIN] of U1002 on F.Cu",
+                    "pos": {
+                        "x": 79.75,
+                        "y": 104.1
+                    },
+                    "uuid": "b7464c7e-7117-41a8-807f-4dfee365d5e1"
+                },
+                {
+                    "description": "Pad 1 [/Light_Output_1/LIGHT_VIN] of C1006 on F.Cu",
+                    "pos": {
+                        "x": 81.6,
+                        "y": 104.38
+                    },
+                    "uuid": "c9c0cd8d-388a-40f9-a37e-0dc20550965e"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 9 [Net-(U1002-VCC)] of U1002 on F.Cu",
+                    "pos": {
+                        "x": 79.75,
+                        "y": 103.6
+                    },
+                    "uuid": "6dbe6c38-b276-4825-ace5-e3b93100b413"
+                },
+                {
+                    "description": "Pad 2 [Net-(U1002-VCC)] of C1006 on F.Cu",
+                    "pos": {
+                        "x": 81.6,
+                        "y": 103.42
+                    },
+                    "uuid": "55746066-42f8-431c-b00f-7ef9c6422cdf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [+3V3] of U2101 on F.Cu",
+                    "pos": {
+                        "x": 88.7,
+                        "y": 74.7
+                    },
+                    "uuid": "59ec23b5-418a-47d0-8900-bd80387d9af1"
+                },
+                {
+                    "description": "Track [+3V3] on F.Cu, length 2,4424 mm",
+                    "pos": {
+                        "x": 89.92,
+                        "y": 77.1424
+                    },
+                    "uuid": "0c184730-277c-4a72-8f63-ade9dd95a606"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [/HSWAP_PGD] of R211 on F.Cu",
+                    "pos": {
+                        "x": 67.74,
+                        "y": 103.3
+                    },
+                    "uuid": "97d14e6e-7f72-4427-8939-6d09f0ef4575"
+                },
+                {
+                    "description": "Pad 8 [/HSWAP_PGD] of U202 on F.Cu",
+                    "pos": {
+                        "x": 66.1,
+                        "y": 104.3
+                    },
+                    "uuid": "f933c697-63d6-410c-81c7-84f40a9659e2"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/STEPPER1_OB1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 96.5,
+                        "y": 57.35
+                    },
+                    "uuid": "e1f4efa4-d71a-48f2-9574-41c7f3cda7ad"
+                },
+                {
+                    "description": "Pad 1 [/STEPPER1_OB1] of C1612 on F.Cu",
+                    "pos": {
+                        "x": 97.55,
+                        "y": 49.32
+                    },
+                    "uuid": "573a4297-d2c6-425e-8e10-bdfb31d65886"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 5 [Net-(U201-OV)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 82.05
+                    },
+                    "uuid": "351b800d-10d0-4de0-9381-29d0f12fd9a6"
+                },
+                {
+                    "description": "Track [Net-(U201-OV)] on F.Cu, length 1,0500 mm",
+                    "pos": {
+                        "x": 52.94,
+                        "y": 84.75
+                    },
+                    "uuid": "d6b755e0-d146-47bc-b722-4f37c658b38c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [/+12V_TAP] of U203 on F.Cu",
+                    "pos": {
+                        "x": 52.9,
+                        "y": 103.85
+                    },
+                    "uuid": "c36b4556-2a15-4a9c-bff5-be90f59a4fd8"
+                },
+                {
+                    "description": "Pad 8 [/+12V_TAP] of U203 on F.Cu",
+                    "pos": {
+                        "x": 53.9,
+                        "y": 103.85
+                    },
+                    "uuid": "9ba88dff-73be-4195-8840-968f1568ef93"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [/+12V_TAP] of U203 on F.Cu",
+                    "pos": {
+                        "x": 52.9,
+                        "y": 103.85
+                    },
+                    "uuid": "c36b4556-2a15-4a9c-bff5-be90f59a4fd8"
+                },
+                {
+                    "description": "Zone '12V spine TAP L1' [/+12V_TAP] on F.Cu, priority 1004",
+                    "pos": {
+                        "x": 52.395928,
+                        "y": 93.004742
+                    },
+                    "uuid": "e77c2c80-2a25-46a2-9a2b-41533fd9ca87"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/+12V_TAP] on In2.Cu, length 6,4597 mm",
+                    "pos": {
+                        "x": 54.9233,
+                        "y": 94.5483
+                    },
+                    "uuid": "b0690c66-f8a9-4332-ab3c-3ba5cbb3c5ce"
+                },
+                {
+                    "description": "Pad 9 [/+12V_TAP] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 81.55
+                    },
+                    "uuid": "321ca027-6ef3-4293-bf8b-3b6b9d674715"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/+12V_TAP] of R206 on F.Cu",
+                    "pos": {
+                        "x": 62.81,
+                        "y": 106.9
+                    },
+                    "uuid": "8a2c4fbf-ecc9-4749-a9c8-e14f0622321c"
+                },
+                {
+                    "description": "Pad 2 [/+12V_TAP] of U202 on F.Cu",
+                    "pos": {
+                        "x": 61.9,
+                        "y": 103.8
+                    },
+                    "uuid": "7c769c1b-b7b5-4a68-9c20-ca0ab09571b4"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/+12V_TAP] of R206 on F.Cu",
+                    "pos": {
+                        "x": 62.81,
+                        "y": 106.9
+                    },
+                    "uuid": "8a2c4fbf-ecc9-4749-a9c8-e14f0622321c"
+                },
+                {
+                    "description": "Track [/+12V_TAP] on F.Cu, length 0,9029 mm",
+                    "pos": {
+                        "x": 57.0871,
+                        "y": 109.5
+                    },
+                    "uuid": "59fa787d-6560-4c45-94a5-26987ac3e4c7"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [Net-(Q201-G)] of Q201 on F.Cu",
+                    "pos": {
+                        "x": 50.01,
+                        "y": 67.15
+                    },
+                    "uuid": "d8ba1ed3-566e-4b10-81c6-6542a784fb00"
+                },
+                {
+                    "description": "Pad 1 [Net-(Q201-G)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 80.05
+                    },
+                    "uuid": "6f4adf4d-179b-463d-aff5-207a5a67a8a8"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [/VIN_RAW] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 80.55
+                    },
+                    "uuid": "16bda928-f0e5-40d2-bf66-bded8d81410b"
+                },
+                {
+                    "description": "Zone '12V spine VIN_RAW L1' [/VIN_RAW] on F.Cu, priority 1010",
+                    "pos": {
+                        "x": 58.995928,
+                        "y": 50.304742
+                    },
+                    "uuid": "12f94a2f-76bc-4a3e-9b78-7328b3b4f7e0"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [/VIN_RAW] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 81.05
+                    },
+                    "uuid": "3442b0ca-8d88-4262-91ed-55722de43a7f"
+                },
+                {
+                    "description": "Pad 2 [/VIN_RAW] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 80.55
+                    },
+                    "uuid": "16bda928-f0e5-40d2-bf66-bded8d81410b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 6 [/VIN_RAW] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 82.55
+                    },
+                    "uuid": "25b7a289-b1eb-4d44-8ea1-fac718ffd977"
+                },
+                {
+                    "description": "Pad 3 [/VIN_RAW] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 81.05
+                    },
+                    "uuid": "3442b0ca-8d88-4262-91ed-55722de43a7f"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [Net-(Q201-D)] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 49.8,
+                        "y": 77.3
+                    },
+                    "uuid": "081bbcf4-44c7-459b-b789-fa1e4e9fd487"
+                },
+                {
+                    "description": "Pad 2 [Net-(Q201-D)] of C202 on F.Cu",
+                    "pos": {
+                        "x": 54.75,
+                        "y": 77.9
+                    },
+                    "uuid": "33883621-b022-4095-9f86-ebff20c91dab"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 12 [Net-(Q201-D)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 80.05
+                    },
+                    "uuid": "cce53509-24f8-4dd1-9d8e-83a2c68e2894"
+                },
+                {
+                    "description": "Pad 2 [Net-(Q201-D)] of C202 on F.Cu",
+                    "pos": {
+                        "x": 54.75,
+                        "y": 77.9
+                    },
+                    "uuid": "33883621-b022-4095-9f86-ebff20c91dab"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [Net-(Q201-D)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 81.05
+                    },
+                    "uuid": "221d3026-352d-426d-9ac7-1a0ab63a39a3"
+                },
+                {
+                    "description": "Pad 12 [Net-(Q201-D)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 80.05
+                    },
+                    "uuid": "cce53509-24f8-4dd1-9d8e-83a2c68e2894"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [Net-(Q201-D)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 81.05
+                    },
+                    "uuid": "221d3026-352d-426d-9ac7-1a0ab63a39a3"
+                },
+                {
+                    "description": "Pad 1 [Net-(Q201-D)] of C208 on F.Cu",
+                    "pos": {
+                        "x": 56.6,
+                        "y": 83.95
+                    },
+                    "uuid": "c3f69869-2b09-4ce3-a032-179f05e33717"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'VMOT VS22 Stepper_Channel_1' [/VMOT] on F.Cu, priority 2044",
+                    "pos": {
+                        "x": 101.195952,
+                        "y": 54.804439
+                    },
+                    "uuid": "ca0230a8-4717-4c51-bcd8-580c202c1605"
+                },
+                {
+                    "description": "Zone 'VMOT VS28 Stepper_Channel_1' [/VMOT] on F.Cu, priority 2045",
+                    "pos": {
+                        "x": 95.595952,
+                        "y": 54.804439
+                    },
+                    "uuid": "430d58bc-430f-440d-b73c-68baa45d0dd8"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'VMOT caps Stepper_Channel_2' [/VMOT] on F.Cu, priority 2040",
+                    "pos": {
+                        "x": 106.995862,
+                        "y": 116.504459
+                    },
+                    "uuid": "c69cdd01-fe2b-4bcc-affb-2b99b18eb63c"
+                },
+                {
+                    "description": "Zone 'VMOT caps Stepper_Channel_1' [/VMOT] on F.Cu, priority 2039",
+                    "pos": {
+                        "x": 106.496098,
+                        "y": 64.654649
+                    },
+                    "uuid": "a595cc2e-0a48-420b-9181-bf25adfbe604"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'VMOT VS22 Stepper_Channel_1' [/VMOT] on F.Cu, priority 2044",
+                    "pos": {
+                        "x": 101.195952,
+                        "y": 54.804439
+                    },
+                    "uuid": "ca0230a8-4717-4c51-bcd8-580c202c1605"
+                },
+                {
+                    "description": "Pad 6 [/VMOT] of U701 on F.Cu",
+                    "pos": {
+                        "x": 104.75,
+                        "y": 63.3
+                    },
+                    "uuid": "910cbba7-5f7e-4fef-a770-d4bf987dc165"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'VMOT caps 2 Stepper_Channel_2' [/VMOT] on F.Cu, priority 2042",
+                    "pos": {
+                        "x": 106.495695,
+                        "y": 126.904304
+                    },
+                    "uuid": "29e7d75f-3873-400b-b03b-ef097573226e"
+                },
+                {
+                    "description": "Zone 'VMOT VS22 Stepper_Channel_2' [/VMOT] on F.Cu, priority 2048",
+                    "pos": {
+                        "x": 112.095952,
+                        "y": 131.404439
+                    },
+                    "uuid": "06449e39-8121-40a2-adc2-70cf7cb2dd7c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'VMOT VS28 Stepper_Channel_2' [/VMOT] on F.Cu, priority 2047",
+                    "pos": {
+                        "x": 117.695952,
+                        "y": 131.404439
+                    },
+                    "uuid": "f06ccbf6-cc0c-43e7-a1a9-2a9c19099904"
+                },
+                {
+                    "description": "Zone 'VMOT VS22 Stepper_Channel_2' [/VMOT] on F.Cu, priority 2048",
+                    "pos": {
+                        "x": 112.095952,
+                        "y": 131.404439
+                    },
+                    "uuid": "06449e39-8121-40a2-adc2-70cf7cb2dd7c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/LIGHT_EFUSE_EN] of R1002 on F.Cu",
+                    "pos": {
+                        "x": 67.79,
+                        "y": 114.5
+                    },
+                    "uuid": "0561035e-2b84-413a-8b19-40374f310c6e"
+                },
+                {
+                    "description": "Pad 5 [/LIGHT_EFUSE_EN] of U1901 on F.Cu",
+                    "pos": {
+                        "x": 87.75,
+                        "y": 85.7375
+                    },
+                    "uuid": "e7082849-03f9-46bf-a69a-dbb9891c9553"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [+12V_IN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 72.2,
+                        "y": 111.475
+                    },
+                    "uuid": "4ecd9d15-6c76-4056-92b4-6348d0b703fb"
+                },
+                {
+                    "description": "Pad 9 [+12V_IN] of U202 on F.Cu",
+                    "pos": {
+                        "x": 66.1,
+                        "y": 103.8
+                    },
+                    "uuid": "1a833f3d-b919-4005-8988-593e93f110e7"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [+12V_IN] on F.Cu, length 1,1821 mm",
+                    "pos": {
+                        "x": 72.2,
+                        "y": 112.45
+                    },
+                    "uuid": "41eb2fa8-ddf5-4b83-bfbd-d0be306ba920"
+                },
+                {
+                    "description": "Pad 5 [+12V_IN] of U1801 on F.Cu",
+                    "pos": {
+                        "x": 74.75,
+                        "y": 112.15
+                    },
+                    "uuid": "2a10d249-ab23-43fd-a2be-cc10112c5f2d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [+12V_IN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 96.075,
+                        "y": 117.125
+                    },
+                    "uuid": "58dc0478-2fa4-4ed2-9cd3-5ab475bfe5c0"
+                },
+                {
+                    "description": "Pad 7 [+12V_IN] of U901 on F.Cu",
+                    "pos": {
+                        "x": 96.935,
+                        "y": 115.0
+                    },
+                    "uuid": "2816e033-7efe-4c56-8839-33d9bf23fe29"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad A9 [/VBUS_CONN] of J2 on F.Cu",
+                    "pos": {
+                        "x": 124.88,
+                        "y": 43.045
+                    },
+                    "uuid": "d2e3eeb6-7005-4eb0-9480-0a12030e8bcb"
+                },
+                {
+                    "description": "Pad 1 [/VBUS_CONN] of C306 on F.Cu",
+                    "pos": {
+                        "x": 124.4,
+                        "y": 46.62
+                    },
+                    "uuid": "b431e8e3-3b8d-4c92-ab3e-cc5550cc6943"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/FAN_VP] on F.Cu, length 3,0000 mm",
+                    "pos": {
+                        "x": 80.45,
+                        "y": 111.65
+                    },
+                    "uuid": "2cc0c3dc-5be0-4d17-bf1a-ed04797d7336"
+                },
+                {
+                    "description": "Pad 6 [/FAN_VP] of U1801 on F.Cu",
+                    "pos": {
+                        "x": 74.75,
+                        "y": 111.65
+                    },
+                    "uuid": "ab4b62bb-278d-4e0f-9d1f-d5336e1543d9"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                },
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                },
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                },
+                {
+                    "description": "Zone 'Net-(U902-IN) rail Servo_Rail_1' [Net-(U902-IN)] on F.Cu, priority 2022",
+                    "pos": {
+                        "x": 123.046215,
+                        "y": 111.60465
+                    },
+                    "uuid": "cc8b3891-a4b6-4cb3-b81f-2eb8543ed96a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/STEPPER2_OA1] of C1710 on F.Cu",
+                    "pos": {
+                        "x": 109.65,
+                        "y": 139.78
+                    },
+                    "uuid": "552b536d-039a-4f21-87e9-797e579788b4"
+                },
+                {
+                    "description": "Track [/STEPPER2_OA1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 113.0,
+                        "y": 131.75
+                    },
+                    "uuid": "f9e26ccc-5743-4d6a-86c0-ef5a1b37a1a6"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/I2C_INT_SDA] on F.Cu, length 1,0538 mm",
+                    "pos": {
+                        "x": 82.9491,
+                        "y": 81.729
+                    },
+                    "uuid": "dab3eaa3-d964-44bb-a24a-4e48d56183cc"
+                },
+                {
+                    "description": "Pad 1 [/I2C_INT_SDA] of U2101 on F.Cu",
+                    "pos": {
+                        "x": 87.3,
+                        "y": 73.9
+                    },
+                    "uuid": "31f7acff-aad2-4b76-8588-3402ba7a15d5"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/STEPPER2_OB1] on F.Cu, length 4,8819 mm",
+                    "pos": {
+                        "x": 112.95,
+                        "y": 139.78
+                    },
+                    "uuid": "762a4e86-7579-4634-a71c-30b0c864ede6"
+                },
+                {
+                    "description": "Track [/STEPPER2_OB1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 114.0,
+                        "y": 131.75
+                    },
+                    "uuid": "10558ca0-5cfe-4e32-a595-12a7fb87cdb3"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/I2C_INT_SCL] on In2.Cu, length 4,2296 mm",
+                    "pos": {
+                        "x": 87.5582,
+                        "y": 81.2962
+                    },
+                    "uuid": "0b584f89-d4a8-4116-be75-5074ca0c5fbb"
+                },
+                {
+                    "description": "Pad 2 [/I2C_INT_SCL] of U2101 on F.Cu",
+                    "pos": {
+                        "x": 87.3,
+                        "y": 74.7
+                    },
+                    "uuid": "9620f575-fa3a-4259-b570-96328eaf8743"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone 'Light+ Light_Output_1' [/FP_LIGHT] on B.Cu, priority 2023",
+                    "pos": {
+                        "x": 93.495887,
+                        "y": 90.804641
+                    },
+                    "uuid": "31ea6772-a9e7-4a39-bd66-08458a24f482"
+                },
+                {
+                    "description": "Zone 'Q2 drain Light_Output_1' [/FP_LIGHT] on F.Cu, priority 2025",
+                    "pos": {
+                        "x": 93.495424,
+                        "y": 90.804575
+                    },
+                    "uuid": "80a21e07-7eb4-43f2-bc2c-37b15a382387"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 92.7,
+                        "y": 98.3
+                    },
+                    "uuid": "5811348d-0f55-4791-817d-5e8431bc8274"
+                },
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 103.1,
+                        "y": 98.4
+                    },
+                    "uuid": "8e3e3aa7-9517-4272-85cc-4a7a95b12aad"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/FP_LIGHT] on F.Cu, length 0,7000 mm",
+                    "pos": {
+                        "x": 103.4,
+                        "y": 99.2
+                    },
+                    "uuid": "53c627d8-ceb4-443a-ab48-bde68a6711d0"
+                },
+                {
+                    "description": "PTH pad 3 [/FP_LIGHT] of J13",
+                    "pos": {
+                        "x": 125.775,
+                        "y": 143.232
+                    },
+                    "uuid": "0deabb0c-4166-41f0-b7e4-be7590b7a3f2"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [Net-(Q203-D)] of U202 on F.Cu",
+                    "pos": {
+                        "x": 61.9,
+                        "y": 104.3
+                    },
+                    "uuid": "b7ef4aef-ec20-4fac-a19c-b7ff63557361"
+                },
+                {
+                    "description": "Track [Net-(Q203-D)] on F.Cu, length 3,6175 mm",
+                    "pos": {
+                        "x": 59.05,
+                        "y": 105.8425
+                    },
+                    "uuid": "54798a76-0b4e-494f-a06c-697214672e26"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [Net-(U201-SW)] of R213 on F.Cu",
+                    "pos": {
+                        "x": 52.94,
+                        "y": 85.8
+                    },
+                    "uuid": "7144fae2-9006-43c0-a4ae-176c221124fa"
+                },
+                {
+                    "description": "Pad 4 [Net-(U201-SW)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 53.51,
+                        "y": 81.55
+                    },
+                    "uuid": "8ea108ef-9f4b-4b7c-95c3-76e2c5f79fe9"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [Net-(Q204-G)] of Q204 on F.Cu",
+                    "pos": {
+                        "x": 42.39,
+                        "y": 95.45
+                    },
+                    "uuid": "b3a1d4aa-de2f-4f80-baa6-bcf623b898b8"
+                },
+                {
+                    "description": "Pad 8 [Net-(Q204-G)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 82.05
+                    },
+                    "uuid": "0466ef71-8610-444f-85d2-a498831829aa"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 9 [Net-(Q202-D)] of U203 on F.Cu",
+                    "pos": {
+                        "x": 53.4,
+                        "y": 103.85
+                    },
+                    "uuid": "4da67baa-4325-4243-9887-09629fea8366"
+                },
+                {
+                    "description": "Zone 'QHS drain L1' [Net-(Q202-D)] on F.Cu, priority 1066",
+                    "pos": {
+                        "x": 69.495928,
+                        "y": 89.504742
+                    },
+                    "uuid": "16517066-c504-48d6-b8f6-a7e0c15c45cb"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [Net-(Q202-D)] of U202 on F.Cu",
+                    "pos": {
+                        "x": 61.9,
+                        "y": 103.3
+                    },
+                    "uuid": "f37a75a0-3fd1-42a2-9aaa-6ed23b02d038"
+                },
+                {
+                    "description": "Via [Net-(Q202-D)] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 62.3,
+                        "y": 98.8
+                    },
+                    "uuid": "873968aa-1abc-4629-a268-bb7525e992e0"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [Net-(Q202-G)] of U202 on F.Cu",
+                    "pos": {
+                        "x": 66.1,
+                        "y": 103.3
+                    },
+                    "uuid": "9c3fe839-ad41-42ae-a6a9-2caa725eca93"
+                },
+                {
+                    "description": "Pad 1 [Net-(Q202-G)] of Q202 on F.Cu",
+                    "pos": {
+                        "x": 67.31,
+                        "y": 86.65
+                    },
+                    "uuid": "b6381c14-396b-483d-a575-cd2dc82da6bb"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 11 [Net-(U201-CAP)] of U201 on F.Cu",
+                    "pos": {
+                        "x": 56.29,
+                        "y": 80.55
+                    },
+                    "uuid": "a4a3158c-66cb-4201-adfa-1e82f4a263d7"
+                },
+                {
+                    "description": "Pad 1 [Net-(U201-CAP)] of C202 on F.Cu",
+                    "pos": {
+                        "x": 56.65,
+                        "y": 77.9
+                    },
+                    "uuid": "87b111b0-7b25-4a7f-b531-d95573c3dfdb"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/STEP_EFUSE_EN] of R704 on F.Cu",
+                    "pos": {
+                        "x": 102.99,
+                        "y": 69.3
+                    },
+                    "uuid": "95c4a903-a380-4987-914c-93a615d1b151"
+                },
+                {
+                    "description": "Track [/STEP_EFUSE_EN] on F.Cu, length 0,7000 mm",
+                    "pos": {
+                        "x": 103.6,
+                        "y": 62.6
+                    },
+                    "uuid": "eb10314e-fe4f-401e-ab48-778aa1846239"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/ENN_BASE] on F.Cu, length 2,4400 mm",
+                    "pos": {
+                        "x": 94.55,
+                        "y": 58.8
+                    },
+                    "uuid": "892c5619-f3bb-44cf-8962-f08b7b663768"
+                },
+                {
+                    "description": "Via [/ENN_BASE] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 104.0587,
+                        "y": 81.094
+                    },
+                    "uuid": "2d11b267-e96b-4881-b316-dbffe32bf7ad"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [/STEPPER1_OB2] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 94.55,
+                        "y": 58.3
+                    },
+                    "uuid": "8d366167-eac4-456e-8968-7a1282429801"
+                },
+                {
+                    "description": "Track [/STEPPER1_OB2] on F.Cu, length 0,7975 mm",
+                    "pos": {
+                        "x": 95.8861,
+                        "y": 48.7561
+                    },
+                    "uuid": "bd7404b2-93fb-40fb-bd2e-f7580dc0e775"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/STEPPER1_OA1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 97.5,
+                        "y": 57.35
+                    },
+                    "uuid": "7ccd5771-b966-4811-af2f-c282741b3cce"
+                },
+                {
+                    "description": "Pad 1 [/STEPPER1_OA1] of C1610 on F.Cu",
+                    "pos": {
+                        "x": 100.85,
+                        "y": 49.32
+                    },
+                    "uuid": "a0fd8d5d-e8a0-4b32-bce6-5af734a98882"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of R909 on F.Cu",
+                    "pos": {
+                        "x": 129.51,
+                        "y": 133.63
+                    },
+                    "uuid": "3e71107d-09d2-481a-82bc-d6c228e8025f"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 98.1,
+                        "y": 111.7
+                    },
+                    "uuid": "b477a861-bb6d-4a59-8deb-5ed687f91245"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 95.6,
+                        "y": 111.7
+                    },
+                    "uuid": "a9a616ea-b7b1-411b-b7d6-7a2c4942873d"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 94.5,
+                        "y": 111.7
+                    },
+                    "uuid": "ee118ce7-e7ae-45f4-867e-cacd8a4d6a43"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 98.1,
+                        "y": 112.9
+                    },
+                    "uuid": "379652c1-1945-42f1-bc90-85b76246c9a1"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 95.6,
+                        "y": 112.9
+                    },
+                    "uuid": "7cfdcb68-3a78-43b4-86b0-338ee3c7f30c"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer In1.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane' [GND] on In1.Cu, priority 68",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "bba760b4-8925-45da-97bd-690f6cedb414"
+                },
+                {
+                    "description": "PTH pad 12 [GND] of J14",
+                    "pos": {
+                        "x": 124.26,
+                        "y": 106.74
+                    },
+                    "uuid": "87d70752-cd31-4d11-8104-87fec0ee20b1"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer B.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 94.5,
+                        "y": 112.9
+                    },
+                    "uuid": "39a65a6e-a43f-4503-b48e-0e0e0ebcd714"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer In1.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane' [GND] on In1.Cu, priority 68",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "bba760b4-8925-45da-97bd-690f6cedb414"
+                },
+                {
+                    "description": "PTH pad 14 [GND] of J14",
+                    "pos": {
+                        "x": 124.26,
+                        "y": 104.2
+                    },
+                    "uuid": "26c1e3dc-0d01-4b95-bebf-e7656331022e"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of C1005 on F.Cu",
+                    "pos": {
+                        "x": 71.1,
+                        "y": 94.025
+                    },
+                    "uuid": "e75f5268-0532-4457-a588-d2c6758677c9"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of D1001 on F.Cu",
+                    "pos": {
+                        "x": 73.5,
+                        "y": 91.3
+                    },
+                    "uuid": "427726a2-f3e6-46b5-9e79-c5cc1d3ccb25"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of U601 on F.Cu",
+                    "pos": {
+                        "x": 97.5,
+                        "y": 138.1875
+                    },
+                    "uuid": "2e16927d-70b3-4b48-a26a-5b4c68454876"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 17 [GND] of U1701 on F.Cu",
+                    "pos": {
+                        "x": 111.05,
+                        "y": 128.8
+                    },
+                    "uuid": "4070cbd7-9aa1-4c5a-96c6-d7376fcb1809"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 18 [GND] of U1701 on F.Cu",
+                    "pos": {
+                        "x": 111.05,
+                        "y": 129.3
+                    },
+                    "uuid": "5dabdd2e-14d7-425c-adde-34b3e9117686"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 20 [GND] of U1701 on F.Cu",
+                    "pos": {
+                        "x": 111.05,
+                        "y": 130.3
+                    },
+                    "uuid": "313b7f15-192b-4fdc-bbce-f02100b5930b"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 9 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 96.0,
+                        "y": 62.25
+                    },
+                    "uuid": "75108896-e16a-49fc-ad74-d0293e4c86e7"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 10 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 96.5,
+                        "y": 62.25
+                    },
+                    "uuid": "c4df3a5a-d57e-42f9-9c20-4251b43e617c"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 13 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 98.0,
+                        "y": 62.25
+                    },
+                    "uuid": "e6ddf7ef-0863-4f83-a8d4-077561115ecc"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 17 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 99.45,
+                        "y": 60.3
+                    },
+                    "uuid": "56321885-8931-429e-b383-5d23882a80f1"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 18 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 99.45,
+                        "y": 59.8
+                    },
+                    "uuid": "0d2ee24e-2721-4601-b99e-592124339b2f"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 20 [GND] of U1601 on F.Cu",
+                    "pos": {
+                        "x": 99.45,
+                        "y": 58.8
+                    },
+                    "uuid": "4faa2c3f-bb6f-4187-8161-a96c01526c7e"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of U501 on F.Cu",
+                    "pos": {
+                        "x": 69.55,
+                        "y": 138.1875
+                    },
+                    "uuid": "153ac790-0e3e-4d30-9b94-b68e3455dc8b"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of R910 on F.Cu",
+                    "pos": {
+                        "x": 129.51,
+                        "y": 134.71
+                    },
+                    "uuid": "2252cfee-b6c6-4bcf-b08b-e84c98a98f8d"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of C1004 on F.Cu",
+                    "pos": {
+                        "x": 73.5,
+                        "y": 94.025
+                    },
+                    "uuid": "110e6025-0b6b-48b6-ad98-9c8564a5451c"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of U2001 on F.Cu",
+                    "pos": {
+                        "x": 77.975,
+                        "y": 84.435
+                    },
+                    "uuid": "f9ec3b29-e37c-4568-90d5-b276928eb318"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 3 [GND] of U2001 on F.Cu",
+                    "pos": {
+                        "x": 77.975,
+                        "y": 83.165
+                    },
+                    "uuid": "267efef6-0dbc-4abe-a9b6-4a6d8f8cc006"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of C907 on F.Cu",
+                    "pos": {
+                        "x": 129.48,
+                        "y": 135.79
+                    },
+                    "uuid": "6298fc10-eb80-4fad-a00c-8dcb227e31fe"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 6 [GND] of U901 on F.Cu",
+                    "pos": {
+                        "x": 95.665,
+                        "y": 115.0
+                    },
+                    "uuid": "29034b20-f108-490e-91d8-722be8b8f138"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 98.1,
+                        "y": 111.7
+                    },
+                    "uuid": "b477a861-bb6d-4a59-8deb-5ed687f91245"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 9 [GND] of U901 on F.Cu",
+                    "pos": {
+                        "x": 96.3,
+                        "y": 112.3
+                    },
+                    "uuid": "b25dc845-5f7c-4aad-bc82-b614831844fc"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 9 [GND] of U901 on F.Cu",
+                    "pos": {
+                        "x": 96.3,
+                        "y": 112.3
+                    },
+                    "uuid": "191fe3fe-3eda-4922-943b-957cc9a58585"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "PTH pad 9 [GND] of U901",
+                    "pos": {
+                        "x": 98.1,
+                        "y": 112.9
+                    },
+                    "uuid": "379652c1-1945-42f1-bc90-85b76246c9a1"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 2 [GND] of C910 on F.Cu",
+                    "pos": {
+                        "x": 126.8,
+                        "y": 139.125
+                    },
+                    "uuid": "842af8cf-280c-49a8-a931-87d0f2e4b81b"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Pad 7 [GND] of U203 on F.Cu",
+                    "pos": {
+                        "x": 54.4,
+                        "y": 103.85
+                    },
+                    "uuid": "e90b8ad6-e8d6-44a3-b969-2537ed796633"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER1_OB1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 96.5,
+                        "y": 57.35
+                    },
+                    "uuid": "e1f4efa4-d71a-48f2-9574-41c7f3cda7ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER2_OA1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 113.0,
+                        "y": 131.75
+                    },
+                    "uuid": "f9e26ccc-5743-4d6a-86c0-ef5a1b37a1a6"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER2_OB2] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 115.95,
+                        "y": 130.8
+                    },
+                    "uuid": "a2fbec7b-b337-453a-9f58-4c7310afa89a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER2_OB1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 114.0,
+                        "y": 131.75
+                    },
+                    "uuid": "10558ca0-5cfe-4e32-a595-12a7fb87cdb3"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 103.1,
+                        "y": 96.8
+                    },
+                    "uuid": "5d00b6fc-08ce-449e-b952-f2b9b4d32ed6"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 103.1,
+                        "y": 98.4
+                    },
+                    "uuid": "8e3e3aa7-9517-4272-85cc-4a7a95b12aad"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 103.1,
+                        "y": 99.2
+                    },
+                    "uuid": "d0006ab0-fb3c-4c4e-b72f-01e2ee92a562"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/FP_LIGHT] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 103.1,
+                        "y": 97.6
+                    },
+                    "uuid": "d834d8e3-8023-4ce6-8de3-fdad8f9b6eec"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEP_EFUSE_EN] on F.Cu, length 0,7000 mm",
+                    "pos": {
+                        "x": 103.6,
+                        "y": 62.6
+                    },
+                    "uuid": "eb10314e-fe4f-401e-ab48-778aa1846239"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER1_OB2] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 94.55,
+                        "y": 58.3
+                    },
+                    "uuid": "31449209-ba3d-4773-9178-d6626789afcd"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/STEPPER1_OA1] on F.Cu, length 0,7500 mm",
+                    "pos": {
+                        "x": 97.5,
+                        "y": 57.35
+                    },
+                    "uuid": "7ccd5771-b966-4811-af2f-c282741b3cce"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1370 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1370 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0835 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0857 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1004 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1024 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1304 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1358 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "408757d6-f3d0-4ddf-9d08-59a9fd575d76"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0709 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Zone 'GND DAP Servo_Rail_1' [GND] on F.Cu, priority 3032",
+                    "pos": {
+                        "x": 97.495862,
+                        "y": 110.604459
+                    },
+                    "uuid": "94141985-dad6-4df6-a580-f6650dd69b1e"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 1,000e-06 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                },
+                {
+                    "description": "Zone 'GND DAP Servo_Rail_1' [GND] on F.Cu, priority 3032",
+                    "pos": {
+                        "x": 97.495862,
+                        "y": 110.604459
+                    },
+                    "uuid": "94141985-dad6-4df6-a580-f6650dd69b1e"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1362 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1028 mm) (In1.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane' [GND] on In1.Cu, priority 68",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "bba760b4-8925-45da-97bd-690f6cedb414"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1300 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0903 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of R910 on F.Cu",
+                    "pos": {
+                        "x": 129.51,
+                        "y": 134.71
+                    },
+                    "uuid": "2252cfee-b6c6-4bcf-b08b-e84c98a98f8d"
+                },
+                {
+                    "description": "Zone 'GND column 2 Servo_Rail_1' [GND] on F.Cu, priority 3034",
+                    "pos": {
+                        "x": 130.695915,
+                        "y": 131.704084
+                    },
+                    "uuid": "5c1978b6-abb6-44f2-a8a7-e3471389d801"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0880 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Pad 2 [GND] of R909 on F.Cu",
+                    "pos": {
+                        "x": 129.51,
+                        "y": 133.63
+                    },
+                    "uuid": "3e71107d-09d2-481a-82bc-d6c228e8025f"
+                },
+                {
+                    "description": "Zone 'GND column 2 Servo_Rail_1' [GND] on F.Cu, priority 3034",
+                    "pos": {
+                        "x": 130.695915,
+                        "y": 131.704084
+                    },
+                    "uuid": "5c1978b6-abb6-44f2-a8a7-e3471389d801"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1028 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,0276 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND D1 2 Servo_Rail_1' [GND] on F.Cu, priority 3033",
+                    "pos": {
+                        "x": 99.495424,
+                        "y": 120.304575
+                    },
+                    "uuid": "da15726c-0fdb-48ed-a08e-65c83643a8cb"
+                },
+                {
+                    "description": "Zone 'GND pour' [GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "6cb99e0d-fe54-42e3-8f90-18fd08eb68b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1370 mm) (In2.Cu)",
+            "items": [
+                {
+                    "description": "Zone '+12V plane' [+12V_IN] on In2.Cu, priority 67",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "e2ca46e6-87e9-4bab-97d0-13ecff8ac996"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1370 mm) (In2.Cu)",
+            "items": [
+                {
+                    "description": "Zone '+12V plane' [+12V_IN] on In2.Cu, priority 67",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "e2ca46e6-87e9-4bab-97d0-13ecff8ac996"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0,1500 mm; actual 0,1028 mm) (In2.Cu)",
+            "items": [
+                {
+                    "description": "Zone '+12V plane' [+12V_IN] on In2.Cu, priority 67",
+                    "pos": {
+                        "x": 37.5,
+                        "y": 36.3
+                    },
+                    "uuid": "e2ca46e6-87e9-4bab-97d0-13ecff8ac996"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J7 on F.Silkscreen",
+                    "pos": {
+                        "x": 70.425,
+                        "y": 36.338
+                    },
+                    "uuid": "24152928-1345-4c2e-bf95-9f75ed16eef9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J7 on F.Silkscreen",
+                    "pos": {
+                        "x": 70.425,
+                        "y": 45.468
+                    },
+                    "uuid": "b96acef2-2541-4864-bc55-b2e38f07b02c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J7 on F.Silkscreen",
+                    "pos": {
+                        "x": 76.795,
+                        "y": 35.338
+                    },
+                    "uuid": "d3056c69-328e-4417-887a-ac8e05e92a33"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J7 on F.Silkscreen",
+                    "pos": {
+                        "x": 77.795,
+                        "y": 36.338
+                    },
+                    "uuid": "35322e83-94e5-49dc-8ab8-08a46ccbb16d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Reference field of D1902",
+                    "pos": {
+                        "x": 119.82,
+                        "y": 38.5
+                    },
+                    "uuid": "c6bf6e13-8064-423a-947f-fd60a860a0b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J6 on F.Silkscreen",
+                    "pos": {
+                        "x": 60.43,
+                        "y": 36.338
+                    },
+                    "uuid": "df6f6c22-5bd4-41fc-92cf-653be8be63cd"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J6 on F.Silkscreen",
+                    "pos": {
+                        "x": 60.43,
+                        "y": 45.468
+                    },
+                    "uuid": "40907521-f3b6-49a0-a9b5-592f63b259f6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J6 on F.Silkscreen",
+                    "pos": {
+                        "x": 66.8,
+                        "y": 35.338
+                    },
+                    "uuid": "a40ed8e9-d786-40af-a187-eeeb2d086f48"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J6 on F.Silkscreen",
+                    "pos": {
+                        "x": 67.8,
+                        "y": 36.338
+                    },
+                    "uuid": "f8211877-b8e9-4dc0-ac18-2b1bcb16a6b6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J1 on F.Silkscreen",
+                    "pos": {
+                        "x": 42.09,
+                        "y": 35.24
+                    },
+                    "uuid": "6ccc5fbe-dc43-4796-9b80-d8a7570b42bd"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J1 on F.Silkscreen",
+                    "pos": {
+                        "x": 57.81,
+                        "y": 35.24
+                    },
+                    "uuid": "fd18d549-384d-4097-b8af-82bf652a7586"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J12 on F.Silkscreen",
+                    "pos": {
+                        "x": 102.19,
+                        "y": 154.262
+                    },
+                    "uuid": "8725e6ea-a5d7-4df4-a6c3-1184b29b0f80"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J12 on F.Silkscreen",
+                    "pos": {
+                        "x": 103.19,
+                        "y": 155.262
+                    },
+                    "uuid": "5fcf9f2f-6496-4713-8b63-cf388d0e92f4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J12 on F.Silkscreen",
+                    "pos": {
+                        "x": 115.56,
+                        "y": 145.132
+                    },
+                    "uuid": "6131dce0-e764-4c45-b65b-f9d56fb328ca"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J12 on F.Silkscreen",
+                    "pos": {
+                        "x": 115.56,
+                        "y": 154.262
+                    },
+                    "uuid": "c3dcd095-4201-4d14-abd8-ddcc505743a3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 79.642,
+                        "y": 154.86
+                    },
+                    "uuid": "25aff78d-3873-4e7d-b457-06de463bd646"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 86.012,
+                        "y": 153.86
+                    },
+                    "uuid": "51e29466-57a8-42b5-86b0-1891a886d898"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J13 on F.Silkscreen",
+                    "pos": {
+                        "x": 119.09,
+                        "y": 154.262
+                    },
+                    "uuid": "2e5c715d-301d-4961-b75b-30535b3e17e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J13 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.09,
+                        "y": 155.262
+                    },
+                    "uuid": "abb0b6de-3666-4de0-83b0-174398f8c1db"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J13 on F.Silkscreen",
+                    "pos": {
+                        "x": 129.46,
+                        "y": 145.132
+                    },
+                    "uuid": "f9d5f421-6ce0-4722-a331-0cce38ebc6c7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J13 on F.Silkscreen",
+                    "pos": {
+                        "x": 129.46,
+                        "y": 154.262
+                    },
+                    "uuid": "1355e852-b87a-43a1-bd08-d9830e7ea195"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 50.465,
+                        "y": 154.86
+                    },
+                    "uuid": "970a3744-b995-43dd-b6e9-ebe897986760"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 154.3
+                    },
+                    "uuid": "16cd89de-cfab-4542-a84e-8476d0719f69"
+                },
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 56.835,
+                        "y": 153.86
+                    },
+                    "uuid": "4e0816e7-5d88-4685-b46a-b75ceea5ea51"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Reference field of D1903",
+                    "pos": {
+                        "x": 115.8,
+                        "y": 38.5
+                    },
+                    "uuid": "2f19e9d4-cac2-48cf-8e5b-932005f8a9fe"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Reference field of D1901",
+                    "pos": {
+                        "x": 117.8,
+                        "y": 38.5
+                    },
+                    "uuid": "9139c3fe-6f0e-41ee-bf90-1da96e6b1f1a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J2 on F.Silkscreen",
+                    "pos": {
+                        "x": 122.63,
+                        "y": 37.0
+                    },
+                    "uuid": "fff6ab26-e39a-4c8e-8c6d-ba23e9797ee7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J2 on F.Silkscreen",
+                    "pos": {
+                        "x": 132.03,
+                        "y": 37.0
+                    },
+                    "uuid": "a7a74b88-7786-4a9b-abfd-203270277ce4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J11 on F.Silkscreen",
+                    "pos": {
+                        "x": 90.415,
+                        "y": 36.338
+                    },
+                    "uuid": "c89857c1-9a0d-41f4-90d6-174c21885413"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J11 on F.Silkscreen",
+                    "pos": {
+                        "x": 90.415,
+                        "y": 45.468
+                    },
+                    "uuid": "586b2256-9eaf-45fb-937a-883bf7faac43"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J11 on F.Silkscreen",
+                    "pos": {
+                        "x": 102.785,
+                        "y": 35.338
+                    },
+                    "uuid": "4fb37002-b386-41ba-bbca-d91059d9564d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J11 on F.Silkscreen",
+                    "pos": {
+                        "x": 103.785,
+                        "y": 36.338
+                    },
+                    "uuid": "e0f5fb2d-916f-470c-8284-1f5a1ce04acc"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J8 on F.Silkscreen",
+                    "pos": {
+                        "x": 80.42,
+                        "y": 36.338
+                    },
+                    "uuid": "0d13ecb4-46c4-4134-a53d-e2fc7a4ccac9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J8 on F.Silkscreen",
+                    "pos": {
+                        "x": 80.42,
+                        "y": 45.468
+                    },
+                    "uuid": "282966b3-5f50-4482-bee9-aa8b03f822d6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J8 on F.Silkscreen",
+                    "pos": {
+                        "x": 86.79,
+                        "y": 35.338
+                    },
+                    "uuid": "fa855458-149c-4f4e-9649-9b1b702e06a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 38.5,
+                        "y": 36.3
+                    },
+                    "uuid": "a4a0f279-d3df-43a6-9d63-6dab5c1ffabc"
+                },
+                {
+                    "description": "Segment of J8 on F.Silkscreen",
+                    "pos": {
+                        "x": 87.79,
+                        "y": 36.338
+                    },
+                    "uuid": "ab41b0ba-dae7-47c5-9d11-c57e7c17a39e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.41,
+                        "y": 40.185
+                    },
+                    "uuid": "1c986d19-ffe6-4570-8924-c9c52b9f53bf"
+                },
+                {
+                    "description": "Segment of D1902 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.515,
+                        "y": 37.7
+                    },
+                    "uuid": "6ca9ebac-51bb-45ee-8274-eab34e241510"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.41,
+                        "y": 40.185
+                    },
+                    "uuid": "1c986d19-ffe6-4570-8924-c9c52b9f53bf"
+                },
+                {
+                    "description": "Segment of D1902 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.515,
+                        "y": 39.985
+                    },
+                    "uuid": "1f3cdf49-219a-49ba-9af2-5be3ea8ea094"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1903 on F.Silkscreen",
+                    "pos": {
+                        "x": 116.49,
+                        "y": 40.185
+                    },
+                    "uuid": "17e07d2d-741a-4264-87cb-718e4ea8c8c9"
+                },
+                {
+                    "description": "Reference field of D1901",
+                    "pos": {
+                        "x": 117.8,
+                        "y": 38.5
+                    },
+                    "uuid": "9139c3fe-6f0e-41ee-bf90-1da96e6b1f1a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1903 on F.Silkscreen",
+                    "pos": {
+                        "x": 116.49,
+                        "y": 40.185
+                    },
+                    "uuid": "17e07d2d-741a-4264-87cb-718e4ea8c8c9"
+                },
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.49,
+                        "y": 37.5
+                    },
+                    "uuid": "4ad3d0fe-e1dd-4762-9cd3-6ff401a0a1f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1903 on F.Silkscreen",
+                    "pos": {
+                        "x": 116.49,
+                        "y": 40.185
+                    },
+                    "uuid": "17e07d2d-741a-4264-87cb-718e4ea8c8c9"
+                },
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.49,
+                        "y": 40.185
+                    },
+                    "uuid": "97413029-b37c-456c-8419-72aa7b3c27ac"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1903 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.41,
+                        "y": 40.185
+                    },
+                    "uuid": "1fcf1b5e-2d15-4645-a47d-de5ed29c85a4"
+                },
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.49,
+                        "y": 37.5
+                    },
+                    "uuid": "4ad3d0fe-e1dd-4762-9cd3-6ff401a0a1f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1903 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.41,
+                        "y": 40.185
+                    },
+                    "uuid": "1fcf1b5e-2d15-4645-a47d-de5ed29c85a4"
+                },
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.49,
+                        "y": 40.185
+                    },
+                    "uuid": "97413029-b37c-456c-8419-72aa7b3c27ac"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of D1901 on F.Silkscreen",
+                    "pos": {
+                        "x": 118.49,
+                        "y": 40.185
+                    },
+                    "uuid": "97413029-b37c-456c-8419-72aa7b3c27ac"
+                },
+                {
+                    "description": "Reference field of D1902",
+                    "pos": {
+                        "x": 119.82,
+                        "y": 38.5
+                    },
+                    "uuid": "c6bf6e13-8064-423a-947f-fd60a860a0b0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R1808 on F.Silkscreen",
+                    "pos": {
+                        "x": 87.64,
+                        "y": 111.396359
+                    },
+                    "uuid": "4fd1fb92-4a1d-4fed-83ca-ce9924f12cd1"
+                },
+                {
+                    "description": "Reference field of J16",
+                    "pos": {
+                        "x": 87.84,
+                        "y": 112.0
+                    },
+                    "uuid": "8dd2d85c-09d8-45ee-b896-7e898d2e38b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of R1809 on F.Silkscreen",
+                    "pos": {
+                        "x": 88.68,
+                        "y": 111.703641
+                    },
+                    "uuid": "3c8b6911-8f70-4b7d-9f36-2b1ce2c2e774"
+                },
+                {
+                    "description": "Reference field of J16",
+                    "pos": {
+                        "x": 87.84,
+                        "y": 112.0
+                    },
+                    "uuid": "8dd2d85c-09d8-45ee-b896-7e898d2e38b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of J10 on F.Silkscreen",
+                    "pos": {
+                        "x": 83.947,
+                        "y": 151.9
+                    },
+                    "uuid": "5ed7b275-df46-407d-92c9-ddc0b27f8324"
+                },
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 78.642,
+                        "y": 144.73
+                    },
+                    "uuid": "d5ded64e-63cc-4001-9785-3a34fbb0bc70"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of J9 on F.Silkscreen",
+                    "pos": {
+                        "x": 54.77,
+                        "y": 151.9
+                    },
+                    "uuid": "1f229018-f085-4a62-956c-abb82306f5eb"
+                },
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.465,
+                        "y": 144.73
+                    },
+                    "uuid": "479c43de-7005-44e3-88d8-cc384ada0033"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D1902",
+                    "pos": {
+                        "x": 119.82,
+                        "y": 38.5
+                    },
+                    "uuid": "c6bf6e13-8064-423a-947f-fd60a860a0b0"
+                },
+                {
+                    "description": "Pad 2 [+3V3] of D1901 on F.Cu",
+                    "pos": {
+                        "x": 119.45,
+                        "y": 37.5625
+                    },
+                    "uuid": "3624e42a-f6f0-416e-a863-642da1ef95e7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D1901",
+                    "pos": {
+                        "x": 117.8,
+                        "y": 38.5
+                    },
+                    "uuid": "9139c3fe-6f0e-41ee-bf90-1da96e6b1f1a"
+                },
+                {
+                    "description": "Pad 2 [+3V3] of D1903 on F.Cu",
+                    "pos": {
+                        "x": 117.45,
+                        "y": 37.5625
+                    },
+                    "uuid": "b3550242-af54-4ea0-a0b2-94a3a945f8f4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D1902",
+                    "pos": {
+                        "x": 119.82,
+                        "y": 38.5
+                    },
+                    "uuid": "c6bf6e13-8064-423a-947f-fd60a860a0b0"
+                },
+                {
+                    "description": "Pad 1 [Net-(D1901-K)] of D1901 on F.Cu",
+                    "pos": {
+                        "x": 119.45,
+                        "y": 39.4375
+                    },
+                    "uuid": "d2ab4f88-0e16-47f3-b677-ca5a934e09cb"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Polygon of U401 on F.Silkscreen",
+                    "pos": {
+                        "x": 120.05,
+                        "y": 44.41
+                    },
+                    "uuid": "f37f1188-c635-44b3-806e-20429ea1451d"
+                },
+                {
+                    "description": "Pad 2 [/AMB_VDD] of R402 on F.Cu",
+                    "pos": {
+                        "x": 120.9,
+                        "y": 45.2375
+                    },
+                    "uuid": "9f180693-a444-4f37-92da-993fe34b3fdd"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D1901",
+                    "pos": {
+                        "x": 117.8,
+                        "y": 38.5
+                    },
+                    "uuid": "9139c3fe-6f0e-41ee-bf90-1da96e6b1f1a"
+                },
+                {
+                    "description": "Pad 1 [Net-(D1903-K)] of D1903 on F.Cu",
+                    "pos": {
+                        "x": 117.45,
+                        "y": 39.4375
+                    },
+                    "uuid": "127e2607-98e1-4e44-95c2-c77268a558c5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D1903",
+                    "pos": {
+                        "x": 115.8,
+                        "y": 38.5
+                    },
+                    "uuid": "2f19e9d4-cac2-48cf-8e5b-932005f8a9fe"
+                },
+                {
+                    "description": "Pad R2 [/AMB_SCL] of J3 on F.Cu",
+                    "pos": {
+                        "x": 114.9,
+                        "y": 40.1
+                    },
+                    "uuid": "24c7f939-a81e-448b-8082-7ce782cdb55b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 78.642,
+                        "y": 144.73
+                    },
+                    "uuid": "d5ded64e-63cc-4001-9785-3a34fbb0bc70"
+                },
+                {
+                    "description": "PTH pad 1 [/OUT_DEW2] of J10",
+                    "pos": {
+                        "x": 78.827,
+                        "y": 145.3
+                    },
+                    "uuid": "67f01a0b-654e-454b-b8a5-dfec80a18f7e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.465,
+                        "y": 144.73
+                    },
+                    "uuid": "479c43de-7005-44e3-88d8-cc384ada0033"
+                },
+                {
+                    "description": "PTH pad 1 [/OUT_DEW1] of J9",
+                    "pos": {
+                        "x": 49.65,
+                        "y": 145.3
+                    },
+                    "uuid": "7af27fa2-deb3-4950-81fe-e60555d075ba"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.465,
+                        "y": 153.86
+                    },
+                    "uuid": "fa28894c-28a0-4cbe-a9b0-2a4b8bee2595"
+                },
+                {
+                    "description": "PTH pad 2 [GND] of J9",
+                    "pos": {
+                        "x": 49.65,
+                        "y": 149.8
+                    },
+                    "uuid": "0a62c11c-3750-4475-83b7-20e70e443083"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J17 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.465,
+                        "y": 153.86
+                    },
+                    "uuid": "fa28894c-28a0-4cbe-a9b0-2a4b8bee2595"
+                },
+                {
+                    "description": "PTH pad 1 [/OUT_DEW1] of J9",
+                    "pos": {
+                        "x": 49.65,
+                        "y": 145.3
+                    },
+                    "uuid": "7af27fa2-deb3-4950-81fe-e60555d075ba"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 78.642,
+                        "y": 153.86
+                    },
+                    "uuid": "ae17c4de-ac6c-44a0-af8e-e3faa100ffc3"
+                },
+                {
+                    "description": "PTH pad 1 [/OUT_DEW2] of J10",
+                    "pos": {
+                        "x": 78.827,
+                        "y": 145.3
+                    },
+                    "uuid": "67f01a0b-654e-454b-b8a5-dfec80a18f7e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of J18 on F.Silkscreen",
+                    "pos": {
+                        "x": 78.642,
+                        "y": 153.86
+                    },
+                    "uuid": "ae17c4de-ac6c-44a0-af8e-e3faa100ffc3"
+                },
+                {
+                    "description": "PTH pad 2 [GND] of J10",
+                    "pos": {
+                        "x": 78.827,
+                        "y": 149.8
+                    },
+                    "uuid": "9baadad4-2aa5-4083-9ac0-a3529333fc73"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of J16",
+                    "pos": {
+                        "x": 87.84,
+                        "y": 112.0
+                    },
+                    "uuid": "8dd2d85c-09d8-45ee-b896-7e898d2e38b5"
+                },
+                {
+                    "description": "Pad 2 [/FAN_TACH_CONN] of R1808 on F.Cu",
+                    "pos": {
+                        "x": 87.26,
+                        "y": 112.06
+                    },
+                    "uuid": "177d06b0-300d-4dab-b754-d83315067424"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of J16",
+                    "pos": {
+                        "x": 87.84,
+                        "y": 112.0
+                    },
+                    "uuid": "8dd2d85c-09d8-45ee-b896-7e898d2e38b5"
+                },
+                {
+                    "description": "Pad 1 [/FAN_TACH_CONN] of R1809 on F.Cu",
+                    "pos": {
+                        "x": 88.3,
+                        "y": 112.06
+                    },
+                    "uuid": "dfe6e2e3-25f3-40bd-9100-8697b1a11139"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

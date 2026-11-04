@@ -1,0 +1,5 @@
+# #119 rough pass: the outer GND pours the autorouted board gets
+[[pour]]
+net = "GND"
+layers = ["F.Cu", "B.Cu"]
+name = "GND pour"

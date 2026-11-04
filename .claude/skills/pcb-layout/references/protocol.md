@@ -79,6 +79,19 @@ Sources/tags: order from Proto Express [CITED, secondary]; per-IC support order 
 5. Cleanup: teardrops, silkscreen, pour refill.
 6. Freerouting only on non-critical remainder (Section 7.7).
 
+On the Base Unit this is RT-60 (`routing.md`), as `pcbgen` runs it:
+
+```text
+--place   rules, net classes, placement, power copper, plane fan-out, script routes (#118), chamfered
+--route   per [autoroute] stage: export DSN, prepare_dsn (settings, pour keep-outs), Freerouting -inc <skipped
+          classes>, import, lock the stage's copper in `pcbgen routed`
+            power    the power classes' open pins at class width
+            signals  everything else, every power and GND pour a keep-out
+          then the outer GND pours
+--polish  stitching, teardrops (#208)
+--check   DRC, parity, project checks, routing() (RT-05, RT-10…12, RT-44, RT-50, RT-66)
+```
+
 ### 4.4 Pre-route checks (all must pass before routing)
 
 - [ ] All fixed items unmoved; all parts inside outline; no courtyard overlap.
