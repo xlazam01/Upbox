@@ -123,9 +123,12 @@ def carriers(board, cfg):
     fails, lines = 0, []
     classes = cfg.get("netclass", [])
     worst = {}
+    import layout
+    g = layout.group(board, layout.COPPER)
+    script = {it.m_Uuid.AsString() for it in layout.flat(g)} if g else set()
     for t in board.GetTracks():
-        if t.GetClass() != "PCB_TRACK":
-            continue
+        if t.GetClass() != "PCB_TRACK" or t.m_Uuid.AsString() in script:  # script taps and necks are sized in
+            continue                                                         # board.toml on purpose (RT-64)
         net = t.GetNetname()
         c = next((c for c in classes if any(fnmatch.fnmatch(net, p) for p in pcbgen.patterns(c))), None)
         if c is None:
@@ -134,7 +137,7 @@ def carriers(board, cfg):
         if net not in worst or w < worst[net][0]:
             worst[net] = (w, t.GetLayerName(), c)
     for net, (w, layer, c) in sorted(worst.items()):
-        if "carrier" in c:  # tracks on a carrier net are branches (caps, pull-downs)
+        if "carrier" in c or "current" not in c:  # carrier branches (caps, pull-downs); a class with no rating
             continue
         need = ipc2221_width(c["current"], layer in ("F.Cu", "B.Cu"), oz(cfg, layer))
         ok = w >= need
@@ -541,6 +544,82 @@ def drc(pcb, out):
     return counts
 
 
+def routing(board, cfg):
+    """The routing rules (pcb-layout routing.md, #119). On every track: no corner of 90 degrees or sharper where
+    two segments meet away from a pad or via, and no acute angle at a junction (RT-10, RT-11, RT-14); a warning
+    for a 45-degree chamfer shorter than 1.5 x the width (RT-12). On the autorouter's copper (layout.ROUTED): no
+    track on L2/L3 (RT-05), the `[autoroute] l1_only` nets on L1 only (RT-44), the class width (RT-66), and a
+    warning for a net with more than 2 vias (RT-50)."""
+    import layout
+    fails, lines = 0, []
+    segs = [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and t.GetLength() > 0]
+    vias = {(v.GetPosition().x, v.GetPosition().y, v.GetNetname()) for v in board.GetTracks()
+            if v.GetClass() == "PCB_VIA"}
+    pads = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            pads.setdefault(p.GetNetname(), []).append(p)
+    nodes = {}
+    for t in segs:
+        for a, b in ((t.GetStart(), t.GetEnd()), (t.GetEnd(), t.GetStart())):
+            nodes.setdefault((a.x // 1000, a.y // 1000, t.GetLayer(), t.GetNetname()), []).append((t, a, b))
+    sharp, short = [], 0
+    for (x, y, layer, net), ends in nodes.items():
+        a = ends[0][1]
+        if (a.x, a.y, net) in vias or any(p.IsOnLayer(layer) and p.HitTest(a) for p in pads.get(net, [])):
+            continue
+        vecs = [(b.x - a.x, b.y - a.y, t) for t, a, b in ends]
+        worst = 180.0
+        for i in range(len(vecs)):
+            for j in range(i + 1, len(vecs)):
+                (ux, uy, _), (wx, wy, _) = vecs[i], vecs[j]
+                c = (ux * wx + uy * wy) / (math.hypot(ux, uy) * math.hypot(wx, wy))
+                worst = min(worst, math.degrees(math.acos(max(-1.0, min(1.0, c)))))
+        if (len(vecs) == 2 and worst <= 90.5) or worst < 89.5:
+            sharp.append(f"{net} at ({to_mm(a.x):.2f}, {to_mm(a.y):.2f})")
+    for t in segs:  # a 45-degree segment between two bends
+        s_, e = t.GetStart(), t.GetEnd()
+        dx, dy = abs(e.x - s_.x), abs(e.y - s_.y)
+        if dx and dy and abs(dx - dy) <= 1000 and to_mm(t.GetLength()) < 1.5 * to_mm(t.GetWidth()):
+            bends = sum(1 for q in (s_, e) if len(nodes.get((q.x // 1000, q.y // 1000, t.GetLayer(),
+                                                              t.GetNetname()), [])) == 2)
+            short += bends == 2
+    warn_only = cfg.get("autoroute", {}).get("corners") == "warn"  # a board routed before RT-10
+    fails += bool(sharp) and not warn_only
+    lines.append(f"{('warn' if warn_only else 'FAIL') if sharp else 'ok  '} corners: {len(sharp)} of 90 degrees or sharper (RT-10, RT-11)"
+                 + (f": {', '.join(sharp[:6])}" + (" ..." if len(sharp) > 6 else "") if sharp else ""))
+    lines.append(f"{'warn' if short else 'ok  '} chamfers: {short} shorter than 1.5 x the track width (RT-12)")
+    g = layout.group(board, layout.ROUTED)
+    routed = list(layout.flat(g)) if g else []
+    if not routed:
+        return fails, lines
+    inner = [t for t in routed if t.GetClass() == "PCB_TRACK" and t.GetLayer() not in (pcbnew.F_Cu, pcbnew.B_Cu)]
+    fails += bool(inner)
+    lines.append(f"{'FAIL' if inner else 'ok  '} layers: {len(inner)} routed tracks on L2/L3 (RT-05)")
+    l1 = cfg.get("autoroute", {}).get("l1_only", [])
+    off = sorted({t.GetNetname() for t in routed if any(fnmatch.fnmatch(t.GetNetname(), q) for q in l1)
+                  and (t.GetClass() == "PCB_VIA" or t.GetLayer() != pcbnew.F_Cu)})
+    fails += bool(off)
+    lines.append(f"{'FAIL' if off else 'ok  '} L1-only nets: {len(off)} leave L1 (RT-44)"
+                 + (f": {', '.join(off)}" if off else ""))
+    classes = cfg.get("netclass", [])
+    default = cfg["rules"].get("track", 0.2)
+    thin = sorted({t.GetNetname() for t in routed if t.GetClass() == "PCB_TRACK"
+                   and to_mm(t.GetWidth()) < next((c["track"] for c in classes if any(
+                       fnmatch.fnmatch(t.GetNetname(), q) for q in pcbgen.patterns(c))), default) - 1e-3})
+    fails += bool(thin)
+    lines.append(f"{'FAIL' if thin else 'ok  '} class width: {len(thin)} nets routed below their class width (RT-66)"
+                 + (f": {', '.join(thin[:8])}" if thin else ""))
+    nv = {}
+    for v in routed:
+        if v.GetClass() == "PCB_VIA":
+            nv[v.GetNetname()] = nv.get(v.GetNetname(), 0) + 1
+    many = sorted((n for n, k in nv.items() if k > 2), key=lambda n: -nv[n])
+    lines.append(f"{'warn' if many else 'ok  '} vias: {len(many)} routed nets with more than 2 (RT-50)"
+                 + (f": {', '.join(f'{n} {nv[n]}' for n in many[:6])}" if many else ""))
+    return fails, lines
+
+
 def run(pcb, cfg, sch, out, unrouted=False):
     """All checks; draws the spine layer and saves the board when it changed. Exit status 0 only when DRC,
     parity and every project check pass; with `unrouted`, unconnected items are listed but do not fail (a board
@@ -553,7 +632,7 @@ def run(pcb, cfg, sch, out, unrouted=False):
     fails, lines = 0, []
     roles = {}
     for f, l in (carriers(board, cfg), carrier_ends(board, cfg), distances(board, cfg, comps),
-                 loops(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles)):
+                 loops(board, cfg, comps), tracks(board, cfg), spines(board, cfg, roles), routing(board, cfg)):
         fails += f
         lines += l
     lines += metrics.run(board, cfg, comps, out)  # reported, never failed (#165)

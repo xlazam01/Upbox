@@ -38,7 +38,7 @@
 | G7 | Optocoupler isolation slots, mains-adjacent low-power circuits | Not researched | Standards, vendor notes |
 | G8 | Per-via current by drill/plating | Derived from the IPC-2221 fit on the barrel (docs/research/copper-polish.md §3), not IPC-2152 via data | IPC-2152 (paywalled) |
 | G9 | 2 oz and external-layer trace-width tables; temperature rise beyond 10 C | Not retrieved | IPC-2152 tables |
-| G10 | Neck-down and thermal-relief derating | Spokes derived (4 x 0.25 mm ~ 2.4 A at 10 K, docs/research/copper-polish.md); neck-down still no source | IPC-2152 / Altium |
+| G10 | Neck-down and thermal-relief derating | Spokes derived (4 x 0.25 mm ~ 2.4 A at 10 K, docs/research/copper-polish.md); neck-down partly closed by RT-64 (≤ 1.5 mm, an inference) | IPC-2152 / Altium |
 | G11 | JLC PCBA technical guidelines | Component spacing table, pad shape for 0402/0603, extended-part fee, stencil, tenting default | jlcpcb.com PCBA guidelines/capabilities |
 | G12 | IPC-7351 courtyard excess (0.25/0.5/1.0 mm) | From memory | IPC-7351 |
 | G13 | Rework clearance (hot-air nozzle 3-5 mm) | Not found | Rework guides |
@@ -70,3 +70,5 @@
 | G39 | LFPAK/FET tab vias | Nexperia AN90003/AN90019 not reached (403) | Nexperia site |
 | G40 | Acid traps and 45 degree vs round pour outlines | No owning primary source | Fab DFM notes |
 | G41 | Headless teardrops | Whether the pcbnew Python API can add teardrops without the GUI (#208) | KiCad 10 API |
+| G42 | Narrow router tracks on power nets (#119 first run) | Cause found: Freerouting necks a class-width track down to reach a 0.5 mm-pitch pin (LIGHT_VIN 0.56 mm at U1002). Script taps (RT-64) fixed LIGHT_VIN; STEPPER2_OB1 still necks at a driver pin | Script a neck at each such pin; `routing()` class width catches the rest |
+| G43 | *s* in the 1/(1+(s/h)²) coupling fit | Centre to centre assumed | LearnEMC / Hubing |

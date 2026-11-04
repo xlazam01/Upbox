@@ -20,6 +20,8 @@ Project checks:
   ok   near R204.2 to U201.61: 2.86 mm (max 4.5)
   ok   track angles: 0 tracks off 0/45/90
   ok   plane vias of capacitors and TVS: every pad has its vias
+  ok   corners: 0 of 90 degrees or sharper (RT-10, RT-11)
+  warn chamfers: 4 shorter than 1.5 x the track width (RT-12)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics MCU_1: 4 nets, HPWL 34 mm, ratsnest 29 mm, 14 crossings
   info metrics inter-block: 60 nets, HPWL 2308 mm, ratsnest 1828 mm, 44 crossings
@@ -36,4 +38,4 @@ Project checks:
   info metrics longest /DIR3: 33.2 mm, MCU_1 + board
   warn congestion: max 0.97 at (29.5, 34.5), 95th percentile 0.27, 4 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
   info congestion MCU_1: max 0.97, 4 cells over 0.7
-Checked in 4 s
+Checked in 3 s

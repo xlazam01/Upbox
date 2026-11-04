@@ -56,6 +56,8 @@ Project checks:
   ok   near R404.1 to U401.15: 23.13 mm (max 25.0)
   ok   track angles: 0 tracks off 0/45/90
   ok   plane vias of capacitors and TVS: every pad has its vias
+  warn corners: 6 of 90 degrees or sharper (RT-10, RT-11): /VMOT at (163.50, 127.05), /VMOT at (160.50, 127.05), /VMOT at (132.50, 127.05), /VMOT at (135.50, 127.05), /STEP1 at (131.10, 154.00), +3V3 at (109.10, 154.00)
+  warn chamfers: 13 shorter than 1.5 x the track width (RT-12)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics Stepper_Channel_1: 6 nets, HPWL 14 mm, ratsnest 11 mm, 0 crossings
   info metrics Stepper_Channel_2: 6 nets, HPWL 14 mm, ratsnest 11 mm, 2 crossings

@@ -1,0 +1,7 @@
+# #119 experiment: signals at JLC-friendly minimums, 0.127 mm track and spacing, 0.45/0.2 router vias.
+# Power classes keep their own widths and clearances and the 0.6/0.3 via.
+[rules]
+track = 0.127
+min_track = 0.127
+min_clearance = 0.127
+signal_via = [0.45, 0.2]

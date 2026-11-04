@@ -38,7 +38,7 @@
 - MCU-46 T1 [CITED] Espressif SDIO: 50 ohm +-10%, CMD/DATA within +-50 mil of CLK, total <= 2000 mil; S3 octal flash/PSRAM on inner layer where possible, 0 ohm series near chip, match lengths (no tolerance given). C3 SPI: 0 ohm series near chip; decoupling at VDD_SPI.
 - MCU-47 T1 [CONVENTION] SPI/I2C/UART (hobby): 22-33 ohm series at the driver for fast edges and lines > ~50-100 mm; I2C pull-ups 2.2-4.7 kohm at 3.3 V for 100-400 kHz, one set per bus, bus capacitance < 400 pF; daisy-chain not stub; SPI up to 20-40 MHz on < 100 mm traces needs no matching; keep UART/GPIO away from the crystal and USB pair.
 - MCU-48 T1 [CITED] Sensirion STC guide: I2C pull-ups proposed 10 kohm each. (Sensirion) Conflicts with 2.2-4.7 kohm convention; value depends on bus speed/capacitance [VERIFY per sensor datasheet].
-- MCU-49 T3 [CONVENTION] 3W rule (center-to-center >= 3x width) ~70% crosstalk cut; 10W ~98%.
+- MCU-49 T3 [CONVENTION] 3W rule (center-to-center >= 3x width) ~70% crosstalk cut; 10W ~98%. Spacing scales with height above the plane instead: RT-30, RT-31 (`routing.md`).
 
 **Via rules**
 - MCU-50 T1 [CITED] No vias on crystal/clock traces (Espressif); minimal vias on QuadSPI clock; at least 2 vias on power layer changes.

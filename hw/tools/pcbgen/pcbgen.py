@@ -524,6 +524,8 @@ def write_rules(project_dir, name, cfg):
     classes = cfg.get("netclass", [])
     named = [dict(default, name=c["name"], clearance=c["clearance"], track_width=c["track"], priority=i)
              for i, c in enumerate(classes)]
+    sv = r.get("signal_via", r["via"])  # the router's via for Default nets; script and spine vias keep `via`
+    default.update(via_diameter=sv[0], via_drill=sv[1])
     ns["classes"] = [default] + sorted(named, key=lambda c: c["name"])  # KiCad saves them by name
     ns["netclass_patterns"] = [{"netclass": c["name"], "pattern": p} for c in classes for p in patterns(c)]
     write_if_changed(path, json.dumps(pro, indent=2) + "\n")
