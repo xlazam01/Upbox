@@ -1,0 +1,16 @@
+run,open,kind
+"First pass (cut the planes)",421,r
+"8 passes, L2/L3 typed power",147,r
+"+ block-local stage",153,r
+"+ +3V3 in power stage",129,r
+"+ 12 V taps",123,r
+"+ Input Protection frozen",108,r
+"30 passes, 1 h 34 min (1 Nov)",84,r
+"JLC 0.127 mm signal rules",80,t
+"Pin-facing swaps (dropped)",92,t
+"Scripted coil routes",90,s
+"+ scripted +3V3 trunk on In2",69,s
+"+ GND / 12 V stitch vias",64,s
+"Merged in PR #235 (4 Nov)",61,s
+"Finish loop checkpoint 4 (5 Nov)",55,v
+"Finish loop checkpoint 6 (6 Nov)",38,f

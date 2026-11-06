@@ -4,7 +4,7 @@ Material for a ~20 minute talk to colleagues. The main theme is the agent workfl
 
 ## The one-line story
 
-Between **23 and 28 October 2026**, one engineer and Claude Code agents took UpBox from "loose idea" to a **complete, CI-checked v1 Base Unit schematic** (20 sheets), put it through two rounds of review by agent reviewers, brought it to the G2 schematic freeze, and approved a board floorplan. By **4 November** the agents had placed the whole board and routed all but 61 connections, and the routing was handed back to the human. The engineer made the decisions and approved them. Agents did the research, the writing, the calculations and the code that generates the schematic.
+Between **23 and 28 October 2026**, one engineer and Claude Code agents took UpBox from "loose idea" to a **complete, CI-checked v1 Base Unit schematic** (20 sheets), put it through two rounds of review by agent reviewers, brought it to the G2 schematic freeze, and approved a board floorplan. By **4 November** the agents had placed the whole board and routed all but 61 connections; by **6 November** a visual finish loop had brought that to 38. The engineer made the decisions and approved them. Agents did the research, the writing, the calculations and the code that generates the schematic.
 
 ## Key numbers
 
@@ -21,7 +21,7 @@ Between **23 and 28 October 2026**, one engineer and Claude Code agents took UpB
 | Python written for hardware | ~2,000 lines of block code, ~3,000 tools, ~3,500 calculations |
 | Datasheets cited by calculations | 37, stored in the repo |
 | Claude sessions | ~75 sessions, 36 git worktrees open at the hand-off |
-| Routing | 421 open connections on the first autoroute → 61 at the hand-off to the human |
+| Routing | 421 open connections on the first autoroute → 61 at the hand-off → 38 after the agent's visual finish loop |
 | Schematic | 20 sheets: 1 root + 19 block instances (Power Output ×5, Stepper ×2, Dew Probe ×2…) |
 
 `lines_added` in `snapshots/2026-10-27-schematic-v1/timeline.csv` is mostly generated KiCad files, so don't use it as a "lines of code" figure.
@@ -165,7 +165,7 @@ Visuals:
 - `snapshots/2026-10-28-g2-review/floorplan/option_A_approved.png`.
 - `snapshots/2026-10-29-blocks-laid-out/pcb/copper_top-01.png` (spine pours and fan-out).
 
-### 11. Where the agents stop: routing comes back to the human (1.5 min) ⚠ key point
+### 11. Where the agents stop, and how far eyes take them (2 min) ⚠ key point
 
 The first time in the project that the agents could not finish a step.
 
@@ -174,11 +174,15 @@ The first time in the project that the agents could not finish a step.
 - Its first pass left **421** connections open. Each improvement lowered the count (typed power layers, block-local stages, 12 V taps, freezing the Input Protection cluster), and after **30 passes and 1 h 34 min** it plateaued at **84**. Two signal layers on a 4-layer board are too few for the channels around the MCU, the board link and Input Protection.
 - The agent then wrote its own router for the power nets the autorouter handled badly (`netroute.py`: stepper coils, a +3V3 trunk on In2, stitch vias), which took it to **61**. That was still not done, and the last three attempts moved the count by single digits.
 - **The human decided to stop tuning and route the remaining 61 by hand** in KiCad (4 Nov, PR #235 merged), starting from the router's best result. The agents handed over a failure list (an open net, a necked track, a spine 0.1 oz·mm short, corners) and 90 routing rules that `pcbgen --check` enforces, so the same checks say when the hand-routed board is done.
+- **Then the human changed their mind and gave the agent eyes** (5–6 Nov): "take the role of a PCB designer, look at the board, make space for the remaining tracks, and wire the 12 V and GND planes smartly." The agent ran a visual loop: render each open connection layer by layer, rip what walls a pin in, bridge cut pours, apply, then recheck DRC, plane pieces and spines, rolling back any batch that made things worse. It went from **61 to 38**, with no new DRC errors and every plane in one piece. On the way it found that its own signal runs on the 12 V layer were fencing off islands of the plane (142 mm² once), and it added a check for that.
+- **It stopped at 38:** pins walled in on the top layer, where the next move is to move a part. That is a placement decision, and it went back to the human.
 
 Speaker note: this is the honest part of the talk. The agents are very good at the parts that can be written down as rules and checks: decisions, contracts, calculations, generated schematics, placement. Dense routing is still craft. The skill is spotting the plateau early and handing over cleanly, with the open list and the checks, instead of tuning for another day.
 
 Visuals:
-- `snapshots/2026-11-04-handoff-to-human-routing/open_connections.svg` (the whole history: 421 → 84 by tuning, → 61 by scripting, then handed over)
+- `snapshots/2026-11-06-agent-finish-loop/open_connections.svg` (the whole history: 421 → 84 by tuning, → 61 by scripting, → 38 by the visual loop)
+- `snapshots/2026-11-06-agent-finish-loop/visual_loop/before_after.png` and `visual_loop/c_u1901.png` (what the agent looks at: a walled-in pin with its ratsnest lines)
+- `snapshots/2026-11-06-agent-finish-loop/visual_loop/isl12.png` (a signal fencing off an island of the 12 V plane)
 - `snapshots/2026-11-04-handoff-to-human-routing/routed_final/copper_all-01.png` (the board handed to the human)
 - `snapshots/2026-11-01-autoroute-limit/placed/render_top.png` (what the agents delivered: fully placed)
 
@@ -199,14 +203,14 @@ Didn't, or needed a fix:
 - Stacked PRs merged out of order left one branch behind its base (#58/#61) → explicit merge order.
 - Agents can't download most datasheets (sites block scripts) → the human fetches them, the agent cites them.
 - One review round was not enough: the re-review before the freeze still found a blocker.
-- Dense signal routing: the autorouter plateaued at 84 open connections, and the agent's own power router got it to 61. The human routes the rest by hand (slide 11).
+- Dense signal routing: the autorouter plateaued at 84 open connections, the agent's own power router got it to 61, and a visual finish loop got it to 38. The walled-in pins that are left need a part moved (slide 11).
 - Footprints and pad mappings for new parts still need a human check before layout (#79). Agents verify against datasheets, but nobody has held the part yet.
 
 ### 13. What's next (1 min)
 
-From here the roles flip: **the human routes, and the agents check.**
+From here the human steps in where placement has to change, and the agents check.
 
-1. **Human routing:** the 61 open connections, until `pcbgen --check` passes with 0 FAIL.
+1. **Finish routing:** the last 38 connections. The human moves or rips up around the walled-in pins, or approves the agent moving parts, until `pcbgen --check` passes with 0 FAIL.
 2. **Agents review the human's layout:** the same checks plus a review against the `pcb-layout` rules, ending at the G4 layout review gate.
 3. **Before fab:** thermal vias, the ENIG finish, DFM checks, the Extension link position, a fit check of a printed dummy board in the Hammond enclosure, and footprints verified against real samples.
 4. **G4 fab release:** a live JLCPCB stock check, then the human orders.

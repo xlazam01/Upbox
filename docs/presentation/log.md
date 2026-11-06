@@ -196,9 +196,42 @@ Template:
   - Stop on a plateau, not on a deadline: the last three attempts moved the count by single digits.
   - What the human gets is not just a half-routed board. It comes with a list of what's open, locked agent copper, and the same checks that will judge the finished board.
 
-## Next steps after the talk (the plan as of 2026-11-04)
+## 2026-11-05 to 06: the agent as PCB designer, a visual finish loop
 
-1. **Human routing** (#119): route the 61 open connections from `base_unit.variant-final`, until `pcbgen --check` passes with 0 FAIL and no unrouted nets.
+- **Gate:** not a gate. The hand-off plan changed: instead of routing the 61 open connections by hand, the human asked Claude to **take the role of a PCB designer** and finish the board itself: look at the board, make space for the remaining tracks, and wire the 12 V and GND planes smartly.
+- **What the agent did:** a loop on a working copy of the board (`hw/base_unit.variant-finish`, from the routed variant):
+  1. **Look:** render a window around each open connection, one image per layer, with the ratsnest lines drawn in.
+  2. **Decide:** rip the router tracks that wall in a pin or cut a pour into islands, move a jumper, or add a route to the board's route table.
+  3. **Apply** with the agent's own scripts (`apply.py`, `rip.py`, `bridge.py`, `islands.py`, plus new `netroute.py` options for fills, soft vias, layer boxes and spine cost).
+  4. **Check:** refill the planes, run DRC and the spine check, and count how many pieces each plane is in. A batch that made things worse was thrown away.
+- **Result:** 61 → 55 (checkpoint 4, 5 Nov) → **38 open connections** (checkpoint 6, 6 Nov), with no new DRC errors, every plane still in one piece, and the 12 V spines passing.
+- **What it found on the way:**
+  - Freerouting can't do a finishing pass on an already routed board (a zero-length track hangs it, and the prepared design file loads empty), so the finishing has to be done by the agent's own tools.
+  - **Signal runs on the 12 V plane layer can fence off islands of the plane:** one INA_ALERT run cut off 142 mm². Plane pieces are now counted after every batch, and In2 got a routing cost.
+  - Two servo nets whose pours had been cut into islands were moved to the ServoOut net class. Ripping three crossing signals rejoined the U902 input rail.
+  - The J14 12 V spine strip on In2 runs under the MCU with only 0.5–1.8 oz·mm of margin, which is little room for anything else to cross.
+- **What's left (38):** pins walled in on the top layer:
+  - U1901 (left pins);
+  - U1601 (pins 11/14/16/19);
+  - U1701 (+3V3);
+  - J2 (CC2, VBUS);
+  - three GND pads (C808, R216, U203.7).
+
+  These need targeted rip-up or a part moved. The agent stopped at this point instead of moving parts on its own.
+- **Not committed:** the `netroute.py` options and the ServoOut class change sit uncommitted on `feat/finish-route-119` in the autoroute worktree. The checkpoints are in that session's scratchpad.
+- **Snapshot:** [`snapshots/2026-11-06-agent-finish-loop/`](snapshots/2026-11-06-agent-finish-loop/):
+  - `board_38_open/`: renders and copper of checkpoint 6;
+  - `visual_loop/`: frames the agent looked at: the before/after of the whole board, close-ups of the walled-in pins at U1901, U1601 and J2, a GND pad at C808, and `isl12.png`, the In2 +12 V plane with a signal fencing off an island;
+  - `open_connections.svg/.csv`: the full history, now 421 → 38.
+- **Lessons:**
+  - **Giving the agent eyes changed what it could do.** The general router had stalled. With a render of each problem, the agent made local, designer-style moves (rip this, bridge that, recheck the planes) and took the count down another 23.
+  - The loop works because every step is checked: DRC, plane pieces and spines after each batch, and rollback to the last checkpoint.
+  - It still stops where a designer would start moving parts. Walled-in pins are a placement question, and placement belongs to the human.
+- **For the talk:** slide 11 gets a second half, "then we gave it eyes", with `visual_loop/before_after.png` and one close-up (`c_u1901.png`), and the chart now ends at 38.
+
+## Next steps after the talk (the plan as of 2026-11-06)
+
+1. **Finish routing** (#119): the last 38 open connections in `base_unit.variant-finish`. Either the human moves or rips up around the walled-in pins (U1901, U1601, U1701, J2, three GND pads), or approves the agent moving parts. Then commit the finish tools and board and get `pcbgen --check` to 0 FAIL with no unrouted nets.
 2. **Agents review the human's routing:** the same `--check`, DRC, the spine and thermal checks, and a layout review against the `pcb-layout` rules, ending at the "Layout review gate (G4 entry)" (#120). The roles from the schematic stage are reversed.
 3. **Open layout tickets before fab:**
    - thermal vias in the FET tab pads (#174);
