@@ -1600,7 +1600,11 @@ copper = [
   { kind = "vias", role = "CVS1", pad = "1", cols = [1.6, 2.6, 3.6, 4.6], rows = [5.6], name = "VMOT caps vias" },
   { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.6, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
   { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, -4.7, -3.2, 5.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 5.4, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  # feed R steps out to x 3.85 beside pins 15-19 (#119): the logic pins' escape vias sit in the step at x 3.3 and drop
+  # to L3 under the feed. 1.55 mm left there for one VS pin's <= 2 A (IPC-2221 ~0.8 mm on 1 oz outer)
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.85, -4.7, 5.4, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 3.85, -1.2], priority = 2, solid = true, name = "VMOT feed R top {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, 2.2, 3.85, 5.0], priority = 2, solid = true, name = "VMOT feed R foot {sheet}" },
   { kind = "zone", role = "CVS3", pad = "1", layer = "F.Cu", rect = [-4.2, -5.0, -1.4, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS28 {sheet}" },
   { kind = "vias", role = "CVS3", pad = "1", cols = [-3.85], rows = [-2.75, -4.35], name = "VMOT VS28 vias" },   # 1.6 mm apart (#209 pitch)
   { kind = "zone", role = "CVS2", pad = "1", layer = "F.Cu", rect = [1.4, -5.0, 4.2, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS22 {sheet}" },
@@ -1624,7 +1628,11 @@ copper = [
   # GND: the top pour round the bulk caps' GND pads, its vias above the link window; L4 under the exposed pad
   { kind = "zone", pad = "29", layer = "F.Cu", rect = [-8.0, 5.2, 0.3, 20.5], priority = 1, solid = true, name = "GND {sheet}" },
   { kind = "vias", pad = "29", cols = [-5.4, -6.4, -7.4], rows = [7.2, 8.6, 11.6], name = "GND vias" },
-  { kind = "zone", pad = "29", layer = "B.Cu", rect = [-2.6, -2.6, 2.6, 3.4], priority = 3, solid = true, name = "GND heat {sheet}" },
+  # L4 heat spreader stops at y 2.75 under pins 11-14 (#119): DIAG1 and PDN_UART escape through vias at y 3.3 there.
+  # 1.6 of 31.2 mm², outside the exposed pad
+  { kind = "zone", pad = "29", layer = "B.Cu", rect = [-2.6, -2.6, 2.6, 2.75], priority = 3, solid = true, name = "GND heat {sheet}" },
+  { kind = "zone", pad = "29", layer = "B.Cu", rect = [-2.6, 2.75, -0.45, 3.4], priority = 3, solid = true, name = "GND heat L {sheet}" },
+  { kind = "zone", pad = "29", layer = "B.Cu", rect = [1.95, 2.75, 2.6, 3.4], priority = 3, solid = true, name = "GND heat R {sheet}" },
 ]
 near = [
   { role = "CVS3", pad = "1", to = "28", max = 2.0 },
