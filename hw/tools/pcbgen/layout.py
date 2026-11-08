@@ -663,7 +663,7 @@ def fanout(board, cfg, add, obs):
         in_pour = any(z.GetNetname() == net and z.Outline().Contains(pad.GetPosition()) for z in pours)
         if in_pour and not is_multi:
             continue  # inside a pour of its own net, which has its own vias
-        if ties and ep_tie(board, pad, net, obs, add):
+        if ties and ep_tie(board, pad, net, obs, add, pours):
             tied += 1
             continue
         dx, dy = px - to_mm(fp.GetPosition().x), py - to_mm(fp.GetPosition().y)
@@ -733,7 +733,7 @@ def fanout(board, cfg, add, obs):
         print(f"  fan-out: {placed} vias" + (f", {tied} pins tied to their exposed pad" if tied else ""))
 
 
-def ep_tie(board, pad, net, obs, add):
+def ep_tie(board, pad, net, obs, add, pours=()):
     """A track from `pad` straight in to its footprint's exposed pad of the same net: the F.Cu pad whose box holds
     the footprint centre and whose own vias reach the plane. The track is no wider than the pin and
     must keep the net-class clearance to every other pad of another net. False when there is no such exposed pad
@@ -746,18 +746,30 @@ def ep_tie(board, pad, net, obs, add):
         return False
     vias = any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and q.GetNetname() == net and ep.HitTest(q.GetPosition())
                for q in fp.Pads()) or any(ep.HitTest(vec(vx, vy)) for vx, vy in obs.vias)
-    if not vias:
-        return False
+    if not vias and not any(z.GetNetname() == net and z.Outline().Contains(ep.GetPosition()) for z in pours):
+        return False  # neither its own vias nor a pour of its net (U1901: the F.Cu GND pour) to reach the plane
     px, py = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
     bb, eb = pad.GetBoundingBox(), ep.GetBoundingBox()
     x0, y0, x1, y1 = to_mm(eb.GetLeft()), to_mm(eb.GetTop()), to_mm(eb.GetRight()), to_mm(eb.GetBottom())
     w = min(0.3, to_mm(bb.GetWidth()), to_mm(bb.GetHeight()))
-    if x0 < px < x1:  # a pin above or below the exposed pad: straight up or down to its edge
+    bx0, by0, bx1, by1 = to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom())
+    if not (x0 < px < x1 or y0 < py < y1):
+        # a corner pin whose pad still overlaps a span by a hair (U1901 pin 18: 0.1 mm): tie at the span edge,
+        # narrowed to stay on the pad, rather than a via in the corner where the side pins escape (#119)
+        if bx0 < x0 < bx1 or bx0 < x1 < bx1:
+            px = x0 if bx0 < x0 < bx1 else x1
+            w = min(w, 2 * min(px - bx0, bx1 - px))
+        elif by0 < y0 < by1 or by0 < y1 < by1:
+            py = y0 if by0 < y0 < by1 else y1
+            w = min(w, 2 * min(py - by0, by1 - py))
+        else:
+            return False  # a corner pin, off both spans: no straight track
+        if w < 0.1:
+            return False
+    if x0 <= px <= x1:  # a pin above or below the exposed pad: straight up or down to its edge
         end = (px, y1 if py > y1 else y0)
-    elif y0 < py < y1:  # beside it
+    else:  # beside it
         end = (x1 if px > x1 else x0, py)
-    else:
-        return False  # a corner pin, off both spans: no straight track
     for t in (0.25, 0.5, 0.75, 1.0):
         sx, sy = px + (end[0] - px) * t, py + (end[1] - py) * t
         for q, bx0, by0, bx1, by1 in obs.boxes:
@@ -766,7 +778,7 @@ def ep_tie(board, pad, net, obs, add):
             gap = max(obs.clearance(net), obs.clearance(q.GetNetname())) + w / 2
             if bx0 - gap < sx < bx1 + gap and by0 - gap < sy < by1 + gap:
                 return False
-    add(track(board, net, pad.GetPosition(), vec(*end), w))
+    add(track(board, net, vec(px, py), vec(*end), w))
     return True
 
 
