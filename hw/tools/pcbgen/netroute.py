@@ -12,6 +12,12 @@ usage: netroute.py board.kicad_pcb drc.json board.toml out.toml [options] NET [N
   --stitch REF.PAD[:N][~][@R],...  instead of routing: a short F.Cu stub and N vias from a plane-net pad to the
                               nearest legal via site; `~` allows 0.15 mm clearance, `@R` sets the search radius (mm)
   --ignore-zone NAME,...      zones not treated as obstacles; --name SUFFIX: route table name "<net> <suffix>"
+  --only L=x0,y0,x1,y1;...|L2=...  allow layer L only inside these boxes (KiCad mm): plane escapes
+  --fills                     a routed, filled board: pours block by their fill, not their outline
+  --spine-cost C              In2 inside a [[spine]] strip costs C more per cell instead of being barred
+  --soft-via NET,...          pours of these nets give way to new vias (not tracks): a via in a GND heat pour
+  --soft-track NET,...        pours of these nets give way to tracks too, except heat and exposed-pad pours
+  --width W                   track width for nets with no net class width (default 0.25)
 STITCH_DIAG=1 saves a PNG of each stitch search. Runs in KiCad's python (pcbnew, numpy, PIL).
 
 #119 runs (on a --place board with the coils already in board.toml):
@@ -80,7 +86,7 @@ OPT = {}
 _rest = []
 _it = iter(nets)
 for _a in _it:
-    if _a in ("--keep-fanout", "--single"):
+    if _a in ("--keep-fanout", "--single", "--fills"):
         OPT[_a] = True
     elif _a.startswith("--"):
         OPT[_a] = next(_it)
@@ -92,6 +98,31 @@ OWN, OWN_PITCH = set(), 0.7  # own vias: a free layer change there; a new one ke
 IGNORE_Z = set(filter(None, OPT.get("--ignore-zone", "").split(",")))
 FO_M = 0.15  # pcbgen fan-out: via pitch = via + 0.25, stub vs any-layer track = 2 x clearance + widths
 PLANE_ZONES = {p["name"] for p in cfg.get("plane", [])}  # a plane is fill: it clears around a route
+SPINE_COST = float(OPT["--spine-cost"]) if "--spine-cost" in OPT else None  # In2 in a spine strip: dear, not barred
+PEN = []
+
+
+def spine_pen():
+    """Extra cost per In2 cell inside a [[spine]] strip (--spine-cost), so a route crosses a strip short and square."""
+    im = Image.new("L", (W, H), 0)
+    dz = ImageDraw.Draw(im)
+    for sp in cfg.get("spine", []):
+        w = sp.get("layers", {}).get("In2.Cu")
+        if w:
+            pts = [px(OX + x, OY + y) for x, y in sp["path"]]
+            dz.line(pts, fill=255, width=int(round(w / G)))
+            for q in pts:
+                dz.ellipse([q[0] - w / 2 / G, q[1] - w / 2 / G, q[0] + w / 2 / G, q[1] + w / 2 / G], fill=255)
+    return (np.array(im) > 0) * SPINE_COST
+
+
+FILLS = "--fills" in OPT
+SOFT_VIA = set(filter(None, OPT.get("--soft-via", "").split(",")))
+SOFT_TRACK = set(filter(None, OPT.get("--soft-track", "").split(",")))  # a filled board: other nets' pours block where their fill is, not their whole outline
+ONLY = {}  # --only In1.Cu=x0,y0,x1,y1;x0,y0,x1,y1 (KiCad mm): that layer only inside these boxes
+for _spec in filter(None, OPT.get("--only", "").split("|")):
+    _ln, _boxes = _spec.split("=")
+    ONLY[_ln] = [tuple(map(float, bx.split(","))) for bx in _boxes.split(";")]
 
 
 def is_fanout(t):
@@ -102,13 +133,22 @@ def is_fanout(t):
     return mm(t.GetLength()) < 2.0 and abs(mm(t.GetWidth()) - 0.3) < 0.01
 
 
-def draw_items(net, wide, layer=pcbnew.F_Cu):
-    """Blocked cells for a `wide` track of `net` on `layer`."""
-    ims = {k: Image.new("L", (W, H), 0) for k in ("lo", "hi")}
-    ds = {k: ImageDraw.Draw(v) for k, v in ims.items()}
+def draw_items(net, wide, layer=pcbnew.F_Cu, via=False):
+    """Blocked cells for a `wide` track of `net` on `layer`; `via`: for a via site, so the track-only limits
+    (spine strips, --only boxes) don't apply."""
+    ims, ds = {}, {}  # one canvas per clearance: each copper item keeps its own class's clearance
+
+    def canvas(c):
+        c = round(c, 4)
+        if c not in ims:
+            ims[c] = Image.new("L", (W, H), 0)
+            ds[c] = ImageDraw.Draw(ims[c])
+        return ds[c]
+
+    ds["lo"] = canvas(MINC)
 
     def d(n):
-        return ds["hi" if clr(n) > MINC + 1e-6 else "lo"]
+        return canvas(clr(n))
 
     for f in b.GetFootprints():
         for p in f.Pads():
@@ -122,7 +162,7 @@ def draw_items(net, wide, layer=pcbnew.F_Cu):
     for t in b.GetTracks():
         if t.GetNetname() == net or is_fanout(t):
             continue
-        fo = KEEP_FANOUT and t.GetNetname() in PLANE_NETS
+        fo = KEEP_FANOUT and not FILLS and t.GetNetname() in PLANE_NETS  # a filled board's fan-out is plain copper
         if t.GetClass() == "PCB_VIA":
             c, r = t.GetPosition(), (mm(t.GetWidth(pcbnew.F_Cu)) / 2 + (FO_M if fo else 0)) / G
             x, y = px(mm(c.x), mm(c.y))
@@ -144,13 +184,17 @@ def draw_items(net, wide, layer=pcbnew.F_Cu):
             dd = ds["lo"]
         elif z.GetNetname() == net or z.GetZoneName() in PLANE_ZONES or z.GetZoneName() in IGNORE_Z:
             continue
+        elif via and z.GetNetname() in SOFT_VIA:  # a GND pour refills round a new via: it gives way to vias only
+            continue
+        elif z.GetNetname() in SOFT_TRACK and not any(k in z.GetZoneName() for k in ("heat", "DAP")):
+            continue  # a small GND pour refills round a track too; a heat spreader or exposed-pad pour does not
         else:
             dd = d(z.GetNetname())
-        o = z.Outline()
+        o = z.GetFilledPolysList(layer) if FILLS and not z.GetIsRuleArea() else z.Outline()
         for i in range(o.OutlineCount()):
             ol = o.Outline(i)
             dd.polygon([px(mm(ol.CPoint(k).x), mm(ol.CPoint(k).y)) for k in range(ol.PointCount())], fill=255)
-    if layer == pcbnew.In2_Cu:
+    if layer == pcbnew.In2_Cu and not via and SPINE_COST is None:
         for sp in cfg.get("spine", []):
             w = sp.get("layers", {}).get("In2.Cu")
             if not w:
@@ -160,11 +204,18 @@ def draw_items(net, wide, layer=pcbnew.F_Cu):
             for q in pts:
                 rr = w / 2 / G
                 ds["lo"].ellipse([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], fill=255)
+    lname = b.GetLayerName(layer)
+    if lname in ONLY and not via:  # a plane layer used for short escapes only: blocked outside its boxes
+        im = Image.new("L", (W, H), 255)
+        dz = ImageDraw.Draw(im)
+        for x0, y0, x1, y1 in ONLY[lname]:
+            dz.rectangle([px(x0, y0), px(x1, y1)], fill=0)
+        ds["lo"].bitmap((0, 0), im, fill=255)
     hw = wide / 2
     out = np.zeros((H, W), bool)
-    for k, c in (("lo", MINC), ("hi", RELAX or 0.3)):
+    for c, im in ims.items():
         r = int(math.ceil((hw + max(c, clr(net))) / G))
-        out |= np.array(ims[k].filter(ImageFilter.MaxFilter(2 * r + 1))) > 0
+        out |= np.array(im.filter(ImageFilter.MaxFilter(2 * r + 1))) > 0
     e = int(math.ceil((hw + 0.5) / G))  # board edge keep 0.5 mm, where the window meets it
     if WY <= OY + 1e-6:
         out[:e, :] = True
@@ -234,9 +285,8 @@ def via_mask(net):
     """Cells where a via of `net` can't stand: other copper on L1/L4, L3 islands (the +12 V plane clears around it),
     rule areas without vias, and the net's own SMD pads (no via in pad)."""
     blk = draw_items(net, VIA[0], pcbnew.F_Cu) | draw_items(net, VIA[0], pcbnew.B_Cu)
-    for L in LAYERS:  # a via is on every layer: other nets' tracks on L3 too
-        if L not in (pcbnew.F_Cu, pcbnew.B_Cu):
-            blk |= draw_items(net, VIA[0], L)
+    for L in (pcbnew.In1_Cu, pcbnew.In2_Cu):  # a via is on every layer, routed on or not: other nets' L2/L3 tracks too
+        blk |= draw_items(net, VIA[0], L, via=True)
     im = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(im)
     for z in b.Zones():
@@ -300,6 +350,9 @@ def pair_site(vm, n):
     return None
 
 
+MAX_POPS = int(float(os.environ.get("NR_MAX_POPS", 1.5e6)))  # search budget per leg; NR_MAX_POPS overrides
+
+
 def astar(blk, vm, starts, goals):
     """States (layer, cell, dir); a layer change costs VIA_COST and needs a via pair site."""
     gs = set(goals)
@@ -309,7 +362,11 @@ def astar(blk, vm, starts, goals):
     for s in starts:
         best[(s, -1)] = 0.0
         heapq.heappush(pq, (0.0, 0.0, s, -1))
+    pops = 0
     while pq:
+        pops += 1
+        if pops > MAX_POPS:  # a walled-in pin otherwise floods every layer: 17 GB and hours, then "no path" (#119)
+            return None, pairs
         _, c, n, d = heapq.heappop(pq)
         if n in gs:
             path, cur = [], (n, d)
@@ -326,7 +383,8 @@ def astar(blk, vm, starts, goals):
             m = (cell[0] + dj, cell[1] + di)
             if not (0 <= m[0] < H and 0 <= m[1] < W) or (blk[L][m] and (L, m) not in gs) or not turn_ok(d, k):
                 continue
-            moves.append(((L, m), k, c + (1.4142 if k >= 4 else 1.0) * COST[L] + (0 if d in (-1, k) else 4.0)))
+            pen = PEN[L][m] if PEN and PEN[L] is not None else 0.0
+            moves.append(((L, m), k, c + (1.4142 if k >= 4 else 1.0) * (COST[L] + pen) + (0 if d in (-1, k) else 4.0)))
         if cell in OWN:
             pairs[cell] = cell
             moves += [((L2, cell), -1, c + 2.0) for L2 in range(len(LAYERS)) if L2 != L]
@@ -399,7 +457,7 @@ for v in drc.get("unconnected_items", []):
         jobs.append((math.dist((a["pos"]["x"], a["pos"]["y"]), (z["pos"]["x"], z["pos"]["y"])), net, a, z))
 for _, net, a, z in sorted(jobs, key=lambda j: j[0]):
     c = ncls(net)
-    wide = c["track"] if c and "track" in c else 0.25
+    wide = c["track"] if c and "track" in c else float(OPT.get("--width", 0.25))
     if True:
         window(a["pos"]["x"], a["pos"]["y"], z["pos"]["x"], z["pos"]["y"])
         ia = find_item(net, a["pos"]["x"], a["pos"]["y"], a["description"])
@@ -413,6 +471,7 @@ for _, net, a, z in sorted(jobs, key=lambda j: j[0]):
             fails.append(f"{net}: no copper cells {a['description']} / {z['description']}")
             continue
         vm = via_mask(net)
+        PEN[:] = [spine_pen() if SPINE_COST is not None and L == pcbnew.In2_Cu else None for L in LAYERS]
         p = None
         for wd in [wide] + ([NECK] if wide > NECK else []):  # the fine-pitch neck (#114) when the class width can't escape
             blk = [draw_items(net, wd, L) for L in LAYERS]
@@ -423,6 +482,21 @@ for _, net, a, z in sorted(jobs, key=lambda j: j[0]):
                 break
         if not p:
             fails.append(f"{net}: no path {a['description']} -> {z['description']}")
+            if os.environ.get("NR_DIAG"):  # blocked cells per layer (dark), via sites (green), ends (red/blue)
+                tiles = []
+                for n in range(len(LAYERS)):
+                    rgb = np.full((H, W, 3), 255, np.uint8)
+                    rgb[blk[n]] = (90, 90, 90)
+                    rgb[~vm & ~blk[n]] = (190, 240, 190)
+                    for m, q in S:
+                        rgb[q] = (230, 0, 0)
+                    for m, q in T:
+                        rgb[q] = (0, 0, 230)
+                    tiles.append(Image.fromarray(rgb))
+                im = Image.new("RGB", (W * len(tiles) + 10 * len(tiles), H), "white")
+                for n, t in enumerate(tiles):
+                    im.paste(t, (n * (W + 10), 0))
+                im.save(os.path.join(os.environ["NR_DIAG"], f"nr_{net.strip('/').replace('/', '_')}_{len(fails)}.png"))
             continue
         legs, vias = legs_of(p, pairs)
         length = sum(math.dist(u, v) for _, pts in legs for u, v in zip(pts, pts[1:]))
