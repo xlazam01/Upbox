@@ -24,7 +24,7 @@
 | LP-7 | T1 | USB ESD as close as possible to the connector, in the path connector → ESD → MCU (USB-01, USB-02, Fig. 18) | ok: UESD.1 is 3.2 mm from the nearest J2 D+ pad, connector-side pins 1/3, MCU-side pins 4/6 |
 | LP-8 | T1 | 100 nF CBUS at the USBLC6 VBUS pin (Fig. 18) | schematic finding S1 |
 | LP-9 | T1 | Shield to GND through RC (USB-03) | ok: RSH and CSH at the receptacle |
-| LP-10 | T2 | GP-25: support parts face their pins | **#177:** CIN1 and RFBB turned 180° (RFBB 3.44 → 2.62 mm), new checks for RFBT at FB (1.77), RVB1 at the ESD VBUS pin (2.76). RQG moved under QUSB and turned (6.1 → 3.28 mm to the gate), DQG one row down |
+| LP-10 | T2 | GP-25: support parts face their pins | **#177:** CIN1 and RFBB turned 180° (RFBB 3.44 → 2.62 mm), new checks for RFBT at FB (1.77), RVB1 at the ESD VBUS pin (2.76). RQG moved under QUSB and turned (6.1 → 3.28 mm to the gate), DQG one row down. **#119:** RCC2, RVB1 and RVB2 turned to 270° so J2's VBUS and CC2 legs and Q301's drain route past them; RVB1's pad 1 now faces away from the ESD VBUS pin (5.14 mm, check row `face = false`) |
 
 ## Deviations
 

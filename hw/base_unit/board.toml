@@ -436,7 +436,7 @@ net = "GND"
 legs = [
   { path = [[70.688, 28.713], [71.188, 29.213]], width = 0.3 },
   { path = [[70.738, 28.588], [71.763, 29.613]], width = 0.3 },
-  { path = [[84.888, 12.962], [84.562, 13.288], [84.562, 14.437], [84.588, 14.463]], width = 0.3 },
+  { path = [[85.200, 13.810], [84.588, 14.422], [84.588, 14.463]], width = 0.3 },  # RCC2 GND pad (bottom since #119) to its via
   { path = [[91.388, 10.887], [91.763, 11.262], [91.763, 11.487], [91.788, 11.512]], width = 0.3 },
   { path = [[93.363, 7.287], [93.787, 7.287]], width = 0.3 },
   { path = [[86.288, 7.287], [85.888, 7.287]], width = 0.3 },
@@ -450,6 +450,18 @@ legs = [
 # left of centre, the spot under the chip clear of the signals routed beneath it on every layer
 vias = [[48.8, 47.3], [71.188, 29.213], [71.763, 29.612], [84.588, 14.462], [91.788, 11.512], [93.787, 7.287], [85.888, 7.287], [86.763, 7.863], [93.262, 7.863], [60.013, 15.437], [75.812, 101.163], [57.037, 98.938]]
 via = [0.45, 0.2]
+
+# U1001 (Light eFuse) pin 7 and pin 1 to their parts: the GND fan-out vias of pins 8 and 2 leave 0.17-0.18 mm to a
+# 0.15 mm track (the 'pours at the TPS259470L strips' rule), too tight for Freerouting (#119)
+[[route]]
+name = "U1001 DVDT to C1002"
+net = "Net-(U1001-DVDT)"
+legs = [ { path = [[25.080, 76.800], [26.450, 76.800]], width = 0.15 } ]
+
+[[route]]
+name = "U1001 EN to R1002"
+net = "/LIGHT_EFUSE_EN"
+legs = [ { path = [[28.400, 78.200], [30.290, 78.200]], width = 0.15 } ]
 
 [[area]]
 name = "IP controllers"   # Input Protection: the LM74800 and LM5069 clusters, their gate and sense tracks (MartinLaza, 2026-10-31)
@@ -1078,12 +1090,12 @@ anchor_rotation = 180     # SW and VIN on the left, SW over the inductor pin 1
 place = [
   { role = "UESD", at = [-1.1, -5.0], rotation = 180 },  # USBLC6 under the receptacle; MCU-side pins 4/6 left, towards the MCU (#118)
   { role = "RCC1", at = [1.7, -5.5], rotation = 90 },
-  { role = "RCC2", at = [-5.5, -2.5], rotation = 90 },
+  { role = "RCC2", at = [-5.5, -2.5], rotation = 270 },  # CC2 pad on top, escapes up; GND pad onto the via below (#119)
   { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
   { role = "CSH", at = [-5.5, -6.8], rotation = 90 },    # above RSH, clear of the D- line (#118)
   { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
-  { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
-  { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
+  { role = "RVB1", at = [2.8, -5.5], rotation = 270 },  # VBUS_CONN pad on top, clear of the J2 legs (#119)
+  { role = "RVB2", at = [2.8, -3.4], rotation = 270 },  # divider tap faces RVB1; GND pad at the bottom (#119)
   { role = "CIN1", at = [-5.15, 1.7], rotation = 270 },  # input caps on the VIN side
   { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
   { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
@@ -1110,7 +1122,7 @@ near = [
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
   { role = "RFBT", pad = "2", to = "3", max = 4.0 },
   { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
-  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.5 },    # VBUS sense at the ESD part (5.04 since #118 turned UESD)
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.5, face = false },    # VBUS sense at the ESD part (5.14 mm); pad 1 on top, away from UESD, so the J2 VBUS legs pass below it (#119)
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
   { role = "CVBUS", pad = "1", to_role = "UESD", to = "5", max = 2.0 },   # #172
 ]
