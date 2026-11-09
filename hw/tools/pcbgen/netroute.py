@@ -283,7 +283,7 @@ def cells_of(item, x, y, layer, R=4.0):
 
 def via_mask(net):
     """Cells where a via of `net` can't stand: other copper on L1/L4, L3 islands (the +12 V plane clears around it),
-    rule areas without vias, and the net's own SMD pads (no via in pad)."""
+    rule areas without vias, the net's own SMD pads (no via in pad), and other nets' [[spine]] L3 strips (#119)."""
     blk = draw_items(net, VIA[0], pcbnew.F_Cu) | draw_items(net, VIA[0], pcbnew.B_Cu)
     for L in (pcbnew.In1_Cu, pcbnew.In2_Cu):  # a via is on every layer, routed on or not: other nets' L2/L3 tracks too
         blk |= draw_items(net, VIA[0], L, via=True)
@@ -307,6 +307,15 @@ def via_mask(net):
                 for i in range(ps.OutlineCount()):
                     o = ps.Outline(i)
                     d.polygon([px(mm(o.CPoint(k).x), mm(o.CPoint(k).y)) for k in range(o.PointCount())], fill=255)
+    for sp in cfg.get("spine", []):  # another net's via clears a hole in the strip's L3 copper and narrows the spine
+        w = sp.get("layers", {}).get("In2.Cu")
+        if not w or sp.get("net") == net:
+            continue
+        pts = [px(OX + x, OY + y) for x, y in sp["path"]]
+        d.line(pts, fill=255, width=int(round(w / G)))
+        for q in pts:
+            rr = w / 2 / G
+            d.ellipse([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], fill=255)
     r = int(math.ceil((VIA[0] / 2 + clr(net)) / G))
     out = blk | (np.array(im.filter(ImageFilter.MaxFilter(2 * r + 1))) > 0)
     global OWN
