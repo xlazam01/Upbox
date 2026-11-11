@@ -75993,7 +75993,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/ENN_BASE")
+			(net "/FAN_TACH")
 			(uuid "54ea7060-a68d-4c41-974d-2f05eff8bf25")
 		)
 		(pad "2" smd roundrect
@@ -76001,7 +76001,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/HSWAP_PGD")
+			(net "/ENN_BASE")
 			(uuid "1d7cad98-2bf9-484f-9c77-125e814d5b94")
 		)
 		(pad "3" smd roundrect
@@ -76017,7 +76017,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/VBUS_SENSE")
+			(net "/HOME1")
 			(uuid "0528e49b-4606-4ae1-8753-707e30f64af9")
 		)
 		(pad "5" smd roundrect
@@ -76025,7 +76025,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/HOME1")
+			(net "/VBUS_SENSE")
 			(uuid "2375c741-399d-49c6-b482-d0d4585a2335")
 		)
 		(pad "6" smd roundrect
@@ -76105,7 +76105,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DIAG2")
+			(net "/EXP_INT")
 			(uuid "61c2ff05-5b63-424d-9d4d-a86402df702e")
 		)
 		(pad "16" smd roundrect
@@ -76113,7 +76113,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_DEW2")
+			(net "/DIR1")
 			(uuid "4d9b68bd-efff-4d5e-ba56-5654a82a6a29")
 		)
 		(pad "17" smd roundrect
@@ -76121,7 +76121,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IS_PO6_BASE")
+			(net "/DEW_PROBE2")
 			(uuid "01529c24-1b37-4183-b8b1-cb1d600e3a4b")
 		)
 		(pad "18" smd roundrect
@@ -76129,7 +76129,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IS_PO3_1")
+			(net "/DEW_PROBE1")
 			(uuid "ee890802-0f77-4f8f-a9a3-ec62f270e3a4")
 		)
 		(pad "19" smd roundrect
@@ -76161,7 +76161,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/LINK_SPARE1")
+			(net "/IN_PO6_EXT")
 			(uuid "43c47ad6-4982-4ad6-a7e4-a2e0e35422b0")
 		)
 		(pad "23" smd roundrect
@@ -76169,7 +76169,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/LINK_SPARE2")
+			(net "/STEP1")
 			(uuid "4ad409c6-e976-4841-971b-6ec130fe4104")
 		)
 		(pad "24" smd roundrect
@@ -76177,7 +76177,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_PO3_1")
+			(net "/IN_DEW4")
 			(uuid "1938e50a-1201-47fd-bdba-10d071e12168")
 		)
 		(pad "25" smd roundrect
@@ -76185,7 +76185,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DEW_PROBE1")
+			(net "/IS_DEW2")
 			(uuid "8770b5b4-625d-44c1-98d8-b40885c5896a")
 		)
 		(pad "26" smd roundrect
@@ -76193,7 +76193,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DEW_PROBE2")
+			(net "/IS_PO3_2")
 			(uuid "43f000e1-d84e-4d86-8548-8f5207d2d375")
 		)
 		(pad "27" smd roundrect
@@ -76201,7 +76201,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IS_PO3_2")
+			(net "/IS_DEW1")
 			(uuid "8531a97f-da7a-428b-ae1f-981b2cfd06eb")
 		)
 		(pad "28" smd roundrect
@@ -76209,7 +76209,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IS_DEW1")
+			(net "/IS_PO3_1")
 			(uuid "a8a4d034-4c76-4822-b49e-07c02db16383")
 		)
 		(pad "29" smd roundrect
@@ -76217,7 +76217,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IS_DEW2")
+			(net "/IS_PO6_BASE")
 			(uuid "adf0c626-c5a2-42e0-bccb-ad08cf877e2a")
 		)
 		(pad "30" smd roundrect
@@ -76225,7 +76225,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/FAN_TACH")
+			(net "/IN_PO3_2")
 			(uuid "ca531f9d-09f8-4e36-9dcd-4a74546d15c3")
 		)
 		(pad "31" smd roundrect
@@ -76233,7 +76233,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/LINK_SPARE4")
+			(net "/I2C_INT_SDA")
 			(uuid "54adfdaf-c7e9-4050-b506-c1e02f34cea8")
 		)
 		(pad "32" smd roundrect
@@ -76249,7 +76249,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_PO6_EXT")
+			(net "/I2C_INT_SCL")
 			(uuid "d8d7260a-5a1e-4fca-ba60-382b7ae57d53")
 		)
 		(pad "34" smd roundrect
@@ -76257,7 +76257,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/LINK_SPARE5")
+			(net "/LINK_SPARE2")
 			(uuid "77b4496b-89ff-4bee-9c3c-ce4e8ffc7f61")
 		)
 		(pad "35" smd roundrect
@@ -76265,7 +76265,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_DEW4")
+			(net "/STEP_EFUSE_EN_EXT")
 			(uuid "d92b577f-3410-49fe-85ee-95fc51951e9d")
 		)
 		(pad "36" smd roundrect
@@ -76273,7 +76273,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/STEP3")
+			(net "/IN_PO3_1")
 			(uuid "1456dff7-743e-42a5-942f-484fba0b544a")
 		)
 		(pad "37" smd roundrect
@@ -76281,7 +76281,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/LINK_SPARE3")
+			(net "/ENN_EXT")
 			(uuid "8c978b4a-4b93-4bce-be04-3585afa0d945")
 		)
 		(pad "38" smd roundrect
@@ -76289,7 +76289,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/STEP1")
+			(net "/DEN_BASE")
 			(uuid "189ecfc0-977b-4d41-85cf-29981b8e6c01")
 		)
 		(pad "39" smd roundrect
@@ -76297,7 +76297,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DEN_BASE")
+			(net "/HOME3")
 			(uuid "7ce9b09a-0f9d-4a77-a802-ef4c7a9ec713")
 		)
 		(pad "40" smd roundrect
@@ -76305,7 +76305,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/EXP_INT")
+			(net "/DIAG3")
 			(uuid "656af0f9-91f5-4ade-b8e0-ba9a9a62766d")
 		)
 		(pad "41" smd roundrect
@@ -76313,7 +76313,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/INA_ALERT")
+			(net "/DEN_EXT")
 			(uuid "638aa733-c29d-4225-8918-4146e8974eb1")
 		)
 		(pad "42" smd roundrect
@@ -76361,7 +76361,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_PO3_2")
+			(net "/DIR3")
 			(uuid "522b1c59-90ae-4c8f-94c2-3d89b7ba880a")
 		)
 		(pad "48" smd roundrect
@@ -76369,7 +76369,7 @@
 			(size 1.55 0.3)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/HSWAP_UVLO_LATCH")
+			(net "/STEP3")
 			(uuid "eabf472b-7d42-4825-b064-ea4cc06ad23c")
 		)
 		(pad "49" smd roundrect
@@ -76377,7 +76377,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DIR1")
+			(net "/IN_DEW1")
 			(uuid "ca2b317a-58c9-44fd-86a4-f2174e9720a9")
 		)
 		(pad "50" smd roundrect
@@ -76385,7 +76385,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DEN_EXT")
+			(net "/HSWAP_UVLO_LATCH")
 			(uuid "00485e68-590b-4d73-a7ec-f8577070ad6b")
 		)
 		(pad "51" smd roundrect
@@ -76393,7 +76393,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DIR3")
+			(net "/LINK_SPARE1")
 			(uuid "6b2b22d2-f8d4-4d8e-b9f8-eb25cbd850c5")
 		)
 		(pad "52" smd roundrect
@@ -76401,7 +76401,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/ENN_EXT")
+			(net "/IN_DEW2")
 			(uuid "ad6d990c-07a1-49d4-b1c0-ba98c30de9ca")
 		)
 		(pad "53" smd roundrect
@@ -76409,7 +76409,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/HOME3")
+			(net "/INA_ALERT")
 			(uuid "779e8743-30eb-4f4e-b7ee-ace091bad186")
 		)
 		(pad "54" smd roundrect
@@ -76417,7 +76417,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/DIAG3")
+			(net "/HSWAP_PGD")
 			(uuid "bfb2ef16-37d8-47a5-aba2-c95ff4326cdb")
 		)
 		(pad "55" smd roundrect
@@ -76433,7 +76433,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/STEP_EFUSE_EN_EXT")
+			(net "/LINK_SPARE5")
 			(uuid "e0603dee-ab52-49be-8538-3af2fd5cf9ed")
 		)
 		(pad "57" smd roundrect
@@ -76457,7 +76457,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/IN_DEW1")
+			(net "/LINK_SPARE3")
 			(uuid "d67e6695-aed1-450c-87f1-63c40244e84b")
 		)
 		(pad "60" smd roundrect
@@ -76465,7 +76465,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/I2C_INT_SCL")
+			(net "/LINK_SPARE4")
 			(uuid "07edc90d-be29-4508-8ce0-5c49d979332a")
 		)
 		(pad "61" smd roundrect
@@ -76473,7 +76473,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/I2C_INT_SDA")
+			(net "/STEP2")
 			(uuid "de075e1c-8342-43b2-b51a-c3907553d55b")
 		)
 		(pad "62" smd roundrect
@@ -76489,7 +76489,7 @@
 			(size 0.3 1.55)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
-			(net "/STEP2")
+			(net "/DIAG2")
 			(uuid "9df1869b-1e2e-44d1-8c7f-5e0fa5be8446")
 		)
 		(pad "64" smd roundrect
@@ -80885,7 +80885,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/I2C_INT_SCL")
+			(net "/I2C_INT_SDA")
 			(uuid "052ce933-04a3-44e1-8a70-3db6c5e1b2be")
 		)
 		(pad "14" thru_hole circle
@@ -80903,7 +80903,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/I2C_INT_SDA")
+			(net "/IN_PO6_EXT")
 			(uuid "0d2f7b4d-77d6-4037-8b16-246a55f959a2")
 		)
 		(pad "16" thru_hole circle
@@ -80912,7 +80912,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/TMC_UART")
+			(net "/IN_DEW3")
 			(uuid "626926f8-ef2a-4a91-8d94-1c8e02bc32a8")
 		)
 		(pad "17" thru_hole circle
@@ -80930,7 +80930,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/STEP3")
+			(net "/IN_DEW4")
 			(uuid "86e0b563-7760-4ced-8327-6f64530bc88a")
 		)
 		(pad "19" thru_hole circle
@@ -80939,7 +80939,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/DIR3")
+			(net "/I2C_INT_SCL")
 			(uuid "f91ab1fd-1f99-4d72-9c20-5b448c083a6b")
 		)
 		(pad "20" thru_hole circle
@@ -80957,7 +80957,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/DIAG3")
+			(net "/LINK_SPARE2")
 			(uuid "5943b94c-d993-4685-89c2-7a245052071f")
 		)
 		(pad "22" thru_hole circle
@@ -80966,7 +80966,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/ENN_EXT")
+			(net "/STEP_EFUSE_EN_EXT")
 			(uuid "41a12605-4db2-48f9-8b7f-8b3c532296a5")
 		)
 		(pad "23" thru_hole circle
@@ -80984,7 +80984,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/HOME3")
+			(net "/ENN_EXT")
 			(uuid "063107c3-5e0a-40a1-b19f-fd1cb681d3a5")
 		)
 		(pad "25" thru_hole circle
@@ -80993,7 +80993,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/STEP_EFUSE_EN_EXT")
+			(net "/HOME3")
 			(uuid "73dc3b0f-8f06-4309-b9f5-8f85fbf4d894")
 		)
 		(pad "26" thru_hole circle
@@ -81011,7 +81011,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/IN_PO6_EXT")
+			(net "/DIAG3")
 			(uuid "aca4389a-dccf-4e8c-af8e-e0ec7f57b996")
 		)
 		(pad "28" thru_hole circle
@@ -81020,7 +81020,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/IN_DEW3")
+			(net "/DEN_EXT")
 			(uuid "291b0845-0ef6-4eb4-a066-5808ca69f334")
 		)
 		(pad "29" thru_hole circle
@@ -81038,7 +81038,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/IN_DEW4")
+			(net "/DIR3")
 			(uuid "b132fbf7-3180-42d6-b693-4b99bd2d202e")
 		)
 		(pad "31" thru_hole circle
@@ -81047,7 +81047,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/DEN_EXT")
+			(net "/STEP3")
 			(uuid "4dc2d884-1800-4a7c-a2a0-e783557f690f")
 		)
 		(pad "32" thru_hole circle
@@ -81065,7 +81065,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/LINK_SPARE1")
+			(net "/TMC_UART")
 			(uuid "94e342d3-7d03-4963-a905-b5c047f3972d")
 		)
 		(pad "34" thru_hole circle
@@ -81074,7 +81074,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/LINK_SPARE2")
+			(net "/LINK_SPARE1")
 			(uuid "fe941e98-4669-4aae-bb25-9a57cc2460a2")
 		)
 		(pad "35" thru_hole circle

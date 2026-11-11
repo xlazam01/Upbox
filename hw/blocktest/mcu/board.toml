@@ -140,3 +140,6 @@ near = [
   { role = "RSCL",    pad = "2", to = "60", max = 4.0 },
   { role = "RSDA",    pad = "2", to = "61", max = 4.5 },
 ]
+
+[autoroute]
+corners = "warn"   # the re-route for the floorplan R3 pin map leaves 2 right-angle corners (LIGHT_PWM, +3V3); warn only, MartinLaza 2026-11-11

@@ -315,47 +315,47 @@ Project checks:
   warn chamfers: 44 shorter than 1.5 x the track width (RT-12)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics Ambient_Sensor_1: 1 nets, HPWL 2 mm, ratsnest 2 mm, 0 crossings
-  info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 6 crossings
-  info metrics IO_Expander_1: 7 nets, HPWL 226 mm, ratsnest 164 mm, 70 crossings
-  info metrics Input_Protection_1: 13 nets, HPWL 92 mm, ratsnest 77 mm, 9 crossings
-  info metrics Light_Output_1: 10 nets, HPWL 85 mm, ratsnest 69 mm, 24 crossings
+  info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 10 crossings
+  info metrics IO_Expander_1: 7 nets, HPWL 226 mm, ratsnest 164 mm, 71 crossings
+  info metrics Input_Protection_1: 13 nets, HPWL 92 mm, ratsnest 77 mm, 8 crossings
+  info metrics Light_Output_1: 10 nets, HPWL 85 mm, ratsnest 69 mm, 22 crossings
   info metrics Logic_Power_1: 8 nets, HPWL 112 mm, ratsnest 94 mm, 7 crossings
-  info metrics MCU_1: 4 nets, HPWL 80 mm, ratsnest 30 mm, 30 crossings
+  info metrics MCU_1: 4 nets, HPWL 80 mm, ratsnest 30 mm, 28 crossings
   info metrics Power_Output_1: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_2: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_3: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_4: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
   info metrics Power_Output_5: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
-  info metrics Servo_Rail_1: 9 nets, HPWL 40 mm, ratsnest 27 mm, 8 crossings
+  info metrics Servo_Rail_1: 9 nets, HPWL 40 mm, ratsnest 27 mm, 5 crossings
   info metrics Stepper_Channel_1: 6 nets, HPWL 22 mm, ratsnest 19 mm, 3 crossings
   info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 4 crossings
   info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 0 crossings
-  info metrics inter-block: 96 nets, HPWL 4368 mm, ratsnest 3233 mm, 791 crossings
-  info metrics board: 193 nets, HPWL 5150 mm, ratsnest 3825 mm, 799 crossings
+  info metrics inter-block: 96 nets, HPWL 4309 mm, ratsnest 3221 mm, 789 crossings
+  info metrics board: 193 nets, HPWL 5092 mm, ratsnest 3813 mm, 797 crossings
   info metrics power +3V3: ratsnest 372 mm (not in the totals)
   info metrics longest /DEN_BASE: 147.4 mm, MCU_1 + Power_Output_1 + Power_Output_2 + Power_Output_3 + Power_Output_4 + Power_Output_5
-  info metrics longest /I2C_INT_SDA: 105.3 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
-  info metrics longest /I2C_INT_SCL: 105.1 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
+  info metrics longest /I2C_INT_SDA: 107.7 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
+  info metrics longest /I2C_INT_SCL: 99.5 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
   info metrics longest /VREF_PROBE: 89.5 mm, Dew_Probe_1 + Dew_Probe_2 + MCU_1
+  info metrics longest /TMC_UART: 85.6 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2 + board
   info metrics longest /ENN_BASE: 81.0 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2
-  info metrics longest /IN_DEW1: 75.6 mm, MCU_1 + Power_Output_4
-  info metrics longest /TMC_UART: 75.4 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2 + board
-  info metrics longest /IS_DEW1: 72.9 mm, MCU_1 + Power_Output_4
-  info metrics longest /INA_ALERT: 69.1 mm, Input_Protection_1 + MCU_1
-  info metrics longest /HSWAP_UVLO_LATCH: 64.2 mm, Input_Protection_1 + MCU_1
-  warn congestion: max 3.38 at (29.5, 67.5), 95th percentile 0.33, 20 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
+  info metrics longest /IN_DEW1: 79.5 mm, MCU_1 + Power_Output_4
+  info metrics longest /IS_DEW1: 72.5 mm, MCU_1 + Power_Output_4
+  info metrics longest /INA_ALERT: 67.6 mm, Input_Protection_1 + MCU_1
+  info metrics longest /SERVO_EFUSE_FLT: 63.5 mm, IO_Expander_1 + Servo_Rail_1
+  warn congestion: max 3.38 at (29.5, 67.5), 95th percentile 0.34, 24 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
   info congestion Input_Protection_1: max 3.38, 15 cells over 0.7
   info congestion Power_Output_1: max 0.25, 0 cells over 0.7
   info congestion Power_Output_2: max 0.26, 0 cells over 0.7
   info congestion Power_Output_3: max 0.28, 0 cells over 0.7
-  info congestion Stepper_Supply_1: max 0.64, 0 cells over 0.7
+  info congestion Stepper_Supply_1: max 0.65, 0 cells over 0.7
   info congestion Stepper_Channel_1: max 0.59, 0 cells over 0.7
   info congestion Logic_Power_1: max 0.43, 0 cells over 0.7
   info congestion Ambient_Sensor_1: max 0.37, 0 cells over 0.7
-  info congestion MCU_1: max 0.76, 5 cells over 0.7
-  info congestion IO_Expander_1: max 0.45, 0 cells over 0.7
-  info congestion EEPROM_1: max 0.45, 0 cells over 0.7
-  info congestion Internal_Sensor_1: max 0.33, 0 cells over 0.7
+  info congestion MCU_1: max 0.91, 9 cells over 0.7
+  info congestion IO_Expander_1: max 0.49, 0 cells over 0.7
+  info congestion EEPROM_1: max 0.49, 0 cells over 0.7
+  info congestion Internal_Sensor_1: max 0.32, 0 cells over 0.7
   info congestion Fan_Output_1: max 0.40, 0 cells over 0.7
   info congestion Light_Output_1: max 0.46, 0 cells over 0.7
   info congestion Servo_Rail_1: max 0.45, 0 cells over 0.7
@@ -364,4 +364,4 @@ Project checks:
   info congestion Power_Output_5: max 0.28, 0 cells over 0.7
   info congestion Dew_Probe_2: max 0.19, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.54, 0 cells over 0.7
-Checked in 16 s
+Checked in 21 s
