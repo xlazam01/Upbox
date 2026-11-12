@@ -105,7 +105,7 @@ track = 0.8
 clearance = 0.3           # switched 12 V: the 12 V classes keep 0.3 mm (#105)
 current = 2.0             # twice the 1 A rating (SLVSFC9C 8.4.1 power path); the eFuse trips at 1.27-1.75 A
 # measured along `path`, the L4 run from the Light+ pour to J13.3 (docs/layout/light_output.md)
-carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[55.2, 61.0], [66.5, 61.0], [66.5, 85.1], [85.5, 85.1], [85.5, 104.95], [88.28, 104.95], [88.28, 106.93]] }
+carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[85.55, 50.0], [85.55, 104.95], [88.28, 104.95], [88.28, 106.93]] }
 [[netclass]]
 name = "LightIn"
 pattern = "/Light_Output_1/LIGHT_VIN"   # the Light eFuse output to both paths
@@ -173,27 +173,6 @@ name = "+12V plane"
 # The USBLC6 pins (4 D- / 6 D+) and the MCU's (43 D- below 44 D+) need one crossover whichever way UESD turns: D-
 # takes it on L4 under D+ at the UESD breakout, where there is room. Centreline from a grid search over the placed
 # board, 38 mm, under USB-22's 100 mm.
-[[route]]
-name = "USB D+"
-net = "/USB_DP"
-legs = [
-  { path = [[88.46, 11.75], [88.46, 12.45], [85.845, 12.45], [85.845, 13.35]], width = 0.2 },   # U301 pin 6 down, under CVBUS's GND via, into the pair
-  { path = [[85.845, 13.35], [85.845, 14.165], [84.665, 15.345], [84.045, 15.345], [84.045, 23.55], [83.895, 23.7], [83.62, 23.7], [83.47, 23.85], [83.47, 24.35], [83.62, 24.5], [83.895, 24.5], [84.045, 24.65], [84.045, 25.45], [83.895, 25.6], [83.62, 25.6], [83.47, 25.75], [83.47, 26.25], [83.62, 26.4], [83.895, 26.4], [84.045, 26.55], [84.045, 27.35], [83.895, 27.5], [83.62, 27.5], [83.47, 27.65], [83.47, 28.15], [83.62, 28.3], [83.895, 28.3], [84.045, 28.45], [84.045, 29.25], [83.895, 29.4], [83.62, 29.4], [83.47, 29.55], [83.47, 30.05], [83.62, 30.2], [83.895, 30.2], [84.045, 30.35], [84.045, 44.865], [81.16, 47.75], [79.5, 47.75]], width = 0.26 },
-  { path = [[79.5, 47.75], [77.67, 47.75]], width = 0.2 },   # to pin 44, past the SWDIO via
-]
-
-[[route]]
-name = "USB D-"
-net = "/USB_DM"
-vias = [[86.15, 11.55], [86.55, 13.0]]
-legs = [
-  { path = [[88.46, 9.85], [87.7, 9.85], [87.15, 9.3], [86.15, 9.3], [86.15, 11.55]], width = 0.2 },   # U301 pin 4 over CVBUS
-  { path = [[86.15, 11.55], [86.15, 12.6], [86.55, 13.0]], width = 0.2, layer = "B.Cu" },   # the one crossover, under D+
-  { path = [[86.55, 13.0], [86.255, 13.295], [86.255, 13.35]], width = 0.2 },
-  { path = [[86.255, 13.35], [86.255, 14.335], [84.835, 15.755], [84.455, 15.755], [84.455, 45.035], [81.33, 48.16], [79.5, 48.16]], width = 0.26 },
-  { path = [[79.5, 48.16], [79.41, 48.25], [77.67, 48.25]], width = 0.2 },   # to pin 43
-]
-
 # Receptacle side (#118): J2's rows interleave B6 D+, A7 D-, A6 D+, B7 D-. D+ leaves UESD pin 1 under the body
 # (between its pin columns) and tees up to B6 and A6; D- runs straight up to B7, and A7 joins it through two vias
 # and L4 (a 2 mm stub, USB-25). 0.2 mm, about 5 mm each.
@@ -328,121 +307,150 @@ legs = [
 name = "+3V3 trunk"
 net = "+3V3"
 legs = [
-  { path = [[47.138, 47.287], [46.838, 47.287], [46.788, 47.337], [46.788, 48.162], [46.863, 48.237], [47.138, 48.237]], width = 0.3 },
-  { path = [[69.938, 39.988], [69.562, 39.988]], width = 0.3 },
-  { path = [[47.137, 48.287], [46.837, 48.287], [46.512, 48.612]], width = 0.3 },
+  { path = [[53.638, 48.237], [53.363, 48.237], [53.288, 48.162], [53.288, 47.338], [53.339, 47.287], [53.638, 47.287]], width = 0.3 },
+  { path = [[53.012, 48.612], [53.337, 48.287], [53.637, 48.287]], width = 0.3 },
   { path = [[32.038, 98.962], [32.038, 98.512]], width = 0.3 },
-  { path = [[59.987, 98.962], [59.987, 98.512]], width = 0.3 },
-  { path = [[73.163, 91.413], [73.013, 91.413], [72.538, 90.938]], width = 0.3 },
-  { path = [[62.338, 25.087], [62.487, 25.087], [62.963, 25.563]], width = 0.3 },
-  { path = [[84.737, 98.813], [83.763, 98.813]], width = 0.3 },
+  { path = [[59.987, 98.512], [59.987, 98.962]], width = 0.3 },
+  { path = [[72.538, 90.937], [72.688, 90.937], [73.163, 91.413]], width = 0.3 },
+  { path = [[62.963, 25.562], [62.812, 25.562], [62.338, 25.087]], width = 0.3 },
   { path = [[77.987, 12.612], [78.562, 12.612]], width = 0.3 },
-  { path = [[34.038, 49.413], [34.562, 49.413]], width = 0.3 },
-  { path = [[93.912, 15.713], [94.613, 15.713]], width = 0.3 },
-  { path = [[17.562, 67.512], [18.913, 67.512]], width = 0.3 },
+  { path = [[41.062, 49.413], [40.538, 49.413]], width = 0.3 },
+  { path = [[94.613, 15.713], [93.912, 15.713]], width = 0.3 },
+  { path = [[18.913, 67.537], [17.562, 67.537]], width = 0.3 },
   { path = [[83.288, 1.262], [82.638, 1.262]], width = 0.3 },
-  { path = [[45.938, 46.937], [46.238, 47.237], [47.138, 47.237]], width = 0.3 },
+  { path = [[52.438, 46.937], [52.738, 47.237], [53.638, 47.237]], width = 0.3 },
   { path = [[81.263, 1.262], [80.638, 1.262]], width = 0.3 },
-  { path = [[44.438, 49.087], [44.438, 49.862], [44.964, 50.388], [45.862, 50.388], [46.162, 50.088], [46.162, 49.187]], width = 0.3 },
-  { path = [[65.563, 48.237], [65.288, 48.237], [64.438, 47.387]], width = 0.3 },
-  { path = [[72.438, 38.963], [71.563, 39.838], [70.562, 39.838]], width = 0.3 },
+  { path = [[50.938, 49.087], [50.938, 49.487]], width = 0.3 },
+  { path = [[50.938, 49.487], [50.938, 50.162], [51.312, 50.537], [52.513, 50.537], [52.838, 50.212], [52.838, 49.612]], width = 0.3, layer = "In2.Cu" },
+  { path = [[52.838, 49.612], [52.838, 49.187]], width = 0.3 },
+  { path = [[55.638, 63.163], [55.912, 63.163], [56.763, 64.012]], width = 0.3 },
+  { path = [[44.338, 81.737], [44.338, 81.338]], width = 0.3 },
+  { path = [[44.338, 81.338], [43.463, 80.463], [43.463, 79.388]], width = 0.3, layer = "In2.Cu" },
+  { path = [[43.463, 79.388], [43.463, 78.963]], width = 0.3 },
+  { path = [[36.938, 49.262], [37.938, 50.262], [39.988, 50.262], [40.138, 50.112]], width = 0.3, layer = "In2.Cu" },
+  { path = [[40.138, 50.112], [40.138, 49.712]], width = 0.3 },
+  { path = [[82.763, 93.588], [83.188, 93.588]], width = 0.3 },
+  { path = [[83.188, 93.588], [83.513, 93.588], [84.737, 92.362], [84.737, 91.138], [84.037, 90.438]], width = 0.3, layer = "In2.Cu" },
+  { path = [[84.037, 90.438], [84.737, 90.438]], width = 0.3 },
   { path = [[92.588, 33.688], [91.688, 32.788]], width = 0.3 },
-  { path = [[88.188, 32.788], [88.188, 33.188]], width = 0.3 },
-  { path = [[88.188, 33.188], [87.188, 34.188]], width = 0.3, layer = "In2.Cu" },
-  { path = [[63.987, 46.963], [63.987, 46.088], [63.112, 45.213], [60.062, 45.213], [59.887, 45.388], [59.887, 46.662], [59.462, 47.087]], width = 0.3 },
-  { path = [[52.763, 22.837], [52.362, 22.436]], width = 0.3 },
-  { path = [[52.362, 22.437], [52.713, 22.086], [52.713, 18.062]], width = 0.3, layer = "In2.Cu" },
+  { path = [[61.737, 64.312], [61.312, 64.738], [61.312, 66.188]], width = 0.3 },
+  { path = [[61.312, 66.188], [57.787, 66.188], [57.062, 65.463], [57.062, 64.863]], width = 0.3, layer = "In2.Cu" },
+  { path = [[57.062, 64.863], [57.062, 64.437]], width = 0.3 },
+  { path = [[52.763, 22.837], [52.362, 22.437]], width = 0.3 },
+  { path = [[52.362, 22.437], [52.713, 22.087], [52.713, 18.062]], width = 0.3, layer = "In2.Cu" },
   { path = [[52.713, 18.062], [52.312, 18.062]], width = 0.3 },
-  { path = [[82.737, 93.663], [83.138, 94.064]], width = 0.3 },
-  { path = [[83.138, 94.063], [82.787, 94.414], [82.787, 98.438]], width = 0.3, layer = "In2.Cu" },
-  { path = [[82.787, 98.438], [83.188, 98.438]], width = 0.3 },
-  { path = [[49.888, 74.487], [49.888, 74.062]], width = 0.3 },
-  { path = [[49.888, 74.062], [53.638, 74.062], [55.237, 72.463]], width = 0.3, layer = "In2.Cu" },
-  { path = [[55.237, 72.463], [55.237, 72.062]], width = 0.3 },
-  { path = [[13.962, 73.088], [13.962, 71.388], [15.187, 70.163], [17.438, 70.163]], width = 0.3 },
-  { path = [[17.438, 70.163], [17.438, 68.687]], width = 0.3, layer = "B.Cu" },
-  { path = [[17.438, 68.687], [17.438, 68.288]], width = 0.3 },
-  { path = [[69.013, 39.737], [69.013, 35.737]], width = 0.3 },
-  { path = [[69.013, 35.737], [68.662, 35.386], [68.662, 33.713]], width = 0.3, layer = "In2.Cu" },
-  { path = [[68.662, 33.713], [68.662, 33.312]], width = 0.3 },
-  { path = [[37.963, 78.963], [37.963, 79.388]], width = 0.3 },
-  { path = [[37.963, 79.388], [37.188, 80.163], [34.487, 80.163], [32.763, 78.439], [32.763, 77.738], [31.987, 76.962]], width = 0.3, layer = "In2.Cu" },
-  { path = [[31.987, 76.963], [31.562, 76.963]], width = 0.3 },
-  { path = [[43.938, 48.987], [43.763, 49.162], [42.738, 49.162]], width = 0.3 },
-  { path = [[42.738, 49.162], [36.888, 49.162]], width = 0.3, layer = "B.Cu" },
-  { path = [[36.888, 49.162], [36.463, 49.162]], width = 0.3 },
-  { path = [[67.088, 48.213], [67.388, 48.213], [67.763, 47.838], [67.763, 41.338], [68.938, 40.163]], width = 0.3 },
-  { path = [[50.963, 38.538], [46.788, 42.713]], width = 0.3 },
-  { path = [[46.788, 42.713], [46.788, 45.713]], width = 0.3, layer = "B.Cu" },
-  { path = [[46.788, 45.713], [46.788, 47.163], [46.863, 47.238], [47.138, 47.238]], width = 0.3 },
-  { path = [[31.513, 66.762], [32.388, 66.762], [33.762, 65.388], [34.138, 65.388]], width = 0.3 },
-  { path = [[34.138, 65.388], [35.162, 65.388], [35.537, 65.763], [35.537, 69.888], [33.763, 71.662], [33.763, 72.663], [33.787, 72.687], [33.787, 75.362], [32.186, 76.963], [31.987, 76.963]], width = 0.3, layer = "In2.Cu" },
+  { path = [[83.188, 98.438], [82.787, 98.438]], width = 0.3 },
+  { path = [[82.787, 98.438], [83.188, 98.038], [83.188, 93.587]], width = 0.3, layer = "In2.Cu" },
+  { path = [[83.188, 93.587], [82.763, 93.587]], width = 0.3 },
+  { path = [[41.838, 49.687], [41.838, 50.113]], width = 0.3 },
+  { path = [[41.838, 50.113], [44.963, 53.238], [45.238, 53.238]], width = 0.3, layer = "In2.Cu" },
+  { path = [[45.238, 53.238], [45.638, 53.238]], width = 0.3 },
+  { path = [[46.263, 53.237], [46.663, 53.237]], width = 0.3 },
+  { path = [[46.663, 53.237], [50.413, 49.487], [50.938, 49.487]], width = 0.3, layer = "In2.Cu" },
+  { path = [[50.938, 49.487], [50.938, 49.087]], width = 0.3 },
+  { path = [[90.863, 93.987], [90.863, 93.563]], width = 0.3 },
+  { path = [[90.863, 93.563], [86.338, 93.563], [84.713, 91.938], [84.713, 91.113], [84.038, 90.438]], width = 0.3, layer = "In2.Cu" },
+  { path = [[84.038, 90.438], [84.738, 90.438]], width = 0.3 },
+  { path = [[45.638, 53.237], [45.238, 53.237]], width = 0.3 },
+  { path = [[45.238, 53.237], [44.463, 53.237], [40.263, 57.437]], width = 0.3, layer = "In2.Cu" },
+  { path = [[40.263, 57.437], [40.263, 57.838]], width = 0.3 },
+  { path = [[43.463, 78.963], [43.463, 79.388]], width = 0.3 },
+  { path = [[43.463, 79.388], [43.463, 78.163], [48.338, 73.288]], width = 0.3, layer = "In2.Cu" },
+  { path = [[48.338, 73.288], [48.338, 72.863]], width = 0.3 },
+  { path = [[44.338, 81.738], [44.338, 81.338]], width = 0.3 },
+  { path = [[44.338, 81.338], [42.713, 82.963], [35.562, 82.963], [34.712, 83.813]], width = 0.3, layer = "In2.Cu" },
+  { path = [[44.662, 82.363], [44.662, 82.762]], width = 0.3 },
+  { path = [[44.662, 82.762], [52.387, 82.762], [54.962, 85.338]], width = 0.3, layer = "In2.Cu" },
+  { path = [[54.962, 85.338], [54.962, 84.913]], width = 0.3 },
   { path = [[78.013, 12.237], [78.413, 11.837]], width = 0.3 },
   { path = [[78.413, 11.837], [78.413, 3.487], [79.738, 2.162]], width = 0.3, layer = "In2.Cu" },
   { path = [[79.738, 2.162], [79.738, 1.737]], width = 0.3 },
-  { path = [[89.938, 69.888], [90.288, 69.538]], width = 0.3 },
-  { path = [[90.288, 69.537], [91.537, 69.537], [96.088, 74.088], [96.088, 76.638]], width = 0.3, layer = "In2.Cu" },
-  { path = [[96.088, 76.638], [95.463, 77.263], [95.463, 80.687]], width = 0.3 },
-  { path = [[37.963, 79.388], [37.963, 79.238], [42.313, 74.888], [49.038, 74.888]], width = 0.3, layer = "In2.Cu" },
-  { path = [[49.038, 74.888], [49.463, 74.888]], width = 0.3 },
-  { path = [[60.237, 97.987], [60.662, 97.987]], width = 0.3 },
-  { path = [[60.662, 97.987], [67.186, 91.463], [70.062, 91.463]], width = 0.3, layer = "In2.Cu" },
-  { path = [[70.062, 91.463], [71.688, 91.463], [72.162, 90.989]], width = 0.3 },
-  { path = [[85.987, 34.588], [74.112, 34.588], [72.987, 35.713]], width = 0.3, layer = "In2.Cu" },
-  { path = [[72.987, 35.713], [72.987, 38.538]], width = 0.3 },
-  { path = [[79.987, 13.037], [80.412, 13.037]], width = 0.3 },
-  { path = [[80.412, 13.037], [84.713, 13.037], [87.164, 15.488], [88.938, 15.488], [89.463, 14.963], [94.312, 14.963]], width = 0.3, layer = "In2.Cu" },
-  { path = [[94.312, 14.963], [94.312, 15.138], [93.912, 15.538]], width = 0.3 },
-  { path = [[91.812, 29.312], [91.812, 28.888]], width = 0.3 },
-  { path = [[91.812, 28.888], [94.312, 26.388], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
-  { path = [[94.312, 16.463], [94.312, 16.338], [93.887, 15.913]], width = 0.3 },
-  { path = [[33.787, 49.713], [33.787, 50.713]], width = 0.3 },
-  { path = [[33.787, 50.713], [33.787, 58.688]], width = 0.3, layer = "B.Cu" },
-  { path = [[33.787, 58.688], [33.787, 63.238], [33.438, 63.587], [33.438, 64.688], [34.138, 65.388]], width = 0.3, layer = "In2.Cu" },
-  { path = [[83.138, 94.063], [86.389, 90.812], [88.987, 90.812], [96.037, 83.762], [96.037, 81.713]], width = 0.3, layer = "In2.Cu" },
-  { path = [[96.037, 81.713], [95.562, 81.238]], width = 0.3 },
+  { path = [[48.763, 72.438], [49.163, 72.438]], width = 0.3 },
+  { path = [[49.163, 72.438], [53.688, 67.913], [53.688, 63.163]], width = 0.3, layer = "In2.Cu" },
+  { path = [[53.688, 63.163], [54.113, 63.163]], width = 0.3 },
+  { path = [[31.513, 66.762], [32.338, 66.762], [32.562, 66.538], [32.562, 65.663]], width = 0.3 },
+  { path = [[32.562, 65.663], [32.562, 63.338], [33.463, 62.438], [34.588, 62.438], [35.287, 61.738], [35.287, 60.638], [36.013, 59.913], [37.763, 59.913], [39.412, 58.262]], width = 0.3, layer = "In2.Cu" },
+  { path = [[39.412, 58.262], [39.838, 58.262]], width = 0.3 },
+  { path = [[54.113, 63.163], [53.688, 63.163]], width = 0.3 },
+  { path = [[53.688, 63.163], [46.663, 56.138], [46.663, 53.237]], width = 0.3, layer = "In2.Cu" },
+  { path = [[46.663, 53.237], [46.263, 53.237]], width = 0.3 },
   { path = [[32.213, 97.913], [32.213, 97.487]], width = 0.3 },
-  { path = [[32.213, 97.487], [37.963, 91.737], [37.963, 79.388]], width = 0.3, layer = "In2.Cu" },
-  { path = [[37.963, 79.388], [37.963, 78.963]], width = 0.3 },
-  { path = [[24.438, 27.862], [23.962, 27.862]], width = 0.3 },
-  { path = [[23.962, 27.862], [26.888, 30.788], [31.263, 30.788], [36.162, 35.687]], width = 0.3, layer = "In2.Cu" },
-  { path = [[36.162, 35.687], [36.162, 48.562], [34.612, 50.112]], width = 0.3, layer = "B.Cu" },
-  { path = [[34.612, 50.112], [34.037, 49.537]], width = 0.3 },
-  { path = [[55.238, 72.062], [55.238, 72.463]], width = 0.3 },
-  { path = [[55.238, 72.463], [55.238, 75.937], [62.312, 83.011], [62.312, 83.588], [65.812, 87.088], [67.312, 87.088], [68.363, 88.139], [68.363, 89.762], [70.062, 91.461]], width = 0.3, layer = "In2.Cu" },
+  { path = [[32.213, 97.487], [33.613, 96.087], [33.613, 84.912]], width = 0.3, layer = "In2.Cu" },
+  { path = [[54.963, 84.913], [54.963, 85.338]], width = 0.3 },
+  { path = [[54.963, 85.338], [55.138, 85.338], [59.938, 90.138], [59.938, 97.487]], width = 0.3, layer = "In2.Cu" },
+  { path = [[59.938, 97.487], [59.938, 97.913]], width = 0.3 },
+  { path = [[72.087, 90.987], [72.087, 91.362], [71.812, 91.638], [70.062, 91.638]], width = 0.3 },
+  { path = [[70.062, 91.638], [65.787, 91.638], [59.938, 97.487]], width = 0.3, layer = "In2.Cu" },
+  { path = [[79.888, 13.138], [79.888, 13.562]], width = 0.3 },
+  { path = [[79.888, 13.562], [82.987, 16.662], [94.113, 16.662], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
+  { path = [[94.312, 16.463], [94.312, 16.338], [93.887, 15.912]], width = 0.3 },
+  { path = [[62.513, 63.588], [65.538, 63.588]], width = 0.3 },
+  { path = [[65.538, 63.588], [66.688, 63.588], [70.238, 60.037], [76.188, 60.037], [76.938, 60.787], [76.938, 62.287]], width = 0.3, layer = "In2.Cu" },
+  { path = [[76.938, 62.287], [76.938, 62.737]], width = 0.3 },
+  { path = [[91.812, 29.312], [91.812, 28.888]], width = 0.3 },
+  { path = [[91.812, 28.888], [94.438, 26.262], [94.438, 16.588], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
 ]
-vias = [[88.188, 33.188], [52.362, 22.437], [52.713, 18.062], [83.138, 94.063], [82.787, 98.438], [49.888, 74.062], [55.237, 72.463], [17.438, 70.163], [17.438, 68.687], [69.013, 35.737], [68.662, 33.713], [37.963, 79.388], [31.987, 76.963], [42.738, 49.162], [36.888, 49.162], [46.788, 42.713], [46.788, 45.713], [34.138, 65.388], [78.413, 11.837], [79.738, 2.162], [90.288, 69.537], [96.088, 76.638], [49.038, 74.888], [60.662, 97.987], [70.062, 91.463], [72.987, 35.713], [80.412, 13.037], [94.312, 14.963], [91.812, 28.888], [94.312, 16.463], [33.787, 50.713], [33.787, 58.688], [96.037, 81.713], [32.213, 97.487], [23.962, 27.862], [36.162, 35.687], [34.612, 50.112]]
-via = [0.45, 0.2]
-
-[[route]]
-name = "+12V_IN stitch"
-net = "+12V_IN"
-legs = [
-  { path = [[36.062, 75.813], [35.763, 75.813], [35.638, 75.688], [35.638, 75.262]], width = 0.3 },
-  { path = [[59.138, 78.888], [58.888, 79.138], [58.888, 80.012], [58.713, 80.187], [58.713, 81.512]], width = 0.2 },
-  { path = [[27.763, 78.687], [27.763, 78.963], [27.837, 79.037], [29.463, 79.037]], width = 0.3 },
-  { path = [[66.763, 25.812], [66.763, 25.412]], width = 0.3 },
-]
-vias = [[35.638, 75.262], [58.713, 81.512], [29.463, 79.037], [66.763, 25.412]]
+vias = [[50.938, 49.487], [52.838, 49.612], [44.338, 81.338], [43.463, 79.388], [40.138, 50.112], [83.188, 93.588], [84.037, 90.438], [61.312, 66.188], [57.062, 64.863], [52.362, 22.437], [52.713, 18.062], [82.787, 98.438], [41.838, 50.113], [45.238, 53.238], [46.663, 53.237], [90.863, 93.563], [40.263, 57.437], [48.338, 73.288], [44.662, 82.762], [54.962, 85.338], [78.413, 11.837], [79.738, 2.162], [49.163, 72.438], [53.688, 63.163], [32.562, 65.663], [39.412, 58.262], [32.213, 97.487], [59.938, 97.487], [70.062, 91.638], [79.888, 13.562], [94.312, 16.463], [65.538, 63.588], [76.938, 62.287], [91.812, 28.888]]
 via = [0.45, 0.2]
 
 [[route]]
 name = "GND stitch"
 net = "GND"
 legs = [
+  { path = [[88.963, 100.337], [88.963, 100.962]], width = 0.3 },
+  { path = [[70.688, 28.162], [70.688, 27.437]], width = 0.3 },
+  { path = [[85.338, 7.888], [86.288, 6.937]], width = 0.3 },
+  { path = [[57.213, 47.737], [57.812, 47.737]], width = 0.3 },
+  { path = [[92.463, 8.912], [92.912, 8.462], [92.912, 7.462]], width = 0.3 },
   { path = [[70.688, 28.713], [71.188, 29.213]], width = 0.3 },
-  { path = [[70.738, 28.588], [71.763, 29.613]], width = 0.3 },
-  { path = [[84.888, 12.962], [84.562, 13.288], [84.562, 14.437], [84.588, 14.463]], width = 0.3 },
+  { path = [[70.738, 28.588], [71.763, 29.612]], width = 0.3 },
   { path = [[91.388, 10.887], [91.763, 11.262], [91.763, 11.487], [91.788, 11.512]], width = 0.3 },
   { path = [[93.363, 7.287], [93.787, 7.287]], width = 0.3 },
-  { path = [[86.288, 7.287], [85.888, 7.287]], width = 0.3 },
   { path = [[86.763, 7.462], [86.763, 7.863]], width = 0.3 },
+  { path = [[86.288, 7.287], [85.888, 7.287]], width = 0.3 },
   { path = [[93.262, 7.462], [93.262, 7.863]], width = 0.3 },
-  { path = [[59.188, 14.238], [60.013, 15.063], [60.013, 15.437]], width = 0.3 },
+  { path = [[59.188, 14.238], [60.013, 15.062], [60.013, 15.437]], width = 0.3 },
   { path = [[76.312, 102.262], [75.812, 101.762], [75.812, 101.163]], width = 0.3 },
   { path = [[57.612, 99.513], [57.037, 98.938]], width = 0.3 },
+  { path = [[69.562, 54.687], [69.162, 54.687], [69.037, 54.812], [69.037, 56.187], [69.212, 56.362]], width = 0.3 },
 ]
-vias = [[71.188, 29.213], [71.763, 29.612], [84.588, 14.462], [91.788, 11.512], [93.787, 7.287], [85.888, 7.287], [86.763, 7.863], [93.262, 7.863], [60.013, 15.437], [75.812, 101.163], [57.037, 98.938]]
+vias = [[71.188, 29.213], [71.763, 29.612], [91.788, 11.512], [93.787, 7.287], [86.763, 7.863], [85.888, 7.287], [93.262, 7.863], [60.013, 15.437], [75.812, 101.163], [57.037, 98.938], [69.212, 56.362]]
+via = [0.45, 0.2]
+
+[[route]]
+name = "+12V_IN stitch"
+net = "+12V_IN"
+legs = [
+  { path = [[41.213, 75.813], [40.913, 75.813], [40.788, 75.688], [40.788, 75.262]], width = 0.3 },
+  { path = [[73.163, 64.888], [73.163, 65.163], [73.238, 65.237], [74.013, 65.237], [74.488, 64.762]], width = 0.3 },
+  { path = [[66.763, 25.812], [66.763, 25.412]], width = 0.3 },
+]
+vias = [[40.788, 75.262], [74.488, 64.762], [66.763, 25.412]]
+via = [0.45, 0.2]
+
+# USB pair (#119, floorplan R3), from scratch mkusb2.py. L1 from pins 43/44 under the MCU, out past its top right
+# corner (between pin 17 and the PF1 via), past the IO expander's corner and RPWR; L4 from about (66, 42) to the
+# clamp, as netroute found for D+. D- runs on D+'s left, 0.45 to 0.5 mm away. D+ 71.9 mm, D- 75.4 mm.
+[[route]]
+name = "USB D+"
+net = "/USB_DP"
+legs = [
+  { path = [[44.288, 63.588], [47.548, 63.588], [55.700, 55.436], [55.700, 52.586], [59.698, 48.588], [59.988, 48.588], [66.538, 42.038]], width = 0.2 },
+  { path = [[66.538, 42.038], [88.413, 20.162], [88.413, 12.462]], width = 0.2, layer = "B.Cu" },
+  { path = [[88.413, 12.462], [88.413, 12.037]], width = 0.2 },
+]
+vias = [[66.538, 42.038], [88.413, 12.462]]
+via = [0.45, 0.2]
+
+[[route]]
+name = "USB D-"
+net = "/USB_DM"
+legs = [
+  { path = [[44.288, 63.088], [47.412, 63.088], [55.250, 55.250], [55.250, 52.400], [59.562, 48.088], [59.781, 48.088], [65.689, 42.179]], width = 0.2 },
+  { path = [[65.689, 42.179], [87.913, 19.955], [87.913, 8.900]], width = 0.2, layer = "B.Cu" },
+  { path = [[87.913, 8.900], [88.463, 9.450], [88.463, 9.850]], width = 0.2 },
+]
+vias = [[65.689, 42.179], [87.913, 8.900]]
 via = [0.45, 0.2]
 
 [[area]]
@@ -512,16 +520,17 @@ pour = { "F.Cu" = [[20.4, 28.4, 32.0, 52.7]], "In2.Cu" = [], "B.Cu" = [[14.9, 28
 vias = { pitch = 3.0, across = 2.5, half = 4.5 }
 ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }, { ref = "C207", pads = ["1"] }]
 [[spine]]
-name = "12V spine J14"       # CBULK to the J14 +12V_IN pins on the L3 plane (#121: ≥ 8 oz·mm for heat)
-net = "+12V_IN"
+name = "12V spine J14"       # CBULK's + pad to the J14 +12V_IN pins (R3, #119): 5.6 mm on L1, L3 and L4, where the
+net = "+12V_IN"              # Rev2 link was 47 mm of L3 plane under the MCU. J14 is THT: its barrels join every layer
 role = "link"
 oz_mm = 8.2               # IPC-2221, 1 oz outer equivalent, 10.8 A through the link (#121)
-path = [[32.5, 46.0], [76.0, 46.0], [76.0, 79.0], [86.0, 79.0]]
-window = 10.0
-layers = { "In2.Cu" = 20.0 }
-pour = []
+path = [[27.4, 39.5], [33.0, 39.5]]   # CBULK + pad edge to the pads of the pin 2-8 column
+window = 5.0
+layers = { "F.Cu" = 10.0, "In2.Cu" = 10.0, "B.Cu" = 10.0 }
+# the IN spine's L1 and L4 pours carried on to the eight pins; L3 is the +12V plane's own copper. Stops 0.6 mm
+# above pins 9/10 (GND, y 46.03); its right edge is 0.4 mm inside J14's courtyard
+pour = { "F.Cu" = [[31.5, 34.5, 37.6, 44.6]], "In2.Cu" = [], "B.Cu" = [[31.5, 34.5, 37.6, 44.6]] }
 current = 10.8            # A through the link in the Extension heat case (#121)
-ends = [{ ref = "Q202", pads = ["2", "3", "5", "6", "7"] }]   # the link leaves the L1 QHS sources on L3
 
 [panel]
 gap = 1.0               # DRAFT: board edge to end-plate inner face, board centred in the tube
@@ -584,19 +593,18 @@ ref = "J13"  # Flat Panel Port, Micro-Fit 2x2
 at = [88.275, 109.932]
 rotation = 180
 [[part]]
-ref = "J14"  # 2x20 board link, bottom side; also the Extension's third support.
-             # Courtyard 8.4 mm from the slot root, clear of the bottom corner boss (#92)
-at = [89.3, 83.14]
-side = "bottom"
+ref = "J14"  # 2x20 board link; also the Extension's third support. Floorplan R3 (#119, MartinLaza 2026-11-11): left
+             # half, top side, pin 1 at the back: its eight +12V_IN pins (1-8, y 35.9-43.5) beside CBULK's + pad
+at = [36.47, 35.87]      # pin 1; pin 2 at x 33.93, pin 39/40 at y 84.13. Courtyard x 32.1-38.3, y 34.1-85.9
 [[part]]
-ref = "J16"  # Fan (#83), JST PH 4-pin vertical, bottom of the Fan Output rect: FAN_VP from the eFuse on its left, PWM and
-             # tach parts above it. Pads below y 56, out of the J14 spine's In2 window (y 36-56), so they don't cut the +12V plane
-at = [47.34, 78.6]      # Rev2 (#192): with the Fan Output block, 20 mm toward the front
+ref = "J16"  # Fan (#83), JST PH 4-pin vertical. R3 (#119): turned upright on the right of the Fan Output block, pin 1
+             # (GND) at the top: FAN_VP from the eFuse's DOUT on its left into pin 2, the tach and PWM parts below pins 3-4
+at = [53.5, 74.4]       # 6.2 mm right of Rev2's spot: the block lost x 32-38.5 to J14 and ends at the Servo Rail (x 56)
+rotation = 270
 [[part]]
-ref = "J15"  # SWD (DNP), JST PH 3-pin vertical: GND, SWCLK, SWDIO upward, above U801's pins 45-46 (#117). Pads above
-             # y 41, out of the J14 spine's In2 window (y 41-51 on the y 46 leg), clear of J14 and L301
-at = [81.0, 39.5]
-rotation = 90
+ref = "J15"  # SWD (DNP), JST PH 3-pin vertical: GND, SWCLK, SWDIO left to right. R3 (#119): above the EEPROM, in the
+             # area H3 left; the MCU's SWD pins face J14 now, with no room for a header beside them. SWCLK and SWDIO
+at = [41.5, 41.35]       # come up on L4 from U801's pins 46/45 (block copper in [placement.mcu])
 [[part]]
 ref = "D1903"  # power LED, behind its own back-panel light pipe (REQ-IO), in the space SW1 left (#102). 2.2 mm right
 at = [79.95, 2.2]   # for the SJ1-42534's ring-2 pad (#194)
@@ -614,10 +622,11 @@ rotation = 90
 # Two holes; the 2x20 link is the third support (MartinLaza, 2026-10-26).
 [[hole]]
 ref = "H3"
-at = [41.5, 34.0]        # floorplan Rev2 (#192, MartinLaza 2026-10-29): J11's column went to Stepper Channel 1
+at = [79.5, 21.5]        # floorplan R3 (#119, MartinLaza 2026-11-12): back right, in the free area between Stepper Supply and Logic Power;
+                         # its keep-out leaves x 83-84.5 beside Logic Power for the USB pair
 [[hole]]
 ref = "H2"
-at = [23.7, 99.0]        # #194: 6.8 mm left, so Dew Probe 1's clamp can sit above the MJ1-3510's tip pad (x 31.3)
+at = [93.0, 101.9]       # floorplan R3 (#119, MartinLaza 2026-11-12): front right, above J13, right of the Light+ and Servo V+ lanes
 locked = false   # start position only: free to move for the 12 V input power path in placement (MartinLaza 2026-10-28)
 
 [holes]
@@ -645,11 +654,11 @@ rect = [94.0, 0.0, 99.0, 118.0]
 layers = "bottom_parts"
 [[keepout]]
 name = "H2 standoff"     # DRAFT (#98): the Extension's standoff and screw head; follows H2 (#194)
-rect = [20.2, 95.5, 27.2, 102.5]
+rect = [89.5, 98.4, 96.5, 105.4]
 layers = "copper"
 [[keepout]]
-name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head (#116 O1b: under J11)
-rect = [38.0, 30.5, 45.0, 37.5]
+name = "H3 standoff"     # DRAFT (#98): the Extension's metal standoff and screw head; follows H3 (R3)
+rect = [76.0, 18.0, 83.0, 25.0]
 layers = "copper"
 
 # Mating counterparts, drawn on the "Counterparts" user layer: a top-view
@@ -779,39 +788,39 @@ sheet = "Ambient_Sensor_1"   # J3
 rects = [[79, 4, 84.5, 8.8], [77.1, 8.8, 84.6, 15]]   # right of the SJ1-42534's pads, then under its tail (#194)
 at = [81.1, 6.6]          # UESD, jack-side pins facing J3 (docs/layout/ambient_sensor.md)
 [[block]]
-sheet = "MCU_1"   # beside the J14 pins; also J15 (SWD). Rev2 (#192): also Stepper Channel 1's old area
-rects = [[56, 44, 84.5, 64], [71, 15, 84.5, 44]]
-at = [72.0, 49.5]         # U1 (#117), 3 mm left of #117's x 75 for the fan-out to J14 (refinement R2 P2,
-                          # docs/layout/refinement_r2.md); the crystal and NRST cap end above the Light+ hop (F.Cu y 60-62)
+sheet = "MCU_1"   # R3 (#119, MartinLaza 2026-11-11): board centre, where Light Output's driver was, turned 180° so
+rects = [[38.5, 51, 65, 71.5]]   # pins 33-48 face J14 and the supply and crystal side faces Light Output
+at = [49.2, 61.9]         # U1: its courtyard 0.1 mm left of the Servo Rail's QSELA, the crystal 0.45 mm under the IO row,
+rotation = 180            # FBREF 0.4 mm above the Servo Rail's RGSB; 1.3 mm from RBOOT's courtyard to J14's
 refs = ["J15"]
 [[block]]
 sheet = "IO_Expander_1"   # shares its row with EEPROM_1; the MCU side of U1 faces the EEPROM (docs/layout/io_expander_eeprom.md)
-rects = [[32, 44, 56, 51]]
-at = [49.5, 47.5]         # U1, the TCA6416A: swapped with the EEPROM and turned 180°, nearer the MCU and the eFuses
+rects = [[38.5, 43.7, 61, 51]]
+at = [56.0, 47.5]         # U1, the TCA6416A: swapped with the EEPROM and turned 180°, nearer the MCU and the eFuses; R3: 6.5 mm right for J14
 rotation = 180            # it drives (refinement R2 P1, docs/layout/refinement_r2.md)
 [[block]]
 sheet = "EEPROM_1"   # shares its row with IO_Expander_1; bus pins towards the IO expander
-rects = [[32, 44, 56, 51]]
-at = [38.0, 47.5]         # U1, the AT24C256C (R2 P1): 1 mm right of x 37 so C2001 clears Q202's courtyard
+rects = [[38.5, 43.7, 61, 51]]
+at = [44.5, 47.5]         # U1, the AT24C256C; R3 (#119): 6.5 mm right, C2001 0.5 mm clear of J14's courtyard
 rotation = 180
 [[block]]
-sheet = "Internal_Sensor_1"   # #188: the SHT40 for the inside air, in the free area right of H3, above the IO row
+sheet = "Internal_Sensor_1"   # #188: the SHT40 for the inside air, above the IO row. R3: stays here; 6.5 mm right it would sit on Stepper Channel 1's CVS4
 rects = [[46, 34, 55, 42]]
 at = [50.5, 38.0]         # U1 (thermal-path rule 12: away from the switch row, the input path and the drivers)
 [[block]]
-sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN), swapped with Light
-rects = [[32, 70, 56, 82]]
-at = [37.25, 75.6]        # U1, the TPS259470L (docs/layout/fan_output.md); 0.25 mm left so the 1206 COUT fits
+sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN). R3 (#119): right of J14
+rects = [[38.5, 71, 56, 82], [44, 82, 56, 88.5]]
+at = [42.4, 75.6]         # U1, the TPS259470L (docs/layout/fan_output.md): CIN's courtyard 0.5 mm right of J14's
 refs = ["J16"]
 [[block]]
-sheet = "Light_Output_1"   # Rev2 (#192): swapped with Fan Output
-rects = [[32, 51, 56, 70], [20, 74, 32, 92]]
-at = [40.1, 67.8]         # U2, the LM3409 (docs/layout/light_output.md); rect B takes the eFuse
-anchor = [44, 51]
+sheet = "Light_Output_1"   # R3 (#119): right of the MCU, where the MCU and the J14 pins were
+rects = [[66.5, 36.5, 91.2, 56.3], [66.5, 56.3, 77.2, 69], [77.2, 56.3, 84.5, 59.9]]
+at = [75.0, 54.0]         # U2, the LM3409 (docs/layout/light_output.md); the eFuse sits under it
+anchor = [73, 54]
 [[block]]
 sheet = "Servo_Rail_1"   # J13
-rects = [[56, 64, 84.5, 80], [84.5, 85, 96.5, 104], [91.2, 56, 96.5, 85], [56, 80, 62, 94]]
-at = [58.8, 76.0]         # U1, the TPS5430: power pins down into the [56, 80, 62, 94] rect (docs/layout/servo_rail.md)
+rects = [[77.2, 59.9, 84.5, 86.2], [84.5, 56.3, 96.5, 98.4], [84.5, 98.4, 89.5, 105.5]]
+at = [80.0, 72.0]         # U1, the TPS5430: power pins down into the [56, 80, 62, 94] rect (docs/layout/servo_rail.md)
 anchor = [59, 76]
 [[block]]
 sheet = "Power_Output_4"   # J9
@@ -826,7 +835,7 @@ rects = [[27.5, 92, 34, 104]]
 at = [32.05, 100.75]      # UESD.1 above J4's tip pad (MJ1-3510 / SJ1-351x pad #2, x 31.34, #194), right of H2's keep-out
 [[block]]
 sheet = "Power_Output_5"   # J10
-rects = [[34, 82, 50, 105.2], [50, 82, 56, 94]]   # down to J18's courtyard (y 105.28, #188)
+rects = [[34, 82, 44, 105.2], [44, 88.5, 56, 94], [44, 94, 50, 105.2]]   # down to J18's courtyard (y 105.28, #188); R3: [44, 82, 56, 88.5] went to Fan Output
 at = [41.5, 98.3]         # as PO4: OUT pins towards J10 below, the OUT pour centred on J10 pin 1 (x 41.35)
 rotation = 270
 placement = "power_output_5"
@@ -837,7 +846,7 @@ rects = [[50, 94, 62, 104]]
 at = [60.0, 100.75]       # as Dew_Probe_1 at J5's tip pad (x 60.5), 1.6 mm further left so UESD stays out of Stepper Channel 2's rect (x 62)
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
-rects = [[62, 80, 84.5, 104]]
+rects = [[62, 80, 77.2, 104], [77.2, 86.2, 84.5, 104]]
 at = [76.0, 93.0]         # U1, turned 180° so the top row faces J12 (docs/layout/stepper_channel.md)
 rotation = 180
 placement = "stepper_channel_2"
@@ -890,7 +899,7 @@ place = [
   { role = "TPPGD", at = [21.54, 27.00], rotation = 0 },   # #175: /HSWAP_PGD, 1.5 mm from its pin (near)
   { role = "TPALERT", at = [6.11, 36.40], rotation = 0 },   # #175: /INA_ALERT, 1.5 mm from its pin (near)
   { role = "TPTAP", at = [11.79, 36.45], rotation = 0 },   # #175: /+12V_TAP, 1.8 mm from its pin (near)
-  { role = "TPGND", at = [22.56, 31.75], rotation = 0 },   # #175: GND, 1.8 mm from its pin (near)
+  { role = "TPGND", at = [22.02, 31.75], rotation = 0 },   # #175: GND, 1.8 mm from its pin (near); R3: 0.54 mm left, out of J14's courtyard
 ]
 copper = [
   # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
@@ -1187,9 +1196,12 @@ near = [
 [placement.servo_rail]
 anchor = "U1"
 anchor_rotation = 270
+# Floorplan R3 (MartinLaza 2026-11-12): the buck column (U1, ladder, select FETs, CIN, D1) stands right of the Light
+# eFuse; L1 lies to its right, COUT1 above L1 where H3 was, COUT2 under L1, the eFuse under COUT2 and J13 below.
+# The rail runs down the right edge on F.Cu, so L4 keeps x 84.6-86.5 free for Light+ all the way.
 place = [
-  { role = "L1", at = [9.8, -1.35], rotation = 0 },  # pin 1 (PH) left, at U1 pin 8; pin 2 (rail) right, into COUT1
-  { role = "COUT1", at = [21.15, -1.35], rotation = 90 },  # + down, on the rail pour to the J14 column
+  { role = "L1", at = [9.6, -1.3], rotation = 0 },  # pin 1 (PH) left, at U1 pin 8; pin 2 (rail) right
+  { role = "COUT1", at = [10.9, -11.15], rotation = 180 },  # + right, on the rail strip above L1's pad 2
   { role = "CBOOT", at = [2.1, -4.9], rotation = 270 },  # BOOT pad down on pin 1, the PH pad 2 mm from the PH pour
   { role = "RFB2", at = [-2.25, -4.8], rotation = 90 },  # VSENSE ladder above pin 4, VSENSE pads down
   { role = "RFB1", at = [-1.15, -4.8], rotation = 270 },
@@ -1201,28 +1213,28 @@ place = [
   { role = "RGSB", at = [3.2, -11.4], rotation = 180 },
   { role = "CIN1", at = [-1.6, 6.3], rotation = 270 },  # + up under VIN (pin 7)
   { role = "CIN2", at = [-1.6, 11.05], rotation = 270 },
-  { role = "D1", at = [1.4, 7.45], rotation = 270 },  # cathode up under PH (pin 8), anode on the 5 x 5 mm GND pour
-  { role = "COUT2", at = [31.8, 13.5], rotation = 0 },  # + left, where the rail arrives from the J14 column
-  { role = "CEF", at = [29.9, 18.97], rotation = 0 },  # IN bypass, pad 1 over the IN strip's top end
-  { role = "ROV1", at = [26.8, 19.2], rotation = 0 },  # OVLO divider top, beside the left column
-  { role = "U2", at = [29.7, 21.5], rotation = 0 },  # IN from the top, OUT down towards J13
-  { role = "REN", at = [26.7, 20.85], rotation = 180 },  # left column at EN, OVLO, FLT (pins 1, 2, 4)
-  { role = "ROV2", at = [26.7, 21.95], rotation = 180 },
-  { role = "RFLT", at = [26.7, 23.05], rotation = 0 },
-  { role = "CTMR", at = [32.7, 20.25], rotation = 0 },  # right column at ITIMER, ILM, DVDT (pins 10, 9, 7), as the Stepper Supply
-  { role = "RILMA", at = [32.7, 21.33], rotation = 0 },
-  { role = "RILMB", at = [32.7, 22.41], rotation = 0 },
-  { role = "CDVDT", at = [32.7, 23.49], rotation = 0 },
-  { role = "CEO", at = [30.5, 25.35], rotation = 270 },  # + up, under the OUT strip
-  { role = "DOUT", at = [35.7, 24.4], rotation = 270 },  # cathode up on the OUT branch
-  { role = "DSE", at = [28.4, 27.35], rotation = 0 },  # signal clamp above the J13.4 / J13.3 gap: signal pad left, straight down the gap
-  { role = "DZ", at = [33.8, 4.5], rotation = 90 },  # clamp node at the bottom
-  { role = "RSM", at = [36.0, 6.15], rotation = 180 },
-  { role = "RPU", at = [36.0, 5.0], rotation = 180 },
-  { role = "RSC", at = [34.7, 8.0], rotation = 0 },  # SERVO_SIG leaves right, down the B edge to DSE
-  { role = "RVS1", at = [36.8, -2.0], rotation = 90 },
-  { role = "RVS2", at = [36.8, -4.0], rotation = 90 },
-  { role = "CVS", at = [35.6, -3.02], rotation = 270 },
+  { role = "D1", at = [1.4, 7.45], rotation = 270 },  # cathode up under PH (pin 8), anode on the GND pour
+  { role = "COUT2", at = [10.9, 8.6], rotation = 0 },  # + left, straight above the eFuse IN strip
+  { role = "CEF", at = [8.7, 14.27], rotation = 0 },  # IN bypass, pad 1 over the IN strip's top end
+  { role = "ROV1", at = [5.6, 14.5], rotation = 0 },  # OVLO divider top, beside the left column
+  { role = "U2", at = [8.5, 16.8], rotation = 0 },  # IN from the top, OUT down towards J13
+  { role = "REN", at = [5.5, 16.15], rotation = 180 },  # left column at EN, OVLO, FLT (pins 1, 2, 4)
+  { role = "ROV2", at = [5.5, 17.25], rotation = 180 },
+  { role = "RFLT", at = [5.5, 18.35], rotation = 0 },
+  { role = "CTMR", at = [11.5, 15.55], rotation = 0 },  # right column at ITIMER, ILM, DVDT (pins 10, 9, 7), as the Stepper Supply
+  { role = "RILMA", at = [11.5, 16.63], rotation = 0 },
+  { role = "RILMB", at = [11.5, 17.71], rotation = 0 },
+  { role = "CDVDT", at = [11.5, 18.79], rotation = 0 },
+  { role = "CEO", at = [9.3, 20.65], rotation = 270 },  # + up, under the OUT strip
+  { role = "DOUT", at = [14.5, 19.7], rotation = 270 },  # cathode up on the OUT branch
+  { role = "DSE", at = [7.2, 31.35], rotation = 0 },  # signal clamp above the J13.4 / J13.3 gap: signal pad left, straight down the gap
+  { role = "DZ", at = [11.0, 24.95], rotation = 180 },  # signal clamp between the eFuse and H2's keep-out: clamp node right
+  { role = "RSC", at = [14.3, 24.85], rotation = 90 },  # right of the clamp node
+  { role = "RSM", at = [12.15, 22.75], rotation = 270 },  # above it, clamp-node pads down
+  { role = "RPU", at = [11.1, 22.75], rotation = 270 },
+  { role = "RVS1", at = [8.25, 27.0], rotation = 0 },  # Servo V+ sense divider between the Servo V+ strip and H2's keep-out
+  { role = "RVS2", at = [8.25, 28.05], rotation = 0 },
+  { role = "CVS", at = [8.25, 29.1], rotation = 0 },
 ]
 copper = [
   # PH (pin 8) to L1 pin 1 and the D1 cathode, kept small (SLVS632L 7.4.1); pours, no fan-out vias
@@ -1231,44 +1243,41 @@ copper = [
   { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [0.55, 3.5, 2.4, 4.8], priority = 3, solid = true, no_fanout = true, name = "PH 3 {sheet}" },
   # top-side GND under U1 round the DAP and pin 6 (SLVS632L 7.4.1); the footprint's 8 DAP vias go into L2
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-2.8, -1.7, 1.2, 3.6], priority = 2, solid = true, name = "{net} DAP {sheet}" },
-  # D1 anode: 3.5 x 9.5 mm of GND (thermal-path rule 9's 5 x 5 mm) with CIN2's GND pad, 9 vias into L2
-  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-0.35, 8.0, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 {sheet}" },
-  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-2.8, 11.7, 3.2, 17.5], priority = 2, solid = true, name = "{net} D1 2 {sheet}" },
-  { kind = "vias", role = "D1", pad = "2", cols = [0.2, 1.4, 2.6], rows = [12.4, 14.0, 15.6] },
-  # rail: L1 pin 2, COUT1 +, the free column left of J14 (x 84.5-85.55, F.Cu, with B.Cu beside the J14 pads down to
-  # y 83), wide again below J14, COUT2 +, the eFuse IN strip. L4 stays free at x 84.5-86.4, y 83.3-106 for Light+ (#195)
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [12.8, -0.7, 25.7, 3.95], priority = 2, solid = true, no_fanout = true, name = "{net} rail {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, -0.7, 26.75, 12.5], priority = 2, solid = true, no_fanout = true, name = "{net} J14 column {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [23.2, -0.7, 25.7, 3.95], priority = 2, solid = true, name = "{net} rail L4 {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.7, -0.7, 26.75, 7.0], priority = 2, solid = true, name = "{net} J14 column L4 {sheet}" },
-  { kind = "vias", role = "L1", pad = "2", cols = [23.8, 24.9], rows = [1.6, 2.9] },
-  { kind = "vias", role = "L1", pad = "2", cols = [26.2], rows = [5.6, 6.5] },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 8.35, 30.3, 9.0], priority = 2, solid = true, no_fanout = true, name = "{net} under J14 {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.7, 9.0, 30.3, 15.0], priority = 2, solid = true, no_fanout = true, name = "{net} COUT2 {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [27.9, 14.75, 29.75, 20.2], priority = 2, solid = true, no_fanout = true, name = "{net} eFuse IN {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [29.15, 20.0, 29.75, 21.2], priority = 2, solid = true, no_fanout = true, name = "{net} IN strip {sheet}" },
+  # D1 anode: 26 mm2 of GND (thermal-path rule 9's 5 x 5 mm) with CIN2's GND pad, 6 vias into L2; it ends above
+  # Stepper Channel 2's CH (y 86.3)
+  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-0.35, 8.0, 3.2, 13.9], priority = 2, solid = true, name = "{net} D1 {sheet}" },
+  { kind = "zone", role = "D1", pad = "2", layer = "F.Cu", rect = [-2.8, 11.7, 3.2, 13.9], priority = 2, solid = true, name = "{net} D1 2 {sheet}" },
+  { kind = "vias", role = "D1", pad = "2", cols = [0.2, 1.4, 2.6], rows = [11.9, 13.1] },
+  # rail on F.Cu only: COUT1 +, L1 pin 2, down the right edge, west under L1 into COUT2 + and on into the eFuse IN strip
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [12.4, -12.6, 16.1, 6.9], priority = 2, solid = true, no_fanout = true, name = "{net} rail {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [5.9, 4.4, 16.1, 6.9], priority = 2, solid = true, no_fanout = true, name = "{net} rail west {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [5.9, 4.4, 9.4, 8.0], priority = 2, solid = true, no_fanout = true, name = "{net} COUT2 {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [6.7, 9.0, 8.55, 15.5], priority = 2, solid = true, no_fanout = true, name = "{net} eFuse IN {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [7.95, 15.3, 8.55, 16.5], priority = 2, solid = true, no_fanout = true, name = "{net} IN strip {sheet}" },
   # eFuse thermal vias (thermal-path rule 11): 4 on IN into an L3 rail island, 4 on OUT into an L3 Servo V+ island
-  { kind = "vias", role = "U2", pad = "5", cols = [28.4, 29.3], rows = [16.6, 17.5] },
-  { kind = "zone", role = "U2", pad = "5", layer = "In2.Cu", rect = [27.6, 15.9, 30.2, 18.1], priority = 2, solid = true, name = "{net} island {sheet}" },
-  # Servo V+ (the ServoOut carrier): OUT strip down to CEO + and the DOUT cathode, down the left of rect B, past
-  # J13.4 on its left into J13.2. J13.4 (signal) takes its track down the J13.4 / J13.3 gap; J13.3 (Light+) is left
-  # free for L4
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [29.65, 21.8, 30.25, 23.0], priority = 2, solid = true, no_fanout = true, name = "{net} OUT strip {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [27.8, 22.85, 31.2, 25.7], priority = 2, solid = true, no_fanout = true, name = "SERVO_V {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [27.8, 24.1, 36.6, 25.7], priority = 2, solid = true, no_fanout = true, name = "{net} east {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [34.6, 21.0, 36.6, 26.2], priority = 2, solid = true, no_fanout = true, name = "{net} DOUT {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [25.7, 23.7, 28.1, 30.0], priority = 2, solid = true, no_fanout = true, name = "{net} left {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [23.0, 28.0, 25.8, 35.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 leg {sheet}" },
-  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [23.0, 32.85, 27.4, 35.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 pin {sheet}" },
-  { kind = "vias", role = "U2", pad = "6", cols = [28.4], rows = [24.1, 25.1] },
-  { kind = "vias", role = "U2", pad = "6", cols = [32.2, 33.2], rows = [25.0] },
-  { kind = "zone", role = "U2", pad = "6", layer = "In2.Cu", rect = [27.8, 23.5, 33.8, 25.6], priority = 2, solid = true, name = "{net} island {sheet}" },
-  # GND: the right column's GND pads on one strip with two vias above it; DSE and CEO share a pour with two vias
-  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 18.4, 35.6, 19.4], priority = 3, solid = true, name = "{net} column {sheet}" },
-  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [33.2, 19.4, 34.4, 23.9], priority = 3, solid = true, name = "{net} column 2 {sheet}" },
-  { kind = "vias", role = "CTMR", pad = "2", cols = [33.9, 34.9], rows = [18.9] },
-  { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [28.6, 26.4, 32.6, 28.2], priority = 3, solid = true, name = "{net} ESD {sheet}" },
-  { kind = "vias", role = "CEO", pad = "2", cols = [29.7, 30.6], rows = [27.85] },  # within 2 mm of the DSE GND pad (PW-12)
+  { kind = "vias", role = "U2", pad = "5", cols = [7.2, 8.1], rows = [11.9, 12.8] },
+  { kind = "zone", role = "U2", pad = "5", layer = "In2.Cu", rect = [6.4, 11.2, 9.0, 13.4], priority = 2, solid = true, name = "{net} island {sheet}" },
+  # Servo V+ (the ServoOut carrier): OUT strip down to CEO + and the DOUT cathode, down the left edge over the
+  # Light+ lane (L4), past J13.4 on its left into J13.2. J13.4 (signal) takes its track down the J13.4 / J13.3 gap
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [8.45, 17.1, 9.05, 18.3], priority = 2, solid = true, no_fanout = true, name = "{net} OUT strip {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [6.6, 18.15, 10.0, 21.0], priority = 2, solid = true, no_fanout = true, name = "SERVO_V {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [6.6, 19.4, 15.4, 21.0], priority = 2, solid = true, no_fanout = true, name = "{net} east {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [13.4, 16.3, 15.4, 21.5], priority = 2, solid = true, no_fanout = true, name = "{net} DOUT {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [4.5, 19.0, 6.9, 34.0], priority = 2, solid = true, no_fanout = true, name = "{net} left {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [1.8, 32.0, 4.6, 39.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 leg {sheet}" },
+  { kind = "zone", role = "U2", pad = "6", layer = "F.Cu", rect = [1.8, 36.85, 6.2, 39.3], priority = 2, solid = true, no_fanout = true, name = "{net} J13 pin {sheet}" },
+  { kind = "vias", role = "U2", pad = "6", cols = [7.2], rows = [19.4, 20.4] },
+  { kind = "vias", role = "U2", pad = "6", cols = [11.0, 12.0], rows = [20.3] },
+  { kind = "zone", role = "U2", pad = "6", layer = "In2.Cu", rect = [6.6, 18.8, 12.6, 20.9], priority = 2, solid = true, name = "{net} island {sheet}" },
+  # GND: the right column's GND pads on one strip with two vias above it; CEO's GND pad on a pour with two vias
+  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [12.0, 13.7, 14.4, 14.7], priority = 3, solid = true, name = "{net} column {sheet}" },
+  { kind = "zone", role = "CTMR", pad = "2", layer = "F.Cu", rect = [12.0, 14.7, 13.2, 19.2], priority = 3, solid = true, name = "{net} column 2 {sheet}" },
+  { kind = "vias", role = "CTMR", pad = "2", cols = [12.7, 13.7], rows = [14.2] },
+  { kind = "zone", role = "CEO", pad = "2", layer = "F.Cu", rect = [7.4, 21.7, 10.3, 23.5], priority = 3, solid = true, name = "{net} CEO {sheet}" },
+  { kind = "vias", role = "CEO", pad = "2", cols = [8.5, 9.4], rows = [23.15] },
+  # DSE's GND pad: two vias right of it, between the Servo V+ strip and H2's keep-out (PW-12)
+  { kind = "zone", role = "DSE", pad = "2", layer = "F.Cu", rect = [7.35, 30.9, 9.4, 31.8], priority = 3, solid = true, name = "{net} DSE {sheet}" },
+  { kind = "vias", role = "DSE", pad = "2", cols = [8.35, 9.1], rows = [31.35] },
 ]
 near = [
   { role = "CIN1", pad = "1", to = "7", max = 3.5 },  # VIN bypass (SLVS632L 7.4.1)
@@ -1283,7 +1292,7 @@ near = [
   { role = "RSELB", pad = "2", to_role = "QSELB", to = "3", max = 3.0 },
   { role = "RGSA", pad = "1", to_role = "QSELA", to = "1", max = 2.5 },  # gate pull-down
   { role = "RGSB", pad = "1", to_role = "QSELB", to = "1", max = 2.5 },
-  { role = "COUT1", pad = "1", to_role = "L1", to = "2", max = 7.5 },  # output cap at the inductor's rail end
+  { role = "COUT1", pad = "1", to_role = "L1", to = "2", max = 10.5 },  # output cap straight above the inductor's rail pad (pad edges 6.6 mm apart; R3)
   { role = "CEF", pad = "1", to_role = "U2", to = "5", max = 3.0 },  # IN bypass (SLVSFC9C 8.4.1)
   { role = "REN", pad = "1", to_role = "U2", to = "1", max = 2.0 },  # EN
   { role = "ROV2", pad = "1", to_role = "U2", to = "2", max = 2.0 },  # OVLO
@@ -1300,7 +1309,7 @@ near = [
   { role = "RPU", pad = "2", to_role = "DZ", to = "1", max = 2.5 },
   { role = "CVS", pad = "1", to_role = "RVS2", to = "1", max = 2.0 },  # filter at the divider tap
   { role = "COUT2", pad = "1", to_role = "U2", to = "5", max = 8.5 },  # rail bulk at the eFuse
-  { role = "RVS1", pad = "1", to_role = "U2", to = "6", max = 25.0 },  # Servo V+ sense, 100 k, no current: in rect C on the MCU side
+  { role = "RVS1", pad = "1", to_role = "U2", to = "6", max = 25.0, face = false },  # Servo V+ sense, 100 k, no current: in rect C on the MCU side
 ]
 
 # EEPROM (docs/layout/io_expander_eeprom.md): pins 5-8 face the MCU, C1 straight off VCC (pin 8). A0-A2 and GND (pins 1-4)
@@ -1344,7 +1353,7 @@ place = [
   { role = "RSTR", at = [-3.62, 2.42], rotation = 0 },
   { role = "RSP1", at = [0.76, 3.21], rotation = 0 },
   { role = "RSP2", at = [3.25, 3.21], rotation = 0 },   # room left of it for RSP1's GND via
-  { role = "RPWR", at = [-3.62, -2.30], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard, so its via sits before the J14 spine starts (x 32.5)
+  { role = "RPWR", at = [-4.12, -2.30], rotation = 180 },   # power LED resistor, on no IC pin; R3: 0.5 mm outboard, the USB pair passes between it and U1 pin 7
 ]
 near = [
   { role = "CVCCI", pad = "1", to = "23", max = 2.5 },
@@ -1406,7 +1415,9 @@ near = [
 
 # fan_output: the eFuse turned 90° so IN enters at the left strip end (CIN) and OUT leaves at the right one, straight
 # through COUT and DOUT to J16.2. The ILM / dV/dt / timer row is the approved Stepper Supply column (SLVSFC9C 8.4.1)
-# turned with it; EN and FLT sit under their pins. PWM sink and tach input below J16. docs/layout/fan_output.md
+# turned with it; EN and FLT sit under their pins. R3 (#119): J16 stands upright right of DOUT (pins at x 11.1,
+# y -1.2 / 0.8 / 2.8 / 4.8: GND, FAN_VP, tach, PWM); the PWM sink sits under DOUT with its drain facing pin 4, the
+# tach parts under J16 with RTS's connector end up at pin 3. docs/layout/fan_output.md
 [placement.fan_output]
 anchor = "U1"
 anchor_rotation = 90
@@ -1420,13 +1431,13 @@ place = [
   { role = "RFLT", at = [0.95, 2.6], rotation = 90 },     # FLT (pin 4)
   { role = "COUT", at = [2.7, 1.225], rotation = 270 },   # FAN_VP on top, at the OUT strip's right end (1206, #172)
   { role = "DOUT", at = [5.7, 1.75], rotation = 270 },   # SS14 cathode on the same FAN_VP line, anode down to GND
-  { role = "Q1", at = [16.35, -1.3], rotation = 270 },     # drain down to J16.4
-  { role = "RS", at = [15.05, -3.85], rotation = 180 },    # source resistor, above the source
-  { role = "RPU", at = [17.65, -3.85], rotation = 180 },   # gate pull-up, above the gate
-  { role = "RTS", at = [13.55, -0.35], rotation = 90 },    # tach series resistor above J16.3
-  { role = "RTPU", at = [12.51, -0.35], rotation = 270 }, # tach pull-up on the connector side of RTS
-  { role = "CT", at = [13.35, -2.4], rotation = 90 },      # filter and clamp on the MCU side of RTS
-  { role = "DT", at = [10.15, -3.2], rotation = 180 },
+  { role = "Q1", at = [5.6, 7.4], rotation = 0 },        # drain right, towards J16.4
+  { role = "RS", at = [2.6, 8.35], rotation = 180 },      # source resistor, left of the source
+  { role = "RPU", at = [2.6, 6.45], rotation = 0 },       # gate pull-up, left of the gate
+  { role = "RTS", at = [11.64, 8.55], rotation = 270 },   # tach series resistor under J16, connector end up
+  { role = "RTPU", at = [12.68, 8.55], rotation = 90 },   # tach pull-up on the connector side of RTS
+  { role = "CT", at = [11.84, 10.6], rotation = 270 },    # filter and clamp on the MCU side of RTS
+  { role = "DT", at = [8.6, 11.4], rotation = 180 },
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
@@ -1642,11 +1653,12 @@ near = [
   { role = "RHPU", pad = "1", to = "15", max = 14.0, face = false },
 ]
 
-# Light Output (docs/layout/light_output.md, REQ-FP): rect A holds the LM3409 buck and the PWM switch, rect B the
-# eFuse and the PWM level shifter. L1 lies along the top of rect A (no vias, so the J14 spine window keeps its +12V
-# plane); the hot loop CIN -> RSNS -> Q1 -> SW -> D1 -> CIN (SNVS602L 11.1) is solid F.Cu pours with no vias in it,
-# left of L1's SW pad. Q2 and DOUT sit on the Light+ pour under L1's Light+ pad, and nine vias take Light+ to the
-# L4 run to J13.3 (`LightOut` carrier). The eFuse OUT reaches rect A on F.Cu up the Fan rect's free left edge.
+# Light Output (docs/layout/light_output.md, REQ-FP), floorplan R3: the LM3409 buck and the PWM switch as before,
+# the eFuse straight under the LM3409 and the PWM level shifter under RG2. L1 lies along the top; the hot loop
+# CIN -> RSNS -> Q1 -> SW -> D1 -> CIN (SNVS602L 11.1) is solid F.Cu pours with no vias in it, left of L1's SW
+# pad. Q2 and DOUT sit on the Light+ pour under L1's Light+ pad, and nine vias take Light+ to the L4 run to J13.3
+# (`LightOut` carrier), which goes down left of H3 and then the strip the J14 pins left. The eFuse OUT reaches the
+# CINs up the block's left edge on L4.
 [placement.light_output]
 anchor = "U2"
 anchor_rotation = 0
@@ -1672,16 +1684,16 @@ place = [
   { role = "RG1", at = [5.8, -3.3], rotation = 90 },   # gate pull-up, LIGHT_VIN pad down at Q2's source
   { role = "RG2", at = [9.85, -0.8], rotation = 0 },   # gate divider, Q2 gate end left
   { role = "DOUT", at = [14.0, -1.6], rotation = 270 },   # SS34 clamp: cathode up on the Light+ pour, anode down to GND
-  { role = "U1", at = [-12.6, 9.7], rotation = 180 },   # TPS259470L: OUT strip end up, IN strip end down
-  { role = "CDVDT", at = [-15.5, 9.0], rotation = 180 },   # dV/dt (pin 7)
-  { role = "RILM", at = [-15.5, 10.05], rotation = 180 },   # ILM (pin 9)
-  { role = "CTMR", at = [-15.5, 11.1], rotation = 180 },   # ITIMER (pin 10)
-  { role = "RFLT", at = [-9.3, 9.0], rotation = 180 },   # FLT (pin 4)
-  { role = "REN", at = [-9.3, 10.4], rotation = 0 },   # EN (pin 1)
-  { role = "CEF", at = [-12.6, 13.05], rotation = 270 },   # IN cap at the IN strip's free end
-  { role = "Q3", at = [-15.6, 17.7], rotation = 0 },   # PWM level shifter
-  { role = "RPWM", at = [-18.5, 17.7], rotation = 270 },   # gate pull-down
-  { role = "CEO", at = [-14.35, 7.1], rotation = 180 },   # #172: >= 1 uF at the eFuse OUT (8.4.1), on the LIGHT_VIN link
+  { role = "U1", at = [-2.1, 9.7], rotation = 180 },   # TPS259470L under the LM3409: OUT strip end up, IN strip end down
+  { role = "CDVDT", at = [-5.0, 9.0], rotation = 180 },   # dV/dt (pin 7)
+  { role = "RILM", at = [-5.0, 10.05], rotation = 180 },   # ILM (pin 9)
+  { role = "CTMR", at = [-5.0, 11.1], rotation = 180 },   # ITIMER (pin 10)
+  { role = "RFLT", at = [1.2, 9.0], rotation = 180 },   # FLT (pin 4)
+  { role = "REN", at = [1.2, 10.4], rotation = 0 },   # EN (pin 1)
+  { role = "CEF", at = [-2.1, 13.05], rotation = 270 },   # IN cap at the IN strip's free end
+  { role = "Q3", at = [6.0, 3.8], rotation = 0 },   # PWM level shifter, under RG2
+  { role = "RPWM", at = [3.1, 3.8], rotation = 270 },   # gate pull-down
+  { role = "CEO", at = [-4.0, 5.8], rotation = 90 },   # #172: >= 1 uF at the eFuse OUT (8.4.1): LIGHT_VIN pad down on the link, 0.2 mm left of the OUT vias
 ]
 copper = [
   { kind = "zone", role = "L1", pad = "1", layer = "F.Cu", rect = [-1.35, -13.7, 6.0, -9.3], priority = 2, solid = true, name = "SW {sheet}" },
@@ -1693,31 +1705,26 @@ copper = [
   { kind = "zone", role = "Q1", pad = "2", layer = "F.Cu", rect = [1.05, -8.6, 3.3, -6.8], priority = 2, solid = true, name = "Q1 source {sheet}" },
   { kind = "zone", role = "Q1", pad = "2", layer = "F.Cu", rect = [2.3, -8.6, 3.3, -2.2], priority = 2, solid = true, name = "Q1 source chain {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [10.4, -13.3, 15.9, -2.7], priority = 2, solid = true, name = "Q2 drain {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [10.4, -13.3, 15.9, -2.7], priority = 2, solid = true, name = "Light+ {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [8.4, -13.3, 15.9, -2.7], priority = 2, solid = true, name = "Light+ {sheet}" },   # 2 mm wider than the F.Cu pour: the run leaves down its left edge
   { kind = "vias", role = "L1", pad = "2", cols = [12.7, 13.9, 15.1], rows = [-8.2, -7.0, -5.8] },
-  { kind = "zone", role = "U1", pad = "5", layer = "F.Cu", rect = [-14.1, 10.6, -11.1, 12.6], priority = 2, solid = true, name = "{net} in {sheet}" },
-  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -11.1, 8.8], priority = 2, solid = true, name = "LIGHT_VIN {sheet}" },
-  { kind = "zone", role = "U1", pad = "6", layer = "In2.Cu", rect = [-14.1, 6.5, -11.1, 8.7], priority = 2, solid = true, name = "LIGHT_VIN island {sheet}" },
-  { kind = "vias", role = "U1", pad = "5", cols = [-13.9, -11.3], rows = [11.5, 12.2] },
-  { kind = "vias", role = "U1", pad = "6", cols = [-13.8, -13.0, -12.2, -11.4], rows = [7.3] },
-  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-14.1, 6.5, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
-  # the feed runs on L4 so U202/U203's signals cross it on F.Cu (Input Protection hotspot); F.Cu keeps a stub at each
-  # end for 3 vias at 0.8 mm (2.0 A LightIn, <= 1 A per 0.3 mm via, pcb-layout CUR-07/08)
+  { kind = "zone", role = "U1", pad = "5", layer = "F.Cu", rect = [-3.6, 10.6, -0.6, 12.6], priority = 2, solid = true, name = "{net} in {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-3.6, 6.5, -0.6, 8.8], priority = 2, solid = true, name = "LIGHT_VIN {sheet}" },
+  { kind = "zone", role = "U1", pad = "6", layer = "In2.Cu", rect = [-3.6, 6.5, 0.3, 8.7], priority = 2, solid = true, name = "LIGHT_VIN island {sheet}" },
+  { kind = "vias", role = "U1", pad = "5", cols = [-3.4, -0.8], rows = [11.5, 12.2] },
+  { kind = "vias", role = "U1", pad = "6", cols = [-2.5, -1.7, -0.9, -0.1], rows = [7.3] },   # 0.8 mm right of the IN pair, off CEO's pad
+  { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, 6.5, 0.3, 7.7], priority = 2, solid = true, name = "LIGHT_VIN link {sheet}" },
+  # the feed runs on L4 up the block's left edge, under the UVLO/IADJ/COFF resistor column's signals; F.Cu keeps a
+  # stub at each end for 3 vias at 0.8 mm (2.0 A LightIn, <= 1 A per 0.3 mm via, pcb-layout CUR-07/08)
   { kind = "zone", role = "U1", pad = "6", layer = "B.Cu", rect = [-7.7, -7.8, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed {sheet}" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, -7.8, -6.5, -5.0], priority = 2, solid = true, name = "LIGHT_VIN feed top {sheet}" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-7.7, 4.9, -6.5, 7.7], priority = 2, solid = true, name = "LIGHT_VIN feed bottom {sheet}" },
   { kind = "vias", role = "U1", pad = "6", cols = [-7.1], rows = [-7.3, -6.5, -5.7] },
   { kind = "vias", role = "U1", pad = "6", cols = [-7.1], rows = [5.4, 6.2, 7.0] },
-  # over Stepper Channel 2's L4 VMOT strip (x 62.5-65) on F.Cu, then down to L4 east of it through 4 vias (1 A each)
-  # in one column at x 65.6: east of it (x >= 66) the J14 spine samples In2 (PB-10)
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [15.4, -7.8, 27.4, -5.8], priority = 2, solid = true, name = "Light hop {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "F.Cu", rect = [25.2, -7.8, 26.4, -4.2], priority = 2, solid = true, name = "Light hop {sheet}" },
-  { kind = "vias", role = "L1", pad = "2", cols = [25.5], rows = [-7.3, -6.5, -5.7, -4.9] },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.4, -7.8, 27.4, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [25.4, 16.5, 46.3, 18.1], priority = 2, solid = true, name = "Light+ run {sheet}" },   # below J14 pins 1-2 (pad bottom y 83.99)
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 16.5, 46.3, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },   # the lane the Servo Rail keeps clear (PR #197), left of its eFuse
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [44.5, 36.1, 49.1, 38.2], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [47.4, 36.1, 48.95, 39.88], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  # Light+ on L4 (board frame): one straight lane x 84.6-86.5 from the pour down to y 106, under the Servo Rail's
+  # L1 PH pad, COUT pads and eFuse left column (SMD, no vias), then east into J13.3 left of H2's keep-out
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [9.6, -5.0, 11.5, 52.0], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [9.6, 49.9, 14.2, 52.0], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [12.5, 49.9, 14.05, 53.68], priority = 2, solid = true, name = "Light+ run {sheet}" },
   # #119 thin taps: LIGHT_VIN, VCC and the CSN/PGATE escapes at the LM3409's 0.5 mm pins (pcb-layout RT-64)
   { kind = "track", role = "U2", pad = "10", path = [[2.15, -1.0], [2.8, -1.0], [3.4, -1.6], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN to RIN" },
   { kind = "track", role = "U2", pad = "9", path = [[2.15, -0.5], [3.85, -0.5]], width = 0.25, name = "VCC to CVCC" },
@@ -1779,11 +1786,11 @@ place = [
   { role = "CX1",     at = [-12.7, 7.35], rotation = 180 },  # PF1 load cap, at Y1 pad 1
   { role = "CNRST",   at = [-8.3, 1.75],  rotation = 180 },  # NRST filter, in the cap column straight out from pin 12 (DS13560 5.3.15)
   { role = "RBOOT",   at = [8.6, -2.75],  rotation = 0 },    # pin 46 PA14-BOOT0 pull-down
-  { role = "RDENPD",  at = [8.6, 0.75],   rotation = 0 },    # pin 39 DEN_BASE pull-down
+  { role = "RDENPD",  at = [8.6, 1.25],   rotation = 0 },    # pin 38 DEN_BASE pull-down (R3 pin map)
   { role = "RUART",   at = [0.75, -8.3],  rotation = 270 },  # pin 55 PD5, 1 kOhm series (MC-15)
   { role = "RUARTPU", at = [0.75, -10.2], rotation = 270 },  # TMC_UART pull-up, at RUART's bus side
-  { role = "RSCL",    at = [-1.75, -9.0], rotation = 270 },  # pin 60 I2C_INT_SCL pull-up
-  { role = "RSDA",    at = [-2.75, -9.0], rotation = 270 },  # pin 61 I2C_INT_SDA pull-up
+  { role = "RSCL",    at = [8.6, 3.75],   rotation = 180 },  # pin 33 I2C_INT_SCL pull-up (R3 pin map), in the RBOOT/RDENPD column
+  { role = "RSDA",    at = [3.25, 8.0],   rotation = 90 },   # pin 31 I2C_INT_SDA pull-up (R3 pin map), straight out from the pin
 ]
 near = [
   { role = "CVDD2",   pad = "1", to = "8",  max = 3.0 },  # bypass <= 3 mm (pcb-layout 3.7)
@@ -1797,11 +1804,11 @@ near = [
   { role = "CX1",     pad = "1", to = "11", max = 9.0 },
   { role = "CNRST",   pad = "1", to = "12", max = 3.0 },
   { role = "RBOOT",   pad = "1", to = "46", max = 3.0 },
-  { role = "RDENPD",  pad = "1", to = "39", max = 3.0 },
+  { role = "RDENPD",  pad = "1", to = "38", max = 3.0 },
   { role = "RUART",   pad = "2", to = "55", max = 3.0 },
   { role = "RUARTPU", pad = "2", to = "55", max = 5.0, face = false },  # pulls the bus side of RUART, not the pin
-  { role = "RSCL",    pad = "2", to = "60", max = 4.0 },
-  { role = "RSDA",    pad = "2", to = "61", max = 4.5 },
+  { role = "RSCL",    pad = "2", to = "33", max = 3.0 },
+  { role = "RSDA",    pad = "2", to = "31", max = 3.0 },
 ]
 # Decoupling loops (#165, pcb-layout MCU-30, 3.7): cap pad -> supply pin -> VSS (pin 9) -> cap GND pad; max as
 # placed on 2026-10-30 plus 10 %, a regression guard beside the `near` rows
@@ -1814,13 +1821,17 @@ loop = [
 # its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no rule there on the block test.
 copper = [
   { kind = "keepout", name = "{sheet} Y1 no signals", rect = [-11.7, 4.8, -7.5, 6.2] },
-  # SWD to J15 (#118), routed by script and locked: SWCLK (pin 46) on L1 past RBOOT and up beside J15's GND pad;
-  # SWDIO (pin 45) drops to L4 under the SWCLK stub (fan-out via) and runs up to J15.3
+  # SWD to J15 (#118, R3), routed by script and locked. J15 stands above the EEPROM at (-7.7 / -5.7 / -3.7, 18.05)
+  # in this frame (GND, SWCLK, SWDIO). Both lines drop to L4 between the pin row and the RBOOT column and run to
+  # J15's THT pins under the other pins' escapes and then under the EEPROM's body, between its pad columns (under
+  # the left column they took pin 7's fan-out site): SWCLK from a via on its RBOOT stub, SWDIO from the via beside
+  # its pin. 22 mm each
   { kind = "track", pad = "46", path = [[5.67, -2.75], [8.09, -2.75]], width = 0.2, name = "SWCLK to RBOOT" },
-  { kind = "track", pad = "46", path = [[7.1, -2.75], [7.1, -12.0], [9.0, -12.0]], width = 0.2, name = "SWCLK to J15" },
+  { kind = "vias", pad = "46", cols = [7.45], rows = [-2.75], size = [0.45, 0.2], name = "SWCLK via" },
+  { kind = "track", pad = "46", path = [[7.45, -2.75], [7.45, 10.8], [5.2, 13.05], [5.2, 20.05], [5.7, 20.55]], width = 0.2, layer = "B.Cu", name = "SWCLK to J15" },
   { kind = "track", pad = "45", path = [[5.67, -2.25], [6.9, -2.25]], width = 0.2, name = "SWDIO escape" },
   { kind = "vias", pad = "45", cols = [6.9], rows = [-2.25], size = [0.45, 0.2], name = "SWDIO via" },
-  { kind = "track", pad = "45", path = [[6.9, -2.25], [6.9, -14.0], [9.0, -14.0]], width = 0.2, layer = "B.Cu", name = "SWDIO to J15" },
+  { kind = "track", pad = "45", path = [[6.9, -2.25], [6.9, 10.8], [4.65, 13.05], [4.65, 19.6], [3.7, 20.55]], width = 0.2, layer = "B.Cu", name = "SWDIO to J15" },
   # HSE (#118, MCU-44): PF0 on L1 from Y1's top pad up the left of CNRST and in above it to pin 10; PF1 can't
   # cross it on L1 (pins PF0, PF1, NRST, with CNRST between the crystal and the pins), so it drops to L4 right of
   # the Y1 keep-out and comes up beside pin 11: 6.8 mm and 10.0 mm

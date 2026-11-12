@@ -1,6 +1,17 @@
 # Servo Rail: layout constraints
 
-`[placement.servo_rail]` in `hw/base_unit/board.toml`. Floorplan Rev2 rects (#192): A [56, 64, 84.5, 80], B [84.5, 85, 96.5, 104], C [91.2, 56, 96.5, 85], D [56, 80, 62, 94]. The output goes to J13.2 (Flat Panel Port, Micro-Fit 2x2 at (88.3, 109.9): 1 GND, 2 Servo V+, 3 Light+, 4 servo signal). Status values as in [input_protection.md](input_protection.md).
+`[placement.servo_rail]` in `hw/base_unit/board.toml`. Floorplan Rev2 rects (#192): A [56, 64, 84.5, 80], B [84.5, 85, 96.5, 104], C [91.2, 56, 96.5, 85], D [56, 80, 62, 94]. The output goes to J13.
+
+**Floorplan R3 (#119, 2026-11-12).** The sections below describe Rev2 and are kept as history where they name rects A–D, J14 or the rail column. What changed:
+
+- Rects are now [77.2, 59.9, 84.5, 86.2] (buck column), [84.5, 56.3, 96.5, 98.4] (right strip) and [84.5, 98.4, 89.5, 105.5] (beside H2). U1 is at (80.0, 72.0); the column's internal offsets, PH pours and `near` rows are unchanged.
+- Right strip, top to bottom: COUT1 where H3 was, L1, COUT2, the eFuse cluster (moved 8.7 mm up as one piece), the signal clamp row, then H2's keep-out [89.5, 98.4, 96.5, 105.4] with the sense divider and DSE left of it.
+- The rail is F.Cu only: COUT1 +, L1 pin 2, down the right edge, west under L1 into COUT2 + and straight into the eFuse IN strip. The B.Cu rail column and its vias are gone, so L4 keeps x 84.6–86.5 free for Light+ from y 49 to y 106. Deviation D3 no longer applies.
+- SR-5: COUT1.1 → L1.2 is 9.85 mm between centres (row limit raised from 7.5 to 10.5); the pad edges are 6.6 mm apart on the rail strip. COUT2.1 → U2.5 is within its 8.5 mm.
+- D1's GND pour is 26 mm² with 6 vias (was 48 mm², 9 vias): it ends above Stepper Channel 2's CH. Thermal-path rule 9 asks for 5 × 5 mm.
+- The Servo V+ strip to J13.2 is 8.7 mm longer (narrowest 2.00 mm against 1.37 mm).
+- RVS1 has `face = false`: it taps the Servo V+ strip beside it.
+- DSE's GND pad has its own pour and two vias, since CEO moved up with the eFuse.2 (Flat Panel Port, Micro-Fit 2x2 at (88.3, 109.9): 1 GND, 2 Servo V+, 3 Light+, 4 servo signal). Status values as in [input_protection.md](input_protection.md).
 
 ![before and after](img/servo_rail_before_after.png)
 

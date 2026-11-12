@@ -1,6 +1,15 @@
 # Light Output: layout constraints
 
-`[placement.light_output]` in `hw/base_unit/board.toml`. Floorplan Rev2 (#192) rects: A = [32, 51, 56, 70] and B = [20, 74, 32, 92]. Light+ leaves on J13.3, the Flat Panel Port (Micro-Fit 2×2), at (88.28, 106.93). Status values are as in [input_protection.md](input_protection.md).
+`[placement.light_output]` in `hw/base_unit/board.toml`. Floorplan R3 (#119, 2026-11-12): the block sits right of the MCU, U2 at (75.0, 54.0), rects [66.5, 36.5, 91.2, 56.3], [66.5, 56.3, 77.2, 69] and [77.2, 56.3, 84.5, 59.9]. Light+ leaves on J13.3, the Flat Panel Port (Micro-Fit 2×2), at (88.28, 106.93). Status values are as in [input_protection.md](input_protection.md).
+
+**R3 changes** (the image below and the "Variants" and "Spine" sections describe Rev2 and are kept as history):
+
+- The driver cluster (LM3409, hot loop, Q2, DOUT) moved as one piece by (+34.9, −13.8). Its internal offsets, pours and `near` rows are unchanged.
+- The eFuse cluster no longer sits 30 mm away in its own rect. It is straight under the LM3409: U1 at (72.9, 63.7), its OUT 7 mm from the L4 feed that goes up the block's left edge to the CINs. Deviation D5 no longer applies.
+- CEO stands upright on the `LIGHT_VIN link`, its pad 0.2 mm left of the OUT thermal vias (they moved 0.8 mm right), so no via is in its pad any more. CEO.1 → U1.6 is 2.93 mm (max 3.0).
+- Q3 and RPWM sit under RG2, at (81.0, 57.8) and (78.1, 57.8).
+- The F.Cu hop over the VMOT strip is gone. Light+ goes to L4 through the 9 vias under Q2's drain only, and the L4 run is about 60 mm instead of 79 mm.
+- 2026-11-12: H3 left for the back right corner and the Servo Rail was folded into the right strip, so the block moved 1.5 mm right and the Light+ run became one straight lane.
 
 ![before and after](img/light_output_before_after.png)
 
@@ -36,9 +45,9 @@
 | LO-L14 | T1 | eFuse: a separate quiet ground island (§8.4.1) | deviation D1 |
 | LO-L15 | T2 | eFuse: 8 thermal vias under the device (`thermal-path.md` rules 7, 11) | ok: 4 IN vias into the L3 +12V plane, 4 OUT vias into an L3 LIGHT_VIN island, as on the Stepper Supply |
 | LO-L16 | T1 | eFuse: ≥ 1 µF ceramic at OUT, close to the OUT pins (§8.4.1) | schematic finding S1 |
-| LO-L17 | T1 | Light+ to J13 sized for its current (CUR-01, placement review 12) | check: `LightOut` carrier, 2.0 mm on F.Cu then L4, measured along its path on both outer layers: narrowest 1.00 mm at (82.1, 85.1) against IPC-2221's 0.78 mm for 2.0 A |
+| LO-L17 | T1 | Light+ to J13 sized for its current (CUR-01, placement review 12) | check: `LightOut` carrier, 1.9 mm on L4, measured along its path: narrowest 1.90 mm at (85.5, 51.9) against IPC-2221's 0.78 mm for 2.0 A |
 | LO-L18 | T1 | Protection at the connector (PW-12) | deviation D4 |
-| LO-L19 | T1 | Current that changes layer has vias for it (placement review 7) | ok: Light+ goes to L4 through 9 vias under Q2's drain and 4 more at the end of the F.Cu hop (2 A, 1 A a via). LIGHT_VIN stays on F.Cu from the eFuse to the CINs |
+| LO-L19 | T1 | Current that changes layer has vias for it (placement review 7) | ok: Light+ goes to L4 through 9 vias under Q2's drain (2 A, 1 A a via). LIGHT_VIN runs on L4 from the eFuse to the CINs, with 3 vias at each end (2 A) |
 | LO-L20 | T2 | GP-25: passives face their pins | ok, except where a row has `face = false`: RSNS2/RSNS3 → Q1.2 join through the `Q1 source` pour, and RSNS1.1 → CSP is a Kelvin tap |
 
 ## Rule 13: Q2's thermal figure on this stackup
@@ -63,7 +72,15 @@ All five approved by MartinLaza on 2026-10-29: D4 accepted as is (DOUT stays in 
 
 - **S1: no ≥ 1 µF ceramic at the eFuse OUT (LO-L16).** SLVSFC9C §8.4.1 asks for one close to the OUT pins. LIGHT_VIN's only ceramics are CIN1 and CIN2 (2 × 4.7 µF), about 14 mm away along the `LIGHT_VIN feed`. It's the same finding as Stepper Supply S1 and Fan Output S1, so it's added to #172; MartinLaza takes it into the #173 batch (2026-10-29). Proposed: C377773 (2.2 µF 50 V X5R 0805, no new fee), from U1001.6 to GND on the `LIGHT_VIN link` above the OUT zone.
 
-## Light+ run to J13 (`LightOut`, agreed with the Servo Rail, PR #197)
+## Light+ run to J13, floorplan R3 (`LightOut`)
+
+- **Layer:** L4 all the way, from the `Light+` pour under Q2's drain (x 83.4–90.9, y 40.7–51.3).
+- **Path** (board frame, the carrier's `path`): (85.55, 50.0) → (85.55, 104.95) → (88.28, 104.95) → J13.3 (88.28, 106.93).
+- **What it passes:** one lane x 84.6–86.5 from the pour to y 106, under the Servo Rail's L1 PH pad, COUT pads and eFuse left column (all SMD; the Servo rail stays on F.Cu), then east at y 103.9–106 into J13.3, left of H2's keep-out [89.5, 98.4, 96.5, 105.4].
+- **Clear of vias:** the same strips. A via in the run would cut it below 0.78 mm, and `--check` fails it.
+- **Deviation D4** stays: DOUT is now about 60 mm of L4 copper from J13.3.
+
+## Light+ run to J13, Rev2 (history; agreed with the Servo Rail, PR #197)
 
 - **Layers:** F.Cu from Q2's drain to x 66 (`Light hop Light_Output_1`), then L4 (B.Cu, `Light+ run Light_Output_1`). 2.0 mm wide, except in the Servo Rail's lane, where it's 1.6–1.8 mm.
   - The hop crosses Stepper Channel 2's L4 VMOT strip (x 62.5–65, y 27.5–93.3, #193), which the run can't cross on L4.

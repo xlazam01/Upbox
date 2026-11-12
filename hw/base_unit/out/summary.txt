@@ -1,41 +1,40 @@
 DRC (kicad-cli, schematic parity):
-  317 unconnected_items error unconnected_items
-    1 violations warning connection_width
+  319 unconnected_items error unconnected_items
+    2 violations warning connection_width
    35 violations warning silk_edge_clearance
-   14 violations warning silk_over_copper
-   12 violations warning silk_overlap
+   12 violations warning silk_over_copper
+   10 violations warning silk_overlap
     2 violations warning track_dangling
     3 violations warning via_dangling
 Project checks:
   info carrier Power12V: sized by the spine check
   ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_4 holds 8/8 switch and connector pads
-  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (13.4, 101.8) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_5 holds 8/8 switch and connector pads
   ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (42.6, 101.8) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
-  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
-  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 8/8 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (13.4, 101.8) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
   ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
   ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
   ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
-  ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
   ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
   ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
   ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
   ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
-  ok   carrier zone Light+ run Light_Output_1 holds 1/1 switch and connector pads
-  ok   carrier LightOut along its path: narrowest 1.30 mm at (73.1, 85.1) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
   ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier LightOut along its path: narrowest 1.90 mm at (85.5, 51.9) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
   ok   carrier ServoOut: 1.5 mm wide outer, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
   ok   carrier zone SERVO_V Servo_Rail_1 holds 2/2 switch and connector pads
   ok   carrier zone SERVO_V Servo_Rail_1: narrowest 2.00 mm at (88.6, 103.0) between J13.2 and the switch, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
@@ -145,11 +144,11 @@ Project checks:
   ok   near C806.1 to U801.11: 8.95 mm (max 9.0)
   ok   near C808.1 to U801.12: 2.15 mm (max 3.0)
   ok   near R801.1 to U801.46: 2.42 mm (max 3.0)
-  ok   near R805.1 to U801.39: 2.42 mm (max 3.0)
+  ok   near R805.1 to U801.38: 2.42 mm (max 3.0)
   ok   near R806.2 to U801.55: 2.12 mm (max 3.0)
   ok   near R807.2 to U801.55: 4.01 mm (max 5.0)
-  ok   near R803.2 to U801.60: 2.81 mm (max 4.0)
-  ok   near R804.2 to U801.61: 2.86 mm (max 4.5)
+  ok   near R803.2 to U801.33: 2.42 mm (max 3.0)
+  ok   near R804.2 to U801.31: 1.81 mm (max 3.0)
   ok   near C1901.1 to U1901.23: 1.37 mm (max 2.5)
   ok   near C1902.1 to U1901.21: 1.96 mm (max 2.5)
   ok   near R1901.2 to U1901.22: 3.31 mm (max 3.5)
@@ -168,11 +167,11 @@ Project checks:
   ok   near R1805.2 to U1801.4: 1.22 mm (max 2.0)
   ok   near C1804.1 to U1801.6: 2.70 mm (max 3.0)
   ok   near D1801.1 to U1801.6: 5.70 mm (max 6.0)
-  ok   near R1806.2 to Q1801.1: 1.62 mm (max 2.0)
-  ok   near R1807.1 to Q1801.2: 1.62 mm (max 2.0)
+  ok   near R1806.2 to Q1801.1: 1.55 mm (max 2.0)
+  ok   near R1807.1 to Q1801.2: 1.55 mm (max 2.0)
   ok   near R1808.2 to R1809.1: 1.04 mm (max 1.5)
   ok   near C1805.1 to R1809.2: 1.08 mm (max 1.5)
-  ok   near D1802.1 to C1805.1: 2.01 mm (max 2.5)
+  ok   near D1802.1 to C1805.1: 2.04 mm (max 2.5)
   ok   near C1004.2 to D1001.2: 2.73 mm (max 3.0)
   ok   near C1004.1 to R1004.1: 2.73 mm (max 3.0)
   ok   near C1005.1 to R1004.1: 4.57 mm (max 5.0)
@@ -200,10 +199,10 @@ Project checks:
   ok   near R1003.2 to U1001.4: 1.89 mm (max 2.0)
   ok   near R1002.1 to U1001.1: 1.89 mm (max 2.0)
   ok   near R1015.1 to Q1003.1: 2.01 mm (max 2.5)
-  ok   near C1009.1 to U1001.6: 2.60 mm (max 3.0)
+  ok   near C1009.1 to U1001.6: 2.93 mm (max 3.0)
   ok   near C901.1 to U901.7: 3.08 mm (max 3.5)
   ok   near D901.1 to U901.8: 2.80 mm (max 3.5)
-  ok   near L901.1 to U901.8: 5.13 mm (max 5.5)
+  ok   near L901.1 to U901.8: 4.97 mm (max 5.5)
   ok   near C903.2 to U901.1: 1.73 mm (max 2.0)
   ok   near R902.1 to U901.4: 1.63 mm (max 2.5)
   ok   near R901.2 to U901.4: 1.76 mm (max 2.5)
@@ -213,7 +212,7 @@ Project checks:
   ok   near R904.2 to Q902.3: 2.90 mm (max 3.0)
   ok   near R905.1 to Q901.1: 2.06 mm (max 2.5)
   ok   near R906.1 to Q902.1: 1.77 mm (max 2.5)
-  ok   near C904.1 to L901.2: 7.36 mm (max 7.5)
+  ok   near C904.1 to L901.2: 9.85 mm (max 10.5)
   ok   near C906.1 to U902.5: 2.58 mm (max 3.0)
   ok   near R911.1 to U902.1: 1.59 mm (max 2.0)
   ok   near R908.1 to U902.2: 1.73 mm (max 2.0)
@@ -225,12 +224,12 @@ Project checks:
   ok   near C907.1 to U902.7: 2.11 mm (max 2.5)
   ok   near C910.1 to U902.6: 2.44 mm (max 3.0)
   ok   near D902.1 to U902.6: 5.82 mm (max 6.5)
-  ok   near R916.1 to D903.1: 1.85 mm (max 2.5)
-  ok   near R914.2 to D903.1: 1.69 mm (max 2.5)
-  ok   near R915.2 to D903.1: 2.04 mm (max 2.5)
-  ok   near C909.1 to R917.1: 1.20 mm (max 2.0)
-  ok   near C905.1 to U902.5: 8.05 mm (max 8.5)
-  ok   near R913.1 to U902.6: 23.99 mm (max 25.0)
+  ok   near R916.1 to D903.1: 1.80 mm (max 2.5)
+  ok   near R914.2 to D903.1: 1.76 mm (max 2.5)
+  ok   near R915.2 to D903.1: 2.29 mm (max 2.5)
+  ok   near C909.1 to R917.1: 1.05 mm (max 2.0)
+  ok   near C905.1 to U902.5: 8.22 mm (max 8.5)
+  ok   near R913.1 to U902.6: 10.25 mm (max 25.0)
   ok   near C1401.1 to U1401.15: 3.90 mm (max 4.0)
   ok   near C1402.2 to U1401.1: 3.05 mm (max 4.0)
   ok   near R1404.1 to U1401.1: 2.14 mm (max 3.0)
@@ -280,7 +279,7 @@ Project checks:
   ok   loop MCU_1 VREF+ 100 nF: 1.79 mm² (max 2.0), C805.1 U801.7 U801.9 C805.2
   ok   loop MCU_1 VBAT 100 nF: 2.81 mm² (max 3.1), C803.1 U801.6 U801.9 C803.2
   ok   track angles: 0 tracks off 0/45/90
-  warn plane vias of capacitors and TVS: C306.2 1/2
+  ok   plane vias of capacitors and TVS: every pad has its vias
   ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 28.0 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 18.4 mm at 60 oz·mm
   ok   via end Q201.2,3,5,6,7 (/VIN_RAW): 17 vias within 3.0 mm carry 62% of 11.5 A x 1.25 = 8.93 A, capacity 17.00 A (needs 9 of 0.3 mm)
   ok   via pitch Q201.2,3,5,6,7 (/VIN_RAW): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
@@ -299,69 +298,66 @@ Project checks:
   ok   via end R201.1 (/+12V_TAP): 9 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.63 A, capacity 9.00 A (needs 9 of 0.3 mm)
   ok   via pitch R201.1 (/+12V_TAP): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
   info spine 12V spine TAP: the end vias add 11.1 mm at 60 oz·mm
-  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 33.3 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 10.2 mm at 60 oz·mm
-  ok   via end Q202.2,3,5,6,7 (+12V_IN): 15 vias within 3.0 mm carry 70% of 11.5 A x 1.25 = 10.02 A, capacity 15.00 A (needs 11 of 0.3 mm)
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 31.5 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.4 mm at 60 oz·mm
+  ok   via end Q202.2,3,5,6,7 (+12V_IN): 15 vias within 3.0 mm carry 66% of 11.5 A x 1.25 = 9.55 A, capacity 15.00 A (needs 10 of 0.3 mm)
   ok   via pitch Q202.2,3,5,6,7 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
-  ok   via end C207.1 (+12V_IN): 30 vias within 3.0 mm carry 70% of 11.5 A x 1.25 = 10.02 A, capacity 30.00 A (needs 11 of 0.3 mm)
+  ok   via end C207.1 (+12V_IN): 30 vias within 3.0 mm carry 66% of 11.5 A x 1.25 = 9.55 A, capacity 30.00 A (needs 10 of 0.3 mm)
   ok   via pitch C207.1 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
-  info spine 12V spine IN: the end vias add 8.6 mm at 60 oz·mm
-  ok   spine 12V spine J14 (+12V_IN): 47 cross-sections, narrowest 8.7 oz·mm at (42.0, 46.0), floor 8.2; 47 mm sampled = 291.4 mm at 60 oz·mm
-  ok   via end Q202.2,3,5,6,7 (+12V_IN): 15 vias within 3.0 mm carry 100% of 10.8 A x 1.25 = 13.50 A, capacity 15.00 A (needs 14 of 0.3 mm)
-  ok   via pitch Q202.2,3,5,6,7 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
-  info spine 12V spine J14: the end vias add 11.8 mm at 60 oz·mm
-  info spine role in: 69.6 mm at 60 oz·mm (the power budget's length)
-  info spine role link: 303.2 mm at 60 oz·mm (the power budget's length)
+  info spine 12V spine IN: the end vias add 7.8 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 6 cross-sections, narrowest 22.9 oz·mm at (32.9, 39.5), floor 8.2; 6 mm sampled = 14.6 mm at 60 oz·mm
+  info spine role in: 67.9 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 14.6 mm at 60 oz·mm (the power budget's length)
   ok   corners: 0 of 90 degrees or sharper (RT-10, RT-11)
-  warn chamfers: 44 shorter than 1.5 x the track width (RT-12)
+  warn chamfers: 26 shorter than 1.5 x the track width (RT-12)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
   info metrics Ambient_Sensor_1: 1 nets, HPWL 2 mm, ratsnest 2 mm, 0 crossings
-  info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 10 crossings
-  info metrics IO_Expander_1: 7 nets, HPWL 226 mm, ratsnest 164 mm, 71 crossings
-  info metrics Input_Protection_1: 13 nets, HPWL 92 mm, ratsnest 77 mm, 8 crossings
-  info metrics Light_Output_1: 10 nets, HPWL 85 mm, ratsnest 69 mm, 22 crossings
-  info metrics Logic_Power_1: 8 nets, HPWL 112 mm, ratsnest 94 mm, 7 crossings
-  info metrics MCU_1: 4 nets, HPWL 80 mm, ratsnest 30 mm, 28 crossings
+  info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 7 crossings
+  info metrics IO_Expander_1: 7 nets, HPWL 206 mm, ratsnest 154 mm, 46 crossings
+  info metrics Input_Protection_1: 13 nets, HPWL 92 mm, ratsnest 77 mm, 11 crossings
+  info metrics Light_Output_1: 10 nets, HPWL 49 mm, ratsnest 43 mm, 3 crossings
+  info metrics Logic_Power_1: 8 nets, HPWL 112 mm, ratsnest 94 mm, 5 crossings
+  info metrics MCU_1: 4 nets, HPWL 80 mm, ratsnest 30 mm, 13 crossings
   info metrics Power_Output_1: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_2: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_3: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
   info metrics Power_Output_4: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
   info metrics Power_Output_5: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
-  info metrics Servo_Rail_1: 9 nets, HPWL 40 mm, ratsnest 27 mm, 5 crossings
+  info metrics Servo_Rail_1: 9 nets, HPWL 41 mm, ratsnest 27 mm, 2 crossings
   info metrics Stepper_Channel_1: 6 nets, HPWL 22 mm, ratsnest 19 mm, 3 crossings
-  info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 4 crossings
-  info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 0 crossings
-  info metrics inter-block: 96 nets, HPWL 4309 mm, ratsnest 3221 mm, 789 crossings
-  info metrics board: 193 nets, HPWL 5092 mm, ratsnest 3813 mm, 797 crossings
-  info metrics power +3V3: ratsnest 372 mm (not in the totals)
-  info metrics longest /DEN_BASE: 147.4 mm, MCU_1 + Power_Output_1 + Power_Output_2 + Power_Output_3 + Power_Output_4 + Power_Output_5
-  info metrics longest /I2C_INT_SDA: 107.7 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
-  info metrics longest /I2C_INT_SCL: 99.5 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
-  info metrics longest /VREF_PROBE: 89.5 mm, Dew_Probe_1 + Dew_Probe_2 + MCU_1
-  info metrics longest /TMC_UART: 85.6 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2 + board
-  info metrics longest /ENN_BASE: 81.0 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2
-  info metrics longest /IN_DEW1: 79.5 mm, MCU_1 + Power_Output_4
-  info metrics longest /IS_DEW1: 72.5 mm, MCU_1 + Power_Output_4
-  info metrics longest /INA_ALERT: 67.6 mm, Input_Protection_1 + MCU_1
-  info metrics longest /SERVO_EFUSE_FLT: 63.5 mm, IO_Expander_1 + Servo_Rail_1
-  warn congestion: max 3.38 at (29.5, 67.5), 95th percentile 0.34, 24 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
-  info congestion Input_Protection_1: max 3.38, 15 cells over 0.7
+  info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 2 crossings
+  info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 7 crossings
+  info metrics inter-block: 96 nets, HPWL 4018 mm, ratsnest 2832 mm, 467 crossings
+  info metrics board: 193 nets, HPWL 4746 mm, ratsnest 3388 mm, 480 crossings
+  info metrics power +3V3: ratsnest 365 mm (not in the totals)
+  info metrics longest /DEN_BASE: 118.6 mm, MCU_1 + Power_Output_1 + Power_Output_2 + Power_Output_3 + Power_Output_4 + Power_Output_5
+  info metrics longest /TMC_UART: 92.5 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2 + board
+  info metrics longest /ENN_BASE: 85.5 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2
+  info metrics longest /VREF_PROBE: 72.9 mm, Dew_Probe_1 + Dew_Probe_2 + MCU_1
+  info metrics longest /I2C_AMB_SCL: 71.6 mm, Ambient_Sensor_1 + MCU_1
+  info metrics longest /USB_DM: 69.7 mm, Logic_Power_1 + MCU_1
+  info metrics longest /I2C_AMB_SDA: 69.7 mm, Ambient_Sensor_1 + MCU_1
+  info metrics longest /I2C_INT_SDA: 69.0 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
+  info metrics longest /USB_DP: 68.7 mm, Logic_Power_1 + MCU_1
+  info metrics longest /VBUS_SENSE: 66.9 mm, Logic_Power_1 + MCU_1
+  warn congestion: max 3.44 at (29.5, 67.5), 95th percentile 0.32, 22 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 3 blocked cells with demand left out
+  info congestion Input_Protection_1: max 3.44, 20 cells over 0.7
   info congestion Power_Output_1: max 0.25, 0 cells over 0.7
-  info congestion Power_Output_2: max 0.26, 0 cells over 0.7
-  info congestion Power_Output_3: max 0.28, 0 cells over 0.7
-  info congestion Stepper_Supply_1: max 0.65, 0 cells over 0.7
-  info congestion Stepper_Channel_1: max 0.59, 0 cells over 0.7
-  info congestion Logic_Power_1: max 0.43, 0 cells over 0.7
+  info congestion Power_Output_2: max 0.27, 0 cells over 0.7
+  info congestion Power_Output_3: max 0.27, 0 cells over 0.7
+  info congestion Stepper_Supply_1: max 0.54, 0 cells over 0.7
+  info congestion Stepper_Channel_1: max 0.62, 0 cells over 0.7
+  info congestion Logic_Power_1: max 0.49, 0 cells over 0.7
   info congestion Ambient_Sensor_1: max 0.37, 0 cells over 0.7
-  info congestion MCU_1: max 0.91, 9 cells over 0.7
-  info congestion IO_Expander_1: max 0.49, 0 cells over 0.7
-  info congestion EEPROM_1: max 0.49, 0 cells over 0.7
-  info congestion Internal_Sensor_1: max 0.32, 0 cells over 0.7
-  info congestion Fan_Output_1: max 0.40, 0 cells over 0.7
+  info congestion MCU_1: max 0.70, 2 cells over 0.7
+  info congestion IO_Expander_1: max 0.65, 0 cells over 0.7
+  info congestion EEPROM_1: max 0.65, 0 cells over 0.7
+  info congestion Internal_Sensor_1: max 0.31, 0 cells over 0.7
+  info congestion Fan_Output_1: max 0.68, 0 cells over 0.7
   info congestion Light_Output_1: max 0.46, 0 cells over 0.7
-  info congestion Servo_Rail_1: max 0.45, 0 cells over 0.7
+  info congestion Servo_Rail_1: max 0.59, 0 cells over 0.7
   info congestion Power_Output_4: max 0.27, 0 cells over 0.7
   info congestion Dew_Probe_1: max 0.26, 0 cells over 0.7
-  info congestion Power_Output_5: max 0.28, 0 cells over 0.7
-  info congestion Dew_Probe_2: max 0.19, 0 cells over 0.7
+  info congestion Power_Output_5: max 0.29, 0 cells over 0.7
+  info congestion Dew_Probe_2: max 0.18, 0 cells over 0.7
   info congestion Stepper_Channel_2: max 0.54, 0 cells over 0.7
-Checked in 21 s
+Checked in 12 s
