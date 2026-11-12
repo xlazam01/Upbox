@@ -242,16 +242,16 @@ legs = [
 name = "/STEPPER2_OA1 coil"
 net = "/STEPPER2_OA1"
 legs = [
-  { path = [[69.062, 106.642], [69.986, 105.718], [70.438, 105.718], [72.037, 104.119], [72.037, 103.742]], width = 0.5 },
-  { path = [[72.438, 103.688], [72.938, 104.188]], width = 0.35 },
-  { path = [[72.938, 104.188], [73.788, 105.038], [75.213, 105.038], [77.788, 102.463], [77.788, 101.388], [75.638, 99.238]], width = 0.35, layer = "B.Cu" },
-  { path = [[75.638, 99.237], [75.513, 99.112], [75.513, 96.362]], width = 0.35 },
-  { path = [[72.938, 104.188], [72.363, 104.763]], width = 0.35 },
-  { path = [[72.938, 104.188], [72.363, 104.763]], width = 0.35, layer = "B.Cu" },
-  { path = [[75.638, 99.237], [75.638, 100.038]], width = 0.35 },
-  { path = [[75.638, 99.237], [75.638, 100.038]], width = 0.35, layer = "B.Cu" },
+  { path = [[67.888, 105.220], [67.888, 106.370]], width = 0.5 },
+  { path = [[71.012, 97.867], [71.012, 100.667], [71.813, 101.468]], width = 0.35 },
+  { path = [[71.813, 101.467], [73.262, 102.916], [73.262, 104.292], [72.613, 104.941], [72.613, 107.742], [72.087, 108.268], [70.663, 108.268]], width = 0.35, layer = "B.Cu" },
+  { path = [[70.663, 108.268], [67.637, 105.242]], width = 0.35 },
+  { path = [[71.813, 101.467], [71.813, 102.268]], width = 0.35 },
+  { path = [[71.813, 101.467], [71.813, 102.268]], width = 0.35, layer = "B.Cu" },
+  { path = [[70.663, 108.268], [69.863, 108.268]], width = 0.35 },
+  { path = [[70.663, 108.268], [69.863, 108.268]], width = 0.35, layer = "B.Cu" },
 ]
-vias = [[72.938, 104.188], [72.363, 104.762], [75.638, 99.237], [75.638, 100.038]]
+vias = [[71.813, 101.467], [71.813, 102.268], [70.663, 108.268], [69.863, 108.268]]
 via = [0.6, 0.3]
 
 [[route]]
@@ -274,33 +274,42 @@ via = [0.6, 0.3]
 name = "/STEPPER2_OB1 coil"
 net = "/STEPPER2_OB1"
 legs = [
-  { path = [[72.062, 106.642], [75.162, 103.542]], width = 0.5 },
-  { path = [[75.163, 103.438], [74.612, 103.438]], width = 0.5 },
-  { path = [[74.612, 103.438], [74.612, 98.087], [76.312, 96.387]], width = 0.5, layer = "B.Cu" },
-  { path = [[76.312, 96.388], [76.388, 96.312]], width = 0.5 },
-  { path = [[74.612, 103.438], [74.612, 104.237]], width = 0.5 },
-  { path = [[74.612, 103.438], [74.612, 104.237]], width = 0.5, layer = "B.Cu" },
-  { path = [[76.312, 96.388], [76.312, 97.188]], width = 0.5 },
-  { path = [[76.312, 96.388], [76.312, 97.188]], width = 0.5, layer = "B.Cu" },
+  { path = [[71.138, 105.245], [71.138, 106.245]], width = 0.5 },
+  { path = [[71.887, 97.842], [71.813, 97.916]], width = 0.5 },
+  { path = [[71.813, 97.917], [70.087, 99.643], [70.087, 104.942]], width = 0.5, layer = "B.Cu" },
+  { path = [[70.087, 104.942], [70.637, 104.942]], width = 0.5 },
+  { path = [[71.813, 97.917], [71.813, 98.717]], width = 0.5 },
+  { path = [[71.813, 97.917], [71.813, 98.717]], width = 0.5, layer = "B.Cu" },
+  { path = [[70.087, 104.942], [70.087, 105.742]], width = 0.5 },
+  { path = [[70.087, 104.942], [70.087, 105.742]], width = 0.5, layer = "B.Cu" },
 ]
-vias = [[74.612, 103.438], [74.612, 104.237], [76.312, 96.388], [76.312, 97.188]]
+vias = [[71.813, 97.917], [71.813, 98.717], [70.087, 104.942], [70.087, 105.742]]
 via = [0.6, 0.3]
 
 [[route]]
 name = "/STEPPER2_OA2 coil"
 net = "/STEPPER2_OA2"
 legs = [
-  { path = [[68.037, 109.267], [67.062, 108.292], [67.062, 106.043], [69.488, 103.617], [70.763, 103.617]], width = 0.5 },
-  { path = [[70.763, 103.288], [69.787, 103.288], [69.487, 102.988], [69.487, 96.288], [71.263, 94.512], [72.638, 94.512]], width = 0.5 },
+  { path = [[66.738, 105.245], [66.738, 107.895], [68.088, 109.245]], width = 0.5 },
+  { path = [[68.113, 96.018], [66.737, 96.018], [66.637, 96.118], [66.637, 101.867]], width = 0.5 },
+  { path = [[66.637, 101.867], [65.037, 103.467], [65.037, 104.567], [65.312, 104.842]], width = 0.5, layer = "B.Cu" },
+  { path = [[65.312, 104.842], [66.237, 104.842]], width = 0.5 },
+  { path = [[66.637, 101.867], [66.637, 101.067]], width = 0.5 },
+  { path = [[66.637, 101.867], [66.637, 101.067]], width = 0.5, layer = "B.Cu" },
+  { path = [[65.312, 104.842], [65.312, 105.643]], width = 0.5 },
+  { path = [[65.312, 104.842], [65.312, 105.643]], width = 0.5, layer = "B.Cu" },
 ]
+vias = [[66.637, 101.867], [66.637, 101.067], [65.312, 104.842], [65.312, 105.643]]
+via = [0.6, 0.3]
 
 [[route]]
 name = "/STEPPER2_OB2 coil"
 net = "/STEPPER2_OB2"
 legs = [
-  { path = [[72.062, 109.642], [73.062, 108.642], [74.662, 108.642], [76.438, 106.866], [76.438, 103.742]], width = 0.5 },
-  { path = [[76.837, 103.688], [77.161, 104.012], [78.787, 104.012], [80.713, 102.086], [80.713, 94.638], [80.663, 94.588], [78.838, 94.588]], width = 0.35 },
+  { path = [[72.238, 105.245], [72.687, 105.694], [72.687, 108.220], [71.663, 109.244]], width = 0.5 },
+  { path = [[74.313, 96.093], [76.138, 96.093], [76.163, 96.118], [76.163, 103.592], [74.237, 105.518], [72.712, 105.518], [72.313, 105.119]], width = 0.35 },
 ]
+vias = []
 
 
 [[route]]
@@ -311,8 +320,7 @@ legs = [
   { path = [[53.012, 48.612], [53.337, 48.287], [53.637, 48.287]], width = 0.3 },
   { path = [[32.038, 98.962], [32.038, 98.512]], width = 0.3 },
   { path = [[59.987, 98.512], [59.987, 98.962]], width = 0.3 },
-  { path = [[72.538, 90.937], [72.688, 90.937], [73.163, 91.413]], width = 0.3 },
-  { path = [[62.963, 25.562], [62.812, 25.562], [62.338, 25.087]], width = 0.3 },
+  { path = [[63.150, 25.470], [62.680, 25.000], [61.950, 25.000]], width = 0.3 },
   { path = [[77.987, 12.612], [78.562, 12.612]], width = 0.3 },
   { path = [[41.062, 49.413], [40.538, 49.413]], width = 0.3 },
   { path = [[94.613, 15.713], [93.912, 15.713]], width = 0.3 },
@@ -329,9 +337,6 @@ legs = [
   { path = [[43.463, 79.388], [43.463, 78.963]], width = 0.3 },
   { path = [[36.938, 49.262], [37.938, 50.262], [39.988, 50.262], [40.138, 50.112]], width = 0.3, layer = "In2.Cu" },
   { path = [[40.138, 50.112], [40.138, 49.712]], width = 0.3 },
-  { path = [[82.763, 93.588], [83.188, 93.588]], width = 0.3 },
-  { path = [[83.188, 93.588], [83.513, 93.588], [84.737, 92.362], [84.737, 91.138], [84.037, 90.438]], width = 0.3, layer = "In2.Cu" },
-  { path = [[84.037, 90.438], [84.737, 90.438]], width = 0.3 },
   { path = [[92.588, 33.688], [91.688, 32.788]], width = 0.3 },
   { path = [[61.737, 64.312], [61.312, 64.738], [61.312, 66.188]], width = 0.3 },
   { path = [[61.312, 66.188], [57.787, 66.188], [57.062, 65.463], [57.062, 64.863]], width = 0.3, layer = "In2.Cu" },
@@ -339,9 +344,6 @@ legs = [
   { path = [[52.763, 22.837], [52.362, 22.437]], width = 0.3 },
   { path = [[52.362, 22.437], [52.713, 22.087], [52.713, 18.062]], width = 0.3, layer = "In2.Cu" },
   { path = [[52.713, 18.062], [52.312, 18.062]], width = 0.3 },
-  { path = [[83.188, 98.438], [82.787, 98.438]], width = 0.3 },
-  { path = [[82.787, 98.438], [83.188, 98.038], [83.188, 93.587]], width = 0.3, layer = "In2.Cu" },
-  { path = [[83.188, 93.587], [82.763, 93.587]], width = 0.3 },
   { path = [[41.838, 49.687], [41.838, 50.113]], width = 0.3 },
   { path = [[41.838, 50.113], [44.963, 53.238], [45.238, 53.238]], width = 0.3, layer = "In2.Cu" },
   { path = [[45.238, 53.238], [45.638, 53.238]], width = 0.3 },
@@ -349,8 +351,6 @@ legs = [
   { path = [[46.663, 53.237], [50.413, 49.487], [50.938, 49.487]], width = 0.3, layer = "In2.Cu" },
   { path = [[50.938, 49.487], [50.938, 49.087]], width = 0.3 },
   { path = [[90.863, 93.987], [90.863, 93.563]], width = 0.3 },
-  { path = [[90.863, 93.563], [86.338, 93.563], [84.713, 91.938], [84.713, 91.113], [84.038, 90.438]], width = 0.3, layer = "In2.Cu" },
-  { path = [[84.038, 90.438], [84.738, 90.438]], width = 0.3 },
   { path = [[45.638, 53.237], [45.238, 53.237]], width = 0.3 },
   { path = [[45.238, 53.237], [44.463, 53.237], [40.263, 57.437]], width = 0.3, layer = "In2.Cu" },
   { path = [[40.263, 57.437], [40.263, 57.838]], width = 0.3 },
@@ -379,8 +379,6 @@ legs = [
   { path = [[54.963, 84.913], [54.963, 85.338]], width = 0.3 },
   { path = [[54.963, 85.338], [55.138, 85.338], [59.938, 90.138], [59.938, 97.487]], width = 0.3, layer = "In2.Cu" },
   { path = [[59.938, 97.487], [59.938, 97.913]], width = 0.3 },
-  { path = [[72.087, 90.987], [72.087, 91.362], [71.812, 91.638], [70.062, 91.638]], width = 0.3 },
-  { path = [[70.062, 91.638], [65.787, 91.638], [59.938, 97.487]], width = 0.3, layer = "In2.Cu" },
   { path = [[79.888, 13.138], [79.888, 13.562]], width = 0.3 },
   { path = [[79.888, 13.562], [82.987, 16.662], [94.113, 16.662], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
   { path = [[94.312, 16.463], [94.312, 16.338], [93.887, 15.912]], width = 0.3 },
@@ -390,7 +388,7 @@ legs = [
   { path = [[91.812, 29.312], [91.812, 28.888]], width = 0.3 },
   { path = [[91.812, 28.888], [94.438, 26.262], [94.438, 16.588], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
 ]
-vias = [[50.938, 49.487], [52.838, 49.612], [44.338, 81.338], [43.463, 79.388], [40.138, 50.112], [83.188, 93.588], [84.037, 90.438], [61.312, 66.188], [57.062, 64.863], [52.362, 22.437], [52.713, 18.062], [82.787, 98.438], [41.838, 50.113], [45.238, 53.238], [46.663, 53.237], [90.863, 93.563], [40.263, 57.437], [48.338, 73.288], [44.662, 82.762], [54.962, 85.338], [78.413, 11.837], [79.738, 2.162], [49.163, 72.438], [53.688, 63.163], [32.562, 65.663], [39.412, 58.262], [32.213, 97.487], [59.938, 97.487], [70.062, 91.638], [79.888, 13.562], [94.312, 16.463], [65.538, 63.588], [76.938, 62.287], [91.812, 28.888]]
+vias = [[50.938, 49.487], [52.838, 49.612], [44.338, 81.338], [43.463, 79.388], [40.138, 50.112], [61.312, 66.188], [57.062, 64.863], [52.362, 22.437], [52.713, 18.062], [41.838, 50.113], [45.238, 53.238], [46.663, 53.237], [90.863, 93.563], [40.263, 57.437], [48.338, 73.288], [44.662, 82.762], [54.962, 85.338], [78.413, 11.837], [79.738, 2.162], [49.163, 72.438], [53.688, 63.163], [32.562, 65.663], [39.412, 58.262], [32.213, 97.487], [59.938, 97.487], [79.888, 13.562], [94.312, 16.463], [65.538, 63.588], [76.938, 62.287], [91.812, 28.888]]
 via = [0.45, 0.2]
 
 [[route]]
@@ -410,11 +408,10 @@ legs = [
   { path = [[86.288, 7.287], [85.888, 7.287]], width = 0.3 },
   { path = [[93.262, 7.462], [93.262, 7.863]], width = 0.3 },
   { path = [[59.188, 14.238], [60.013, 15.062], [60.013, 15.437]], width = 0.3 },
-  { path = [[76.312, 102.262], [75.812, 101.762], [75.812, 101.163]], width = 0.3 },
   { path = [[57.612, 99.513], [57.037, 98.938]], width = 0.3 },
   { path = [[69.562, 54.687], [69.162, 54.687], [69.037, 54.812], [69.037, 56.187], [69.212, 56.362]], width = 0.3 },
 ]
-vias = [[71.188, 29.213], [71.763, 29.612], [91.788, 11.512], [93.787, 7.287], [86.763, 7.863], [85.888, 7.287], [93.262, 7.863], [60.013, 15.437], [75.812, 101.163], [57.037, 98.938], [69.212, 56.362]]
+vias = [[71.188, 29.213], [71.763, 29.612], [91.788, 11.512], [93.787, 7.287], [86.763, 7.863], [85.888, 7.287], [93.262, 7.863], [60.013, 15.437], [57.037, 98.938], [69.212, 56.362]]
 via = [0.45, 0.2]
 
 [[route]]
@@ -428,29 +425,118 @@ legs = [
 vias = [[40.788, 75.262], [74.488, 64.762], [66.763, 25.412]]
 via = [0.45, 0.2]
 
-# USB pair (#119, floorplan R3), from scratch mkusb2.py. L1 from pins 43/44 under the MCU, out past its top right
-# corner (between pin 17 and the PF1 via), past the IO expander's corner and RPWR; L4 from about (66, 42) to the
-# clamp, as netroute found for D+. D- runs on D+'s left, 0.45 to 0.5 mm away. D+ 71.9 mm, D- 75.4 mm.
+# USB pair (#119, floorplan R3), from scratch mkusb3.py. L1 from pins 43/44 under the MCU, out past its top right
+# corner (between pin 17 and the PF1 via), east in the band y 52 (2 mm under the IO expander's pins, so they can
+# escape; 1 mm above the crystal), vias right of Stepper Channel 2's L4 VMOT strip, L4 north and diagonally to the
+# clamp. D- runs on D+'s left, 0.45 to 0.5 mm away. D+ 77.7 mm, D- 81.1 mm.
 [[route]]
 name = "USB D+"
 net = "/USB_DP"
 legs = [
-  { path = [[44.288, 63.588], [47.548, 63.588], [55.700, 55.436], [55.700, 52.586], [59.698, 48.588], [59.988, 48.588], [66.538, 42.038]], width = 0.2 },
-  { path = [[66.538, 42.038], [88.413, 20.162], [88.413, 12.462]], width = 0.2, layer = "B.Cu" },
+  { path = [[44.288, 63.588], [47.548, 63.588], [55.700, 55.436], [55.700, 53.000], [56.250, 52.450], [66.400, 52.450]], width = 0.2 },
+  { path = [[66.400, 52.450], [66.400, 42.176], [88.413, 20.162], [88.413, 12.462]], width = 0.2, layer = "B.Cu" },
   { path = [[88.413, 12.462], [88.413, 12.037]], width = 0.2 },
 ]
-vias = [[66.538, 42.038], [88.413, 12.462]]
+vias = [[66.400, 52.450], [88.413, 12.462]]
 via = [0.45, 0.2]
 
 [[route]]
 name = "USB D-"
 net = "/USB_DM"
 legs = [
-  { path = [[44.288, 63.088], [47.412, 63.088], [55.250, 55.250], [55.250, 52.400], [59.562, 48.088], [59.781, 48.088], [65.689, 42.179]], width = 0.2 },
-  { path = [[65.689, 42.179], [87.913, 19.955], [87.913, 8.900]], width = 0.2, layer = "B.Cu" },
+  { path = [[44.288, 63.088], [47.412, 63.088], [55.250, 55.250], [55.250, 52.650], [55.950, 51.950], [65.900, 51.950]], width = 0.2 },
+  { path = [[65.900, 51.950], [65.900, 41.969], [87.913, 19.955], [87.913, 8.900]], width = 0.2, layer = "B.Cu" },
   { path = [[87.913, 8.900], [88.463, 9.450], [88.463, 9.850]], width = 0.2 },
 ]
-vias = [[65.689, 42.179], [87.913, 8.900]]
+vias = [[65.900, 51.950], [87.913, 8.900]]
+via = [0.45, 0.2]
+
+# Stepper Channel 1 logic lane (#119, floorplan R3): the driver's DIAG, PDN_UART, STEP and DIR pins are closed in by the
+# bulk caps' L1 pours and the L4 VMOT bar and feeds, so the four nets leave on L1 between the 100 uF caps' pads
+# (x 58.8-60.05, 0.2 mm tracks 0.15 mm apart) and end below the VMOT pour at y 41.6 for the autorouter to take on.
+[[route]]
+name = "ST1 DIAG"
+net = "/DIAG1"
+legs = [
+  { path = [[59.500, 25.950], [59.500, 26.500], [58.900, 27.100], [58.900, 41.600]], width = 0.2 },
+]
+
+[[route]]
+name = "ST1 UART"
+net = "/TMC_UART"
+legs = [
+  { path = [[61.000, 25.950], [61.000, 26.450], [60.700, 26.750], [60.000, 26.750], [59.250, 27.500], [59.250, 41.600]], width = 0.2 },
+]
+
+[[route]]
+name = "ST1 STEP"
+net = "/STEP1"
+legs = [
+  { path = [[61.950, 24.500], [63.370, 24.500], [63.720, 24.850], [63.720, 26.950], [63.370, 27.300], [60.200, 27.300], [59.600, 27.900], [59.600, 41.600]], width = 0.2 },
+]
+
+[[route]]
+name = "ST1 DIR"
+net = "/DIR1"
+legs = [
+  { path = [[61.950, 23.000], [63.730, 23.000], [64.080, 23.350], [64.080, 27.300], [63.730, 27.650], [60.600, 27.650], [59.950, 28.300], [59.950, 41.600]], width = 0.2 },
+]
+
+# Stepper Channel 2 logic lane: Channel 1's turned 180 degrees about the two drivers (proposal A, mkroutes.py)
+[[route]]
+name = "ST2 DIAG"
+net = "/DIAG2"
+legs = [
+  { path = [[71.475, 92.050], [71.475, 91.500], [72.075, 90.900], [72.075, 78.100]], width = 0.2 },
+]
+vias = []
+
+[[route]]
+name = "ST2 UART"
+net = "/TMC_UART"
+legs = [
+  { path = [[69.975, 92.050], [69.975, 91.550], [70.275, 91.250], [70.975, 91.250], [71.725, 90.500], [71.725, 78.100]], width = 0.2 },
+]
+vias = []
+
+[[route]]
+name = "ST2 STEP"
+net = "/STEP2"
+legs = [
+  { path = [[69.025, 93.500], [67.605, 93.500], [67.255, 93.150], [67.255, 91.050], [67.605, 90.700], [70.775, 90.700], [71.375, 90.100], [71.375, 78.100]], width = 0.2 },
+]
+vias = []
+
+[[route]]
+name = "ST2 DIR"
+net = "/DIR2"
+legs = [
+  { path = [[69.025, 95.000], [67.245, 95.000], [66.895, 94.650], [66.895, 90.700], [67.245, 90.350], [70.375, 90.350], [71.025, 89.700], [71.025, 78.100]], width = 0.2 },
+]
+vias = []
+
+[[route]]
+name = "+3V3 trunk 2"
+net = "+3V3"
+legs = [
+  { path = [[51.438, 40.987], [52.163, 40.987]], width = 0.3 },
+  { path = [[68.112, 92.737], [68.463, 92.737], [68.638, 92.913]], width = 0.3 },
+  { path = [[78.213, 95.163], [78.613, 95.563]], width = 0.3 },
+  { path = [[78.613, 95.563], [78.263, 95.913], [78.263, 99.938]], width = 0.3, layer = "In2.Cu" },
+  { path = [[78.263, 99.938], [78.663, 99.938]], width = 0.3 },
+  { path = [[52.563, 41.287], [52.563, 41.713]], width = 0.3 },
+  { path = [[52.563, 41.713], [53.013, 42.162], [53.013, 45.288], [52.313, 45.987]], width = 0.3, layer = "In2.Cu" },
+  { path = [[52.313, 45.987], [52.313, 46.413]], width = 0.3 },
+  { path = [[90.863, 93.563], [86.338, 93.563], [84.038, 91.262], [84.038, 90.438]], width = 0.3, layer = "In2.Cu" },
+  { path = [[84.038, 90.438], [84.738, 90.438]], width = 0.3 },
+  { path = [[84.738, 90.438], [84.038, 90.438]], width = 0.3 },
+  { path = [[84.038, 90.438], [78.913, 95.563], [78.613, 95.563]], width = 0.3, layer = "In2.Cu" },
+  { path = [[78.613, 95.563], [78.213, 95.163]], width = 0.3 },
+  { path = [[52.562, 41.288], [52.562, 41.713]], width = 0.3 },
+  { path = [[52.564, 41.713], [52.538, 41.687], [52.538, 36.538], [52.338, 36.338], [52.338, 26.437], [53.538, 25.238], [53.538, 23.238], [52.738, 22.437], [52.363, 22.437]], width = 0.3, layer = "In2.Cu" },
+  { path = [[52.363, 22.437], [52.763, 22.838]], width = 0.3 },
+]
+vias = [[78.613, 95.563], [78.263, 99.938], [52.563, 41.713], [52.313, 45.987], [84.038, 90.438]]
 via = [0.45, 0.2]
 
 [[area]]
@@ -806,7 +892,7 @@ rotation = 180
 [[block]]
 sheet = "Internal_Sensor_1"   # #188: the SHT40 for the inside air, above the IO row. R3: stays here; 6.5 mm right it would sit on Stepper Channel 1's CVS4
 rects = [[46, 34, 55, 42]]
-at = [50.5, 38.0]         # U1 (thermal-path rule 12: away from the switch row, the input path and the drivers)
+at = [50.5, 40.6]         # U1; 2.6 mm down for Stepper Channel 1's left bulk cap (proposal A) (thermal-path rule 12: away from the switch row, the input path and the drivers)
 [[block]]
 sheet = "Fan_Output_1"   # also J16 (fan). Rev2 (#192): 20 mm toward the front plate (REQ-FN). R3 (#119): right of J14
 rects = [[38.5, 71, 56, 82], [44, 82, 56, 88.5]]
@@ -847,7 +933,7 @@ at = [60.0, 100.75]       # as Dew_Probe_1 at J5's tip pad (x 60.5), 1.6 mm furt
 [[block]]
 sheet = "Stepper_Channel_2"   # J12
 rects = [[62, 80, 77.2, 104], [77.2, 86.2, 84.5, 104]]
-at = [76.0, 93.0]         # U1, turned 180° so the top row faces J12 (docs/layout/stepper_channel.md)
+at = [71.475, 94.5]       # U1, turned 180° so the top row faces J12; proposal A: J12's pin rows where J11's are for Channel 1 (was [76.0, 93.0])
 rotation = 180
 placement = "stepper_channel_2"
 anchor = [71, 104]
@@ -1145,11 +1231,11 @@ place = [
   { role = "RILMA", at = [3.0, -0.85], rotation = 0 },   # ILM (pin 9)
   { role = "RILMB", at = [3.0, 0.3], rotation = 0 },
   { role = "CDVDT", at = [3.0, 1.45], rotation = 0 },    # dV/dt (pin 7)
-  { role = "REN", at = [-1.0, 6.0], rotation = 0 },      # EN and FLT (left-side pins 1, 4) below the VMOT pour
-  { role = "RFLT", at = [1.0, 6.0], rotation = 180 },
+  { role = "REN", at = [0.5, 6.0], rotation = 0 },       # EN and FLT (left-side pins 1, 4) below the VMOT pour; 1.5 mm right for Stepper Channel 1's caps (proposal A)
+  { role = "RFLT", at = [2.5, 6.0], rotation = 180 },
   { role = "CEO", at = [1.75, 3.1], rotation = 0 },   # #172: >= 1 uF at OUT (8.4.1); the 4 mm strip leaves no room nearer
-  { role = "TPVMOT", at = [-1.97, 3.10], rotation = 0 },   # #175: /VMOT, 2.2 mm from its pin (pour)
-  { role = "TPFLT", at = [0.49, 7.50], rotation = 0 },   # #175: /STEP_EFUSE_FLT, 1.5 mm from its pin (near)
+  { role = "TPVMOT", at = [-3.25, 14.5], rotation = 0 },   # #175: /VMOT; R3: below the bulk caps, on its own island over the L4 strip to Stepper Channel 2
+  { role = "TPFLT", at = [1.99, 7.50], rotation = 0 },   # #175: /STEP_EFUSE_FLT, 1.5 mm from its pin (near)
   { role = "TPGND", at = [5.23, 1.45], rotation = 0 },   # #175: GND, 1.8 mm from its pin (near)
 ]
 copper = [
@@ -1158,20 +1244,25 @@ copper = [
   # router can't leave at the 12 V classes' 0.3 mm (SS-3). Ported from hw/blocktest/stepper.
   { kind = "zone", pad = "5", layer = "F.Cu", rect = [-2.0, -12.0, 2.0, -1.35], priority = 2, solid = true, name = "{net} in {sheet}" },
   { kind = "zone", pad = "5", layer = "F.Cu", rect = [-0.4, -1.6, -0.1, -0.6], priority = 2, solid = true, clearance = 0.15, name = "{net} in neck {sheet}" },
-  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-2.0, 1.35, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },
+  { kind = "zone", pad = "6", layer = "F.Cu", rect = [-1.0, 1.35, 2.0, 5.0], priority = 2, solid = true, name = "VMOT {sheet}" },   # R3: left edge -2.0 -> -1.0, the EN/FLT lane
   { kind = "zone", pad = "6", layer = "F.Cu", rect = [0.1, 0.6, 0.4, 1.6], priority = 2, solid = true, clearance = 0.15, name = "VMOT neck {sheet}" },
   { kind = "zone", pad = "6", layer = "In2.Cu", rect = [-2.0, 1.0, 2.0, 5.0], priority = 2, solid = true, name = "VMOT island {sheet}" },
   # the side pins between the strips and the pours: fixed escapes past the package, DVDT, ITIMER and ILM onto their
   # parts, bent away from pin 8 (GND) so its via fits; FLT through a via to L4 (deviation SS D1: EN and FLT run
   # under the VMOT pour on L4)
-  { kind = "track", pad = "1", path = [[-0.9, -0.7], [-1.6, -0.7]], width = 0.25 },
-  { kind = "track", pad = "4", path = [[-0.9, 0.7], [-2.0, 0.7]], width = 0.25 },
-  { kind = "vias", pad = "4", cols = [-2.0], rows = [0.7] },   # -2.0, not the block test's -2.6: Stepper Channel 1's C1609 sits at -3.05
+  # R3: Stepper Channel 1's L4 VMOT bar lies under this pour, so EN and FLT no longer go to L4. They run on L1 in a
+  # lane between this pour and the bulk caps' pour (x -1.9 and -1.55) to REN and RFLT; EN first passes left of pin 2's
+  # GND via
+  { kind = "track", pad = "1", path = [[-0.9, -0.7], [-2.25, -0.7], [-2.55, -0.4], [-2.55, 0.3], [-1.9, 0.95], [-1.9, 6.0], [-0.01, 6.0]], width = 0.2, name = "EN lane" },
+  { kind = "track", pad = "4", path = [[-0.9, 0.7], [-1.3, 0.7], [-1.55, 0.95], [-1.55, 5.42], [1.41, 5.42], [1.99, 6.0]], width = 0.2, name = "FLT lane" },
+  { kind = "zone", role = "TPVMOT", pad = "1", layer = "F.Cu", rect = [-4.2, 13.3, -2.3, 16.6], priority = 2, solid = true, name = "TP VMOT {sheet}" },
+  { kind = "vias", role = "TPVMOT", pad = "1", cols = [-3.25], rows = [16.0], name = "TP VMOT via" },
   { kind = "track", pad = "7", path = [[0.9, 0.7], [1.2, 0.7], [1.95, 1.45], [2.52, 1.45]], width = 0.25 },
   { kind = "track", pad = "10", path = [[0.9, -0.7], [1.2, -0.7], [2.52, -2.02]], width = 0.25 },
   { kind = "track", pad = "9", path = [[0.9, -0.225], [1.35, -0.225], [1.975, -0.85], [2.52, -0.85]], width = 0.25 },
   { kind = "vias", pad = "5", cols = [-1.4, 1.4], rows = [-3.0, -2.0] },
-  { kind = "vias", pad = "6", cols = [-1.4, -0.6, 0.6, 1.4], rows = [2.4] },
+  { kind = "vias", pad = "6", cols = [-0.6, 0.6, 1.4], rows = [2.4] },
+  { kind = "vias", pad = "6", cols = [-0.6], rows = [3.9], name = "VMOT via 4" },   # R3: the fourth via, moved out of the lane
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
@@ -1353,7 +1444,7 @@ place = [
   { role = "RSTR", at = [-3.62, 2.42], rotation = 0 },
   { role = "RSP1", at = [0.76, 3.21], rotation = 0 },
   { role = "RSP2", at = [3.25, 3.21], rotation = 0 },   # room left of it for RSP1's GND via
-  { role = "RPWR", at = [-4.12, -2.30], rotation = 180 },   # power LED resistor, on no IC pin; R3: 0.5 mm outboard, the USB pair passes between it and U1 pin 7
+  { role = "RPWR", at = [-3.62, -2.30], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard
 ]
 near = [
   { role = "CVCCI", pad = "1", to = "23", max = 2.5 },
@@ -1393,24 +1484,25 @@ near = [
 [placement.stepper_channel_2]
 extends = "stepper_channel"
 place = [
-  { role = "CVS1", at = [10.4, 7.9], rotation = 90 },      # board (65.6, 85.1), + pad up on the strip
-  { role = "CVS4", at = [10.4, -1.75], rotation = 90 },    # board (65.6, 94.75)
+  # frame of [placement.stepper_channel]: -y is the connector, +y is behind the driver. board = at - offset
+  { role = "CVS1", at = [-2.0, 10.6], rotation = 270 },    # + pad at y 7.9, towards the driver; board (73.5, 83.9)
+  { role = "CVS4", at = [5.8, 10.6], rotation = 270 },     # board (65.7, 83.9), over the L4 strip from Stepper Supply
 ]
 copper = [
-  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [6.5, 9.4, 14.0, 12.8], priority = 2, solid = true, name = "VMOT caps {sheet}" },
-  { kind = "vias", role = "CVS1", pad = "1", cols = [12.9], rows = [10.0, 11.0, 12.0], name = "VMOT caps vias" },
-  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [7.0, -0.3, 13.5, 2.4], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
-  { kind = "vias", role = "CVS4", pad = "1", cols = [12.9], rows = [0.6, 1.6], name = "VMOT caps 2 vias" },
-  # L4: the strip from Stepper Channel 1's bar under U701 down to here, and the bar across to the driver's VS feeds
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [11.0, -0.3, 13.5, 65.5], priority = 2, solid = true, name = "VMOT strip {sheet}" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 13.5, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
-  # top GND pour between the driver and the bar, its vias left of x 76
-  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-4.0, 5.2, 4.0, 8.0], priority = 1, solid = true, name = "GND {sheet}" },
-  { kind = "vias", pad = "29", cols = [0.8, 1.8, 2.8], rows = [6.8], name = "GND vias" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [-5.4, 5.9, -1.0, 9.9], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [-4.9, -3.4], rows = [7.3, 8.9], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [4.6, 5.9, 9.2, 9.9], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
+  { kind = "vias", role = "CVS4", pad = "1", cols = [7.2, 8.7], rows = [6.6, 8.2], name = "VMOT caps 2 vias" },
+  # L4: the bar under both + pads and across to the two VS feed columns; the strip from Stepper Supply ends in it
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.4, 9.4], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [6.475, 4.0, 8.975, 67.0], priority = 2, solid = true, name = "VMOT strip {sheet}" },
+  # GND: a top pour round both - pads, two vias at each pad end into L2
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-5.6, 11.4, 9.4, 16.3], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [-2.75, -1.25, 5.05, 6.55], rows = [15.7], name = "GND vias" },
 ]
 near = [
-  { role = "CVS1", pad = "1", to = "22", max = 17.0, face = false },
-  { role = "CVS4", pad = "1", to = "22", max = 11.0, face = false },
+  { role = "CVS1", pad = "1", to = "28", max = 11.0 },
+  { role = "CVS4", pad = "1", to = "22", max = 11.5 },
 ]
 
 # fan_output: the eFuse turned 90° so IN enters at the left strip end (CIN) and OUT leaves at the right one, straight
@@ -1588,22 +1680,29 @@ place = [
   { role = "RHPU", at = [-7.5, -6.1], rotation = 90 },
   { role = "RHS", at = [-7.5, -4.1], rotation = 90 },
   { role = "DH", at = [-6.8, 2.9], rotation = 90 },
-  { role = "CH", at = [-6.8, 6.2], rotation = 0 },
+  { role = "CH", at = [-6.8, 5.85], rotation = 0 },       # proposal A: 0.35 mm up, between DH and the left bulk cap
   { role = "RENN", at = [-6.0, -0.4], rotation = 0 },      # ENN pull-up, under the OB2 line
   { role = "CCP", at = [-3.7, 0.2], rotation = 270 },     # CPO (4) - CPI (5)
   { role = "CVCP", at = [-4.6, 1.75], rotation = 0 },      # VCP (6) - VS
-  { role = "C5V1", at = [-3.0, 4.1], rotation = 180 },     # 5VOUT (8)
-  { role = "C5V2", at = [0.3, 4.2], rotation = 0 },
-  { role = "CIO", at = [4.2, 2.3], rotation = 0 },         # VCC_IO (15)
-  { role = "CVS1", at = [0.0, 9.1], rotation = 180 },      # 100 µF, + pad on the VMOT pour
-  { role = "CVS4", at = [0.0, 16.5], rotation = 180 },
+  # R3 logic lane: 5VOUT caps left of and under pin 8, CIO turned down at pin 15, so DIAG (11), PDN_UART (14), STEP (16)
+  # and DIR (19) reach the lane between the bulk caps' pads
+  { role = "C5V1", at = [-3.5, 4.1], rotation = 180 },     # 5VOUT (8)
+  { role = "C5V2", at = [-1.25, 4.05], rotation = 270 },
+  { role = "CIO", at = [3.65, 2.45], rotation = 270 },     # VCC_IO (15), +3V3 pad up at the pin
+  # proposal A (2026-11-12): the two 100 µF side by side behind the driver, + pads towards it, the logic lane between
+  { role = "CVS1", at = [-4.4, 11.15], rotation = 270 },   # + pad at y 8.45; behind VS28
+  { role = "CVS4", at = [2.9, 11.15], rotation = 270 },    # behind VS22
 ]
 copper = [
   # VMOT: the bulk caps on F.Cu, joined to the U701 VMOT pour at x 65; L4 carries it round the driver to the VS
   # corners (and on to Stepper Channel 2); L4 under the exposed pad is GND for heat.
-  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [0.8, 5.0, 6.0, 17.5], priority = 2, solid = true, name = "VMOT caps {sheet}" },
-  { kind = "vias", role = "CVS1", pad = "1", cols = [1.6, 2.6, 3.6, 4.6], rows = [5.6], name = "VMOT caps vias" },
-  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.6, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  # each + pad on its own F.Cu island, four vias beside it into the L4 bar; the lane (x -0.7..0.55) and the eFuse's
+  # EN/FLT lane (x 5.5..6.05) stay clear
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [-5.4, 6.45, -1.0, 10.45], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [-3.0, -1.5], rows = [7.15, 8.75], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [0.9, 6.45, 5.15, 10.45], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
+  { kind = "vias", role = "CVS4", pad = "1", cols = [1.4, 4.4], rows = [7.15, 8.75], name = "VMOT caps 2 vias" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.6, 9.95], priority = 2, solid = true, name = "VMOT bar {sheet}" },
   { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, -4.7, -3.2, 5.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
   { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 5.4, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
   { kind = "zone", role = "CVS3", pad = "1", layer = "F.Cu", rect = [-4.2, -5.0, -1.4, -2.1], priority = 2, solid = true, clearance = 0.15, name = "VMOT VS28 {sheet}" },
@@ -1627,8 +1726,8 @@ copper = [
   { kind = "track", pad = "1", path = [[-2.45, -1.5], [-3.2, -1.5]], width = 0.35, name = "OB2 stub" },
   { kind = "track", pad = "21", path = [[2.45, -1.5], [3.2, -1.5]], width = 0.35, name = "OA2 stub" },
   # GND: the top pour round the bulk caps' GND pads, its vias above the link window; L4 under the exposed pad
-  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-8.0, 5.2, 0.3, 20.5], priority = 1, solid = true, name = "GND {sheet}" },
-  { kind = "vias", pad = "29", cols = [-5.4, -6.4, -7.4], rows = [7.2, 8.6, 11.6], name = "GND vias" },
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-8.0, 11.95, 5.15, 16.5], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [-6.05, -2.75, 1.25, 4.55], rows = [12.45], name = "GND vias" },   # two beside each - pad's near end, above y 36
   { kind = "zone", pad = "29", layer = "B.Cu", rect = [-2.6, -2.6, 2.6, 3.4], priority = 3, solid = true, name = "GND heat {sheet}" },
 ]
 near = [
@@ -1643,8 +1742,8 @@ near = [
   { role = "CIO", pad = "1", to = "15", max = 2.0 },
   { role = "RENN", pad = "2", to = "2", max = 3.5 },
   # bulk caps: below the driver on the VMOT pour; the VS pins' own 100 nF carry the chopper edges
-  { role = "CVS1", pad = "1", to = "22", max = 13.0, face = false },
-  { role = "CVS4", pad = "1", to = "22", max = 20.0, face = false },
+  { role = "CVS1", pad = "1", to = "28", max = 11.5 },
+  { role = "CVS4", pad = "1", to = "22", max = 11.5 },
   # the 470 pF sit on the coil lines at J11, so their distance to the driver pin is the line's (review)
   { role = "CMA1", pad = "1", to = "24", max = 9.0, face = false },
   { role = "CMA2", pad = "1", to = "21", max = 10.0, face = false },   # under J11 pin 3 since #198
