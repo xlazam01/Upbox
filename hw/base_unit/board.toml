@@ -121,6 +121,14 @@ current = 3.0             # FP: 1.5 A continuous, 3 A peaks (the eFuse limits at
 carrier = { zone = "SERVO_V*", width = 1.5, outer = true, measure = true }
 
 [[netclass]]
+name = "BlockPour"
+# R3: default-class nets that carry a script pour. In their own class the local and signals stages skip them,
+# so their pours become keep-outs (RT-81); Freerouting ran signals through the Light SW node and the servo
+# eFuse IN strip and split them. Their open pins route in the power stage.
+pattern = ["Net-(D901-K)", "Net-(Q1001-S)", "Net-(R1004-Pad2)", "Net-(D1001-K)", "Net-(U902-IN)"]
+track = 0.3
+clearance = 0.127
+[[netclass]]
 name = "Logic3V3"
 pattern = "+3V3"          # its own class so it routes with the power nets, before the signals take the room (#119)
 track = 0.3
@@ -147,8 +155,8 @@ l1_only = ["/STEP1", "/STEP2", "/NRST", "Net-(U302-FB)", "Net-(U901-VSENSE)", "/
 stages = [
   { name = "power", skip = ["kicad_default", "Ground"] },
   # each block's own nets (pads on one sheet) before the nets between blocks (MartinLaza, 2026-10-31)
-  { name = "local", local = true, skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
-  { name = "signals", skip = ["Ground", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
+  { name = "local", local = true, skip = ["Ground", "BlockPour", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
+  { name = "signals", skip = ["Ground", "BlockPour", "Power12V", "PowerOut", "Motor", "Coil", "LightOut", "LightIn", "ServoOut", "Logic3V3"] },
 ]
 
 # Outer GND pours, after routing (RT-60)
@@ -312,11 +320,57 @@ legs = [
 vias = []
 
 
+# R3: three short nets the routers walled in, scripted. EXP_INT sits between two +3V3 pins of the IO expander (the
+# trunk's link between them is gone); the VDDA ferrites' VDD link ran round the VREF_PROBE pad, because a +3V3 stub
+# went between L802's pads (that trunk leg now joins on L3)
+[[route]]
+name = "UVLO latch to the MCU"   # R3: walled in at Q203 in every run; south of the hot-swap, through J14's row gap
+net = "/HSWAP_UVLO_LATCH"
+legs = [
+  { path = [[19.0, 71.51], [20.508, 71.51], [20.6, 71.418]], width = 0.2 },
+  { path = [[19.0, 71.51], [19.0, 72.2], [18.3, 72.9], [18.3, 76.0], [18.9, 76.6], [22.0, 76.6], [23.36, 75.24], [37.45, 75.24], [37.85, 74.84], [37.85, 70.56], [38.25, 70.16], [45.3, 70.16], [45.95, 69.51], [45.95, 67.575]], width = 0.2 },
+]
+
+[[route]]
+name = "EXP_INT to its pull-up"
+net = "/EXP_INT"
+legs = [
+  { path = [[54.062, 47.75], [52.5, 47.75], [52.35, 47.6], [51.4, 47.6], [51.2, 47.8], [50.75, 47.8]], width = 0.15 },
+]
+vias = []
+
+[[route]]
+name = "VDD between the ferrites"
+net = "Net-(U801-VDD)"
+legs = [
+  { path = [[60.513, 63.9], [60.588, 63.9], [62.088, 65.4]], width = 0.3 },
+]
+vias = []
+
+[[route]]
+name = "VREF_PROBE ferrite to its cap"
+net = "/VREF_PROBE"
+legs = [
+  { path = [[60.513, 65.4], [59.95, 65.4], [59.8, 65.25], [59.8, 63.17], [60.32, 62.65]], width = 0.15 },
+]
+vias = []
+
+# R3: IO expander pin 23 to pin 21 on L3 under EXP_INT (netroute), in place of the F.Cu link that boxed pin 22 in
+[[route]]
+name = "+3V3 trunk 5"
+net = "+3V3"
+legs = [
+  { path = [[53.638, 48.287], [53.338, 48.287], [53.288, 48.337], [53.288, 49.162], [53.438, 49.312], [53.538, 49.312]], width = 0.3 },
+  { path = [[53.538, 49.312], [53.538, 47.612], [53.213, 47.287]], width = 0.3, layer = "In2.Cu" },
+  { path = [[53.213, 47.287], [53.638, 47.287]], width = 0.3 },
+]
+vias = [[53.538, 49.312], [53.213, 47.287]]
+via = [0.45, 0.2]
+
 [[route]]
 name = "+3V3 trunk"
 net = "+3V3"
 legs = [
-  { path = [[53.638, 48.237], [53.363, 48.237], [53.288, 48.162], [53.288, 47.338], [53.339, 47.287], [53.638, 47.287]], width = 0.3 },
   { path = [[53.012, 48.612], [53.337, 48.287], [53.637, 48.287]], width = 0.3 },
   { path = [[32.038, 98.962], [32.038, 98.512]], width = 0.3 },
   { path = [[59.987, 98.512], [59.987, 98.962]], width = 0.3 },
@@ -338,8 +392,7 @@ legs = [
   { path = [[36.938, 49.262], [37.938, 50.262], [39.988, 50.262], [40.138, 50.112]], width = 0.3, layer = "In2.Cu" },
   { path = [[40.138, 50.112], [40.138, 49.712]], width = 0.3 },
   { path = [[92.588, 33.688], [91.688, 32.788]], width = 0.3 },
-  { path = [[61.737, 64.312], [61.312, 64.738], [61.312, 66.188]], width = 0.3 },
-  { path = [[61.312, 66.188], [57.787, 66.188], [57.062, 65.463], [57.062, 64.863]], width = 0.3, layer = "In2.Cu" },
+  { path = [[65.538, 63.588], [62.938, 66.188], [57.787, 66.188], [57.062, 65.463], [57.062, 64.863]], width = 0.3, layer = "In2.Cu" },
   { path = [[57.062, 64.863], [57.062, 64.437]], width = 0.3 },
   { path = [[52.763, 22.837], [52.362, 22.437]], width = 0.3 },
   { path = [[52.362, 22.437], [52.713, 22.087], [52.713, 18.062]], width = 0.3, layer = "In2.Cu" },
@@ -368,8 +421,8 @@ legs = [
   { path = [[48.763, 72.438], [49.163, 72.438]], width = 0.3 },
   { path = [[49.163, 72.438], [53.688, 67.913], [53.688, 63.163]], width = 0.3, layer = "In2.Cu" },
   { path = [[53.688, 63.163], [54.113, 63.163]], width = 0.3 },
-  { path = [[31.513, 66.762], [32.338, 66.762], [32.562, 66.538], [32.562, 65.663]], width = 0.3 },
-  { path = [[32.562, 65.663], [32.562, 63.338], [33.463, 62.438], [34.588, 62.438], [35.287, 61.738], [35.287, 60.638], [36.013, 59.913], [37.763, 59.913], [39.412, 58.262]], width = 0.3, layer = "In2.Cu" },
+  { path = [[31.61, 68.0], [32.35, 68.0]], width = 0.3 },
+  { path = [[32.35, 68.0], [32.562, 67.788], [32.562, 63.338], [33.463, 62.438], [34.588, 62.438], [35.287, 61.738], [35.287, 60.638], [36.013, 59.913], [37.763, 59.913], [39.412, 58.262]], width = 0.3, layer = "In2.Cu" },
   { path = [[39.412, 58.262], [39.838, 58.262]], width = 0.3 },
   { path = [[54.113, 63.163], [53.688, 63.163]], width = 0.3 },
   { path = [[53.688, 63.163], [46.663, 56.138], [46.663, 53.237]], width = 0.3, layer = "In2.Cu" },
@@ -388,7 +441,7 @@ legs = [
   { path = [[91.812, 29.312], [91.812, 28.888]], width = 0.3 },
   { path = [[91.812, 28.888], [94.438, 26.262], [94.438, 16.588], [94.312, 16.463]], width = 0.3, layer = "In2.Cu" },
 ]
-vias = [[50.938, 49.487], [52.838, 49.612], [44.338, 81.338], [43.463, 79.388], [40.138, 50.112], [61.312, 66.188], [57.062, 64.863], [52.362, 22.437], [52.713, 18.062], [41.838, 50.113], [45.238, 53.238], [46.663, 53.237], [90.863, 93.563], [40.263, 57.437], [48.338, 73.288], [44.662, 82.762], [54.962, 85.338], [78.413, 11.837], [79.738, 2.162], [49.163, 72.438], [53.688, 63.163], [32.562, 65.663], [39.412, 58.262], [32.213, 97.487], [59.938, 97.487], [79.888, 13.562], [94.312, 16.463], [65.538, 63.588], [76.938, 62.287], [91.812, 28.888]]
+vias = [[50.938, 49.487], [52.838, 49.612], [44.338, 81.338], [43.463, 79.388], [40.138, 50.112], [57.062, 64.863], [52.362, 22.437], [52.713, 18.062], [41.838, 50.113], [45.238, 53.238], [46.663, 53.237], [90.863, 93.563], [40.263, 57.437], [48.338, 73.288], [44.662, 82.762], [54.962, 85.338], [78.413, 11.837], [79.738, 2.162], [49.163, 72.438], [53.688, 63.163], [32.35, 68.0], [39.412, 58.262], [32.213, 97.487], [59.938, 97.487], [79.888, 13.562], [94.312, 16.463], [65.538, 63.588], [76.938, 62.287], [91.812, 28.888]]
 via = [0.45, 0.2]
 
 [[route]]
@@ -419,10 +472,10 @@ name = "+12V_IN stitch"
 net = "+12V_IN"
 legs = [
   { path = [[41.213, 75.813], [40.913, 75.813], [40.788, 75.688], [40.788, 75.262]], width = 0.3 },
-  { path = [[73.163, 64.888], [73.163, 65.163], [73.238, 65.237], [74.013, 65.237], [74.488, 64.762]], width = 0.3 },
+  { path = [[73.163, 64.888], [73.163, 65.163], [73.238, 65.237], [73.937, 65.237], [74.2, 65.5]], width = 0.3 },
   { path = [[66.763, 25.812], [66.763, 25.412]], width = 0.3 },
 ]
-vias = [[40.788, 75.262], [74.488, 64.762], [66.763, 25.412]]
+vias = [[40.788, 75.262], [66.763, 25.412]]
 via = [0.45, 0.2]
 
 # USB pair (#119, floorplan R3), from scratch mkusb3.py. L1 from pins 43/44 under the MCU, out past its top right
@@ -537,6 +590,31 @@ legs = [
   { path = [[52.363, 22.437], [52.763, 22.838]], width = 0.3 },
 ]
 vias = [[78.613, 95.563], [78.263, 99.938], [52.563, 41.713], [52.313, 45.987], [84.038, 90.438]]
+via = [0.45, 0.2]
+
+[[route]]
+name = "+3V3 trunk 3"
+net = "+3V3"
+legs = [
+  { path = [[78.213, 95.163], [78.613, 95.563]], width = 0.3 },
+  { path = [[78.613, 95.563], [77.138, 95.563], [74.988, 93.413], [74.988, 92.913], [72.463, 90.388], [72.463, 89.437], [72.750, 89.150]], width = 0.3, layer = "In2.Cu" },
+]
+vias = []
+via = [0.45, 0.2]
+
+[[route]]
+name = "+3V3 trunk 4"
+net = "+3V3"
+legs = [
+  { path = [[68.663, 92.888], [68.663, 92.388], [68.538, 92.262]], width = 0.3 },
+  { path = [[68.538, 92.262], [69.413, 92.262], [69.863, 91.813], [69.863, 91.613], [72.326, 89.150], [72.750, 89.150]], width = 0.3, layer = "In2.Cu" },
+  { path = [[62.838, 25.338], [62.438, 25.738]], width = 0.3 },
+  { path = [[62.438, 25.738], [63.513, 25.738], [64.613, 26.838], [64.613, 27.238], [64.863, 27.488], [66.588, 27.488], [67.562, 26.512], [69.113, 26.512], [69.513, 26.912], [69.513, 31.963], [69.838, 32.288]], width = 0.3, layer = "In2.Cu" },
+  { path = [[69.838, 32.288], [69.838, 32.687]], width = 0.3 },
+  { path = [[52.487, 28.312], [56.812, 28.312], [58.562, 26.562], [60.913, 26.562], [61.312, 26.162], [61.312, 25.987], [61.562, 25.737], [62.438, 25.737]], width = 0.3, layer = "In2.Cu" },
+  { path = [[62.438, 25.737], [62.838, 25.337]], width = 0.3 },
+]
+vias = [[68.538, 92.262], [62.438, 25.738], [69.838, 32.288]]
 via = [0.45, 0.2]
 
 [[area]]
@@ -970,8 +1048,8 @@ place = [
   { role = "DTVSIN", at = [3.75, -17.05], rotation = 0 },  # SMCJ20CA right under J1: pad 1 under pin 1 (VIN_RAW), pad 2 under pin 2 (GND) (PW-12)
   { role = "CIN", at = [3.75, -12.5], rotation = 0 },     # input bypass under the TVS
   { role = "CHS", at = [6.9, 22.0], rotation = 90 },     # VIN bypass at RSHUNT pad 1, not at the VIN pin (SNVS452G 11.1.1)
-  { role = "RPWR", at = [22.05, 30.0], rotation = 0 },   # right of UHS at PWR (pin 7)
-  { role = "RPGD", at = [22.05, 28.5], rotation = 180 }, # at PGD (pin 8)
+  { role = "RPWR", at = [22.05, 30.55], rotation = 0 },  # right of UHS, one row under PWR (pin 7): RPGD has the pin 8 row (R3)
+  { role = "RPGD", at = [22.4, 29.5], rotation = 180 }, # in line with PGD (pin 8); R3: was above the VIN tap, which boxed pin 8 in
   { role = "CTIMER", at = [18.9, 32.5], rotation = 180 },  # under TIMER (pin 6)
   { role = "QLATCH", at = [12.85, 31.98], rotation = 90 },  # UVLO latch in the UHS row: drain up to UHS pin 3 and the UVLO divider
   { role = "RLATCH", at = [10.3, 32.5], rotation = 90 },
@@ -982,10 +1060,10 @@ place = [
   { role = "ROV3", at = [16.3, 34.7], rotation = 180 },
   { role = "TPVIN", at = [-1.27, -11.65], rotation = 0 },   # #175: /VIN_RAW, 4.0 mm from its pin (pour)
   { role = "TPIN", at = [19.84, 7.85], rotation = 0 },   # #175: +12V_IN, 4.0 mm from its pin (pour)
-  { role = "TPPGD", at = [21.54, 27.00], rotation = 0 },   # #175: /HSWAP_PGD, 1.5 mm from its pin (near)
+  { role = "TPPGD", at = [31.3, 30.0], rotation = 0 },   # #175: /HSWAP_PGD; R3 (MartinLaza, 2026-11-13): on the PGD run beyond J14, towards the MCU, not 1.5 mm from its pin
   { role = "TPALERT", at = [6.11, 36.40], rotation = 0 },   # #175: /INA_ALERT, 1.5 mm from its pin (near)
   { role = "TPTAP", at = [11.79, 36.45], rotation = 0 },   # #175: /+12V_TAP, 1.8 mm from its pin (near)
-  { role = "TPGND", at = [22.02, 31.75], rotation = 0 },   # #175: GND, 1.8 mm from its pin (near); R3: 0.54 mm left, out of J14's courtyard
+  { role = "TPGND", at = [22.02, 32.4], rotation = 0 },   # #175: GND; R3: 0.54 mm left, out of J14's courtyard, and 0.65 mm down for RPWR
 ]
 copper = [
   # thermal vias in the QRP and QOV tabs: the drain copper spreads over L1, L3 and L4 (#80 rule 3)
@@ -1084,16 +1162,20 @@ copper = [
   # #119 controller cluster: gate, sense and support tracks found by Freerouting on this cluster alone at 0.25 mm
   # and the 'IP controllers' 0.15 mm rule, frozen here and reviewed (scratchpad cluster_dsn.py + freeze.py)
   { kind = "track", role = "CCATH", pad = "1", path = [[6.506, 18.665], [6.567, 18.604], [6.567, 11.293], [11.34, 6.519], [11.421, 6.519]], width = 0.25, layer = "B.Cu" },
-  { kind = "track", role = "CCATH", pad = "1", path = [[7.7, 29.496], [7.7, 31.88], [9.267, 33.447]], width = 0.25, layer = "B.Cu" },
+  { kind = "track", role = "CCATH", pad = "1", path = [[7.7, 29.496], [7.7, 31.88], [9.267, 33.447], [9.267, 35.75], [9.967, 36.45], [10.6, 36.45]], width = 0.25, layer = "B.Cu" },   # R3: on L4 to TPTAP, west and south of the drain pour; on F.Cu it closed the box round the UVLO latch gate
   { kind = "track", role = "CCATH", pad = "1", path = [[2.3, 29.288], [2.3, 32.05]], width = 0.25 },
   { kind = "track", role = "CCATH", pad = "1", path = [[6.0, 23.85], [6.9, 22.95]], width = 0.25 },
   { kind = "track", role = "CCATH", pad = "1", path = [[7.838, 28.087], [7.7, 27.95], [7.7, 27.95]], width = 0.25 },
-  { kind = "track", role = "CCATH", pad = "1", path = [[9.267, 33.447], [10.52, 34.7], [11.79, 34.7], [11.79, 36.45]], width = 0.25 },
+  { kind = "track", role = "CCATH", pad = "1", path = [[10.6, 36.45], [11.79, 36.45], [11.79, 34.7]], width = 0.25 },
   { kind = "track", role = "CCATH", pad = "1", path = [[11.421, 6.519], [11.191, 6.75], [10.09, 6.75]], width = 0.25 },
   { kind = "track", role = "CCATH", pad = "1", path = [[15.7, 29.0], [16.5, 29.0], [17.22, 29.72], [17.22, 31.49], [16.61, 32.1]], width = 0.25 },
   { kind = "track", role = "QRP", pad = "2", path = [[4.963, -7.475], [6.016, -6.421], [6.016, 4.888], [6.016, 11.057], [6.065, 11.106]], width = 0.25, layer = "B.Cu" },
   { kind = "track", role = "QRP", pad = "2", path = [[6.016, 4.888], [6.878, 5.75], [7.31, 5.75], [7.31, 6.25]], width = 0.25 },
-  { kind = "track", role = "QRP", pad = "2", path = [[6.065, 11.106], [6.065, 11.311], [6.398, 11.644], [8.07, 11.644], [8.698, 11.016], [8.698, 10.755], [8.905, 10.548], [9.086, 10.548], [9.397, 10.237], [9.397, 8.578], [9.122, 8.303], [7.863, 8.303], [7.31, 7.75]], width = 0.25 },
+  # R3: VIN_RAW to the LM74800 pin 6 runs straight up between the SW/OV divider pads (0.15 mm, 0.165 mm to each pad);
+  # the #119 route looped east round RSVB2 and boxed its GND pad in
+  { kind = "track", role = "QRP", pad = "2", path = [[6.065, 11.106], [6.065, 11.311], [6.398, 11.644], [7.05, 11.644]], width = 0.25 },
+  { kind = "track", role = "QRP", pad = "2", path = [[7.05, 11.644], [7.25, 11.444], [7.25, 7.75]], width = 0.15 },
+  { kind = "track", role = "RSVB2", pad = "2", path = [[8.8, 9.91], [8.8, 10.4], [9.45, 11.05], [10.4, 11.05]], width = 0.2, name = "OV divider GND to CVS" },
   { kind = "track", role = "QRP", pad = "4", path = [[-0.15, 15.6], [-0.15, 23.124], [-0.561, 23.535]], width = 0.25, layer = "B.Cu" },
   { kind = "track", role = "QRP", pad = "4", path = [[10.015, 4.734], [10.17, 4.888], [11.77, 4.888]], width = 0.25, layer = "B.Cu" },
   { kind = "track", role = "QRP", pad = "4", path = [[12.143, 6.538], [11.8, 6.881], [11.8, 7.779]], width = 0.25, layer = "B.Cu" },
@@ -1115,9 +1197,12 @@ copper = [
   { kind = "track", role = "RSVT2", pad = "2", path = [[6.74, 9.95], [6.74, 8.9], [6.701, 8.861], [6.701, 7.561], [7.013, 7.25], [7.31, 7.25]], width = 0.25 },
   { kind = "track", role = "RSVT1", pad = "1", path = [[7.31, 6.75], [6.919, 6.75], [6.163, 7.507], [6.163, 10.423], [6.74, 11.0]], width = 0.25 },
   { kind = "track", role = "ROV1", pad = "2", path = [[15.7, 30.0], [16.481, 30.0], [16.764, 30.283], [16.764, 30.926], [15.59, 32.1], [15.59, 33.2]], width = 0.25 },
-  { kind = "track", role = "RPWR", pad = "1", path = [[19.9, 30.0], [21.54, 30.0]], width = 0.25 },
+  { kind = "track", role = "RPWR", pad = "1", path = [[19.9, 30.0], [20.85, 30.0], [21.4, 30.55], [21.54, 30.55]], width = 0.25 },
+  { kind = "track", role = "RPGD", pad = "2", path = [[19.9, 29.5], [21.89, 29.5]], width = 0.25, name = "PGD to its pull-up" },
+  # R3: PGD leaves over RPGD, runs between J14's pin rows to TPPGD on the MCU side (the MCU pin is the router's)
+  { kind = "track", role = "RPGD", pad = "2", path = [[20.77, 29.5], [21.44, 28.83], [23.9, 28.83], [24.19, 29.12], [30.42, 29.12], [31.3, 30.0]], width = 0.2, name = "PGD to TPPGD" },
   { kind = "track", role = "UHS", pad = "6", path = [[19.9, 30.5], [19.9, 32.45], [19.85, 32.5]], width = 0.25 },
-  { kind = "vias", role = "CCATH", pad = "1", cols = [9.267], rows = [33.447], size = [0.45, 0.2] },
+  { kind = "vias", role = "CCATH", pad = "1", cols = [10.6], rows = [36.45], size = [0.45, 0.2] },
   { kind = "vias", role = "CCATH", pad = "1", cols = [11.421], rows = [6.519], size = [0.45, 0.2] },
   { kind = "vias", role = "QRP", pad = "2", cols = [6.016], rows = [4.888], size = [0.45, 0.2] },
   { kind = "vias", role = "QRP", pad = "2", cols = [6.065], rows = [11.106], size = [0.45, 0.2] },
@@ -1129,8 +1214,9 @@ copper = [
   # the cluster's drain vias reach the L3 drain spine: it stops at x 14.6, the vias sit under the strip (#119)
   { kind = "zone", role = "QRP", pad = "4", layer = "In2.Cu", rect = [5.3, 4.1, 12.6, 8.3], name = "drain L3 to URP" },
   # LM5069 VIN (+12V_IN) between RPGD and RPWR to the L3 +12V plane east of the block (#119)
-  { kind = "track", role = "QHS", pad = "2", path = [[19.9, 29.0], [20.8, 29.0], [21.05, 29.25], [23.7, 29.25]], width = 0.25 },
-  { kind = "vias", role = "QHS", pad = "2", cols = [23.7], rows = [29.25], size = [0.45, 0.2] },
+  # R3: above RPGD and the PGD run; the via one pin row up in J14, so PGD has the row gap at RPGD and the +3V3 leg on L3 its lane at x 32.56
+  { kind = "track", role = "QHS", pad = "2", path = [[19.9, 29.0], [20.72, 29.0], [21.37, 28.35], [23.5, 28.35], [23.8, 28.05], [23.8, 27.0], [24.22, 26.58], [24.6, 26.58]], width = 0.25 },
+  { kind = "vias", role = "QHS", pad = "2", cols = [24.6], rows = [26.58], size = [0.45, 0.2] },
 ]
 # Kelvin sense and decoupling distances (REQ-IP; LM5069 and INA226 sense from the shunt pads)
 near = [
@@ -1171,8 +1257,8 @@ place = [
   { role = "RSH", at = [-5.5, -4.8], rotation = 90 },
   { role = "CSH", at = [-5.5, -6.8], rotation = 90 },    # above RSH, clear of the D- line (#118)
   { role = "FUSB", at = [4.5, -4.0], rotation = 90 },
-  { role = "RVB1", at = [2.8, -5.5], rotation = 90 },
-  { role = "RVB2", at = [2.8, -3.4], rotation = 90 },
+  { role = "RVB1", at = [2.8, -3.4], rotation = 90 },   # R3: divider top at the fuse's VBUS pad, GND end up
+  { role = "RVB2", at = [2.8, -5.5], rotation = 90 },
   { role = "CIN1", at = [-5.15, 1.7], rotation = 270 },  # input caps on the VIN side
   { role = "CIN2", at = [-3.1, 0.0], rotation = 90 },
   { role = "CBOOT", at = [0.0, 2.5], rotation = 0 },     # CB to SW under the buck
@@ -1199,7 +1285,7 @@ near = [
   { role = "RFBB", pad = "1", to = "3", max = 4.0 },     # FB
   { role = "RFBT", pad = "2", to = "3", max = 4.0 },
   { role = "RQG", pad = "2", to_role = "QUSB", to = "1", max = 3.5 },     # USB switch gate
-  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.5 },    # VBUS sense at the ESD part (5.04 since #118 turned UESD)
+  { role = "RVB1", pad = "1", to_role = "UESD", to = "5", max = 5.5, face = false },    # VBUS sense at the ESD part (5.46 since R3); pad 1 faces the fuse, where it connects
   { role = "COUT", pad = "1", to_role = "LBUCK", to = "2", max = 5.0 },   # output cap at the inductor's VOUT end (SLVSE22B 11.1.1)
   { role = "CVBUS", pad = "1", to_role = "UESD", to = "5", max = 2.0 },   # #172
 ]
@@ -1212,6 +1298,8 @@ copper = [
   { kind = "track", role = "CVBUS", pad = "2", path = [[-3.8, -4.52], [-3.8, -4.0]], width = 0.3, name = "CVBUS GND" },
   { kind = "vias", role = "CVBUS", pad = "2", cols = [-3.8], rows = [-4.0], size = [0.45, 0.2], name = "CVBUS GND via" },   # one: no room for a second between D-, D+ and pin 6
   # the clamp's GND (pin 2) via right beside the pin (USB-02): D+ takes the gap under the body to the receptacle
+  { kind = "track", role = "RVB1", pad = "1", path = [[2.8, -2.89], [4.21, -2.89], [4.5, -2.6]], width = 0.2, name = "VBUS to its sense divider" },
+  { kind = "track", role = "RVB1", pad = "2", path = [[2.8, -3.91], [2.8, -4.99]], width = 0.2, name = "VBUS sense divider midpoint" },
   { kind = "track", role = "UESD", pad = "2", path = [[0.04, -5.0], [0.95, -5.0]], width = 0.3, name = "UESD GND" },
   { kind = "vias", role = "UESD", pad = "2", cols = [0.95], rows = [-5.0], size = [0.45, 0.2], name = "UESD GND via" },
 ]
@@ -1333,6 +1421,9 @@ copper = [
   { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [2.9, -3.4, 6.8, 3.95], priority = 3, solid = true, no_fanout = true, name = "PH 2 {sheet}" },
   { kind = "zone", role = "U1", pad = "8", layer = "F.Cu", rect = [0.55, 3.5, 2.4, 4.8], priority = 3, solid = true, no_fanout = true, name = "PH 3 {sheet}" },
   # top-side GND under U1 round the DAP and pin 6 (SLVS632L 7.4.1); the footprint's 8 DAP vias go into L2
+  # R3: VIN (pin 7) to CIN1 +: down between the pin 6 GND pad and the PH pour into the cap pad, 2.8 mm
+  { kind = "track", role = "U1", pad = "7", path = [[0.635, 2.7], [0.635, 3.2], [-1.0, 4.835]], width = 0.3, name = "VIN to CIN1" },
+  { kind = "track", role = "ROV1", pad = "2", path = [[6.11, 14.5], [6.11, 14.9], [5.5, 15.51], [5.5, 16.74], [6.01, 17.25]], width = 0.15, name = "OVLO divider top to its node, under REN" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-2.8, -1.7, 1.2, 3.6], priority = 2, solid = true, name = "{net} DAP {sheet}" },
   # D1 anode: 26 mm2 of GND (thermal-path rule 9's 5 x 5 mm) with CIN2's GND pad, 6 vias into L2; it ends above
   # Stepper Channel 2's CH (y 86.3)
@@ -1444,7 +1535,7 @@ place = [
   { role = "RSTR", at = [-3.62, 2.42], rotation = 0 },
   { role = "RSP1", at = [0.76, 3.21], rotation = 0 },
   { role = "RSP2", at = [3.25, 3.21], rotation = 0 },   # room left of it for RSP1's GND via
-  { role = "RPWR", at = [-3.62, -2.30], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard
+  { role = "RPWR", at = [-3.62, 3.49], rotation = 180 },   # power LED resistor, on no IC pin: GND pad outboard. Above RSTR, out of the south-east exit the eFuse lines need (run 14)
 ]
 near = [
   { role = "CVCCI", pad = "1", to = "23", max = 2.5 },
@@ -1487,6 +1578,10 @@ place = [
   # frame of [placement.stepper_channel]: -y is the connector, +y is behind the driver. board = at - offset
   { role = "CVS1", at = [-2.0, 10.6], rotation = 270 },    # + pad at y 7.9, towards the driver; board (73.5, 83.9)
   { role = "CVS4", at = [5.8, 10.6], rotation = 270 },     # board (65.7, 83.9), over the L4 strip from Stepper Supply
+  # pin 9 is +3V3 on this driver (GND on Channel 1): the 5VOUT caps 0.3 mm further out so pin 9 escapes between
+  # C5V2 and the DIAG lane to a via behind the caps
+  { role = "C5V1", at = [-3.8, 4.1], rotation = 180 },
+  { role = "C5V2", at = [-1.6, 4.05], rotation = 270 },
 ]
 copper = [
   { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [-5.4, 5.9, -1.0, 9.9], priority = 2, solid = true, name = "VMOT caps {sheet}" },
@@ -1499,8 +1594,11 @@ copper = [
   # GND: a top pour round both - pads, two vias at each pad end into L2
   { kind = "zone", pad = "29", layer = "F.Cu", rect = [-5.6, 11.4, 9.4, 16.3], priority = 1, solid = true, name = "GND {sheet}" },
   { kind = "vias", pad = "29", cols = [-2.75, -1.25, 5.05, 6.55], rows = [15.7], name = "GND vias" },
+  { kind = "track", pad = "9", path = [[-1.0, 2.45], [-1.0, 5.075], [-1.275, 5.35]], width = 0.2, name = "pin 9 escape" },
+  { kind = "vias", pad = "9", cols = [-1.275], rows = [5.35], size = [0.45, 0.2], name = "pin 9 via" },
 ]
 near = [
+  { role = "C5V1", pad = "1", to = "8", max = 2.3 },      # 0.3 mm further than Channel 1's, for the pin 9 escape
   { role = "CVS1", pad = "1", to = "28", max = 11.0 },
   { role = "CVS4", pad = "1", to = "22", max = 11.5 },
 ]
@@ -1721,6 +1819,8 @@ copper = [
   { kind = "track", pad = "27", path = [[-1.0, -2.45], [-1.0, -6.8], [-1.4, -7.2], [-2.0, -7.2]], width = 0.25, name = "BRB to RSB" },
   { kind = "track", pad = "23", path = [[1.0, -2.45], [1.0, -6.8], [1.4, -7.2], [2.0, -7.2]], width = 0.25, name = "BRA to RSA" },
   { kind = "track", role = "CVCP", pad = "1", path = [[-5.08, 1.75], [-5.08, 0.85]], width = 0.4, name = "CVCP to via" },
+  # VCC_IO: the STEP and DIR lane tracks close pin 15 and CIO in on L1; CIO's +3V3 pad reaches L3 through the via and
+  # legs in [[route]] "+3V3 trunk 4" (netroute, board frame, both channels)
   { kind = "track", pad = "26", path = [[-0.5, -2.45], [-0.5, -3.2]], width = 0.35, name = "OB1 stub" },
   { kind = "track", pad = "24", path = [[0.5, -2.45], [0.5, -3.2]], width = 0.35, name = "OA1 stub" },
   { kind = "track", pad = "1", path = [[-2.45, -1.5], [-3.2, -1.5]], width = 0.35, name = "OB2 stub" },
@@ -1808,6 +1908,21 @@ copper = [
   { kind = "vias", role = "L1", pad = "2", cols = [12.7, 13.9, 15.1], rows = [-8.2, -7.0, -5.8] },
   { kind = "zone", role = "U1", pad = "5", layer = "F.Cu", rect = [-3.6, 10.6, -0.6, 12.6], priority = 2, solid = true, name = "{net} in {sheet}" },
   { kind = "zone", role = "U1", pad = "6", layer = "F.Cu", rect = [-3.6, 6.5, -0.6, 8.8], priority = 2, solid = true, name = "LIGHT_VIN {sheet}" },
+  # R3: dV/dt cap to pin 7, scripted: the 0.45 mm gap between the LIGHT_VIN pour above and the pin 8 GND via below
+  # is a wall to the routers, which keep out of the pour
+  { kind = "track", role = "U1", pad = "7", path = [[-3.0, 9.0], [-4.52, 9.0]], width = 0.2, name = "DVDT to its cap" },
+  { kind = "track", role = "U1", pad = "1", path = [[-1.2, 10.4], [0.69, 10.4]], width = 0.15, name = "EN to its pull-down" },   # R3: the fan-out vias beside pin 1 walled it in
+  { kind = "track", role = "U1", pad = "9", path = [[-3.0, 9.925], [-4.365, 9.925], [-4.49, 10.05]], width = 0.13, name = "ILM to its resistor" },
+  # R3: ROFF's Light+ end (the COFF ramp's Vo sense, no current): a via below the pad, then L4 east under the
+  # LM3409 into the Light+ run. The class width (0.8 mm, 0.3 mm clearance) found no way through the block
+  # R3: CSN (pin 7) to RSNS3's Q1 pad, a Kelvin tap: a via right of the pad, outside the hot-loop pours, then L4
+  # down to the pin 7 via; on L1 the LIGHT_VIN tracks of pins 8 and 10 lie across
+  { kind = "vias", role = "RSNS3", pad = "2", cols = [3.8], rows = [-2.9], size = [0.45, 0.2], name = "CSN tap via" },
+  { kind = "track", role = "RSNS3", pad = "2", path = [[2.812, -2.9], [3.8, -2.9]], width = 0.2, name = "CSN tap" },
+  { kind = "track", role = "RSNS3", pad = "2", path = [[3.8, -2.9], [3.8, 0.55], [3.4, 0.95]], width = 0.2, layer = "B.Cu", name = "CSN tap on L4" },
+  { kind = "vias", role = "ROFF", pad = "2", cols = [-4.9], rows = [2.9], size = [0.45, 0.2], name = "ROFF Light+ via" },
+  { kind = "track", role = "ROFF", pad = "2", path = [[-5.21, 1.5], [-5.21, 2.0], [-4.9, 2.31], [-4.9, 2.9]], width = 0.2, name = "ROFF to its via" },
+  { kind = "track", role = "ROFF", pad = "2", path = [[-4.9, 2.9], [-4.3, 2.3], [10.2, 2.3]], width = 0.2, layer = "B.Cu", name = "ROFF to Light+ on L4" },
   { kind = "zone", role = "U1", pad = "6", layer = "In2.Cu", rect = [-3.6, 6.5, 0.3, 8.7], priority = 2, solid = true, name = "LIGHT_VIN island {sheet}" },
   { kind = "vias", role = "U1", pad = "5", cols = [-3.4, -0.8], rows = [11.5, 12.2] },
   { kind = "vias", role = "U1", pad = "6", cols = [-2.5, -1.7, -0.9, -0.1], rows = [7.3] },   # 0.8 mm right of the IN pair, off CEO's pad
@@ -1825,6 +1940,13 @@ copper = [
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [9.6, 49.9, 14.2, 52.0], priority = 2, solid = true, name = "Light+ run {sheet}" },
   { kind = "zone", role = "L1", pad = "2", layer = "B.Cu", rect = [12.5, 49.9, 14.05, 53.68], priority = 2, solid = true, name = "Light+ run {sheet}" },
   # #119 thin taps: LIGHT_VIN, VCC and the CSN/PGATE escapes at the LM3409's 0.5 mm pins (pcb-layout RT-64)
+  # R3: the LM3409's left pins to their resistor column, scripted in pin order (UVLO, IADJ, EN, COFF). The router
+  # threaded UVLO between the 0402 pads and across EN's way, which left /LIGHT_CC_EN open and a clearance error
+  { kind = "track", role = "U2", pad = "1", path = [[-2.15, -1.0], [-3.0, -1.0], [-3.25, -1.25], [-3.25, -3.25], [-3.75, -3.75], [-4.19, -3.75], [-4.19, -4.8]], width = 0.15, name = "UVLO to its divider" },
+  { kind = "track", role = "U2", pad = "2", path = [[-2.15, -0.5], [-3.25, -0.5], [-3.68, -0.93], [-3.68, -1.43], [-3.9, -1.65], [-4.19, -1.65], [-4.19, -2.7]], width = 0.15, name = "IADJ to its divider" },
+  { kind = "track", role = "U2", pad = "2", path = [[-1.47, -0.5], [-1.17, -0.8], [-1.17, -1.32], [-2.25, -2.4]], width = 0.15, name = "IADJ to CADJ round the end of pin 1" },
+  { kind = "track", role = "U2", pad = "3", path = [[-2.15, 0.0], [-3.59, 0.0], [-4.19, -0.6]], width = 0.15, name = "EN to its pull-down" },
+  { kind = "track", role = "U2", pad = "4", path = [[-2.15, 0.5], [-4.19, 0.5], [-4.19, 1.5]], width = 0.15, name = "COFF to COFF and ROFF" },
   { kind = "track", role = "U2", pad = "10", path = [[2.15, -1.0], [2.8, -1.0], [3.4, -1.6], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN to RIN" },
   { kind = "track", role = "U2", pad = "9", path = [[2.15, -0.5], [3.85, -0.5]], width = 0.25, name = "VCC to CVCC" },
   { kind = "track", role = "U2", pad = "8", path = [[2.15, 0.0], [4.6, 0.0], [5.1, -0.5], [5.1, -1.6]], width = 0.25, name = "LIGHT_VIN tap: VIN through CVCC to RIN" },
@@ -1934,7 +2056,7 @@ copper = [
   # HSE (#118, MCU-44): PF0 on L1 from Y1's top pad up the left of CNRST and in above it to pin 10; PF1 can't
   # cross it on L1 (pins PF0, PF1, NRST, with CNRST between the crystal and the pins), so it drops to L4 right of
   # the Y1 keep-out and comes up beside pin 11: 6.8 mm and 10.0 mm
-  { kind = "track", pad = "10", path = [[-9.6, 3.65], [-9.6, 0.75], [-5.67, 0.75]], width = 0.2, name = "PF0 to pin 10" },
+  { kind = "track", pad = "10", path = [[-9.6, 3.65], [-10.1, 3.65], [-10.1, 0.75], [-5.67, 0.75]], width = 0.2, name = "PF0 to pin 10" },   # R3: 0.5 mm further from CNRST, room for its GND via
   { kind = "track", pad = "11", path = [[-9.6, 7.35], [-7.0, 7.35]], width = 0.2, name = "PF1 from Y1" },
   { kind = "track", pad = "10", path = [[-12.22, 3.65], [-9.6, 3.65]], width = 0.2, name = "CX2 to Y1" },   # load caps straight in
   { kind = "track", pad = "11", path = [[-12.22, 7.35], [-9.6, 7.35]], width = 0.2, name = "CX1 to Y1" },

@@ -612,6 +612,25 @@
       },
       {
         "bus_width": 12,
+        "clearance": 0.127,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "BlockPour",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 7,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.3,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
         "clearance": 0.2,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
@@ -640,7 +659,7 @@
         "microvia_drill": 0.1,
         "name": "Ground",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 8,
+        "priority": 9,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.3,
         "tuning_profile": "",
@@ -697,7 +716,7 @@
         "microvia_drill": 0.1,
         "name": "Logic3V3",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 7,
+        "priority": 8,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.3,
         "tuning_profile": "",
@@ -831,6 +850,26 @@
       {
         "netclass": "ServoOut",
         "pattern": "/FP_SERVO_V"
+      },
+      {
+        "netclass": "BlockPour",
+        "pattern": "Net-(D901-K)"
+      },
+      {
+        "netclass": "BlockPour",
+        "pattern": "Net-(Q1001-S)"
+      },
+      {
+        "netclass": "BlockPour",
+        "pattern": "Net-(R1004-Pad2)"
+      },
+      {
+        "netclass": "BlockPour",
+        "pattern": "Net-(D1001-K)"
+      },
+      {
+        "netclass": "BlockPour",
+        "pattern": "Net-(U902-IN)"
       },
       {
         "netclass": "Logic3V3",
