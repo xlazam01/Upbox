@@ -55,7 +55,8 @@ jobs:
           PYTHONPATH: hw/tools/schcheck
         run: |
           # spikes are archives of trial boards, not schematic projects
-          projects=$(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -not -path 'hw/spikes/*' -exec dirname {} \; | sort -u)
+          # hw/base_unit_hand is a board-only project (the hand-routed board, #119): it has no schematic
+          projects=$(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -not -path 'hw/spikes/*' -not -path 'hw/base_unit_hand/*' -exec dirname {} \; | sort -u)
           if [ -z "$projects" ]; then echo "no KiCad projects yet"; exit 0; fi
           python -m schcheck $projects
 
@@ -87,7 +88,7 @@ jobs:
           test -z "$(git status --porcelain -- hw)" || { echo "generated files differ from the commit: run the build and commit"; exit 1; }
       - name: KiCad ERC and approved parts on every project (SCH-STD-01, SCH-PRT-02)
         run: |
-          for pro in $(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -not -path 'hw/spikes/*' | sort); do
+          for pro in $(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -not -path 'hw/spikes/*' -not -path 'hw/base_unit_hand/*' | sort); do
             sch="${pro%.kicad_pro}.kicad_sch"
             echo "== $sch"
             # errors and warnings only: the ERC exclusions schgen writes (root labels on sheet-only nets,

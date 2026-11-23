@@ -1,0 +1,31 @@
+(version 1)
+# Fast form (2026-11-23): no intersectsCourtyard / intersectsArea, which made interactive
+# routing unusable. Conditions only compare names, types and footprint membership.
+# The 0.15 mm exceptions only lower clearance where a power net is involved; two
+# Default-class items keep their 0.127 mm net class clearance.
+
+(rule "NC pads in a 12 V pin row"
+  (constraint clearance (min 0.15mm))
+  (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
+
+(rule "pad to pad: the land pattern's gap"
+  (constraint clearance (min 0.15mm))
+  (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+
+(rule "Fine-pitch power controller pins: 12 V at 0.15 mm (#119; IPC-2221 B2 asks 0.1 mm at 12 V)"
+  # TPS259470L eFuses U701 U902 U1001 U1801, LM5069 U202 U203, LM3409 U1002, TMC2209 U1601 U1701,
+  # and the Input Protection controller parts (the former 'IP controllers' area).
+  (constraint clearance (min 0.15mm))
+  (condition "(A.memberOfFootprint('U701') || A.memberOfFootprint('U902') || A.memberOfFootprint('U1001') || A.memberOfFootprint('U1801') || A.memberOfFootprint('U201') || A.memberOfFootprint('U202') || A.memberOfFootprint('U203') || A.memberOfFootprint('U1002') || A.memberOfFootprint('U1601') || A.memberOfFootprint('U1701') || A.memberOfFootprint('Q20*') || A.memberOfFootprint('R2??') || A.memberOfFootprint('C20?') || A.memberOfFootprint('D201') || A.memberOfFootprint('TP20?') || A.memberOfFootprint('R1103') || A.memberOfFootprint('R1108') || A.memberOfFootprint('C1104') || B.memberOfFootprint('U701') || B.memberOfFootprint('U902') || B.memberOfFootprint('U1001') || B.memberOfFootprint('U1801') || B.memberOfFootprint('U201') || B.memberOfFootprint('U202') || B.memberOfFootprint('U203') || B.memberOfFootprint('U1002') || B.memberOfFootprint('U1601') || B.memberOfFootprint('U1701') || B.memberOfFootprint('Q20*') || B.memberOfFootprint('R2??') || B.memberOfFootprint('C20?') || B.memberOfFootprint('D201') || B.memberOfFootprint('TP20?') || B.memberOfFootprint('R1103') || B.memberOfFootprint('R1108') || B.memberOfFootprint('C1104')) && !(A.NetClass == 'Default' && B.NetClass == 'Default')"))
+
+(rule "12 V escapes next to the Input Protection controllers (track to via, no pad involved)"
+  (constraint clearance (min 0.15mm))
+  (condition "(A.NetName == '/+12V_TAP' && (B.NetName == 'Net-(Q201-D)' || B.NetName == '/VIN_RAW')) || (B.NetName == '/+12V_TAP' && (A.NetName == 'Net-(Q201-D)' || A.NetName == '/VIN_RAW'))"))
+
+(rule "VMOT next to the TMC2209 sense (BRA/BRB) escapes"
+  (constraint clearance (min 0.15mm))
+  (condition "(A.NetName == '/VMOT' && (B.NetName == 'Net-(U1601-BRA)' || B.NetName == 'Net-(U1601-BRB)' || B.NetName == 'Net-(U1701-BRA)' || B.NetName == 'Net-(U1701-BRB)')) || (B.NetName == '/VMOT' && (A.NetName == 'Net-(U1601-BRA)' || A.NetName == 'Net-(U1601-BRB)' || A.NetName == 'Net-(U1701-BRA)' || A.NetName == 'Net-(U1701-BRB)'))"))
+
+(rule "Dew Channel: RCA or Micro-Fit, only one fitted (#188)"
+  (constraint courtyard_clearance (min -20mm))
+  (condition "(A.Reference == 'J9' && B.Reference == 'J17') || (A.Reference == 'J17' && B.Reference == 'J9') || (A.Reference == 'J10' && B.Reference == 'J18') || (A.Reference == 'J18' && B.Reference == 'J10')"))

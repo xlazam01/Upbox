@@ -1,0 +1,163 @@
+# Floorplan R3 candidates for plan.py. Board frame as board.toml (origin back-left, x across, y to the front).
+# moves.<entity> = { to = [centre x, centre y], rot = 0/90/180/270 }; free = parts with a free pinout;
+# flip = parts that change side; no_via = inner-layer current strips; keepout = areas with no signal copper.
+
+[now]
+note = "origin/main as placed: frozen pinout, J14 bottom right, link spine on In2 under the MCU"
+no_via = [[32, 36, 76, 56], [66, 36, 86, 89]]
+
+[now_free]
+note = "same placement, MCU and J14 pinouts free (what a pin re-plan alone can give)"
+free = ["U801", "J14"]
+no_via = [[32, 36, 76, 56], [66, 36, 86, 89]]
+
+# J14 to the 12 V source: the link stands left of the centre column with its top end at the bulk capacitor, on the
+# top face. Everything in the middle band shifts 6.5 mm right into the strip J14 leaves. Holes go to the right.
+[r3_frozen]
+note = "J14 left on the top face, middle band 6.5 mm right, pinouts as today"
+flip = ["J14"]
+no_via = [[26, 34, 36, 44]]
+[r3_frozen.moves]
+J14 = { to = [35.2, 60.0] }
+H3 = { to = [88.5, 60.0] }
+H2 = { to = [58.0, 97.0] }
+[[r3_frozen.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "H2", "H3", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+
+[r3_free]
+note = "as r3_frozen, MCU and J14 pinouts free"
+flip = ["J14"]
+free = ["U801", "J14"]
+no_via = [[26, 34, 36, 44]]
+[r3_free.moves]
+J14 = { to = [35.2, 60.0] }
+H3 = { to = [88.5, 60.0] }
+H2 = { to = [58.0, 97.0] }
+[[r3_free.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "H2", "H3", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+
+[r3s_frozen]
+note = "J14 left on top, MCU in the centre beside it (where Light Output was), Light Output to the right"
+flip = ["J14"]
+
+no_via = [[26, 34, 36, 44]]
+[r3s_frozen.moves]
+J14 = { to = [35.2, 60.0] }
+MCU_1 = { to = [51.0, 60.5] }
+J15 = { to = [67.0, 59.5], rot = 90 }
+H3 = { to = [87.5, 60.0] }
+H2 = { to = [52.5, 86.5] }
+[[r3s_frozen.shift]]
+only = ["Light_Output_1"]
+rect = [32, 50, 57, 71]
+d = [32.0, -14.5]
+[[r3s_frozen.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "J15", "H2", "H3", "MCU_1", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+
+[r3s_free]
+note = "J14 left on top, MCU in the centre beside it (where Light Output was), Light Output to the right, pinouts free"
+flip = ["J14"]
+free = ["U801", "J14"]
+no_via = [[26, 34, 36, 44]]
+[r3s_free.moves]
+J14 = { to = [35.2, 60.0] }
+MCU_1 = { to = [51.0, 60.5] }
+J15 = { to = [67.0, 59.5], rot = 90 }
+H3 = { to = [87.5, 60.0] }
+H2 = { to = [52.5, 86.5] }
+[[r3s_free.shift]]
+only = ["Light_Output_1"]
+rect = [32, 50, 57, 71]
+d = [32.0, -14.5]
+[[r3s_free.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "J15", "H2", "H3", "MCU_1", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+
+# Upside checks: these two overlap other blocks and would need a deeper re-pack. They show what the idea is worth.
+[r3h_free]
+note = "J14 horizontal in the IO row on top, MCU right under it, Light Output pushed right (overlaps Servo Rail)"
+flip = ["J14"]
+free = ["U801", "J14"]
+no_via = [[26, 34, 36, 46]]
+[r3h_free.moves]
+J14 = { to = [58.0, 47.5], rot = 90 }
+MCU_1 = { to = [50.0, 62.0] }
+J15 = { to = [35.0, 57.0] }
+H3 = { to = [87.5, 58.0] }
+[[r3h_free.shift]]
+only = ["Light_Output_1"]
+rect = [32, 50, 57, 71]
+d = [26.5, 0.5]
+[[r3h_free.shift]]
+only = ["Servo_Rail_1"]
+rect = [56, 63, 85, 80]
+d = [6.5, 0.0]
+[[r3h_free.shift]]
+only = ["EEPROM_1", "IO_Expander_1"]
+rect = [32, 44, 57, 51]
+d = [0.0, -8.5]
+[[r3h_free.shift]]
+only = ["Internal_Sensor_1"]
+rect = [45, 34, 56, 42]
+d = [-8.0, -6.0]
+
+[r3r_free]
+note = "J14 stays right (top face), MCU to its best spot for that, link spine re-run along the back of the middle band"
+flip = ["J14"]
+free = ["U801", "J14"]
+no_via = [[32, 34, 92, 44], [84, 34, 92, 84]]
+[r3r_free.moves]
+MCU_1 = { to = [62.0, 62.0] }
+J15 = { to = [66.0, 46.0] }
+
+[r3s_pins]
+note = "REAL PINS (pins.py, rot 180): J14 left on top, MCU in the centre beside it (where Light Output was), Light Output to the right"
+flip = ["J14"]
+free = ["J14"]
+pins = "out/pins_r3s.json"
+
+no_via = [[26, 34, 36, 44]]
+[r3s_pins.moves]
+J14 = { to = [35.2, 60.0] }
+MCU_1 = { to = [51.0, 60.5], rot = 180 }
+J15 = { to = [67.0, 59.5], rot = 90 }
+H3 = { to = [87.5, 60.0] }
+H2 = { to = [52.5, 86.5] }
+[[r3s_pins.shift]]
+only = ["Light_Output_1"]
+rect = [32, 50, 57, 71]
+d = [32.0, -14.5]
+[[r3s_pins.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "J15", "H2", "H3", "MCU_1", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+
+
+[r3s_j14free]
+note = "today's MCU pins, J14 pinout free: J14 left on top, MCU in the centre beside it (where Light Output was), Light Output to the right"
+flip = ["J14"]
+free = ["J14"]
+
+no_via = [[26, 34, 36, 44]]
+[r3s_j14free.moves]
+J14 = { to = [35.2, 60.0] }
+MCU_1 = { to = [51.0, 60.5] }
+J15 = { to = [67.0, 59.5], rot = 90 }
+H3 = { to = [87.5, 60.0] }
+H2 = { to = [52.5, 86.5] }
+[[r3s_j14free.shift]]
+only = ["Light_Output_1"]
+rect = [32, 50, 57, 71]
+d = [32.0, -14.5]
+[[r3s_j14free.shift]]
+rect = [32, 33, 85, 80]
+d = [6.5, 0.0]
+skip = ["J14", "J15", "H2", "H3", "MCU_1", "Stepper_Channel_1", "Stepper_Supply_1", "Stepper_Channel_2", "Logic_Power_1", "Input_Protection_1", "Power_Output_1", "Power_Output_2", "Power_Output_3"]
+

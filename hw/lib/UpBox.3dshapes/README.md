@@ -10,11 +10,13 @@
 python hw/lib/UpBox.3dshapes/fetch.py
 ```
 
-The script downloads every model with a `url` and checks its SHA-256. The two Same Sky models sit behind a terms checkbox, so they are a manual step. For each one, the script prints the page and what to do:
+The script downloads every model with a `url` and checks its SHA-256. The three Same Sky models sit behind a terms checkbox, so they are a manual step. For each one, the script prints the page and what to do:
 
 1. Open the page, for example <https://www.sameskydevices.com/product/resource/3dmodel/rcj-041>.
 2. Pick **STEP AP214**, tick *I agree to Same Sky's CAD Model Terms*, and click **Download**.
 3. Save the `.step` file from the zip into this folder under the name `models.toml` gives (`SameSky_RCJ-041.step`, `SameSky_MJ1-3510-SMT-TR.step`).
+
+The `_black` J3 model is made from the downloaded one with `python recolor.py SameSky_SJ1-42534-SMT-TR.step SameSky_SJ1-42534-SMT-TR_black.step` (needs `python -m pip install cadquery-ocp`).
 
 Run `fetch.py --check` to list what is missing without downloading anything. If a source starts serving a different file, the script reports `CHANGED` and keeps the old one: check the new file's alignment, then update the hash.
 
@@ -32,7 +34,9 @@ Mounting holes and test points have no model on purpose.
 |---|---|---|---|
 | `SameSky_RCJ-041.step` | `UpBox:RCA_SameSky_RCJ-04_Horizontal` (J9, J10) | Same Sky CAD library (manual) | Front studs in the slots, floor on the board, axis 6.5 mm, body face at y −8.5. Terminal 2's hook crosses its slot diagonally |
 | `SameSky_MJ1-3510-SMT-TR.step` | `UpBox:Jack_3.5mm_SameSky_SJ1-351x_Horizontal` (J4, J5) | Same Sky CAD library (manual) | The mono part that is fitted. Its tabs land on the sleeve, tip-switch and tip pads; the two ring pads stay empty |
-| `XUNPU_PJ-242.step` | `UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal` (J3) | LCSC C49284719 | |
+| `SameSky_SJ1-42534-SMT-TR.step` | source of the `_black` file below | Same Sky CAD library (manual) | Offset (0, 2.5, 2.5), rotate (-90, 0, 180), the same frame as the MJ1-3510: pegs at model z -4.5/-9.0 on the holes at y 2.0/6.5 |
+| `SameSky_SJ1-42534-SMT-TR_black.step` | `UpBox:Jack_2.5mm_SameSky_SJ1-4253x_Horizontal` (J3) | `recolor.py` on the file above | Same Sky ships it as one solid in one colour; `recolor.py` colours the thin sheet-metal faces silver and the rest black, like the product photo |
+| `XUNPU_PJ-242.step` | `UpBox:Jack_2.5mm_XUNPU_PJ-242_Horizontal` (J3's earlier option, not on a board) | LCSC C49284719 | |
 | `BOOMELE_AV-5.step` | `UpBox:RCA_BOOMELE_AV-5_Horizontal` (not on a board) | LCSC C18080 | Best fit only: the model's terminals are 4.7 mm apart, against 3.9 mm in the footprint (from the datasheet) |
 | `TI_LM74800QDRRRQ1.step` | `UpBox:Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm` (U201) | LCSC C3215600 | |
 | `TI_TPS259470LRPWR.step` | `UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm` (U701, U902, U1001, U1801) | LCSC C3662793 | |

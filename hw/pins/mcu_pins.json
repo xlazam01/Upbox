@@ -7,17 +7,17 @@
    "number": 1,
    "name": "PC11",
    "type": "I/O",
-   "net": "ENN_BASE",
-   "signal": "GPIO_Output",
-   "bias": "pull-up"
+   "net": "FAN_TACH",
+   "signal": "GPXTI11",
+   "bias": "pull-up to +3V3"
   },
   {
    "number": 2,
    "name": "PC12",
    "type": "I/O",
-   "net": "HSWAP_PGD",
-   "signal": "GPXTI12",
-   "bias": null
+   "net": "ENN_BASE",
+   "signal": "GPIO_Output",
+   "bias": "pull-up"
   },
   {
    "number": 3,
@@ -31,7 +31,7 @@
    "number": 4,
    "name": "PC14-OSC32_IN (PC14)",
    "type": "I/O",
-   "net": "VBUS_SENSE",
+   "net": "HOME1",
    "signal": "GPXTI14",
    "bias": null
   },
@@ -39,7 +39,7 @@
    "number": 5,
    "name": "PC15-OSC32_OUT (PC15)",
    "type": "I/O",
-   "net": "HOME1",
+   "net": "VBUS_SENSE",
    "signal": "GPXTI15",
    "bias": null
   },
@@ -119,7 +119,7 @@
    "number": 15,
    "name": "PC2",
    "type": "I/O",
-   "net": "DIAG2",
+   "net": "EXP_INT",
    "signal": "GPXTI2",
    "bias": null
   },
@@ -127,15 +127,15 @@
    "number": 16,
    "name": "PC3",
    "type": "I/O",
-   "net": "IN_DEW2",
+   "net": "DIR1",
    "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "bias": null
   },
   {
    "number": 17,
    "name": "PA0",
    "type": "I/O",
-   "net": "IS_PO6_BASE",
+   "net": "DEW_PROBE2",
    "signal": "ADC1_IN0",
    "bias": null
   },
@@ -143,7 +143,7 @@
    "number": 18,
    "name": "PA1",
    "type": "I/O",
-   "net": "IS_PO3_1",
+   "net": "DEW_PROBE1",
    "signal": "ADC1_IN1",
    "bias": null
   },
@@ -175,23 +175,23 @@
    "number": 22,
    "name": "PA5",
    "type": "I/O",
-   "net": "LINK_SPARE1",
-   "signal": "GPIO_Analog",
-   "bias": null
+   "net": "IN_PO6_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 23,
    "name": "PA6",
    "type": "I/O",
-   "net": "LINK_SPARE2",
-   "signal": "GPIO_Analog",
+   "net": "STEP1",
+   "signal": "S_TIM3_CH1",
    "bias": null
   },
   {
    "number": 24,
    "name": "PA7",
    "type": "I/O",
-   "net": "IN_PO3_1",
+   "net": "IN_DEW4",
    "signal": "GPIO_Output",
    "bias": "pull-down"
   },
@@ -199,7 +199,7 @@
    "number": 25,
    "name": "PC4",
    "type": "I/O",
-   "net": "DEW_PROBE1",
+   "net": "IS_DEW2",
    "signal": "ADC1_IN17",
    "bias": null
   },
@@ -207,7 +207,7 @@
    "number": 26,
    "name": "PC5",
    "type": "I/O",
-   "net": "DEW_PROBE2",
+   "net": "IS_PO3_2",
    "signal": "ADC1_IN18",
    "bias": null
   },
@@ -215,7 +215,7 @@
    "number": 27,
    "name": "PB0",
    "type": "I/O",
-   "net": "IS_PO3_2",
+   "net": "IS_DEW1",
    "signal": "ADC1_IN8",
    "bias": null
   },
@@ -223,7 +223,7 @@
    "number": 28,
    "name": "PB1",
    "type": "I/O",
-   "net": "IS_DEW1",
+   "net": "IS_PO3_1",
    "signal": "ADC1_IN9",
    "bias": null
   },
@@ -231,7 +231,7 @@
    "number": 29,
    "name": "PB2",
    "type": "I/O",
-   "net": "IS_DEW2",
+   "net": "IS_PO6_BASE",
    "signal": "ADC1_IN10",
    "bias": null
   },
@@ -239,16 +239,16 @@
    "number": 30,
    "name": "PB10",
    "type": "I/O",
-   "net": "FAN_TACH",
-   "signal": "GPXTI10",
-   "bias": "pull-up to +3V3"
+   "net": "IN_PO3_2",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 31,
    "name": "PB11",
    "type": "I/O",
-   "net": "LINK_SPARE4",
-   "signal": "GPIO_Analog",
+   "net": "I2C_INT_SDA",
+   "signal": "I2C2_SDA",
    "bias": null
   },
   {
@@ -263,15 +263,15 @@
    "number": 33,
    "name": "PB13",
    "type": "I/O",
-   "net": "IN_PO6_EXT",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "I2C_INT_SCL",
+   "signal": "I2C2_SCL",
+   "bias": null
   },
   {
    "number": 34,
    "name": "PB14",
    "type": "I/O",
-   "net": "LINK_SPARE5",
+   "net": "LINK_SPARE2",
    "signal": "GPIO_Analog",
    "bias": null
   },
@@ -279,7 +279,7 @@
    "number": 35,
    "name": "PB15",
    "type": "I/O",
-   "net": "IN_DEW4",
+   "net": "STEP_EFUSE_EN_EXT",
    "signal": "GPIO_Output",
    "bias": "pull-down"
   },
@@ -287,39 +287,39 @@
    "number": 36,
    "name": "PA8",
    "type": "I/O",
-   "net": "STEP3",
-   "signal": "S_TIM1_CH1",
-   "bias": null
+   "net": "IN_PO3_1",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 37,
    "name": "PA9",
    "type": "I/O",
-   "net": "LINK_SPARE3",
-   "signal": "GPIO_Analog",
-   "bias": null
+   "net": "ENN_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-up"
   },
   {
    "number": 38,
    "name": "PC6",
-   "type": "I/O",
-   "net": "STEP1",
-   "signal": "S_TIM3_CH1",
-   "bias": null
-  },
-  {
-   "number": 39,
-   "name": "PC7",
    "type": "I/O",
    "net": "DEN_BASE",
    "signal": "GPIO_Output",
    "bias": "pull-down"
   },
   {
+   "number": 39,
+   "name": "PC7",
+   "type": "I/O",
+   "net": "HOME3",
+   "signal": "GPXTI7",
+   "bias": null
+  },
+  {
    "number": 40,
    "name": "PD8",
    "type": "I/O",
-   "net": "EXP_INT",
+   "net": "DIAG3",
    "signal": "GPXTI8",
    "bias": null
   },
@@ -327,9 +327,9 @@
    "number": 41,
    "name": "PD9",
    "type": "I/O",
-   "net": "INA_ALERT",
-   "signal": "GPXTI9",
-   "bias": null
+   "net": "DEN_EXT",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 42,
@@ -375,31 +375,31 @@
    "number": 47,
    "name": "PA15",
    "type": "I/O",
-   "net": "IN_PO3_2",
+   "net": "DIR3",
    "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "bias": null
   },
   {
    "number": 48,
    "name": "PC8",
    "type": "I/O",
-   "net": "HSWAP_UVLO_LATCH",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "STEP3",
+   "signal": "S_TIM1_CH1",
+   "bias": null
   },
   {
    "number": 49,
    "name": "PC9",
    "type": "I/O",
-   "net": "DIR1",
+   "net": "IN_DEW1",
    "signal": "GPIO_Output",
-   "bias": null
+   "bias": "pull-down"
   },
   {
    "number": 50,
    "name": "PD0",
    "type": "I/O",
-   "net": "DEN_EXT",
+   "net": "HSWAP_UVLO_LATCH",
    "signal": "GPIO_Output",
    "bias": "pull-down"
   },
@@ -407,23 +407,23 @@
    "number": 51,
    "name": "PD1",
    "type": "I/O",
-   "net": "DIR3",
-   "signal": "GPIO_Output",
+   "net": "LINK_SPARE1",
+   "signal": "GPIO_Analog",
    "bias": null
   },
   {
    "number": 52,
    "name": "PD2",
    "type": "I/O",
-   "net": "ENN_EXT",
+   "net": "IN_DEW2",
    "signal": "GPIO_Output",
-   "bias": "pull-up"
+   "bias": "pull-down"
   },
   {
    "number": 53,
    "name": "PD3",
    "type": "I/O",
-   "net": "HOME3",
+   "net": "INA_ALERT",
    "signal": "GPXTI3",
    "bias": null
   },
@@ -431,7 +431,7 @@
    "number": 54,
    "name": "PD4",
    "type": "I/O",
-   "net": "DIAG3",
+   "net": "HSWAP_PGD",
    "signal": "GPXTI4",
    "bias": null
   },
@@ -447,16 +447,16 @@
    "number": 56,
    "name": "PD6",
    "type": "I/O",
-   "net": "STEP_EFUSE_EN_EXT",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "LINK_SPARE5",
+   "signal": "GPIO_Analog",
+   "bias": null
   },
   {
    "number": 57,
    "name": "PB3",
    "type": "I/O",
    "net": "I2C_AMB_SCL",
-   "signal": "I2C2_SCL",
+   "signal": "I2C3_SCL",
    "bias": null
   },
   {
@@ -464,31 +464,31 @@
    "name": "PB4",
    "type": "I/O",
    "net": "I2C_AMB_SDA",
-   "signal": "I2C2_SDA",
+   "signal": "I2C3_SDA",
    "bias": null
   },
   {
    "number": 59,
    "name": "PB5",
    "type": "I/O",
-   "net": "IN_DEW1",
-   "signal": "GPIO_Output",
-   "bias": "pull-down"
+   "net": "LINK_SPARE3",
+   "signal": "GPIO_Analog",
+   "bias": null
   },
   {
    "number": 60,
    "name": "PB6",
    "type": "I/O",
-   "net": "I2C_INT_SCL",
-   "signal": "I2C1_SCL",
+   "net": "LINK_SPARE4",
+   "signal": "GPIO_Analog",
    "bias": null
   },
   {
    "number": 61,
    "name": "PB7",
    "type": "I/O",
-   "net": "I2C_INT_SDA",
-   "signal": "I2C1_SDA",
+   "net": "STEP2",
+   "signal": "S_TIM4_CH2",
    "bias": null
   },
   {
@@ -503,8 +503,8 @@
    "number": 63,
    "name": "PB9",
    "type": "I/O",
-   "net": "STEP2",
-   "signal": "S_TIM4_CH4",
+   "net": "DIAG2",
+   "signal": "GPXTI9",
    "bias": null
   },
   {
@@ -567,7 +567,7 @@
   },
   {
    "pin": 13,
-   "net": "I2C_INT_SCL"
+   "net": "I2C_INT_SDA"
   },
   {
    "pin": 14,
@@ -575,11 +575,11 @@
   },
   {
    "pin": 15,
-   "net": "I2C_INT_SDA"
+   "net": "IN_PO6_EXT"
   },
   {
    "pin": 16,
-   "net": "TMC_UART"
+   "net": "IN_DEW3"
   },
   {
    "pin": 17,
@@ -587,11 +587,11 @@
   },
   {
    "pin": 18,
-   "net": "STEP3"
+   "net": "IN_DEW4"
   },
   {
    "pin": 19,
-   "net": "DIR3"
+   "net": "I2C_INT_SCL"
   },
   {
    "pin": 20,
@@ -599,11 +599,11 @@
   },
   {
    "pin": 21,
-   "net": "DIAG3"
+   "net": "LINK_SPARE2"
   },
   {
    "pin": 22,
-   "net": "ENN_EXT"
+   "net": "STEP_EFUSE_EN_EXT"
   },
   {
    "pin": 23,
@@ -611,11 +611,11 @@
   },
   {
    "pin": 24,
-   "net": "HOME3"
+   "net": "ENN_EXT"
   },
   {
    "pin": 25,
-   "net": "STEP_EFUSE_EN_EXT"
+   "net": "HOME3"
   },
   {
    "pin": 26,
@@ -623,11 +623,11 @@
   },
   {
    "pin": 27,
-   "net": "IN_PO6_EXT"
+   "net": "DIAG3"
   },
   {
    "pin": 28,
-   "net": "IN_DEW3"
+   "net": "DEN_EXT"
   },
   {
    "pin": 29,
@@ -635,11 +635,11 @@
   },
   {
    "pin": 30,
-   "net": "IN_DEW4"
+   "net": "DIR3"
   },
   {
    "pin": 31,
-   "net": "DEN_EXT"
+   "net": "STEP3"
   },
   {
    "pin": 32,
@@ -647,11 +647,11 @@
   },
   {
    "pin": 33,
-   "net": "LINK_SPARE1"
+   "net": "TMC_UART"
   },
   {
    "pin": 34,
-   "net": "LINK_SPARE2"
+   "net": "LINK_SPARE1"
   },
   {
    "pin": 35,

@@ -286,15 +286,15 @@
 		)
 		(layer "F.CrtYd")
 	)
-	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_SJ1-42534-SMT-TR.step"
+	(model "${KIPRJMOD}/../lib/UpBox.3dshapes/SameSky_SJ1-42534-SMT-TR_black.step"
 		(offset
-			(xyz 0 0 0)
+			(xyz 0 2.5 2.5)
 		)
 		(scale
 			(xyz 1 1 1)
 		)
 		(rotate
-			(xyz 0 0 0)
+			(xyz -90 0 180)
 		)
 	)
 )

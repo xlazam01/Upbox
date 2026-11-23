@@ -4768,8 +4768,8 @@
 		)
 		(uuid "210dcfe3-b7fe-556c-9643-c3510577e99e")
 	)
-	(hierarchical_label "ENN_BASE"
-		(shape output)
+	(hierarchical_label "FAN_TACH"
+		(shape input)
 		(at 204.47 168.91 180)
 		(effects
 			(font
@@ -4777,10 +4777,10 @@
 			)
 			(justify right)
 		)
-		(uuid "412f5021-22b5-55cb-80ce-e9af80526dec")
+		(uuid "c8a8a599-fbae-5479-b0c8-b41be051ecbe")
 	)
-	(hierarchical_label "HSWAP_PGD"
-		(shape input)
+	(hierarchical_label "ENN_BASE"
+		(shape output)
 		(at 204.47 171.45 180)
 		(effects
 			(font
@@ -4788,7 +4788,7 @@
 			)
 			(justify right)
 		)
-		(uuid "5b0290dd-2a53-55c3-bd9c-d690dfeffd22")
+		(uuid "412f5021-22b5-55cb-80ce-e9af80526dec")
 	)
 	(hierarchical_label "HOME2"
 		(shape input)
@@ -4801,7 +4801,7 @@
 		)
 		(uuid "7e3a9415-ac3a-5c4f-bcb5-22dcb2e9a57f")
 	)
-	(hierarchical_label "VBUS_SENSE"
+	(hierarchical_label "HOME1"
 		(shape input)
 		(at 204.47 176.53 180)
 		(effects
@@ -4810,9 +4810,9 @@
 			)
 			(justify right)
 		)
-		(uuid "a0f77f10-6c6f-5858-9000-8f1f7fd55e27")
+		(uuid "51a48bfa-be77-5590-a4a6-f825c28a2903")
 	)
-	(hierarchical_label "HOME1"
+	(hierarchical_label "VBUS_SENSE"
 		(shape input)
 		(at 204.47 179.07 180)
 		(effects
@@ -4821,7 +4821,7 @@
 			)
 			(justify right)
 		)
-		(uuid "51a48bfa-be77-5590-a4a6-f825c28a2903")
+		(uuid "a0f77f10-6c6f-5858-9000-8f1f7fd55e27")
 	)
 	(hierarchical_label "NRST"
 		(shape bidirectional)
@@ -4856,7 +4856,7 @@
 		)
 		(uuid "2e1ab09b-1412-56b4-80e2-504e7b0e6655")
 	)
-	(hierarchical_label "DIAG2"
+	(hierarchical_label "EXP_INT"
 		(shape input)
 		(at 204.47 146.05 180)
 		(effects
@@ -4865,9 +4865,9 @@
 			)
 			(justify right)
 		)
-		(uuid "b392a721-8493-52ab-8617-1636cffe0012")
+		(uuid "80431ed9-16a7-55bd-9172-79c695fccc62")
 	)
-	(hierarchical_label "IN_DEW2"
+	(hierarchical_label "DIR1"
 		(shape output)
 		(at 204.47 148.59 180)
 		(effects
@@ -4876,9 +4876,9 @@
 			)
 			(justify right)
 		)
-		(uuid "32ee4f71-8760-541b-af62-6ad08c17505c")
+		(uuid "cad10c55-e359-5ef3-8b25-34e33821cb93")
 	)
-	(hierarchical_label "IS_PO6_BASE"
+	(hierarchical_label "DEW_PROBE2"
 		(shape input)
 		(at 311.15 100.33 0)
 		(effects
@@ -4887,9 +4887,9 @@
 			)
 			(justify left)
 		)
-		(uuid "71d1a914-618e-5557-8d55-31ae56f53167")
+		(uuid "80e543d9-2ec1-5973-8bbc-42a9972b2941")
 	)
-	(hierarchical_label "IS_PO3_1"
+	(hierarchical_label "DEW_PROBE1"
 		(shape input)
 		(at 311.15 102.87 0)
 		(effects
@@ -4898,7 +4898,7 @@
 			)
 			(justify left)
 		)
-		(uuid "9bb5667f-dd90-5274-8f63-e82deccf7dea")
+		(uuid "4de8da4b-3eab-5252-8b8a-cfe85a251f2d")
 	)
 	(hierarchical_label "SERVO_VSENSE"
 		(shape input)
@@ -4933,8 +4933,8 @@
 		)
 		(uuid "dc056d09-9f93-5bea-ae99-e46800eca22a")
 	)
-	(hierarchical_label "LINK_SPARE1"
-		(shape bidirectional)
+	(hierarchical_label "IN_PO6_EXT"
+		(shape output)
 		(at 311.15 113.03 0)
 		(effects
 			(font
@@ -4942,10 +4942,10 @@
 			)
 			(justify left)
 		)
-		(uuid "d6823ab9-c660-5e42-938a-0cf4b06badd1")
+		(uuid "b06276e8-e949-517e-ba0c-34e0efb33ffe")
 	)
-	(hierarchical_label "LINK_SPARE2"
-		(shape bidirectional)
+	(hierarchical_label "STEP1"
+		(shape output)
 		(at 311.15 115.57 0)
 		(effects
 			(font
@@ -4953,9 +4953,9 @@
 			)
 			(justify left)
 		)
-		(uuid "a4071426-c74f-5abf-9f4a-a5a3e7ab4da1")
+		(uuid "b73602a0-db23-580b-95f1-392c27046918")
 	)
-	(hierarchical_label "IN_PO3_1"
+	(hierarchical_label "IN_DEW4"
 		(shape output)
 		(at 311.15 118.11 0)
 		(effects
@@ -4964,9 +4964,9 @@
 			)
 			(justify left)
 		)
-		(uuid "bb29e2ac-6377-5f5d-be36-ac27c206d883")
+		(uuid "3be67cf6-23b5-5a03-8816-258de7752eb6")
 	)
-	(hierarchical_label "DEW_PROBE1"
+	(hierarchical_label "IS_DEW2"
 		(shape input)
 		(at 204.47 151.13 180)
 		(effects
@@ -4975,9 +4975,9 @@
 			)
 			(justify right)
 		)
-		(uuid "4de8da4b-3eab-5252-8b8a-cfe85a251f2d")
+		(uuid "7350b1b6-9546-5234-abf3-4600509299e3")
 	)
-	(hierarchical_label "DEW_PROBE2"
+	(hierarchical_label "IS_PO3_2"
 		(shape input)
 		(at 204.47 153.67 180)
 		(effects
@@ -4986,9 +4986,9 @@
 			)
 			(justify right)
 		)
-		(uuid "80e543d9-2ec1-5973-8bbc-42a9972b2941")
+		(uuid "f6b5be2d-dffd-5d48-880c-debbfe723a1a")
 	)
-	(hierarchical_label "IS_PO3_2"
+	(hierarchical_label "IS_DEW1"
 		(shape input)
 		(at 311.15 143.51 0)
 		(effects
@@ -4997,9 +4997,9 @@
 			)
 			(justify left)
 		)
-		(uuid "f6b5be2d-dffd-5d48-880c-debbfe723a1a")
+		(uuid "4105d18c-1151-5195-bfa9-d86a9b3f854c")
 	)
-	(hierarchical_label "IS_DEW1"
+	(hierarchical_label "IS_PO3_1"
 		(shape input)
 		(at 311.15 146.05 0)
 		(effects
@@ -5008,9 +5008,9 @@
 			)
 			(justify left)
 		)
-		(uuid "4105d18c-1151-5195-bfa9-d86a9b3f854c")
+		(uuid "9bb5667f-dd90-5274-8f63-e82deccf7dea")
 	)
-	(hierarchical_label "IS_DEW2"
+	(hierarchical_label "IS_PO6_BASE"
 		(shape input)
 		(at 311.15 148.59 0)
 		(effects
@@ -5019,10 +5019,10 @@
 			)
 			(justify left)
 		)
-		(uuid "7350b1b6-9546-5234-abf3-4600509299e3")
+		(uuid "71d1a914-618e-5557-8d55-31ae56f53167")
 	)
-	(hierarchical_label "FAN_TACH"
-		(shape input)
+	(hierarchical_label "IN_PO3_2"
+		(shape output)
 		(at 311.15 168.91 0)
 		(effects
 			(font
@@ -5030,9 +5030,9 @@
 			)
 			(justify left)
 		)
-		(uuid "c8a8a599-fbae-5479-b0c8-b41be051ecbe")
+		(uuid "1f243082-6dc0-5132-b196-cb190b75bad7")
 	)
-	(hierarchical_label "LINK_SPARE4"
+	(hierarchical_label "I2C_INT_SDA"
 		(shape bidirectional)
 		(at 311.15 171.45 0)
 		(effects
@@ -5041,7 +5041,7 @@
 			)
 			(justify left)
 		)
-		(uuid "1b06b776-8746-5ea4-b2d1-ac5cc89c7912")
+		(uuid "a5ae5a19-034c-5afb-8eeb-c219774f566c")
 	)
 	(hierarchical_label "IN_DEW3"
 		(shape output)
@@ -5054,8 +5054,8 @@
 		)
 		(uuid "53131576-68dd-5171-b20d-2961bcecffff")
 	)
-	(hierarchical_label "IN_PO6_EXT"
-		(shape output)
+	(hierarchical_label "I2C_INT_SCL"
+		(shape bidirectional)
 		(at 311.15 176.53 0)
 		(effects
 			(font
@@ -5063,9 +5063,9 @@
 			)
 			(justify left)
 		)
-		(uuid "b06276e8-e949-517e-ba0c-34e0efb33ffe")
+		(uuid "7f89d855-89e0-5906-8135-8252d14b5cb3")
 	)
-	(hierarchical_label "LINK_SPARE5"
+	(hierarchical_label "LINK_SPARE2"
 		(shape bidirectional)
 		(at 311.15 179.07 0)
 		(effects
@@ -5074,9 +5074,9 @@
 			)
 			(justify left)
 		)
-		(uuid "de02d41b-33d5-5c9c-a60a-b5eb7dbac3de")
+		(uuid "a4071426-c74f-5abf-9f4a-a5a3e7ab4da1")
 	)
-	(hierarchical_label "IN_DEW4"
+	(hierarchical_label "STEP_EFUSE_EN_EXT"
 		(shape output)
 		(at 311.15 181.61 0)
 		(effects
@@ -5085,9 +5085,9 @@
 			)
 			(justify left)
 		)
-		(uuid "3be67cf6-23b5-5a03-8816-258de7752eb6")
+		(uuid "dd0ab927-8a00-5bf8-b1e6-684ef9e32d2f")
 	)
-	(hierarchical_label "STEP3"
+	(hierarchical_label "IN_PO3_1"
 		(shape output)
 		(at 311.15 120.65 0)
 		(effects
@@ -5096,10 +5096,10 @@
 			)
 			(justify left)
 		)
-		(uuid "da4cf4d9-c587-55e2-9585-e4c59ca11817")
+		(uuid "bb29e2ac-6377-5f5d-be36-ac27c206d883")
 	)
-	(hierarchical_label "LINK_SPARE3"
-		(shape bidirectional)
+	(hierarchical_label "ENN_EXT"
+		(shape output)
 		(at 311.15 125.73 0)
 		(effects
 			(font
@@ -5107,9 +5107,9 @@
 			)
 			(justify left)
 		)
-		(uuid "8b0200bb-9f8b-5b7f-9c3e-cd7435fb2635")
+		(uuid "8b912d47-1d6e-580d-a655-9644ccc912a0")
 	)
-	(hierarchical_label "STEP1"
+	(hierarchical_label "DEN_BASE"
 		(shape output)
 		(at 204.47 156.21 180)
 		(effects
@@ -5118,10 +5118,10 @@
 			)
 			(justify right)
 		)
-		(uuid "b73602a0-db23-580b-95f1-392c27046918")
+		(uuid "1d938b6f-5b2d-5ba4-a7e1-406b88144c3b")
 	)
-	(hierarchical_label "DEN_BASE"
-		(shape output)
+	(hierarchical_label "HOME3"
+		(shape input)
 		(at 204.47 158.75 180)
 		(effects
 			(font
@@ -5129,9 +5129,9 @@
 			)
 			(justify right)
 		)
-		(uuid "1d938b6f-5b2d-5ba4-a7e1-406b88144c3b")
+		(uuid "5e0cd2e1-f5aa-5675-9614-e1f239c1ff88")
 	)
-	(hierarchical_label "EXP_INT"
+	(hierarchical_label "DIAG3"
 		(shape input)
 		(at 204.47 133.35 180)
 		(effects
@@ -5140,10 +5140,10 @@
 			)
 			(justify right)
 		)
-		(uuid "80431ed9-16a7-55bd-9172-79c695fccc62")
+		(uuid "fbec3052-741e-59eb-9e2e-e1fad04fc7ff")
 	)
-	(hierarchical_label "INA_ALERT"
-		(shape input)
+	(hierarchical_label "DEN_EXT"
+		(shape output)
 		(at 204.47 135.89 180)
 		(effects
 			(font
@@ -5151,7 +5151,7 @@
 			)
 			(justify right)
 		)
-		(uuid "252ba1bb-48cf-50e1-bc51-8f9fc2865a8a")
+		(uuid "f78c5d45-5bfa-5b58-af95-99e8cbd06307")
 	)
 	(hierarchical_label "IN_PO6_BASE"
 		(shape output)
@@ -5208,7 +5208,7 @@
 		)
 		(uuid "02843baf-6d71-5d10-a429-f512a9463371")
 	)
-	(hierarchical_label "IN_PO3_2"
+	(hierarchical_label "DIR3"
 		(shape output)
 		(at 311.15 138.43 0)
 		(effects
@@ -5217,9 +5217,9 @@
 			)
 			(justify left)
 		)
-		(uuid "1f243082-6dc0-5132-b196-cb190b75bad7")
+		(uuid "7fe11c9f-b4f8-5ad1-b9b4-d3af3cf402f8")
 	)
-	(hierarchical_label "HSWAP_UVLO_LATCH"
+	(hierarchical_label "STEP3"
 		(shape output)
 		(at 204.47 161.29 180)
 		(effects
@@ -5228,9 +5228,9 @@
 			)
 			(justify right)
 		)
-		(uuid "ccc55ffb-a097-5b95-abd2-052239e78198")
+		(uuid "da4cf4d9-c587-55e2-9585-e4c59ca11817")
 	)
-	(hierarchical_label "DIR1"
+	(hierarchical_label "IN_DEW1"
 		(shape output)
 		(at 204.47 163.83 180)
 		(effects
@@ -5239,9 +5239,9 @@
 			)
 			(justify right)
 		)
-		(uuid "cad10c55-e359-5ef3-8b25-34e33821cb93")
+		(uuid "74a86545-8834-5ffb-a021-87b2409cf643")
 	)
-	(hierarchical_label "DEN_EXT"
+	(hierarchical_label "HSWAP_UVLO_LATCH"
 		(shape output)
 		(at 204.47 115.57 180)
 		(effects
@@ -5250,10 +5250,10 @@
 			)
 			(justify right)
 		)
-		(uuid "f78c5d45-5bfa-5b58-af95-99e8cbd06307")
+		(uuid "ccc55ffb-a097-5b95-abd2-052239e78198")
 	)
-	(hierarchical_label "DIR3"
-		(shape output)
+	(hierarchical_label "LINK_SPARE1"
+		(shape bidirectional)
 		(at 204.47 118.11 180)
 		(effects
 			(font
@@ -5261,9 +5261,9 @@
 			)
 			(justify right)
 		)
-		(uuid "7fe11c9f-b4f8-5ad1-b9b4-d3af3cf402f8")
+		(uuid "d6823ab9-c660-5e42-938a-0cf4b06badd1")
 	)
-	(hierarchical_label "ENN_EXT"
+	(hierarchical_label "IN_DEW2"
 		(shape output)
 		(at 204.47 120.65 180)
 		(effects
@@ -5272,9 +5272,9 @@
 			)
 			(justify right)
 		)
-		(uuid "8b912d47-1d6e-580d-a655-9644ccc912a0")
+		(uuid "32ee4f71-8760-541b-af62-6ad08c17505c")
 	)
-	(hierarchical_label "HOME3"
+	(hierarchical_label "INA_ALERT"
 		(shape input)
 		(at 204.47 123.19 180)
 		(effects
@@ -5283,9 +5283,9 @@
 			)
 			(justify right)
 		)
-		(uuid "5e0cd2e1-f5aa-5675-9614-e1f239c1ff88")
+		(uuid "252ba1bb-48cf-50e1-bc51-8f9fc2865a8a")
 	)
-	(hierarchical_label "DIAG3"
+	(hierarchical_label "HSWAP_PGD"
 		(shape input)
 		(at 204.47 125.73 180)
 		(effects
@@ -5294,10 +5294,10 @@
 			)
 			(justify right)
 		)
-		(uuid "fbec3052-741e-59eb-9e2e-e1fad04fc7ff")
+		(uuid "5b0290dd-2a53-55c3-bd9c-d690dfeffd22")
 	)
-	(hierarchical_label "STEP_EFUSE_EN_EXT"
-		(shape output)
+	(hierarchical_label "LINK_SPARE5"
+		(shape bidirectional)
 		(at 204.47 130.81 180)
 		(effects
 			(font
@@ -5305,7 +5305,7 @@
 			)
 			(justify right)
 		)
-		(uuid "dd0ab927-8a00-5bf8-b1e6-684ef9e32d2f")
+		(uuid "de02d41b-33d5-5c9c-a60a-b5eb7dbac3de")
 	)
 	(hierarchical_label "I2C_AMB_SCL"
 		(shape bidirectional)
@@ -5329,8 +5329,8 @@
 		)
 		(uuid "b783dbae-47e4-5ebd-83a6-8c8a71afbf91")
 	)
-	(hierarchical_label "IN_DEW1"
-		(shape output)
+	(hierarchical_label "LINK_SPARE3"
+		(shape bidirectional)
 		(at 311.15 156.21 0)
 		(effects
 			(font
@@ -5338,9 +5338,9 @@
 			)
 			(justify left)
 		)
-		(uuid "74a86545-8834-5ffb-a021-87b2409cf643")
+		(uuid "8b0200bb-9f8b-5b7f-9c3e-cd7435fb2635")
 	)
-	(hierarchical_label "I2C_INT_SCL"
+	(hierarchical_label "LINK_SPARE4"
 		(shape bidirectional)
 		(at 311.15 158.75 0)
 		(effects
@@ -5349,10 +5349,10 @@
 			)
 			(justify left)
 		)
-		(uuid "7f89d855-89e0-5906-8135-8252d14b5cb3")
+		(uuid "1b06b776-8746-5ea4-b2d1-ac5cc89c7912")
 	)
-	(hierarchical_label "I2C_INT_SDA"
-		(shape bidirectional)
+	(hierarchical_label "STEP2"
+		(shape output)
 		(at 311.15 161.29 0)
 		(effects
 			(font
@@ -5360,7 +5360,7 @@
 			)
 			(justify left)
 		)
-		(uuid "a5ae5a19-034c-5afb-8eeb-c219774f566c")
+		(uuid "fb900235-df88-5442-888d-cbebbc30cc8e")
 	)
 	(hierarchical_label "SERVO_OUT"
 		(shape bidirectional)
@@ -5373,8 +5373,8 @@
 		)
 		(uuid "13e69176-236b-5829-a4e0-48de0ad26250")
 	)
-	(hierarchical_label "STEP2"
-		(shape output)
+	(hierarchical_label "DIAG2"
+		(shape input)
 		(at 311.15 166.37 0)
 		(effects
 			(font
@@ -5382,7 +5382,7 @@
 			)
 			(justify left)
 		)
-		(uuid "fb900235-df88-5442-888d-cbebbc30cc8e")
+		(uuid "b392a721-8493-52ab-8617-1636cffe0012")
 	)
 	(hierarchical_label "DIR2"
 		(shape output)

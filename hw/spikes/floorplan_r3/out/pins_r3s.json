@@ -1,0 +1,302 @@
+{
+ "rot": 180,
+ "pads": {
+  "2": "ENN_BASE",
+  "54": "HSWAP_PGD",
+  "3": "HOME2",
+  "5": "VBUS_SENSE",
+  "4": "HOME1",
+  "10": "OSC_IN",
+  "11": "OSC_OUT",
+  "13": "DIAG1",
+  "14": "LIGHT_PWM",
+  "63": "DIAG2",
+  "52": "IN_DEW2",
+  "29": "IS_PO6_BASE",
+  "28": "IS_PO3_1",
+  "19": "SERVO_VSENSE",
+  "20": "FAN_PWM",
+  "21": "LIGHT_SET",
+  "51": "LINK_SPARE1",
+  "34": "LINK_SPARE2",
+  "36": "IN_PO3_1",
+  "18": "DEW_PROBE1",
+  "17": "DEW_PROBE2",
+  "26": "IS_PO3_2",
+  "27": "IS_DEW1",
+  "25": "IS_DEW2",
+  "1": "FAN_TACH",
+  "60": "LINK_SPARE4",
+  "32": "IN_DEW3",
+  "22": "IN_PO6_EXT",
+  "56": "LINK_SPARE5",
+  "24": "IN_DEW4",
+  "48": "STEP3",
+  "59": "LINK_SPARE3",
+  "23": "STEP1",
+  "38": "DEN_BASE",
+  "15": "EXP_INT",
+  "53": "INA_ALERT",
+  "42": "IN_PO6_BASE",
+  "43": "USB_DM",
+  "44": "USB_DP",
+  "45": "SWDIO",
+  "46": "SWCLK",
+  "30": "IN_PO3_2",
+  "50": "HSWAP_UVLO_LATCH",
+  "16": "DIR1",
+  "41": "DEN_EXT",
+  "47": "DIR3",
+  "37": "ENN_EXT",
+  "39": "HOME3",
+  "40": "DIAG3",
+  "55": "TMC_UART",
+  "35": "STEP_EFUSE_EN_EXT",
+  "49": "IN_DEW1",
+  "62": "SERVO_OUT",
+  "61": "STEP2",
+  "64": "DIR2",
+  "33": "I2C_INT_SCL",
+  "31": "I2C_INT_SDA",
+  "57": "I2C_AMB_SCL",
+  "58": "I2C_AMB_SDA"
+ },
+ "signals": {
+  "ENN_BASE": [
+   "PC12",
+   "GPIO_Output"
+  ],
+  "HSWAP_PGD": [
+   "PD4",
+   "GPXTI4"
+  ],
+  "HOME2": [
+   "PC13",
+   "GPXTI13"
+  ],
+  "VBUS_SENSE": [
+   "PC15-OSC32_OUT (PC15)",
+   "GPXTI15"
+  ],
+  "HOME1": [
+   "PC14-OSC32_IN (PC14)",
+   "GPXTI14"
+  ],
+  "OSC_IN": [
+   "PF0-OSC_IN (PF0)",
+   "RCC_OSC_IN"
+  ],
+  "OSC_OUT": [
+   "PF1-OSC_OUT (PF1)",
+   "RCC_OSC_OUT"
+  ],
+  "DIAG1": [
+   "PC0",
+   "GPXTI0"
+  ],
+  "LIGHT_PWM": [
+   "PC1",
+   "S_TIM15_CH1"
+  ],
+  "DIAG2": [
+   "PB9",
+   "GPXTI9"
+  ],
+  "IN_DEW2": [
+   "PD2",
+   "GPIO_Output"
+  ],
+  "IS_PO6_BASE": [
+   "PB2",
+   "ADC1_IN10"
+  ],
+  "IS_PO3_1": [
+   "PB1",
+   "ADC1_IN9"
+  ],
+  "SERVO_VSENSE": [
+   "PA2",
+   "ADC1_IN2"
+  ],
+  "FAN_PWM": [
+   "PA3",
+   "S_TIM15_CH2"
+  ],
+  "LIGHT_SET": [
+   "PA4",
+   "COMP_DAC11_group"
+  ],
+  "LINK_SPARE1": [
+   "PD1",
+   "GPIO_Analog"
+  ],
+  "LINK_SPARE2": [
+   "PB14",
+   "GPIO_Analog"
+  ],
+  "IN_PO3_1": [
+   "PA8",
+   "GPIO_Output"
+  ],
+  "DEW_PROBE1": [
+   "PA1",
+   "ADC1_IN1"
+  ],
+  "DEW_PROBE2": [
+   "PA0",
+   "ADC1_IN0"
+  ],
+  "IS_PO3_2": [
+   "PC5",
+   "ADC1_IN18"
+  ],
+  "IS_DEW1": [
+   "PB0",
+   "ADC1_IN8"
+  ],
+  "IS_DEW2": [
+   "PC4",
+   "ADC1_IN17"
+  ],
+  "FAN_TACH": [
+   "PC11",
+   "GPXTI11"
+  ],
+  "LINK_SPARE4": [
+   "PB6",
+   "GPIO_Analog"
+  ],
+  "IN_DEW3": [
+   "PB12",
+   "GPIO_Output"
+  ],
+  "IN_PO6_EXT": [
+   "PA5",
+   "GPIO_Output"
+  ],
+  "LINK_SPARE5": [
+   "PD6",
+   "GPIO_Analog"
+  ],
+  "IN_DEW4": [
+   "PA7",
+   "GPIO_Output"
+  ],
+  "STEP3": [
+   "PC8",
+   "S_TIM1_CH1"
+  ],
+  "LINK_SPARE3": [
+   "PB5",
+   "GPIO_Analog"
+  ],
+  "STEP1": [
+   "PA6",
+   "S_TIM3_CH1"
+  ],
+  "DEN_BASE": [
+   "PC6",
+   "GPIO_Output"
+  ],
+  "EXP_INT": [
+   "PC2",
+   "GPXTI2"
+  ],
+  "INA_ALERT": [
+   "PD3",
+   "GPXTI3"
+  ],
+  "IN_PO6_BASE": [
+   "PA10",
+   "GPIO_Output"
+  ],
+  "USB_DM": [
+   "PA11 [PA9]",
+   "USB_DM"
+  ],
+  "USB_DP": [
+   "PA12 [PA10]",
+   "USB_DP"
+  ],
+  "SWDIO": [
+   "PA13",
+   "SYS_SWDIO"
+  ],
+  "SWCLK": [
+   "PA14-BOOT0",
+   "SYS_SWCLK"
+  ],
+  "IN_PO3_2": [
+   "PB10",
+   "GPIO_Output"
+  ],
+  "HSWAP_UVLO_LATCH": [
+   "PD0",
+   "GPIO_Output"
+  ],
+  "DIR1": [
+   "PC3",
+   "GPIO_Output"
+  ],
+  "DEN_EXT": [
+   "PD9",
+   "GPIO_Output"
+  ],
+  "DIR3": [
+   "PA15",
+   "GPIO_Output"
+  ],
+  "ENN_EXT": [
+   "PA9",
+   "GPIO_Output"
+  ],
+  "HOME3": [
+   "PC7",
+   "GPXTI7"
+  ],
+  "DIAG3": [
+   "PD8",
+   "GPXTI8"
+  ],
+  "TMC_UART": [
+   "PD5",
+   "USART2_TX"
+  ],
+  "STEP_EFUSE_EN_EXT": [
+   "PB15",
+   "GPIO_Output"
+  ],
+  "IN_DEW1": [
+   "PC9",
+   "GPIO_Output"
+  ],
+  "SERVO_OUT": [
+   "PB8",
+   "USART3_TX"
+  ],
+  "STEP2": [
+   "PB7",
+   "S_TIM4_CH2"
+  ],
+  "DIR2": [
+   "PC10",
+   "GPIO_Output"
+  ],
+  "I2C_INT_SCL": [
+   "PB13",
+   "I2C2_SCL"
+  ],
+  "I2C_INT_SDA": [
+   "PB11",
+   "I2C2_SDA"
+  ],
+  "I2C_AMB_SCL": [
+   "PB3",
+   "I2C3_SCL"
+  ],
+  "I2C_AMB_SDA": [
+   "PB4",
+   "I2C3_SDA"
+  ]
+ }
+}
