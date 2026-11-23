@@ -15,7 +15,7 @@ Maps each requirement of [REQ-FP](REQ-FP-flat-panel.md) to its check (SCH-CAL-05
 | FP-09 | Withdrawn by ADR 0013 |
 | FP-10 | calc: eFuse EN in reset and driven high; LED current in reset; FLT pull-up |
 | FP-11 | calc: pin 3 readback error at 2 V; OVLO max on PA2 vs ADC full scale; CVS vs ADC sample capacitor; PA2 injected current and voltage with the TVS clamp on pin 3; RVS1 power |
-| FP-12 | calc: RSC1 and DZ power with pin 2 on pin 4; MCU pin vs FT abs max; MCU drive into DZ; edge to the 50 % point; servo signal high vs STS3215 VIH min; zener clamp vs signal high max |
+| FP-12 | calc: RSC and DZ power with pin 2 on pin 4; MCU pin vs FT abs max; MCU drive into DZ; edge to the 50 % point; servo signal high vs STS3215 VIH min; zener clamp vs signal high max |
 | FP-13 | calc: TVS clamp vs DOUT VRRM; eFuse limit max / DOUT IFSM |
 | FP-14 | HR: firmware power cap, short cut within 10 ms, light off until commanded, watchdog while the sink is on, servo on the bus only |
 | FP-15 | HR: eFuse against TPS25947 8.2.2, the sink topology, and the deviation table |

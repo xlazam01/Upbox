@@ -8,6 +8,10 @@
   (constraint clearance (min 0.15mm))
   (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
 
+(rule "NC MCU pins keep the Default class 0.127 mm (PC1 freed by ADR 0013, 3.3 V logic)"
+  (constraint clearance (min 0.127mm))
+  (condition "A.NetName == 'unconnected-(U801-*' || B.NetName == 'unconnected-(U801-*'"))
+
 (rule "pad to pad: the land pattern's gap"
   (constraint clearance (min 0.15mm))
   (condition "A.Type == 'Pad' && B.Type == 'Pad'"))

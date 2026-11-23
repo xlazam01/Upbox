@@ -116,7 +116,7 @@ SERVO = {  # servo_rail.kicad_sch
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3), "DOUT": ("C8678", None), "CEO": ("C29823", 4.7e-6),
     "RSM": ("C25117", 470), "DZ": ("C19077421", None), "RPU": ("C25744", 10e3),
-    "RSC1": ("C17944", 2e3), "RSC2": ("C17944", 2e3), "DSE": ("C477994", None),  # RSC1 ‖ RSC2 = 1 kΩ, 1206 for the fault power
+    "RSC": ("C17891", 1.2e3), "DSE": ("C477994", None),  # 1206 for the fault power with pin 2 on pin 4
 }
 LIGHT = {  # light_output.kicad_sch
     "UA": ("C473369", None), "CDEC": ("C307331", 100e-9), "REN": ("C25741", 100e3), "RSUP": ("C17901", 100), "Q1": ("C16602", None), "RS": ("C17928", 1.0),
@@ -328,10 +328,10 @@ def checks():
 
     # FP-12: SERVO_OUT survives pin 2 on pin 4
     vz_lo, vz_hi = po.zener_range()
-    rsc = par(sval("RSC1"), sval("RSC2"))
+    rsc = sval("RSC")
     i_f = (ov_hi - vz_lo) / (rsc * (1 - R_TOL))
-    out.append(at_most("FP-12", "RSC1 power with pin 2 (OVLO max) on pin 4 / rating", (i_f / 2) ** 2 * sval("RSC1") / spart("RSC1")["power_w"],
-                       0.5, "", f"{i_f * 1e3:.1f} mA shared by RSC1 ‖ RSC2"))
+    out.append(at_most("FP-12", "RSC power with pin 2 (OVLO max) on pin 4 / rating", i_f ** 2 * rsc / spart("RSC")["power_w"],
+                       0.5, "", f"{i_f * 1e3:.1f} mA"))
     out.append(at_most("FP-12", "DZ power in that fault / rating", i_f * vz_hi / spart("DZ")["power_w"], 0.8, ""))
     out.append(at_most("FP-12", "MCU pin in that fault vs FT pin abs max", vz_hi, v_lo + po.V_PIN_OVER, "V"))
     out.append(at_most("FP-12", "MCU drive current into DZ when high", (v_hi - vz_lo) / (sval("RSM") * (1 - R_TOL)), 1e-3, "A"))
@@ -352,8 +352,8 @@ def checks():
         out.append(at_least("FP-17", f"{ref} breakdown min / TVS clamp", st.VBR_H_MIN / V_TVS, 1.0, "",
                             "off even with +12V_IN at the TVS clamp on the pin"))
         out.append(at_least("FP-17", f"{ref} ESD rating / level 4 contact", st.VESD_H / esd.V_CONTACT, 1.0, ""))
-    out.append(at_most("FP-17", "DSE clamp / RSC voltage rating", st.VCL_H / spart("RSC1")["voltage_v"], 1.0, "",
-                       f"VCL {st.VCL_H:g} V at 3 A across the 1206s"))
+    out.append(at_most("FP-17", "DSE clamp / RSC voltage rating", st.VCL_H / spart("RSC")["voltage_v"], 1.0, "",
+                       f"VCL {st.VCL_H:g} V at 3 A across the 1206"))
     out.append(at_most("FP-17", "current into DZ behind RSC at the DSE clamp", (st.VCL_H - vz_lo) / (rsc * (1 - R_TOL)),
                        0.1, "A", f"for ~{1e9 * esd.TAU:.0f} ns; DZ holds the MCU side"))
     out.append(at_most("FP-17", "DSK clamp / Q1 VCEO", st.VCL_H / VCEO_Q, 1.0, "", "pin 3 strike on the collector"))

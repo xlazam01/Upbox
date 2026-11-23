@@ -17,12 +17,12 @@ R0402, C0402, C0805, C1206 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C
                               "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_1206_3216Metric")
 
 NOTE = """Servo Rail (Flat Panel supply, ADR 0013)
-Purpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 2 x 2 kΩ 1206 to the connector pin, carrying the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.
+Purpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1.2 kΩ 1206 to the connector pin, carrying the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.
 Requirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)
 Status: REVIEW
 Interface: SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)
 Key refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; Feetech ST-3215-C047 A/0; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)
-Package exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16, R18 (RSC1, RSC2 1206 for the fault power)
+Package exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16 (RSC 1206 for the fault power)
 Project symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.
 Symbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.
 Open: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."""
@@ -30,7 +30,7 @@ Open: the eFuse is shared with the LED anode, so a servo stall trip also puts th
 # role -> LCSC, as in SERVO of hw/calc/flat_panel.py
 CODES = {"U2": "C3662793", "CEF": "C49678", "ROV1": "C25768", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "DOUT": "C8678", "CEO": "C29823",
-         "RSM": "C25117", "DZ": "C19077421", "RPU": "C25744", "RSC1": "C17944", "RSC2": "C17944", "DSE": "C477994"}
+         "RSM": "C25117", "DZ": "C19077421", "RPU": "C25744", "RSC": "C17891", "DSE": "C477994"}
 
 FUNCTION = """The Flat Panel supply on pin 2 and the servo signal: +12V_IN through an eFuse to the cover's STS3215 servo and the LED panel's anode, and the servo's bus line.
 
@@ -139,10 +139,8 @@ def build():
     rsm = res("R14", "RSM", "470R", (40, ys), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
     dz = part("Device:D_Zener", "D3", "DZ", "3.3V", (52, ys + 3), 270, "Diode_SMD:D_SOD-123")
     rpu = res("R15", "RPU", "10k", (60, ys - 3))
-    rsc = res("R16", "RSC1", "2k", (72, ys), 90, "Resistor_SMD:R_1206_3216Metric",
-              txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    rsc2 = res("R18", "RSC2", "2k", (72, ys + 8), 90, "Resistor_SMD:R_1206_3216Metric",
-               txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})   # RSC1 ‖ RSC2 = 1 kΩ (FP-12)
+    rsc = res("R16", "RSC", "1.2k", (72, ys), 90, "Resistor_SMD:R_1206_3216Metric",
+              txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})   # 1206 for the fault power (FP-12)
     p.hlabel("SERVO_TX", (20, ys), "bidirectional", 180)
     p.wire((20, ys), rsm.pin(1))
     p.wire(rsm.pin(2), dz.pin(1), rpu.pin(2), rsc.pin(1))
@@ -151,11 +149,7 @@ def build():
     gnd(dz.pin(2))
     rail("+3V3", "+3V3", rpu.pin(1))
     dse = part("Diode:PESD5V0S1UL", "D4", "DSE", "PESD24VS1UL", (84, ys + 3), 270, "Diode_SMD:D_SOD-882")
-    p.wire(rsc.pin(1), rsc2.pin(1))
-    p.junction(rsc.pin(1))
     p.wire(rsc.pin(2), dse.pin(1), (90, ys))
-    p.wire(rsc2.pin(2), rsc.pin(2))
-    p.junction(rsc.pin(2))
     p.junction(dse.pin(1))
     gnd(dse.pin(2))
     p.hlabel("SERVO_SIG", (90, ys), "bidirectional", 0)

@@ -1464,7 +1464,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Servo Rail (Flat Panel supply, ADR 0013)\nPurpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 2 x 2 kΩ 1206 to the connector pin, carrying the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.\nRequirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; Feetech ST-3215-C047 A/0; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16, R18 (RSC1, RSC2 1206 for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nSymbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."
+	(text_box "Servo Rail (Flat Panel supply, ADR 0013)\nPurpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: series resistor, 3.3 V zener and pull-up, 1.2 kΩ 1206 to the connector pin, carrying the half-duplex Feetech bus. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.\nRequirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: SERVO_EN (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; Feetech ST-3215-C047 A/0; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16 (RSC 1206 for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nSymbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 370.84 26.67)
@@ -2147,18 +2147,6 @@
 		(uuid "398602c3-65e4-5aed-8a63-c3df30e5a3ad")
 	)
 	(junction
-		(at 196.85 138.43)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "6b98a457-b0a1-51f4-97ae-244f61e47433")
-	)
-	(junction
-		(at 204.47 138.43)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "6a22b053-9cc7-54b3-ac40-22d777ec5cf2")
-	)
-	(junction
 		(at 215.9 138.43)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -2468,16 +2456,6 @@
 	)
 	(wire
 		(pts
-			(xy 196.85 138.43) (xy 196.85 148.59)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "83fdde8a-2924-597d-bc8f-92a28354eb54")
-	)
-	(wire
-		(pts
 			(xy 204.47 138.43) (xy 215.9 138.43)
 		)
 		(stroke
@@ -2495,16 +2473,6 @@
 			(type default)
 		)
 		(uuid "1c3e6a4e-94ba-5bdf-ab5b-147981843292")
-	)
-	(wire
-		(pts
-			(xy 204.47 148.59) (xy 204.47 138.43)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "13837da5-6e02-5dc2-8e64-d55e4e9f960b")
 	)
 	(label "SERVO_OVLO"
 		(at 292.1 58.42 180)
@@ -5258,7 +5226,7 @@
 				)
 			)
 		)
-		(property "Value" "2k"
+		(property "Value" "1.2k"
 			(at 200.66 141.478 270)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5301,7 +5269,7 @@
 				)
 			)
 		)
-		(property "Role" "RSC1"
+		(property "Role" "RSC"
 			(at 200.66 138.43 270)
 			(hide yes)
 			(show_name no)
@@ -5312,7 +5280,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206W4F2001T5E"
+		(property "MPN" "1206W4F1201T5E"
 			(at 200.66 138.43 270)
 			(hide yes)
 			(show_name no)
@@ -5323,7 +5291,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17944"
+		(property "LCSC" "C17891"
 			(at 200.66 138.43 270)
 			(hide yes)
 			(show_name no)
@@ -5344,118 +5312,6 @@
 			(project "flat_panel_test"
 				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
 					(reference "R216")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 200.66 148.59 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7360c62f-37cc-51f2-922d-960b034993e6")
-		(property "Reference" "R18"
-			(at 200.66 145.542 270)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "2k"
-			(at 200.66 151.638 270)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric"
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Role" "RSC2"
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "1206W4F2001T5E"
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C17944"
-			(at 200.66 148.59 270)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c71f78f9-bb0d-59ae-a152-6cb089306c40")
-		)
-		(pin "2"
-			(uuid "a971305b-255d-58e2-b653-89b7efbb6eeb")
-		)
-		(instances
-			(project "flat_panel_test"
-				(path "/56fe2598-3619-5962-b426-64b480607c04/e774a376-08bd-5c35-80a3-e10f0806a3cd"
-					(reference "R218")
 					(unit 1)
 				)
 			)

@@ -757,7 +757,29 @@ voltage_v = 80
 datasheet = "hw/datasheets/onsemi-bcp56-datasheet.pdf"
 rating_src = "BCP56 Series datasheet BCP56T1/D Rev. 16, August 2024 (ratings in hw/calc/flat_panel.py)"
 
+[parts.C17891]
+desc = "Resistor 1.2 kΩ 1 % 1206 thick film (SERVO_OUT series resistor, ADR 0013)"
+mpn = "1206W4F1201T5E"
+manufacturer = "UNI-ROYAL"
+class = "extended"
+package = "1206"
+alternative = "C88612"  # RS-06K1201FT, 1206 1.2 kΩ 1 %
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C17891, read 2026-11-23"
+
 # Alternatives named above that are not used on a sheet yet
+[parts.C88612]
+desc = "Resistor 1.2 kΩ 1 % 1206 thick film (alternative for C17891)"
+mpn = "RS-06K1201FT"
+manufacturer = "FOJAN"
+class = "extended"
+package = "1206"
+alternative = "C17891"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C88612, read 2026-11-23"
+
 [parts.C30878]
 desc = "Op-amp OPA333AIDBVR, zero drift, SOT-23-5 (alternative for C473369)"
 mpn = "OPA333AIDBVR"

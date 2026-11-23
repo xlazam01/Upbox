@@ -114,7 +114,7 @@ def build():
     rb = res("R17", "RB", "470R", (out[0] + 12, out[1]), 90, txt=side)
     p.wire(out, (out[0] + 4, out[1]), rb.pin(1))
     q = part("Transistor_BJT:BCP56", "Q4", "Q1", "BCP56-16", (rb.pin(2)[0] + 10, out[1]), 0,
-             "Package_TO_SOT_SMD:SOT-223-3_TabPin2", txt={"Reference": (5, -1, "left"), "Value": (5, 1, "left")})
+             "Package_TO_SOT_SMD:SOT-223", txt={"Reference": (5, -1, "left"), "Value": (5, 1, "left")})
     base, coll, emit = q.pin(1), q.pin(2), q.pin(3)
     p.wire(q.pin(4), (q.pin(4)[0], coll[1]), coll)                 # the tab is the collector
     p.junction(coll)

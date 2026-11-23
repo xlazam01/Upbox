@@ -69,7 +69,7 @@ The 4-pin Micro-Fit connector (1 GND, 2 +12 V, 3 LED−, 4 servo bus; ADR 0013) 
 
 ## Application circuit and deviations
 
-`servo_rail`: U2 TPS259470L on `+12V_IN` with CEF 100 nF 0805 at IN, ROV1 22 kΩ / ROV2 2 kΩ from IN to OVLO, RILMA ‖ RILMB (2 × 1.5 kΩ = 750 Ω), CDVDT and CTMR 4.7 nF, REN 100 kΩ, RFLT 10 kΩ. DOUT SS34 and CEO 4.7 µF 50 V from pin 2 to GND follow (CEO is the eFuse OUT capacitor of SLVSFC9C 8.3.1; #81). SERVO_OUT: PB8 → RSM 470 Ω → node with DZ (3.3 V zener) and RPU 10 kΩ to `+3V3` → RSC1 ‖ RSC2 (2 × 2 kΩ 1206) → pin 4, with DSE PESD24VS1UL from pin 4 to GND at the connector (#81).
+`servo_rail`: U2 TPS259470L on `+12V_IN` with CEF 100 nF 0805 at IN, ROV1 22 kΩ / ROV2 2 kΩ from IN to OVLO, RILMA ‖ RILMB (2 × 1.5 kΩ = 750 Ω), CDVDT and CTMR 4.7 nF, REN 100 kΩ, RFLT 10 kΩ. DOUT SS34 and CEO 4.7 µF 50 V from pin 2 to GND follow (CEO is the eFuse OUT capacitor of SLVSFC9C 8.3.1; #81). SERVO_OUT: PB8 → RSM 470 Ω → node with DZ (3.3 V zener) and RPU 10 kΩ to `+3V3` → RSC 1.2 kΩ 1206 → pin 4, with DSE PESD24VS1UL from pin 4 to GND at the connector (#81).
 
 `light_output`: UA TLV333 powered from LIGHT_EN (expander P10, REN 100 kΩ pull-down) through RSUP 100 Ω 1206 with CDEC 100 nF at V+. LIGHT_SET → RSET1 100 kΩ / RSET2 4.7 kΩ with CSET 470 nF 0805 → UA +IN. UA OUT → RB 470 Ω → Q1 BCP56-16 base. Q1 collector to pin 3 (LIGHT_K), emitter to RS 1 Ω 1206 to GND. RF 1 kΩ from the emitter to UA −IN, CF 10 nF from UA OUT to −IN. RVS1 100 kΩ / RVS2 15 kΩ with CVS 100 nF from pin 3 to LIGHT_VSENSE (PA2). DSK PESD24VS1UL from pin 3 to GND at the connector.
 
@@ -81,7 +81,7 @@ The 4-pin Micro-Fit connector (1 GND, 2 +12 V, 3 LED−, 4 servo bus; ADR 0013) 
 | Sink transistor | — | BCP56-16 NPN in SOT-223, not a MOSFET | Base drive fits under the 3.3 V supply (VBE + 0.15 V shunt + RB drop = 1.92 V), and a bipolar part has a DC safe operating area for linear operation |
 | Shunt | — | 1 Ω 1206 Basic, 0.15 V at full scale | The smallest drop leaves the most headroom for a 9.5 V panel at 11 V; the zero-drift amplifier keeps the low end accurate |
 | RF / CF | — | 1 kΩ / 10 nF integrator around UA | Keeps the loop stable with the base and layout capacitance; corner 15.9 kHz |
-| RSC | 1 kΩ 0603 | 2 × 2 kΩ 1206 in parallel | With pin 2 at 15 V on pin 4, a single 1 kΩ 1206 runs at 0.58 of its rating; two Basic 2 kΩ share it (0.29) and keep the 1 kΩ edge |
+| RSC | 1 kΩ 0603 | 1.2 kΩ 1206 (Extended, alternative RS-06K1201FT) | With pin 2 at 15 V on pin 4, 1 kΩ 1206 runs at 0.58 of its rating; 1.2 kΩ at 0.47 still keeps the 1 Mbit/s edge (0.23 bit). Two Basic 2 kΩ in parallel did not fit beside D902, D903 and the H2 keep-out on the board |
 | Pin 3 ESD | — | DSK PESD24VS1UL at the connector | Same part as DSE (no new fee); clamp 70 V below the BCP56 VCEO of 80 V |
 | PA2 | Servo V+ (100 k / 33 k) | Pin 3 voltage (100 k / 15 k) | The firmware power cap needs the sink's headroom; the servo reports its own voltage |
 
