@@ -34,6 +34,13 @@ part = "Same Sky SJ1-42534-SMT-TR 2.5 mm TRRS jack (C4992566), J3"
 page = "https://www.sameskydevices.com/product/resource/3dmodel/sj1-42534-smt-tr"
 manual = "tick 'I agree to Same Sky's CAD Model Terms', pick STEP AP214, Download; save the .step from the zip under this name, then check its alignment in the 3D view (footprint origin: axis at the body face, mouth at -y) and record sha256 here"
 licence = "Same Sky CAD Model Terms, as for RCJ-041"
+sha256 = "0b416d361ae2d00b8fa07836c992c37c913d1de0bc94de5c0640ed46e71271d5"
+
+[models."SameSky_SJ1-42534-SMT-TR_black.step"]
+part = "The SJ1-42534 model recoloured like the real part (black housing, silver shield and terminals); J3 uses this one"
+page = "https://www.sameskydevices.com/product/resource/3dmodel/sj1-42534-smt-tr"
+manual = "derived, not downloaded: get SameSky_SJ1-42534-SMT-TR.step first, then run recolor.py SameSky_SJ1-42534-SMT-TR.step SameSky_SJ1-42534-SMT-TR_black.step (needs cadquery-ocp); no sha256 because the STEP writer stamps the time"
+licence = "Same Sky CAD Model Terms, as for RCJ-041 (a modified copy for designing in their part)"
 
 [models."XUNPU_PJ-242.step"]
 part = "XUNPU PJ-242 2.5 mm jack (C49284719), J3"
