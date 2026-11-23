@@ -21,6 +21,8 @@ for ax, D, mine, other, hl, name in ((axs[0], B, kb, ka, "#ff2020", "before"), (
     for L, pts, ref, net in D["pads"]:
         if L == "F.Cu":
             ax.add_patch(Polygon(pts, closed=True, fc="#d9b38c", ec="#8a6a40", lw=0.4, zorder=1))
+    for L, pts, net in D.get("zones", []):
+        ax.add_patch(Polygon(pts, closed=True, fc=COL[L], ec="black", lw=0.6, alpha=0.75, zorder=3))
     for L in ("B.Cu", "In2.Cu", "In1.Cu", "F.Cu"):
         for t in D["tracks"]:
             if t[0] != L:

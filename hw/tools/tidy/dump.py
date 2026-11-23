@@ -31,4 +31,14 @@ for f in b.GetFootprints():
             o = poly.Outline(0)
             d["pads"].append([b.GetLayerName(L), [[mm(o.CPoint(i).x), mm(o.CPoint(i).y)] for i in range(o.PointCount())],
                               f"{f.GetReference()}.{p.GetNumber()}", p.GetNetname()])
+for z in b.Zones():
+    if z.GetIsRuleArea() or not z.GetZoneName().startswith("poly"):
+        continue
+    for L in z.GetLayerSet().Seq():
+        fp = z.GetFilledPolysList(L)
+        for i in range(fp.OutlineCount()):
+            o = fp.Outline(i)
+            pts = [[mm(o.CPoint(k).x), mm(o.CPoint(k).y)] for k in range(o.PointCount())]
+            if inside(*pts):
+                d["zones"].append([b.GetLayerName(L), pts, z.GetNetname()])
 json.dump(d, open(out, "w"))
