@@ -46,3 +46,4 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `dmbj-rvt-series-datasheet.pdf` | DMBJ RVT series (RVT1V471M1010, C976030) | No. 2018062601, 2018-06-26 | LCSC (C976030) | 2026-10-28 |
 | `jieerrui-ma-series-datasheet.pdf` | jieerrui (JIERR) MA series (MA25V220M6X8, C46550464) | Rev 2.0 | JLCPCB (C46550464) | 2026-10-28 |
 | `sunlord-gz-series-datasheet.pdf` | Sunlord GZ series (GZ1608D601TF, C1002) | revised 2024-06-19 | JLCPCB (C1002) | 2026-10-28 |
+| `feetech-st3215-c047-datasheet.pdf` | Feetech ST-3215-C047 (STS3215 12 V) servo specification (ADR 0013) | A/0, 2023-07-20 | files.seeedstudio.com (Feetech document) | 2026-11-23 |
