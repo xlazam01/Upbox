@@ -733,7 +733,51 @@ alternative = "C552477"  # Nexperia PESD24VS1ULD,315, same footprint
 datasheet = "hw/datasheets/nexperia-pesd24vs1ul-datasheet.pdf"
 rating_src = "PESD24VS1UL product data sheet, 2 May 2024 (ratings in hw/calc/stepper.py)"
 
+[parts.C473369]
+desc = "Op-amp, zero drift, 15 µV max offset, rail-to-rail in/out, 1.8-5.5 V, SOT-23-5 (Flat Panel LED sink, ADR 0013)"
+mpn = "TLV333IDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-5"
+critical = true
+alternative = "C30878"  # OPA333AIDBVR, same DBV pinout, 10 µV max offset
+voltage_v = 5.5
+datasheet = "hw/datasheets/ti-tlv333-datasheet.pdf"
+rating_src = "TLV333 datasheet SBOS751 (ratings in hw/calc/flat_panel.py)"
+
+[parts.C16602]
+desc = "NPN 80 V 1 A 1.5 W, hFE 100-250 at 150 mA (-16 grade), SOT-223 (Flat Panel LED sink pass transistor, ADR 0013)"
+mpn = "BCP56-16T1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOT-223"
+critical = true
+alternative = "C92221"  # Nexperia BCP56-16,115, SC-73 (SOT-223), same pins
+voltage_v = 80
+datasheet = "hw/datasheets/onsemi-bcp56-datasheet.pdf"
+rating_src = "BCP56 Series datasheet BCP56T1/D Rev. 16, August 2024 (ratings in hw/calc/flat_panel.py)"
+
 # Alternatives named above that are not used on a sheet yet
+[parts.C30878]
+desc = "Op-amp OPA333AIDBVR, zero drift, SOT-23-5 (alternative for C473369)"
+mpn = "OPA333AIDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-5"
+alternative = "C473369"
+voltage_v = 5.5
+rating_src = "JLCPCB/LCSC listing C30878, read 2026-11-23"
+
+[parts.C92221]
+desc = "NPN BCP56-16,115, 80 V 1 A, SC-73 (alternative for C16602)"
+mpn = "BCP56-16,115"
+manufacturer = "Nexperia"
+class = "extended"
+package = "SOT-223"
+alternative = "C16602"
+voltage_v = 80
+rating_src = "JLCPCB/LCSC listing C92221, read 2026-11-23"
+
 [parts.C137973]
 desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
 mpn = "RC0402FR-0747RL"

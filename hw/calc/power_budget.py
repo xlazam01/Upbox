@@ -48,14 +48,12 @@ T_MOVE = decided(180, "s", "#127 (MartinLaza, 2026-10-28): firmware moves one Ba
 TA_ACCEPT = decided(50.5, "°C", "#149 (MartinLaza, 2026-10-28, review B3 / STRICT2-02): with holding at the 0.33 A cap the "
                     "thermal design case and the moving case may run up to 0.5 K over the 50 °C TA_MAX (accepted risk)")
 
-# ---------------------------------------------------------------- Flat Panel Port (#35)
-V_SERVO_MAX = decided(7.4, "V", "#35: highest Servo Rail setting")
-I_SERVO_PEAK = decided(3, "A", "#35: servo peak, lasts seconds")
-P_SERVO_BUCK_PEAK = decided(1.4, "W", "#35: TPS5430 loss at a sustained 7.4 V / 3 A")
-I_SERVO_IDLE = decided(0.05, "A", "#35: servo idle draw, tens of mA")
-I_LIGHT = decided(1.0, "A", "#35: Light Output rating")
-I_EFUSE_LIGHT_MIN = fp.light_ilim()[0]  # REQ-FP: RILM 2.2 kΩ, Equation 5 with the 3.32 kΩ row's spread
-ETA_BUCK = assume(0.85, "", "TPS5430 / LM3409 efficiency at full load; datasheets join with the Flat Panel block")
+# ---------------------------------------------------------------- Flat Panel Port (ADR 0013, REQ-FP)
+I_SERVO_PEAK = fp.I_SERVO_STALL * (1 + fp.K_SERVO_TOL)  # STS3215 stall +10 %, straight from +12V_IN (no buck)
+I_SERVO_IDLE = fp.ds(0.03, "A", fp.S_SERVO, "A/0 p3 5-6 idle current 30 mA")
+I_LIGHT = fp.I_LED_FS[1]  # LED sink full scale, high corner
+I_EFUSE_FP_MIN = fp.efuse_ilim()[0]  # REQ-FP: shared eFuse, RILM 750 Ω datasheet row
+P_FP_IDLE = I_SERVO_IDLE ** 2 * st.RON_EF  # shared eFuse with the servo idle; the LED sink is off while imaging
 
 # ---------------------------------------------------------------- Fan Output (#83, REQ-FN)
 I_FAN, I_FAN_TYP = fn.I_FAN, fn.I_FAN_TYP  # the fan's heat goes outside: it sits on the outside of the top wall
@@ -114,7 +112,7 @@ def spine_r(length, oz_mm):
 # ---------------------------------------------------------------- hard short on an output (ADR 0007)
 I_SC_PEAK = po.ds(95, "A", po.S08, "Rev 1.11 p40 Table 17 P_8.7.21.1 IL(OVL0) max at -40 °C")
 L_CABLE = assume(2e-6, "H", "2 m output cable loop, ~1 µH/m; sets dI/dt in a hard short")
-V_RAIL_MIN = assume(9.0, "V", "lowest rail during a short that keeps the 7.4 V Servo Rail in regulation")
+V_RAIL_MIN = assume(9.0, "V", "lowest rail during a short that the logic and the eFuses ride through")
 C_RAIL = ip.val("CBULK") * (1 - ip.C_BULK_TOL)  # REQ-IP bulk capacitor at its low tolerance
 
 # ---------------------------------------------------------------- loads: name -> (board, rating A, worst A, typical A)
@@ -126,10 +124,6 @@ TYP = {
     "PO6 Ext": assume(1.0, "A", "typical rig: guide camera, filter wheel"),
     "Dew": assume(0.6, "A", "typical rig: 1 A strap at 60 % duty, per channel"),
 }
-
-
-def servo_in(vs):
-    return V_SERVO_MAX * I_SERVO_PEAK / (ETA_BUCK * vs)
 
 
 def logic_in(i_3v3, vs):
@@ -145,7 +139,7 @@ def loads():
         "Dew 1": ("Base", I_DEW, I_DEW * SLOW_TRIP, TYP["Dew"]),
         "Dew 2": ("Base", I_DEW, I_DEW * SLOW_TRIP, TYP["Dew"]),
         "Steppers Base": ("Base", I_EFUSE_STEP_BASE_MIN, I_STEP_BASE, 2 * I_STEP_HOLD),
-        "Servo Rail": ("Base", servo_in(VS_MIN), servo_in(VS_MIN), I_SERVO_IDLE * 5 / VS_MIN),
+        "Servo Rail": ("Base", I_SERVO_PEAK, I_SERVO_PEAK, I_SERVO_IDLE),
         "Light Output": ("Base", I_LIGHT, I_LIGHT, 0.0),
         "Fan": ("Base", I_FAN, I_FAN, I_FAN_TYP),
         "Logic 3.3 V": ("Base", logic_in(I_3V3_CAP, VS_MIN), logic_in(I_3V3_MAX, VS_MIN),
@@ -179,7 +173,7 @@ def thermal_case():
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
-        "Servo Rail idle": 0.1,  # buck at tens of mA; the 1.4 W peak lasts seconds (#35)
+        "Flat Panel eFuse, servo idle": P_FP_IDLE,
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
@@ -253,7 +247,7 @@ def extension_case():
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
-        "Servo Rail idle": 0.1,
+        "Flat Panel eFuse, servo idle": P_FP_IDLE,
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
@@ -278,7 +272,7 @@ def typical_heat():
     parts = {
         "input path": input_path_loss(total("typical")),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_TYP,
-        "Servo Rail idle": 0.1,
+        "Flat Panel eFuse, servo idle": P_FP_IDLE,
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
@@ -312,7 +306,7 @@ def checks():
     # PB-06: branch limits sit above the branch's own worst draw
     for name, worst, trip in (("Base motor eFuse", I_STEP_BASE, I_EFUSE_STEP_BASE_MIN),
                               ("Extension motor eFuse", I_STEP_EXT, I_EFUSE_STEP_EXT_MIN),
-                              ("Light eFuse", I_LIGHT, I_EFUSE_LIGHT_MIN),
+                              ("Flat Panel eFuse", fp.i_pin2_max(), I_EFUSE_FP_MIN),
                               ("Fan eFuse", I_FAN, I_EFUSE_FAN_MIN)):
         out.append(at_least("PB-06", f"{name} minimum trip / worst draw", trip / worst, 1.1, ""))
 

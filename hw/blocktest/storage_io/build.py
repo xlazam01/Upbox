@@ -22,9 +22,8 @@ Status: DRAFT
 Interface: none (root)
 Key refs: REQ-IO; on the Base Unit the MCU sheet drives the bus, NRST and EXP_INT, and the eFuse, servo, light and ambient sheets take the lines"""
 
-MCU = ["I2C_INT_SDA", "I2C_INT_SCL", "NRST", "EXP_INT", "STEP_EFUSE_FLT", "SERVO_EFUSE_FLT", "LIGHT_EFUSE_FLT"]
-LINES = ["STEP_EFUSE_EN", "SERVO_EFUSE_EN", "LIGHT_EFUSE_EN", "SERVO_VSEL0", "SERVO_VSEL1", "LIGHT_CC_EN",
-         "AMB_PWR_EN_N"]
+MCU = ["I2C_INT_SDA", "I2C_INT_SCL", "NRST", "EXP_INT", "STEP_EFUSE_FLT", "SERVO_EFUSE_FLT"]   # pin 7 unused
+LINES = ["STEP_EFUSE_EN", "SERVO_EFUSE_EN", "LIGHT_EN", "AMB_PWR_EN_N"]   # pins 5-7 unused (ADR 0013 freed four lines)
 
 
 def root(ee, exp):
@@ -68,6 +67,8 @@ def root(ee, exp):
         j = header(ref, 7, HDR7, "C492406", (20, y), value)
         for i, net in enumerate(nets, 1):
             to_label(j.pin(i), net, 20)
+        for i in range(len(nets) + 1, 8):
+            p.nc(j.pin(i))
     j4 = header("J4", 2, HDR2, "C492401", (20, 135), "FAN")      # the fan eFuse lines (#83)
     for i, net in enumerate(("FAN_EFUSE_EN", "FAN_EFUSE_FLT"), 1):
         to_label(j4.pin(i), net, 20)

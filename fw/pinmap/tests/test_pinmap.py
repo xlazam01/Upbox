@@ -59,7 +59,7 @@ def test_cubemx_dac_name_is_accepted(kv, board):
 
 def test_alt_signal_is_checked(kv, board):
     b = copy.deepcopy(board)
-    b["mcu"]["SERVO_OUT"]["alt"] = ["TIM3_CH1"]
+    b["mcu"].setdefault("SERVO_OUT", {})["alt"] = ["TIM3_CH1"]
     assert any("TIM3_CH1 is not available" in e for e in errors(kv, b))
 
 

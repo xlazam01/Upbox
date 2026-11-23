@@ -27,12 +27,12 @@ def test_design_parts_are_approved():
             assert part.get("alternative") in fp.PARTS, f"{ref} {lcsc} needs a listed alternative"
 
 
-def test_servo_settings_rise_monotonically():
-    """More select lines on never lowers the rail, so firmware's order 5 -> 6 -> 7.4 V holds over tolerance."""
-    for corner in (-1, 0, 1):
-        v = [fp.v_setting(n, corner) for n in ("5 V", "6 V", "7.4 V")]
-        assert v == sorted(v)
-
-
-def test_servo_ilim_is_the_datasheet_row():
+def test_efuse_ilim_is_the_datasheet_row():
     assert fp.par(fp.sval("RILMA"), fp.sval("RILMB")) == 750
+
+
+def test_led_current_rises_with_the_setpoint():
+    """The sink is monotonic over the whole DAC range at every corner, so firmware's brightness steps never reverse."""
+    for corner in (-1, 0, 1):
+        i = [fp.i_led(v / 100 * 3.3, corner) for v in range(101)]
+        assert i == sorted(i)

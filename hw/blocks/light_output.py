@@ -1,9 +1,10 @@
-"""Light Output sheet (REQ-FP): the Flat Panel's light supply, constant-current or PWM, on the Base Unit.
+"""Light Output sheet (REQ-FP, ADR 0013): the Flat Panel's LED current sink on pin 3, on the Base Unit.
 
 Parts and values are LIGHT in hw/calc/flat_panel.py (CODES below must match it), part data from hw/parts.toml.
-Topology: TPS25947 SLVSFC9C 8.2.2 p44-45; LM3409 SNVS602L 9.2.2 p28-32 (analog dimming); REQ-FP. Layout: +12V_IN and
-the eFuse at the top left, the eFuse output (LIGHT_VIN) along the top; under it the LM3409 with its inputs on the
-left and its P-FET stage on the right, then the PWM switch, the join at Light+ and the clamp at the right."""
+Topology: the op-amp / NPN / shunt current sink (TLV333 SBOS751, BCP56 BCP56T1/D); REQ-FP. The LED panel's anode sits on
+pin 2 (Servo Rail sheet), its cathode comes back on pin 3 into Q4's collector. Layout: the setpoint from LIGHT_SET at
+the left into the amplifier, the amplifier powered from LIGHT_EN, its output to Q4's base, the collector up to pin 3
+(LIGHT_K) with the ESD clamp and the pin 3 sense divider to PA2, the emitter down to the shunt with the feedback."""
 import pathlib
 import tomllib
 
@@ -12,47 +13,40 @@ from schgen import Page
 with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") as _f:
     PARTS = tomllib.load(_f)["parts"]
 
-R0402, R0805, R1206 = ("Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_0805_2012Metric",
-                       "Resistor_SMD:R_1206_3216Metric")
-C0402, C0805, C1206 = ("Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_2012Metric",
-                       "Capacitor_SMD:C_1206_3216Metric")
-SOT23 = "Package_TO_SOT_SMD:SOT-23"
+R0402, R1206 = "Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_1206_3216Metric"
+C0402, C0805 = "Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_2012Metric"
 
-NOTE = """Light Output
-Purpose: Light Output for the Flat Panel, 1 A: TPS259470L eFuse (1.27-1.75 A limit, off at power-up) feeding two paths that join at Light+. Constant current: LM3409 P-FET buck (AO3401A, SS34, 15 µH, 150 mΩ sense), current set from PA4 (DAC or filtered PWM) through a 15 k / 4.7 k divider (DAC full scale 0.60-1.08 A, #126, #150), enabled by CC_EN. PWM: AO3401A switch with a 1 k / 2 k gate divider and 2N7002 level shifter from LIGHT_PWM at ≥ 20 kHz. Firmware enables one path at a time. Then an SS34 clamp on Light+. No current monitor (review decision A5, #126).
-Requirements: FP-01, FP-07, FP-08, FP-09, FP-10, FP-13, FP-14, FP-15, FP-16 (docs/requirements/REQ-FP-flat-panel.md)
+NOTE = """Light Output (LED sink, ADR 0013)
+Purpose: low-side linear current sink for the Flat Panel's LED panel on pin 3, 0-150 mA: TLV333 zero-drift amplifier, BCP56-16 NPN, 1 Ω shunt. The setpoint comes from PA4 (DAC, or filtered PWM on a G0B0) through a 100 k / 4.7 k divider with 470 nF. LIGHT_EN from the expander powers the amplifier through 100 Ω and 100 nF, so the sink is off while the expander is in reset or the line is low. The pin 3 voltage goes to PA2 through 100 k / 15 k for the firmware power cap (0.6 W) and short detection. PESD24VS1UL on pin 3 at the connector. The panel's anode is on pin 2 (Servo Rail sheet); 5 V panels get a buck in the cover.
+Requirements: FP-01, FP-07, FP-08, FP-10, FP-11, FP-14, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)
 Status: REVIEW
-Interface: LIGHT_EN, CC_EN, LIGHT_SET, LIGHT_PWM (in); LIGHT_FLT, LIGHT_P (out); +12V_IN, +3V3, GND (system rails)
-Key refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; LM3409 SNVS602L 9.2.2, Pin Functions p3; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (approved on PR #63)
-Package exceptions: C4, C5 (CIN 1206, 4.7 µF 50 V), C9 (CEO 1206, 4.7 µF 50 V, #172), L1 (15 µH 6 A), R4, R5, R6 (RSNS 0805, 0.5 W), R13, R14 (RG1/RG2 1206 for the gate-divider power), C8 (CADJ 220 nF, the Basic part is 0805)
-Project symbol: UpBox:TPS259470L for U1, as on the Stepper Supply; UpBox:LM3409 for U2: no stock symbol. Pins from SNVS602L Pin Functions (HVSSOP column); the stock HVSSOP-10 footprint is TI DGQ, EP pad 11 tied to GND.
-Open: no LM3409 output capacitor (REQ-FP deviation); the DGQ0010A land shows a 1.88 x 2.05 mm EP against the footprint's 1.83 x 1.89 mm, check before fab; Q2 drain is the Light+ node and needs copper (REQ-FP open point 6)."""
+Interface: LIGHT_EN, LIGHT_SET (in); LIGHT_VSENSE (out); LIGHT_K (bidir); GND (system rail)
+Key refs: TLV333 SBOS751 7.7; BCP56 BCP56T1/D Rev 16; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)
+Package exceptions: R16 (RS 1206 for the shunt power), R24 (RSUP 100 Ω, the Basic part is 1206), C11 (CSET 470 nF, the Basic part is 0805), Q4 (SOT-223 with collector copper for the heat)
+Symbol stand-in: U3 is the stock MCP6001-OT symbol (same SOT-23-5 pins: 1 OUT, 2 V-, 3 +IN, 4 -IN, 5 V+) valued TLV333; D3 is the stock PESD5V0S1UL symbol valued PESD24VS1UL.
+Open: Q4 needs about 300 mm² of collector copper on F.Cu and B.Cu (REQ-FP open point 1); D3 next to the Flat Panel connector at layout."""
 
 # role -> LCSC, as in LIGHT of hw/calc/flat_panel.py
-CODES = {"U1": "C3662793", "CEF": "C49678", "CEO": "C29823", "RILM": "C25879", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741",
-         "RFLT": "C25744", "U2": "C527401", "CIN1": "C29823", "CIN2": "C29823", "CVCC": "C52923",
-         "RSNS1": "C2929805", "RSNS2": "C2929805", "RSNS3": "C2929805", "Q1": "C15127", "D1": "C8678",
-         "L1": "C285792", "ROFF": "C25756", "COFF": "C1530", "RUV1": "C25744", "RUV2": "C25792", "RADJ1": "C25756",
-         "RADJ2": "C25900", "CADJ": "C5378", "RENL": "C25741", "Q2": "C15127", "RG1": "C4410", "RG2": "C17944",
-         "Q3": "C8545", "RPWM": "C25741", "DOUT": "C8678"}
+CODES = {"UA": "C473369", "CDEC": "C307331", "REN": "C25741", "RSUP": "C17901", "Q1": "C16602", "RS": "C17928", "RB": "C25117",
+         "RF": "C11702", "CF": "C15195", "RSET1": "C25741", "RSET2": "C25900", "CSET": "C13967",
+         "RVS1": "C25741", "RVS2": "C25756", "CVS": "C307331", "DSK": "C477994"}
 
-LEFT = {"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")}
-
-FUNCTION = """The Light Output for the Flat Panel: up to 1 A to the panel's LEDs, either at constant current or as switched 12 V with PWM dimming.
+FUNCTION = """The Light Output for the Flat Panel: a constant current of 0-150 mA through the LED panel, sunk on pin 3.
 
 NORMAL OPERATION
-- The LIGHT_EN eFuse feeds both paths. Firmware turns on only one path at a time.
-- Constant current: the LM3409 buck regulates the LED current. LIGHT_SET from PA4 (DAC or filtered PWM) sets it, from near zero up to 0.60–1.08 A at full scale (#150). CC_EN enables it.
-- PWM: a P-FET switches the 12 V rail onto Light+ at the LIGHT_PWM rate (25 kHz, shared timer).
-- Everything is off at power-up and while the MCU or the expander is in reset. The light stays off until a command turns it on.
+- The panel's anode is on pin 2 (+12 V, Servo Rail sheet); its cathode returns on pin 3 into this sink.
+- LIGHT_SET from PA4 (DAC, or filtered PWM on a G0B0) sets the current: full scale 140-160 mA, accurate to 5 % at 1 mA.
+- LIGHT_EN powers the amplifier. While the expander is in reset or LIGHT_EN is low the sink is off.
+- The MCU reads the pin 3 voltage on PA2 (LIGHT_VSENSE) and limits the current to 0.6 W in the sink.
 
 FAULTS AND HOW THE BLOCK REACTS
-- Overload or short: the eFuse limits at 1.27–1.75 A, latches off and reports on LIGHT_FLT.
-- Turn-off with a long cable: a clamp diode on Light+ takes the cable's inductive current.
-- ESD of IEC 61000-4-2 level 4 on Light+, absorbed by the switch's body diode into the input capacitors.
+- Panel or cable shorted (pin 3 at the rail): firmware sees it on PA2 and turns LIGHT_EN off within 10 ms.
+- A 3 V panel wired to 12 V without its cover buck: the power cap lowers the current (about 55 mA at 13.8 V).
+- Firmware hang: the watchdog resets the MCU and the expander, LIGHT_EN drops and the DAC goes high-Z.
+- ESD of IEC 61000-4-2 level 4 on pin 3: the clamp at the connector, below the transistor's VCEO.
 
 NOT IN THIS BLOCK
-- No current monitor on the Light Output (review decision A5, #126)."""
+- The LED supply: pin 2 from the shared eFuse on the Servo Rail sheet. No PWM dimming (ADR 0013)."""
 
 
 def lcsc(code):
@@ -79,152 +73,88 @@ def build():
     def cap(ref, role, val, at, rot=0, fp=C0402, **kw):
         return part("Device:C", ref, role, val, at, rot, fp, **kw)
 
-    y = 80  # LIGHT_VIN, the eFuse output
+    side = {"Reference": (0, -2.4, None), "Value": (0, 2.4, None)}
 
-    # ---------------------------------------------------------------- eFuse (as on the Stepper Supply), OVLO to GND
-    u1 = part("UpBox:TPS259470L", "U1", "U1", "TPS259470L", (60, 100), 0,
-              "UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm",
-              txt={"Reference": (-6, -7.5, "left"), "Value": (3, 12, "left")})
-    vin, en, ovlo, out = u1.pin(5), u1.pin(1), u1.pin(2), u1.pin(6)
-    flt, aux, dvdt, ilm, itmr = u1.pin(4), u1.pin(3), u1.pin(7), u1.pin(9), u1.pin(10)
-    cef = cap("C1", "CEF", "100nF 50V X7R", (32, y + 3), fp=C0805)
-    p.wire(vin, (48, vin[1]), (48, y), cef.pin(1), (20, y))
-    p.junction(cef.pin(1))
-    rail("+12V", "+12V_IN", (20, y))
-    gnd(cef.pin(2))
-    ren = res("R2", "REN", "100k", (30, en[1] + 3))
-    p.hlabel("LIGHT_EN", (20, en[1]), "input", 180)
-    p.wire((20, en[1]), ren.pin(1), en)
-    p.junction(ren.pin(1))
-    gnd(ren.pin(2))
-    p.wire(ovlo, (46, ovlo[1]))
-    gnd((46, ovlo[1]))
-    rflt = res("R3", "RFLT", "10k", (112, flt[1] - 3))
-    p.wire(flt, rflt.pin(2), (126, flt[1]))
-    p.junction(rflt.pin(2))
-    rail("+3V3", "+3V3", rflt.pin(1))
-    p.hlabel("LIGHT_FLT", (126, flt[1]), "output", 0)
-    p.nc(aux)
-    ctmr = cap("C3", "CTMR", "4.7nF 50V X7R", (74, itmr[1] + 3))
-    p.wire(itmr, ctmr.pin(1))
-    rilm = res("R1", "RILM", "2.2k", (92, ilm[1] + 3))
-    p.wire(ilm, rilm.pin(1))
-    cdv = cap("C2", "CDVDT", "4.7nF 50V X7R", (104, dvdt[1] + 3))
-    p.wire(dvdt, cdv.pin(1))
-    for q in (ctmr, rilm, cdv):
+    # ---------------------------------------------------------------- amplifier (stand-in symbol, SOT-23-5 DBV pins)
+    ua = part("Amplifier_Operational:MCP6001-OT", "U3", "UA", "TLV333", (110, 110), 0, "Package_TO_SOT_SMD:SOT-23-5",
+              txt={"Reference": (4, -6, "left"), "Value": (4, -4.5, "left")})
+    out, vin_p, vin_n, vp, vn = ua.pin(1), ua.pin(3), ua.pin(4), ua.pin(5), ua.pin(2)
+
+    # setpoint: LIGHT_SET -> RSET1 -> node with RSET2 and CSET to GND -> +IN
+    ys = vin_p[1]
+    rset1 = res("R19", "RSET1", "100k", (60, ys), 90, txt=side)
+    p.hlabel("LIGHT_SET", (40, ys), "input", 180)
+    p.wire((40, ys), rset1.pin(1))
+    rset2 = res("R20", "RSET2", "4.7k", (72, ys + 6))
+    cset = cap("C11", "CSET", "470nF 50V X7R", (82, ys + 6), fp=C0805)
+    p.wire(rset1.pin(2), (72, ys), (82, ys), vin_p)
+    for q in (rset2, cset):
+        p.junction((q.pin(1)[0], ys))
+        p.wire((q.pin(1)[0], ys), q.pin(1))
         gnd(q.pin(2))
-    gnd(u1.pin(8))
 
-    # ---------------------------------------------------------------- LM3409 (9.2.2): supply, UVLO, EN, IADJ
-    u2 = part("UpBox:LM3409", "U2", "U2", "LM3409", (200, 104), 0,
-              "Package_SO:HVSSOP-10-1EP_3x3mm_P0.5mm_EP1.83x1.89mm",
-              txt={"Reference": (5, 10.5, "left"), "Value": (5, 12, "left")})
-    lvin, lvcc, uvlo, len_, iadj = u2.pin(10), u2.pin(9), u2.pin(1), u2.pin(3), u2.pin(2)
-    csp, csn, pgate, coff = u2.pin(8), u2.pin(7), u2.pin(6), u2.pin(4)
-    cin = [cap(f"C{3 + i}", f"CIN{i}", "4.7uF 50V X7R", (174 - 6 * i, y + 3), fp=C1206) for i in (1, 2)]
-    cin[1].place_text("Reference", (160, 82.2), "right")
-    cin[1].place_text("Value", (160, 83.8), "right")
-    cvcc = cap("C6", "CVCC", "1uF 25V X5R", (lvin[0] + 3, lvin[1] - 2), 90,
-               txt={"Reference": (5, -0.8, "left"), "Value": (5, 0.8, "left")})
-    ruv2 = res("R9", "RUV2", "47k", (186, uvlo[1] - 7))
-    ruv1 = res("R8", "RUV1", "10k", (183, uvlo[1]), 90)
-    p.wire(lvin, cvcc.pin(1), (lvin[0], y))
-    p.junction(cvcc.pin(1))
-    p.wire(lvcc, cvcc.pin(2))
-    p.wire((186, y), ruv2.pin(1))
-    p.wire(ruv2.pin(2), ruv1.pin(2), uvlo)
-    p.junction(ruv1.pin(2))
-    gnd(ruv1.pin(1), 270)
-    for c in cin:
+    # supply: LIGHT_EN (expander line) powers the amplifier; REN holds it off in reset; CDEC at the pin
+    yv = vp[1] - 16
+    p.hlabel("LIGHT_EN", (40, yv), "input", 180)
+    ren = res("R23", "REN", "100k", (56, yv + 6))
+    cdec = cap("C13", "CDEC", "100nF 50V X7R", (92, yv + 6), txt={"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")})
+    rsup = res("R24", "RSUP", "100R", (74, yv), 90, fp=R1206, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
+    p.wire((40, yv), (56, yv), rsup.pin(1))
+    p.wire(rsup.pin(2), (92, yv), (vp[0], yv), vp)                 # RSUP + CDEC filter the expander line into V+
+    for q in (ren, cdec):
+        p.junction((q.pin(1)[0], yv))
+        p.wire((q.pin(1)[0], yv), q.pin(1))
+        gnd(q.pin(2))
+    gnd(vn)
+    p.wire((84, yv), (84, yv - 4))                                 # UA's supply node, fed through RSUP
+    p.part("power:PWR_FLAG", "#FLG1", "PWR_FLAG", (84, yv - 4), txt="hide")
+    p.junction((84, yv))
+
+    # output -> RB -> Q4 base; CF from the output back to -IN
+    rb = res("R17", "RB", "470R", (out[0] + 12, out[1]), 90, txt=side)
+    p.wire(out, (out[0] + 4, out[1]), rb.pin(1))
+    q = part("Transistor_BJT:BCP56", "Q4", "Q1", "BCP56-16", (rb.pin(2)[0] + 10, out[1]), 0,
+             "Package_TO_SOT_SMD:SOT-223-3_TabPin2", txt={"Reference": (5, -1, "left"), "Value": (5, 1, "left")})
+    base, coll, emit = q.pin(1), q.pin(2), q.pin(3)
+    p.wire(q.pin(4), (q.pin(4)[0], coll[1]), coll)                 # the tab is the collector
+    p.junction(coll)
+    p.wire(rb.pin(2), (base[0], rb.pin(2)[1]), base)
+
+    # feedback: -IN -> node A; A -> CF -> output; A -> RF -> emitter; emitter -> RS -> GND
+    a = (vin_n[0] - 4, vin_n[1])
+    p.wire(vin_n, a)
+    y1, y2 = vin_n[1] + 10, vin_n[1] + 20
+    cf = cap("C10", "CF", "10nF 50V X7R", (a[0] + 14, y1), 90, txt=side)
+    p.wire(a, (a[0], y1), cf.pin(1))
+    p.wire(cf.pin(2), (out[0] + 4, y1), (out[0] + 4, out[1]))
+    p.junction((out[0] + 4, out[1]))
+    p.junction((a[0], y1))
+    rf = res("R18", "RF", "1k", (a[0] + 30, y2), 90, txt=side)
+    p.wire((a[0], y1), (a[0], y2), rf.pin(1))
+    rs = res("R16", "RS", "1R 1%", (emit[0], y2 + 6), fp=R1206, txt={"Reference": (2, -0.8, "left"), "Value": (2, 0.8, "left")})
+    p.wire(rf.pin(2), (emit[0], y2))
+    p.wire(emit, (emit[0], y2), rs.pin(1))
+    p.junction((emit[0], y2))
+    gnd(rs.pin(2))
+
+    # collector: up to pin 3 (LIGHT_K), the ESD clamp at the connector, the pin 3 sense divider to PA2
+    yk = 80
+    dsk = part("Diode:PESD5V0S1UL", "D3", "DSK", "PESD24VS1UL", (220, yk + 3), 270, "Diode_SMD:D_SOD-882")
+    p.wire(coll, (coll[0], yk), (170, yk), dsk.pin(1), (240, yk))
+    p.junction(dsk.pin(1))
+    gnd(dsk.pin(2))
+    p.hlabel("LIGHT_K", (240, yk), "bidirectional", 0)
+    yb = yk - 16
+    rvs1 = res("R21", "RVS1", "100k", (180, yb), 90, txt=side)
+    rvs2 = res("R22", "RVS2", "15k", (190, yb + 6))
+    cvs = cap("C12", "CVS", "100nF 50V X7R", (200, yb + 6))
+    p.wire((170, yk), (170, yb), rvs1.pin(1))
+    p.junction((170, yk))
+    p.wire(rvs1.pin(2), (190, yb), (200, yb), (214, yb))
+    for c in (rvs2, cvs):
+        p.junction((c.pin(1)[0], yb))
+        p.wire((c.pin(1)[0], yb), c.pin(1))
         gnd(c.pin(2))
-    renl = res("R12", "RENL", "100k", (134, len_[1] + 3), txt=LEFT)
-    p.hlabel("CC_EN", (126, len_[1]), "input", 180)
-    p.wire((126, len_[1]), renl.pin(1), len_)
-    p.junction(renl.pin(1))
-    gnd(renl.pin(2))
-    radj1 = res("R10", "RADJ1", "15k", (158, iadj[1]), 90)
-    radj2 = res("R11", "RADJ2", "4.7k", (168, iadj[1] + 3))
-    cadj = cap("C8", "CADJ", "220nF 50V X7R", (176, iadj[1] + 3), fp=C0805)
-    p.hlabel("LIGHT_SET", (146, iadj[1]), "input", 180)
-    p.wire((146, iadj[1]), radj1.pin(1))
-    p.wire(radj1.pin(2), radj2.pin(1), cadj.pin(1), iadj)
-    p.junction(radj2.pin(1))
-    p.junction(cadj.pin(1))
-    for q in (radj2, cadj):
-        gnd(q.pin(2))
-    gnd(u2.pin(5))
-    gnd(u2.pin(11))
-
-    # P-FET stage: CSP at LIGHT_VIN, RSNS1 + (RSNS2 ‖ RSNS3) to CSN and Q1's source, catch diode, inductor
-    q1 = part("Transistor_FET:AO3401A", "Q1", "Q1", "AO3401A", (220, pgate[1]), 0, SOT23, mirror="x",
-              txt={"Reference": (5, -1, "left"), "Value": (5, 1, "left")})
-    rs1 = res("R4", "RSNS1", "100mR 1%", (222, y + 4), fp=R0805)
-    rs2 = res("R5", "RSNS2", "100mR 1%", (222, y + 12), fp=R0805)
-    rs3 = res("R6", "RSNS3", "100mR 1%", (234, y + 12), fp=R0805)
-    p.wire(csp, (216, csp[1]), (216, y))
-    p.wire((222, y), rs1.pin(1))
-    p.wire(rs1.pin(2), rs2.pin(1), rs3.pin(1))
-    p.junction(rs2.pin(1))
-    p.wire(rs2.pin(2), rs3.pin(2))
-    p.wire(rs2.pin(2), q1.pin(2))
-    p.junction(rs2.pin(2))
-    p.wire(csn, q1.pin(2))
-    p.junction(q1.pin(2))
-    p.wire(pgate, q1.pin(1))
-    sw = (222, 112)
-    d1 = part("Diode:SS34", "D1", "D1", "SS34", (222, sw[1] + 3), 270, "Diode_SMD:D_SMA")
-    l1 = part("Device:L", "L1", "L1", "15uH 6A", (230, sw[1]), 90, "Inductor_SMD:L_Chilisin_BMRF00101040",
-              txt={"Reference": (0, -3.6, None), "Value": (0, -2.2, None)})
-    p.wire(q1.pin(3), sw, l1.pin(1))
-    p.junction(sw)
-    gnd(d1.pin(2))
-
-    # off-time: ROFF from Light+ to COFF, COFF to GND
-    coff_c = cap("C7", "COFF", "220pF 50V X7R", (212, 125), txt=LEFT)
-    roff = res("R7", "ROFF", "15k", (230, 122), 90)
-    p.wire(coff, (212, coff[1]), coff_c.pin(1), roff.pin(1))
-    p.junction(coff_c.pin(1))
-    gnd(coff_c.pin(2))
-    lp = (240, sw[1])                                             # Light+
-    p.wire(roff.pin(2), (lp[0], 122), lp)
-    p.wire(l1.pin(2), lp)
-
-    # ---------------------------------------------------------------- PWM path: Q2 on LIGHT_VIN, gate divider, Q3
-    q2 = part("Transistor_FET:AO3401A", "Q2", "Q2", "AO3401A", (250, 92), 180, SOT23,
-              txt={"Reference": (-4, -8, "left"), "Value": (-4, -6.5, "left")})   # justify flips at 180°
-    rg1 = res("R13", "RG1", "1k", (256, 89), fp=R1206)
-    rg2 = res("R14", "RG2", "2k", (256, 95), fp=R1206)
-    q3 = part("Transistor_FET:2N7002", "Q3", "Q3", "2N7002", (258, 102), 0, SOT23, mirror="y",
-              txt={"Reference": (2, 6, "right"), "Value": (2, 7.5, "right")})   # flips when mirrored
-    rpwm = res("R15", "RPWM", "100k", (268, 105))
-    q2s = q2.pin(2)                                               # LIGHT_VIN along the top, to Q2's source and RG1
-    p.wire(out, (72, out[1]), (72, y), (80, y))                  # LIGHT_VIN on to the two paths
-    ceo = cap("C9", "CEO", "4.7uF 50V X7R", (140, y + 3), fp=C1206, txt={"Reference": (-2, -1, "right"), "Value": (-2, 1, "right")})  # #172: >= 1 uF at the eFuse OUT (8.4.1);
-    p.wire(ceo.pin(1), (150, y))                                  # placed at U1 pin 6 on the board
-    gnd(ceo.pin(2))
-    p.label("LIGHT_VIN", (80, y))
-    p.label("LIGHT_VIN", (150, y), 180)
-    p.wire((150, y), cin[1].pin(1), cin[0].pin(1), (186, y), (lvin[0], y), (216, y), (222, y),
-           (q2s[0], y), (rg1.pin(1)[0], y), rg1.pin(1))
-    for q in (cin[1].pin(1), cin[0].pin(1), (186, y), (lvin[0], y), (216, y), (222, y), (q2s[0], y)):
-        p.junction(q)
-    p.wire((q2s[0], y), q2s)
-    p.wire(q2.pin(1), rg1.pin(2))
-    p.junction(rg1.pin(2))
-    gnd(q3.pin(2))
-    p.wire(q3.pin(1), rpwm.pin(1), (278, q3.pin(1)[1]))
-    p.junction(rpwm.pin(1))
-    gnd(rpwm.pin(2))
-    p.hlabel("LIGHT_PWM", (278, q3.pin(1)[1]), "input", 0)
-
-    # ---------------------------------------------------------------- join at Light+, clamp (no shunt or INA226, #126)
-    dout = part("Diode:SS34", "D2", "DOUT", "SS34", (290, 145), 270, "Diode_SMD:D_SMA")
-    p.wire(lp, (q2.pin(3)[0], lp[1]), (270, lp[1]), (270, 142), dout.pin(1), (304, 142))
-    p.wire(q2.pin(3), (q2.pin(3)[0], lp[1]))
-    p.junction(lp)
-    p.junction((q2.pin(3)[0], lp[1]))
-    p.junction(dout.pin(1))
-    gnd(dout.pin(2))
-    p.hlabel("LIGHT_P", (304, 142), "output", 0)
+    p.hlabel("LIGHT_VSENSE", (214, yb), "output", 0)
     p.sides(FUNCTION)
     return p

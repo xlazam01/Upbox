@@ -77,7 +77,7 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
    |---|---|---|---|
    | PA9 | USART1_TX, AF push-pull, pull-up (idles high) | `IN_PO3_1` | **3 A Output 1 turns on** (camera port, A3) |
    | PB14 | SPI2_MISO; driven to 3.3 V once its TX DMA is enabled (note 1, p267) | `IN_DEW3` | **Extension Dew Channel 3 turns on** (Extension only) |
-   | PA2 | USART2_TX, idles high | `SERVO_VSENSE` | 3.3 V into the Servo V+ divider node; harmless |
+   | PA2 | USART2_TX, idles high | `LIGHT_VSENSE` | 3.3 V into the pin 3 divider node (15 kΩ to GND); harmless |
    | PC10, PD1 | USART3_TX, FDCAN1_TX, high | `DIR2`, `DIR3` | Direction lines only; drivers stay disabled (PC11 below) |
    | PA6 | SPI1_MISO, 3.3 V | `LINK_SPARE2` | Unused link spare |
    | PA10, PA3, PC11, PD0 | RX inputs with pull-up | `IN_PO6_BASE`, `FAN_PWM`, `ENN_BASE`, `DEN_EXT` | Host Output stays on (as at power-up); fan PWM pin pulled low (inverted, eFuse state unchanged); Base drivers disabled; Extension diagnosis on |

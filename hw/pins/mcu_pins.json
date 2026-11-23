@@ -111,8 +111,8 @@
    "number": 14,
    "name": "PC1",
    "type": "I/O",
-   "net": "LIGHT_PWM",
-   "signal": "S_TIM15_CH1",
+   "net": null,
+   "signal": null,
    "bias": null
   },
   {
@@ -151,7 +151,7 @@
    "number": 19,
    "name": "PA2",
    "type": "I/O",
-   "net": "SERVO_VSENSE",
+   "net": "LIGHT_VSENSE",
    "signal": "ADC1_IN2",
    "bias": null
   },
