@@ -882,6 +882,10 @@
 		(uuid "3a937ab4-8766-507b-b4a9-fddd0baa890f")
 	)
 	(no_connect
+		(at 290.83 104.14)
+		(uuid "fac37bf8-95e8-5406-8089-ab8888769dd4")
+	)
+	(no_connect
 		(at 290.83 106.68)
 		(uuid "1289a9d0-4563-5d8b-b531-0a7696dad6e8")
 	)
@@ -1519,16 +1523,6 @@
 	)
 	(wire
 		(pts
-			(xy 228.6 144.78) (xy 243.84 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5d7cd628-62f1-5590-834a-8bb49def77a8")
-	)
-	(wire
-		(pts
 			(xy 290.83 55.88) (xy 311.15 55.88)
 		)
 		(stroke
@@ -1616,16 +1610,6 @@
 			(type default)
 		)
 		(uuid "93ff3864-3fd5-55eb-871a-828fd3625079")
-	)
-	(wire
-		(pts
-			(xy 290.83 104.14) (xy 311.15 104.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1f3d1edd-2998-5819-9f79-84396ddf1e58")
 	)
 	(wire
 		(pts
@@ -2297,7 +2281,7 @@
 		)
 		(uuid "898abf26-9393-5db8-8240-d34dea5d70fe")
 	)
-	(label "SERVO_VSENSE"
+	(label "LIGHT_VSENSE"
 		(at 162.56 66.04 180)
 		(effects
 			(font
@@ -2305,7 +2289,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "b1519d16-5783-5523-8219-6d94439afc33")
+		(uuid "01c585dd-6123-577d-9ea0-5087eaf48ec7")
 	)
 	(label "IS_DEW2"
 		(at 162.56 68.58 180)
@@ -2427,7 +2411,7 @@
 		)
 		(uuid "cbce09b9-b3ce-5742-8fc5-77bcf16d0b67")
 	)
-	(label "LIGHT_PWM"
+	(label "DIR1"
 		(at 243.84 50.8 0)
 		(effects
 			(font
@@ -2435,9 +2419,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2d4ac162-d220-5a7a-b414-e12631cc2548")
+		(uuid "1fb1685b-17e2-5662-a93d-ce82414111cc")
 	)
-	(label "DIR1"
+	(label "FAN_PWM"
 		(at 243.84 53.34 0)
 		(effects
 			(font
@@ -2445,9 +2429,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6e2b19a4-58ce-5802-8acd-0c0b5180d109")
+		(uuid "bc64d0ff-6254-533f-b4f1-13c4c752ba7a")
 	)
-	(label "FAN_PWM"
+	(label "LIGHT_SET"
 		(at 243.84 55.88 0)
 		(effects
 			(font
@@ -2455,9 +2439,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ced01327-a040-580f-8fde-dcdf302dbc25")
+		(uuid "d00679fc-418b-5bfb-a1a5-b2aab2a1bda8")
 	)
-	(label "LIGHT_SET"
+	(label "IN_PO6_EXT"
 		(at 243.84 58.42 0)
 		(effects
 			(font
@@ -2465,9 +2449,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "68fecc02-765c-56cc-8806-de5879984d40")
+		(uuid "29c76fb8-541d-5325-bbf5-778f3275bf5b")
 	)
-	(label "IN_PO6_EXT"
+	(label "STEP1"
 		(at 243.84 60.96 0)
 		(effects
 			(font
@@ -2475,9 +2459,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b1b14fdd-a454-5a41-ac67-8ca6c76f2b2a")
+		(uuid "54f82851-9d61-5c1a-a705-1fc77f1e295e")
 	)
-	(label "STEP1"
+	(label "IN_DEW4"
 		(at 243.84 63.5 0)
 		(effects
 			(font
@@ -2485,9 +2469,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "855057be-8b96-5d46-81d7-a50e67e9358f")
+		(uuid "18826f1e-ff49-58d4-beac-b43d12e4607c")
 	)
-	(label "IN_DEW4"
+	(label "IN_PO3_2"
 		(at 243.84 66.04 0)
 		(effects
 			(font
@@ -2495,9 +2479,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "dcb6179d-4c66-5800-b80d-001681866cce")
+		(uuid "dd2810e1-d4d1-580d-a5ee-59569508b1bc")
 	)
-	(label "IN_PO3_2"
+	(label "I2C_INT_SDA"
 		(at 243.84 68.58 0)
 		(effects
 			(font
@@ -2505,9 +2489,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "fe22e7a3-9432-548c-972f-9920d4b47834")
+		(uuid "96086486-e50d-502b-b9fe-c2f6128e8866")
 	)
-	(label "I2C_INT_SDA"
+	(label "IN_DEW3"
 		(at 243.84 71.12 0)
 		(effects
 			(font
@@ -2515,9 +2499,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d7112120-049e-5617-a7da-4eb7071234ea")
+		(uuid "9a72b9cf-24d0-5290-974d-4f33bae5c50e")
 	)
-	(label "IN_DEW3"
+	(label "I2C_INT_SCL"
 		(at 243.84 73.66 0)
 		(effects
 			(font
@@ -2525,9 +2509,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c26d8b41-b5ca-5b1b-bd2e-3597e40e1e37")
+		(uuid "942275ba-f2ea-595a-b9f4-6413103834ec")
 	)
-	(label "I2C_INT_SCL"
+	(label "LINK_SPARE2"
 		(at 243.84 76.2 0)
 		(effects
 			(font
@@ -2535,9 +2519,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "97796085-8f34-58e2-b979-2984f0743a1f")
+		(uuid "c9b59189-faaf-5ccd-b538-e67f9f560541")
 	)
-	(label "LINK_SPARE2"
+	(label "STEP_EFUSE_EN_EXT"
 		(at 243.84 78.74 0)
 		(effects
 			(font
@@ -2545,9 +2529,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "5e5820ed-eacd-504d-a4d3-bbab7ef8ea95")
+		(uuid "a6f07aa1-760e-52cb-a634-ec65491d1ad2")
 	)
-	(label "STEP_EFUSE_EN_EXT"
+	(label "IN_PO3_1"
 		(at 243.84 81.28 0)
 		(effects
 			(font
@@ -2555,9 +2539,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0f5e76d4-69e7-5042-8c4c-32463d3cf1ea")
+		(uuid "cb9dc6db-6106-58a6-849e-018f0f199591")
 	)
-	(label "IN_PO3_1"
+	(label "ENN_EXT"
 		(at 243.84 83.82 0)
 		(effects
 			(font
@@ -2565,9 +2549,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4d7b1ff4-5fbf-5c92-9312-adb71da9d985")
+		(uuid "17488815-2c25-504c-a306-a2f125fc27f9")
 	)
-	(label "ENN_EXT"
+	(label "DEN_BASE"
 		(at 243.84 86.36 0)
 		(effects
 			(font
@@ -2575,9 +2559,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "343bc916-0668-595e-8a8f-afbe7d925e07")
+		(uuid "9e2829fe-0421-597e-907a-ecec5a321ab6")
 	)
-	(label "DEN_BASE"
+	(label "DEN_EXT"
 		(at 243.84 88.9 0)
 		(effects
 			(font
@@ -2585,9 +2569,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "262d4640-194b-57bd-8c2f-5703febec2b8")
+		(uuid "45158e0a-b8d2-506f-8bc6-85f6da87a9f4")
 	)
-	(label "DEN_EXT"
+	(label "IN_PO6_BASE"
 		(at 243.84 91.44 0)
 		(effects
 			(font
@@ -2595,9 +2579,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "89dc0566-0c89-5dbb-a0e7-d6f9007b2aaf")
+		(uuid "da7263e9-1aca-5f24-94ae-92729b7a31c8")
 	)
-	(label "IN_PO6_BASE"
+	(label "USB_DM"
 		(at 243.84 93.98 0)
 		(effects
 			(font
@@ -2605,9 +2589,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c32707c9-5c8c-5ef2-969c-5d62e35c5d86")
+		(uuid "1cb3b719-13ed-5231-b794-0ef611e9a784")
 	)
-	(label "USB_DM"
+	(label "USB_DP"
 		(at 243.84 96.52 0)
 		(effects
 			(font
@@ -2615,9 +2599,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "97aaa113-82b3-5765-b060-926dfb75800a")
+		(uuid "b1b3513e-7042-5a21-9d70-ec5126d7ecfc")
 	)
-	(label "USB_DP"
+	(label "SWDIO"
 		(at 243.84 99.06 0)
 		(effects
 			(font
@@ -2625,9 +2609,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "eaf7baa6-66f0-566c-87ae-853cf59d0158")
+		(uuid "e07b0013-ab27-56aa-9f5b-81aef942b5fd")
 	)
-	(label "SWDIO"
+	(label "SWCLK"
 		(at 243.84 101.6 0)
 		(effects
 			(font
@@ -2635,9 +2619,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8101bd43-df83-5e4f-83a2-37a57f3e0db7")
+		(uuid "058c80e3-c768-577d-810c-ea64768ef967")
 	)
-	(label "SWCLK"
+	(label "DIR3"
 		(at 243.84 104.14 0)
 		(effects
 			(font
@@ -2645,9 +2629,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0dd36382-737c-5a4c-a6af-c6e5232c236f")
+		(uuid "4ac42cdc-08b6-577f-b051-6dcba7f26715")
 	)
-	(label "DIR3"
+	(label "STEP3"
 		(at 243.84 106.68 0)
 		(effects
 			(font
@@ -2655,9 +2639,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9389aeff-0d20-5919-96ba-d9925e8c7c2a")
+		(uuid "2e9c7da5-f2ae-5c9a-8137-9e5e74264230")
 	)
-	(label "STEP3"
+	(label "IN_DEW1"
 		(at 243.84 109.22 0)
 		(effects
 			(font
@@ -2665,9 +2649,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0500e220-38ac-5a62-ae64-57a272cddafd")
+		(uuid "d10f0857-2f11-50ce-be7d-52616b52df2e")
 	)
-	(label "IN_DEW1"
+	(label "HSWAP_UVLO_LATCH"
 		(at 243.84 111.76 0)
 		(effects
 			(font
@@ -2675,9 +2659,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f70ff616-9c1a-58dc-9559-1dd09580f01d")
+		(uuid "90e3adc2-3b86-56dc-a899-3db15690bb6f")
 	)
-	(label "HSWAP_UVLO_LATCH"
+	(label "LINK_SPARE1"
 		(at 243.84 114.3 0)
 		(effects
 			(font
@@ -2685,9 +2669,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f58bc58f-cd75-58fc-8d87-311b3d953512")
+		(uuid "3f3bd91b-552e-57e9-a9a6-1420d7481e6c")
 	)
-	(label "LINK_SPARE1"
+	(label "IN_DEW2"
 		(at 243.84 116.84 0)
 		(effects
 			(font
@@ -2695,9 +2679,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "088d21b9-64f3-5e9c-ad18-c4b3142bad04")
+		(uuid "9bd74880-78f5-5600-9104-15edb8747ca7")
 	)
-	(label "IN_DEW2"
+	(label "LINK_SPARE5"
 		(at 243.84 119.38 0)
 		(effects
 			(font
@@ -2705,9 +2689,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ede87e61-706d-571c-92f2-b56e937fbc46")
+		(uuid "45912aa9-24a3-52bd-afd3-80689b589509")
 	)
-	(label "LINK_SPARE5"
+	(label "I2C_AMB_SCL"
 		(at 243.84 121.92 0)
 		(effects
 			(font
@@ -2715,9 +2699,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "75307376-6c1c-5909-88c9-38f04159d9d2")
+		(uuid "82fafd31-8f66-5b11-949b-ab206579df11")
 	)
-	(label "I2C_AMB_SCL"
+	(label "I2C_AMB_SDA"
 		(at 243.84 124.46 0)
 		(effects
 			(font
@@ -2725,9 +2709,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8646c587-994e-5890-9e4b-89e47ad3a79c")
+		(uuid "362e3e59-6961-517c-97ef-eff560b8c9f2")
 	)
-	(label "I2C_AMB_SDA"
+	(label "LINK_SPARE3"
 		(at 243.84 127 0)
 		(effects
 			(font
@@ -2735,9 +2719,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6fcb7125-19b3-5dfd-9f10-95dcc24ac13a")
+		(uuid "cdd73f3f-a9ae-5186-ad01-244f068e5801")
 	)
-	(label "LINK_SPARE3"
+	(label "LINK_SPARE4"
 		(at 243.84 129.54 0)
 		(effects
 			(font
@@ -2745,9 +2729,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0f46fdb0-cd61-5076-9082-1a1c9a778cb9")
+		(uuid "0ddac314-50cc-5efe-b9bc-a1735378d287")
 	)
-	(label "LINK_SPARE4"
+	(label "STEP2"
 		(at 243.84 132.08 0)
 		(effects
 			(font
@@ -2755,9 +2739,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "cf9fc4d1-e965-57c9-b528-bd19912ae042")
+		(uuid "fbb3b22e-cc6e-55ab-bffe-f093d656d14a")
 	)
-	(label "STEP2"
+	(label "SERVO_OUT"
 		(at 243.84 134.62 0)
 		(effects
 			(font
@@ -2765,9 +2749,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d68e026b-0f35-5feb-9e9f-6f7beb1e98b6")
+		(uuid "59e12c7e-31a9-5406-adeb-fb3afd1d8d5c")
 	)
-	(label "SERVO_OUT"
+	(label "DIR2"
 		(at 243.84 137.16 0)
 		(effects
 			(font
@@ -2775,9 +2759,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9d806193-131c-5fb7-88e9-e942b52a1129")
+		(uuid "1e5a829a-f829-5095-9692-dca6f9db80f2")
 	)
-	(label "DIR2"
+	(label "TMC_UART"
 		(at 243.84 139.7 0)
 		(effects
 			(font
@@ -2785,9 +2769,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "355b907f-5eed-5567-a810-d9ef2d0215a2")
+		(uuid "a81861db-a40f-542e-892a-cf443eca5f3f")
 	)
-	(label "TMC_UART"
+	(label "VREF_PROBE"
 		(at 243.84 142.24 0)
 		(effects
 			(font
@@ -2795,17 +2779,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7f8c759c-64bc-5de7-b1a0-e69dcb6c6c64")
-	)
-	(label "VREF_PROBE"
-		(at 243.84 144.78 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "1ed30403-c828-5987-bb05-d40ee9210c34")
+		(uuid "fcb82162-8942-5e03-8572-5e1638a88443")
 	)
 	(label "FAN_TACH"
 		(at 311.15 55.88 0)
@@ -2877,7 +2851,7 @@
 		)
 		(uuid "899b25a5-10f4-58ad-a702-e478feba210f")
 	)
-	(label "LIGHT_PWM"
+	(label "EXP_INT"
 		(at 311.15 99.06 0)
 		(effects
 			(font
@@ -2885,9 +2859,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a9adf977-0e91-5ffe-a83c-3dc990a911d8")
+		(uuid "fc9b69c6-0bee-5fe8-84b8-ce10c69f3e39")
 	)
-	(label "EXP_INT"
+	(label "DIR1"
 		(at 311.15 101.6 0)
 		(effects
 			(font
@@ -2895,17 +2869,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "fcb134cf-4a81-5a9b-b233-ecc8f2659ea4")
-	)
-	(label "DIR1"
-		(at 311.15 104.14 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "11d02e0d-323a-527d-ae55-7364051f9c2c")
+		(uuid "4ffe90ac-5b68-5394-a86f-0edd0cdf0ea8")
 	)
 	(label "DEW_PROBE2"
 		(at 311.15 142.24 0)
@@ -2927,7 +2891,7 @@
 		)
 		(uuid "455888fb-3fee-5f05-bda0-9338c66d6f8a")
 	)
-	(label "SERVO_VSENSE"
+	(label "LIGHT_VSENSE"
 		(at 311.15 147.32 0)
 		(effects
 			(font
@@ -2935,7 +2899,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "64910a18-695c-5db7-91ca-1eee630650ee")
+		(uuid "1f445b92-e32f-5855-8ebd-58db8fbbb210")
 	)
 	(label "FAN_PWM"
 		(at 311.15 149.86 0)
@@ -5252,7 +5216,7 @@
 	)
 	(sheet
 		(at 177.8 43.18)
-		(size 50.8 106.68)
+		(size 50.8 104.14)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -5278,7 +5242,7 @@
 			)
 		)
 		(property "Sheetfile" "mcu.kicad_sch"
-			(at 177.8 150.4446 0)
+			(at 177.8 147.9046 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5368,9 +5332,9 @@
 				(justify left)
 			)
 		)
-		(pin "SERVO_VSENSE" input
+		(pin "LIGHT_VSENSE" input
 			(at 177.8 66.04 180)
-			(uuid "21938358-28bf-52b8-9e93-7e928ec9f964")
+			(uuid "1b82c098-87d6-56d5-8a71-5684b0425d35")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5498,18 +5462,8 @@
 				(justify right)
 			)
 		)
-		(pin "LIGHT_PWM" output
-			(at 228.6 50.8 0)
-			(uuid "43323a41-8e3e-5e8d-9b27-57f40d5ea2e5")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
 		(pin "DIR1" output
-			(at 228.6 53.34 0)
+			(at 228.6 50.8 0)
 			(uuid "155f525a-170a-5df4-823a-879ee4bb84f4")
 			(effects
 				(font
@@ -5519,7 +5473,7 @@
 			)
 		)
 		(pin "FAN_PWM" output
-			(at 228.6 55.88 0)
+			(at 228.6 53.34 0)
 			(uuid "9100ae17-2f45-570f-93b0-0d8e45ed97fe")
 			(effects
 				(font
@@ -5529,7 +5483,7 @@
 			)
 		)
 		(pin "LIGHT_SET" output
-			(at 228.6 58.42 0)
+			(at 228.6 55.88 0)
 			(uuid "73d1d8dd-0db2-5e69-b134-4cbdb2b5523e")
 			(effects
 				(font
@@ -5539,7 +5493,7 @@
 			)
 		)
 		(pin "IN_PO6_EXT" output
-			(at 228.6 60.96 0)
+			(at 228.6 58.42 0)
 			(uuid "1c17e898-0542-55d1-a8a2-bfc72c16aee7")
 			(effects
 				(font
@@ -5549,7 +5503,7 @@
 			)
 		)
 		(pin "STEP1" output
-			(at 228.6 63.5 0)
+			(at 228.6 60.96 0)
 			(uuid "da175414-5f4a-58f1-af58-e799c4c8e2e8")
 			(effects
 				(font
@@ -5559,7 +5513,7 @@
 			)
 		)
 		(pin "IN_DEW4" output
-			(at 228.6 66.04 0)
+			(at 228.6 63.5 0)
 			(uuid "ded3ae8a-2053-5727-aa2f-d59e80181e5b")
 			(effects
 				(font
@@ -5569,7 +5523,7 @@
 			)
 		)
 		(pin "IN_PO3_2" output
-			(at 228.6 68.58 0)
+			(at 228.6 66.04 0)
 			(uuid "dbc0d1b9-3004-56eb-bd2b-a3d1c1aaaf8e")
 			(effects
 				(font
@@ -5579,7 +5533,7 @@
 			)
 		)
 		(pin "I2C_INT_SDA" bidirectional
-			(at 228.6 71.12 0)
+			(at 228.6 68.58 0)
 			(uuid "a049a30b-ee6b-531d-a4d7-ac967fdd55da")
 			(effects
 				(font
@@ -5589,7 +5543,7 @@
 			)
 		)
 		(pin "IN_DEW3" output
-			(at 228.6 73.66 0)
+			(at 228.6 71.12 0)
 			(uuid "da957799-eace-568e-9c2b-1d1fb1c127dc")
 			(effects
 				(font
@@ -5599,7 +5553,7 @@
 			)
 		)
 		(pin "I2C_INT_SCL" bidirectional
-			(at 228.6 76.2 0)
+			(at 228.6 73.66 0)
 			(uuid "31420eca-51ab-5a52-b86e-61cf579d4724")
 			(effects
 				(font
@@ -5609,7 +5563,7 @@
 			)
 		)
 		(pin "LINK_SPARE2" bidirectional
-			(at 228.6 78.74 0)
+			(at 228.6 76.2 0)
 			(uuid "04ae17d6-c96f-5a14-8775-3c8f1727f524")
 			(effects
 				(font
@@ -5619,7 +5573,7 @@
 			)
 		)
 		(pin "STEP_EFUSE_EN_EXT" output
-			(at 228.6 81.28 0)
+			(at 228.6 78.74 0)
 			(uuid "a55f801d-ec41-556b-a250-1e2c2f7bdd9c")
 			(effects
 				(font
@@ -5629,7 +5583,7 @@
 			)
 		)
 		(pin "IN_PO3_1" output
-			(at 228.6 83.82 0)
+			(at 228.6 81.28 0)
 			(uuid "72e0e12e-20a3-53be-b970-b5f9e5517ca2")
 			(effects
 				(font
@@ -5639,7 +5593,7 @@
 			)
 		)
 		(pin "ENN_EXT" output
-			(at 228.6 86.36 0)
+			(at 228.6 83.82 0)
 			(uuid "cc723822-f5e1-5d33-ad35-67eabf8ea72d")
 			(effects
 				(font
@@ -5649,7 +5603,7 @@
 			)
 		)
 		(pin "DEN_BASE" output
-			(at 228.6 88.9 0)
+			(at 228.6 86.36 0)
 			(uuid "da9ddd2a-8a78-5afb-935c-5b2ae1aaaa5a")
 			(effects
 				(font
@@ -5659,7 +5613,7 @@
 			)
 		)
 		(pin "DEN_EXT" output
-			(at 228.6 91.44 0)
+			(at 228.6 88.9 0)
 			(uuid "7704190e-0276-539c-99b9-c42120e57676")
 			(effects
 				(font
@@ -5669,7 +5623,7 @@
 			)
 		)
 		(pin "IN_PO6_BASE" output
-			(at 228.6 93.98 0)
+			(at 228.6 91.44 0)
 			(uuid "c5a7a8c4-8d2a-579a-bed6-f390b983348b")
 			(effects
 				(font
@@ -5679,7 +5633,7 @@
 			)
 		)
 		(pin "USB_DM" bidirectional
-			(at 228.6 96.52 0)
+			(at 228.6 93.98 0)
 			(uuid "385777c2-333d-59ff-8b6b-2761d2e6495d")
 			(effects
 				(font
@@ -5689,7 +5643,7 @@
 			)
 		)
 		(pin "USB_DP" bidirectional
-			(at 228.6 99.06 0)
+			(at 228.6 96.52 0)
 			(uuid "fad8904c-fca9-595f-8636-b13e7a391753")
 			(effects
 				(font
@@ -5699,7 +5653,7 @@
 			)
 		)
 		(pin "SWDIO" bidirectional
-			(at 228.6 101.6 0)
+			(at 228.6 99.06 0)
 			(uuid "fb4ad6b5-3db7-5e8a-b331-afe69607cba1")
 			(effects
 				(font
@@ -5709,7 +5663,7 @@
 			)
 		)
 		(pin "SWCLK" bidirectional
-			(at 228.6 104.14 0)
+			(at 228.6 101.6 0)
 			(uuid "dac13291-e138-5309-b050-42a3ab7b8602")
 			(effects
 				(font
@@ -5719,7 +5673,7 @@
 			)
 		)
 		(pin "DIR3" output
-			(at 228.6 106.68 0)
+			(at 228.6 104.14 0)
 			(uuid "d6d6f428-ad2c-53d2-9779-358687cc20e8")
 			(effects
 				(font
@@ -5729,7 +5683,7 @@
 			)
 		)
 		(pin "STEP3" output
-			(at 228.6 109.22 0)
+			(at 228.6 106.68 0)
 			(uuid "9c93eb70-1373-5616-b130-b84bb59c7be1")
 			(effects
 				(font
@@ -5739,7 +5693,7 @@
 			)
 		)
 		(pin "IN_DEW1" output
-			(at 228.6 111.76 0)
+			(at 228.6 109.22 0)
 			(uuid "99107a78-7338-5f77-817c-579dd6a95e1b")
 			(effects
 				(font
@@ -5749,7 +5703,7 @@
 			)
 		)
 		(pin "HSWAP_UVLO_LATCH" output
-			(at 228.6 114.3 0)
+			(at 228.6 111.76 0)
 			(uuid "d5194b06-d83c-5349-a6e5-3f72acb83dd8")
 			(effects
 				(font
@@ -5759,7 +5713,7 @@
 			)
 		)
 		(pin "LINK_SPARE1" bidirectional
-			(at 228.6 116.84 0)
+			(at 228.6 114.3 0)
 			(uuid "8c9f1c52-0c2b-5c17-ba1d-0134a0784744")
 			(effects
 				(font
@@ -5769,7 +5723,7 @@
 			)
 		)
 		(pin "IN_DEW2" output
-			(at 228.6 119.38 0)
+			(at 228.6 116.84 0)
 			(uuid "6c2f955f-5217-5c48-bc32-025b9c8338df")
 			(effects
 				(font
@@ -5779,7 +5733,7 @@
 			)
 		)
 		(pin "LINK_SPARE5" bidirectional
-			(at 228.6 121.92 0)
+			(at 228.6 119.38 0)
 			(uuid "ed9570ab-7bf5-56fa-8924-3619a5577a05")
 			(effects
 				(font
@@ -5789,7 +5743,7 @@
 			)
 		)
 		(pin "I2C_AMB_SCL" bidirectional
-			(at 228.6 124.46 0)
+			(at 228.6 121.92 0)
 			(uuid "efef0cb6-6298-5572-9560-bf61b55e9d26")
 			(effects
 				(font
@@ -5799,7 +5753,7 @@
 			)
 		)
 		(pin "I2C_AMB_SDA" bidirectional
-			(at 228.6 127 0)
+			(at 228.6 124.46 0)
 			(uuid "25339c22-c15a-5140-9f41-b49df76106b3")
 			(effects
 				(font
@@ -5809,7 +5763,7 @@
 			)
 		)
 		(pin "LINK_SPARE3" bidirectional
-			(at 228.6 129.54 0)
+			(at 228.6 127 0)
 			(uuid "5e1e81ea-8902-51e9-8347-1166fc450962")
 			(effects
 				(font
@@ -5819,7 +5773,7 @@
 			)
 		)
 		(pin "LINK_SPARE4" bidirectional
-			(at 228.6 132.08 0)
+			(at 228.6 129.54 0)
 			(uuid "d2aa69e7-61d9-525d-85bd-13b8941d6ce4")
 			(effects
 				(font
@@ -5829,7 +5783,7 @@
 			)
 		)
 		(pin "STEP2" output
-			(at 228.6 134.62 0)
+			(at 228.6 132.08 0)
 			(uuid "7cc6917a-9265-5815-90a0-a3e148fb97bf")
 			(effects
 				(font
@@ -5839,7 +5793,7 @@
 			)
 		)
 		(pin "SERVO_OUT" bidirectional
-			(at 228.6 137.16 0)
+			(at 228.6 134.62 0)
 			(uuid "9205a3d2-4fbb-50d4-852f-7561358cde90")
 			(effects
 				(font
@@ -5849,7 +5803,7 @@
 			)
 		)
 		(pin "DIR2" output
-			(at 228.6 139.7 0)
+			(at 228.6 137.16 0)
 			(uuid "05aef1b5-fbd7-56f0-80a0-24dd363d97b9")
 			(effects
 				(font
@@ -5859,7 +5813,7 @@
 			)
 		)
 		(pin "TMC_UART" bidirectional
-			(at 228.6 142.24 0)
+			(at 228.6 139.7 0)
 			(uuid "6794820b-ec75-5d1a-9d62-dfc7f80f47b9")
 			(effects
 				(font
@@ -5869,7 +5823,7 @@
 			)
 		)
 		(pin "VREF_PROBE" output
-			(at 228.6 144.78 0)
+			(at 228.6 142.24 0)
 			(uuid "2d8b6df9-4656-51c1-82ce-cf0a05aa6097")
 			(effects
 				(font
