@@ -105,7 +105,7 @@ track = 0.8
 clearance = 0.3           # it sits at up to the 12 V rail with the sink off: the 12 V classes keep 0.3 mm (#105)
 current = 0.32            # twice the 160 mA sink full scale (ADR 0013); the copper also carries the sink's heat
 # measured along `path`, the L4 run from the Light+ pour to J13.3 (docs/layout/light_output.md)
-carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[85.55, 50.0], [85.55, 104.95], [88.28, 104.95], [88.28, 106.93]] }
+carrier = { zone = "Light+ *", width = 2.0, outer = true, measure = true, path = [[85.55, 70.0], [85.55, 104.95], [88.28, 104.95], [88.28, 106.93]] }
 [[netclass]]
 name = "ServoOut"
 pattern = "/FP_12V"       # +12 V, the shared Flat Panel eFuse OUT to J13.2 (REQ-FP, ADR 0013)
@@ -971,13 +971,13 @@ rects = [[38.5, 71, 56, 82], [44, 82, 56, 88.5]]
 at = [42.4, 75.6]         # U1, the TPS259470L (docs/layout/fan_output.md): CIN's courtyard 0.5 mm right of J14's
 refs = ["J16"]
 [[block]]
-sheet = "Light_Output_1"   # R3 (#119): right of the MCU, where the MCU and the J14 pins were
-rects = [[66.5, 36.5, 91.2, 56.3], [66.5, 56.3, 77.2, 69], [77.2, 56.3, 84.5, 59.9]]
-at = [79.3, 53.1]         # UA, the TLV333 of the LED sink (ADR 0013, #236); the transistor above it on the collector pour
-anchor = [73, 54]
+sheet = "Light_Output_1"   # R3 (#119): right of the MCU. #236 compression: above the eFuse and J13; [66.5, 36.5, 91.2, 60.5] is free
+rects = [[66.5, 60.5, 91.2, 80.0]]
+at = [80.3, 73.9]         # UA, the TLV333 of the LED sink (ADR 0013, #236); the transistor above it on the collector pour
+anchor = [74, 74.8]
 [[block]]
 sheet = "Servo_Rail_1"   # J13
-rects = [[77.2, 59.9, 84.5, 86.2], [84.5, 56.3, 96.5, 98.4], [84.5, 98.4, 89.5, 105.5]]
+rects = [[91.2, 56.3, 96.5, 80.0], [77.2, 80.0, 96.5, 86.2], [84.5, 86.2, 96.5, 98.4], [84.5, 98.4, 89.5, 105.5]]
 at = [88.5, 88.8]         # U2, the shared Flat Panel eFuse (ADR 0013, #236), where floorplan R3 put it; the buck is gone
 anchor = [59, 76]
 [[block]]
@@ -1361,9 +1361,9 @@ near = [
 
 # Servo Rail (ADR 0013, #236; TPS259470L SLVSFC9C 8.4.1; docs/layout/servo_rail.md): the buck is gone, so the shared
 # eFuse is the anchor and stays where floorplan R3 put it, fed from the +12V plane through its old IN pour (now
-# +12V_IN). Its OUT copper to J13.2 (the ServoOut carrier) is unchanged. The SERVO_OUT clamp (RSM, RPU, DZ, RSC) moved
-# up into the freed buck area, where the 1206 RSC fits; its bus line runs on L4 down the old SERVO_OUT column to the
-# J13.4 run. Positions from the hand-routed board (hw/base_unit_hand), which is the layout of record.
+# +12V_IN). Its OUT copper to J13.2 (the ServoOut carrier) is unchanged. The SERVO_OUT clamp (RSM, RPU, DZ, RSC) sits
+# beside the LED sink in the freed buck area, where the 1206 RSC fits; its bus line runs on L4 down the old SERVO_OUT
+# column to the J13.4 run. Positions from the hand-routed board (hw/base_unit_hand), which is the layout of record.
 [placement.servo_rail]
 anchor = "U2"
 anchor_rotation = 0
@@ -1380,10 +1380,10 @@ place = [
   { role = "CEO", at = [0.80, 3.85], rotation = 270 },   # + up, under the OUT strip
   { role = "DOUT", at = [6.00, 2.90], rotation = 270 },   # cathode up on the OUT branch
   { role = "DSE", at = [-1.30, 14.55], rotation = 0 },   # signal clamp above the J13.4 / J13.3 gap
-  { role = "RSM", at = [2.90, -22.10], rotation = 270 },   # SERVO_OUT clamp in the freed buck area
-  { role = "RPU", at = [4.60, -21.60], rotation = 270 },   # +3V3 pad up
-  { role = "DZ", at = [3.00, -19.50], rotation = 180 },   # cathode right on the clamp node
-  { role = "RSC", at = [4.60, -15.70], rotation = 270 },   # 1206, node pad up
+  { role = "RSM", at = [2.90, -16.10], rotation = 270 },   # SERVO_OUT clamp beside the LED sink (#236 compression: 6 mm down)
+  { role = "RPU", at = [4.60, -15.60], rotation = 270 },   # +3V3 pad up
+  { role = "DZ", at = [3.00, -13.50], rotation = 180 },   # cathode right on the clamp node
+  { role = "RSC", at = [4.60, -9.70], rotation = 270 },   # 1206, node pad up
 ]
 copper = [
   # eFuse IN: the old buck-rail pour under the IN strip, now +12V_IN, with its four vias into the In2 plane
@@ -1798,11 +1798,12 @@ near = [
 ]
 
 # Light Output (ADR 0013, #236, REQ-FP; docs/layout/light_output.md): the low-side LED sink in the old LM3409 / L1
-# area. Q1 (BCP56) has its tab up on the collector pour (F.Cu, with a B.Cu block under it and 19 vias), which joins
-# the Light+ run on L4 down to J13.3: about 340 mm2 of collector copper (REQ-FP open point 1 asks >= 300). The
+# area, compressed above the eFuse and J13 (#236). Q1 (BCP56) has its tab up on the collector pour (F.Cu, 19 vias to
+# the B.Cu block under the whole sink), which joins the Light+ run on L4 down to J13.3: about 316 mm2 of collector
+# copper (REQ-FP open point 1 asks >= 300). The
 # amplifier sits under the transistor, turned so V+ (from LIGHT_EN through RSUP) and the setpoint face the incoming
 # lines on the left; RSET1 / RSET2 / CSET and REN keep the old IADJ divider's and LM3409 EN pull-down's pads, where
-# the MCU and expander traces end. The pin 3 divider (RVS1, RVS2, CVS) taps the Light+ run at y 113 (KiCad) and
+# the MCU and expander traces end. The pin 3 divider (RVS1, RVS2, CVS) taps the Light+ run at y 115.5 (KiCad) and
 # ends the PA2 run there; DSK sits at J13.3. Positions from the hand-routed board (hw/base_unit_hand).
 [placement.light_output]
 anchor = "UA"
@@ -1819,24 +1820,23 @@ place = [
   { role = "RSET2", at = [-9.00, -0.75], rotation = 180 },
   { role = "CSET", at = [-5.80, -1.95], rotation = 0 },
   { role = "REN", at = [-9.00, 0.30], rotation = 180 },   # LIGHT_EN pull-down on the old LM3409 EN pull-down's pads
-  { role = "RVS1", at = [4.10, 23.60], rotation = 180 },   # pin 3 divider left of the Light+ run
-  { role = "RVS2", at = [2.50, 24.20], rotation = 270 },
-  { role = "CVS", at = [1.40, 24.20], rotation = 270 },
-  { role = "DSK", at = [9.30, 51.80], rotation = 0 },   # at J13.3, clear of H2
+  { role = "RVS1", at = [3.10, 5.30], rotation = 180 },   # pin 3 divider under the sink, left of the Light+ run
+  { role = "RVS2", at = [1.50, 5.90], rotation = 270 },
+  { role = "CVS", at = [0.40, 5.90], rotation = 270 },
+  { role = "DSK", at = [8.30, 31.00], rotation = 0 },   # at J13.3, clear of H2
 ]
 copper = [
-  # collector: F.Cu pour on the tab with a neck down to the middle pin, a B.Cu block under it, 19 vias
+  # collector: F.Cu pour on the tab with a neck down to the middle pin, a B.Cu block under the whole sink, 19 vias
   { kind = "zone", role = "Q1", pad = "2", layer = "F.Cu", rect = [-4.8, -12.8, 9.2, -6.5], priority = 2, solid = true, no_fanout = true, name = "{net} collector {sheet}" },
   { kind = "zone", role = "Q1", pad = "2", layer = "F.Cu", rect = [4.45, -6.5, 5.95, -4.25], priority = 2, solid = true, no_fanout = true, name = "{net} collector neck {sheet}" },
-  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [-4.8, -12.8, 11.6, -6.5], priority = 2, solid = true, no_fanout = true, name = "Light+ collector {sheet}" },
   { kind = "vias", role = "Q1", pad = "2", cols = [-3.8, -2.3, -0.8, 0.7, 2.2, 3.7, 4.8, 6.0, 7.2], rows = [-9.1, -7.6] },
   { kind = "vias", role = "Q1", pad = "2", cols = [8.4], rows = [-9.1] },
-  # Light+ on L4 (board frame): one straight lane x 84.6-86.5 from the collector block down to y 106, then east
+  # Light+ on L4 (board frame): the block under the sink, then one straight lane x 84.6-86.5 down to y 106 and east
   # into J13.3 left of H2's keep-out (the LightOut carrier)
-  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [4.1, -12.4, 11.6, -1.8], priority = 2, solid = true, name = "Light+ {sheet}" },
-  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [5.3, -4.1, 7.2, 52.9], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [5.3, 50.8, 9.9, 52.9], priority = 2, solid = true, name = "Light+ run {sheet}" },
-  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [8.2, 50.8, 9.75, 54.58], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [-4.8, -12.8, 10.6, -2.9], priority = 2, solid = true, name = "Light+ {sheet}" },
+  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [4.3, -2.9, 6.2, 32.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [4.3, 30.0, 8.9, 32.1], priority = 2, solid = true, name = "Light+ run {sheet}" },
+  { kind = "zone", role = "Q1", pad = "2", layer = "B.Cu", rect = [7.2, 30.0, 8.75, 33.78], priority = 2, solid = true, name = "Light+ run {sheet}" },
 ]
 near = [
   { role = "CDEC", pad = "1", to = "5", max = 3.0 },   # V+ bypass

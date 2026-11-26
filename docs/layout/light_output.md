@@ -2,7 +2,7 @@
 
 `[placement.light_output]` in `hw/base_unit/board.toml`. Floorplan R3 (#119, 2026-11-12): the block sits right of the MCU, U2 at (75.0, 54.0), rects [66.5, 36.5, 91.2, 56.3], [66.5, 56.3, 77.2, 69] and [77.2, 56.3, 84.5, 59.9]. Light+ leaves on J13.3, the Flat Panel Port (Micro-Fit 2×2), at (88.28, 106.93). Status values are as in [input_protection.md](input_protection.md).
 
-**ADR 0013 (#236, 2026-11-24): the block is now the LED sink.** Everything below this paragraph describes the LM3409 and PWM paths and is kept as history. The layout of record is the hand-routed board `hw/base_unit_hand`; `[placement.light_output]` mirrors its positions (anchor UA at (79.3, 53.1)).
+**ADR 0013 (#236, 2026-11-24): the block is now the LED sink.** Everything below this paragraph describes the LM3409 and PWM paths and is kept as history. The layout of record is the hand-routed board `hw/base_unit_hand`; `[placement.light_output]` mirrors its positions (anchor UA at (80.3, 73.9) since the compression, `hw/tools/tidy/fp236_compress.py`: the sink above the eFuse and J13, rect [66.5, 60.5, 91.2, 80.0]).
 
 | Part | Role | Document | Layout guidance |
 |---|---|---|---|
@@ -14,10 +14,10 @@
 |---|---|---|---|
 | LS-1 | T1 | CDEC at V+ (SBOS751 §11.1) | `near` CDEC.1 → UA.5, 1.5 mm |
 | LS-2 | T1 | RS at the emitter, its GND straight into the pour; RF from the emitter node (a Kelvin point at RS) | `near` RS.1 → Q1.3, RF.2 lands on RS.1 |
-| LS-3 | T2 | Q1 collector copper ≥ 300 mm² on F.Cu + B.Cu (REQ-FP open point 1, the 100 K/W in `hw/calc/flat_panel.py`) | 338 mm² on the hand board: F.Cu pour 91 mm², B.Cu block 56 mm², Light+ run 191 mm², 19 vias between them |
+| LS-3 | T2 | Q1 collector copper ≥ 300 mm² on F.Cu + B.Cu (REQ-FP open point 1, the 100 K/W in `hw/calc/flat_panel.py`) | 316 mm² on the hand board after the compression: F.Cu pour 90 mm², B.Cu block and Light+ run 226 mm², 19 vias between them |
 | LS-4 | T1 | DSK at J13.3 (#81) | 2.0 mm from J13.3 |
 | LS-5 | T2 | Setpoint node short (SBOS751 §11.1) | Deviation: CSET and RSET2 stay on the old IADJ divider's pads, where the MCU's LIGHT_SET trace ends; +IN is 7.5 mm away. The node is DC (τ 2.1 ms), so the length costs nothing measurable |
-| LS-6 | T3 | Pin 3 divider at the Light+ run, PA2 run ends there | RVS1 taps the run by one via at y 113 (KiCad) |
+| LS-6 | T3 | Pin 3 divider at the Light+ run, PA2 run ends there | RVS1 taps the run by one via at y 115.5 (KiCad), under the sink |
 
 **R3 changes** (the image below and the "Variants" and "Spine" sections describe Rev2 and are kept as history):
 
