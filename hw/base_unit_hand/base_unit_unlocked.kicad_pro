@@ -1148,6 +1148,14 @@
       {
         "netclass": "Ground",
         "pattern": "GND"
+      },
+      {
+        "netclass": "Power12V",
+        "pattern": "Net-(F301-Pad1)"
+      },
+      {
+        "netclass": "Power12V",
+        "pattern": "Net-(D301-A)"
       }
     ]
   },
