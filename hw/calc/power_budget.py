@@ -87,7 +87,7 @@ SPINE = decided(60, "oz·mm", "#111: spine cross-section Σ(width × oz) on L1+L
 P_SPINE_MAX = decided(0.14, "W", "#111, raised from 0.10 W on #177 by MartinLaza: the layer-change vias at the SMD ends; PB-08 still passes")
 DT_EXT_MARGIN = decided(0.2, "K", "#111: the J14 branch keeps the Extension heat case 0.2 K below the inside-air limit")
 # The board check (pcbgen --check, #115) samples the spine's copper and reports each segment as the length of a
-# 60 oz·mm spine with the same resistance; these lengths are that figure, so spine_r(length, SPINE) is the board's.
+# 60 oz·mm spine with the same resistance (the generated board, hw/base_unit).
 BOARD_SPINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "base_unit", "out", "spine.json")
 
 
@@ -100,13 +100,12 @@ def board_spine(role):
 
 
 L_SPINE_IN = decided(board_spine("in"), "m", "#115: board, J1 → input protection → bulk, as length at 60 oz·mm, layer-change vias included (pcbgen --check → hw/base_unit/out/spine.json)")
-L_SPINE_OUT = assume(40e-3, "m", "spine bulk → the back-edge output switches; until the switch row is placed (#116)")
 L_SPINE_LINK = decided(board_spine("link"), "m", "#115: board, CBULK → J14 on the L3 plane (about 10 oz·mm over 47 mm), as length at 60 oz·mm, layer-change vias included (pcbgen --check → hw/base_unit/out/spine.json)")
-
-
-def spine_r(length, oz_mm):
-    """Resistance of a spine segment: copper at T_CU, cross-section Σ(width × oz) in oz·mm."""
-    return RHO_CU_20 * (1 + ALPHA_CU * (T_CU - 20)) * length / (oz_mm * T_OZ * 1e-3)
+# Since the hand board became the layout of record (#119), the heat cases take its copper loss from a DC solve over the
+# real copper (hw/tools/copper/run.py → hw/base_unit_hand/out/copper.json, at T_CU, T_OZ outer and T_OZ_INNER inner).
+# The spine lengths above are the generated board's (pcbgen); the budget no longer uses them for heat.
+T_OZ_INNER = decided(17.5e-6, "m", "#105: JLC 4-layer 0.5 oz inner copper, ~17.5 µm")
+BOARD_COPPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "base_unit_hand", "out", "copper.json")
 
 
 # ---------------------------------------------------------------- hard short on an output (ADR 0007)
@@ -177,16 +176,56 @@ def thermal_case():
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
-    left = I_IN_LATCH - fixed_base_in()
-    switched = 0.0
-    for name, pwm in (("Host Base", False), ("PO3 Base 1", False), ("PO3 Base 2", False),
-                      ("Dew 1", True), ("Dew 2", True)):
-        i = min(loads()[name][2], max(left, 0.0))
-        left -= i
-        switched += i
-        parts[f"switch {name} at {i:.2f} A"] = switch_loss(i, pwm)
-    parts.update(spine_loss(I_IN_LATCH, switched, 0.0))
+    for name, i in design_switched().items():
+        parts[f"switch {name} at {i:.2f} A"] = switch_loss(i, pwm=name.startswith("Dew"))
+    parts.update(board_copper("design"))
     return parts
+
+
+SWITCHED = ("Host Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2")
+
+
+def design_switched():
+    """The switched channels in the thermal design case: they fill the rest of the latch current in rating order, each up
+    to its worst sustained current."""
+    left, out = I_IN_LATCH - fixed_base_in(), {}
+    for name in SWITCHED:
+        out[name] = min(loads()[name][2], max(left, 0.0))
+        left -= out[name]
+    return out
+
+
+def copper_currents():
+    """The currents of each heat case that the board's copper solve (hw/tools/copper/run.py) runs at, A: the input, each
+    switched channel, the fixed loads and the link to the Extension Module. The input is their sum."""
+    ld = loads()
+    fixed = {"steppers": 2 * I_STEP_HOLD, "fan": I_FAN, "servo": 0.0, "logic": logic_in(I_3V3_MAX, VS_MIN)}
+    cases = {
+        "design": {**design_switched(), **fixed, "link": 0.0},
+        "typical": {**{n: ld[n][3] for n in SWITCHED}, "steppers": 2 * I_STEP_HOLD, "fan": I_FAN_TYP,
+                    "servo": I_SERVO_IDLE, "logic": logic_in(I_3V3_TYP, VS_MIN), "link": total("typical", "Ext")},
+        "extension": {**{n: 0.0 for n in SWITCHED}, **fixed, "link": extension_case_link()},
+    }
+    for c in cases.values():
+        c["in"] = sum(c.values())
+    return cases
+
+
+def board_copper(case):
+    """Copper loss of the hand board (the layout of record) in a heat case, from the DC solve in hw/tools/copper over the
+    real copper (#119 hand board, 2026-11-28): the 12 V spine from the XT60 to the switches and J14, the switched outputs
+    to their connectors, and the GND return to the XT60. It refuses a solve made at other currents than the budget's."""
+    with open(BOARD_COPPER, encoding="utf-8") as f:
+        d = json.load(f)
+    want, have = copper_currents()[case], d["cases"][case]["currents"]
+    stale = [k for k in want if abs(want[k] - have.get(k, float("nan"))) > 1e-6]
+    if stale:
+        raise RuntimeError(f"{BOARD_COPPER}: the {case} case was solved at other currents ({', '.join(stale)}); "
+                           "rerun hw/tools/copper/run.py")
+    g = d["cases"][case]["groups"]
+    return {"spine copper, XT60 → switches and J14 (board solve)": g["spine"],
+            "copper, switches → output connectors (board solve)": g["outputs"],
+            "copper, GND return → XT60 (board solve)": g["return"]}
 
 
 def move_power():
@@ -225,25 +264,21 @@ def fixed_base_in():
     return logic_in(I_3V3_MAX, VS_MIN) + 2 * I_STEP_HOLD + I_FAN
 
 
-def spine_loss(i_in, i_out, i_link):
-    """Copper loss of the 12 V spine (#111): J1 → bulk at the input current, bulk → output switches at their sum,
-    bulk → J14 at the Extension Module's current."""
-    return {
-        f"spine J1 → bulk at {i_in:.2f} A": i_in ** 2 * spine_r(L_SPINE_IN, SPINE),
-        f"spine bulk → output switches at {i_out:.2f} A": i_out ** 2 * spine_r(L_SPINE_OUT, SPINE),
-        f"spine bulk → J14 at {i_link:.2f} A": i_link ** 2 * spine_r(L_SPINE_LINK, SPINE),
-    }
-
-
 def is_spine(name):
     return name.startswith("spine ")
+
+
+def extension_case_link():
+    """The link current in the Extension heat case: the Extension Module's worst sustained current or the rest of the
+    latch, whichever is less."""
+    return min(total("worst", "Ext"), I_IN_LATCH - fixed_base_in())
 
 
 def extension_case():
     """Base Unit heat with the input at its latch and the Extension Module taking all it can through the link (#111): the
     fixed Base Unit loads as in the thermal design case, the Base Unit's switched channels off, the Extension Module at
     its worst sustained current or the rest of the latch, whichever is less."""
-    i_link = min(total("worst", "Ext"), I_IN_LATCH - fixed_base_in())
+    i_link = extension_case_link()
     parts = {
         "input path": input_path_loss(I_IN_LATCH),
         "logic buck + 3.3 V loads": P_LOGIC_BUCK + 3.3 * I_3V3_MAX,
@@ -251,19 +286,8 @@ def extension_case():
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse at the fan rating": I_FAN ** 2 * fn.st.RON_EF,
     }
-    parts.update(spine_loss(I_IN_LATCH, 0.0, i_link))
+    parts.update(board_copper("extension"))
     return parts, i_link
-
-
-def link_branch_max():
-    """Longest J14 branch, as length (m) at 60 oz·mm, that keeps the Extension heat case DT_EXT_MARGIN below the
-    limit."""
-    parts, i_link = extension_case()
-    rest = sum(p for n, p in parts.items() if not n.startswith("spine bulk → J14"))
-    p_room = (TA_MAX - DT_EXT_MARGIN - T_OUTDOOR - DT_AIR) / RTH_BOX - rest
-    if p_room <= 0:
-        return 0.0
-    return p_room / (i_link ** 2 * spine_r(1.0, SPINE))
 
 
 def typical_heat():
@@ -276,11 +300,9 @@ def typical_heat():
         "2 TMC2209 holding": 2 * P_TMC_HOLD,
         "fan eFuse": I_FAN_TYP ** 2 * fn.st.RON_EF,
     }
-    switched = 0.0
-    for name in ("Host Base", "PO3 Base 1", "PO3 Base 2", "Dew 1", "Dew 2"):
+    for name in SWITCHED:
         parts[f"switch {name}"] = switch_loss(ld[name][3], pwm=name.startswith("Dew"))
-        switched += ld[name][3]
-    parts.update(spine_loss(total("typical"), switched, total("typical", "Ext")))
+    parts.update(board_copper("typical"))
     return parts
 
 
@@ -343,12 +365,16 @@ def checks():
     # PB-10: spine copper loss in the thermal design case (#111)
     p_spine = sum(p for n, p in thermal_case().items() if is_spine(n))
     out.append(at_most("PB-10", "spine copper loss, thermal design case", p_spine, P_SPINE_MAX, "W",
-                       f"{SPINE:g} oz·mm, copper at {T_CU:g} °C"))
+                       f"hand board solve, copper at {T_CU:g} °C"))
     return out
 
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
+    f"inside air, {I_IN_LATCH:g} A thermal design case": "REQ-PB open point 11: the hand board's solved copper loss",
+    f"inside air, one motor moving {T_MOVE / 60:g} min at the {st.I_RUN_MAX:g} A cap, typical rig":
+        "REQ-PB open point 11: the hand board's solved copper loss",
+    "spine copper loss, thermal design case": "REQ-PB open point 11: the hand board's solved copper loss",
 }
 
 
@@ -373,10 +399,9 @@ def report():
     lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
     lines += [f"| **Total** | {sum(ext.values()):.2f} |", ""]
-    lines += [f"J14 branch: the board's is **{L_SPINE_LINK * 1e3:.0f} mm** at {SPINE:g} oz·mm (pcbgen --check, #115); "
-              f"up to **{link_branch_max() * 1e3:.0f} mm** keeps the Extension heat case {DT_EXT_MARGIN:g} K under "
-              f"{TA_MAX:g} °C at {i_link:.2f} A. The board check (#109) also holds every spine section to the IPC-2221 "
-              f"10 K floor.", ""]
+    lines += [f"Copper loss in the heat cases is the hand board's, from the DC solve over its copper "
+              f"(hw/tools/copper/run.py → hw/base_unit_hand/out/copper.json; copper at {T_CU:g} °C, "
+              f"{T_OZ * 1e6:g} µm outer, {T_OZ_INNER * 1e6:g} µm inner).", ""]
     p_case = sum(thermal_case().values())
     lines += [f"With the fan running, estimate only (RTH {RTH_BOX_FAN:g} K/W assumed, not a check): inside air "
               f"{T_OUTDOOR + p_case * RTH_BOX_FAN + DT_AIR:.1f} °C in the thermal design case, "
