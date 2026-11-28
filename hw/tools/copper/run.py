@@ -27,7 +27,7 @@ KICAD_BIN = "C:/Program Files/KiCad/10.0/bin"
 KICAD_PYTHON = os.environ.get("KICAD_PYTHON", os.path.join(KICAD_BIN, "python.exe") if os.name == "nt" else "python3")
 KICAD_CLI = os.environ.get("KICAD_CLI", os.path.join(KICAD_BIN, "kicad-cli.exe") if os.name == "nt" else "kicad-cli")
 
-# The power path of the Base Unit (REQ-IP, REQ-PO): XT60 → QRP (Q201) → QOV (Q204) → shunt R201 → hot-swap Q202 →
+# The power path of the Base Unit (REQ-IP, REQ-PO): XT60 → QRP (Q201) → QOV (Q204) → shunts R201 ‖ R217 → hot-swap Q202 →
 # +12V_IN → the BTS7008 switches, eFuses and J14 → OUT nets → connectors; GND back to the XT60. Pads by the schematic.
 S5 = lambda ref: [f"{ref}.{p}" for p in (2, 3, 5, 6, 7)]  # noqa: E731  D2PAK-7 source pins
 OUT6 = lambda ref: [f"{ref}.{p}" for p in (8, 9, 10, 12, 13, 14)]  # noqa: E731  BTS7008 OUT pins
@@ -45,8 +45,25 @@ def spread(pads, amps):
     return {p: amps / len(pads) for p in pads}
 
 
-def specs(c):
-    """{net: (ref pads, {load pad: amps})} for one case's currents."""
+def shunt_share(bd):
+    """R201's share of the shunt current with R217 in parallel: the copper of +12V_TAP and Net-(Q202-D) as a 2x2
+    transfer impedance (1 A out of one shunt pad, drops read at both) in series with each 5 mΩ, same drop across both
+    branches. None when the board has one shunt."""
+    if "R217.1" not in bd.meta["pads"]:
+        return None
+    z = np.zeros((2, 2))
+    for net, ref, pads, sign in (("/+12V_TAP", S5("Q204"), ("R201.1", "R217.1"), 1.0),
+                                 ("Net-(Q202-D)", ["Q202.4"], ("R201.2", "R217.2"), -1.0)):
+        for j, pj in enumerate(pads):
+            r, _ = bd.net(net).solve(ref, {p: sign * (1.0 if p == pj else 1e-12) for p in pads})
+            z[:, j] += [sign * r["drop_mV"][pk] * 1e-3 for pk in pads]
+    m = z + np.diag([pb.ip.val("RSHUNT"), pb.ip.val("RSHUNT2")])
+    a = np.block([[m, -np.ones((2, 1))], [np.ones((1, 2)), np.zeros((1, 1))]])
+    return float(np.linalg.solve(a, np.array([0.0, 0.0, 1.0]))[0])
+
+
+def specs(c, share=None):
+    """{net: (ref pads, {load pad: amps})} for one case's currents; share: R201's part of the shunt current."""
     i_in, logic = c["in"], c["logic"]
     sw = i_in - logic  # the logic tap leaves +12V_TAP at R301, before the shunt
     s = {
@@ -55,6 +72,10 @@ def specs(c):
         "/+12V_TAP": (S5("Q204"), {"R201.1": sw, "R301.1": logic}),
         "Net-(Q202-D)": (["R201.2"], {"Q202.4": sw}),
     }
+    if share is not None:  # two shunts: each carries its share
+        s["/+12V_TAP"] = (S5("Q204"), {"R201.1": sw * share, "R217.1": sw * (1 - share), "R301.1": logic})
+        # R201.2 stays the reference and Q202.4 the spread load, as with one shunt; R217 feeds in its share
+        s["Net-(Q202-D)"] = (["R201.2"], {"Q202.4": sw, "R217.2": -sw * (1 - share)})
     plus = {f"{u}.15": c[n] for n, (u, _, _) in CH.items()}
     plus.update({"U701.5": c["steppers"], "U1801.5": c["fan"], "U902.5": c["servo"], **spread(J14_12V, c["link"])})
     s["+12V_IN"] = (S5("Q202"), plus)
@@ -88,10 +109,14 @@ def main():
     res = {"board": os.path.relpath(a.board, ROOT).replace(os.sep, "/"),
            "board_sha256": hashlib.sha256(open(a.board, "rb").read()).hexdigest(),
            "grid_mm": a.grid, "outer_um": pb.T_OZ * 1e6, "inner_um": pb.T_OZ_INNER * 1e6, "t_cu": pb.T_CU, "cases": {}}
+    share = shunt_share(bd)
+    if share is not None:
+        res["r201_share"] = round(share, 5)
+        print(f"R201 carries {100 * share:.2f} % of the shunt current, R217 the rest")
     maps = {}
     for case, cur in pb.copper_currents().items():
         nets = {}
-        for net, (ref, ld) in specs(cur).items():
+        for net, (ref, ld) in specs(cur, share).items():
             if not ld:
                 continue
             r, J = bd.net(net).solve(ref, ld)

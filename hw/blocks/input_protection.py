@@ -210,8 +210,11 @@ def build():
     p.junction(s1)
     p.wire(s2, qhs.pin(4))
     p.junction(s2)
-    p.wire(s1, rsh2.pin(1))
-    p.wire(s2, rsh2.pin(2))
+    a1, a2 = rsh2.pin(1), rsh2.pin(2)                             # tap the line two grid steps outside R1's pins
+    p.wire(a1, (a1[0] - 2, a1[1]), (s1[0] - 2, s1[1]))
+    p.junction((s1[0] - 2, s1[1]))
+    p.wire(a2, (a2[0] + 2, a2[1]), (s2[0] + 2, s2[1]))
+    p.junction((s2[0] + 2, s2[1]))
     vin, sense, hgate, out = uhs.pin(2), uhs.pin(1), uhs.pin(10), uhs.pin(9)
     p.wire(vin, (vin[0], y + 10), (160, y + 10), (160, y))
     p.wire((160, y + 10), chs.pin(1))

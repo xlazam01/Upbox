@@ -3075,7 +3075,7 @@
 	)
 	(text_box "Full text: docs/requirements/REQ-IP-input-protection.md. Check: CALC = asserted in hw/calc, CI =\nscript or ERC in CI, HR = human review."
 		(exclude_from_sim no)
-		(at 449.65 140.26 0)
+		(at 449.65 142.68 0)
 		(size 133.35 7.08)
 		(margins 1.125 1.125 1.125 1.125)
 		(stroke
@@ -3138,7 +3138,7 @@
 			)
 		)
 		(column_widths 16.51 96.52 20.32)
-		(row_heights 4.67 7.08 7.08 7.08 7.08 7.08 7.08 7.08 7.08 4.67 7.08 7.08 4.67 4.67 7.08 7.08 7.08 7.08 4.67)
+		(row_heights 4.67 7.08 7.08 7.08 7.08 7.08 7.08 7.08 7.08 4.67 9.5 7.08 4.67 4.67 7.08 7.08 7.08 7.08 4.67)
 		(cells
 			(table_cell "ID"
 				(exclude_from_sim no)
@@ -3653,7 +3653,7 @@
 			(table_cell "IP-10"
 				(exclude_from_sim no)
 				(at 449.65 82.77 0)
-				(size 16.51 7.08)
+				(size 16.51 9.5)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
 				(fill
@@ -3667,10 +3667,10 @@
 				)
 				(uuid "37b37bb9-5d10-5551-b69d-f1d001a86713")
 			)
-			(table_cell "Input current ±1 % from 3 to 15 A, ±30 mA below 3 A, uncalibrated; bus\nvoltage read before the hot-swap."
+			(table_cell "Input current ±1 % from 3 to 15 A, ±30 mA below 3 A, after a per-board\ncalibration and a firmware temperature correction; bus voltage read before\nthe hot-swap."
 				(exclude_from_sim no)
 				(at 466.16 82.77 0)
-				(size 96.52 7.08)
+				(size 96.52 9.5)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
 				(fill
@@ -3687,7 +3687,7 @@
 			(table_cell "CALC + HR"
 				(exclude_from_sim no)
 				(at 562.68 82.77 0)
-				(size 20.32 7.08)
+				(size 20.32 9.5)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
 				(fill
@@ -3703,7 +3703,7 @@
 			)
 			(table_cell "IP-11"
 				(exclude_from_sim no)
-				(at 449.65 89.85 0)
+				(at 449.65 92.27 0)
 				(size 16.51 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3720,7 +3720,7 @@
 			)
 			(table_cell "Parts withstand the clamp of their TVS at ≤ 80 % (QRP and QOV ≤ 85 %,\n#123); SMCJ16A absorbs the cable energy."
 				(exclude_from_sim no)
-				(at 466.16 89.85 0)
+				(at 466.16 92.27 0)
 				(size 96.52 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3737,7 +3737,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 89.85 0)
+				(at 562.68 92.27 0)
 				(size 20.32 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3754,7 +3754,7 @@
 			)
 			(table_cell "IP-12"
 				(exclude_from_sim no)
-				(at 449.65 96.93 0)
+				(at 449.65 99.35 0)
 				(size 16.51 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3771,7 +3771,7 @@
 			)
 			(table_cell "Input stage draws less than 20 mA at 12 V with every output off."
 				(exclude_from_sim no)
-				(at 466.16 96.93 0)
+				(at 466.16 99.35 0)
 				(size 96.52 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3788,7 +3788,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 96.93 0)
+				(at 562.68 99.35 0)
 				(size 20.32 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3805,7 +3805,7 @@
 			)
 			(table_cell "IP-13"
 				(exclude_from_sim no)
-				(at 449.65 101.6 0)
+				(at 449.65 104.02 0)
 				(size 16.51 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3822,7 +3822,7 @@
 			)
 			(table_cell "Every part meets the SCH-ELE-01 derating at 50 °C ambient and 15 A."
 				(exclude_from_sim no)
-				(at 466.16 101.6 0)
+				(at 466.16 104.02 0)
 				(size 96.52 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3839,7 +3839,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 101.6 0)
+				(at 562.68 104.02 0)
 				(size 20.32 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3856,7 +3856,7 @@
 			)
 			(table_cell "IP-15"
 				(exclude_from_sim no)
-				(at 449.65 106.27 0)
+				(at 449.65 108.69 0)
 				(size 16.51 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3873,7 +3873,7 @@
 			)
 			(table_cell "External parts follow the LM74800-Q1 and LM5069 application circuits;\ndeviations listed with reasons."
 				(exclude_from_sim no)
-				(at 466.16 106.27 0)
+				(at 466.16 108.69 0)
 				(size 96.52 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3890,7 +3890,7 @@
 			)
 			(table_cell "HR\n(SCH-CAL-04)"
 				(exclude_from_sim no)
-				(at 562.68 106.27 0)
+				(at 562.68 108.69 0)
 				(size 20.32 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3907,7 +3907,7 @@
 			)
 			(table_cell "IP-16"
 				(exclude_from_sim no)
-				(at 449.65 113.35 0)
+				(at 449.65 115.77 0)
 				(size 16.51 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3924,7 +3924,7 @@
 			)
 			(table_cell "Every part in hw/parts.toml with a stocked LCSC number; each Extended\npart names a stocked alternative."
 				(exclude_from_sim no)
-				(at 466.16 113.35 0)
+				(at 466.16 115.77 0)
 				(size 96.52 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3941,7 +3941,7 @@
 			)
 			(table_cell "CI"
 				(exclude_from_sim no)
-				(at 562.68 113.35 0)
+				(at 562.68 115.77 0)
 				(size 20.32 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3958,7 +3958,7 @@
 			)
 			(table_cell "IP-17"
 				(exclude_from_sim no)
-				(at 449.65 120.43 0)
+				(at 449.65 122.85 0)
 				(size 16.51 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3975,7 +3975,7 @@
 			)
 			(table_cell "CCAP at least 10 × the FETs' input capacitance and charged before the\nLM5069 insertion delay ends."
 				(exclude_from_sim no)
-				(at 466.16 120.43 0)
+				(at 466.16 122.85 0)
 				(size 96.52 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -3992,7 +3992,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 120.43 0)
+				(at 562.68 122.85 0)
 				(size 20.32 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4009,7 +4009,7 @@
 			)
 			(table_cell "IP-18"
 				(exclude_from_sim no)
-				(at 449.65 127.51 0)
+				(at 449.65 129.93 0)
 				(size 16.51 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4026,7 +4026,7 @@
 			)
 			(table_cell "Negative IEC 61000-4-2 level 4 strike on the input stays within 80 % of\nthe LM74800 A pin rating."
 				(exclude_from_sim no)
-				(at 466.16 127.51 0)
+				(at 466.16 129.93 0)
 				(size 96.52 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4043,7 +4043,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 127.51 0)
+				(at 562.68 129.93 0)
 				(size 20.32 7.08)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4060,7 +4060,7 @@
 			)
 			(table_cell "IP-19"
 				(exclude_from_sim no)
-				(at 449.65 134.59 0)
+				(at 449.65 137.01 0)
 				(size 16.51 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4077,7 +4077,7 @@
 			)
 			(table_cell "Sustained input up to 20 V leaves the box undamaged with the outputs off."
 				(exclude_from_sim no)
-				(at 466.16 134.59 0)
+				(at 466.16 137.01 0)
 				(size 96.52 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4094,7 +4094,7 @@
 			)
 			(table_cell "CALC"
 				(exclude_from_sim no)
-				(at 562.68 134.59 0)
+				(at 562.68 137.01 0)
 				(size 20.32 4.67)
 				(margins 1.125 1.125 1.125 1.125)
 				(span 1 1)
@@ -4256,6 +4256,12 @@
 		(uuid "86386acc-2a3b-5dd0-9586-1adda6859eda")
 	)
 	(junction
+		(at 320.04 110.49)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "65a64859-8499-5e9c-82c2-b30f81fc4b4c")
+	)
+	(junction
 		(at 322.58 110.49)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -4266,6 +4272,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "6b036cab-0c8e-58b5-8878-1dd53e2bedd9")
+	)
+	(junction
+		(at 332.74 110.49)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "938880c0-301e-5603-a06c-d687022effba")
 	)
 	(junction
 		(at 336.55 110.49)
@@ -4971,23 +4983,43 @@
 	)
 	(wire
 		(pts
-			(xy 322.58 110.49) (xy 322.58 120.65)
+			(xy 322.58 120.65) (xy 320.04 120.65)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "2aac9f8d-2570-5307-92c2-1f87d27e595b")
+		(uuid "6eaed9f4-e871-5f88-82fc-8fea2b9ccb4a")
 	)
 	(wire
 		(pts
-			(xy 330.2 110.49) (xy 330.2 120.65)
+			(xy 320.04 120.65) (xy 320.04 110.49)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "bc713039-a40e-5b86-b53d-28a897971882")
+		(uuid "84bd6fe3-a7d4-50c8-9713-924b919aef70")
+	)
+	(wire
+		(pts
+			(xy 330.2 120.65) (xy 332.74 120.65)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "59bddf3b-d3dc-5eee-a3e9-8145349fbf72")
+	)
+	(wire
+		(pts
+			(xy 332.74 120.65) (xy 332.74 110.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "41ca9423-733b-5a6f-b70f-fa6e445c6561")
 	)
 	(wire
 		(pts

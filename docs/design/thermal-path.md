@@ -16,7 +16,7 @@ Decided in [#80](https://github.com/xlazam01/Upbox/issues/80) (user approval 202
 | BTS7008-1EPP (×5, exposed pad = VS) | 6 A DC (Base Host Output 5.5 A) | 0.58 W | 70 K/W target, rule 2 below (2s2p 33.7 K/W, Rev 1.11 p10 Table 6) | 90 °C | 120 °C |
 | IRFS7430 ideal diode (tab = drain) | 15 A | 0.43 W | 40 K/W on 1 in² (p2 RθJA) | 67 °C | 100 °C (RDS(on) read point) |
 | IPB017N10N5LF hot-swap (tab = drain) | 15 A | 0.54 W | 40 K/W on 6 cm² (Rev 2.3 p3 Table 3) | 71 °C | 100 °C |
-| HoCG2512 2.5 mΩ shunt | 15 A | 0.57 W | 33.3 K/W from the power curve, 3 W to 70 °C, zero at 170 °C (A2 p3) | 69 °C | 136 °C |
+| 2 × HoJLR2512 5 mΩ shunts (hotter one) | 15 A | 0.31 W | 33.3 K/W from the HoCG2512 power curve (A2 p3), assumed for the HoJLR2512 | 60 °C | 136 °C |
 | TMC2209 (×2, pad = GND) | 0.8 A run, continuous | 0.92 W | 30 K/W, 2s2p (Rev 1.03 p77 Table 20.1) | 78 °C | 100 °C prewarning |
 | TMC2209 | 1.3 A run (short moves, #34) | 2.25 W | same | 117 °C | firmware acts on the prewarning |
 | TPS259470L motor eFuse | 2.8 A | 0.35 W | 41.7 K/W, 4-layer with 8 vias (SLVSFC9C p8 6.4) | 65 °C | 100 °C |

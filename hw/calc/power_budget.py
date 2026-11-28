@@ -370,9 +370,6 @@ def checks():
 
 # a check that fails on purpose until the named open point is decided (the test expects it to fail)
 OPEN = {
-    f"inside air, {I_IN_LATCH:g} A thermal design case": "REQ-PB open point 11: the hand board's solved copper loss",
-    f"inside air, one motor moving {T_MOVE / 60:g} min at the {st.I_RUN_MAX:g} A cap, typical rig":
-        "REQ-PB open point 11: the hand board's solved copper loss",
     "spine copper loss, thermal design case": "REQ-PB open point 11: the hand board's solved copper loss",
 }
 
