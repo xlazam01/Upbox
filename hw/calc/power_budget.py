@@ -22,8 +22,7 @@ I_IN_RATED = ip.I_RATED
 I_IN_WARN = decided(11, "A", "#29 decision 2026-10-25: firmware warns at ~11 A (was 14 A in #32)")
 I_IN_LATCH = ip.I_LATCH
 I_HW_TRIP_MIN = ip.VCL[0] / ip.r_shunt(+1)  # LM5069 current limit, lowest corner
-R_SHUNT = ip.r_shunt(+1)
-P_SHUNT_RATED = ip.part("RSHUNT")["power_w"]
+P_SHUNT_RATED = ip.part("RSHUNT2")["power_w"]  # the hotter of the two parallel shunts
 V_FET = ip.VDS_IRFS  # the lower-rated of the two input FETs
 VS_MIN, VS_MAX, V_TVS, TA_MAX = po.VS_MIN, po.VS_MAX, ip.VC_TVS, po.TA_MAX
 
@@ -315,7 +314,7 @@ def checks():
     out.append(at_most("PB-03", "firmware latch below the LM5069 minimum trip", I_IN_LATCH, I_HW_TRIP_MIN, "A"))
 
     # PB-04: input path parts at the sustained limit, SCH-ELE-01 derating
-    out.append(at_most("PB-04", f"shunt power / rating at {I_IN_LATCH:g} A", I_IN_LATCH ** 2 * R_SHUNT / P_SHUNT_RATED, 0.5, ""))
+    out.append(at_most("PB-04", f"hotter shunt power / rating at {I_IN_LATCH:g} A", ip.p_one(I_IN_LATCH) / P_SHUNT_RATED, 0.5, ""))
     out.append(at_most("PB-04", "QRP / QOV VDS: input TVS (SMCJ20CA) clamp / rating", ip.VC_IN / V_FET, ip.K_TRANSIENT, "",
                        "approved transient exception (#123); the same check as IP-11 (#151, STRICT2-13)"))
 

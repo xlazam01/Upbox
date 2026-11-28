@@ -2,8 +2,8 @@
 
 Run `python hw/calc/input_protection.py` for the report that goes into the design note; the tests assert every check.
 Chain (#32, backstop fuse dropped 2026-10-25, OV cut-off #123): SMCJ20CA -> LM74800-Q1 back-to-back FETs (IRFS7430 ideal
-diode, IRFS7430 OV cut-off, common drain) -> SMCJ16A -> shared 2.5 mΩ shunt -> LM5069-2 hot-swap (IPB017N10N5LF) -> +12V_IN
-with the rail bulk capacitor; INA226 on the same shunt.
+diode, IRFS7430 OV cut-off, common drain) -> SMCJ16A -> two 5 mΩ shunts in parallel (R201 sensed alone, 2026-11-28)
+-> LM5069-2 hot-swap (IPB017N10N5LF) -> +12V_IN with the rail bulk capacitor; INA226 on the same shunt as the LM5069.
 Application circuits: LM74800-Q1 SNOSD95C Figure 10-1 p19; LM5069 SNVS452G Figure 27 p17 and design procedure p19-24."""
 import math
 
@@ -100,10 +100,19 @@ BUS_GAIN_ERR = ds(0.001, "", S_MON, "SBOS547C p5 5.5 bus voltage gain error max"
 VOS_BUS = ds(7.5e-3, "V", S_MON, "SBOS547C p5 5.5 bus offset voltage max")
 V_MON_ABS = ds(40, "V", S_MON, "SBOS547C p4 5.1 IN+, IN- common mode and VBUS max")
 
-# ---------------------------------------------------------------- shunt: Milliohm HoCG2512 (power curve, #80)
-S_SH = "milliohm-hocg2512-shunt-datasheet.pdf"
-T_SH_FULL = ds(70, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: rated power up to 70 °C ambient")
-T_SH_MAX = ds(170, "°C", S_SH, "A2 2024-07-29 p3 Power Curve: zero power at 170 °C (operating range max)")
+# ---------------------------------------------------------------- shunts: two Milliohm HoJLR2512 5 mΩ in parallel
+# MartinLaza 2026-11-28: R217 beside R201 halves the current density at the shunt (copper loss, REQ-PB open point 11).
+# Only R201 is sensed (Kelvin, as before); the INA226 is calibrated per board in firmware. No HoJLR2512 datasheet read
+# yet: LCSC serves no body for C2903482 (open point in REQ-IP).
+T_SH_FULL = assume(70, "°C", "HoJLR2512 power curve not read: the HoCG2512 curve (A2 2024-07-29 p3), 3 W up to 70 °C, taken")
+T_SH_MAX = assume(170, "°C", "HoJLR2512 power curve not read: the HoCG2512 curve, zero power at 170 °C, taken")
+TCR_SH = assume(100e-6, "1/K", "HoJLR2512 5 mΩ TCR not read; the ±100 ppm/K the LCSC listing of the HoGT2512 5 mΩ "
+                "(C841779) states taken")
+# hw/base_unit_hand copper around the pair (copper solve at 60 °C, 2026-11-28): R201's branch has 0.48 mΩ of copper,
+# R217's 0.15 mΩ, so R201 carries 48.4 % and the sensed V(R201) / I is 2.42 mΩ, not R/2. The shunt tolerances move it
+# by < 0.05 %. Warming the copper 35 K moves the share by -0.43 %.
+K_SENSE = assume(0.9682, "", "V(R201) / I over R/2 with the hand board's copper (copper solve 2026-11-28)")
+K_SENSE_DRIFT = assume(-1.22e-4, "1/K", "change of R201's share per kelvin of copper (copper solve, +35 K: -0.43 %)")
 
 # ---------------------------------------------------------------- input TVS: SMCJ20CA (Brightking), ahead of the FETs (#123)
 VR_IN = ds(20, "V", S_TVS, "Rev 21-Jul-14 p2 Electrical Characteristics SMCJ20CA VRWM (bidirectional)")
@@ -125,7 +134,16 @@ T_TVS = ds(1e-3, "s", S_TVS, "Rev 21-Jul-14 p1 10/1000 µs waveform: 1 ms to hal
 # ---------------------------------------------------------------- project decisions
 I_RATED = decided(15, "A", "#10 / #32: input rating 15 A")
 I_LATCH = decided(11.5, "A", "#29 decision 2026-10-25: firmware latches off at > 11.5 A for 2 s")
-R_SHUNT_NOM = decided(2.5e-3, "Ω", "#32 round 2-3: shared 2.5 mΩ shunt with Kelvin traces to the LM5069 and the INA226")
+R_SHUNT_NOM = decided(2.5e-3, "Ω", "#32 round 2-3: 2.5 mΩ shunt with Kelvin traces to the LM5069 and the INA226; "
+                      "2026-11-28 two 5 mΩ in parallel, R201 sensed")
+CAL_ERR = decided(0.003, "", "MartinLaza 2026-11-28: firmware calibrates the INA226 current per board at bring-up "
+                  "against a reference meter (±0.3 % meter and reading); removes shunt tolerance, share and gain error")
+T_CAL = decided(25, "°C", "board temperature at the bring-up calibration")
+# MartinLaza 2026-11-28: firmware corrects the reading for the copper share drift (K_SENSE_DRIFT) at a modelled copper
+# temperature: SHT40 inside air (REQ-SN SN-15) plus the shunts' self-heating, I² x a per-board coefficient. The shunt TCR
+# is not known (no datasheet), so it is not corrected and stays in the budget.
+K_COMP_RESID = assume(0.25, "", "share of the copper drift left after the firmware temperature correction: the SHT40 "
+                      "reads inside air, not the copper at the shunts")
 V_LIFEPO4_FULL = decided(14.6, "V", "#32 facts: OV cutoff must not trip at 14.6 V (full LiFePO4)")
 V_FLOAT = decided(13.8, "V", "LiFePO4 float level: a box on a charger reconnects after an OV event")
 I_DEFAULT = decided(po.I_OUT * 1.1, "A", "#33 / #125: the Host Output is on at power-up; 6.6 A as margin over its 5.5 A")
@@ -156,7 +174,7 @@ DESIGN = {
     "CVS": ("C49678", 100e-9), "CCAP": ("C13967", 470e-9),
     "RSVT1": ("C25794", 51e3), "RSVT2": ("C25867", 1.5e3), "RSVB1": ("C25879", 2.2e3), "RSVB2": ("C25879", 2.2e3),
     "CCATH": ("C49678", 100e-9), "DTVS": ("C310019", None),
-    "RSHUNT": ("C48868281", 2.5e-3),
+    "RSHUNT": ("C2903482", 5e-3), "RSHUNT2": ("C2903482", 5e-3),
     "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
     "RPWR": ("C25792", 47e3), "CTIMER": ("C13967", 470e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
@@ -183,8 +201,23 @@ def val(ref):
 
 
 def r_shunt(worst):
-    """Shunt resistance at a tolerance corner: -1 lowest, +1 highest."""
-    return val("RSHUNT") * (1 + worst * part("RSHUNT")["tolerance"])
+    """Sense resistance V(R201) / input current at a tolerance corner (-1 lowest, +1 highest): the two shunts in
+    parallel, with the copper share K_SENSE."""
+    return R_SENSE_NOM * (1 + worst * part("RSHUNT")["tolerance"])
+
+
+R_SENSE_NOM = val("RSHUNT") * val("RSHUNT2") / (val("RSHUNT") + val("RSHUNT2")) * K_SENSE
+SHARE_MAX = 0.5206  # the larger branch share (R217 at the R201 +1 %, R217 -1 % corner, copper solve 2026-11-28)
+
+
+def p_one(i):
+    """Heat in the hotter shunt at input current i, at its high corner."""
+    return (i * SHARE_MAX) ** 2 * val("RSHUNT2") * (1 + part("RSHUNT2")["tolerance"])
+
+
+def p_shunts(i):
+    """Heat in both shunts at input current i, high corner (the parallel pair, without the copper)."""
+    return i ** 2 * val("RSHUNT") * val("RSHUNT2") / (val("RSHUNT") + val("RSHUNT2")) * (1 + part("RSHUNT")["tolerance"])
 
 
 # ---------------------------------------------------------------- UVLO / OVLO (Option B, SNVS452G p23 Equations 38-43)
@@ -231,7 +264,7 @@ def sv_window():
 # ---------------------------------------------------------------- power limit, start-up, fault timer, SOA
 def plim(vds, k=1.0):
     """Power limit at a FET VDS (SNVS452G Equation 9 solved for PLIM), k scales it to a tolerance corner."""
-    rs = val("RSHUNT")
+    rs = R_SENSE_NOM
     return k * (val("RPWR") / (K_PWR * rs) + V_PWR_OFS * vds / rs)
 
 
@@ -318,7 +351,7 @@ def ov_loss(i):
 def input_path_loss(i):
     """Heat of the input path at a sustained input current: ideal-diode FET, OV cut-off FET, shunt (high corner),
     hot-swap FET. The power budget (REQ-PB) uses this for the box heat."""
-    return rp_loss(i) + ov_loss(i) + i ** 2 * r_shunt(+1) + i ** 2 * RDS_IPB * K100_IPB
+    return rp_loss(i) + ov_loss(i) + p_shunts(i) + i ** 2 * RDS_IPB * K100_IPB
 
 
 def checks():
@@ -370,7 +403,7 @@ def checks():
     # IP-06: start-up into the power-up-on output with the Host's input capacitance (#124, STRICT-02), worst case
     # (low power and current limit, high capacitance)
     t_start = start_time(vin_max, 1 - PLIM_TOL, i_lim_min, c_rail_max, I_DEFAULT, C_HOST)
-    out.append(at_least("IP-06", "power limit sense voltage at the highest VIN", plim(vin_max) * val("RSHUNT") / vin_max,
+    out.append(at_least("IP-06", "power limit sense voltage at the highest VIN", plim(vin_max) * R_SENSE_NOM / vin_max,
                         VSNS_MIN, "V"))
     out.append(at_least("IP-06", "fault time min / start time with the power-up load",
                         fault_time(-1) / (t_start or float("inf")), START_MARGIN, "",
@@ -411,16 +444,16 @@ def checks():
     worst_rel, worst_abs = 0.0, 0.0
     for i10 in range(1, 151):
         i = i10 / 10
-        t_sh = po.TA_MAX + i ** 2 * r_shunt(+1) * RTH_SHUNT
-        err = (i * (part("RSHUNT")["tolerance"] + part("RSHUNT")["tcr_ppm"] * 1e-6 * (t_sh - 25))
-               + i * (GAIN_ERR + GAIN_DRIFT * (po.TA_MAX - 25))
-               + (VOS_SH + VOS_SH_DRIFT * (po.TA_MAX - 25)) / val("RSHUNT"))
+        t_sh = po.TA_MAX + p_one(i) * RTH_SHUNT  # copper beside the shunts taken at the shunt body temperature
+        err = (i * (CAL_ERR + (TCR_SH + K_COMP_RESID * abs(K_SENSE_DRIFT)) * (t_sh - T_CAL))
+               + i * GAIN_DRIFT * (po.TA_MAX - T_CAL)
+               + (VOS_SH + VOS_SH_DRIFT * (po.TA_MAX - T_CAL)) / R_SENSE_NOM)
         if i >= I_ACC_MIN:
             worst_rel = max(worst_rel, err / i)
         else:
             worst_abs = max(worst_abs, err)
     out.append(at_most("IP-10", f"current error from {I_ACC_MIN:g} A to {I_RATED:g} A", worst_rel, ACC_REL, "",
-                       "shunt tolerance and TCR, INA226 gain and offset, 25-50 °C"))
+                       "after calibration and temperature correction: shunt TCR, rest of the copper drift, INA226 drift and offset"))
     out.append(at_most("IP-10", f"current error below {I_ACC_MIN:g} A", worst_abs, ACC_ABS, "A"))
     out.append(at_most("IP-10", "bus voltage error at the 15.5 V cutoff", po.VS_MAX * BUS_GAIN_ERR + VOS_BUS, 0.05, "V",
                        "firmware thresholds"))
@@ -461,12 +494,12 @@ def checks():
     out.append(at_most("IP-13", "QRP VGS drive / rating", VGS_DRIVE_MAX / VGS_IRFS, 0.8, ""))
     out.append(at_most("IP-13", "QOV VGS drive / rating", VGS_HGATE_MAX / VGS_IRFS, 0.8, ""))
     out.append(at_most("IP-13", "QHS VGS drive / rating", VGATE_MAX / VGS_IPB, 0.8, ""))
-    out.append(at_most("IP-13", f"RSHUNT power at {I_RATED:g} A / rating", I_RATED ** 2 * r_shunt(+1)
-                       / part("RSHUNT")["power_w"], 0.5, ""))
+    out.append(at_most("IP-13", f"hotter shunt power at {I_RATED:g} A / rating", p_one(I_RATED)
+                       / part("RSHUNT2")["power_w"], 0.5, "", f"{100 * SHARE_MAX:.1f} % of the current"))
     out.append(at_most("IP-13", "TA max within the RSHUNT full-power range", po.TA_MAX, T_SH_FULL, "°C",
                        "power curve: no derating up to 70 °C"))
-    p_sh = I_RATED ** 2 * r_shunt(+1)
-    out.append(at_most("IP-13", f"RSHUNT body temperature at {I_RATED:g} A", po.TA_MAX + p_sh * RTH_SHUNT,
+    p_sh = p_one(I_RATED)
+    out.append(at_most("IP-13", f"hotter shunt body temperature at {I_RATED:g} A", po.TA_MAX + p_sh * RTH_SHUNT,
                        0.8 * T_SH_MAX, "°C", f"P = {p_sh:.2f} W, {RTH_SHUNT:.1f} K/W from the power curve"))
     out.append(at_most("IP-13", "CBULK working voltage / rating", vin_max / part("CBULK")["voltage_v"], 0.8, ""))
     for ref, v_work in (("CIN", vs), ("CVS", vs), ("CCATH", vs), ("CHS", vs), ("CCAP", V_CAP_OFF_MAX),
@@ -522,7 +555,7 @@ def report():
               f"Input path heat at {I_LATCH:g} A: {input_path_loss(I_LATCH):.2f} W.",
               f"Rejected for QHS: the IRFS7430 SOA at 16 V / 10 ms is {SOA_IRFS_10MS:g} A at 25 °C before derating; "
               f"even the lowest usable power limit (5 mV sense, +24 %) puts "
-              f"{VSNS_MIN / val('RSHUNT') * (1 + PLIM_TOL):.1f} A on it.",
+              f"{VSNS_MIN / R_SENSE_NOM * (1 + PLIM_TOL):.1f} A on it.",
               "DIY-02 (rejected 2026-10-28, #124): IRFS7430 as QHS with the start gated by PGD, best case RPWR {:.0f}k, CTIMER {:.0f} nF: "
               "{:.1f} A for {:.1f} ms against {:.2f} A SOA, ratio {:.2f} (limit 0.8).".format(
                   d[0] / 1e3, d[1] * 1e9, d[2], 1e3 * d[3], d[4], d[5]), ""]

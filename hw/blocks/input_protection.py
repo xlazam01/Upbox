@@ -19,12 +19,12 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 D2PAK7, MSOP10 = "Package_TO_SOT_SMD:TO-263-7_TabPin4", "Package_SO:MSOP-10_3x3mm_P0.5mm"
 
 NOTE = """Input Protection
-Purpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 on the shared 2.5 mΩ shunt.
+Purpose: 12 V input stage of the Base Unit: SMCJ20CA input TVS, LM74800-Q1 ideal diode (reverse polarity, reverse current) and OV cut-off on back-to-back FETs (#123), SMCJ16A TVS, LM5069-2 hot-swap with UVLO/OVLO window, power limit and fault timer, MCU-held UVLO latch, INA226 and LM5069 sensing R1, one of two 5 mΩ shunts in parallel (2.5 mΩ, R17 halves the current density; the INA226 is calibrated and temperature-corrected in firmware).
 Requirements: IP-01, IP-02, IP-03, IP-04, IP-05, IP-06, IP-07, IP-08, IP-09, IP-10, IP-11, IP-12, IP-13, IP-15, IP-16, IP-17, IP-18, IP-19 (docs/requirements/REQ-IP-input-protection.md)
 Status: REVIEW
 Interface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)
 Key refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)
-Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1 (2512 shunt, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)
+Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1, R17 (2512 shunts, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)
 Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)
 Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol. Project footprint: UpBox:Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm for U1 (#153).
 Open: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."""
@@ -60,7 +60,7 @@ def lcsc(code):
 # role -> LCSC, as in DESIGN of hw/calc/input_protection.py
 CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C49678",
          "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C49678",
-         "DTVS": "C310019", "RSHUNT": "C48868281", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
+         "DTVS": "C310019", "RSHUNT": "C2903482", "RSHUNT2": "C2903482", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
          "RPWR": "C25792", "CTIMER": "C13967", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
          "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
          "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}
@@ -161,8 +161,11 @@ def build():
     p.hlabel("+12V_TAP", (126, y - 8), "output", 0)
 
     # ---------------------------------------------------------------- shunt and INA226 (Kelvin to its pins)
-    rsh = res("R1", "RSHUNT", "2.5mR 0.5%", (168, y), 90, "Resistor_SMD:R_2512_6332Metric",
+    rsh = res("R1", "RSHUNT", "5mR 1%", (168, y), 90, "Resistor_SMD:R_2512_6332Metric",
               txt={"Reference": (0, 2.4, None), "Value": (0, 4, None)})
+    # R17 in parallel with R1 (2026-11-28): only R1 is sensed (Kelvin), R17 carries its share of the current
+    rsh2 = res("R17", "RSHUNT2", "5mR 1%", (168, y + 8), 90, "Resistor_SMD:R_2512_6332Metric",
+               txt={"Reference": (0, 2.4, None), "Value": (0, 4, None)})
     mon = p.part("Sensor_Energy:INA226", "U3", "INA226", (190, 70), 0, MSOP10,
                  txt={"Reference": (3, -12, "left"), "Value": (3, -10.5, "left")}, Role="UMON", **lcsc(code("UMON")))
     cmon = cap("C6", "CMON", "100nF 16V X7R", (200, 57), C0402)
@@ -207,6 +210,8 @@ def build():
     p.junction(s1)
     p.wire(s2, qhs.pin(4))
     p.junction(s2)
+    p.wire(s1, rsh2.pin(1))
+    p.wire(s2, rsh2.pin(2))
     vin, sense, hgate, out = uhs.pin(2), uhs.pin(1), uhs.pin(10), uhs.pin(9)
     p.wire(vin, (vin[0], y + 10), (160, y + 10), (160, y))
     p.wire((160, y + 10), chs.pin(1))
