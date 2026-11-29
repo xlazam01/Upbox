@@ -68,7 +68,7 @@ and 167 that bring every point of the outer GND pours within 3.9 mm of a via (S1
 63.1 mW (−2.6); PB-08 passes, PB-10 still open. `hw/tools/copper/run.py` had J1's old polarity and is fixed.
 
 Still open after the stitching:
-- **must: U203 (INA226) pin 7 GND is not connected.** It touches only a 0.9 mm² F.Cu sliver under the package,
+- **Fixed (d7a9968, MartinLaza): U203 (INA226) pin 7 GND was not connected.** It touches only a 0.9 mm² F.Cu sliver under the package,
   boxed in by the IN− sense track (y 102.85), the +12V_TAP track from pin 8, the +3V3 track from pin 6 and the
   +3V3 via at (55.02, 105.12). This is the "GND pour F.Cu ↔ GND plane" unconnected item that DRC has listed
   since the board was unlocked. Pins 1–2 are only A0/A1. Fix by hand: move the +3V3 via about 0.4 mm right or
