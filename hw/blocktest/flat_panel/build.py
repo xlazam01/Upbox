@@ -21,7 +21,7 @@ Status: DRAFT
 Interface: none (root)
 Key refs: REQ-FP; on the Base Unit the MCU and I/O Expander sheets drive the inputs and J13 (Micro-Fit 4-pin) replaces J4"""
 
-MCU = ["+3V3", "LIGHT_VSENSE", "SERVO_OUT", "LIGHT_SET", "GND"]                  # pins 6, 7 unused
+MCU = ["+3V3", "LIGHT_VSENSE", "SERVO_OUT", "LIGHT_SET", "SERVO_DE", "GND"]      # pin 7 unused
 LINES = ["SERVO_EFUSE_EN", "SERVO_EFUSE_FLT", "LIGHT_EN"]                     # pins 4-7 unused
 PANEL = ["GND", "FP_12V", "FP_LED_K", "FP_SERVO_SIG"]                 # ADR 0013 pin order
 SERVO = {"SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT", "SERVO_VP": "FP_12V", "SERVO_TX": "SERVO_OUT",

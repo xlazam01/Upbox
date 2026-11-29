@@ -77,6 +77,7 @@ NTC_DISS = assume(1.5e-3, "W/K", "NTC dissipation constant in a probe housing on
 AMBIENT = {  # ambient_sensor.kicad_sch (Base Unit)
     "QAMB": ("C15127", None), "RGATE": ("C25741", 100e3), "RLIM": ("C17901", 100.0), "CAMB": ("C52923", 1e-6),
     "RPSDA": ("C25879", 2.2e3), "RPSCL": ("C25879", 2.2e3), "UESD": ("C7519", None),
+    "RSSDA": ("C25076", 100.0), "RSSCL": ("C25076", 100.0),  # between the clamp and the MCU (review 2026-11-29, 1.4)
 }
 PROBE_HEAD = {"U1": ("C7461846", None), "C1": ("C1525", 100e-9)}  # probe_head.kicad_sch (break-off tab)
 INTERNAL = {"U1": ("C7461846", None), "C1": ("C1525", 100e-9)}  # internal_sensor.kicad_sch (#188, inside air)
@@ -223,6 +224,9 @@ def checks():
     rp = val(AMBIENT, "RPSDA")
     out.append(at_most("SN-04", "rise time / Standard-mode limit", 0.8473 * rp * (1 + R_TOL) * c_bus / TR_SM, 1.0, ""))
     out.append(at_least("SN-04", "pull-up / SHT40 minimum", rp * (1 - R_TOL) / RP_MIN_SHT, 1.0, ""))
+    v_low = mcu.VOL_I2C + val(AMBIENT, "RSSDA") * (1 + R_TOL) * v_hi / (rp * (1 - R_TOL))
+    out.append(at_most("SN-04", "bus low at the sensor through the series resistor / 0.3 x VDD", v_low / (0.3 * v_lo), 1.0, "",
+                       f"{v_low:.2f} V with the MCU at its 0.4 V limit"))
     out.append(at_least("SN-04", "pull-up / 3 mA sink limit", rp * (1 - R_TOL) / ((v_hi - mcu.VOL_I2C) / mcu.IOL_I2C), 1.0, ""))
 
     # SN-05: supply switch off at reset, fully on from the expander

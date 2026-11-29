@@ -40,6 +40,9 @@ C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than
 # STM32G0B1 ADC and DAC
 ET_ADC = ds(6.5, "LSB", S_MCU, "DS13560 Rev 2 p103 Table 63 ET max, 2 V < VDDA < 3.6 V, full temperature range")
 C_ADC = ds(5e-12, "F", S_MCU, "DS13560 Rev 2 p102 Table 62 CADC internal sample and hold capacitor typ")
+DAC_RO = (ds(9.6e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RO output impedance, DAC output buffer OFF, min"),
+          ds(11.7e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RO output impedance, DAC output buffer OFF, typ"),
+          ds(13.8e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RO output impedance, DAC output buffer OFF, max"))
 DAC_RL_MIN = ds(5e3, "Ω", S_MCU, "DS13560 Rev 2 p107 Table 64 RL min with the buffer on")
 
 # PESD24VS1UL on the servo signal (DSE) and on pin 3 (DSK)
@@ -75,6 +78,18 @@ V_SERVO_OVP = ds(14.0, "V", S_SERVO, "A/0 p5 7-11 over-voltage protection: above
 I_SERVO_STALL = ds(2.7, "A", S_SERVO, "A/0 p3 5-5 stall current 2.7 A ±10 %")
 K_SERVO_TOL = ds(0.10, "", S_SERVO, "A/0 p3 5-5 ±10 %")
 V_SERVO_IH = ds(2.0, "V", S_SERVO, "A/0 p8 12 signal high level 2-5 V")
+V_SERVO_IL = assume(0.45, "V", "STS3215 signal low level 0-0.45 V (ST-3215-C047 A/0 p8 as read in the 2026-11-29 review; "
+                    "the page is an image, to confirm by eye)")
+I_SERVO_PU = assume(1e-3, "A", "current the servo's own pull-up on the signal pin adds while the box sends a low; the servo "
+                    "data sheet gives none, so FP-12 also reports how much the driver tolerates")
+S_BUF = "ti-sn74lvc1g126-datasheet.pdf"
+BUF_RON_MAX = ds(25.0, "Ω", S_BUF, "SCES224S p6 5.5 VOL max 0.4 V at IOL = 16 mA, VCC = 3 V")
+BUF_IOL = ds(24e-3, "A", S_BUF, "SCES224S p5 5.3 IOL max at VCC = 3 V")
+BUF_IO_ABS = ds(50e-3, "A", S_BUF, "SCES224S p4 5.1 continuous output current ±50 mA")
+I_AV_QSW = assume(0.5, "A", "avalanche current a SOT-23 small-signal FET takes for an ESD-length pulse (~50 ns, a few µJ); "
+                  "the BSS138 data sheet gives no avalanche rating")
+TX_LOW_DUTY = assume(0.05, "", "share of time the bus is driven low while firmware keeps sending into a fault: short "
+                     "packets, a few hundred a second at most")
 V_SERVO_IH_MAX = ds(5.0, "V", S_SERVO, "A/0 p8 12 signal high level max 5 V")
 
 # Decided (ADR 0013, MartinLaza 2026-11-23)
@@ -86,6 +101,10 @@ VF_PANEL = (decided(2.6, "V", "ADR 0013: lowest panel voltage, a 5 V USB panel's
             decided(9.5, "V", "ADR 0013: highest panel voltage, three white LEDs in series at 150 mA"))
 P_SINK_MAX = decided(0.6, "W", "REQ-FP FP-14: firmware caps the sink at I = P_SINK_MAX / V(pin 3)")
 T_FW_CUT = decided(10e-3, "s", "REQ-FP FP-14: firmware reads pin 3 at least every 1 ms and cuts a short within 10 ms")
+I_LED_SET = decided(0.150, "A", "ADR 0013: LED sink full scale 150 mA; MartinLaza 2026-11-29 (review 2.4): firmware runs the "
+                    "DAC with its buffer off (the buffer stops 0.2 V from each rail, so no 1 mA), calibrates the "
+                    "gain per board and clamps the setpoint at this current")
+CAL_ERR = assume(0.01, "", "per-board gain calibration of the LED sink against a reference meter, residual error")
 I_LED_ACC = decided(1e-3, "A", "ADR 0013: the current is still accurate near 1 mA (flats at 1-10 % of full output)")
 F_SET_PWM = decided(40e3, "Hz", "ADR 0010: on a G0B0 the light setpoint is TIM14 PWM; REQ-FP: firmware runs it at ≥ 40 kHz")
 BAUD_SERVO = decided(1e6, "bit/s", "#12 and ST-3215-C047 A/0 p4 7-4: Feetech bus at 1 Mbit/s (factory default)")
@@ -112,16 +131,18 @@ C_LOOP_MAX = assume(2e-9, "F", "capacitance the sink loop may see at the BCP56 b
 
 # role -> (LCSC, value)
 SERVO = {  # servo_rail.kicad_sch
-    "U2": ("C3662793", None), "CEF": ("C49678", 100e-9), "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2e3),
+    "U2": ("C3662793", None), "CEF": ("C307331", 100e-9), "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2e3),
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3), "DOUT": ("C8678", None), "CEO": ("C29823", 4.7e-6),
-    "RSM": ("C25117", 470), "DZ": ("C19077421", None), "RPU": ("C25744", 10e3),
-    "RSC": ("C17891", 1.2e3), "DSE": ("C477994", None),  # 1206 for the fault power with pin 2 on pin 4
+    "UB": ("C7834", None), "CBUF": ("C1525", 100e-9), "RDE": ("C25744", 10e3), "RSM": ("C25118", 47),
+    "RPU": ("C25900", 4.7e3), "RRX": ("C25879", 2.2e3), "QSW": ("C82045", None), "RD": ("C25118", 47),
+    "RPBA": ("C17526", 2.4e3), "RPBB": ("C17526", 2.4e3),  # RPB = two 0805 in parallel, for the fault power with pin 2 on pin 4
+    "DSE": ("C477994", None),
 }
 LIGHT = {  # light_output.kicad_sch
-    "UA": ("C473369", None), "CDEC": ("C307331", 100e-9), "REN": ("C25741", 100e3), "RSUP": ("C17901", 100), "Q1": ("C16602", None), "RS": ("C17928", 1.0),
+    "UA": ("C473369", None), "CDEC": ("C307331", 100e-9), "REN": ("C25741", 100e3), "RSUP": ("C25076", 100), "Q1": ("C16602", None), "RS": ("C17928", 1.0),
     "RB": ("C25117", 470), "RF": ("C11702", 1e3), "CF": ("C15195", 10e-9),
-    "RSET1": ("C25741", 100e3), "RSET2": ("C25900", 4.7e3), "CSET": ("C13967", 470e-9),
+    "RSET1": ("C25741", 100e3), "RSET2": ("C25908", 5.6e3), "CSET": ("C1623", 470e-9),
     "RVS1": ("C25741", 100e3), "RVS2": ("C25756", 15e3), "CVS": ("C307331", 100e-9), "DSK": ("C477994", None),
 }
 R_TOL, C_TOL = 0.01, 0.10
@@ -173,8 +194,9 @@ def v_pin2_max():
 
 # ---------------------------------------------------------------- LED sink (pin 3)
 def set_ratio(corner=0):
-    """Setpoint divider RSET2 / (RSET1 + RSET2); corner +1 highest."""
-    r1 = lval("RSET1") * (1 - corner * R_TOL)
+    """Setpoint divider RSET2 / (RO + RSET1 + RSET2), with the DAC's output resistance RO in series (buffer off);
+    corner +1 highest."""
+    r1 = lval("RSET1") * (1 - corner * R_TOL) + DAC_RO[1 - corner]
     r2 = lval("RSET2") * (1 + corner * R_TOL)
     return r2 / (r1 + r2)
 
@@ -187,8 +209,8 @@ def i_led(v_dac, corner=0):
 
 
 def i_fs(corner):
-    """Full scale: the DAC (or the G0B0 PWM) at VREF+ = VDDA, which is +3V3 (the buffer's 0.2 V headroom only bounds
-    its linear range; the high corner takes the full rail, as #150 did for the LM3409)."""
+    """Hardware full scale, before the firmware's calibrated clamp: the DAC with its buffer off (or the G0B0 PWM)
+    reaches VREF+ = VDDA, which is +3V3."""
     return i_led(lp.V3V3_MAX if corner > 0 else lp.V3V3_MIN, corner)
 
 
@@ -269,17 +291,19 @@ def checks():
 
     # FP-07: LED sink current
     out.append(at_least("FP-07", "full scale, low corner", i_fs(-1), I_LED_FS[0], "A", f"{i_fs(-1) * 1e3:.1f}-{i_fs(+1) * 1e3:.1f} mA"))
-    out.append(at_most("FP-07", "full scale, high corner", i_fs(+1), I_LED_FS[1], "A"))
-    v_1ma = I_LED_ACC * lval("RS") / set_ratio()
-    err = max(abs(i_led(v_1ma, c) / I_LED_ACC - 1) for c in (-1, 1))
-    out.append(at_most("FP-07", "error at 1 mA (offset, drift, PSRR, resistors)", err, 0.05, "", "zero-drift amplifier"))
+    out.append(at_most("FP-07", "full scale after the per-board calibration, high corner",
+                       min(i_fs(+1), I_LED_SET * (1 + CAL_ERR)), I_LED_FS[1], "A",
+                       f"hardware reaches {i_fs(+1) * 1e3:.1f} mA; firmware clamps at {I_LED_SET * 1e3:g} mA"))
+    vos = VOS_OA + DVOS_OA * (TA_MAX - 25) + PSRR_OA * (lp.V3V3_MAX - lp.V3V3_MIN)
+    err = vos / (lval("RS") * (1 - lpart("RS").get("tolerance", R_TOL))) / I_LED_ACC + CAL_ERR
+    out.append(at_most("FP-07", "error at 1 mA (offset, drift, PSRR; gain calibrated)", err, 0.05, "", "zero-drift amplifier"))
     i_float = (IB_OA * lval("RSET2") + VOS_OA) / lval("RS")
     out.append(at_most("FP-07", "current with the DAC floating", i_float, 0.1e-3, "A", "RSET2 pulls the setpoint to GND"))
     out.append(at_least("FP-07", "DAC load (RSET1 + RSET2) vs RL min", lval("RSET1") + lval("RSET2"), DAC_RL_MIN, "Ω"))
     tau = par(lval("RSET1"), lval("RSET2")) * lval("CSET")
     out.append(at_most("FP-07", f"setpoint ripple with {F_SET_PWM / 1e3:g} kHz PWM (G0B0) / full scale",
                        1 / (4 * F_SET_PWM * tau), 0.01, "", f"τ = {1e3 * tau:.2f} ms"))
-    out.append(at_most("FP-07", "RS power at full scale / rating", I_LED_FS[1] ** 2 * lval("RS") / lpart("RS")["power_w"], 0.5, ""))
+    out.append(at_most("FP-07", "RS power at the uncalibrated hardware full scale / rating", i_fs(+1) ** 2 * lval("RS") / lpart("RS")["power_w"], 0.5, ""))
 
     # FP-08: sink drive, headroom and heat
     i_b = I_LED_FS[1] / HFE_Q
@@ -326,21 +350,52 @@ def checks():
     out.append(at_most("FP-11", "PA2 at the TVS clamp, unclamped, vs FT pin abs max", V_TVS * vs_ratio(+1), v_lo + po.V_PIN_OVER, "V"))
     out.append(at_most("FP-11", "RVS1 power at the TVS clamp / rating", V_TVS ** 2 / lval("RVS1") / lpart("RVS1")["power_w"], 0.5, ""))
 
-    # FP-12: SERVO_OUT survives pin 2 on pin 4
-    vz_lo, vz_hi = po.zener_range()
-    rsc = sval("RSC")
-    i_f = (ov_hi - vz_lo) / (rsc * (1 - R_TOL))
-    out.append(at_most("FP-12", "RSC power with pin 2 (OVLO max) on pin 4 / rating", i_f ** 2 * rsc / spart("RSC")["power_w"],
-                       0.5, "", f"{i_f * 1e3:.1f} mA"))
-    out.append(at_most("FP-12", "DZ power in that fault / rating", i_f * vz_hi / spart("DZ")["power_w"], 0.8, ""))
-    out.append(at_most("FP-12", "MCU pin in that fault vs FT pin abs max", vz_hi, v_lo + po.V_PIN_OVER, "V"))
-    out.append(at_most("FP-12", "MCU drive current into DZ when high", (v_hi - vz_lo) / (sval("RSM") * (1 - R_TOL)), 1e-3, "A"))
-    t_50 = math.log(2) * (sval("RSM") + rsc) * (C_LINE + CD_SE)
-    out.append(at_most("FP-12", "edge to the 50 % point / 1 Mbit/s bit", t_50 * BAUD_SERVO, 0.25, "",
-                       f"{1e9 * t_50:.0f} ns with the DSE capacitance; the UART samples mid-bit"))
-    out.append(at_least("FP-12", "servo signal high (+3V3 min less drops) vs STS3215 VIH min", v_lo - 0.1, V_SERVO_IH, "V",
-                        "pull-up holds the idle line; the bus drives through RSM + RSC"))
-    out.append(at_most("FP-12", "zener clamp max vs STS3215 signal high max", vz_hi, V_SERVO_IH_MAX, "V"))
+    # FP-12: servo bus driver (review 2026-11-29, 1.6): UB -> RSM -> node N -> QSW (gate on +3V3) -> RD -> pin 4,
+    # RPB pulls the FET's drain to +3V3, RPU pulls N up, RRX lets PB8 read N. QSW blocks anything above +3V3.
+    r_pb = par(sval("RPBA"), sval("RPBB"))                         # RPB: the two pull-ups together
+    q = dict(spart("QSW"))
+    q["vgs_th_min_v"] = min(q["vgs_th_min_v"], PARTS[q["alternative"]]["vgs_th_min_v"])   # either FET may be fitted
+    r_low = BUF_RON_MAX + sval("RSM") * (1 + R_TOL)                 # buffer and RSM, carrying both pull-up currents
+    i_n, i_b = v_hi / (sval("RPU") * (1 - R_TOL)), v_hi / (r_pb * (1 - R_TOL))
+
+    def v_bus_low(i_servo):
+        """Level at pin 4 while the box sends a low, with the servo's own pull-up current flowing in."""
+        return r_low * (i_n + i_b + i_servo) + q["rds_on_ohm"] * (i_b + i_servo) + sval("RD") * (1 + R_TOL) * i_servo
+
+    out.append(at_most("FP-12", f"bus low at the servo with {I_SERVO_PU * 1e3:g} mA from the servo's pull-up", v_bus_low(I_SERVO_PU),
+                       V_SERVO_IL, "V", f"{v_bus_low(0):.2f} V with no servo pull-up"))
+    i_margin = (V_SERVO_IL - v_bus_low(0)) / (r_low + q["rds_on_ohm"] + sval("RD") * (1 + R_TOL))
+    out.append(at_least("FP-12", "servo pull-up current the low level tolerates / assumed", i_margin / I_SERVO_PU, 1.0, "",
+                        f"{i_margin * 1e3:.2f} mA, a {5.0 / i_margin / 1e3:.1f} kΩ pull-up to 5 V in the servo"))
+    out.append(at_most("FP-12", "low read by the MCU while the servo sends (servo low + drop to N) / VIL",
+                       (V_SERVO_IL + (q["rds_on_ohm"] + sval("RD") * (1 + R_TOL)) * i_n) / (mcu.VIL_K * v_lo), 1.0, ""))
+    out.append(at_least("FP-12", "QSW gate drive minus VGS(th) max", v_lo - q["vgs_th_max_v"], 1.2, "V",
+                        "RDS(on) is specified at 2.75 V"))
+    c_bus = C_LINE + CD_SE + q["coss_f"]
+    v_act = v_lo - q["vgs_th_max_v"] - 0.3                           # the FET drives the pin up to here, then RPB alone
+    t_rise = 3 * (r_low + q["rds_on_ohm"] + sval("RD")) * c_bus \
+        + (r_pb + sval("RD")) * (1 + R_TOL) * c_bus * math.log((v_lo - v_act) / (v_lo - V_SERVO_IH))
+    out.append(at_most("FP-12", "rising edge to the servo's high level / 1 Mbit/s bit", t_rise * BAUD_SERVO, 0.25, "",
+                       f"{1e9 * t_rise:.0f} ns: driven to {v_act:.2f} V through QSW, then RPB"))
+    out.append(at_least("FP-12", "servo signal high (RPB to +3V3 min) vs STS3215 VIH min", v_lo, V_SERVO_IH, "V"))
+    out.append(at_most("FP-12", "highest level the box drives (+3V3 max) vs STS3215 signal high max", v_hi, V_SERVO_IH_MAX, "V",
+                       "RPB and the buffer both end at +3V3"))
+    # pin 2 (OVLO max) on pin 4: QSW is off, its body diode blocks; only RPB feeds back into +3V3
+    out.append(at_most("FP-12", "pin 2 on pin 4 / QSW VDS", ov_hi / q["voltage_v"], 0.8, "",
+                       "N, the buffer and PB8 stay at or under +3V3"))
+    p_pb = (ov_hi - v_lo) ** 2 / (sval("RPBA") * (1 - R_TOL))        # in each of the two
+    out.append(at_most("FP-12", "RPBA, RPBB power each with pin 2 (OVLO max) on pin 4 / rating", p_pb / spart("RPBA")["power_w"], 0.5, "",
+                       f"{(ov_hi - v_lo) / r_pb * 1e3:.1f} mA back into +3V3, under the rail's own load"))
+    # the same fault while a low is being sent: QSW works as a follower, N rises to +3V3 - VGS(th) and RSM sets the current
+    i_txf = (v_hi - q["vgs_th_min_v"]) / (sval("RSM") * (1 - R_TOL))
+    out.append(at_most("FP-12", "buffer sink current sending a low into that fault, averaged / IOL recommended",
+                       i_txf * TX_LOW_DUTY / BUF_IOL, 1.0, "",
+                       f"{i_txf * 1e3:.0f} mA while the bit is low (abs max {BUF_IO_ABS * 1e3:g} mA continuous); firmware stops "
+                       "sending when the servo does not answer (FP-14)"))
+    out.append(at_most("FP-12", "QSW power in it, averaged / rating", (ov_hi - (v_hi - q["vgs_th_min_v"])) * i_txf * TX_LOW_DUTY
+                       / q["power_w"], 0.5, ""))
+    out.append(at_most("FP-12", "PB8 sink current through RRX in it / 2 mA", (v_hi - q["vgs_th_min_v"]) / (sval("RRX") * (1 - R_TOL))
+                       / 2e-3, 1.0, "", "PB8 pulls low against N"))
 
     # FP-13: pin 2 clamp diode (cable inductance at an eFuse trip)
     out.append(at_most("FP-13", "TVS clamp vs DOUT VRRM", V_TVS, VR_D, "V"))
@@ -352,10 +407,10 @@ def checks():
         out.append(at_least("FP-17", f"{ref} breakdown min / TVS clamp", st.VBR_H_MIN / V_TVS, 1.0, "",
                             "off even with +12V_IN at the TVS clamp on the pin"))
         out.append(at_least("FP-17", f"{ref} ESD rating / level 4 contact", st.VESD_H / esd.V_CONTACT, 1.0, ""))
-    out.append(at_most("FP-17", "DSE clamp / RSC voltage rating", st.VCL_H / spart("RSC")["voltage_v"], 1.0, "",
-                       f"VCL {st.VCL_H:g} V at 3 A across the 1206"))
-    out.append(at_most("FP-17", "current into DZ behind RSC at the DSE clamp", (st.VCL_H - vz_lo) / (rsc * (1 - R_TOL)),
-                       0.1, "A", f"for ~{1e9 * esd.TAU:.0f} ns; DZ holds the MCU side"))
+    out.append(at_most("FP-17", "DSE clamp / RPB voltage rating", st.VCL_H / spart("RPBA")["voltage_v"], 1.0, "",
+                       f"VCL {st.VCL_H:g} V at 3 A across the 0805"))
+    out.append(at_most("FP-17", "current RD lets into QSW at the DSE clamp", (st.VCL_H - spart("QSW")["voltage_v"])
+                       / (sval("RD") * (1 - R_TOL)), I_AV_QSW, "A", f"for ~{1e9 * esd.TAU:.0f} ns, QSW in avalanche at its VDS"))
     out.append(at_most("FP-17", "DSK clamp / Q1 VCEO", st.VCL_H / VCEO_Q, 1.0, "", "pin 3 strike on the collector"))
     i_in = st.VCL_H * vs_ratio(+1) / par(lval("RVS1"), lval("RVS2"))
     out.append(at_most("FP-17", "PA2 current at the DSK clamp / FT max", i_in / mcu.I_INJ_FTE, 1.0, "", "for ~50 ns"))

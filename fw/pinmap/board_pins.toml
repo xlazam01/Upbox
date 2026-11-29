@@ -29,6 +29,8 @@ bias = "pull-down"
 bias = "pull-down"
 [mcu.HSWAP_UVLO_LATCH]
 bias = "pull-down"  # not latched at reset (#32)
+[mcu.SERVO_DE]
+bias = "pull-down"  # servo bus buffer off (high-Z) in reset and in the bootloader (review 2026-11-29, 1.6)
 [mcu.ENN_BASE]
 bias = "pull-up"  # drivers disabled at reset
 [mcu.ENN_EXT]

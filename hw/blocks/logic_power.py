@@ -29,8 +29,8 @@ Open: USB data pairs route as 90 Ω differential at layout; U1 sits next to the 
 
 # role -> LCSC, as in DESIGN of hw/calc/logic_power.py
 CODES = {"RTAP": "C17928", "FTAP": "C45157", "DTAP": "C95872", "UESD": "C7519", "CVBUS": "C1525", "FUSB": "C75464", "QUSB": "C15127",
-         "RQG": "C25744", "DQG": "C22395557", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538",
-         "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C49678", "CBOOT": "C1525",
+         "RQG": "C25744", "DQG": "C22395557", "RCC1": "C25905", "RCC2": "C25905", "RSH": "C26083", "CSH": "C1538", "RCS": "C26083", "CCS": "C307331", "CVB": "C1525",
+         "RVB1": "C25779", "RVB2": "C25794", "UBUCK": "C524782", "CIN1": "C377773", "CIN2": "C307331", "CBOOT": "C1525",
          "LBUCK": "C285792", "COUT": "C45783", "RFBT": "C25794", "RFBB": "C25768"}
 
 FUNCTION = """Makes the 3.3 V logic rail +3V3 for both boards, and takes the USB-C connection to the Host.
@@ -116,10 +116,14 @@ def build():
     rvb1 = res("R6", "RVB1", "33k", (40, yv + 3))
     rvb2 = res("R7", "RVB2", "51k", (40, yv + 9))
     p.junction((40, yv))
-    p.wire(rvb1.pin(2), (50, rvb1.pin(2)[1]))
+    cvb = cap("C7", "CVB", "100nF 16V X7R", (48, yv + 9), C0402,   # at the MCU pin (review 2026-11-29, 1.7)
+              txt={"Reference": (2, -1, "left"), "Value": (2, 1, "left")})
+    p.wire(rvb1.pin(2), cvb.pin(1), (56, rvb1.pin(2)[1]))
     p.junction(rvb1.pin(2))
+    p.junction(cvb.pin(1))
     gnd(rvb2.pin(2))
-    p.hlabel("VBUS_SENSE", (50, rvb1.pin(2)[1]), "output", 0)
+    gnd(cvb.pin(2))
+    p.hlabel("VBUS_SENSE", (56, rvb1.pin(2)[1]), "output", 0)
 
     uesd = part("Power_Protection:USBLC6-2SC6", "U1", "UESD", "USBLC6-2SC6", (34, 128), 0,
                 "Package_TO_SOT_SMD:SOT-23-6", txt={"Reference": (5, 4, "left"), "Value": (5, 5.5, "left")})
@@ -153,12 +157,22 @@ def build():
     p.junction(rsh.pin(1))
     gnd(rsh.pin(2))
     gnd(csh.pin(2))
+    # case bond (review 2026-11-29, 1.5): the extrusion to GND through 1 MΩ ‖ 100 nF, from a wire pad to an end-plate screw
+    rcs = res("R10", "RCS", "1M", (96, 145), 0)
+    ccs = cap("C8", "CCS", "100nF 50V X7R", (106, 145), C0402)
+    tpc = p.part("Connector:TestPoint", "TP3", "CASE", (86, 142), 0, "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm",
+                 Role="TPCASE", txt={"Reference": (-8, -3, "left"), "Value": (-8, -1.4, "left")})
+    tpc.in_bom = False
+    p.wire(tpc.pin(1), rcs.pin(1), ccs.pin(1))
+    p.junction(rcs.pin(1))
+    gnd(rcs.pin(2))
+    gnd(ccs.pin(2))
 
     # ---------------------------------------------------------------- buck (Fig 18): CIN1 || CIN2, EN to VIN, CBOOT, L, COUT, FB
     ub = part("Regulator_Switching:LMR50410", "U2", "UBUCK", "TPS560430X", (134, 74), 0, "Package_TO_SOT_SMD:SOT-23-6",
               txt={"Reference": (3, 10, "left"), "Value": (3, 11.5, "left")})
     cin1 = cap("C2", "CIN1", "2.2uF 50V X5R", (88, 73), C0805)
-    cin2 = cap("C3", "CIN2", "100nF 50V X7R", (106, 73), C0805)
+    cin2 = cap("C3", "CIN2", "100nF 50V X7R", (106, 73), C0402)
     vin, en = ub.pin(5), ub.pin(4)
     p.wire((bus, 70), cin1.pin(1), cin2.pin(1), (122, 70), vin)
     for q in ((bus, 70), cin1.pin(1), cin2.pin(1)):

@@ -1019,10 +1019,6 @@
 		(uuid "37aff065-267b-5b41-b542-af71f03e8df7")
 	)
 	(no_connect
-		(at 30.48 93.98)
-		(uuid "2bc4fb28-2635-58f3-8c61-70c6e9aa77b1")
-	)
-	(no_connect
 		(at 30.48 96.52)
 		(uuid "e6f50f49-2eb5-5a46-9127-579dcc3d2bc6")
 	)
@@ -1176,23 +1172,33 @@
 	)
 	(wire
 		(pts
-			(xy 30.48 91.44) (xy 38.1 91.44)
+			(xy 30.48 91.44) (xy 55.88 91.44)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "33234ca2-2433-5c3a-82ea-0ed29930001f")
+		(uuid "107f1d0d-60b2-554b-8fd1-95a221e4c0bf")
 	)
 	(wire
 		(pts
-			(xy 38.1 91.44) (xy 38.1 93.98)
+			(xy 30.48 93.98) (xy 38.1 93.98)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c667e0ea-52c2-5f8c-a9bd-381a3e8d25ce")
+		(uuid "8349fd2e-21c1-578d-bf2a-1527e7f5d694")
+	)
+	(wire
+		(pts
+			(xy 38.1 93.98) (xy 38.1 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9849ff1d-541d-5310-b95d-09d27f710931")
 	)
 	(wire
 		(pts
@@ -1273,6 +1279,16 @@
 			(type default)
 		)
 		(uuid "c72689aa-70bb-52f5-8d1a-c34ddb13f90b")
+	)
+	(wire
+		(pts
+			(xy 152.4 55.88) (xy 137.16 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fe8e42d9-7736-59b0-b262-c90822a669ab")
 	)
 	(wire
 		(pts
@@ -1384,6 +1400,16 @@
 		)
 		(uuid "a9c31c32-27d1-574e-9569-a46b03c5c392")
 	)
+	(label "SERVO_DE"
+		(at 55.88 91.44 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5df48f96-79f1-58ec-aaf9-e5a59dfb6a68")
+	)
 	(label "SERVO_EFUSE_EN"
 		(at 55.88 132.08 0)
 		(effects
@@ -1453,6 +1479,16 @@
 			(justify right bottom)
 		)
 		(uuid "d4e52e75-ce4b-5058-8e65-252dd9d52350")
+	)
+	(label "SERVO_DE"
+		(at 137.16 55.88 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "fa8d5f76-e629-5075-82fb-b970141f048a")
 	)
 	(label "SERVO_EFUSE_FLT"
 		(at 205.74 53.34 0)
@@ -2220,7 +2256,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 38.1 93.98 0)
+		(at 38.1 96.52 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2230,7 +2266,7 @@
 		(dnp no)
 		(uuid "b9dc750f-ec5c-58fa-8f36-80c9a9149d78")
 		(property "Reference" "#PWR4"
-			(at 38.1 100.33 0)
+			(at 38.1 102.87 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2241,7 +2277,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 38.1 97.79 0)
+			(at 38.1 100.33 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -2251,7 +2287,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 38.1 93.98 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2262,7 +2298,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 38.1 93.98 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2273,7 +2309,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 38.1 93.98 0)
+			(at 38.1 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2647,6 +2683,16 @@
 		(pin "SERVO_EN" input
 			(at 152.4 53.34 180)
 			(uuid "4d149bf7-d1ca-57a1-a08a-e930500710da")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "SERVO_DE" input
+			(at 152.4 55.88 180)
+			(uuid "2b007a22-ac76-54dc-b420-976bd6cafed7")
 			(effects
 				(font
 					(size 1.27 1.27)

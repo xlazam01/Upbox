@@ -3569,6 +3569,12 @@
 		(uuid "6217967a-a787-55b9-bb28-422b5409f3e0")
 	)
 	(junction
+		(at 172.72 111.76)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "902e713d-32ce-59d5-8e9f-fb7b6f59e9eb")
+	)
+	(junction
 		(at 200.66 91.44)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3603,6 +3609,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "a09501be-a9ae-51a4-98c5-6ac5a8c642fc")
+	)
+	(junction
+		(at 233.68 157.48)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "3fb2225f-13b6-54f6-9f8f-5b6f9513fb7b")
 	)
 	(junction
 		(at 246.38 66.04)
@@ -3828,13 +3840,23 @@
 	)
 	(wire
 		(pts
-			(xy 162.56 111.76) (xy 175.26 111.76)
+			(xy 162.56 111.76) (xy 172.72 111.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6e953348-0d52-5246-bc82-bc193847df25")
+		(uuid "7a5344c9-9ac9-5cc4-b7e4-644a0cf0c231")
+	)
+	(wire
+		(pts
+			(xy 172.72 111.76) (xy 182.88 111.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9804971c-552a-5248-98cf-d9aee46aef58")
 	)
 	(wire
 		(pts
@@ -3935,6 +3957,26 @@
 			(type default)
 		)
 		(uuid "91f7d934-b126-590a-a7a0-1d76ab1f53f2")
+	)
+	(wire
+		(pts
+			(xy 220.98 157.48) (xy 233.68 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1103c857-76e0-53d2-883c-4625f9c69501")
+	)
+	(wire
+		(pts
+			(xy 233.68 157.48) (xy 246.38 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5a9dd532-5be2-56fc-93bb-5b3acc833f19")
 	)
 	(wire
 		(pts
@@ -4180,7 +4222,7 @@
 	)
 	(hierarchical_label "VBUS_SENSE"
 		(shape output)
-		(at 175.26 111.76 0)
+		(at 182.88 111.76 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5365,6 +5407,120 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 172.72 115.57 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "59d74bcc-de52-5f4c-b91c-ac30dff7d928")
+		(property "Reference" "C7"
+			(at 175.26 114.3 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF 16V X7R"
+			(at 175.26 116.84 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CVB"
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CL05B104KO5NNNC"
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 172.72 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5824ddf3-2c94-5e0b-b1d6-724adb2780ad")
+		)
+		(pin "2"
+			(uuid "ffc672e4-2c68-599b-a3ec-ec417548901b")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "C207")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 162.56 119.38 0)
 		(unit 1)
@@ -5436,6 +5592,83 @@
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
 					(reference "#PWR201")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 172.72 119.38 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f79d4c6b-9c34-5de8-b5b2-3495aac1c92e")
+		(property "Reference" "#PWR2"
+			(at 172.72 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 172.72 123.19 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 172.72 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 172.72 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 172.72 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7a0a6df8-3560-5089-a20f-94ed23fc4c34")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "#PWR202")
 					(unit 1)
 				)
 			)
@@ -5577,8 +5810,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f79d4c6b-9c34-5de8-b5b2-3495aac1c92e")
-		(property "Reference" "#PWR2"
+		(uuid "e7d56488-7f33-595b-a0e5-174915943e6c")
+		(property "Reference" "#PWR3"
 			(at 154.94 153.67 0)
 			(hide yes)
 			(show_name no)
@@ -5633,12 +5866,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "7a0a6df8-3560-5089-a20f-94ed23fc4c34")
+			(uuid "cb4d3dc1-bf11-5aa7-836b-11988773a28a")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR202")
+					(reference "#PWR203")
 					(unit 1)
 				)
 			)
@@ -5768,8 +6001,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "e7d56488-7f33-595b-a0e5-174915943e6c")
-		(property "Reference" "#PWR3"
+		(uuid "c99459f2-3ae8-5984-9214-0cd550cf9736")
+		(property "Reference" "#PWR4"
 			(at 147.32 121.92 0)
 			(hide yes)
 			(show_name no)
@@ -5824,12 +6057,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "cb4d3dc1-bf11-5aa7-836b-11988773a28a")
+			(uuid "b449a6aa-ec4d-5b97-ab78-7ae558c95273")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR203")
+					(reference "#PWR204")
 					(unit 1)
 				)
 			)
@@ -5959,8 +6192,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "c99459f2-3ae8-5984-9214-0cd550cf9736")
-		(property "Reference" "#PWR4"
+		(uuid "016780fd-f70e-53e7-b931-4e276b9924d1")
+		(property "Reference" "#PWR5"
 			(at 203.2 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -6015,12 +6248,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b449a6aa-ec4d-5b97-ab78-7ae558c95273")
+			(uuid "3ab7374e-c485-5eda-8ea8-ea916a707449")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR204")
+					(reference "#PWR205")
 					(unit 1)
 				)
 			)
@@ -6150,8 +6383,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "016780fd-f70e-53e7-b931-4e276b9924d1")
-		(property "Reference" "#PWR5"
+		(uuid "ce72b810-37b3-58ad-b69b-e77a216f0aee")
+		(property "Reference" "#PWR6"
 			(at 203.2 161.29 0)
 			(hide yes)
 			(show_name no)
@@ -6206,12 +6439,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "3ab7374e-c485-5eda-8ea8-ea916a707449")
+			(uuid "fd9ac1c3-3576-5062-a0bf-01498e08106d")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR205")
+					(reference "#PWR206")
 					(unit 1)
 				)
 			)
@@ -6455,8 +6688,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ce72b810-37b3-58ad-b69b-e77a216f0aee")
-		(property "Reference" "#PWR6"
+		(uuid "fce5dd1f-682e-572e-abe7-9ffc8fb80895")
+		(property "Reference" "#PWR7"
 			(at 233.68 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -6511,12 +6744,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "fd9ac1c3-3576-5062-a0bf-01498e08106d")
+			(uuid "e26e669d-4ad4-5550-a32b-54c3c0b2a9d9")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR206")
+					(reference "#PWR207")
 					(unit 1)
 				)
 			)
@@ -6532,8 +6765,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "fce5dd1f-682e-572e-abe7-9ffc8fb80895")
-		(property "Reference" "#PWR7"
+		(uuid "ad4de902-690e-57d4-9740-45a178d7308b")
+		(property "Reference" "#PWR8"
 			(at 246.38 146.05 0)
 			(hide yes)
 			(show_name no)
@@ -6588,12 +6821,483 @@
 			)
 		)
 		(pin "1"
-			(uuid "e26e669d-4ad4-5550-a32b-54c3c0b2a9d9")
+			(uuid "dc2bd056-231f-5a37-a118-5065988c6615")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR207")
+					(reference "#PWR208")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 233.68 161.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1fdd1ef8-0d7b-5646-a21c-ec0fcbe8691f")
+		(property "Reference" "R10"
+			(at 236.22 160.274 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1M"
+			(at 236.22 162.306 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "RCS"
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402WGF1004TCE"
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C26083"
+			(at 233.68 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6dea9b9f-040f-535a-9022-c01f8e794fd6")
+		)
+		(pin "2"
+			(uuid "ed9b375e-2ff1-5f6c-9cba-00460d7bd6da")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "R210")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 246.38 161.29 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8866c68d-82e9-58c6-b43c-4d4cc1f06ee6")
+		(property "Reference" "C8"
+			(at 249.555 160.274 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF 50V X7R"
+			(at 249.555 162.306 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "CCS"
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CL05B104KB54PNC"
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C307331"
+			(at 246.38 161.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "77ce59c5-2139-5078-8f0c-b32167025d92")
+		)
+		(pin "2"
+			(uuid "c2be812d-6eb1-5dee-9a28-03fe4df15046")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "C208")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 220.98 157.48 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "60821683-45b5-577e-a73e-5e0719463608")
+		(property "Reference" "TP3"
+			(at 210.82 153.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "CASE"
+			(at 210.82 155.702 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+			(at 220.98 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 220.98 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "test point"
+			(at 220.98 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "TPCASE"
+			(at 220.98 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2bff3515-3c48-5d3c-b8a0-c66801b4b7ff")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "TP203")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 233.68 165.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b51d078f-52d2-5ecd-9770-a6117fddd291")
+		(property "Reference" "#PWR9"
+			(at 233.68 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 233.68 168.91 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 233.68 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 233.68 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 233.68 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4d85469b-2117-5745-b1d2-be2e3f38c9f2")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "#PWR209")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 246.38 165.1 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "6f67c67e-111c-5923-86de-f85b11f58a8e")
+		(property "Reference" "#PWR10"
+			(at 246.38 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 246.38 168.91 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 246.38 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 246.38 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 246.38 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "34cdfa47-ba21-539a-8b1b-23b1e687a8e3")
+		)
+		(instances
+			(project "logic_power_test"
+				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
+					(reference "#PWR210")
 					(unit 1)
 				)
 			)
@@ -6872,7 +7576,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 246.38 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -6916,7 +7620,7 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 246.38 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -6927,7 +7631,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C307331"
 			(at 246.38 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -6963,8 +7667,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "ad4de902-690e-57d4-9740-45a178d7308b")
-		(property "Reference" "#PWR8"
+		(uuid "d7ea6310-58f1-5eeb-ab28-935d5c0c5162")
+		(property "Reference" "#PWR11"
 			(at 223.52 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -7019,12 +7723,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "dc2bd056-231f-5a37-a118-5065988c6615")
+			(uuid "fb20727d-8b82-5a9c-8891-5e612093d4c8")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR208")
+					(reference "#PWR211")
 					(unit 1)
 				)
 			)
@@ -7040,8 +7744,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "b51d078f-52d2-5ecd-9770-a6117fddd291")
-		(property "Reference" "#PWR9"
+		(uuid "f1c2b894-7b0c-5f72-a6f3-f0f875dfbdf7")
+		(property "Reference" "#PWR12"
 			(at 246.38 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -7096,12 +7800,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "4d85469b-2117-5745-b1d2-be2e3f38c9f2")
+			(uuid "f5e2da55-e9a2-568f-84f6-f8c7e0af8b35")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR209")
+					(reference "#PWR212")
 					(unit 1)
 				)
 			)
@@ -7117,8 +7821,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "6f67c67e-111c-5923-86de-f85b11f58a8e")
-		(property "Reference" "#PWR10"
+		(uuid "5bb2457e-6ca1-5e96-bb38-4acfe36b8604")
+		(property "Reference" "#PWR13"
 			(at 281.94 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -7173,12 +7877,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "34cdfa47-ba21-539a-8b1b-23b1e687a8e3")
+			(uuid "434e952c-78b4-5c21-939d-7ea53eb4f2fc")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR210")
+					(reference "#PWR213")
 					(unit 1)
 				)
 			)
@@ -7762,8 +8466,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "d7ea6310-58f1-5eeb-ab28-935d5c0c5162")
-		(property "Reference" "#PWR11"
+		(uuid "775004ab-e91d-52a7-8c00-3be676f75fe9")
+		(property "Reference" "#PWR14"
 			(at 332.74 85.09 0)
 			(hide yes)
 			(show_name no)
@@ -7818,12 +8522,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "fb20727d-8b82-5a9c-8891-5e612093d4c8")
+			(uuid "e82d22fd-12ac-54f9-93f8-7d057d43a8fe")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR211")
+					(reference "#PWR214")
 					(unit 1)
 				)
 			)
@@ -7839,8 +8543,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "f1c2b894-7b0c-5f72-a6f3-f0f875dfbdf7")
-		(property "Reference" "#PWR12"
+		(uuid "af1cdcc2-f903-5b17-8ab2-a488505d7e2a")
+		(property "Reference" "#PWR15"
 			(at 355.6 92.71 0)
 			(hide yes)
 			(show_name no)
@@ -7895,12 +8599,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f5e2da55-e9a2-568f-84f6-f8c7e0af8b35")
+			(uuid "e3b31f34-cf74-5c21-b55d-3be5eabc1155")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR212")
+					(reference "#PWR215")
 					(unit 1)
 				)
 			)
@@ -7994,8 +8698,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "5bb2457e-6ca1-5e96-bb38-4acfe36b8604")
-		(property "Reference" "#PWR13"
+		(uuid "87118742-7fc9-534d-858f-06079deb02e7")
+		(property "Reference" "#PWR16"
 			(at 373.38 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -8050,12 +8754,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "434e952c-78b4-5c21-939d-7ea53eb4f2fc")
+			(uuid "2578748a-c31e-5022-9ef3-13e27077e5fa")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR213")
+					(reference "#PWR216")
 					(unit 1)
 				)
 			)
@@ -8326,8 +9030,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "775004ab-e91d-52a7-8c00-3be676f75fe9")
-		(property "Reference" "#PWR14"
+		(uuid "b58ff82e-f7f1-5abe-a01d-7d9d89853493")
+		(property "Reference" "#PWR17"
 			(at 182.88 186.69 0)
 			(hide yes)
 			(show_name no)
@@ -8382,12 +9086,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "e82d22fd-12ac-54f9-93f8-7d057d43a8fe")
+			(uuid "f13a88d9-0d42-515a-a57a-1afc5c975b2f")
 		)
 		(instances
 			(project "logic_power_test"
 				(path "/df0a6bc2-35d7-5a18-836b-09788de6be19/65073904-34db-5e0e-8bd6-f4033b39193f"
-					(reference "#PWR214")
+					(reference "#PWR217")
 					(unit 1)
 				)
 			)

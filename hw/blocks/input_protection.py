@@ -25,7 +25,7 @@ Status: REVIEW
 Interface: VIN_RAW, HSWAP_UVLO_LATCH (in); +12V_TAP, HSWAP_PGD, INA_ALERT (out); I2C_INT_SDA, I2C_INT_SCL (bidir, INA226 at 0x40); +12V_IN, +3V3, GND (system rails, +12V_IN driven here)
 Key refs: LM74800-Q1 SNOSD95C Fig 10-1 p19; LM5069 SNVS452G Fig 27 p17, Option B p23; values and checks hw/calc/input_protection.py; deviations in REQ-IP (approved on PR #55 and #123)
 Package exceptions: Q1, Q2, Q4 (D2PAK-7 power FETs), R1, R17 (2512 shunts, 3 W), C7 (470 µF electrolytic, PB-09), C5 (CTIMER 470 nF 50 V 0805, the Basic part shared with CCAP, #151)
-Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09)
+Bulk capacitors: C7 (CBULK, +12V_IN bulk for PB-09), C9, C10, C11 (CRET, +12V_IN plane to GND where signals change layer)
 Project symbols: UpBox:Q_NMOS_D2PAK7 for Q1, Q2, Q4: no stock symbol has the Infineon D2PAK-7 pinout (G 1, D 4 and tab, S 2 3 5 6 7). UpBox:LM74800 for U1: no stock symbol. Project footprint: UpBox:Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm for U1 (#153).
 Open: shunt Kelvin traces by pad layout (2-terminal part); QRP, QOV and QHS tabs need the thermal path; U1 exposed pad (RTN) stays unconnected; CBULK (10.2 mm) stays outside the Extension Module area."""
 
@@ -58,12 +58,12 @@ def lcsc(code):
 
 
 # role -> LCSC, as in DESIGN of hw/calc/input_protection.py
-CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C49678",
-         "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C49678",
-         "DTVS": "C310019", "RSHUNT": "C2903482", "RSHUNT2": "C2903482", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C49678",
+CODES = {"DTVSIN": "C94463", "URP": "C3215600", "QRP": "C500543", "QOV": "C500543", "CIN": "C49678", "CVS": "C307331",
+         "CCAP": "C13967", "RSVT1": "C25794", "RSVT2": "C25867", "RSVB1": "C25879", "RSVB2": "C25879", "CCATH": "C307331",
+         "DTVS": "C310019", "RSHUNT": "C2903482", "RSHUNT2": "C2903482", "UHS": "C2653582", "QHS": "C3289286", "CHS": "C307331",
          "RPWR": "C25792", "CTIMER": "C13967", "RUV1": "C25756", "RUV2": "C25905", "ROV1": "C25768",
-         "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25741", "RPGD": "C25744",
-         "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030"}
+         "ROV2": "C4109", "ROV3": "C25879", "QLATCH": "C8545", "RLATCH": "C25900", "RPGD": "C25744",
+         "RALERT": "C25744", "UMON": "C49851", "CMON": "C1525", "CBULK": "C976030", "CRET": "C307331"}
 
 
 def code(role):
@@ -120,7 +120,7 @@ def build():
     p.junction((61, vsns[1]))
     p.wire(dgate, (63, dgate[1]), (63, y + 8), (52, y + 8), qrp.pin(1))
     # common drain: QRP and QOV drains, C and VS, CVS to GND, CCAP from CAP to VS
-    cvs = cap("C8", "CVS", "100nF 50V X7R", (70, y + 17), C0805)
+    cvs = cap("C8", "CVS", "100nF 50V X7R", (70, y + 17), C0402)
     ccap = p.part("Device:C", "C2", "470nF 50V X7R", (90, cp[1]), 90, C0805, Role="CCAP",
                   txt={"Reference": (0, 2.4, None), "Value": (0, 4, None)}, **lcsc(code("CCAP")))
     p.wire(qrp.pin(4), (66, y), qov.pin(4))
@@ -150,7 +150,7 @@ def build():
     # ---------------------------------------------------------------- +12V_TAP: TVS, cathode cap, tap label
     dtvs = p.part("Diode:1.5SMCxxA", "D1", "SMCJ16A", (104, y + 3), 270, "Diode_SMD:D_SMC", Role="DTVS",
                   **lcsc(code("DTVS")))
-    ccath = cap("C3", "CCATH", "100nF 50V X7R", (114, y + 3), C0805,
+    ccath = cap("C3", "CCATH", "100nF 50V X7R", (114, y + 3), C0402,
                 txt={"Reference": (2, 0, "left"), "Value": (0, 8, None)})
     for q in (dtvs, ccath):
         gnd(q.pin(2))
@@ -203,7 +203,7 @@ def build():
                  txt={"Reference": (-1, -5, "right"), "Value": (1, -5, "left")}, Role="QHS", **lcsc(code("QHS")))
     uhs = p.part("Power_Management:LM5069MM-2", "U2", "LM5069-2", (178, y + 25), 0, MSOP10,
                  txt={"Reference": (3, 11, "left"), "Value": (3, 12.5, "left")}, Role="UHS", **lcsc(code("UHS")))
-    chs = cap("C4", "CHS", "100nF 50V X7R", (156, y + 13), C0805)
+    chs = cap("C4", "CHS", "100nF 50V X7R", (156, y + 13), C0402)
     p.wire(qov.pin(2), (100, y), (104, y), (114, y), (120, y), (125, y), (145, y), (158, y), (160, y), s1)
     for x in (100, 104, 114, 120, 125, 145, 160):
         p.junction((x, y))
@@ -237,6 +237,12 @@ def build():
     flag((207, y - 4))
     gnd(cbulk.pin(2))
     rail("+12V", "+12V_IN", (214, y))
+    # return-path capacitors between the +12V_IN plane (L3) and GND, placed at the MCU and the USB corner where
+    # B.Cu signals change layer (review 2026-11-29, 1.7)
+    for i in range(3):
+        cr = cap(f"C{9 + i}", "CRET", "100nF 50V X7R", (250 + 18 * i, y + 3), C0402)
+        rail("+12V", "+12V_IN", cr.pin(1))
+        gnd(cr.pin(2))
 
     # PGD pull-up, power limit, fault timer
     pgd, pw, tmr = uhs.pin(8), uhs.pin(7), uhs.pin(6)
@@ -269,7 +275,7 @@ def build():
     ly = y + 16  # the latch sits below the LM74800 (#123)
     qlat = p.part("Transistor_FET:2N7002", "Q3", "2N7002", (106, ly + 36), 0, "Package_TO_SOT_SMD:SOT-23",
                   txt={"Reference": (5, -1, "left"), "Value": (5, 1, "left")}, Role="QLATCH", **lcsc(code("QLATCH")))
-    rlat = res("R4", "RLATCH", "100k", (96, ly + 39))
+    rlat = res("R4", "RLATCH", "4.7k", (96, ly + 39))
     p.wire((125, y), ruv1.pin(1))
     p.wire(ruv1.pin(2), (125, y + 20), (125, ly + 32), (125, ly + 45), (165, ly + 45), (165, uv[1]), uv)
     p.wire((125, y + 20), ruv2.pin(1))

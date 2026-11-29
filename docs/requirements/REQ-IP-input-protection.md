@@ -78,7 +78,7 @@ The deviations below were approved by MartinLaza on 2026-10-25 (PR #55): the hot
 | HGATE slew (#123) | R4 100 Ω + CdVdT 10 nF | none | The HGATE source current (39–75 µA) already ramps QOV over milliseconds; the LM5069 does the inrush control for `+12V_IN` |
 | EN/UVLO (#123; doc aligned on #151, STRICT2-11) | ON/OFF input; "connect to VS for always ON" (SNOSD95C p3) | tied to A (`VIN_RAW`), always on | The LM5069 UVLO and the MCU latch do the on/off control. A instead of VS gives the same always-on behaviour and stays inside the absolute maximum on a reversed input (EN/UVLO between V(A) and 70 V + V(A) when V(A) ≤ 0, SNOSD95C p4) |
 | Bulk capacitor | not shown | 470 µF 35 V electrolytic, D10 × 10.2 mm | PB-09 needs about 330 µF; 376 µF at −20 % |
-| Latch | Figure 26 shutdown control | 2N7002 on UVLO, 100 kΩ gate pull-down | The MCU-held latch from #32; off when the MCU has no supply |
+| Latch | Figure 26 shutdown control | 2N7002 on UVLO, 4.7 kΩ gate pull-down | The MCU-held latch from #32; off when the MCU has no supply. 4.7 kΩ (was 100 kΩ) keeps the gate under 0.55 V against the pull-up the ROM bootloader puts on PD0, so +12V_IN stays on during a firmware update (review 2026-11-29) |
 
 ## Open points
 

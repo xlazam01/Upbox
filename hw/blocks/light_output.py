@@ -14,7 +14,7 @@ with open(pathlib.Path(__file__).resolve().parent.parent / "parts.toml", "rb") a
     PARTS = tomllib.load(_f)["parts"]
 
 R0402, R1206 = "Resistor_SMD:R_0402_1005Metric", "Resistor_SMD:R_1206_3216Metric"
-C0402, C0805 = "Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0805_2012Metric"
+C0402, C0603 = "Capacitor_SMD:C_0402_1005Metric", "Capacitor_SMD:C_0603_1608Metric"
 
 NOTE = """Light Output (LED sink, ADR 0013)
 Purpose: low-side linear current sink for the Flat Panel's LED panel on pin 3, 0-150 mA: TLV333 zero-drift amplifier, BCP56-16 NPN, 1 Ω shunt. The setpoint comes from PA4 (DAC, or filtered PWM on a G0B0) through a 100 k / 4.7 k divider with 470 nF. LIGHT_EN from the expander powers the amplifier through 100 Ω and 100 nF, so the sink is off while the expander is in reset or the line is low. The pin 3 voltage goes to PA2 through 100 k / 15 k for the firmware power cap (0.6 W) and short detection. PESD24VS1UL on pin 3 at the connector. The panel's anode is on pin 2 (Servo Rail sheet); 5 V panels get a buck in the cover.
@@ -22,13 +22,13 @@ Requirements: FP-01, FP-07, FP-08, FP-10, FP-11, FP-14, FP-15, FP-16, FP-17 (doc
 Status: REVIEW
 Interface: LIGHT_EN, LIGHT_SET (in); LIGHT_VSENSE (out); LIGHT_K (bidir); GND (system rail)
 Key refs: TLV333 SBOS751 7.7; BCP56 BCP56T1/D Rev 16; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)
-Package exceptions: R16 (RS 1206 for the shunt power), R24 (RSUP 100 Ω, the Basic part is 1206), C11 (CSET 470 nF, the Basic part is 0805), Q4 (SOT-223 with collector copper for the heat)
+Package exceptions: R16 (RS 1206 for the shunt power), C11 (CSET 470 nF 25 V 0603, the smallest Basic part), Q4 (SOT-223 with collector copper for the heat)
 Symbol stand-in: U3 is the stock MCP6001-OT symbol (same SOT-23-5 pins: 1 OUT, 2 V-, 3 +IN, 4 -IN, 5 V+) valued TLV333; D3 is the stock PESD5V0S1UL symbol valued PESD24VS1UL.
 Open: Q4 needs about 300 mm² of collector copper on F.Cu and B.Cu (REQ-FP open point 1); D3 next to the Flat Panel connector at layout."""
 
 # role -> LCSC, as in LIGHT of hw/calc/flat_panel.py
-CODES = {"UA": "C473369", "CDEC": "C307331", "REN": "C25741", "RSUP": "C17901", "Q1": "C16602", "RS": "C17928", "RB": "C25117",
-         "RF": "C11702", "CF": "C15195", "RSET1": "C25741", "RSET2": "C25900", "CSET": "C13967",
+CODES = {"UA": "C473369", "CDEC": "C307331", "REN": "C25741", "RSUP": "C25076", "Q1": "C16602", "RS": "C17928", "RB": "C25117",
+         "RF": "C11702", "CF": "C15195", "RSET1": "C25741", "RSET2": "C25908", "CSET": "C1623",
          "RVS1": "C25741", "RVS2": "C25756", "CVS": "C307331", "DSK": "C477994"}
 
 FUNCTION = """The Light Output for the Flat Panel: a constant current of 0-150 mA through the LED panel, sunk on pin 3.
@@ -85,8 +85,8 @@ def build():
     rset1 = res("R19", "RSET1", "100k", (60, ys), 90, txt=side)
     p.hlabel("LIGHT_SET", (40, ys), "input", 180)
     p.wire((40, ys), rset1.pin(1))
-    rset2 = res("R20", "RSET2", "4.7k", (72, ys + 6))
-    cset = cap("C11", "CSET", "470nF 50V X7R", (82, ys + 6), fp=C0805)
+    rset2 = res("R20", "RSET2", "5.6k", (72, ys + 6))
+    cset = cap("C11", "CSET", "470nF 25V X7R", (82, ys + 6), fp=C0603)
     p.wire(rset1.pin(2), (72, ys), (82, ys), vin_p)
     for q in (rset2, cset):
         p.junction((q.pin(1)[0], ys))
@@ -98,7 +98,7 @@ def build():
     p.hlabel("LIGHT_EN", (40, yv), "input", 180)
     ren = res("R23", "REN", "100k", (56, yv + 6))
     cdec = cap("C13", "CDEC", "100nF 50V X7R", (92, yv + 6), txt={"Reference": (-2, -0.8, "right"), "Value": (-2, 0.8, "right")})
-    rsup = res("R24", "RSUP", "100R", (74, yv), 90, fp=R1206, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
+    rsup = res("R24", "RSUP", "100R", (74, yv), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
     p.wire((40, yv), (56, yv), rsup.pin(1))
     p.wire(rsup.pin(2), (92, yv), (vp[0], yv), vp)                 # RSUP + CDEC filter the expander line into V+
     for q in (ren, cdec):

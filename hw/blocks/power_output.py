@@ -70,7 +70,7 @@ def build():
     p.hlabel("IN_BIAS", (30, 54), "input", 180)
     p.hlabel("IN", (30, 60), "input", 180)
     p.hlabel("DEN", (30, 70), "input", 180)
-    rbias = res("R3", "RBIAS", "10k", "C25744", (60, 57), 0)
+    rbias = res("R3", "RBIAS", "4.7k", "C25900", (60, 57), 0)
     rin = res("R1", "RIN", "4.7k", "C25900", (90, 60), 90)
     rden = res("R2", "RDEN", "4.7k", "C25900", (90, 70), 90)
     p.wire((30, 54), rbias.pin(1))
@@ -82,7 +82,7 @@ def build():
 
     # supply: +12V_IN to VS with CVS to GND (Fig 37)
     v12((110, 50))
-    cvs = cap("C1", "CVS", "100nF 50V X7R", "C49678", (122, 57), C0805)
+    cvs = cap("C1", "CVS", "100nF 50V X7R", "C307331", (122, 57), C0402)
     p.wire((110, 50), (110, 54), u.pin(15))
     p.wire((110, 54), cvs.pin(1))
     p.junction((110, 54))
@@ -101,7 +101,7 @@ def build():
     v12(cvsg.pin(1))
 
     # output: COUT and RPD on OUT (Fig 37)
-    cout = cap("C3", "COUT", "10nF 50V X7R", "C1710", (146, 73), C0805)
+    cout = cap("C3", "COUT", "10nF 50V X7R", "C15195", (146, 73), C0402)
     rpd = res("R5", "RPD", "47k", "C25792", (162, 73), 0)
     p.wire(u.pin(8), cout.pin(1), rpd.pin(1), (190, 70))
     p.junction(cout.pin(1))
@@ -113,8 +113,8 @@ def build():
     # sense chain (Fig 37): IS -> RSENSE to GND -> RIS_PROT -> DZ1 clamp -> RADC -> CSENSE at the ADC end
     rs = res("R6", "RSENSE", "1.5k", "C25867", (104, 103), 0)
     rp = res("R7", "RIS_PROT", "470R", "C25117", (114, 100), 90)
-    dz = p.part("Device:D_Zener", "D1", "3.3V", (124, 103), 270, "Diode_SMD:D_SOD-123", Role="DZ1",
-                **lcsc("C19077421"))
+    dz = p.part("Device:D_Zener", "D1", "3.3V", (124, 103), 270, "Diode_SMD:D_SOD-323", Role="DZ1",
+                **lcsc("C19077437"))
     rad = res("R8", "RADC", "4.7k", "C25900", (134, 100), 90)
     cse = cap("C4", "CSENSE", "220pF 50V X7R", "C1530", (144, 103), C0402)
     p.wire(u.pin(4), (98, 72), (98, 100), rs.pin(1), rp.pin(1))

@@ -72,6 +72,7 @@ inline constexpr Pin kLinkSpare2{Port::B, 14};  // PB14 GPIO_Analog
 inline constexpr Pin kLinkSpare3{Port::B, 5};  // PB5 GPIO_Analog
 inline constexpr Pin kLinkSpare4{Port::B, 6};  // PB6 GPIO_Analog
 inline constexpr Pin kLinkSpare5{Port::D, 6};  // PD6 GPIO_Analog
+inline constexpr Pin kServoDe{Port::C, 1};  // PC1 GPIO_Output
 inline constexpr Pin kServoOut{Port::B, 8};  // PB8 USART3_TX
 inline constexpr std::uint8_t kServoOutAf = 4;  // USART3_TX
 inline constexpr Pin kStep1{Port::A, 6};  // PA6 S_TIM3_CH1

@@ -52,7 +52,7 @@ The Flat Panel Port pinout is ADR 0013's (it replaced ADR 0004's on #236). The X
 
 | Connector | Pinout |
 |---|---|
-| 12 V input, XT60PW-M | 1 = +, 2 = − (footprint pads 1 and 2) |
+| 12 V input, XT60PW-M | 1 = −, 2 = + (footprint pads 1 and 2; as the footprint's silkscreen and the + moulded on the part. Corrected on 2026-11-29, review 1.1: it was drawn 1 = +) |
 | Power Outputs, Micro-Fit 2×1 | 1 = switched 12 V, 2 = GND |
 | Stepper Channels, Micro-Fit 2×3 | 1 = GND, 2 = B2, 3 = A2, 4 = HOME, 5 = B1, 6 = A1: each coil pair in one column (2/5, 3/6). It's the pinout of the earlier UpBox boards (Upbox, UpboxAddon, UpboxCompactV2), so motor cables carry over (MartinLaza, 2026-10-30, #198; replaces PR #76's 1 = A1 … 6 = GND) |
 | Dew Channels, RCA | centre = switched 12 V, shell = GND |

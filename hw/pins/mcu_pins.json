@@ -111,9 +111,9 @@
    "number": 14,
    "name": "PC1",
    "type": "I/O",
-   "net": null,
-   "signal": null,
-   "bias": null
+   "net": "SERVO_DE",
+   "signal": "GPIO_Output",
+   "bias": "pull-down"
   },
   {
    "number": 15,

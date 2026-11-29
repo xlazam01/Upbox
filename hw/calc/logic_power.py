@@ -4,6 +4,7 @@ Run `python hw/calc/logic_power.py` for the report that goes into the design not
 Chain (#37): +12V_TAP -> RTAP -> 1 A fuse -> M7 ───┐
              USB VBUS -> USBLC6 -> 500 mA PTC -> AO3401A (gate on +12V_TAP, 8.2 V zener G-S) ─┴─ TPS560430X -> +3V3
 Application circuit: TPS560430 SLVSE22B Figure 18 p15, Table 1 p15 (3.3 V at 1.1 MHz), design procedure p16-19."""
+import esd
 import input_protection as ip
 import power_output as po
 from calc import Param, assume, at_least, at_most, decided, ds, load_parts
@@ -120,8 +121,9 @@ DESIGN = {
     "UESD": ("C7519", None), "CVBUS": ("C1525", 100e-9), "FUSB": ("C75464", None), "QUSB": ("C15127", None), "RQG": ("C25744", 10e3),
     "DQG": ("C22395557", None),
     "RCC1": ("C25905", 5.1e3), "RCC2": ("C25905", 5.1e3), "RSH": ("C26083", 1e6), "CSH": ("C1538", 4.7e-9),
+    "RCS": ("C26083", 1e6), "CCS": ("C307331", 100e-9), "CVB": ("C1525", 100e-9),  # case bond, VBUS_SENSE filter (review 2026-11-29)
     "RVB1": ("C25779", 33e3), "RVB2": ("C25794", 51e3),
-    "UBUCK": ("C524782", None), "CIN1": ("C377773", 2.2e-6), "CIN2": ("C49678", 100e-9), "CBOOT": ("C1525", 100e-9),
+    "UBUCK": ("C524782", None), "CIN1": ("C377773", 2.2e-6), "CIN2": ("C307331", 100e-9), "CBOOT": ("C1525", 100e-9),
     "LBUCK": ("C285792", 15e-6), "COUT": ("C45783", 22e-6), "RFBT": ("C25794", 51e3), "RFBB": ("C25768", 22e3),
 }
 R_TOL = 0.01
@@ -280,6 +282,12 @@ def checks():
         out.append(at_least("LP-13", f"{ref} rating / tap voltage", part(ref)["voltage_v"] / VIN_TAP_MAX, 2.0, ""))
     out.append(at_least("LP-13", "CBOOT rating", part("CBOOT")["voltage_v"], 16, "V", "SLVSE22B 9.2.2.7"))
     out.append(at_least("LP-13", "CSH rating / VBUS max", part("CSH")["voltage_v"] / V_VBUS_MAX, 2.0, ""))
+    # case bond (review 2026-11-29, 1.5): a level 4 air discharge on the extrusion lands on CCS (and RCS across it)
+    v_case = esd.step_on(val("CCS") * 0.9)
+    out.append(at_least("LP-13", "CCS rating / voltage a level 4 contact strike on the case leaves on it", part("CCS")["voltage_v"] / v_case, 2.0, "",
+                        f"{v_case:.0f} V on {val('CCS') * 1e9:.0f} nF; RCS bleeds it off in {val('RCS') * val('CCS') * 1e3:.0f} ms"))
+    out.append(at_least("LP-13", "RCS voltage rating / that voltage", part("RCS")["voltage_v"] / v_case, 1.0, "", "a pulse of a few hundred ms"))
+    out.append(at_least("LP-13", "CVB rating / +3V3 max", part("CVB")["voltage_v"] / V3V3_MAX, 2.0, ""))
 
     # LP-14: heat at the REQ-PB worst 3.3 V load
     p_buck = V3V3_MAX * I_3V3_MAX * (1 / ETA - 1)

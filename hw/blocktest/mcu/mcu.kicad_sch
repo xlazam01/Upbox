@@ -2818,7 +2818,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: REVIEW\nInterface: DEW_PROBE1, DEW_PROBE2, DIAG1, DIAG2, DIAG3, EXP_INT, FAN_TACH, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, LIGHT_VSENSE, VBUS_SENSE (in);\n  DEN_BASE, DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, FAN_PWM, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_SET, STEP1, STEP2,\n  STEP3, STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST, SERVO_OUT, SWCLK,\n  SWDIO, TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2 is LIGHT_VSENSE (the pin 3 voltage of the Flat Panel, ADR 0013), an analog input on a bootloader USART2_TX probe pin (the divider on the Light Output sheet takes a bootloader drive); PC1 is unused since ADR 0013; IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."
+	(text_box "MCU\nPurpose: STM32G0B1RCT6 controller (G0B1RET6 drop-in, G0B0RET6 second source, ADR 0010) with supply filters, 8 MHz HSE, NRST, a pull-down on PA14-BOOT0 (boot from flash; the firmware enters the ROM bootloader on the host's update command, #102), internal I2C pull-ups, DEN_BASE pull-down and the TMC UART series and pull-up resistors; the VREF+ node is exported as VREF_PROBE for the Dew Probes. Pins from hw/pins/mcu_pins.json (fw/pinmap/UpBox.ioc).\nRequirements: MC-01, MC-02, MC-03, MC-04, MC-05, MC-06, MC-07, MC-09, MC-10, MC-11, MC-12, MC-13, MC-14, MC-15 (docs/requirements/REQ-MCU-controller.md)\nStatus: REVIEW\nInterface: DEW_PROBE1, DEW_PROBE2, DIAG1, DIAG2, DIAG3, EXP_INT, FAN_TACH, HOME1, HOME2, HOME3, HSWAP_PGD, INA_ALERT, IS_DEW1, IS_DEW2, IS_PO3_1, IS_PO3_2, IS_PO6_BASE, LIGHT_VSENSE, VBUS_SENSE (in);\n  DEN_BASE, DEN_EXT, DIR1, DIR2, DIR3, ENN_BASE, ENN_EXT, FAN_PWM, HSWAP_UVLO_LATCH, IN_DEW1, IN_DEW2, IN_DEW3, IN_DEW4, IN_PO3_1, IN_PO3_2, IN_PO6_BASE, IN_PO6_EXT, LIGHT_SET, SERVO_DE,\n  STEP1, STEP2, STEP3, STEP_EFUSE_EN_EXT, VREF_PROBE (out); I2C_AMB_SCL, I2C_AMB_SDA, I2C_INT_SCL, I2C_INT_SDA, LINK_SPARE1, LINK_SPARE2, LINK_SPARE3, LINK_SPARE4, LINK_SPARE5, NRST,\n  SERVO_OUT, SWCLK, SWDIO, TMC_UART, USB_DM, USB_DP (bidir); +3V3, GND (system rails)\nKey refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)\nPackage exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)\nOpen: PA2 is LIGHT_VSENSE (the pin 3 voltage of the Flat Panel, ADR 0013), an analog input on a bootloader USART2_TX probe pin (the divider on the Light Output sheet takes a bootloader drive); PC1 is unused since ADR 0013; IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 245.11 33.02)
@@ -3758,10 +3758,6 @@
 		(color 0 0 0 0)
 		(uuid "ca702738-a755-532a-9072-2c870da6ae63")
 	)
-	(no_connect
-		(at 229.87 143.51)
-		(uuid "33ff58a1-c2f5-5e17-ba02-5705ff5bd44e")
-	)
 	(wire
 		(pts
 			(xy 229.87 168.91) (xy 204.47 168.91)
@@ -3831,6 +3827,16 @@
 			(type default)
 		)
 		(uuid "01b4314b-9e4f-59e4-a84c-3045da4517e7")
+	)
+	(wire
+		(pts
+			(xy 229.87 143.51) (xy 204.47 143.51)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6027f742-a522-5bff-a4c1-c7d7af5b6ef3")
 	)
 	(wire
 		(pts
@@ -4838,6 +4844,17 @@
 			(justify right)
 		)
 		(uuid "38fe4794-c5f2-5df3-b837-a285fcd2dd7d")
+	)
+	(hierarchical_label "SERVO_DE"
+		(shape output)
+		(at 204.47 143.51 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "7e087481-0ee4-5881-b701-ced482c1465e")
 	)
 	(hierarchical_label "EXP_INT"
 		(shape input)

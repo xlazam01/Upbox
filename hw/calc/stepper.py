@@ -96,16 +96,16 @@ C_EXTRA_MOTOR = assume(10e-6, "F", "ceramics on the motor rail besides the bulk 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
     "U1": ("C2150710", None), "RSA": ("C2929805", 0.10), "RSB": ("C2929805", 0.10),
-    "CVS1": ("C176683", 100e-6), "CVS4": ("C176683", 100e-6), "CVS2": ("C49678", 100e-9), "CVS3": ("C49678", 100e-9),
+    "CVS1": ("C176683", 100e-6), "CVS4": ("C176683", 100e-6), "CVS2": ("C307331", 100e-9), "CVS3": ("C307331", 100e-9),
     "C5V1": ("C377773", 2.2e-6), "C5V2": ("C307331", 100e-9), "CIO": ("C1525", 100e-9),
     "CCP": ("C1532", 22e-9), "CVCP": ("C307331", 100e-9),
     "RENN": ("C25744", 10e3),
-    "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C19077421", 3.3), "CH": ("C15195", 10e-9),
+    "RHPU": ("C25744", 10e3), "RHS": ("C25744", 10e3), "DH": ("C19077442", 6.2), "CH": ("C15195", 10e-9),
     "CMA1": ("C1537", 470e-12), "CMA2": ("C1537", 470e-12), "CMB1": ("C1537", 470e-12), "CMB2": ("C1537", 470e-12),
     "DHE": ("C477994", None),  # #81: motor output capacitors (Figure 3.4) and the home input ESD clamp
 }
 SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in parallel, value per board
-    "U1": ("C3662793", None), "CIN": ("C49678", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
+    "U1": ("C3662793", None), "CIN": ("C307331", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3),  # Base: 750 Ω; Extension: 2 x 3.3 kΩ (C25890) = 1.65 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
@@ -119,6 +119,17 @@ PARTS = load_parts()
 
 def cpart(ref):
     return PARTS[CHANNEL[ref][0]]
+
+
+def logic_zener(z):
+    """Clamp on a 3.3 V logic input that has a pull-up (home, tach, servo bus): (VZ min, VZ max, leakage, lowest
+    rated power) over the part and its alternative. The leakage is only taken where the datasheet tests it at or
+    above the +3V3 maximum; a 3.3 V zener is far into its knee there and pulls the high level under VIH
+    (review 2026-11-29, 2.2)."""
+    alt = PARTS[z["alternative"]]
+    assert min(z["ir_vr_v"], alt["ir_vr_v"]) >= lp.V3V3_MAX, "zener leakage is not specified at the +3V3 maximum"
+    return (min(z["vz_min_v"], alt["vz_min_v"]), max(z["vz_max_v"], alt["vz_max_v"]), max(z["ir_a"], alt["ir_a"]),
+            min(z["power_w"], alt["power_w"]))
 
 
 def cval(ref):
@@ -252,16 +263,18 @@ def checks():
 
     # ST-07: home input, survives the motor rail on the pin
     # pull-up on the connector side; the zener holds the pin at VZ min at most
-    out.append(at_least("ST-07", "home input open / MCU VIH", min(v_lo, po.zener_range()[0]) / (mcu.VIH_K * v_hi), 1.0, ""))
+    vz_lo, vz_hi, i_zl, p_z = logic_zener(cpart("DH"))
+    v_open = v_lo - i_zl * (cval("RHPU") + cval("RHS")) * (1 + R_TOL)
+    out.append(at_least("ST-07", "home input open (pull-up less the zener leakage) / MCU VIH", v_open / (mcu.VIH_K * v_hi), 1.1, "",
+                        f"{v_open:.2f} V"))
     out.append(at_most("ST-07", "home input closed / MCU VIL", 0.0, mcu.VIL_K * v_lo, "V"))
-    i_fault = (V_RAIL_MAX - po.zener_range()[0]) / (cval("RHS") * (1 - R_TOL))
-    out.append(at_most("ST-07", "DH power with the motor rail on the home pin / rating",
-                       i_fault * po.zener_range()[1] / cpart("DH")["power_w"], 0.8, ""))
+    i_fault = (V_RAIL_MAX - vz_lo) / (cval("RHS") * (1 - R_TOL))
+    out.append(at_most("ST-07", "DH power with the motor rail on the home pin / rating", i_fault * vz_hi / p_z, 0.8, ""))
     out.append(at_most("ST-07", "RHS power with the motor rail on the home pin / rating",
                        i_fault ** 2 * cval("RHS") / cpart("RHS")["power_w"], 0.5, ""))
     out.append(at_most("ST-07", "RHPU power with the motor rail on the home pin / rating",
                        (V_RAIL_MAX - v_lo) ** 2 / cval("RHPU") / cpart("RHPU")["power_w"], 0.5, ""))
-    out.append(at_most("ST-07", "home input on the zener vs the FT pin abs max", po.zener_range()[1], v_lo + po.V_PIN_OVER,
+    out.append(at_most("ST-07", "home input on the zener vs the FT pin abs max", vz_hi, v_lo + po.V_PIN_OVER,
                        "V"))
 
     # ST-12: ESD at the motor connector (#81, IEC 61000-4-2 level 4)
@@ -280,11 +293,11 @@ def checks():
     out.append(at_least("ST-12", "DHE breakdown min / TVS clamp", VBR_H_MIN / V_TVS, 1.0, "",
                         "off with the motor rail on the home pin, even at the input TVS clamp"))
     out.append(at_least("ST-12", "DHE ESD rating / level 4 contact", VESD_H / esd.V_CONTACT, 1.0, ""))
-    i_cl = (VCL_H - po.zener_range()[0]) / (cval("RHS") * (1 - R_TOL))
+    i_cl = (VCL_H - vz_lo) / (cval("RHS") * (1 - R_TOL))
     out.append(at_most("ST-12", "current into DH behind RHS at the DHE clamp", i_cl, 10e-3, "A",
                        f"VCL {VCL_H:g} V; the pin stays on the zener"))
     out.append(at_most("ST-12", "DHE leakage x RHPU / home input high margin", IRM_H * cval("RHPU"),
-                       0.1 * (min(v_lo, po.zener_range()[0]) - mcu.VIH_K * v_hi), "V"))
+                       0.1 * (v_open - mcu.VIH_K * v_hi), "V"))
 
     # ST-08: motor supply eFuse per board
     for board, draw in (("Base", I_DRAW_BASE), ("Ext", I_DRAW_EXT)):

@@ -171,17 +171,17 @@ CTIMER_BIAS = assume(0.9, "", "X7R 0805 50 V CTIMER capacitance left at the 3.76
 DESIGN = {
     "DTVSIN": ("C94463", None), "CIN": ("C49678", 100e-9),
     "URP": ("C3215600", None), "QRP": ("C500543", None), "QOV": ("C500543", None),
-    "CVS": ("C49678", 100e-9), "CCAP": ("C13967", 470e-9),
+    "CVS": ("C307331", 100e-9), "CCAP": ("C13967", 470e-9),
     "RSVT1": ("C25794", 51e3), "RSVT2": ("C25867", 1.5e3), "RSVB1": ("C25879", 2.2e3), "RSVB2": ("C25879", 2.2e3),
-    "CCATH": ("C49678", 100e-9), "DTVS": ("C310019", None),
+    "CCATH": ("C307331", 100e-9), "DTVS": ("C310019", None),
     "RSHUNT": ("C2903482", 5e-3), "RSHUNT2": ("C2903482", 5e-3),
-    "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C49678", 100e-9),
+    "UHS": ("C2653582", None), "QHS": ("C3289286", None), "CHS": ("C307331", 100e-9),
     "RPWR": ("C25792", 47e3), "CTIMER": ("C13967", 470e-9),
     "RUV1": ("C25756", 15e3), "RUV2": ("C25905", 5.1e3),
     "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2.0e3), "ROV3": ("C25879", 2.2e3),
-    "QLATCH": ("C8545", None), "RLATCH": ("C25741", 100e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
+    "QLATCH": ("C8545", None), "RLATCH": ("C25900", 4.7e3), "RPGD": ("C25744", 10e3), "RALERT": ("C25744", 10e3),
     "UMON": ("C49851", None), "CMON": ("C1525", 100e-9),
-    "CBULK": ("C976030", 470e-6),
+    "CBULK": ("C976030", 470e-6), "CRET": ("C307331", 100e-9),
 }
 R_TOL, C_TOL = 0.01, 0.10  # thick film ±1 %, X7R ±10 % (part listings)
 SV_TOL = {r: R_TOL for r in ("RSVT1", "RSVT2", "RSVB1", "RSVB2")}  # LM74800 OV ladder, all 1 % Basic (#150)
@@ -433,6 +433,9 @@ def checks():
     v_uvlo = ov_off_max * val("RUV2") / (val("RUV1") + val("RUV2"))
     out.append(at_most("IP-08", "QLATCH VDS / rating", v_uvlo / q["voltage_v"], 0.8, "",
                        "the UVLO node, not the input, sits on the drain"))
+    out.append(at_most("IP-08", "QLATCH gate with the ROM bootloader's pull-up on the MCU pin (PD0, FDCAN1_Rx)",
+                       po.V3V3_MAX * val("RLATCH") * (1 + R_TOL) / (val("RLATCH") * (1 + R_TOL) + po.RPU_MCU_MIN),
+                       0.8 * q["vgs_th_min_v"], "V", "the latch must stay off during a firmware update (AN2606)"))
     out.append(at_most("IP-08", "RLATCH power / rating", po.V3V3_MAX ** 2 / val("RLATCH") / part("RLATCH")["power_w"],
                        0.5, ""))
 
@@ -502,7 +505,7 @@ def checks():
     out.append(at_most("IP-13", f"hotter shunt body temperature at {I_RATED:g} A", po.TA_MAX + p_sh * RTH_SHUNT,
                        0.8 * T_SH_MAX, "°C", f"P = {p_sh:.2f} W, {RTH_SHUNT:.1f} K/W from the power curve"))
     out.append(at_most("IP-13", "CBULK working voltage / rating", vin_max / part("CBULK")["voltage_v"], 0.8, ""))
-    for ref, v_work in (("CIN", vs), ("CVS", vs), ("CCATH", vs), ("CHS", vs), ("CCAP", V_CAP_OFF_MAX),
+    for ref, v_work in (("CIN", vs), ("CVS", vs), ("CCATH", vs), ("CHS", vs), ("CRET", vs), ("CCAP", V_CAP_OFF_MAX),
                         ("CTIMER", VTMRH[1]), ("CMON", po.V3V3_MAX)):
         out.append(at_least("IP-13", f"{ref} rating / working voltage", part(ref)["voltage_v"] / v_work, 2.0, ""))
     for ref, v in (("RUV1", vin_max), ("ROV1", vin_max), ("RSVT1", V_SURVIVE), ("RPGD", po.V3V3_MAX),

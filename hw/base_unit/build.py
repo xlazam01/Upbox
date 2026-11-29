@@ -38,7 +38,7 @@ Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
 Status: REVIEW
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
-Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0013 (1 GND, 2 +12 V, 3 LED−, 4 servo bus); Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
+Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 -, 2 + (as the footprint silk and the + moulded on the part); Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0013 (1 GND, 2 +12 V, 3 LED−, 4 servo bus); Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
 Ambient Sensor J3: Same Sky SJ1-42534-SMT-TR, pinout from Same Sky's pin table (#194; closes the PJ-242 check, #19).
 SWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."""
 
@@ -177,8 +177,8 @@ def build():
     # ---------------------------------------------------------------- connectors (back and front panel, link)
     x = 380
     j1 = connector("Connector_Generic:Conn_01x02", "J1", "XT60PW-M 12V IN", "C98732", (x, 50),
-                   "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal", {"1": "VIN_RAW", "2": "GND"})
-    for n, dy in (("1", -2), ("2", 2)):                          # the input and GND are driven from here
+                   "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal", {"1": "GND", "2": "VIN_RAW"})
+    for n, dy in (("2", 2), ("1", -2)):                          # the input and GND are driven from here
         a = j1.pin(n)
         p.wire((a[0] - 3, a[1]), (a[0] - 3, a[1] + dy))
         p.junction((a[0] - 3, a[1]))

@@ -27,7 +27,7 @@ Open: I2C_AMB_x and AMB_x are one net each (MCU side and jack side names); U1 ne
 
 # role -> LCSC, as in AMBIENT of hw/calc/sensors.py
 CODES = {"QAMB": "C15127", "RGATE": "C25741", "RLIM": "C17901", "CAMB": "C52923", "RPSDA": "C25879",
-         "RPSCL": "C25879", "UESD": "C7519"}
+         "RPSCL": "C25879", "UESD": "C7519", "RSSDA": "C25076", "RSSCL": "C25076"}
 
 FUNCTION = """Connects the cabled SHT40 Ambient Sensor (temperature and humidity, for the dew point) over a 2.5 mm TRRS jack.
 
@@ -98,7 +98,13 @@ def build():
     for pin_l, pin_r, mcu, jack, yy in ((1, 6, "I2C_AMB_SDA", "AMB_SDA", ysda), (3, 4, "I2C_AMB_SCL", "AMB_SCL", yscl)):
         p.hlabel(mcu, (20, yy), "bidirectional", 180)
         mid = rsda.pin(2) if yy == ysda else rscl.pin(1)
-        p.wire((20, yy), mid, u.pin(pin_l))
+        # series resistor between the clamp and the MCU pin (review 2026-11-29, 1.4): takes the clamp's residual
+        sda = yy == ysda
+        rs = res("R5" if sda else "R6", "RSSDA" if sda else "RSSCL", "100R", (36 if sda else 60, yy), 90,
+                 txt={"Reference": (0, -4.4, None), "Value": (0, -2.4, None)} if sda else
+                     {"Reference": (0, 2.4, None), "Value": (0, 4.4, None)})
+        p.wire((20, yy), rs.pin(1))
+        p.wire(rs.pin(2), mid, u.pin(pin_l))
         p.junction(mid)
         p.wire(u.pin(pin_r), (140, yy))
         p.hlabel(jack, (140, yy), "bidirectional", 0)

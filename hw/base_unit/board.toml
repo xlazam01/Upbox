@@ -1382,8 +1382,7 @@ place = [
   { role = "DSE", at = [-1.30, 14.55], rotation = 0 },   # signal clamp above the J13.4 / J13.3 gap
   { role = "RSM", at = [2.90, -16.10], rotation = 270 },   # SERVO_OUT clamp beside the LED sink (#236 compression: 6 mm down)
   { role = "RPU", at = [4.60, -15.60], rotation = 270 },   # +3V3 pad up
-  { role = "DZ", at = [3.00, -13.50], rotation = 180 },   # cathode right on the clamp node
-  { role = "RSC", at = [4.60, -9.70], rotation = 270 },   # 1206, node pad up
+  { role = "RPBA", at = [4.60, -9.70], rotation = 270 },   # bus pull-up, one of two 0805 (RPBB is placed on the hand board only; package audit 2026-11-29, D4)
 ]
 copper = [
   # eFuse IN: the old buck-rail pour under the IN strip, now +12V_IN, with its four vias into the In2 plane
@@ -1424,9 +1423,7 @@ near = [
   { role = "CDVDT", pad = "1", to = "7", max = 2.5 },  # dV/dt
   { role = "CEO", pad = "1", to = "6", max = 3.0 },  # >= 1 uF at OUT (SLVSFC9C 8.4.1)
   { role = "DOUT", pad = "1", to = "6", max = 6.5 },  # Schottky at OUT
-  { role = "RSC", pad = "1", to_role = "DZ", to = "1", max = 2.5 },  # clamp node
-  { role = "RSM", pad = "2", to_role = "DZ", to = "1", max = 3.0 },
-  { role = "RPU", pad = "2", to_role = "DZ", to = "1", max = 2.5 },
+  { role = "RSM", pad = "2", to_role = "RPU", to = "2", max = 3.0 },  # node N of the servo bus driver
 ]
 
 # EEPROM (docs/layout/io_expander_eeprom.md): pins 5-8 face the MCU, C1 straight off VCC (pin 8). A0-A2 and GND (pins 1-4)

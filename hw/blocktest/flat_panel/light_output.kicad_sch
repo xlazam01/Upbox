@@ -1147,7 +1147,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Light Output (LED sink, ADR 0013)\nPurpose: low-side linear current sink for the Flat Panel's LED panel on pin 3, 0-150 mA: TLV333 zero-drift amplifier, BCP56-16 NPN, 1 Ω shunt. The setpoint comes from PA4 (DAC, or filtered PWM on a G0B0) through a 100 k / 4.7 k divider with 470 nF. LIGHT_EN from the expander powers the amplifier through 100 Ω and 100 nF, so the sink is off while the expander is in reset or the line is low. The pin 3 voltage goes to PA2 through 100 k / 15 k for the firmware power cap (0.6 W) and short detection. PESD24VS1UL on pin 3 at the connector. The panel's anode is on pin 2 (Servo Rail sheet); 5 V panels get a buck in the cover.\nRequirements: FP-01, FP-07, FP-08, FP-10, FP-11, FP-14, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: LIGHT_EN, LIGHT_SET (in); LIGHT_VSENSE (out); LIGHT_K (bidir); GND (system rail)\nKey refs: TLV333 SBOS751 7.7; BCP56 BCP56T1/D Rev 16; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: R16 (RS 1206 for the shunt power), R24 (RSUP 100 Ω, the Basic part is 1206), C11 (CSET 470 nF, the Basic part is 0805), Q4 (SOT-223 with collector copper for the heat)\nSymbol stand-in: U3 is the stock MCP6001-OT symbol (same SOT-23-5 pins: 1 OUT, 2 V-, 3 +IN, 4 -IN, 5 V+) valued TLV333; D3 is the stock PESD5V0S1UL symbol valued PESD24VS1UL.\nOpen: Q4 needs about 300 mm² of collector copper on F.Cu and B.Cu (REQ-FP open point 1); D3 next to the Flat Panel connector at layout."
+	(text_box "Light Output (LED sink, ADR 0013)\nPurpose: low-side linear current sink for the Flat Panel's LED panel on pin 3, 0-150 mA: TLV333 zero-drift amplifier, BCP56-16 NPN, 1 Ω shunt. The setpoint comes from PA4 (DAC, or filtered PWM on a G0B0) through a 100 k / 4.7 k divider with 470 nF. LIGHT_EN from the expander powers the amplifier through 100 Ω and 100 nF, so the sink is off while the expander is in reset or the line is low. The pin 3 voltage goes to PA2 through 100 k / 15 k for the firmware power cap (0.6 W) and short detection. PESD24VS1UL on pin 3 at the connector. The panel's anode is on pin 2 (Servo Rail sheet); 5 V panels get a buck in the cover.\nRequirements: FP-01, FP-07, FP-08, FP-10, FP-11, FP-14, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: LIGHT_EN, LIGHT_SET (in); LIGHT_VSENSE (out); LIGHT_K (bidir); GND (system rail)\nKey refs: TLV333 SBOS751 7.7; BCP56 BCP56T1/D Rev 16; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: R16 (RS 1206 for the shunt power), C11 (CSET 470 nF 25 V 0603, the smallest Basic part), Q4 (SOT-223 with collector copper for the heat)\nSymbol stand-in: U3 is the stock MCP6001-OT symbol (same SOT-23-5 pins: 1 OUT, 2 V-, 3 +IN, 4 -IN, 5 V+) valued TLV333; D3 is the stock PESD5V0S1UL symbol valued PESD24VS1UL.\nOpen: Q4 needs about 300 mm² of collector copper on F.Cu and B.Cu (REQ-FP open point 1); D3 next to the Flat Panel connector at layout."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 279.4 26.67)
@@ -1373,7 +1373,7 @@
 				)
 				(uuid "259f191c-6d3b-5f7e-a3ad-4d2f0e96d31c")
 			)
-			(table_cell "Sink full scale 140–160 mA, within 5 % at 1 mA, near zero with the DAC\nfloating."
+			(table_cell "Sink full scale 140–160 mA after calibration, within 5 % at 1 mA, near zero\nwith the DAC floating."
 				(exclude_from_sim no)
 				(at 466.16 28.54 0)
 				(size 96.52 7.08)
@@ -2535,7 +2535,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "5.6k"
 			(at 177.8 115.316 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2590,7 +2590,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF4701TCE"
+		(property "MPN" "0402WGF5601TCE"
 			(at 175.26 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -2601,7 +2601,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25900"
+		(property "LCSC" "C25908"
 			(at 175.26 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -2649,7 +2649,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "470nF 50V X7R"
+		(property "Value" "470nF 25V X7R"
 			(at 191.135 115.316 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2660,7 +2660,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 187.96 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -2704,7 +2704,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21B474KBFNNNE"
+		(property "MPN" "CL10B474KA8NNNC"
 			(at 187.96 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -2715,7 +2715,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C13967"
+		(property "LCSC" "C1623"
 			(at 187.96 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -3154,7 +3154,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_1206_3216Metric"
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
 			(at 177.8 81.28 270)
 			(hide yes)
 			(show_name no)
@@ -3198,7 +3198,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206W4F1000T5E"
+		(property "MPN" "0402WGF1000TCE"
 			(at 177.8 81.28 270)
 			(hide yes)
 			(show_name no)
@@ -3209,7 +3209,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17901"
+		(property "LCSC" "C25076"
 			(at 177.8 81.28 270)
 			(hide yes)
 			(show_name no)
