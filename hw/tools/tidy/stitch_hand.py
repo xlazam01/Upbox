@@ -136,6 +136,10 @@ class Board:
             for L in z.GetLayerSet().Seq():
                 if L not in LAYERS:
                     continue
+                if z.GetNetname() != GND and z.GetZoneName() not in PLANE_ZONES:
+                    # the outline too: a stale or empty fill hides the zone, and pcbnew then gives a via
+                    # inside it the zone's net on save (two vias became /FP_12V that way)
+                    obst[L].append(to_shapely(z.Outline()).buffer(clr(z.GetNetname())))
                 fill = z.GetFilledPolysList(L)
                 if fill is None or fill.OutlineCount() == 0:
                     continue
