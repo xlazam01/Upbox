@@ -1307,7 +1307,7 @@ loop = [
 [placement.stepper_supply]
 anchor = "U1"
 place = [
-  { role = "CIN", at = [0.0, -3.5], rotation = 90 },     # IN cap at the IN strip
+  { role = "CIN", at = [0.0, -3.35], rotation = 90 },    # IN cap at the IN strip; 0.15 mm in for the 0402 (2026-11-29)
   # R1 (#113): the 6 mm strip leaves a 2 mm column right of the pours, beside pins 7-10 (SLVSFC9C 8.4.1)
   { role = "CTMR", at = [3.0, -2.0], rotation = 0 },     # ITIMER (pin 10)
   { role = "RILMA", at = [3.0, -0.85], rotation = 0 },   # ILM (pin 9)
@@ -1569,7 +1569,7 @@ place = [
   { role = "RTS", at = [11.64, 8.55], rotation = 270 },   # tach series resistor under J16, connector end up
   { role = "RTPU", at = [12.68, 8.55], rotation = 90 },   # tach pull-up on the connector side of RTS
   { role = "CT", at = [11.84, 10.6], rotation = 270 },    # filter and clamp on the MCU side of RTS
-  { role = "DT", at = [8.6, 11.4], rotation = 180 },
+  { role = "DT", at = [8.7, 11.4], rotation = 180 },     # 0.1 mm towards CT for the SOD-323 (2026-11-29)
 ]
 near = [
   { role = "CIN", pad = "1", to = "5", max = 3.0 },
@@ -1706,8 +1706,8 @@ drop = ["VS wing {sheet}", "VS wing 2 {sheet}", "OUT Micro-Fit {sheet}"]
 anchor = "U1"
 anchor_rotation = 0
 place = [
-  { role = "CVS3", at = [-2.4, -4.9], rotation = 90 },     # VS pin 28 ceramic, VMOT pad at the pin
-  { role = "CVS2", at = [2.4, -4.9], rotation = 90 },      # VS pin 22
+  { role = "CVS3", at = [-2.4, -4.65], rotation = 90 },    # VS pin 28 ceramic, VMOT pad at the pin; 0.25 mm in for the 0402
+  { role = "CVS2", at = [2.4, -4.65], rotation = 90 },     # VS pin 22; 0.25 mm in for the 0402
   { role = "RSB", at = [-2.3, -8.5], rotation = 90 },      # BRB (27), Kelvin: pad 1 towards the pin, own GND via
   { role = "RSA", at = [2.3, -8.5], rotation = 90 },       # BRA (23), mirror of RSB
   # 470 pF on the coil lines under J11 (Figure 3.4), in the connector's columns (#198): B pair under pins 2/5, A pair

@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-11-01T08:51:18",
+    "date": "2026-11-29T19:35:19",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -32,6 +32,36 @@
     "kicad_version": "10.0.0",
     "schematic_parity": [
         {
+            "description": "Capacitor_SMD:C_0805_2012Metric doesn't match footprint given by symbol (Capacitor_SMD:C_0402_1005Metric)",
+            "items": [
+                {
+                    "description": "Footprint C201",
+                    "pos": {
+                        "x": 114.0,
+                        "y": 128.5
+                    },
+                    "uuid": "606afae7-9df6-4284-b6ef-5a6ff9b5b10c"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'CC0805KRX7R9BB104', Schematic: 'CL05B104KB54PNC')",
+            "items": [
+                {
+                    "description": "Footprint C201",
+                    "pos": {
+                        "x": 114.0,
+                        "y": 128.5
+                    },
+                    "uuid": "606afae7-9df6-4284-b6ef-5a6ff9b5b10c"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
             "description": "Missing footprint C204 (4.7uF 50V X7R)",
             "items": [],
             "severity": "warning",
@@ -54,6 +84,216 @@
             "items": [],
             "severity": "warning",
             "type": "missing_footprint"
+        },
+        {
+            "description": "Capacitor_SMD:C_0805_2012Metric doesn't match footprint given by symbol (Capacitor_SMD:C_0402_1005Metric)",
+            "items": [
+                {
+                    "description": "Footprint C302",
+                    "pos": {
+                        "x": 138.9,
+                        "y": 127.55
+                    },
+                    "uuid": "4db268c4-e82b-499b-8e08-b3266c9d7402"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'CC0805KRX7R9BB104', Schematic: 'CL05B104KB54PNC')",
+            "items": [
+                {
+                    "description": "Footprint C302",
+                    "pos": {
+                        "x": 138.9,
+                        "y": 127.55
+                    },
+                    "uuid": "4db268c4-e82b-499b-8e08-b3266c9d7402"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Capacitor_SMD:C_0805_2012Metric doesn't match footprint given by symbol (Capacitor_SMD:C_0402_1005Metric)",
+            "items": [
+                {
+                    "description": "Footprint C303",
+                    "pos": {
+                        "x": 129.1,
+                        "y": 127.55
+                    },
+                    "uuid": "4fed7b1f-c61b-4499-a8e0-ad695be52594"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'CC0805KRX7R9BB104', Schematic: 'CL05B104KB54PNC')",
+            "items": [
+                {
+                    "description": "Footprint C303",
+                    "pos": {
+                        "x": 129.1,
+                        "y": 127.55
+                    },
+                    "uuid": "4fed7b1f-c61b-4499-a8e0-ad695be52594"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Value (D301) doesn't match symbol value (3.3V)",
+            "items": [
+                {
+                    "description": "Footprint D301",
+                    "pos": {
+                        "x": 140.0,
+                        "y": 112.7
+                    },
+                    "uuid": "da3b8b78-5a97-487d-85d6-e953bf62018c"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Diode_SMD:D_SOD-123 doesn't match footprint given by symbol (Diode_SMD:D_SOD-323)",
+            "items": [
+                {
+                    "description": "Footprint D301",
+                    "pos": {
+                        "x": 140.0,
+                        "y": 112.7
+                    },
+                    "uuid": "da3b8b78-5a97-487d-85d6-e953bf62018c"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'MMSZ5226B', Schematic: 'BZT52C6V2S')",
+            "items": [
+                {
+                    "description": "Footprint D301",
+                    "pos": {
+                        "x": 140.0,
+                        "y": 112.7
+                    },
+                    "uuid": "da3b8b78-5a97-487d-85d6-e953bf62018c"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Capacitor_SMD:C_0805_2012Metric doesn't match footprint given by symbol (Capacitor_SMD:C_0402_1005Metric)",
+            "items": [
+                {
+                    "description": "Footprint C402",
+                    "pos": {
+                        "x": 166.9,
+                        "y": 127.55
+                    },
+                    "uuid": "6f99d9f7-aaeb-45dd-9c28-f284d367d632"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'CC0805KRX7R9BB104', Schematic: 'CL05B104KB54PNC')",
+            "items": [
+                {
+                    "description": "Footprint C402",
+                    "pos": {
+                        "x": 166.9,
+                        "y": 127.55
+                    },
+                    "uuid": "6f99d9f7-aaeb-45dd-9c28-f284d367d632"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Capacitor_SMD:C_0805_2012Metric doesn't match footprint given by symbol (Capacitor_SMD:C_0402_1005Metric)",
+            "items": [
+                {
+                    "description": "Footprint C403",
+                    "pos": {
+                        "x": 157.1,
+                        "y": 127.55
+                    },
+                    "uuid": "a0be0db7-2f7b-4dda-8497-7f3a701654f5"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'CC0805KRX7R9BB104', Schematic: 'CL05B104KB54PNC')",
+            "items": [
+                {
+                    "description": "Footprint C403",
+                    "pos": {
+                        "x": 157.1,
+                        "y": 127.55
+                    },
+                    "uuid": "a0be0db7-2f7b-4dda-8497-7f3a701654f5"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
+        },
+        {
+            "description": "Value (D401) doesn't match symbol value (3.3V)",
+            "items": [
+                {
+                    "description": "Footprint D401",
+                    "pos": {
+                        "x": 168.0,
+                        "y": 112.7
+                    },
+                    "uuid": "c1d7c5b5-47d2-44ae-a8ff-58fb77ac6c19"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Diode_SMD:D_SOD-123 doesn't match footprint given by symbol (Diode_SMD:D_SOD-323)",
+            "items": [
+                {
+                    "description": "Footprint D401",
+                    "pos": {
+                        "x": 168.0,
+                        "y": 112.7
+                    },
+                    "uuid": "c1d7c5b5-47d2-44ae-a8ff-58fb77ac6c19"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Field 'MPN' differs (PCB: 'MMSZ5226B', Schematic: 'BZT52C6V2S')",
+            "items": [
+                {
+                    "description": "Footprint D401",
+                    "pos": {
+                        "x": 168.0,
+                        "y": 112.7
+                    },
+                    "uuid": "c1d7c5b5-47d2-44ae-a8ff-58fb77ac6c19"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_field_mismatch"
         }
     ],
     "source": "stepper_test.kicad_pcb",
