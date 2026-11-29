@@ -2297,7 +2297,7 @@
 		)
 		(uuid "898abf26-9393-5db8-8240-d34dea5d70fe")
 	)
-	(label "SERVO_VSENSE"
+	(label "LIGHT_VSENSE"
 		(at 162.56 66.04 180)
 		(effects
 			(font
@@ -2305,7 +2305,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "b1519d16-5783-5523-8219-6d94439afc33")
+		(uuid "01c585dd-6123-577d-9ea0-5087eaf48ec7")
 	)
 	(label "IS_DEW2"
 		(at 162.56 68.58 180)
@@ -2427,7 +2427,7 @@
 		)
 		(uuid "cbce09b9-b3ce-5742-8fc5-77bcf16d0b67")
 	)
-	(label "LIGHT_PWM"
+	(label "SERVO_DE"
 		(at 243.84 50.8 0)
 		(effects
 			(font
@@ -2435,7 +2435,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "2d4ac162-d220-5a7a-b414-e12631cc2548")
+		(uuid "1d22c7ec-4f70-56c2-9790-495b6c470b95")
 	)
 	(label "DIR1"
 		(at 243.84 53.34 0)
@@ -2877,7 +2877,7 @@
 		)
 		(uuid "899b25a5-10f4-58ad-a702-e478feba210f")
 	)
-	(label "LIGHT_PWM"
+	(label "SERVO_DE"
 		(at 311.15 99.06 0)
 		(effects
 			(font
@@ -2885,7 +2885,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a9adf977-0e91-5ffe-a83c-3dc990a911d8")
+		(uuid "1ff7a6ba-502c-562b-ae60-e81b20254c79")
 	)
 	(label "EXP_INT"
 		(at 311.15 101.6 0)
@@ -2927,7 +2927,7 @@
 		)
 		(uuid "455888fb-3fee-5f05-bda0-9338c66d6f8a")
 	)
-	(label "SERVO_VSENSE"
+	(label "LIGHT_VSENSE"
 		(at 311.15 147.32 0)
 		(effects
 			(font
@@ -2935,7 +2935,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "64910a18-695c-5db7-91ca-1eee630650ee")
+		(uuid "1f445b92-e32f-5855-8ebd-58db8fbbb210")
 	)
 	(label "FAN_PWM"
 		(at 311.15 149.86 0)
@@ -5368,9 +5368,9 @@
 				(justify left)
 			)
 		)
-		(pin "SERVO_VSENSE" input
+		(pin "LIGHT_VSENSE" input
 			(at 177.8 66.04 180)
-			(uuid "21938358-28bf-52b8-9e93-7e928ec9f964")
+			(uuid "1b82c098-87d6-56d5-8a71-5684b0425d35")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -5498,9 +5498,9 @@
 				(justify right)
 			)
 		)
-		(pin "LIGHT_PWM" output
+		(pin "SERVO_DE" output
 			(at 228.6 50.8 0)
-			(uuid "43323a41-8e3e-5e8d-9b27-57f40d5ea2e5")
+			(uuid "a582bfb3-2dd6-5919-8d46-cb482bbc72b2")
 			(effects
 				(font
 					(size 1.27 1.27)

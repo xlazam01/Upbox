@@ -8,6 +8,10 @@
   (constraint clearance (min 0.15mm))
   (condition "A.NetName == 'unconnected-*' || B.NetName == 'unconnected-*'"))
 
+(rule "NC MCU pins keep the Default class 0.127 mm (PC1 freed by ADR 0013, 3.3 V logic)"
+  (constraint clearance (min 0.127mm))
+  (condition "A.NetName == 'unconnected-(U801-*' || B.NetName == 'unconnected-(U801-*'"))
+
 (rule "pad to pad: the land pattern's gap"
   (constraint clearance (min 0.15mm))
   (condition "A.Type == 'Pad' && B.Type == 'Pad'"))
@@ -29,3 +33,7 @@
 (rule "Dew Channel: RCA or Micro-Fit, only one fitted (#188)"
   (constraint courtyard_clearance (min -20mm))
   (condition "(A.Reference == 'J9' && B.Reference == 'J17') || (A.Reference == 'J17' && B.Reference == 'J9') || (A.Reference == 'J10' && B.Reference == 'J18') || (A.Reference == 'J18' && B.Reference == 'J10')"))
+
+(rule "Low-voltage pours at 0.127 mm (MartinLaza 2026-11-28); 12 V classes keep their net class clearance (#201)"
+  (constraint clearance (min 0.127mm))
+  (condition "(A.Type == 'Zone' || B.Type == 'Zone') && (A.NetClass == 'Default' || A.NetClass == 'Ground' || A.NetClass == 'Logic3V3') && (B.NetClass == 'Default' || B.NetClass == 'Ground' || B.NetClass == 'Logic3V3')"))

@@ -12,7 +12,7 @@ The contract for the 3.3 V supply and the USB-C interface protection of the Base
 - 12 V has priority. With 12 V present the box draws essentially nothing from the Host and never drives VBUS (#37).
 - USB-only: the whole 3.3 V domain runs, the descriptor declares bMaxPower = **200 mA** (raised from #37's 100 mA on PR #56, 2026-10-26), and every 12 V function reports unavailable (#37).
 - One MCU pin senses VBUS. Firmware connects the D+ pull-up only while VBUS is present (#37).
-- CC1 and CC2 each have 5.1 kΩ to GND. The shield goes to GND through 1 MΩ ‖ 4.7 nF. There is no isolation in v1 (#37).
+- CC1 and CC2 each have 5.1 kΩ to GND. The shield goes to GND through 1 MΩ ‖ 4.7 nF. The extrusion goes to GND through RCS 1 MΩ ‖ CCS 100 nF 50 V (both 0402; a level 4 strike leaves 13 V on it, LP-13; package audit 2026-11-29, D3) from the solder pad TP `CASE`, wired to a plated screw hole of the back end plate (review 2026-11-29, 1.5; docs/research/case-bond-contact.md). `VBUS_SENSE` has CVB 100 nF at the MCU pin. There is no isolation in v1 (#37).
 - The tap sees the input up to the SMCJ16A clamp, 26.0 V (SMCJ15A at 24.4 V until #150) ([REQ-IP](REQ-IP-input-protection.md)).
 - Maximum ambient inside the box is **50 °C**, as in REQ-PO.
 

@@ -2145,13 +2145,23 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 73.66) (xy 228.6 73.66)
+			(xy 139.7 73.66) (xy 156.21 73.66)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "efca8dcb-cbbd-525e-b4f6-36af725bfd3b")
+		(uuid "d5fd7432-bac5-55a3-a4e4-9b2b5ae0fb9e")
+	)
+	(wire
+		(pts
+			(xy 163.83 73.66) (xy 228.6 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d9215564-d188-5312-9037-31ffa2827b16")
 	)
 	(wire
 		(pts
@@ -2175,13 +2185,23 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 76.2) (xy 236.22 76.2)
+			(xy 139.7 76.2) (xy 186.69 76.2)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "8c9f2e6b-a3aa-52a1-8785-896d22647b36")
+		(uuid "3dbc21b2-920d-54cf-8c3e-3e1cebe53a3c")
+	)
+	(wire
+		(pts
+			(xy 194.31 76.2) (xy 236.22 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8826f488-9956-5194-96e3-8c000b1a54e1")
 	)
 	(wire
 		(pts
@@ -3337,6 +3357,230 @@
 			(project "base_unit"
 				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/ab8dca74-904c-5bbd-9f6c-ff7262379a39"
 					(reference "R404")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 160.02 73.66 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "8d62963c-e2fe-5783-913e-d7bc87947271")
+		(property "Reference" "R5"
+			(at 160.02 68.072 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100R"
+			(at 160.02 70.612 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "RSSDA"
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402WGF1000TCE"
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25076"
+			(at 160.02 73.66 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a1728e1d-e2d5-54e4-9040-e889b545de04")
+		)
+		(pin "2"
+			(uuid "e922b75d-4bb8-5281-aa93-8501c6e89bc1")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/ab8dca74-904c-5bbd-9f6c-ff7262379a39"
+					(reference "R405")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 190.5 76.2 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "93691a4f-e54c-52e5-8b37-6f222c03512e")
+		(property "Reference" "R6"
+			(at 190.5 79.248 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100R"
+			(at 190.5 81.788 270)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Role" "RSSCL"
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0402WGF1000TCE"
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25076"
+			(at 190.5 76.2 270)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c6b27e96-2bac-5309-ae07-aa15f8d6c0bc")
+		)
+		(pin "2"
+			(uuid "b30b4fec-8180-5d6c-9b32-940134fde840")
+		)
+		(instances
+			(project "base_unit"
+				(path "/744f5ea4-f13b-5f7b-8d99-2902082e3783/ab8dca74-904c-5bbd-9f6c-ff7262379a39"
+					(reference "R406")
 					(unit 1)
 				)
 			)

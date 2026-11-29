@@ -2,6 +2,8 @@
 
 `[placement.servo_rail]` in `hw/base_unit/board.toml`. Floorplan Rev2 rects (#192): A [56, 64, 84.5, 80], B [84.5, 85, 96.5, 104], C [91.2, 56, 96.5, 85], D [56, 80, 62, 94]. The output goes to J13.
 
+**ADR 0013 (#236, 2026-11-24): no buck any more.** The shared eFuse U2 is the anchor and keeps its R3 place and its OUT copper to J13.2; its old IN pour (the buck rail) now carries +12V_IN with four vias into the In2 plane. The SERVO_OUT clamp (RSM, RPU, DZ, RSC) moved into the freed buck area because the 1206 RSC (1.2 kΩ, FP-12) did not fit beside D902, D903 and H2; the bus line goes on L4 down the column SERVO_OUT used before into the J13.4 run. The Servo V+ divider moved to the Light Output (it now reads pin 3). Everything below describes the buck and is kept as history. The layout of record is `hw/base_unit_hand`; `[placement.servo_rail]` mirrors it (anchor U2 at (88.5, 88.8)).
+
 **Floorplan R3 (#119, 2026-11-12).** The sections below describe Rev2 and are kept as history where they name rects A–D, J14 or the rail column. What changed:
 
 - Rects are now [77.2, 59.9, 84.5, 86.2] (buck column), [84.5, 56.3, 96.5, 98.4] (right strip) and [84.5, 98.4, 89.5, 105.5] (beside H2). U1 is at (80.0, 72.0); the column's internal offsets, PH pours and `near` rows are unchanged.

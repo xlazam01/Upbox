@@ -3850,7 +3850,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 342.9 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -3894,7 +3894,7 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 342.9 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -3905,7 +3905,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C307331"
 			(at 342.9 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -3968,7 +3968,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 363.22 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -4012,7 +4012,7 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 363.22 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -4023,7 +4023,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C307331"
 			(at 363.22 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -6903,7 +6903,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.3V"
+		(property "Value" "6.2V"
 			(at 191.135 166.116 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6914,7 +6914,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-123"
+		(property "Footprint" "Diode_SMD:D_SOD-323"
 			(at 187.96 165.1 90)
 			(hide yes)
 			(show_name no)
@@ -6958,7 +6958,7 @@
 				)
 			)
 		)
-		(property "MPN" "MMSZ5226B"
+		(property "MPN" "BZT52C6V2S"
 			(at 187.96 165.1 90)
 			(hide yes)
 			(show_name no)
@@ -6969,7 +6969,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19077421"
+		(property "LCSC" "C19077442"
 			(at 187.96 165.1 90)
 			(hide yes)
 			(show_name no)

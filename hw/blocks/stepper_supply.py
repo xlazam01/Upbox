@@ -16,7 +16,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
                        "Capacitor_SMD:C_0805_2012Metric")
 
 # role -> LCSC, as in SUPPLY of hw/calc/stepper.py; RILM per board (ILIM_EXT_R for the Extension Module)
-CODES = {"U1": "C3662793", "CIN": "C49678", "CEO": "C29823", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
+CODES = {"U1": "C3662793", "CIN": "C307331", "CEO": "C29823", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
 RILM = {"Base": ("C25867", "1.5k", "4 A"), "Ext": ("C25890", "3.3k", "2 A")}
 
 FUNCTION = """The switched motor supply VMOT for this board's stepper drivers.
@@ -77,7 +77,7 @@ def build(board="Base"):
     flt, aux, dvdt, ilm, itmr = u.pin(4), u.pin(3), u.pin(7), u.pin(9), u.pin(10)
 
     # input: +12V_IN with CIN at the IN pin
-    cin = cap("C1", "CIN", "100nF 50V X7R", (122, 83), C0805)
+    cin = cap("C1", "CIN", "100nF 50V X7R", (122, 83), C0402)
     p.wire(vin, (138, vin[1]), (138, 80), cin.pin(1), (110, 80))
     p.junction(cin.pin(1))
     rail("+12V", "+12V_IN", (110, 80))

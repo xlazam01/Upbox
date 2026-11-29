@@ -15,6 +15,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `infineon-ipb017n10n5lf-datasheet-en.pdf` | Infineon IPB017N10N5LF | Rev 2.3, 2022-09-09 | LCSC (C3289286) | 2026-10-25 |
 | `brightking-smcj-series-datasheet.pdf` | Brightking SMCJ series (SMCJ15A) | Rev 21-Jul-14 | LCSC (C310016) | 2026-10-25 |
 | `ti-tps560430-datasheet.pdf` | TI TPS560430 | SLVSE22B, June 2018 | ti.com | 2026-10-25 |
+| `cj-b5817w-5819w-datasheet.pdf` | CJ B5817W-5819W (B5819W, fan clamp) | D, Mar 2015 | JLCPCB parts library (C8598) | 2026-11-29 |
+| `hongjiacheng-bzt52c-s-series-datasheet.pdf` | Hongjiacheng BZT52C2V0S-BZT52C75S, SOD-323 zeners (BZT52C3V3S, BZT52C6V2S) | Rev 2.2 | JLCPCB parts library (C19077437) | 2026-11-29 |
 | `mdd-ss12-ss1200-datasheet.pdf` | MDD SS12-SS1200 (SS14) | Rev 2025A5 | LCSC (C2480) | 2026-10-25 |
 | `littelfuse-468-series-fuse-datasheet.pdf` | Littelfuse 468 series 1206 fuses (0468001) | revised 05/22/15 | LCSC (C45157) | 2026-10-25 |
 | `bourns-mf-nsmf-datasheet.pdf` | Bourns MF-NSMF PTC (MF-NSMF050-2) | no revision | LCSC (C75464) | 2026-10-25 |
@@ -46,3 +48,4 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `dmbj-rvt-series-datasheet.pdf` | DMBJ RVT series (RVT1V471M1010, C976030) | No. 2018062601, 2018-06-26 | LCSC (C976030) | 2026-10-28 |
 | `jieerrui-ma-series-datasheet.pdf` | jieerrui (JIERR) MA series (MA25V220M6X8, C46550464) | Rev 2.0 | JLCPCB (C46550464) | 2026-10-28 |
 | `sunlord-gz-series-datasheet.pdf` | Sunlord GZ series (GZ1608D601TF, C1002) | revised 2024-06-19 | JLCPCB (C1002) | 2026-10-28 |
+| `feetech-st3215-c047-datasheet.pdf` | Feetech ST-3215-C047 (STS3215 12 V) servo specification (ADR 0013) | A/0, 2023-07-20 | files.seeedstudio.com (Feetech document) | 2026-11-23 |

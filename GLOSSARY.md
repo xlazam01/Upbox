@@ -85,16 +85,16 @@ The Stepper Channel role that turns the imaging train about the optical axis.
 ### Flat panel
 
 **Flat Panel Cover**:
-The builder's own unit at the front of the scope: a servo-driven cover carrying an LED or EL light panel for flat frames, doubling as a dust cover. It is not part of UpBox; UpBox only drives it.
+The builder's own unit at the front of the scope: a cover driven by an STS3215 12 V bus servo, carrying an LED panel for flat frames (5 V panels with a 12 V → 5 V buck in the cover), doubling as a dust cover. It is not part of UpBox; UpBox only drives it (ADR 0013).
 _Avoid_: Flip-flat, flap panel, dust cap, light box
 
 **Flat Panel Port**:
 The single port on the UpBox that drives a Flat Panel Cover's servo and light; all the electronics sit in the UpBox.
 
 **Light Output**:
-The Flat Panel Port's switched supply for the panel light, run either as constant current for LED panels or as PWM for LED strips and EL inverters.
+The Flat Panel Port's LED current sink on pin 3: a linear low-side constant current of 0–150 mA set by the DAC, with a firmware power cap from the pin 3 voltage. The panel's anode is on pin 2 (ADR 0013).
 _Avoid_: Panel power, LED output
 
 **Servo Rail**:
-The Flat Panel Port's supply for the cover servo, at a selectable 5, 6 or 7.4 V and never 12 V; it stays on while the servo is idle so the cover holds its position.
+The Flat Panel Port's pin 2 supply: +12V_IN through one eFuse to the cover's STS3215 servo and the LED panel's anode, cut off above about 14.5 V; it stays on while the servo is idle so the cover holds its position (ADR 0013).
 _Avoid_: Servo power, servo V+

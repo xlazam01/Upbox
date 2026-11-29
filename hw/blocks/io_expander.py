@@ -22,19 +22,19 @@ LED0805, LED0603 = "LED_SMD:LED_0805_2012Metric", "LED_SMD:LED_0603_1608Metric"
 PORT = {k: v for k, v in LINES.items() if v["dir"] in ("in", "out") and not v["net"].startswith("LED_")}
 
 NOTE = f"""I/O Expander
-Purpose: TCA6416A at 0x20 on the internal I2C (ADDR to GND): eFuse EN/FLT for the stepper, servo and light rails, the Servo Rail select lines, the LM3409 enable and the Ambient Sensor supply switch; RESET from NRST, so every MCU reset returns all lines to high-Z inputs. Each line's bias resistor is on the sheet of the part it drives. Status LEDs (green, red) sink into P12 and P13; the power LED is hard-wired on +3V3.
+Purpose: TCA6416A at 0x20 on the internal I2C (ADDR to GND): eFuse EN/FLT for the stepper and Flat Panel supplies, the LED sink enable (LIGHT_EN) and the Ambient Sensor supply switch; RESET from NRST, so every MCU reset returns all lines to high-Z inputs. Each line's bias resistor is on the sheet of the part it drives. Status LEDs (green, red) sink into P12 and P13; the power LED is hard-wired on +3V3.
 Requirements: IO-04, IO-05, IO-06, IO-07, IO-08, IO-12, IO-13, IO-14, IO-15 (docs/requirements/REQ-IO-storage-io.md)
 Status: REVIEW
 Interface: NRST, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "in")} (in); EXP_INT, {", ".join(v["net"] for v in PORT.values() if v["dir"] == "out")} (out); I2C_INT_SDA, I2C_INT_SCL (bidir); +3V3, GND (system rails)
 Key refs: TCA6416A SCPS194F Figure 9-1 p26, Table 5-1; values and checks hw/calc/storage_io.py; lines fw/pinmap/board_pins.toml [expander.base]; deviations in REQ-IO (approved on PR #64)
 Project symbol: UpBox:TCA6416A for U1: no stock symbol (the TCA9555/PCA9555 symbols have A0-A2 where the TCA6416A has RESET, ADDR and VCCI). Pins from SCPS194F Table 5-1 (RTW column); the stock WQFN-24 4x4 mm footprint has the RTW0024B land (EP 2.45 mm, pad 25), tied to GND.
-Spares: P16, P17 pulled down by 100 kΩ (Figure 9-1 note E: P-port inputs that may float need resistors; they float while NRST holds the expander in reset).
+Spares: P04-P07 (freed by ADR 0013), P16, P17 pulled down by 100 kΩ (Figure 9-1 note E: P-port inputs that may float need resistors; they float while NRST holds the expander in reset).
 Open: two LEDs under one light pipe (REQ-IO open point 3)."""
 
 # role -> LCSC, as in EXPANDER of hw/calc/storage_io.py
 CODES = {"U1": "C182336", "CVCCI": "C1525", "CVCCP": "C1525", "RINT": "C25744", "DSTG": "C2297", "RSTG": "C25117",
          "DSTR": "C2286", "RSTR": "C25867", "DPWR": "C2297", "RPWR": "C25117",
-         "RSP1": "C25741", "RSP2": "C25741"}
+         "RSP1": "C25741", "RSP2": "C25741", "RSP3": "C25741", "RSP4": "C25741", "RSP5": "C25741", "RSP6": "C25741"}
 
 # expander port -> TCA6416A RTW pin number (SCPS194F Table 5-1)
 PIN = {**{f"P0{i}": str(1 + i) for i in range(8)}, **{f"P1{i}": str(10 + i) for i in range(8)}}
@@ -61,11 +61,11 @@ def build():
     p.note(NOTE, (12, 10), (300, 20))
     pwr = iter(range(1, 99))
 
-    def rail(lib, value, at):
-        p.part(f"power:{lib}", f"#PWR{next(pwr)}", value, at, txt="lib")
+    def rail(lib, value, at, rot=0):
+        p.part(f"power:{lib}", f"#PWR{next(pwr)}", value, at, rot, txt="lib")
 
-    def gnd(at):
-        rail("GND", "GND", at)
+    def gnd(at, rot=0):
+        rail("GND", "GND", at, rot)
 
     def part(lib, ref, role, val, at, rot=0, fp=None, **kw):
         return p.part(lib, ref, val, at, rot, fp, Role=role, **lcsc(CODES[role]), **kw)
@@ -118,12 +118,25 @@ def build():
 
     # expander lines: each to its hierarchical label; spares pulled down (they float while NRST holds the reset)
     # (hanging down from the line, the lower spare's resistor nearer the pin so the two wires never cross)
-    spare = [k for k, v in LINES.items() if v["dir"] == "spare"]
-    spare_at = {port: (ref, role, dx) for port, ref, role, dx in zip(spare, ("R5", "R6"), ("RSP1", "RSP2"), (14, 6))}
+    # (P16, P17 hang down as before; the lines freed by ADR 0013, P04-P07, run right into a resistor and GND)
+    spare_at = {"P16": ("R5", "RSP1", 14), "P17": ("R6", "RSP2", 6),
+                "P04": ("R7", "RSP3", None), "P05": ("R8", "RSP4", None), "P06": ("R9", "RSP5", None),
+                "P07": ("R10", "RSP6", None)}
     for port, line in LINES.items():
         a = u.pin(PIN[port])
         if line["dir"] == "spare":
             ref, role, dx = spare_at[port]
+            if dx is None:                                             # by label to a row under the LEDs
+                i = list(spare_at).index(port) - 2
+                p.wire(a, (a[0] + 6, a[1]))
+                p.label(line["net"], (a[0] + 6, a[1]))
+                b = u.pin(PIN["P17"])
+                x, y0 = b[0] + 20, b[1] + 26 + 6 * i
+                r = res(ref, role, "100k", (x, y0), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
+                p.wire((x - 10, y0), r.pin(1))
+                p.label(line["net"], (x - 10, y0), 180)
+                gnd(r.pin(2), 90)
+                continue
             r = res(ref, role, "100k", (a[0] + dx, a[1] + 3))
             p.wire(a, r.pin(1))
             gnd(r.pin(2))

@@ -29,9 +29,9 @@ Symbol stand-in: D2 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued P
 Open: R1/R2 Kelvin to the driver GND and the exposed pad copper at layout; C10-C13 and D2 next to the motor connector; VMOT is a sheet pin (per-board rail, SCH-HIE-07)."""
 
 # role -> LCSC, as in CHANNEL of hw/calc/stepper.py
-CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C176683", "CVS4": "C176683", "CVS2": "C49678",
-         "CVS3": "C49678", "C5V1": "C377773", "C5V2": "C307331", "CIO": "C1525", "CCP": "C1532", "CVCP": "C307331",
-         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C19077421", "CH": "C15195",
+CODES = {"U1": "C2150710", "RSA": "C2929805", "RSB": "C2929805", "CVS1": "C176683", "CVS4": "C176683", "CVS2": "C307331",
+         "CVS3": "C307331", "C5V1": "C377773", "C5V2": "C307331", "CIO": "C1525", "CCP": "C1532", "CVCP": "C307331",
+         "RENN": "C25744", "RHPU": "C25744", "RHS": "C25744", "DH": "C19077442", "CH": "C15195",
          "CMA1": "C1537", "CMA2": "C1537", "CMB1": "C1537", "CMB2": "C1537", "DHE": "C477994"}
 
 FUNCTION = """One stepper motor channel, such as a focuser or a filter wheel: a TMC2209 driver, its motor connector and a home switch input. The sheet is used once per motor.
@@ -96,8 +96,8 @@ def build():
     vs, vcp, vio = u.pin(22), u.pin(6), u.pin(15)
     cvs1 = part("Device:C_Polarized", "C1", "CVS1", "100uF 35V", (170, 73), 0, "Capacitor_SMD:CP_Elec_6.3x7.7")
     cvs4 = part("Device:C_Polarized", "C14", "CVS4", "100uF 35V", (186, 73), 0, "Capacitor_SMD:CP_Elec_6.3x7.7")
-    cvs2 = cap("C2", "CVS2", "100nF 50V X7R", (202, 73), C0805)
-    cvs3 = cap("C3", "CVS3", "100nF 50V X7R", (218, 73), C0805)
+    cvs2 = cap("C2", "CVS2", "100nF 50V X7R", (202, 73), C0402)
+    cvs3 = cap("C3", "CVS3", "100nF 50V X7R", (218, 73), C0402)
     p.hlabel("VMOT", (118, 70), "input", 180)
     p.wire((118, 70), (vs[0], 70), (vcp[0], 70), cvs1.pin(1), cvs4.pin(1), cvs2.pin(1), cvs3.pin(1))
     p.wire((vs[0], 70), vs)
@@ -160,7 +160,7 @@ def build():
     yh = 160
     rhpu = res("R4", "RHPU", "10k", (60, yh - 3))
     rhs = res("R5", "RHS", "10k", (70, yh), 90, txt={"Reference": (0, -2.4, None), "Value": (0, 2.4, None)})
-    dh = part("Device:D_Zener", "D1", "DH", "3.3V", (80, yh + 3), 270, "Diode_SMD:D_SOD-123")
+    dh = part("Device:D_Zener", "D1", "DH", "6.2V", (80, yh + 3), 270, "Diode_SMD:D_SOD-323")
     ch = cap("C9", "CH", "10nF 50V X7R", (92, yh + 3))
     dhe = part("Diode:PESD5V0S1UL", "D2", "DHE", "PESD24VS1UL", (50, yh + 3), 270, "Diode_SMD:D_SOD-882")
     p.hlabel("HOME_CONN", (40, yh), "input", 180)

@@ -5,8 +5,6 @@
 #   alt:  other signals firmware switches the pin to at run time (checked against ST's pin data like the .ioc signal)
 #   g0b0: the signal used instead on the STM32G0B0RET6 second source (ADR 0010)
 #   bias: the external resistor that sets the pin's state while the MCU is in reset or in the ROM bootloader
-[mcu.SERVO_OUT]
-alt = ["TIM16_CH1"]  # RC PWM; USART3 half-duplex for Feetech serial servos (#12, #35)
 [mcu.LIGHT_SET]
 g0b0 = "TIM14_CH1"   # filtered PWM instead of DAC1_OUT1 (ADR 0010)
 [mcu.IN_PO6_BASE]
@@ -31,6 +29,8 @@ bias = "pull-down"
 bias = "pull-down"
 [mcu.HSWAP_UVLO_LATCH]
 bias = "pull-down"  # not latched at reset (#32)
+[mcu.SERVO_DE]
+bias = "pull-down"  # servo bus buffer off (high-Z) in reset and in the bootloader (review 2026-11-29, 1.6)
 [mcu.ENN_BASE]
 bias = "pull-up"  # drivers disabled at reset
 [mcu.ENN_EXT]
@@ -50,11 +50,11 @@ P00 = { net = "STEP_EFUSE_EN", dir = "out", bias = "pull-down" }
 P01 = { net = "STEP_EFUSE_FLT", dir = "in" }
 P02 = { net = "SERVO_EFUSE_EN", dir = "out", bias = "pull-down" }
 P03 = { net = "SERVO_EFUSE_FLT", dir = "in" }
-P04 = { net = "LIGHT_EFUSE_EN", dir = "out", bias = "pull-down" }
-P05 = { net = "LIGHT_EFUSE_FLT", dir = "in" }
-P06 = { net = "SERVO_VSEL0", dir = "out", bias = "pull-down" }  # both low = 5 V (#35)
-P07 = { net = "SERVO_VSEL1", dir = "out", bias = "pull-down" }
-P10 = { net = "LIGHT_CC_EN", dir = "out", bias = "pull-down" }  # LM3409 EN
+P04 = { net = "EXP_SPARE3", dir = "spare" }  # was the Light eFuse EN (ADR 0013)
+P05 = { net = "EXP_SPARE4", dir = "spare" }  # was the Light eFuse FLT (ADR 0013)
+P06 = { net = "EXP_SPARE5", dir = "spare" }  # was Servo Rail select (ADR 0013)
+P07 = { net = "EXP_SPARE6", dir = "spare" }
+P10 = { net = "LIGHT_EN", dir = "out", bias = "pull-down" }  # powers the LED sink amplifier (ADR 0013)
 P11 = { net = "AMB_PWR_EN_N", dir = "out", bias = "pull-up" }  # AO3401A gate, off at reset (#38)
 P12 = { net = "LED_STATUS_GRN", dir = "out" }
 P13 = { net = "LED_STATUS_RED", dir = "out" }

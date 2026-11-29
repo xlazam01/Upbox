@@ -13,7 +13,7 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
 S_EF = st.S_EF
-S_D = "mdd-ss12-ss1200-datasheet.pdf"
+S_D = "cj-b5817w-5819w-datasheet.pdf"
 S_Q = "jcet-2n7002-datasheet.pdf"
 
 # ---------------------------------------------------------------- eFuse: TPS259470L (ratings shared with REQ-ST)
@@ -25,9 +25,9 @@ RILM_MAX = ds(6650, "Ω", S_EF, "SLVSFC9C p8 6.3 RILM max")
 C_OUT_EF = ds(1e-6, "F", S_EF, "SLVSFC9C p61 8.3.1 low-ESR capacitor larger than 1 µF at the OUT pin")
 C_BIAS_EO = assume(0.7, "", "4.7 µF 50 V X7R 1206 capacitance left at 11-16 V DC bias; no capacitor datasheet")
 
-# ---------------------------------------------------------------- output clamp: SS14 (MDD)
-VRRM_D = ds(40, "V", S_D, "Rev 2025A5 p1 SS14 VRRM")
-IF_D = ds(1.0, "A", S_D, "Rev 2025A5 p1 SS14 IF(AV)")
+# ---------------------------------------------------------------- output clamp: B5819W (CJ), SOD-123
+VRRM_D = ds(40, "V", S_D, "D, Mar 2015 p1 B5819W VRRM")
+IF_D = ds(1.0, "A", S_D, "D, Mar 2015 p1 IO, average rectified output current")
 
 # ---------------------------------------------------------------- PWM sink: 2N7002 (JCET)
 VTH_MIN = ds(1.0, "V", S_Q, "Rev J Sep 2016 p2 Vth(GS) min")
@@ -56,13 +56,13 @@ C_CABLE = assume(100e-12, "F", "fan cable (<= 0.5 m) plus the fan's tach output 
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "U1": ("C3662793", None), "CIN": ("C49678", 100e-9),
+    "U1": ("C3662793", None), "CIN": ("C307331", 100e-9),
     "RILMA": ("C25900", 4.7e3), "RILMB": ("C25867", 1.5e3),   # in series: 6.2 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),
-    "COUT": ("C29823", 4.7e-6), "DOUT": ("C2480", None),
+    "COUT": ("C29823", 4.7e-6), "DOUT": ("C8598", None),
     "RPU": ("C25744", 10e3), "Q1": ("C8545", None), "RS": ("C25104", 330),
-    "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C19077421", 3.3), "CT": ("C15195", 10e-9),
+    "RTPU": ("C25744", 10e3), "RTS": ("C25744", 10e3), "DT": ("C19077442", 6.2), "CT": ("C15195", 10e-9),
 }
 R_TOL, C_TOL = 0.01, 0.10
 V_RAIL_MAX, V_TVS = ip.ov_window()[1], ip.VC_TVS
@@ -163,20 +163,22 @@ def checks():
                        f"{1e3 * i_sink:.1f} mA, {1e3 * p_q:.0f} mW"))
     out.append(at_most("FN-05", "RS power in that fault / rating", i_sink ** 2 * val("RS") / part("RS")["power_w"], 0.5, ""))
     out.append(at_most("FN-05", "TVS clamp / Q1 VDS", V_TVS / part("Q1")["voltage_v"], 0.8, ""))
-    i_fault = (V_RAIL_MAX - po.zener_range()[0]) / (val("RTS") * (1 - R_TOL))
-    out.append(at_most("FN-05", "DT power with the rail on the tach pin / rating",
-                       i_fault * po.zener_range()[1] / part("DT")["power_w"], 0.8, ""))
+    vz_lo, vz_hi, i_zl, p_z = st.logic_zener(part("DT"))
+    i_fault = (V_RAIL_MAX - vz_lo) / (val("RTS") * (1 - R_TOL))
+    out.append(at_most("FN-05", "DT power with the rail on the tach pin / rating", i_fault * vz_hi / p_z, 0.8, ""))
     out.append(at_most("FN-05", "RTS power with the rail on the tach pin / rating",
                        i_fault ** 2 * val("RTS") / part("RTS")["power_w"], 0.5, ""))
     out.append(at_most("FN-05", "RTPU power with the rail on the tach pin / rating",
                        (V_RAIL_MAX - V_LO) ** 2 / val("RTPU") / part("RTPU")["power_w"], 0.5, ""))
-    out.append(at_most("FN-05", "tach input on the zener vs the FT pin abs max", po.zener_range()[1], V_LO + po.V_PIN_OVER,
+    out.append(at_most("FN-05", "tach input on the zener vs the FT pin abs max", vz_hi, V_LO + po.V_PIN_OVER,
                        "V"))
     out.append(at_most("FN-05", "TVS clamp / DOUT VRRM", V_TVS / VRRM_D, 0.8, ""))
     out.append(at_most("FN-05", "eFuse limit max / DOUT IF (cable inductance at turn-off)", hi / IF_D, 0.8, ""))
 
     # FN-06: tach input
-    out.append(at_least("FN-06", "tach open / MCU VIH", min(V_LO, po.zener_range()[0]) / (mcu.VIH_K * V_HI), 1.0, ""))
+    v_open = V_LO - i_zl * (val("RTPU") + val("RTS")) * (1 + R_TOL)
+    out.append(at_least("FN-06", "tach open (pull-up less the zener leakage) / MCU VIH", v_open / (mcu.VIH_K * V_HI), 1.1, "",
+                        f"{v_open:.2f} V"))
     out.append(at_most("FN-06", "tach low / MCU VIL", V_TACH_OL, mcu.VIL_K * V_LO, "V"))
     half = 1 / (2 * RPM_MAX / 60 * TACH_PPR)
     tau = (val("RTPU") + val("RTS")) * (1 + R_TOL) * (val("CT") * (1 + C_TOL) + C_CABLE)

@@ -32,6 +32,13 @@ def test_check_ids_exist_in_the_contract():
         assert f"| {c.req} |" in text, c.req
 
 
+@pytest.mark.parametrize("case", ["design", "typical", "extension"])
+def test_copper_solve_matches_the_budget(case):
+    """The heat cases' copper loss is the hand board's DC solve (hw/tools/copper/run.py), made at the budget's own
+    currents; board_copper() raises on a stale solve."""
+    assert sum(pb.board_copper(case).values()) > 0
+
+
 def test_spine_lengths_come_from_the_board():
     """The budget's spine lengths are the board's: pcbgen --check writes them at the cross-section the budget uses."""
     import json

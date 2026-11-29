@@ -58,15 +58,17 @@ V3V3_MAX = decided(3.42, "V", "REQ-LP: +3V3 high limit (TPS560430 VREF +1.5 %, 1
 VDDA = decided(3.3, "V", "REQ-MCU: VDDA is VDD, +3V3 behind the VDD ferrite (nominal, sets the ADC step)")
 V_PIN_OVER = ds(4.0, "V", S_MCU, "DS13560 Rev 2 p66 Table 21 VIN on FT_xx pins ≤ VDD + 4.0 V (the IS pins are FT_a / FT_ea)")
 ADC_BITS = ds(12, "bit", S_MCU, "DS13560 Rev 2 p101 Table 61 12-bit resolution")
+RPU_MCU_MIN = ds(25e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 RPU weak pull-up 25-55 kΩ; the ROM bootloader turns "
+                 "it on at some pins (AN2606 Rev 70 Table 111: PD0 FDCAN1_Rx, PB10 I2C2_SCL)")
 V_IN_MARGIN = assume(0.5, "V", "design margin on the IN high level above VDI(TH) max")
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "RIN": ("C25900", 4700), "RDEN": ("C25900", 4700), "RBIAS": ("C25744", 10000),
+    "RIN": ("C25900", 4700), "RDEN": ("C25900", 4700), "RBIAS": ("C25900", 4700),
     "RGND": ("C25118", 47), "RPD": ("C25792", 47000),
     "RSENSE": ("C25867", 1500), "RIS_PROT": ("C25117", 470), "RADC": ("C25900", 4700),
-    "CVS": ("C49678", 100e-9), "CVSGND": ("C53134", 47e-9), "COUT": ("C1710", 10e-9), "CSENSE": ("C1530", 220e-12),
-    "DZ1": ("C19077421", 3.3), "U1": ("C534828", None),
+    "CVS": ("C307331", 100e-9), "CVSGND": ("C53134", 47e-9), "COUT": ("C15195", 10e-9), "CSENSE": ("C1530", 220e-12),
+    "DZ1": ("C19077437", 3.3), "U1": ("C534828", None),
 }
 R_TOL, C_TOL = 0.01, 0.10  # from the part listings: thick film ±1 %, X7R ±10 %
 
@@ -182,6 +184,9 @@ def checks():
     v_in = V3V3_MIN - IDI_H_MAX * (val("RBIAS") + val("RIN"))
     out.append(at_least("PO-07", "IN with IN_BIAS at +3V3", v_in, VDI_TH_MAX + V_IN_MARGIN, "V",
                         "IN has an internal pull-down, so IN_BIAS at GND keeps it below VDI(TH) min"))
+    v_boot = V3V3_MAX * val("RBIAS") * (1 + R_TOL) / (val("RBIAS") * (1 + R_TOL) + RPU_MCU_MIN)
+    out.append(at_most("PO-07", "IN with IN_BIAS at GND and the ROM bootloader's pull-up on the MCU pin", v_boot,
+                       VDI_TH_MIN, "V", "the output stays off during a firmware update (PB10 is I2C2_SCL in the bootloader)"))
     return out
 
 

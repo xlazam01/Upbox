@@ -2579,7 +2579,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "4.7k"
 			(at 172.72 53.086 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2634,7 +2634,7 @@
 				)
 			)
 		)
-		(property "MPN" "0402WGF1002TCE"
+		(property "MPN" "0402WGF4701TCE"
 			(at 170.18 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -2645,7 +2645,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25744"
+		(property "LCSC" "C25900"
 			(at 170.18 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -3021,7 +3021,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 248.92 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -3065,7 +3065,7 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 248.92 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -3076,7 +3076,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C307331"
 			(at 248.92 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -3700,7 +3700,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 279.4 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -3744,7 +3744,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL21B103KBANNNC"
+		(property "MPN" "CL05B103KB5NNNC"
 			(at 279.4 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -3755,7 +3755,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1710"
+		(property "LCSC" "C15195"
 			(at 279.4 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -4332,7 +4332,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SOD-123"
+		(property "Footprint" "Diode_SMD:D_SOD-323"
 			(at 251.46 110.49 90)
 			(hide yes)
 			(show_name no)
@@ -4376,7 +4376,7 @@
 				)
 			)
 		)
-		(property "MPN" "MMSZ5226B"
+		(property "MPN" "BZT52C3V3S"
 			(at 251.46 110.49 90)
 			(hide yes)
 			(show_name no)
@@ -4387,7 +4387,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19077421"
+		(property "LCSC" "C19077437"
 			(at 251.46 110.49 90)
 			(hide yes)
 			(show_name no)

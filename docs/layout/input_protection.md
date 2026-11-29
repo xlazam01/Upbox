@@ -18,7 +18,7 @@
 | IRFS7430TRL7PP | QRP, QOV | Infineon datasheet (`hw/datasheets`) | None in the datasheet; generic rules apply |
 | IPB017N10N5LF | QHS | Infineon datasheet | None; generic rules apply |
 | SMCJ20CA / SMCJ16A | DTVSIN, DTVS | Vishay SMCJ datasheet | None; PW-12 applies |
-| HoCG2512 2.5 mΩ | RSHUNT | Milliohm datasheet | None; Kelvin rules from the LM5069 and INA226 apply |
+| 2 × HoJLR2512 5 mΩ (R201 sensed, R217 beside it) | RSHUNT, RSHUNT2 | Milliohm datasheet | None; Kelvin rules from the LM5069 and INA226 apply |
 | RVT 470 µF | CBULK | DMBJ RVT series | None; GP-10 applies |
 
 ## Constraints

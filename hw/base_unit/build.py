@@ -38,7 +38,7 @@ Requirements: CONN-01, CONN-02, CONN-03, SCH-HIE-03, SCH-HIE-04
 Status: REVIEW
 Interface: none (root)
 Key refs: docs/requirements/CONN-connector-list.md; hw/pins/mcu_pins.json; fw/pinmap/board_pins.toml [expander.base]
-Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 +, 2 -; Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0004; Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
+Pinouts (approved on PR #76, see CONN-connector-list.md): XT60 1 -, 2 + (as the footprint silk and the + moulded on the part); Power Output Micro-Fit 1 out, 2 GND; Stepper Micro-Fit 1 GND, 2 B2, 3 A2, 4 HOME, 5 B1, 6 A1 (#198: the pinout of the earlier UpBox boards, so motor cables carry over); RCA centre out, shell GND; Flat Panel per ADR 0013 (1 GND, 2 +12 V, 3 LED−, 4 servo bus); Fan Output JST PH 1 GND, 2 +12 V, 3 tach, 4 PWM (#83).
 Ambient Sensor J3: Same Sky SJ1-42534-SMT-TR, pinout from Same Sky's pin table (#194; closes the PJ-242 check, #19).
 SWD (#103): J15 JST PH 1x3 2.0 mm, footprint only (DNP, no fee), header hand-fitted when needed: 1 GND, 2 SWCLK, 3 SWDIO (MartinLaza's probe cable). No VTref and no NRST: probes that sense VTref (genuine ST-LINK) need it from +3V3 by a flying lead. SWCLK is PA14-BOOT0, held low by RBOOT 10k. No DFU button (#102): the first firmware goes on over SWD, later updates start from the host's update command, which makes the firmware enter the ROM bootloader (MC-06)."""
 
@@ -153,10 +153,9 @@ def build():
 
     sheet("MCU_1", mcu.build(), (140, 50))                       # SWD J15 (#103)
     sheet("Servo_Rail_1", servo_rail.build(), (140, 140),
-          {"VSEL0": "SERVO_VSEL0", "VSEL1": "SERVO_VSEL1", "SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT",
-           "SERVO_TX": "SERVO_OUT", "SERVO_VP": "FP_SERVO_V", "SERVO_SIG": "FP_SERVO_SIG"})
-    sheet("Light_Output_1", light_output.build(), (140, 162),
-          {"LIGHT_EN": "LIGHT_EFUSE_EN", "LIGHT_FLT": "LIGHT_EFUSE_FLT", "CC_EN": "LIGHT_CC_EN", "LIGHT_P": "FP_LIGHT"})
+          {"SERVO_EN": "SERVO_EFUSE_EN", "SERVO_FLT": "SERVO_EFUSE_FLT",
+           "SERVO_TX": "SERVO_OUT", "SERVO_VP": "FP_12V", "SERVO_SIG": "FP_SERVO_SIG"})
+    sheet("Light_Output_1", light_output.build(), (140, 162), {"LIGHT_K": "FP_LED_K"})
 
     po = power_output.build()
     for i, (ch, bias) in enumerate((("PO6_BASE", "+3V3"), ("PO3_1", "GND"), ("PO3_2", "GND"), ("DEW1", "GND"),
@@ -178,8 +177,8 @@ def build():
     # ---------------------------------------------------------------- connectors (back and front panel, link)
     x = 380
     j1 = connector("Connector_Generic:Conn_01x02", "J1", "XT60PW-M 12V IN", "C98732", (x, 50),
-                   "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal", {"1": "VIN_RAW", "2": "GND"})
-    for n, dy in (("1", -2), ("2", 2)):                          # the input and GND are driven from here
+                   "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal", {"1": "GND", "2": "VIN_RAW"})
+    for n, dy in (("2", 2), ("1", -2)):                          # the input and GND are driven from here
         a = j1.pin(n)
         p.wire((a[0] - 3, a[1]), (a[0] - 3, a[1] + dy))
         p.junction((a[0] - 3, a[1]))
@@ -221,7 +220,7 @@ def build():
                    "5": f"STEPPER{c}_OB1", "6": f"STEPPER{c}_OA1"})
     connector("Connector_Generic:Conn_02x02_Top_Bottom", "J13", "Flat Panel", "C122413", (x, 290),
               "Connector_Molex:Molex_Micro-Fit_3.0_43045-0400_2x02_P3.00mm_Horizontal",
-              {"1": "GND", "2": "FP_SERVO_V", "3": "FP_LIGHT", "4": "FP_SERVO_SIG"})        # ADR 0004
+              {"1": "GND", "2": "FP_12V", "3": "FP_LED_K", "4": "FP_SERVO_SIG"})        # ADR 0013
     connector("Connector_Generic:Conn_01x04", "J16", "Fan", "C131334", (x, 305),           # inside, near the front plate
               "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical",
               {"1": "GND", "2": "FAN_VP", "3": "FAN_TACH_CONN", "4": "FAN_PWM_CONN"})   # PC fan pinout (#83)

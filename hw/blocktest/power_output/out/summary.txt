@@ -1,5 +1,6 @@
 DRC (kicad-cli, schematic parity):
-  clean
+    8 schematic_parity warning footprint_symbol_field_mismatch
+    8 schematic_parity warning footprint_symbol_mismatch
 Project checks:
   ok   carrier Output: 6.3 mm wide outer, IPC-2221 needs 1.56 mm for 3.3 A at 10 K
   ok   carrier zone /PO2_OUT holds 7/7 switch and connector pads
@@ -30,4 +31,4 @@ Project checks:
   warn polish finger B.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
   warn polish finger F.Cu (43.1, 23.6): 3.8 mm² farther than the pitch from a via
   info polish: 3 fingers listed for review
-Checked in 5 s
+Checked in 9 s

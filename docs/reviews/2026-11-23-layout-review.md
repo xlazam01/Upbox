@@ -37,7 +37,17 @@ M1–M4 were applied on 2026-11-23 by script (`fix_m1_m4.py`; after-pictures are
 DRC after the zone refill is the same as before, with 4 unconnected, except one new courtyard overlap: C808 against
 Y801, 0.3 mm. The copper-to-copper gap there is 0.45 mm, so it is an assembly note, not a clash.
 
-M5 and the should-fix items are still open.
+S1 was applied on 2026-11-26 by script (`hw/tools/tidy/s1_tap_fuse.py`; pictures `s1_*_after.png`):
+- R301, F301 and R302 sit at x 45.9–48, y 111–119, beside the tap's B.Cu leg at x 50.16. Only about 8 mm of
+  +12V_TAP is now unfused, inside the input block next to D201.
+- The old 145 mm run is the fused feed, `Net-(D301-A)`, on the same copper. It and `Net-(F301-Pad1)` are in the
+  Power12V class.
+- R302 moved too, so the long trip is now QUSB's gate net `Net-(D302-A)`, 10 kΩ-limited, 0.127 mm, about 134 mm with
+  8 vias, off In2. It is a 0.6 mm twin of the feed except between x 80 and 131, where it runs at y ≈ 113 on F/B.
+- Netlist unchanged. DRC after the refill is the same as before, 104 violations and 3 unconnected.
+- The feed's 30 mm In2 segment is still there (M5).
+
+M5 and the other should-fix items are still open.
 
 ## Must fix
 

@@ -64,19 +64,17 @@ inline constexpr Pin kIsPo32{Port::C, 5};  // PC5 ADC1_IN18
 inline constexpr std::uint8_t kIsPo32AdcChannel = 18;
 inline constexpr Pin kIsPo6Base{Port::B, 2};  // PB2 ADC1_IN10
 inline constexpr std::uint8_t kIsPo6BaseAdcChannel = 10;
-inline constexpr Pin kLightPwm{Port::C, 1};  // PC1 S_TIM15_CH1
-inline constexpr std::uint8_t kLightPwmAf = 2;  // TIM15_CH1
 inline constexpr Pin kLightSet{Port::A, 4};  // PA4 DAC1_OUT1
+inline constexpr Pin kLightVsense{Port::A, 2};  // PA2 ADC1_IN2
+inline constexpr std::uint8_t kLightVsenseAdcChannel = 2;
 inline constexpr Pin kLinkSpare1{Port::D, 1};  // PD1 GPIO_Analog
 inline constexpr Pin kLinkSpare2{Port::B, 14};  // PB14 GPIO_Analog
 inline constexpr Pin kLinkSpare3{Port::B, 5};  // PB5 GPIO_Analog
 inline constexpr Pin kLinkSpare4{Port::B, 6};  // PB6 GPIO_Analog
 inline constexpr Pin kLinkSpare5{Port::D, 6};  // PD6 GPIO_Analog
+inline constexpr Pin kServoDe{Port::C, 1};  // PC1 GPIO_Output
 inline constexpr Pin kServoOut{Port::B, 8};  // PB8 USART3_TX
 inline constexpr std::uint8_t kServoOutAf = 4;  // USART3_TX
-inline constexpr std::uint8_t kServoOutTim16Ch1Af = 2;
-inline constexpr Pin kServoVsense{Port::A, 2};  // PA2 ADC1_IN2
-inline constexpr std::uint8_t kServoVsenseAdcChannel = 2;
 inline constexpr Pin kStep1{Port::A, 6};  // PA6 S_TIM3_CH1
 inline constexpr std::uint8_t kStep1Af = 1;  // TIM3_CH1
 inline constexpr Pin kStep2{Port::B, 7};  // PB7 S_TIM4_CH2
@@ -100,11 +98,7 @@ inline constexpr std::uint8_t kStepEfuseEn = 0;  // P00, out
 inline constexpr std::uint8_t kStepEfuseFlt = 1;  // P01, in
 inline constexpr std::uint8_t kServoEfuseEn = 2;  // P02, out
 inline constexpr std::uint8_t kServoEfuseFlt = 3;  // P03, in
-inline constexpr std::uint8_t kLightEfuseEn = 4;  // P04, out
-inline constexpr std::uint8_t kLightEfuseFlt = 5;  // P05, in
-inline constexpr std::uint8_t kServoVsel0 = 6;  // P06, out
-inline constexpr std::uint8_t kServoVsel1 = 7;  // P07, out
-inline constexpr std::uint8_t kLightCcEn = 8;  // P10, out
+inline constexpr std::uint8_t kLightEn = 8;  // P10, out
 inline constexpr std::uint8_t kAmbPwrEnN = 9;  // P11, out
 inline constexpr std::uint8_t kLedStatusGrn = 10;  // P12, out
 inline constexpr std::uint8_t kLedStatusRed = 11;  // P13, out

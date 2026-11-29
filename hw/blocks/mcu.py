@@ -81,7 +81,7 @@ Status: REVIEW
 Interface: {iface}
 Key refs: DS13560 Fig 15 p65, Fig 20 p84, Fig 27 p100; values and checks hw/calc/mcu.py; deviations in REQ-MCU (approved on PR #57)
 Package exceptions: L1, L2 (0603 ferrites), C1 (4.7 µF 0603, DS13560 Fig 15)
-Open: PA2 is SERVO_VSENSE, an analog input on a bootloader USART2_TX probe pin (the divider on the Servo Rail sheet takes a bootloader drive); IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."""
+Open: PA2 is LIGHT_VSENSE (the pin 3 voltage of the Flat Panel, ADR 0013), an analog input on a bootloader USART2_TX probe pin (the divider on the Light Output sheet takes a bootloader drive); PC1 is unused since ADR 0013; IS and IN bias resistors sit on the Power Output and stepper sheets, the FAN_PWM and FAN_TACH pull-ups on the Fan Output sheet."""
 
 
 def build():

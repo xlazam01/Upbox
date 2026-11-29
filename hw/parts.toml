@@ -214,6 +214,7 @@ class = "basic"
 package = "SOT-23"
 voltage_v = 60
 vgs_th_max_v = 2.5
+vgs_th_min_v = 1.0
 datasheet = "hw/datasheets/jcet-2n7002-datasheet.pdf"
 rating_src = "JCET 2N7002 Rev J Sep 2016 p1 VDS 60 V; p2 Vth(GS) 1.0-2.5 V (ratings in hw/calc/fan_output.py)"
 
@@ -234,6 +235,91 @@ class = "basic"
 package = "0805"
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C13967, read 2026-10-28"
+
+[parts.C17526]
+desc = "Resistor 2.4 kΩ 1 % 0805 thick film (servo bus pull-up, two in parallel)"
+mpn = "0805W8F2401T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0805"
+power_w = 0.125
+voltage_v = 150
+rating_src = "JLCPCB/LCSC listing C17526, read 2026-11-29"
+
+[parts.C19077437]
+desc = "Zener 3.3 V 200 mW SOD-323 (3.1-3.5 V, 5 µA at 1 V)"
+mpn = "BZT52C3V3S"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-323"
+power_w = 0.2
+vz_min_v = 3.1
+vz_max_v = 3.5
+ir_a = 5e-6
+alternative = "C188195"  # CJ BZT52C3V3S, SOD-323, same limits
+datasheet = "hw/datasheets/hongjiacheng-bzt52c-s-series-datasheet.pdf"
+rating_src = "Hongjiacheng BZT52C2V0S-BZT52C75S Rev 2.2 p1-2: PD 200 mW, BZT52C3V3S VZ 3.1-3.5 V at 5 mA, IR 5 µA at 1 V (package audit 2026-11-29, D8)"
+
+[parts.C188195]
+desc = "Zener 3.3 V 200 mW SOD-323 (3.1-3.5 V, 5 µA at 1 V) (alternative for C19077437)"
+mpn = "BZT52C3V3S"
+manufacturer = "Jiangsu Changjing (CJ)"
+class = "extended"
+package = "SOD-323"
+power_w = 0.2
+vz_min_v = 3.1
+vz_max_v = 3.5
+ir_a = 5e-6
+alternative = "C19077437"
+rating_src = "JLCPCB/LCSC listing C188195, read 2026-11-29"
+
+[parts.C19077442]
+desc = "Zener 6.2 V 200 mW SOD-323 (5.8-6.6 V, 3 µA at 4 V) (clamp on 3.3 V logic inputs with a pull-up)"
+mpn = "BZT52C6V2S"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-323"
+power_w = 0.2
+vz_min_v = 5.8
+vz_max_v = 6.6
+ir_a = 3e-6
+ir_vr_v = 4.0
+alternative = "C2932767"  # GOODWORK BZT52C6V2S, SOD-323, same limits
+datasheet = "hw/datasheets/hongjiacheng-bzt52c-s-series-datasheet.pdf"
+rating_src = "Hongjiacheng BZT52C2V0S-BZT52C75S Rev 2.2 p1-2: PD 200 mW, BZT52C6V2S VZ 5.8-6.6 V at 5 mA, IR 3 µA at 4 V (package audit 2026-11-29, D8)"
+
+[parts.C2932767]
+desc = "Zener 6.2 V 200 mW SOD-323 (5.8-6.6 V, 3 µA at 4 V) (alternative for C19077442)"
+mpn = "BZT52C6V2S"
+manufacturer = "GOODWORK"
+class = "extended"
+package = "SOD-323"
+power_w = 0.2
+vz_min_v = 5.8
+vz_max_v = 6.6
+ir_a = 3e-6
+ir_vr_v = 4.0
+alternative = "C19077442"
+rating_src = "JLCPCB/LCSC listing C2932767, read 2026-11-29"
+
+[parts.C8598]
+desc = "Schottky diode 40 V 1 A SOD-123 (fan output clamp)"
+mpn = "B5819W SL"
+manufacturer = "Jiangsu Changjing (CJ)"
+class = "basic"
+package = "SOD-123"
+voltage_v = 40
+datasheet = "hw/datasheets/cj-b5817w-5819w-datasheet.pdf"
+rating_src = "CJ B5817W-5819W datasheet D, Mar 2015 (ratings in hw/calc/fan_output.py)"
+
+[parts.C1623]
+desc = "Capacitor 470 nF 25 V X7R 0603"
+mpn = "CL10B474KA8NNNC"
+manufacturer = "Samsung Electro-Mechanics"
+class = "basic"
+package = "0603"
+voltage_v = 25
+rating_src = "JLCPCB/LCSC listing C1623, read 2026-11-29"
 
 [parts.C1525]
 desc = "Capacitor 100 nF 16 V X7R 0402"
@@ -294,6 +380,28 @@ power_w = 0.0625
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25879, read 2026-10-25"
 
+[parts.C25908]
+desc = "Resistor 5.6 kΩ 1 % 0402 thick film"
+mpn = "0402WGF5601TCE"
+manufacturer = "UNI-ROYAL"
+class = "preferred"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+alternative = "C163457"  # YAGEO RC0402FR-075K6L, 0402, 1 %, 62.5 mW
+rating_src = "JLCPCB listing C25908, read 2026-11-29"
+
+[parts.C163457]
+desc = "Resistor 5.6 kΩ 1 % 0402 thick film (alternative for C25908)"
+mpn = "RC0402FR-075K6L"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+alternative = "C25908"  # UNI-ROYAL 0402WGF5601TCE, same ratings
+rating_src = "JLCPCB listing C163457, read 2026-11-29"
+
 [parts.C25741]
 desc = "Resistor 100 kΩ 1 % 0402 thick film"
 mpn = "0402WGF1003TCE"
@@ -343,6 +451,36 @@ vz_max_v = 3.5
 alternative = "C94381"  # onsemi MMSZ3V3T1G, SOD-123, 3.14-3.47 V
 datasheet = "hw/datasheets/jingdao-bzt52c-series-datasheet.pdf"
 rating_src = "Jingdao BZT52C2V0-C39 datasheet 2017.08 p2: BZT52C3V3 VZ 3.1-3.5 V at 5 mA, IR 5 µA at 1 V; p1 PD 500 mW"
+
+[parts.C22395555]
+desc = "Zener 6.2 V 500 mW SOD-123 (5.89-6.51 V, 5 µA at 4 V) (clamp on 3.3 V logic inputs with a pull-up)"
+mpn = "MMSZ5234B"
+manufacturer = "hongjiacheng"
+class = "preferred"
+package = "SOD-123"
+power_w = 0.5
+vz_min_v = 5.89
+vz_max_v = 6.51
+ir_a = 5e-6
+ir_vr_v = 4.0
+alternative = "C151818"  # Diodes Incorporated MMSZ5234B-7-F, SOD-123, same JEDEC 1N5234B limits, 370 mW
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "onsemi MMSZ5221BT1/D Rev 17 p3: MMSZ5234BT1G VZ 5.89-6.51 V at 20 mA, ZZT 7 Ω, IR 5 µA at 4 V; the JLCPCB listing of C22395555 gives the same limits, read 2026-11-29 (its datasheet is not stored: LCSC blocks scripted downloads) (review 2026-11-29, 2.2)"
+
+[parts.C151818]
+desc = "Zener 6.2 V 370 mW SOD-123 (5.89-6.51 V, 5 µA at 4 V) (alternative for C22395555)"
+mpn = "MMSZ5234B-7-F"
+manufacturer = "Diodes Incorporated"
+class = "extended"
+package = "SOD-123"
+power_w = 0.37
+vz_min_v = 5.89
+vz_max_v = 6.51
+ir_a = 5e-6
+ir_vr_v = 4.0
+alternative = "C22395555"  # hongjiacheng MMSZ5234B, SOD-123, same limits
+datasheet = "hw/datasheets/onsemi-mmsz5221bt1-series-datasheet.pdf"
+rating_src = "JLCPCB listing C151818, read 2026-11-29: VZ 5.89-6.51 V, IR 5 µA at 4 V, 370 mW (its own datasheet is not stored; the stored onsemi sheet gives the same JEDEC 1N5234B limits on p3)"
 
 [parts.C22395557]
 desc = "Zener 8.2 V 500 mW SOD-123 (7.79-8.61 V, 3 µA at 6.5 V) (QUSB gate-source clamp)"
@@ -733,7 +871,73 @@ alternative = "C552477"  # Nexperia PESD24VS1ULD,315, same footprint
 datasheet = "hw/datasheets/nexperia-pesd24vs1ul-datasheet.pdf"
 rating_src = "PESD24VS1UL product data sheet, 2 May 2024 (ratings in hw/calc/stepper.py)"
 
+[parts.C473369]
+desc = "Op-amp, zero drift, 15 µV max offset, rail-to-rail in/out, 1.8-5.5 V, SOT-23-5 (Flat Panel LED sink, ADR 0013)"
+mpn = "TLV333IDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-5"
+critical = true
+alternative = "C30878"  # OPA333AIDBVR, same DBV pinout, 10 µV max offset
+voltage_v = 5.5
+datasheet = "hw/datasheets/ti-tlv333-datasheet.pdf"
+rating_src = "TLV333 datasheet SBOS751 (ratings in hw/calc/flat_panel.py)"
+
+[parts.C16602]
+desc = "NPN 80 V 1 A 1.5 W, hFE 100-250 at 150 mA (-16 grade), SOT-223 (Flat Panel LED sink pass transistor, ADR 0013)"
+mpn = "BCP56-16T1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOT-223"
+critical = true
+alternative = "C92221"  # Nexperia BCP56-16,115, SC-73 (SOT-223), same pins
+voltage_v = 80
+datasheet = "hw/datasheets/onsemi-bcp56-datasheet.pdf"
+rating_src = "BCP56 Series datasheet BCP56T1/D Rev. 16, August 2024 (ratings in hw/calc/flat_panel.py)"
+
+[parts.C17891]
+desc = "Resistor 1.2 kΩ 1 % 1206 thick film (SERVO_OUT series resistor, ADR 0013)"
+mpn = "1206W4F1201T5E"
+manufacturer = "UNI-ROYAL"
+class = "extended"
+package = "1206"
+alternative = "C88612"  # RS-06K1201FT, 1206 1.2 kΩ 1 %
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C17891, read 2026-11-23"
+
 # Alternatives named above that are not used on a sheet yet
+[parts.C88612]
+desc = "Resistor 1.2 kΩ 1 % 1206 thick film (alternative for C17891)"
+mpn = "RS-06K1201FT"
+manufacturer = "FOJAN"
+class = "extended"
+package = "1206"
+alternative = "C17891"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB/LCSC listing C88612, read 2026-11-23"
+
+[parts.C30878]
+desc = "Op-amp OPA333AIDBVR, zero drift, SOT-23-5 (alternative for C473369)"
+mpn = "OPA333AIDBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-5"
+alternative = "C473369"
+voltage_v = 5.5
+rating_src = "JLCPCB/LCSC listing C30878, read 2026-11-23"
+
+[parts.C92221]
+desc = "NPN BCP56-16,115, 80 V 1 A, SC-73 (alternative for C16602)"
+mpn = "BCP56-16,115"
+manufacturer = "Nexperia"
+class = "extended"
+package = "SOT-223"
+alternative = "C16602"
+voltage_v = 80
+rating_src = "JLCPCB/LCSC listing C92221, read 2026-11-23"
+
 [parts.C137973]
 desc = "Resistor 47 Ω 1 % 0402 thick film (alternative for C25118)"
 mpn = "RC0402FR-0747RL"
@@ -1499,3 +1703,116 @@ esr_ohm = 0.030
 ripple_a = 2.4
 alternative = "C46550469"
 rating_src = "JLCPCB/LCSC listing C2923769, read 2026-10-28"
+
+[parts.C2903482]
+desc = "Shunt 5 mΩ ±1 % 3 W 2512 alloy; two in parallel at the input, R201 sensed (2026-11-28)"
+mpn = "HoJLR2512-3W-5mR-1%"
+manufacturer = "Milliohm"
+class = "extended"
+package = "2512"
+power_w = 3
+tolerance = 0.01
+alternative = "C2977069"  # Milliohm HoGS2512-5mR-3W-1%, same size and rating
+rating_src = "JLCPCB listing C2903482, read 2026-11-28 (5 mΩ ±1 % 3 W, 94880 in stock); TCR and power curve not listed, LCSC serves no datasheet body"
+
+[parts.C2977069]
+desc = "Shunt 5 mΩ ±1 % 3 W 2512 alloy (alternative for C2903482)"
+mpn = "HoGS2512-5mR-3W-1%"
+manufacturer = "Milliohm"
+class = "extended"
+package = "2512"
+power_w = 3
+tolerance = 0.01
+alternative = "C2903482"
+rating_src = "JLCPCB listing C2977069, read 2026-11-28 (5 mΩ ±1 % 3 W, 6583 in stock)"
+
+[parts.C25076]
+desc = "Resistor 100 Ω 1 % 0402 thick film"
+mpn = "0402WGF1000TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB listing C25076, read 2026-11-29"
+
+[parts.C17927]
+desc = "Resistor 1 MΩ 1 % 1206 thick film (case bond)"
+mpn = "1206W4F1004T5E"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "1206"
+power_w = 0.25
+voltage_v = 200
+rating_src = "JLCPCB listing C17927, read 2026-11-29"
+
+[parts.C107192]
+desc = "Capacitor 10 nF 1 kV X7R 1206 (case bond)"
+mpn = "CC1206KKX7RCBB103"
+manufacturer = "YAGEO"
+class = "extended"
+package = "1206"
+voltage_v = 1000
+alternative = "C344191"  # CCTC TCC1206X7R103K102FT, 10 nF 1 kV X7R 1206
+rating_src = "JLCPCB listing C107192, read 2026-11-29"
+
+[parts.C344191]
+desc = "Capacitor 10 nF 1 kV X7R 1206 (alternative for C107192)"
+mpn = "TCC1206X7R103K102FT"
+manufacturer = "CCTC"
+class = "extended"
+package = "1206"
+voltage_v = 1000
+alternative = "C107192"  # YAGEO CC1206KKX7RCBB103
+rating_src = "JLCPCB listing C344191, read 2026-11-29"
+
+[parts.C7834]
+desc = "Bus buffer, single, 3-state, OE active high, SOT-23-5 (servo bus driver)"
+mpn = "SN74LVC1G126DBVR"
+manufacturer = "Texas Instruments"
+class = "extended"
+package = "SOT-23-5"
+voltage_v = 5.5
+alternative = "C46472327"  # TECH PUBLIC SN74LVC1G126DBVR-TP, same pinout
+datasheet = "hw/datasheets/ti-sn74lvc1g126-datasheet.pdf"
+rating_src = "TI SCES224S p3 DBV pinout (OE 1, A 2, GND 3, Y 4, VCC 5); p4 5.1 IO ±50 mA, outputs to 6.5 V when high-Z; p6 5.5 VOL 0.4 V at 16 mA, VCC 3 V"
+
+[parts.C46472327]
+desc = "Bus buffer, single, 3-state, OE active high, SOT-23-5 (alternative for C7834)"
+mpn = "SN74LVC1G126DBVR-TP"
+manufacturer = "TECH PUBLIC"
+class = "extended"
+package = "SOT-23-5"
+voltage_v = 5.5
+alternative = "C7834"  # TI SN74LVC1G126DBVR
+rating_src = "JLCPCB listing C46472327, read 2026-11-29: 1.65-5.5 V, 32 mA, 3-state (its own datasheet is not stored)"
+
+[parts.C82045]
+desc = "N-MOSFET 50 V 200 mA SOT-23, VGS(th) 0.85-1.5 V (servo bus pass FET)"
+mpn = "BSS138LT1G"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOT-23"
+voltage_v = 50
+power_w = 0.225
+vgs_th_min_v = 0.85
+vgs_th_max_v = 1.5
+rds_on_ohm = 10.0
+coss_f = 25e-12
+alternative = "C52895"  # onsemi BSS138: same footprint, VGS(th) 0.8-1.5 V, but RDS(on) only given from 4.5 V: check the low level on the bench
+datasheet = "hw/datasheets/onsemi-bss138lt1-datasheet.pdf"
+rating_src = "onsemi BSS138LT1/D Rev 15 p1 VDSS 50 V, PD 225 mW; p2 VGS(th) 0.85-1.5 V, rDS(on) max 10 Ω at VGS 2.75 V (-40 to 85 °C), Coss max 25 pF"
+
+[parts.C52895]
+desc = "N-MOSFET 50 V 220 mA SOT-23, VGS(th) 0.8-1.5 V (alternative for C82045)"
+mpn = "BSS138"
+manufacturer = "onsemi"
+class = "extended"
+package = "SOT-23"
+voltage_v = 50
+power_w = 0.36
+vgs_th_min_v = 0.8
+vgs_th_max_v = 1.5
+alternative = "C82045"  # onsemi BSS138LT1G, RDS(on) specified at 2.75 V
+datasheet = "hw/datasheets/onsemi-bss138-datasheet.pdf"
+rating_src = "onsemi BSS138/D Rev 7 p1 VDSS 50 V, PD 0.36 W; p2 VGS(th) 0.8-1.5 V, RDS(on) max 6 Ω at VGS 4.5 V (none given below 4.5 V)"

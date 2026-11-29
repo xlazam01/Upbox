@@ -1953,7 +1953,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 142.24 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -1997,7 +1997,7 @@
 				)
 			)
 		)
-		(property "MPN" "CC0805KRX7R9BB104"
+		(property "MPN" "CL05B104KB54PNC"
 			(at 142.24 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -2008,7 +2008,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C307331"
 			(at 142.24 53.34 0)
 			(hide yes)
 			(show_name no)
