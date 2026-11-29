@@ -58,6 +58,28 @@ After this the hand board has 12 shorts and 30 open connections, all at the poin
 R404, R914 / R916 and the new parts). Schematic and hand board are netlist-identical; 675 tests pass. The generated
 board `hw/base_unit/base_unit.kicad_pcb` and three block-test boards (Power Output, Stepper, MCU) are behind.
 
+Later on 2026-11-29: MartinLaza wired the new parts and did part of section 3 by hand (C305 vias, U1801 IN twin,
+LED sink ground, shunt-exit vias, second vias at R1601/R1701, C207, D202, D904, D1003, J1.2 and J6.2 solid,
++12V_TAP doubled vias, LIGHT_VSENSE off In2). Then GND stitching by `hw/tools/tidy/stitch_hand.py`: 335 vias
+(0.45/0.3, group `GND stitching`): an edge fence at ≤ 5.5 mm on all four sides inside the slot bands (68), a
+return via beside 73 signal vias (GP-40), 26 vias in the pour beside USB, VBUS_SENSE, I2C, IS and probe tracks,
+and 167 that bring every point of the outer GND pours within 3.9 mm of a via (S1, S3). DRC is unchanged
+(155 items, 3 unconnected, nothing new), `copper.json` re-solved: design-case spine 192.0 mW (+0.2), GND return
+63.1 mW (−2.6); PB-08 passes, PB-10 still open. `hw/tools/copper/run.py` had J1's old polarity and is fixed.
+
+Still open after the stitching:
+- **must: U203 (INA226) pin 7 GND is not connected.** It touches only a 0.9 mm² F.Cu sliver under the package,
+  boxed in by the IN− sense track (y 102.85), the +12V_TAP track from pin 8, the +3V3 track from pin 6 and the
+  +3V3 via at (55.02, 105.12). This is the "GND pour F.Cu ↔ GND plane" unconnected item that DRC has listed
+  since the board was unlocked. Pins 1–2 are only A0/A1. Fix by hand: move the +3V3 via about 0.4 mm right or
+  down, then a GND via at about (54.45, 104.85) with a short track from pin 7.
+- Fence gaps where no GND copper reaches the edge: left side y 49–105 and 124–139 (the 12 V input spines).
+- 61 signal vias with no room for a return via within 1.5 mm; 18 outer GND pieces of 1–8 mm² with fewer than two
+  vias, mostly between J14's pins and at the Power Output connectors.
+- Section 3 items not touched: BRA/BRB 0.127 mm necks, the remaining In2 tracks (+3V3, SERVO_EFUSE_*, ENN_BASE,
+  SERVO_OUT, HOME2), U401.2 second via, FAN_PWM beside the ADC bundle, OA1/OB1 crossing, the 7 hole-to-hole pairs,
+  the dangling U1701-BRB stub, courtyard overlaps, fiducials.
+
 State after the value changes only: schematic and hand board netlist-identical; DRC unchanged (98 items,
 3 unconnected); 579 tests pass.
 The block-test boards for Power Output and Stepper still carry the old values (they were already stale).

@@ -22,7 +22,7 @@ defaults are under `C:/Program Files/KiCad/10.0/bin`). It takes about 5 minutes.
    OUT nets and GND.
 4. **Solve:** `solve.py` treats each net as a resistor grid. Sheet resistance comes from the copper thickness at
    60 °C. Each barrel joins the layers it reaches at its plating (18 µm).
-   - The supply pad is held at 0 V. In the GND net that is the XT60 pin 2.
+   - The supply pad is held at 0 V. In the GND net that is the XT60 pin 1 (pin 2 is VIN_RAW since the 2026-11-29 review, 1.1).
    - Each load pad draws its current, spread evenly over its area.
    - The FETs and the shunt are ideal joints between the nets on their pins. Their own loss is in the budget.
 5. **Output:** writes `hw/base_unit_hand/out/copper.json` with the currents, the loss per net and per group, and the
