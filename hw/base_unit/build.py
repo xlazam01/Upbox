@@ -242,3 +242,7 @@ if __name__ == "__main__":
     for f in HERE.glob("*.kicad_sch"):   # the board and KiCad's board setup in the project file are kept
         f.unlink()
     project().write(HERE)
+    # the hand-routed board (hw/base_unit_hand) gets the same schematic, so it opens as one project
+    sys.path.insert(0, str(HW / "tools" / "tidy"))
+    import hand_schematic  # noqa: E402
+    hand_schematic.sync()
