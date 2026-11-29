@@ -67,7 +67,7 @@ def specs(c, share=None):
     i_in, logic = c["in"], c["logic"]
     sw = i_in - logic  # the logic tap leaves +12V_TAP at R301, before the shunt
     s = {
-        "/VIN_RAW": (["J1.1"], spread(S5("Q201"), i_in)),
+        "/VIN_RAW": (["J1.2"], spread(S5("Q201"), i_in)),
         "Net-(Q201-D)": (["Q201.4"], {"Q204.4": i_in}),
         "/+12V_TAP": (S5("Q204"), {"R201.1": sw, "R301.1": logic}),
         "Net-(Q202-D)": (["R201.2"], {"Q202.4": sw}),
@@ -85,7 +85,7 @@ def specs(c, share=None):
     gnd = {f"{j}.2": -c[n] for n, (_, _, j) in CH.items()}
     gnd.update({"U1601.29": -c["steppers"] / 2, "U1701.29": -c["steppers"] / 2, "J16.1": -c["fan"], "J13.1": -c["servo"],
                 "U302.2": -logic, **spread(J14_GND, -c["link"])})
-    s["GND"] = (["J1.2"], gnd)
+    s["GND"] = (["J1.1"], gnd)
     return {net: (ref, {p: a for p, a in ld.items() if a != 0}) for net, (ref, ld) in s.items()}
 
 
