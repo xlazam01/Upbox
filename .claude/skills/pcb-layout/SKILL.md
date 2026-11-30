@@ -95,3 +95,4 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 - Stage board files by name. Never `git add hw/base_unit` as a whole: KiCad's history and backup folders sit there (they are in `.gitignore`, but name the files anyway).
 - Read the board back after every write. Hand-typed coordinates are trusted only after `--check` agrees.
 - Say "DRC clean" only after `--check` ran with zones refilled (it does that itself).
+- **Hand board polish** (`hw/base_unit_hand`): vias at least 0.3/0.45, SMD pads solid to pours and thermal reliefs on THT pads only, low-voltage pours at 0.127 mm (`references/parameters.md` §3 rows dated 2026-11-28). After a drill change, run DRC and clear the hole-clearance hits with `holefix.py` from the shared KiCad tools (global `pcb-check` skill) before asking MartinLaza to hand-fix the rest.
