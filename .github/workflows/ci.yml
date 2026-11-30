@@ -55,7 +55,7 @@ jobs:
           PYTHONPATH: hw/tools/schcheck
         run: |
           # spikes are archives of trial boards, not schematic projects
-          # hw/base_unit_hand is a board-only project (the hand-routed board, #119): it has no schematic
+          # hw/base_unit_hand holds a copy of the hw/base_unit schematic (hand_schematic.py), checked there
           projects=$(find hw -name '*.kicad_pro' -not -path 'hw/tools/*' -not -path 'hw/spikes/*' -not -path 'hw/base_unit_hand/*' -exec dirname {} \; | sort -u)
           if [ -z "$projects" ]; then echo "no KiCad projects yet"; exit 0; fi
           python -m schcheck $projects
@@ -131,6 +131,12 @@ jobs:
           git diff --quiet -I '^Checked in' -I ' (metrics|congestion|polish)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json' \
             || { git diff -I '^Checked in' -I ' (metrics|congestion|polish)[ :]' -- 'hw/**/out/summary.txt' 'hw/**/out/spine.json'; \
                  echo "out/ differs from what pcbgen --check gives: run it and commit out/"; exit 1; }
+      - name: The hand-routed board matches its schematic (hw/base_unit_hand)
+        # the board of record is routed by hand, so only parity is checked here: its DRC items are reviewed in KiCad
+        run: |
+          kicad-cli pcb drc --schematic-parity --format json -o /tmp/hand-drc.json hw/base_unit_hand/base_unit_unlocked.kicad_pcb
+          python3 -c "import json,sys; p=json.load(open('/tmp/hand-drc.json'))['schematic_parity']; [print(' ', v['description']) for v in p]; sys.exit(1 if p else 0)" \
+            || { echo "hw/base_unit_hand: board and schematic differ (Update PCB from Schematic, or fix the block)"; exit 1; }
 
   host-software:
     runs-on: [self-hosted, linux, x64]
