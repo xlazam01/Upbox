@@ -138,6 +138,7 @@ What DRC does NOT catch [CONVENTION unless noted]:
 - Creepage across slots, unless the creepage constraint is in use [VERIFY keyword].
 - Antenna keepout compliance with the module figure.
 - Stale zone fills (KiCad warns before DRC but refill explicitly) [CITED].
+- A via's net, in KiCad 10 [project, #244]. A via saved by python into a stale or empty zone fill takes that zone's net: call `UnFill()` on the zones before `SaveBoard`, then refill with `kicad-cli pcb drc --refill-zones --save-board`. A via over another net's zone outline (an In2 island) takes that net when the board is saved in pcbnew: keep vias out of other nets' zone outlines, and count via nets after every manual save (`hw/tools/tidy/board_diff.py`).
 
 ### 4.6 KiCad custom-rule keywords
 
