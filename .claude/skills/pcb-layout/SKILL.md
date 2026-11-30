@@ -95,3 +95,23 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 - Stage board files by name. Never `git add hw/base_unit` as a whole: KiCad's history and backup folders sit there (they are in `.gitignore`, but name the files anyway).
 - Read the board back after every write. Hand-typed coordinates are trusted only after `--check` agrees.
 - Say "DRC clean" only after `--check` ran with zones refilled (it does that itself).
+
+## Scripting the hand board
+
+The hand board (`hw/base_unit_hand`) is the layout of record, and pcbgen doesn't write it. A script that moves its parts
+or copper (`hw/tools/tidy/`, KiCad's python) breaks in these ways without an error:
+
+- **Refill before saving, then set the nets back.** KiCad 10 gives a moved via the net of the plane it lands on when the
+  board was saved with a stale fill: 20 collector vias came back as GND (#236). Record `GetNetCode()` before each
+  `Move`, set it again after every zone edit, then `pcbnew.ZONE_FILLER(b).Fill(b.Zones())` before `b.Save`.
+- **Track items by `t.m_Uuid.AsString()`, never `id(t)`.** Each `GetTracks()` call returns new wrappers, so an
+  `id()` set moves items twice and misses others.
+- **Nets are named with a `/` prefix** (`/LIGHT_SET`): `b.FindNet("LIGHT_SET")` returns None. Take the net code from a pad.
+- **Run a move script once, from the committed board.** Moves are relative, so a second run moves everything again.
+  Commit MartinLaza's hand edits first, and close KiCad.
+- **DRC a copy only with its `.kicad_pro` and `.kicad_dru` beside it.** Without them the counts are bogus.
+  Compare before and after with the same files: `kicad-cli pcb drc --refill-zones --schematic-parity --format json`.
+
+Tools: `hw/tools/tidy/region.py` (`map`: parts and zones in a box; `drc`: a DRC JSON summed up and filtered to a box;
+`cmp`: part positions on two boards), `dump.py` and `plot.py` (a before/after picture of a region). After parts move
+on the hand board, `region.py cmp` against `hw/base_unit/base_unit.kicad_pcb` shows which `board.toml` rows to follow.
