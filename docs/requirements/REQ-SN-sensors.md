@@ -28,7 +28,7 @@ The jacks (SJ1-42534-SMT-TR; MJ1-3510-SMT-TR, #194) are chosen at the root ([con
 | Label | Direction | Meaning |
 |---|---|---|
 | `AMB_PWR_EN_N` | input | Expander output, low turns the probe supply on (100 kΩ gate pull-up keeps it off in reset) |
-| `I2C_AMB_SDA`, `I2C_AMB_SCL` | bidirectional | To MCU I2C2 (PB4, PB3) |
+| `I2C_AMB_SDA`, `I2C_AMB_SCL` | bidirectional | To MCU I2C3 (PB4, PB3), through RSSDA/RSSCL 100 Ω |
 | `AMB_VDD`, `AMB_SDA`, `AMB_SCL` | output / bidirectional | To the SJ1-42534 jack: Tip, R1, R2 (Sleeve = GND) |
 | `+3V3`, `GND` | system rails | |
 
@@ -67,7 +67,7 @@ The jacks (SJ1-42534-SMT-TR; MJ1-3510-SMT-TR, #194) are chosen at the root ([con
 
 ## Application circuit and deviations
 
-`ambient_sensor`: `+3V3 → QAMB (AO3401A, gate on AMB_PWR_EN_N with RGATE to +3V3) → RLIM 100 Ω → AMB_VDD` with CAMB 1 µF. RPSDA/RPSCL (2.2 kΩ) pull AMB_SDA/AMB_SCL up to AMB_VDD. UESD (USBLC6-2SC6) sits on AMB_SDA/AMB_SCL with its VBUS pin on AMB_VDD. The MCU's I2C2 pins connect straight to AMB_SDA/AMB_SCL.
+`ambient_sensor`: `+3V3 → QAMB (AO3401A, gate on AMB_PWR_EN_N with RGATE to +3V3) → RLIM 100 Ω → AMB_VDD` with CAMB 1 µF. RPSDA/RPSCL (2.2 kΩ) pull AMB_SDA/AMB_SCL up to AMB_VDD. UESD (USBLC6-2SC6) sits on AMB_SDA/AMB_SCL with its VBUS pin on AMB_VDD. The MCU's I2C3 pins reach AMB_SDA/AMB_SCL through RSSDA/RSSCL (100 Ω, between UESD and the MCU; review 2026-11-29, 1.4).
 
 `probe_head`: SHT40 with C1 100 nF across VDD/GND at the chip (SHT4x Figure 1). There are no pull-ups on the head; the box provides them.
 

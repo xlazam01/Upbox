@@ -44,7 +44,7 @@ Every net in `hw/pins/mcu_pins.json` that leaves this sheet becomes a sheet pin,
 | MC-12 | Takes the STM32G0B0RET6 unchanged: same footprint, NRST pin, no remap, crystal fitted. | The board SHALL take the STM32G0B0RET6 unchanged: same footprint, pin 12 only NRST, no PA9/PA10 remap, crystal always fitted. | CI (pin map) + HR |
 | MC-13 | External parts follow DS13560; deviations listed with reasons. | The external components SHALL follow DS13560 (Figure 15 p65, Figure 20 p84, Figure 27 p100); every deviation SHALL be listed with its reason in the design note. | HR (SCH-CAL-04) |
 | MC-14 | Every part in hw/parts.toml with a stocked LCSC number; each Extended part names a stocked alternative. | Every part SHALL be in `hw/parts.toml` with an LCSC number in stock; Basic parts are preferred, and every Extended part SHALL name a stocked alternative (ADR 0005). | CI |
-| MC-16 | Firmware strobes UCPD1/2_STROBE first thing at start-up; the reset-time pull-downs are safe. | Firmware SHALL set UCPD1_STROBE and UCPD2_STROBE in SYSCFG_CFGR1 as its first start-up action, so the UCPD dead-battery pull-downs on PB15, PA8, PD0 and PD2 are released (DS13560 Rev 2 p55, Table 12 note 3; #149, review STRICT-06 / STRICT2-07, triage A4). Between reset and the strobe each of those pins SHALL be safe with a pull-down: PB15 `IN_DEW4` off, PA8 `STEP3` no step, PD0 `DEN_EXT` diagnosis off. PD2 `ENN_EXT` can be pulled low against the Extension's ENN pull-up, so it is undefined in reset; the Extension motor rail stays off then (`STEP_EFUSE_EN_EXT` on PD6 is pulled down, `board_pins.toml`), so no motor moves. | HR (firmware start-up code) |
+| MC-16 | Firmware strobes UCPD1/2_STROBE first thing at start-up; the reset-time pull-downs are safe. | Firmware SHALL set UCPD1_STROBE and UCPD2_STROBE in SYSCFG_CFGR1 as its first start-up action, so the UCPD dead-battery pull-downs on PB15, PA8, PD0 and PD2 are released (DS13560 Rev 2 p55, Table 12 note 3; #149, review STRICT-06 / STRICT2-07, triage A4). Between reset and the strobe each of those pins SHALL be safe with a pull-down: PB15 `STEP_EFUSE_EN_EXT` Extension motor rail off, PA8 `IN_PO3_1` 3 A Output 1 off, PD0 `HSWAP_UVLO_LATCH` latch released (the input stage runs, as with the MCU unpowered), PD2 `IN_DEW2` Dew Channel 2 off (pin map re-checked in the 2026-12-01 review, S5). | HR (firmware start-up code) |
 
 ## Application circuit and deviations
 
@@ -87,3 +87,18 @@ The deviations below were approved by MartinLaza on 2026-10-26 (PR #57).
    | PA11/PA12 | USB DFU | USB | as intended |
 
    PA9 and PB14 were the two outputs the bootloader switched **on**. **Decided 2026-10-28 on #154 (MartinLaza):** `IN_PO3_1` moves from PA9 to **PA7** and `IN_DEW3` from PB14 to **PB12**. Both are SPI inputs with pull-down in the bootloader, so it holds both outputs off. LINK_SPARE3 and LINK_SPARE5 move to PA9 and PB14 and lose their ADC input (DS13560 pin table: PA7 ADC_IN7 and PB12 ADC_IN16; PA9 and PB14 have none). PA9 is no longer biased low by the IN pull-down, so its UCPD dead-battery role in reset is left to the STROBE start-up rule (#149, STRICT2-07). The table above shows the pin map before the swap.
+
+   **The same pins on the current map (floorplan R3 and later, re-checked in the 2026-12-01 review, S5):**
+
+   | Pin | Bootloader use | Our net | Effect while the bootloader runs |
+   |---|---|---|---|
+   | PA9 | USART1_TX, push-pull, idles high | `ENN_EXT` | Extension drivers disabled |
+   | PA2 | USART2_TX, idles high | `LIGHT_VSENSE` | 3.3 V into the Servo V+ divider node; harmless |
+   | PC10, PD1 | USART3_TX, FDCAN1_TX, high | `DIR2`, `LINK_SPARE1` | Direction line only (drivers disabled, `ENN_BASE` pulled up); unused spare |
+   | PA6, PB14 | SPI1/SPI2 MISO, 3.3 V | `STEP1`, `LINK_SPARE2` | A step edge with the drivers disabled; unused spare |
+   | PA10, PA3, PC11 | USART RX inputs with pull-up | `IN_PO6_BASE`, `FAN_PWM`, `FAN_TACH` | Host Output stays on (as at power-up); fan eFuse off at reset; tach input |
+   | PD0 | FDCAN1_RX input with pull-up | `HSWAP_UVLO_LATCH` | 0.55 V at most against R204 4.7 kΩ (review 2026-11-29, 2.1): latch stays released |
+   | PA4, PA5, PA7, PB12, PB13, PB15 | SPI inputs with pull-down | `LIGHT_SET`, `IN_PO6_EXT`, `IN_DEW4`, `IN_DEW3`, `I2C_INT_SCL`, `STEP_EFUSE_EN_EXT` | Light setpoint 0, Extension outputs and motor rail off; SCL stays high on its 2.2 kΩ |
+   | PB6/PB7 | I2C1 target at 0x5D, open drain, pull-up | `LINK_SPARE4`, `STEP2` | A step edge with the drivers disabled |
+   | PB10/PB11 | I2C2 target at 0x5D, open drain, pull-up | `IN_PO3_2`, `I2C_INT_SDA` | 0.55 V at most against R1303 4.7 kΩ (review 2026-11-29, 2.3): Output 2 off; 0x5D is free on the internal bus |
+   | PA11/PA12 | USB DFU | USB | as intended |
