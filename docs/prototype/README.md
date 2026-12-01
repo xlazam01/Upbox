@@ -111,8 +111,8 @@ cents, not dollars. Shipping is not included.
 | Item | Cost | Source |
 |---|---|---|
 | PCB: 4 layers, 99 × 118 mm, 1.6 mm, green, leaded HASL, plugged vias, 1 oz / 0.5 oz, 5 pcs | $32.30 (engineering fee $25.00 + board $7.30) | JLC quote 2026-12-01 |
-| Economic PCBA, 5 boards, 60 lines incl. 9 Extended: setup $8.24, stencil $1.55, components $30.35 (`--prices`), Extended fees 9 × $3.09 = $27.81, SMT about $5, nitrogen $0.91 | ≈ $74 | first quote $30.03 with J2 only; **re-read the quote after the upload with the extra parts** |
-| **JLC total, without shipping** | **≈ $106** | estimate until the quote is re-read |
+| Economic PCBA, 5 boards, 60 lines: setup $8.24, stencil $1.55, components $31.62, Extended fees 8 × $3.09 = $24.72 (Preferred free), SMT $5.05, nitrogen $0.91 | $72.09 | JLC quote 2026-12-01, after the rotation fix |
+| **JLC total, without shipping** | **$104.39** (909 g) | JLC quote 2026-12-01 |
 | Mouser hand-solder parts (2 boards + spares, no connectors) | 1 762 Kč | table above |
 | LCSC hand-solder parts (2 boards + spares) | $69.71 + shipping | table above; the cart still holds the three lines JLC now places (C2903482, C3215600, C176683): remove them |
 
