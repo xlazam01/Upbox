@@ -106,7 +106,11 @@ def main():
                     "-o", os.path.join(tmp, "drc.json"), pcb], check=True, capture_output=True)
     subprocess.run([KICAD_PYTHON, "-I", os.path.join(HERE, "extract.py"), pcb, npz, str(a.grid), ",".join(NETS)], check=True)
     bd = solve.Board(npz, pb.T_OZ * 1e6, pb.T_OZ_INNER * 1e6, pb.T_CU)
-    res = {"board": os.path.relpath(a.board, ROOT).replace(os.sep, "/"),
+    try:
+        board_rel = os.path.relpath(a.board, ROOT).replace(os.sep, "/")
+    except ValueError:      # board on another drive (a scratch copy on C:): keep the absolute path
+        board_rel = os.path.abspath(a.board).replace(os.sep, "/")
+    res = {"board": board_rel,
            "board_sha256": hashlib.sha256(open(a.board, "rb").read()).hexdigest(),
            "grid_mm": a.grid, "outer_um": pb.T_OZ * 1e6, "inner_um": pb.T_OZ_INNER * 1e6, "t_cu": pb.T_CU, "cases": {}}
     share = shunt_share(bd)

@@ -7,7 +7,7 @@
 | Part | Role | Document | Layout guidance |
 |---|---|---|---|
 | STM32G0B1RCT6 (LQFP64) | U801 | ST DS13560 Rev 2: §5.1.6 Fig. 15 (p65), §5.3.7 HSE + Fig. 20 (p83–84), §5.3.15 Fig. 27 (p100) | Yes: supply pairs decoupled by ceramics "as close as possible to, or below" the pins; HSE resonator and load caps "as close as possible to the oscillator pins"; the NRST capacitor "as close as possible to the device". AN2867 named for crystal selection |
-| YSX530GA 8 MHz (5032) | Y801 | YXC YSX530GA datasheet (1 page) | None. MCU-10, MCU-44 and MCU-50 apply |
+| YSX321SL X32258MOB4SI 8 MHz 12 pF (3225-4P) | Y801 | YXC YSX321SL specification Rev A0.0 p3 (pads 1/3 crystal, 2/4 GND, suggested land) | None. MCU-10, MCU-44 and MCU-50 apply; R802 (REXT, 0 Ω) sits in the PF1 run for the drive-level trim (MC-04) |
 | JST PH 3-pin, SWD (DNP) | J15 | — | None. MCU-18 (GND beside SWDIO/SWCLK, traces < 50 mm, away from the crystal) |
 | 0402/0603 passives, ferrites | C801–C808, L801, L802, R801, R803–R807 | — | None; MCU-07, MCU-30 and the § Placement review apply |
 

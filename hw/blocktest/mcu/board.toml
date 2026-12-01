@@ -111,9 +111,10 @@ place = [
   { role = "CREF1",   at = [-11.6, -0.75], rotation = 180 }, # 1 uF VREF+
   { role = "FBVDD",   at = [-12.1, -2.0], rotation = 0 },    # +3V3 -> VDD
   { role = "FBREF",   at = [-12.1, -3.5], rotation = 180 },  # VDD -> VREF+
-  { role = "Y1",      at = [-9.6, 4.9],   rotation = 90 },   # pad 2 (PF0) at the top, nearest pin 10
-  { role = "CX2",     at = [-12.7, 3.05], rotation = 180 },  # PF0 load cap, at Y1 pad 2
-  { role = "CX1",     at = [-12.7, 6.75], rotation = 180 },  # PF1 load cap, at Y1 pad 1
+  { role = "Y1",      at = [-9.6, 4.9],   rotation = 90 },   # 3225-4P: pad 3 (PF0) top left, nearest pin 10, pad 1 (PF1) bottom right
+  { role = "CX2",     at = [-12.7, 3.05], rotation = 180 },  # PF0 load cap, at Y1 pad 3
+  { role = "CX1",     at = [-12.7, 7.15], rotation = 180 },  # PF1 load cap, below Y1's GND pad 4
+  { role = "REXT",    at = [-6.9, 6.0],   rotation = 180 },  # 0 Ohm drive-level trim (MC-04, AN2867), right of Y1 pad 1
   { role = "CNRST",   at = [-8.3, 9.0],   rotation = 180 },  # NRST filter
   { role = "RBOOT",   at = [8.6, -2.75],  rotation = 0 },    # pin 46 PA14-BOOT0 pull-down
   { role = "RDENPD",  at = [8.6, 0.75],   rotation = 0 },    # pin 39 DEN_BASE pull-down
@@ -132,6 +133,7 @@ near = [
   { role = "FBREF",   pad = "1", to = "7",  max = 6.5 },
   { role = "CX2",     pad = "1", to = "10", max = 7.5 },  # with Y1: HSE traces < 10 mm (MCU-44)
   { role = "CX1",     pad = "1", to = "11", max = 9.0 },
+  { role = "REXT",    pad = "1", to = "11", max = 6.0 },
   { role = "CNRST",   pad = "1", to = "12", max = 8.0 },
   { role = "RBOOT",   pad = "1", to = "46", max = 3.0 },
   { role = "RDENPD",  pad = "1", to = "39", max = 3.0 },

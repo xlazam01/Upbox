@@ -24,7 +24,7 @@ FB_TXT = {"Reference": (4, -0.8, "left"), "Value": (4, 0.8, "left")}
 
 # role -> LCSC, as in DESIGN of hw/calc/mcu.py
 CODES = {"U1": "C3034735", "FBVDD": "C1002", "CVDD1": "C19666", "CVDD2": "C1525", "CVBAT": "C1525",
-         "FBREF": "C1002", "CREF1": "C52923", "CREF2": "C1525", "Y1": "C115962", "CX1": "C1554", "CX2": "C1554",
+         "FBREF": "C1002", "CREF1": "C52923", "CREF2": "C1525", "Y1": "C2682775", "CX1": "C1569", "CX2": "C1569", "REXT": "C17168",
          "CNRST": "C1525", "RBOOT": "C25744", "RSCL": "C25879", "RSDA": "C25879",
          "RDENPD": "C25741", "RUART": "C11702", "RUARTPU": "C25900"}
 
@@ -164,18 +164,23 @@ def build():
         p.junction(q.pin(1))
         gnd(q.pin(2))
 
-    # ---------------------------------------------------------------- HSE (Fig 20): Y1 on PF0/PF1, CX1/CX2 to GND
+    # ---------------------------------------------------------------- HSE (Fig 20): Y1 on PF0/PF1, CX1/CX2 to GND,
+    # REXT in series with OSC_OUT (AN2867 drive-level trim, fitted 0 Ω; MC-04)
     osc_in, osc_out = u.pin(10), u.pin(11)
-    y1 = part("Device:Crystal", "Y1", "Y1", "8MHz 20pF", (108, 62), 0, "Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm",
-              txt={"Reference": (0, -2.6, None), "Value": (0, -4.2, None)})
+    y1 = part("Device:Crystal_GND24", "Y1", "Y1", "8MHz 12pF", (100, 62), 0, "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+              txt={"Reference": (0, -4.2, None), "Value": (0, -5.8, None)})
     left_txt = {"Reference": (-2.5, -0.8, "right"), "Value": (-2.5, 0.8, "right")}
-    cx1 = cap("C6", "CX1", "20pF 50V C0G", (98, 65), txt=left_txt)
-    cx2 = cap("C7", "CX2", "20pF 50V C0G", (116, 65), txt=left_txt)
-    p.wire(osc_in, (120, osc_in[1]), (120, 62), cx2.pin(1), y1.pin(2))
-    p.wire(osc_out, (84, osc_out[1]), (84, 62), cx1.pin(1), y1.pin(1))
+    cx1 = cap("C6", "CX1", "4.7pF 50V C0G", (94, 65), txt=left_txt)
+    cx2 = cap("C7", "CX2", "4.7pF 50V C0G", (116, 65), txt=left_txt)
+    rext = res("R2", "REXT", "0R", (85, 62), 90, txt={"Reference": (0, -3.4, None), "Value": (0, -1.8, None)})
+    r_mcu, r_xtal = sorted((rext.pin(1), rext.pin(2)))
+    p.wire(osc_in, (120, osc_in[1]), (120, 62), cx2.pin(1), y1.pin(3))
+    p.wire(osc_out, (78, osc_out[1]), (78, 62), r_mcu)
+    p.wire(r_xtal, cx1.pin(1), y1.pin(1))
     for q in (cx1, cx2):
         p.junction(q.pin(1))
         gnd(q.pin(2))
+    gnd(y1.pin(2))                                               # case pins 2 and 4
     gnd(u.pin(9))
 
     # ---------------------------------------------------------------- shared-net parts, joined by local labels

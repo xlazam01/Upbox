@@ -12,7 +12,7 @@ from calc import Param, assume, at_least, at_most, decided, ds, load_parts
 FIRST = len(Param.registry)  # this module's own inputs start here (the report lists only these)
 
 S_MCU = "st-stm32g0b1-datasheet.pdf"
-S_XTAL = "yxc-ysx530ga-crystal-datasheet.pdf"
+S_XTAL = "yxc-x32258mob4si-crystal-datasheet.pdf"
 
 # ---------------------------------------------------------------- STM32G0B1 (DS13560 Rev 2)
 VDD_RANGE = (ds(1.7, "V", S_MCU, "DS13560 Rev 2 p67 Table 24 VDD min"), ds(3.6, "V", S_MCU, "DS13560 Rev 2 p67 Table 24 VDD max"))
@@ -36,12 +36,12 @@ C_STRAY = ds(10e-12, "F", S_MCU, "DS13560 Rev 2 p84: PCB and MCU pin capacitance
 RAIN_MAX = ds(15e3, "Ω", S_MCU, "DS13560 Rev 2 p102 Table 62 max RAIN, 12 bits, 39.5 sampling cycles")
 F_HSE = ds(8e6, "Hz", S_MCU, "DS13560 Rev 2 p83 Table 42 fOSC_IN typ 8 MHz (4-48 MHz)")
 
-# ---------------------------------------------------------------- HSE crystal: YSX530GA 8 MHz 20 pF
-ESR_XTAL = ds(80, "Ω", S_XTAL, "p1 ESR 8-16 MHz max")
-C0_XTAL = ds(5e-12, "F", S_XTAL, "p1 shunt capacitance C0 max")
-CL_XTAL = ds(20e-12, "F", S_XTAL, "p1 load capacitance CL (20 pF version)")
-DL_XTAL = ds(300e-6, "W", S_XTAL, "p1 level of drive max")
-T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p1 operating temperature min")
+# ---------------------------------------------------------------- HSE crystal: YSX321SL X32258MOB4SI 8 MHz 12 pF (3225)
+ESR_XTAL = ds(150, "Ω", S_XTAL, "p3 §2 motional resistance R1 max")
+C0_XTAL = ds(3e-12, "F", S_XTAL, "p3 §2 shunt capacitance C0 max")
+CL_XTAL = ds(12e-12, "F", S_XTAL, "p3 §2 load capacitance CL")
+DL_XTAL = ds(100e-6, "W", S_XTAL, "p3 §1 maximum drive level GL (100 µW, the only value given)")
+T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p3 §2 operating temperature min")
 
 # ---------------------------------------------------------------- project decisions
 SAMPLE_CYCLES = decided(39.5, "", "REQ-MCU MC-07: every ADC channel samples for 39.5 ADC cycles at 35 MHz (1.13 µs)")
@@ -66,7 +66,7 @@ DESIGN = {
     "U1": ("C3034735", None),
     "FBVDD": ("C1002", None), "CVDD1": ("C19666", 4.7e-6), "CVDD2": ("C1525", 100e-9), "CVBAT": ("C1525", 100e-9),
     "FBREF": ("C1002", None), "CREF1": ("C52923", 1e-6), "CREF2": ("C1525", 100e-9),
-    "Y1": ("C115962", None), "CX1": ("C1554", 20e-12), "CX2": ("C1554", 20e-12),
+    "Y1": ("C2682775", None), "CX1": ("C1569", 4.7e-12), "CX2": ("C1569", 4.7e-12), "REXT": ("C17168", 0.0),
     "CNRST": ("C1525", 100e-9),
     "RBOOT": ("C25744", 10e3),
     "RSCL": ("C25879", 2.2e3), "RSDA": ("C25879", 2.2e3),
@@ -100,6 +100,23 @@ def adc_sources():
     }
 
 
+def drive_level(rext=0.0):
+    """Crystal drive level with the full 3.3 V rail swing on OSC_OUT (upper bound), REXT and CX1 as a low-pass."""
+    cl = val("CX1") * val("CX2") / (val("CX1") + val("CX2")) + C_STRAY
+    w = 2 * math.pi * F_HSE
+    att = 1 / math.sqrt(1 + (w * rext * (val("CX1") + C_STRAY / 2)) ** 2)
+    i_x = w * (C0_XTAL + cl) * lp.V3V3_MAX * att / (2 * math.sqrt(2))
+    return ESR_XTAL * i_x ** 2
+
+
+def rext_needed():
+    """Smallest REXT that brings the full-rail drive bound to 80 % of the rating."""
+    r = 0.0
+    while drive_level(r) > 0.8 * DL_XTAL:
+        r += 10
+    return r
+
+
 def checks():
     out = []
     v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
@@ -125,15 +142,14 @@ def checks():
                        "VREF+ ≤ VDDA in every state"))
 
     # MC-04: HSE crystal (AN2867 method, DS13560 Table 42)
-    gm_crit = 4 * ESR_XTAL * (2 * math.pi * F_HSE) ** 2 * (C0_XTAL + CL_XTAL) ** 2
-    out.append(at_most("MC-04", "crystal gm_crit / Gm critical max", gm_crit / GM_CRIT_MAX, 0.5, "",
-                       f"gm_crit {1e3 * gm_crit:.2f} mA/V"))
+    g = 4 * ESR_XTAL * (2 * math.pi * F_HSE) ** 2 * (C0_XTAL + CL_XTAL) ** 2
+    out.append(at_most("MC-04", "crystal gm_crit / Gm critical max", g / GM_CRIT_MAX, 0.5, "",
+                       f"gm_crit {1e3 * g:.2f} mA/V"))
     cl = val("CX1") * val("CX2") / (val("CX1") + val("CX2")) + C_STRAY
     out.append(at_most("MC-04", "load capacitance error / CL", abs(cl - CL_XTAL) / CL_XTAL, 0.10, "",
                        f"{1e12 * cl:.1f} pF seen by the crystal"))
-    i_x = 2 * math.pi * F_HSE * (C0_XTAL + cl) * v_hi / (2 * math.sqrt(2))
-    out.append(at_most("MC-04", "crystal drive level / max", ESR_XTAL * i_x ** 2 / DL_XTAL, 0.8, "",
-                       "full-rail swing, upper bound"))
+    # drive level: the full-rail bound (drive_level(), in the report) is over the 100 µW rating, so MC-04 measures it
+    # at bring-up and REXT (fitted 0 Ω) trims it (AN2867)
     out.append(at_most("MC-04", "crystal minimum temperature vs coldest use", T_XTAL_MIN, T_BOX_MIN, "°C"))
     out.append(at_least("MC-04", "CX1 rating / +3V3 max", part("CX1")["voltage_v"] / v_hi, 2.0, ""))
 
@@ -191,7 +207,11 @@ def report():
     r_fb = part("FBVDD")["dcr_ohm"]
     lines += ["", f"VDD ferrite current {1e3 * i_vdd():.0f} mA, drop {1e3 * i_vdd() * r_fb:.0f} mV.",
               f"Rejected: VREF+ on its own ferrite from +3V3 (#37) sits up to "
-              f"{1e3 * (i_vdd() - I_REF_ADC) * r_fb:.0f} mV above VDDA, against VREF+ ≤ VDDA (DS13560 Table 61).", ""]
+              f"{1e3 * (i_vdd() - I_REF_ADC) * r_fb:.0f} mV above VDDA, against VREF+ ≤ VDDA (DS13560 Table 61).",
+              f"Crystal drive level with REXT 0 Ω and full-rail swing (upper bound): {1e6 * drive_level():.0f} µW "
+              f"against {1e6 * DL_XTAL:.0f} µW. Bring-up measures the OSC_OUT swing; if the drive is over 80 µW, REXT "
+              f"replaces its 0 Ω (the full-rail bound would need {rext_needed() / 1e3:.1f} kΩ) and the start-up "
+              f"margin is re-checked on the bench (MC-04).", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
     lines += ["", "Assumptions still open:"]

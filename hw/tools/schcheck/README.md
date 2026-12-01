@@ -21,6 +21,10 @@ Each violation prints as `RULE  file  where  message`, and the exit code is 1 wh
 | Hierarchy | SCH-HIE-02, 03, 04, 06, 07 (system-net allow-list), 08 | `check_hierarchy` |
 | ERC config | SCH-STD-01 (`four_way_junction`, `endpoint_off_grid`, `similar_*` set to `error` in `.kicad_pro`) | `check_erc_config` |
 
+SCH-PRT-03 when adding a part: it is 0402 and JLC Basic unless a calc check needs more (voltage, pulse, power). A
+`Package exceptions:` entry names that check. Never add an entry only to make schcheck pass, and never reuse a
+bigger part because it is already in `parts.toml`.
+
 Policy values (allow-lists, limits, note headings) are constants at the top of `schcheck/rules.py`.
 
 ## Known approximations

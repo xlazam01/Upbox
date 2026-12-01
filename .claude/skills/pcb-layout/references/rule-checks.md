@@ -38,7 +38,7 @@ Which rules the UpBox pipeline enforces, and where. **Enforced** means `pcbgen -
 | CU-44, CU-45 | Islands Always, filleted outlines | `zone()` sets island removal Always; `merge_pours()` unions a net's script pours per layer and `fillet()` rounds each with a radius from its mean width (0.25–1.0 mm) | Enforced (#207) |
 | CU-48 | ≥ 2 thermal spokes | `[rules] resolved_spokes = 2`; no pad flagged on the Base Unit, so no scoping rule was needed | Enforced (#207) |
 | CU-32 | Teardrops | polish step after `--route` | Missing #208 |
-| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | polish step after `--route`; unstitchable fingers listed | Missing #208 |
+| CU-27, CU-49 | Edge row and finger stitching at 5.5 mm | Hand board: `hw/tools/tidy/stitch_hand.py` (edge fence, GP-40 return vias, RT-24/USB-26 shield vias, pour cover, ≥ 2 vias a piece), drops every via DRC names or that took another net, lists unstitched fingers and new +12V-plane necks. Generated board: polish step after `--route` | Hand board enforced (#244); generated board missing #208 |
 | CUR-08, review 7 | Via count ×1.25, pitch ≥ 1.5 mm on 12 V, rows across the flow | `ends` count; new pitch and arrangement check | Count enforced without the margin; margin, pitch and VMOT ends missing #209 |
 | PW-12, MOT-41, CUR-08 | Bypass and clamp parts reach the plane through more than one via | `[fanout] multi`: 2 vias a pad (3 on ≥ 4 mm²); `--check` warns about a short pad | Enforced (fan-out), warned (check) |
 | HV-*, RF-* | High voltage, antennas | The Base Unit has no net above 15 V and no radio; HV-04's < 15 V row (0.13 mm) is below the fab minimum | n/a |

@@ -39,6 +39,25 @@ power_w = 0.0625
 voltage_v = 50
 rating_src = "JLCPCB/LCSC listing C25792, read 2026-10-25"
 
+[parts.C2842191]
+desc = "Crystal 8 MHz 12 pF ±20 ppm, 200 Ω, -40 to 85 °C, SMD 3225-4P (alternative to C2682775)"
+mpn = "XC32M4-8.000-F12LJDT"
+manufacturer = "Hosonic"
+class = "extended"
+package = "3225-4P"
+alternative = "C2682775"  # YXC X32258MOB4SI, the fitted part
+rating_src = "JLCPCB/LCSC listing C2842191, read 2026-11-30"
+
+[parts.C17168]
+desc = "Resistor 0 Ω 0402 thick film (jumper)"
+mpn = "0402WGF0000TCE"
+manufacturer = "UNI-ROYAL"
+class = "basic"
+package = "0402"
+power_w = 0.0625
+voltage_v = 50
+rating_src = "JLCPCB/LCSC listing C17168, read 2026-11-30"
+
 [parts.C25744]
 desc = "Resistor 10 kΩ 1 % 0402 thick film"
 mpn = "0402WGF1002TCE"
@@ -679,14 +698,15 @@ alternative = "C3230954"  # STM32G0B0RET6, same footprint (ADR 0010); STM32G0B1R
 datasheet = "hw/datasheets/st-stm32g0b1-datasheet.pdf"
 rating_src = "STM32G0B1 datasheet DS13560 Rev 2 (ratings in hw/calc/mcu.py)"
 
-[parts.C115962]
-desc = "Crystal 8 MHz 20 pF ±10 ppm, -40 to 85 °C, SMD 5032"
-mpn = "X50328MSB2GI"
+[parts.C2682775]
+desc = "Crystal 8 MHz 12 pF ±10 ppm, -40 to 85 °C, SMD 3225-4P"
+mpn = "X32258MOB4SI"
 manufacturer = "YXC"
-class = "basic"
-package = "5032"
-datasheet = "hw/datasheets/yxc-ysx530ga-crystal-datasheet.pdf"
-rating_src = "YXC YSX530GA datasheet (ratings in hw/calc/mcu.py)"
+class = "extended"
+package = "3225-4P"
+alternative = "C2842191"  # Hosonic XC32M4 8 MHz 12 pF 200 Ω, same 3225-4P land pattern
+datasheet = "hw/datasheets/yxc-x32258mob4si-crystal-datasheet.pdf"
+rating_src = "YXC YSX321SL X32258MOB4SI specification Rev A0.0 (ratings in hw/calc/mcu.py)"
 
 [parts.C1002]
 desc = "Ferrite bead 600 Ω at 100 MHz, 200 mA, 0.45 Ω, 0603"
@@ -717,14 +737,25 @@ package = "0402"
 voltage_v = 25
 rating_src = "JLCPCB/LCSC listing C52923, read 2026-10-26"
 
-[parts.C1554]
-desc = "Capacitor 20 pF 50 V C0G 0402"
-mpn = "0402CG200J500NT"
+[parts.C1569]
+desc = "Capacitor 4.7 pF 50 V C0G 0402"
+mpn = "0402CG4R7C500NT"
 manufacturer = "FH (Guangdong Fenghua)"
-class = "basic"
+class = "preferred"
 package = "0402"
 voltage_v = 50
-rating_src = "JLCPCB/LCSC listing C1554, read 2026-10-26"
+alternative = "C325453"  # YAGEO CC0402BRNPO9BN4R7, 4.7 pF 50 V NP0 0402
+rating_src = "JLCPCB/LCSC listing C1569, read 2026-11-30"
+
+[parts.C325453]
+desc = "Capacitor 4.7 pF 50 V NP0 0402 (alternative to C1569)"
+mpn = "CC0402BRNPO9BN4R7"
+manufacturer = "YAGEO"
+class = "extended"
+package = "0402"
+voltage_v = 50
+alternative = "C1569"  # FH 0402CG4R7C500NT, the fitted part
+rating_src = "JLCPCB/LCSC listing C325453, read 2026-11-30"
 
 [parts.C11702]
 desc = "Resistor 1 kΩ 1 % 0402 thick film"
