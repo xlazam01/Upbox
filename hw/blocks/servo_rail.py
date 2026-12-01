@@ -18,7 +18,7 @@ R0402, C0402, C0805, C1206 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C
                               "Capacitor_SMD:C_0805_2012Metric", "Capacitor_SMD:C_1206_3216Metric")
 
 NOTE = """Servo Rail (Flat Panel supply, ADR 0013)
-Purpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: a 3-state buffer (enabled by SERVO_DE while sending) through 47 Ω into a BSS138 pass FET with its gate on +3V3, 1.2 kΩ 1206 pull-up at the connector pin, carrying the half-duplex Feetech bus; the FET blocks anything above +3V3 on the pin. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.
+Purpose: pin 2 of the Flat Panel Port: one TPS259470A eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: a 3-state buffer (enabled by SERVO_DE while sending) through 47 Ω into a BSS138 pass FET with its gate on +3V3, 1.2 kΩ 1206 pull-up at the connector pin, carrying the half-duplex Feetech bus; the FET blocks anything above +3V3 on the pin. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.
 Requirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)
 Status: REVIEW
 Interface: SERVO_EN, SERVO_DE (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)
@@ -29,7 +29,7 @@ Symbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued P
 Open: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."""
 
 # role -> LCSC, as in SERVO of hw/calc/flat_panel.py
-CODES = {"U2": "C3662793", "CEF": "C307331", "ROV1": "C25768", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
+CODES = {"U2": "C3662799", "CEF": "C307331", "ROV1": "C25768", "ROV2": "C4109", "RILMA": "C25867", "RILMB": "C25867",
          "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744", "DOUT": "C8678", "CEO": "C29823",
          "RSM": "C25118", "RPU": "C25900", "RPBA": "C17526", "RPBB": "C17526", "DSE": "C477994", "UB": "C7834", "CBUF": "C1525",
          "RDE": "C25744", "RRX": "C25879", "QSW": "C82045", "RD": "C25118"}
@@ -43,7 +43,7 @@ NORMAL OPERATION
 - SERVO_OUT carries the half-duplex Feetech bus at 1 Mbit/s.
 
 FAULTS AND HOW THE BLOCK REACTS
-- Overload or short: the eFuse limits at about 4 A, latches off and reports on SERVO_FLT. The light goes out with it.
+- Overload or short: the eFuse limits at about 4 A and reports on SERVO_FLT; firmware latches it off through EN on FLT. The light goes out with it.
 - Supply above 14 V: the servo turns itself off; above 13.9-15.0 V the eFuse OVLO cuts pin 2 until the input falls back.
 - Servo stall: the servo ends it itself (2 A or 80 % of stall for 2 s); firmware reads the status.
 - Pin 2 wired onto the signal pin: the pass FET turns off, so the MCU and the buffer never see more than +3V3; while a low is being sent into that fault the buffer sinks up to about 55 mA, so firmware stops sending when the servo does not answer.
@@ -82,7 +82,7 @@ def build():
     rov1 = res("R7", "ROV1", "22k", (150, y + 4))
     cef = cap("C6", "CEF", "100nF 50V X7R", (174, y + 3), C0402,
               txt={"Reference": (-2.5, -0.8, "right"), "Value": (-2.5, 0.8, "right")})
-    u2 = part("UpBox:TPS259470L", "U2", "U2", "TPS259470L", (190, 100), 0,
+    u2 = part("UpBox:TPS259470L", "U2", "U2", "TPS259470A", (190, 100), 0,
               "UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm",
               txt={"Reference": (-6, -7.5, "left"), "Value": (3, 12, "left")})
     ein, en, ovlo, out = u2.pin(5), u2.pin(1), u2.pin(2), u2.pin(6)
