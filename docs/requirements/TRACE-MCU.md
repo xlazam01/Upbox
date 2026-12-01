@@ -7,7 +7,7 @@ Maps each requirement of [REQ-MCU](REQ-MCU-controller.md) to its check (SCH-CAL-
 | MC-01 | calc: VDD min (behind the ferrite) / VDD min; +3V3 max / VDD max; VDD ferrite current / rating |
 | MC-02 | calc: CVDD1, CVDD2, CREF1, CREF2 / Figure 15 value; capacitor ratings / +3V3 max |
 | MC-03 | calc: VREF+ min; VREF+ minus VDDA (chained ferrites) |
-| MC-04 | calc: crystal gm_crit / Gm critical max; load capacitance error / CL; crystal minimum temperature vs coldest use; CX1 rating; report: crystal drive level full-rail bound. TEST: OSC_OUT swing at bring-up, REXT fitted if the drive is over 80 µW |
+| MC-04 | calc: crystal gm_crit / Gm critical max; HSE frequency error at both ends of the stray range; crystal drive bound / WeAct reference; crystal minimum temperature vs coldest use; CX1 rating. TEST: HSE starts at power-up and after −20 °C (CSS enabled in firmware), USB enumerates |
 | MC-05 | calc: CNRST / Figure 27 value; NRST high with the expander on it / VIH |
 | MC-06 | calc: BOOT0 without a probe / VIL. HR: option bytes nBOOT_SEL = 0, nBOOT1 = 1 in the firmware's option-byte image; the firmware's update command jumps to the ROM bootloader and never remaps PA13/PA14 |
 | MC-07 | calc: source impedance / RAIN max for the Power Output SENSE and the Dew Probe |
