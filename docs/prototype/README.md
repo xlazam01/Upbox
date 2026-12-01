@@ -1,0 +1,139 @@
+# First prototype: BOM split and order (Base Unit v1)
+
+Board of record: `hw/base_unit_hand/base_unit_unlocked.kicad_pcb` (4 layers, 99 × 118 mm, 316 parts with 3 DNP).
+Data read on 2026-12-01: JLC class and stock live through `hw/tools/parts/jlc_stock.py`, Mouser stock and prices
+on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touched.
+
+| File | What it is |
+|---|---|
+| [`bom-split.csv`](bom-split.csv) | One row per reference: block, test stage, route (`jlc` / `hand` / `dnp`), LCSC, JLC class and stock, where to buy, Mouser PN and stock |
+| [`jlc/UpBox_BaseUnit_proto_BOM.csv`](jlc/UpBox_BaseUnit_proto_BOM.csv), [`jlc/UpBox_BaseUnit_proto_CPL.csv`](jlc/UpBox_BaseUnit_proto_CPL.csv) | JLC upload files for the assembled subset, made by `python hw/tools/parts/proto_bom.py` from the split |
+| [`assembly-plan.md`](assembly-plan.md) | Hand-solder order per block, tools, polarity, isolation points |
+| [`test-plan.md`](test-plan.md) | One test stage per block, expected values, pass/fail, results tables |
+
+## Strategy
+
+- **JLC places the Basic and Preferred parts only**: 250 placements, 53 lines, about 528 joints per board. That
+  is every resistor and ceramic capacitor, the Basic diodes, LEDs and SOT-23 FETs (D301, D302, D902, D1801,
+  Q203, Q301, Q401, Q1801), the zeners, and the EEPROM U2001 (Preferred).
+- **One Extended part is kept in the JLC assembly: J2 (USB-C, C165948, +$3.07).** Its 16 signal pins sit at
+  0.5 mm pitch partly under the shell. That is the riskiest joint on the board to do by iron, JLC places it
+  reliably, and USB power is what stage S2 starts from.
+- **The other 63 parts are soldered by hand, block by block (route `hand`)**: every IC, the D²PAK-7 FETs, the
+  shunts, the electrolytics, the inductor, the fuses, the TVS diodes, the crystal and all connectors. Because none
+  of them is fitted at delivery, each block is isolated until its stage.
+- **DNP on the prototype:** J17 and J18 (DNP in production). J14, the board link, also stays empty: it goes
+  straight to +12V_IN and +3V3 with nothing in series.
+- **Fitted by hand although DNP in production:** J15 (SWD). The first firmware goes in over SWD.
+- **Hand-solder quantities are for 2 boards**, plus spares. JLC assembles all 5, and boards 3–5 stay as passives
+  only until the first two have passed.
+
+## Findings from the stock check (act before ordering)
+
+1. **TPS259470L (U701, U902, U1801): Mouser has 0 in stock (26 weeks), JLC/LCSC has 1.** Fit the fallback the
+   2026-10-28 triage documented (item F): **TPS259470ARPWR**, auto-retry, same VQFN-HR-10, LCSC C3662799, 9091
+   in stock. Firmware must latch through EN: on FLT, drive EN low and keep it low. The test plan checks this at
+   S6, S7 and S8.
+2. **Mouser has 0 in stock for eight ICs**: STM32G0B1RCT6 (52 weeks), INA226, LM74800-Q1, LM5069-2, TPS560430X,
+   BTS7008-1EPP, BCP56-16 (52 weeks), and the TPS259470L above. Buy them from LCSC with the exact MPN; the stock
+   below is JLC's figure, and LCSC.com was not checked separately.
+   **The STM32 has only 195 at JLC: buy it first.**
+3. **Mouser does not carry the Chinese brands** (YXC crystal, Chilisin inductor, Milliohm shunt, FOJAN sense
+   resistor, Lelon and DMBJ electrolytics, Amass XT60). Buy these from LCSC with the exact MPN, not a substitute:
+   R201 is a sensed shunt, and the calcs use these exact parts. Mouser's bot check blocked the search after about
+   30 lookups, so I did not look for Mouser equivalents.
+4. **Two Mouser substitutes:** the TVS diodes D201 and D202 are Brightking parts that Mouser does not stock.
+   Bourns SMCJ16A and SMCJ20CA have the same SMC package, 1.5 kW rating and standoff. Buy 10 of each: the surge
+   tests in S1 can kill one.
+5. **Low stock:** SJ1-42534 (J3) has 127 at Mouser. RCJ-041 (J9/J10) has 1450 at Mouser but only 67 at JLC.
+   MJ1-3510 (J4/J5) has 0 at JLC, which confirms buying it from Mouser.
+
+## Hand-solder order
+
+Quantity = per board × 2 + spares. ICs get 1–2 spares, fine-pitch and EP parts 2, parts that the overload tests
+may destroy 1–8 extra.
+
+### Mouser (in stock on 2026-12-01)
+
+| Stage | Refs | Manufacturer PN | Mouser PN | Per board | Order | Unit | Ext. | Mouser stock |
+|---|---|---|---|---|---|---|---|---|
+| S1 | D201 | Bourns SMCJ16A (sub.) | 652-SMCJ16A | 1 | 10 | 9.38 Kč (10+) | 93.80 Kč | 7 978 |
+| S1 | D202 | Bourns SMCJ20CA (sub.) | 652-SMCJ20CA | 1 | 10 | 11.06 Kč (10+) | 110.60 Kč | 8 783 |
+| S1 | Q201, Q204 | Infineon IRFS7430TRL7PP | 942-IRFS7430TRL7PP | 2 | 5 | 127.91 Kč | 639.55 Kč | 7 980 |
+| S1 | Q202 | Infineon IPB017N10N5LFATMA1 | 726-IPB017N10N5LFATM | 1 | 3 | 177.63 Kč | 532.89 Kč | 19 554 |
+| S2 | F301 | Littelfuse 0468001.NRHF | 576-0468001.NRHF | 1 | 3 | 32.90 Kč | 98.70 Kč | 19 437 |
+| S2 | F302 | Bourns MF-NSMF050-2 | 652-MF-NSMF050-2 | 1 | 4 | 7.25 Kč | 29.00 Kč | 16 128 |
+| S2, S9 | U301, U401, U501, U601 | ST USBLC6-2SC6 | 511-USBLC6-2SC6 | 4 | 10 | 5.24 Kč | 52.40 Kč | 66 481 |
+| S3 | J15 | JST B3B-PH-K-S(LF)(SN) | 306-B3BPHKSLFSNP | 1 | 2 | 3.51 Kč | 7.02 Kč | 38 992 |
+| S4 | U1901 | TI TCA6416ARTWR | 595-TCA6416ARTWR | 1 | 4 | 51.95 Kč | 207.80 Kč | 119 |
+| S4 | U2101 | Sensirion SHT40-AD1F-R2 | 403-SHT40-AD1F-R2 | 1 | 3 | 55.91 Kč | 167.73 Kč | 35 570 |
+| S5 | J6, J7, J8 | Molex 43045-0200 | 538-43045-0200 | 3 | 6 | 21.97 Kč | 131.82 Kč | 14 898 |
+| S5 | J9, J10 | Same Sky RCJ-041 | 490-RCJ-041 | 2 | 4 | 45.52 Kč | 182.08 Kč | 1 450 |
+| S6 | J11, J12 | Molex 43045-0600 | 538-43045-0600 | 2 | 4 | 39.83 Kč | 159.32 Kč | 24 310 |
+| S6 | U1601, U1701 | ADI TMC2209-LA-T | 700-TMC2209-LA-T | 2 | **0** | 69.02 Kč | 0 | 8 031 |
+| S6, S8 | D904, D1003, D1602, D1702 | Nexperia PESD24VS1UL,315 | 771-PESD24VS1UL315 | 4 | 10 | 4.40 Kč | 44.00 Kč | 20 876 |
+| S7 | J16 | JST B4B-PH-K-S(LF)(SN) | 306-B4BPHKSLFSNPP | 1 | 2 | 4.40 Kč | 8.80 Kč | 130 576 |
+| S8 | J13 | Molex 43045-0400 | 538-43045-0400 | 1 | 2 | 30.68 Kč | 61.36 Kč | 54 324 |
+| S8 | Q901 | onsemi BSS138LT1G | 863-BSS138LT1G | 1 | 4 | 9.45 Kč | 37.80 Kč | 3 022 |
+| S8 | U903 | TI SN74LVC1G126DBVR | 595-SN74LVC1G126DBVR | 1 | 4 | 3.07 Kč | 12.28 Kč | 42 533 |
+| S8 | U1003 | TI TLV333IDBVR | 595-TLV333IDBVR | 1 | 3 | 22.64 Kč | 67.92 Kč | 32 073 |
+| S9 | J3 | Same Sky SJ1-42534-SMT-TR | 490-SJ1-42534-SMT-TR | 1 | 2 | 34.39 Kč | 68.78 Kč | 127 |
+| S9 | J4, J5 | Same Sky MJ1-3510-SMT-TR | 490-MJ1-3510-SMT-TR | 2 | 4 | 32.66 Kč | 130.64 Kč | 5 420 |
+| | | | | | | | **2 844 Kč** | |
+
+TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.02 Kč.
+
+### LCSC (Mouser 0 in stock, or brand not carried)
+
+| Stage | Refs | Manufacturer PN | LCSC | Per board | Order | Unit | Ext. | JLC stock | Mouser |
+|---|---|---|---|---|---|---|---|---|---|
+| S1 | U201 | TI LM74800QDRRRQ1 | C3215600 | 1 | 3 | $2.879 | $8.64 | 2 537 | 0, 26 wk |
+| S1 | U202 | TI LM5069MMX-2/NOPB | C2653582 | 1 | 3 | $3.458 | $10.37 | 1 690 | 0, 26 wk |
+| S1 | R201, R217 | Milliohm HoJLR2512-3W-5mR-1% | C2903482 | 2 | 6 | $0.096 | $0.58 | 92 386 | not carried |
+| S1 | C207 | DMBJ RVT1V471M1010 | C976030 | 1 | 3 | $0.091 | $0.27 | 31 157 | not carried |
+| S1 | J1 | Amass XT60PW-M | C98732 | 1 | 3 | $0.588 | $1.76 | 132 821 | not carried |
+| S2 | U302 | TI TPS560430XDBVR | C524782 | 1 | 3 | $0.530 | $1.59 | 21 841 | 0, 26 wk |
+| S2 | L301 | Chilisin MHCC10040-150M-R7 | C285792 | 1 | 3 | $0.468 | $1.40 | **269** | not carried |
+| S3 | U801 | ST STM32G0B1RCT6 | C3034735 | 1 | 3 | $7.193 | $21.58 | **195** | 0, 52 wk |
+| S3 | Y801 | YXC X32258MOB4SI | C2682775 | 1 | 4 | $0.197 | $0.79 | 335 338 | not carried |
+| S4 | U203 | TI INA226AIDGSR | C49851 | 1 | 3 | $0.670 | $2.01 | 54 894 | 0, 26 wk |
+| S5 | U1101–U1501 | Infineon BTS7008-1EPP | C534828 | 5 | 11 | $1.715 | $18.87 | 1 105 | 0, 20 wk |
+| S6–S8 | U701, U902, U1801 | **TI TPS259470ARPWR** (fallback for the L) | **C3662799** | 3 | 8 | $1.436 | $11.49 | 9 091 | 0, 26 wk |
+| S6 | C1601, C1614, C1701, C1714 | Lelon VZH101M1VTR-0607 | C176683 | 4 | 10 | $0.089 | $0.90 | 17 889 | not carried |
+| S6 | R1601, R1602, R1701, R1702 | FOJAN FBF05FTPR100 | C2929805 | 4 | 12 | $0.020 | $0.24 | 65 823 | not carried |
+| S8 | Q1004 | onsemi BCP56-16T1G | C16602 | 1 | 3 | $0.364 | $1.09 | 35 349 | 0, 52 wk |
+| | | | | | | | **$81.58** | | |
+
+Prices are the 1-piece JLC price. LCSC.com may set a minimum order of 5–100 pieces on the cheap lines; that adds
+cents, not dollars. Shipping is not included.
+
+## Cost estimate
+
+| Item | 5 boards | Source |
+|---|---|---|
+| JLC parts, 53 lines, with each line raised to JLC's minimum quantity | $10.88 | `proto_bom.py --prices`, live |
+| Extended feeder fee, J2 only | $3.07 | parts.toml header |
+| Economic PCBA setup, stencil, joints (528 × 5 × $0.0017 ≈ $4.49) | ≈ $14 | JLC's published rates, from memory: **confirm in the quote** |
+| 4-layer PCB 99 × 118 mm, 5 pieces | not quoted | JLC quote |
+| **JLC assembly without the PCB** | **≈ $28** | |
+| Mouser hand-solder parts (2 boards + spares) | 2 844 Kč | table above |
+| LCSC hand-solder parts (2 boards + spares) | $81.58 + shipping | table above |
+
+Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
+the production BOM come to $116.66, against $3.07 now. The prices of those Extended parts would come on top.
+
+## Regenerating the JLC files
+
+```bash
+python hw/tools/parts/proto_bom.py --prices
+```
+
+The script exports placement and values from the hand board and its schematic with kicad-cli. It keeps the
+`route = jlc` references from `bom-split.csv` and writes `jlc/`. It fails if the split and the board disagree on
+a reference or an LCSC code. To move a part between JLC and hand, change its `route` in the CSV and rerun.
+
+**Before upload, check JLC's placement preview** (final review §5.4) for:
+- the polarity of D301, D302, D902, D1801, the zeners D1101–D1501, D1601, D1701, D1802, and the LEDs D1901–D1903;
+- the orientation of the SOT-23 parts and of J2.
+
+The CPL uses KiCad's rotation unchanged.
