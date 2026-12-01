@@ -96,22 +96,10 @@ What the #168 audit and the passes after it found, kept as checks. Each item nam
 - Read the board back after every write. Hand-typed coordinates are trusted only after `--check` agrees.
 - Say "DRC clean" only after `--check` ran with zones refilled (it does that itself).
 
-## Scripting the hand board
+## Hand board (`hw/base_unit_hand`, the layout of record)
 
-The hand board (`hw/base_unit_hand`) is the layout of record, and pcbgen doesn't write it. A script that moves its parts
-or copper (`hw/tools/tidy/`, KiCad's python) breaks in these ways without an error:
+MartinLaza edits it in pcbnew; pull first and never regenerate over it.
 
-- **Refill before saving, then set the nets back.** KiCad 10 gives a moved via the net of the plane it lands on when the
-  board was saved with a stale fill: 20 collector vias came back as GND (#236). Record `GetNetCode()` before each
-  `Move`, set it again after every zone edit, then `pcbnew.ZONE_FILLER(b).Fill(b.Zones())` before `b.Save`.
-- **Track items by `t.m_Uuid.AsString()`, never `id(t)`.** Each `GetTracks()` call returns new wrappers, so an
-  `id()` set moves items twice and misses others.
-- **Nets are named with a `/` prefix** (`/LIGHT_SET`): `b.FindNet("LIGHT_SET")` returns None. Take the net code from a pad.
-- **Run a move script once, from the committed board.** Moves are relative, so a second run moves everything again.
-  Commit MartinLaza's hand edits first, and close KiCad.
-- **DRC a copy only with its `.kicad_pro` and `.kicad_dru` beside it.** Without them the counts are bogus.
-  Compare before and after with the same files: `kicad-cli pcb drc --refill-zones --schematic-parity --format json`.
-
-Tools: `hw/tools/tidy/region.py` (`map`: parts and zones in a box; `drc`: a DRC JSON summed up and filtered to a box;
-`cmp`: part positions on two boards), `dump.py` and `plot.py` (a before/after picture of a region). After parts move
-on the hand board, `region.py cmp` against `hw/base_unit/base_unit.kicad_pcb` shows which `board.toml` rows to follow.
+1. **Review his edits** with `hw/tools/tidy/board_diff.py OLD NEW` (old from `git show HEAD:…`): parts moved, vias by net, track length per net. A via whose net changed is a save artefact (`references/protocol.md`, via nets).
+2. **Stitch after any copper edit**: `stitch_hand.py BOARD OUT --report r.json` with the defaults (pitch 5.5 mm, `--min-gap 1.2`: two vias 1.03 mm apart left necks in the In2 12 V plane). Accept when DRC matches the baseline and `new_plane_necks` is empty; list `gaps`, `returns_missed` and `single_via_pieces` in the review.
+3. **Re-solve the copper** with `hw/tools/copper/run.py`, commit `out/copper.json`, and keep PB-08 and PB-10 green (`python -m pytest -q hw/calc/tests`).

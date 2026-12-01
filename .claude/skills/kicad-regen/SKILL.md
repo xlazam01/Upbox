@@ -26,6 +26,8 @@ PY="C:/Program Files/KiCad/10.0/bin/python.exe"
 
 ## Notes
 
+- `apply` writes every stale file, also block-test boards under `hw/blocktest/` that were already behind before your edit. Unless the block test is the task, restore those with `git checkout -- <board>` and say so.
+- The hand board `hw/base_unit_hand/base_unit_unlocked.kicad_pcb` is not regenerated here: see the `hand-board` skill.
 - The check also copies `fw/pinmap/` (blocks read `board_pins.toml`) and `docs/requirements/` (schgen reads the Summary column for the requirement table on each block sheet) and hashes them with `hw/` as inputs.
 - A board difference can be either a changed input or a hand edit made in KiCad. The text summary lists each moved footprint, so ask the user which one it is when the move isn't explained by the edit.
 - Rendering uses `kicad-cli` SVG export and headless Edge (override with `KICAD_CLI` / `EDGE`). The board image shows `Edge.Cuts, F/B.Fab, F/B.Courtyard` and the Counterparts layer (`User.1`).
