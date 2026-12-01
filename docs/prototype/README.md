@@ -113,7 +113,7 @@ cents, not dollars. Shipping is not included.
 | Economic PCBA, 63 lines incl. the eFuses, **2 of the 5 boards** (the other 3 come bare): setup $8.24, stencil $1.55, components $37.60, Extended fees 11 × $3.09 = $33.99, SMT $2.44, Confirm Parts Placement $0.45, nitrogen $0.86 | $85.14 | JLC quote 2026-12-01 (**the order as set up**) |
 | **JLC total, without shipping** | **$117.44** with 2 assembled (the order as set up); $145.75 for 5 assembled without the eFuses | JLC quote 2026-12-01 |
 | Shipping options shown for the PCB alone (0.33 kg): Global Standard Direct Line $7.90 (10–12 days, goods ≤ $150), EuroPacket $12.27 (5–9 days), DHL Express $23.21 (2–4 days). The PCBA weight raises these | | JLC quote page |
-| Mouser: only SHT40-AD1F-R2 (U2101, 403-SHT40-AD1F-R2, 3 pcs). LCSC.com does not sell C7461846 | 167.73 Kč | Mouser 2026-12-01 |
+| Mouser: only U2101 as **SHT40-AD1B-R2** (403-SHT40-AD1B-R2, 3 pcs, same I²C address 0x44, no filter cap; replaces the AD1F for the prototype, user 2026-12-01). LCSC.com sells no genuine Sensirion SHT4x, only clones (Tokmas, Nyfea) without independent test data. Mouser charges 600 Kč FedEx below its free-shipping threshold | 127.65 Kč + shipping | Mouser cart 2026-12-01 |
 | LCSC hand-solder parts, 16 lines in the cart 2026-12-01, incl. the former Mouser lines (USBLC6, TCA6416A, BSS138, SN74LVC1G126, TLV333, PESD24VS1UL), at LCSC minimum quantities | $64.49 + $10.81 shipping − $11.95 discount = $63.35 | LCSC cart |
 
 Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
