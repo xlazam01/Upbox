@@ -109,8 +109,10 @@ cents, not dollars. Shipping is not included.
 | Item | Cost | Source |
 |---|---|---|
 | PCB: 4 layers, 99 × 118 mm, 1.6 mm, green, leaded HASL, plugged vias, 1 oz / 0.5 oz, 5 pcs | $32.30 (engineering fee $25.00 + board $7.30) | JLC quote 2026-12-01 |
-| Economic PCBA, 5 boards, 62 lines: setup $8.24, stencil $1.55, components $66.62, Extended fees 10 × $3.09 = $30.90 (Preferred free), SMT $5.23, nitrogen $0.91 | $113.45 | JLC quote 2026-12-01, with the input FETs |
-| **JLC total, without shipping** | **$145.75** (1.03 kg) | JLC quote 2026-12-01 |
+| Economic PCBA, 62 lines, **5 boards**: setup $8.24, stencil $1.55, components $66.62, Extended fees 10 × $3.09 = $30.90 (Preferred free), SMT $5.23, nitrogen $0.91 | $113.45 | JLC quote 2026-12-01 |
+| Economic PCBA, 62 lines, **2 of the 5 boards** (the other 3 come bare): setup $8.24, stencil $1.55, components $28.98, Extended fees $30.90, SMT $2.34, nitrogen $0.86 | $72.87 | JLC quote 2026-12-01 |
+| **JLC total, without shipping** | **$145.75** with 5 assembled (1.03 kg), **$105.17** with 2 assembled (0.85 kg) | JLC quote 2026-12-01 |
+| Shipping options shown for the PCB alone (0.33 kg): Global Standard Direct Line $7.90 (10–12 days, goods ≤ $150), EuroPacket $12.27 (5–9 days), DHL Express $23.21 (2–4 days). The PCBA weight raises these | | JLC quote page |
 | Mouser hand-solder parts (2 boards + spares, no connectors) | 590 Kč | table above |
 | LCSC hand-solder parts, 11 lines in the cart 2026-12-01 with LCSC minimum quantities | $68.47 + $10.21 shipping − $9.99 discount = $68.69 | LCSC cart |
 
@@ -128,8 +130,13 @@ The script exports placement and values from the hand board and its schematic wi
 a reference or an LCSC code. To move a part between JLC and hand, change its `route` in the CSV and rerun.
 
 **Order settings used on 2026-12-01:** Economic PCBA (on this board JLC offers it only with a green mask; black
-forces Standard PCBA), top side, 5 boards assembled, tooling holes added by JLC. Vias are plugged, the only
+forces Standard PCBA), top side, 2 or 5 boards assembled (the order is at 2 while you decide), tooling holes added by JLC. Vias are plugged, the only
 free option on 4 layers (tented is not offered). "Remove Mark" is selected, and it is free.
+
+**Placement corrections** in `proto_bom.py`, all checked in JLC's 2D preview on 2026-12-01:
+- **Rotation, by footprint:** SOT-23 +180°, SOIC-8 +270°, CP_Elec +180°.
+- **Rotation, by part:** IRFS7430 (C500543) +180°. IPB017 on the same footprint needs none.
+- **Centre:** TO-263-7_TabPin4 moves by −1.875 mm along the lead axis, because KiCad's origin is not the package centre.
 
 **Before upload, check JLC's placement preview** (final review §5.4) for:
 - the polarity of D301, D302, D902, D1801, the zeners D1101–D1501, D1601, D1701, D1802, and the LEDs D1901–D1903;

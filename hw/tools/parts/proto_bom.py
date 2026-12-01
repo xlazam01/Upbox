@@ -14,6 +14,7 @@ a different LCSC code) or a `jlc` part has no LCSC code.
 kicad-cli comes from $KICAD_CLI, the PATH, or the default KiCad 10 install folder."""
 import argparse
 import csv
+import math
 import os
 import pathlib
 import re
@@ -38,7 +39,35 @@ ROTATION_OFFSETS = [
 ]
 
 
-def jlc_rotation(footprint, rot):
+# Footprints whose origin is not the package centre JLC places by: local offset (x, y) in mm of the package centre
+# (F.Fab outline centre) from the KiCad origin, before rotation. TO-263-7_TabPin4: outline x -10.2 .. 6.45.
+CENTER_OFFSETS = [
+    (re.compile(r"^TO-263-7_TabPin4$"), (-1.875, 0.0)),   # Q201, Q202, Q204: JLC's part sat 1.9 mm toward the tab
+]
+
+
+def jlc_center(footprint, x, y, rot):
+    """KiCad origin (x, y in mm, y up as in the position file) -> package centre for the JLC CPL."""
+    for rx, (lx, ly) in CENTER_OFFSETS:
+        if rx.search(footprint):
+            a = math.radians(rot)
+            # KiCad rotates counter-clockwise on screen; local y points down on the board, the CPL's y up
+            dx = lx * math.cos(a) + ly * math.sin(a)
+            dy_down = -lx * math.sin(a) + ly * math.cos(a)
+            return x + dx, y - dy_down
+    return x, y
+
+
+# Per LCSC part, where JLC's model differs from others on the same footprint (checked in the 2D preview 2026-12-01).
+ROTATION_BY_LCSC = {
+    "C500543": 180,   # IRFS7430 (Q201, Q204): leads landed on the tab pad; IPB017 (C3289286) on the same footprint is right
+}
+
+
+def jlc_rotation(footprint, rot, lcsc=""):
+    if lcsc in ROTATION_BY_LCSC:
+        rot += ROTATION_BY_LCSC[lcsc]
+        return 180.0 if (rot + 180) % 360 - 180 == -180 else (rot + 180) % 360 - 180
     for rx, add in ROTATION_OFFSETS:
         if rx.search(footprint):
             rot += add
@@ -105,9 +134,10 @@ def filter_split(split, pos, bom):
                                             "Footprint": s["Footprint"].split(":")[-1], "LCSC": s["LCSC"]})
         line["Designator"].append(ref)
         p = placed[ref]
-        cpl.append({"Designator": ref, "Mid X": f"{float(p['PosX']):.4f}mm", "Mid Y": f"{float(p['PosY']):.4f}mm",
+        cx, cy = jlc_center(line["Footprint"], float(p["PosX"]), float(p["PosY"]), float(p["Rot"]))
+        cpl.append({"Designator": ref, "Mid X": f"{cx:.4f}mm", "Mid Y": f"{cy:.4f}mm",
                     "Layer": p["Side"].capitalize(),
-                    "Rotation": f"{jlc_rotation(line['Footprint'], float(p['Rot'])):g}"})
+                    "Rotation": f"{jlc_rotation(line['Footprint'], float(p['Rot']), s['LCSC']):g}"})
     bom_rows = [{**v, "Designator": ",".join(v["Designator"])} for v in lines.values()]
     return bom_rows, cpl, errors
 

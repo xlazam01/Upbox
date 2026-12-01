@@ -51,3 +51,17 @@ def test_rotation_offsets():
     assert proto_bom.jlc_rotation("CP_Elec_6.3x7.7", -90) == 90
     assert proto_bom.jlc_rotation("SOT-23-6", 90) == 90      # not the 3-pin SOT-23 rule
     assert proto_bom.jlc_rotation("R_0402_1005Metric", -90) == -90
+
+
+def test_center_offset_to263():
+    # Q201: KiCad (46.2, 74.8) rot -90 -> leads point up on the board, centre moves 1.875 mm toward them
+    x, y = proto_bom.jlc_center("TO-263-7_TabPin4", 46.2, -74.8, -90)
+    assert (round(x, 3), round(y, 3)) == (46.2, -72.925)
+    x, y = proto_bom.jlc_center("TO-263-7_TabPin4", 46.2, -87.8, 90)
+    assert (round(x, 3), round(y, 3)) == (46.2, -89.675)
+    assert proto_bom.jlc_center("R_0402_1005Metric", 1.0, -2.0, 90) == (1.0, -2.0)
+
+
+def test_rotation_by_lcsc():
+    assert proto_bom.jlc_rotation("TO-263-7_TabPin4", -90, "C500543") == 90
+    assert proto_bom.jlc_rotation("TO-263-7_TabPin4", -90, "C3289286") == -90
