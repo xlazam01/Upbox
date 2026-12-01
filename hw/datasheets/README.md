@@ -25,7 +25,8 @@ Manufacturer datasheets that the calculations in [`hw/calc/`](../calc/) cite (SC
 | `st-stm32g0b1-datasheet.pdf` | ST STM32G0B1xB/xC/xE | DS13560 Rev 2, November 2021 | LCSC (C3034735) | 2026-10-26 |
 | `st-an2606-system-memory-boot.pdf` | ST AN2606, STM32 system memory boot mode (ROM bootloader pins) | Rev 70, February 2026 | st.com (saved by hand, scripted download blocked) | 2026-10-28 |
 | `vishay-smcj-datasheet.pdf` | Vishay SMCJ5.0A thru SMCJ188CA (VBR temperature coefficient for the SMCJ16A, #150) | Doc 88394, Rev 09-Jan-2024 | vishay.com | 2026-10-28 |
-| `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI) | no revision | LCSC (C115962) | 2026-10-26 |
+| `yxc-ysx530ga-crystal-datasheet.pdf` | YXC YSX530GA crystal (X50328MSB2GI), replaced by the 3225 below | no revision | LCSC (C115962) | 2026-10-26 |
+| `yxc-x32258mob4si-crystal-datasheet.pdf` | YXC YSX321SL crystal (X32258MOB4SI) | Rev A0.0, 2020-11-11 | JLCPCB (C2682775) | 2026-11-30 |
 | `trinamic-tmc2226-datasheet.pdf` | Trinamic TMC2226 | Rev 1.06, 2020-05-18 | LCSC (C705366) | 2026-10-26 |
 | `ti-tps25947-datasheet.pdf` | TI TPS25947 (TPS259470) | SLVSFC9C, May 2026 | ti.com | 2026-10-26 |
 | `trinamic-tmc2209-datasheet.pdf` | Trinamic TMC2209 | Rev 1.03, 2019-06-26 | LCSC (C2150710) | 2026-10-26 |

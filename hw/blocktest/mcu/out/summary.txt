@@ -1,5 +1,4 @@
 DRC (kicad-cli, schematic parity):
-    4 schematic_parity warning net_conflict
     4 violations warning silk_over_copper
     8 violations warning silk_overlap
 Project checks:
@@ -11,7 +10,8 @@ Project checks:
   ok   near L201.2 to U201.8: 5.90 mm (max 6.5)
   ok   near L202.1 to U201.7: 6.27 mm (max 6.5)
   ok   near C207.1 to U201.10: 6.94 mm (max 7.5)
-  ok   near C206.1 to U201.11: 8.55 mm (max 9.0)
+  ok   near C206.1 to U201.11: 8.81 mm (max 9.0)
+  ok   near R202.1 to U201.11: 4.80 mm (max 6.0)
   ok   near C208.1 to U201.12: 7.56 mm (max 8.0)
   ok   near R201.1 to U201.46: 2.42 mm (max 3.0)
   ok   near R205.1 to U201.39: 2.42 mm (max 3.0)
@@ -21,16 +21,16 @@ Project checks:
   ok   near R204.2 to U201.61: 2.86 mm (max 4.5)
   ok   track angles: 0 tracks off 0/45/90
   ok   plane vias of capacitors and TVS: every pad has its vias
-  ok   corners: 0 of 90 degrees or sharper (RT-10, RT-11)
-  warn chamfers: 3 shorter than 1.5 x the track width (RT-12)
+  warn corners: 1 of 90 degrees or sharper (RT-10, RT-11): +3V3 at (104.00, 149.10)
+  warn chamfers: 6 shorter than 1.5 x the track width (RT-12)
   ok   layers: 0 routed tracks on L2/L3 (RT-05)
   ok   L1-only nets: 0 leave L1 (RT-44)
   ok   class width: 0 nets routed below their class width (RT-66)
   ok   vias: 0 routed nets with more than 2 (RT-50)
   info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
-  info metrics MCU_1: 4 nets, HPWL 34 mm, ratsnest 29 mm, 12 crossings
-  info metrics inter-block: 59 nets, HPWL 2318 mm, ratsnest 1832 mm, 52 crossings
-  info metrics board: 63 nets, HPWL 2352 mm, ratsnest 1861 mm, 52 crossings
+  info metrics MCU_1: 5 nets, HPWL 34 mm, ratsnest 30 mm, 15 crossings
+  info metrics inter-block: 60 nets, HPWL 2349 mm, ratsnest 1858 mm, 57 crossings
+  info metrics board: 65 nets, HPWL 2383 mm, ratsnest 1888 mm, 57 crossings
   info metrics longest +3V3: 91.4 mm, MCU_1 + board
   info metrics longest /I2C_INT_SCL: 46.1 mm, MCU_1 + board
   info metrics longest /SWCLK: 45.0 mm, MCU_1 + board
@@ -41,6 +41,6 @@ Project checks:
   info metrics longest /HSWAP_UVLO_LATCH: 34.4 mm, MCU_1 + board
   info metrics longest /NRST: 34.0 mm, MCU_1 + board
   info metrics longest /DEW_PROBE2: 33.8 mm, MCU_1 + board
-  warn congestion: max 0.90 at (24.5, 34.5), 95th percentile 0.29, 3 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 1 blocked cells with demand left out
-  info congestion MCU_1: max 0.90, 3 cells over 0.7
+  warn congestion: max 0.92 at (33.5, 26.5), 95th percentile 0.28, 5 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 1 blocked cells with demand left out
+  info congestion MCU_1: max 0.92, 5 cells over 0.7
 Checked in 5 s
