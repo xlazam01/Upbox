@@ -17,6 +17,14 @@ The hand board is routed by MartinLaza in KiCad. A script may change it only in 
 
 Put a new part on the nearest spot free of parts, vias and tracks (`free_spot` in `review_1129_sync.py`); a part dropped onto a track is a short.
 
+Traps that give no error (#236 compression):
+
+- Track items by `t.m_Uuid.AsString()`, never `id(t)`: each `GetTracks()` call returns new wrappers, so an `id()` set moves items twice and misses others.
+- Net names start with `/` (`/LIGHT_SET`), so `b.FindNet("LIGHT_SET")` returns None. Take the net code from a pad.
+- A move script moves by offsets: run it once, on the committed board. A second run moves everything again.
+- Run the baseline DRC with the board's `.kicad_pro` and `.kicad_dru` beside the copy. Without them the counts are bogus.
+- A via's net after a python save: `references/protocol.md` in pcb-layout (via nets).
+
 ## Tools in `hw/tools/tidy/`
 
 Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless noted.
@@ -24,6 +32,7 @@ Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless no
 | Job | Tool |
 |---|---|
 | Copper of a region to json, before/after picture | `dump.py`, `plot.py` (plot needs matplotlib) |
+| Parts and zones in a box; a DRC json filtered to a box; part positions on two boards (hand vs generated, to update `board.toml`) | `region.py map` / `drc` / `cmp` |
 | Value, LCSC, MPN changes only | `sync_values.py NETLIST.xml BOARD` |
 | Parts added, removed or renamed in the schematic | `pcbgen.sync(board, comps, nets, project_dir)`; worked example `review_1129_sync.py` |
 | Footprint swap in place, stubs to the moved pads | `package_audit_sync.py` |
