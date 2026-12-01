@@ -11,7 +11,8 @@ Passes, all adding 0.45/0.3 through vias on GND (the board's GND via size):
 A candidate is kept only when it is clear of every other net's copper on all four layers by the pair's net-class
 clearance (+12V plane on In2 excepted: it clears itself), keeps the plane web to other nets' vias, keeps hole
 clearance, lies outside via keep-outs, courtyards and SMD pads, and lies in GND copper on F.Cu or B.Cu.
-The vias go into the group `GND stitching`. Then refill and DRC: `--drc` drops every new via that DRC names.
+The vias go into the group `GND stitching`. Then refill and DRC: every new via that DRC names is dropped, so is
+any via that took another net. The report lists new necks in the In2 +12V plane (`new_plane_necks`).
 
 KiCad's python, board closed in pcbnew. Writes OUT (a copy), never the input:
   python -I stitch_hand.py BOARD OUT [--pitch 5.5] [--reach 3.9] [--report report.json]
@@ -455,6 +456,24 @@ def drc(board, out_json):
     return json.load(open(out_json, encoding="utf-8"))
 
 
+def necks(path, zone="+12V plane", layer=pcbnew.In2_Cu, w=0.127):
+    """Narrow places in a refilled plane: a morphological opening at width `w` splits the fill there.
+    Two GND antipads 1.03 mm apart left such necks in the In2 12 V plane, hence `--min-gap 1.2`."""
+    z = next((z for z in pcbnew.LoadBoard(path).Zones() if z.GetZoneName() == zone), None)
+    if z is None:
+        return []
+    f = to_shapely(z.GetFilledPolysList(layer))
+    op = f.buffer(-w / 2 * 0.99, join_style=2).buffer(w / 2 * 0.99, join_style=2)
+    d = f.difference(op)
+    ops = list(op.geoms) if hasattr(op, "geoms") else [op]
+    out = []
+    for p in (list(d.geoms) if hasattr(d, "geoms") else [d]):
+        if p.area >= 1e-4 and sum(o.distance(p) < 1e-3 for o in ops) >= 2:
+            c = p.centroid
+            out.append((round(c.x, 1), round(c.y, 1)))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("board"); ap.add_argument("out")
@@ -495,6 +514,7 @@ def main():
     base = drc(tmp, os.path.join(work, "drc0.json"))
     known = collections.Counter(vkey(v) for v in base["violations"])
     rep["baseline"] = {"violations": len(base["violations"]), "unconnected": len(base["unconnected_items"])}
+    neck0 = set(necks(tmp))
     for it in range(6):
         write(a.board, tmp, vias)
         d = drc(tmp, os.path.join(work, "drc.json"))
@@ -526,6 +546,7 @@ def main():
     rep["final"] = {"violations": len(d["violations"]), "unconnected": len(d["unconnected_items"]),
                     "new": [{"type": v["type"], "items": [i["description"] for i in v["items"]]}
                             for v in d["violations"] if vkey(v) not in known]}
+    rep["new_plane_necks"] = sorted(set(necks(tmp)) - neck0)   # In2 12 V plane, compare by eye if not empty
     shutil.copy(tmp, a.out)
     rep["added"] = len(vias)
     rep["by_pass"] = dict(collections.Counter(w.split(":")[0] for _, _, w in vias))
@@ -535,6 +556,7 @@ def main():
     print("fence gaps", rep["gaps"])
     print("returns missed", len(rep["returns_missed"]), "unstitched points", len(rep["unstitched"]),
           "pieces short of 2 vias", len(rep["single_via_pieces"]))
+    print("new necks in the +12V plane", rep["new_plane_necks"] or "none")
     if a.report:
         json.dump(rep, open(a.report, "w", encoding="utf-8"), indent=1)
 
