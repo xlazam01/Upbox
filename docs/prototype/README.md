@@ -110,11 +110,11 @@ cents, not dollars. Shipping is not included.
 |---|---|---|
 | PCB: 4 layers, 99 × 118 mm, 1.6 mm, green, leaded HASL, plugged vias, 1 oz / 0.5 oz, 5 pcs | $32.30 (engineering fee $25.00 + board $7.30) | JLC quote 2026-12-01 |
 | Economic PCBA, 62 lines, **5 boards**: setup $8.24, stencil $1.55, components $66.62, Extended fees 10 × $3.09 = $30.90 (Preferred free), SMT $5.23, nitrogen $0.91 | $113.45 | JLC quote 2026-12-01 |
-| Economic PCBA, 62 lines, **2 of the 5 boards** (the other 3 come bare): setup $8.24, stencil $1.55, components $28.98, Extended fees $30.90, SMT $2.34, nitrogen $0.86 | $72.87 | JLC quote 2026-12-01 |
-| **JLC total, without shipping** | **$145.75** with 5 assembled (1.03 kg), **$105.17** with 2 assembled (0.85 kg) | JLC quote 2026-12-01 |
+| Economic PCBA, 63 lines incl. the eFuses, **2 of the 5 boards** (the other 3 come bare): setup $8.24, stencil $1.55, components $37.60, Extended fees 11 × $3.09 = $33.99, SMT $2.44, Confirm Parts Placement $0.45, nitrogen $0.86 | $85.14 | JLC quote 2026-12-01 (**the order as set up**) |
+| **JLC total, without shipping** | **$117.44** with 2 assembled (the order as set up); $145.75 for 5 assembled without the eFuses | JLC quote 2026-12-01 |
 | Shipping options shown for the PCB alone (0.33 kg): Global Standard Direct Line $7.90 (10–12 days, goods ≤ $150), EuroPacket $12.27 (5–9 days), DHL Express $23.21 (2–4 days). The PCBA weight raises these | | JLC quote page |
 | Mouser hand-solder parts (2 boards + spares, no connectors) | 590 Kč | table above |
-| LCSC hand-solder parts, 11 lines in the cart 2026-12-01 with LCSC minimum quantities | $68.47 + $10.21 shipping − $9.99 discount = $68.69 | LCSC cart |
+| LCSC hand-solder parts, 10 lines in the cart 2026-12-01 with LCSC minimum quantities | $56.88 + $10.21 shipping − $6.99 discount = $60.10 | LCSC cart |
 
 Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
 the production BOM come to $116.66, against $3.07 now. The prices of those Extended parts would come on top.
@@ -130,8 +130,8 @@ The script exports placement and values from the hand board and its schematic wi
 a reference or an LCSC code. To move a part between JLC and hand, change its `route` in the CSV and rerun.
 
 **Order settings used on 2026-12-01:** Economic PCBA (on this board JLC offers it only with a green mask; black
-forces Standard PCBA), top side, 2 or 5 boards assembled (the order is at 2 while you decide), tooling holes added by JLC. Vias are plugged, the only
-free option on 4 layers (tented is not offered). "Remove Mark" is selected, and it is free.
+forces Standard PCBA), top side, 2 or 5 boards assembled (2 chosen 2026-12-01), tooling holes added by JLC. Vias are plugged, the only
+free option on 4 layers (tented is not offered). "Remove Mark" is selected, and it is free. "Confirm Parts Placement" is on ($0.45): JLC engineers check placement and polarity before soldering. Build time: PCB 3 days and assembly 3–4 days at no charge; the 2–3 day option costs $66.20.
 
 **Placement corrections** in `proto_bom.py`, all checked in JLC's 2D preview on 2026-12-01:
 - **Rotation, by footprint:** SOT-23 +180°, SOIC-8 +270°, CP_Elec +180°.
