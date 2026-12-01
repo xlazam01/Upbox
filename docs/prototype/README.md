@@ -111,15 +111,13 @@ cents, not dollars. Shipping is not included.
 
 ## Cost estimate
 
-| Item | 5 boards | Source |
+| Item | Cost | Source |
 |---|---|---|
-| JLC parts, 53 lines, with each line raised to JLC's minimum quantity | $10.88 | `proto_bom.py --prices`, live |
-| Extended feeder fee, J2 only | $3.07 | parts.toml header |
-| Economic PCBA setup, stencil, joints (528 × 5 × $0.0017 ≈ $4.49) | ≈ $14 | JLC's published rates, from memory: **confirm in the quote** |
-| 4-layer PCB 99 × 118 mm, 5 pieces | not quoted | JLC quote |
-| **JLC assembly without the PCB** | **≈ $28** | |
+| PCB: 4 layers, 99 × 118 mm, 1.6 mm, green, leaded HASL, plugged vias, 1 oz / 0.5 oz, 5 pcs | $32.30 (engineering fee $25.00 + board $7.30) | JLC quote 2026-12-01 |
+| Economic PCBA, 5 boards: setup $8.24, stencil $1.55, components (53 lines) $11.52, Extended fee (J2) $3.09, SMT assembly $4.72, nitrogen reflow $0.91 | $30.03 | JLC quote 2026-12-01 |
+| **JLC total, without shipping** | **$62.33** | JLC quote 2026-12-01 |
 | Mouser hand-solder parts (2 boards + spares, no connectors) | 2 094 Kč | table above |
-| LCSC hand-solder parts (2 boards + spares) | $79.81 + shipping | table above |
+| LCSC hand-solder parts (2 boards + spares), in the cart 2026-12-01 with LCSC minimum quantities | $79.05 + $10.80 shipping − $10.11 discount = $79.74 | LCSC cart |
 
 Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
 the production BOM come to $116.66, against $3.07 now. The prices of those Extended parts would come on top.
@@ -133,6 +131,10 @@ python hw/tools/parts/proto_bom.py --prices
 The script exports placement and values from the hand board and its schematic with kicad-cli. It keeps the
 `route = jlc` references from `bom-split.csv` and writes `jlc/`. It fails if the split and the board disagree on
 a reference or an LCSC code. To move a part between JLC and hand, change its `route` in the CSV and rerun.
+
+**Order settings used on 2026-12-01:** Economic PCBA (on this board JLC offers it only with a green mask; black
+forces Standard PCBA), top side, 5 boards assembled, tooling holes added by JLC. Vias are plugged, the only
+free option on 4 layers (tented is not offered). "Remove Mark" is selected, and it is free.
 
 **Before upload, check JLC's placement preview** (final review §5.4) for:
 - the polarity of D301, D302, D902, D1801, the zeners D1101–D1501, D1601, D1701, D1802, and the LEDs D1901–D1903;
