@@ -34,6 +34,13 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
    2026-10-28 triage documented (item F): **TPS259470ARPWR**, auto-retry, same VQFN-HR-10, LCSC C3662799, 9091
    in stock. Firmware must latch through EN: on FLT, drive EN low and keep it low. The test plan checks this at
    S6, S7 and S8.
+
+   **Candidate, pending approval: TPS259474LRPWR.** It has the same RPW0010A pinout, adjustable OVLO and keeps
+   the latch-off, but it trips as a circuit breaker instead of holding an active current limit (SLVSFC9C,
+   table 4). Stock: Mouser 12 318 at 42.80 Kč, JLC C2864845 4 036 at $1.35.
+
+   Before choosing it, re-check the calcs for inrush against ITIMER: fan start, VMOT caps, servo stall. Until the
+   user decides, the order lists the A variant.
 2. **Mouser has 0 in stock for eight ICs**: STM32G0B1RCT6 (52 weeks), INA226, LM74800-Q1, LM5069-2, TPS560430X,
    BTS7008-1EPP, BCP56-16 (52 weeks), and the TPS259470L above. Buy them from LCSC with the exact MPN; the stock
    below is JLC's figure, and LCSC.com was not checked separately.
