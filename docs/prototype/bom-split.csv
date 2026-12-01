@@ -13,10 +13,10 @@ C211,100nF 50V X7R,C_0402_1005Metric,Input_Protection,S1,jlc,C307331,basic,19085
 D201,SMCJ16A,D_SMC,Input_Protection,S1,jlc,C310019,extended,2469,JLC (Extended kept),Brightking,SMCJ16A/TR13,,,"D201 TVS: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 D202,SMCJ20CA,D_SMC,Input_Protection,S1,jlc,C94463,extended,717,JLC (Extended kept),Brightking,SMCJ20CA/TR13,,,"D202 TVS: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 J1,XT60PW-M 12V IN,AMASS_XT60PW-M_1x02_P7.20mm_Horizontal,Input_Protection,S1,dnp,C98732,extended,132821,,Changzhou Amass Elec,XT60PW-M,,,not fitted on the first prototype (no connectors except USB): bench leads soldered to the pads
-Q201,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,hand,C500543,extended,2430,Mouser,Infineon,IRFS7430TRL7PP,942-IRFS7430TRL7PP,7980,spare for reverse/OV tests
-Q202,IPB017N10N5LFATMA1,TO-263-7_TabPin4,Input_Protection,S1,hand,C3289286,extended,963,Mouser,Infineon,IPB017N10N5LFATMA1,726-IPB017N10N5LFATM,19554,spare for short-circuit tests
+Q201,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,jlc,C500543,extended,2430,JLC (Extended kept),Infineon,IRFS7430TRL7PP,,,"Q201/Q204 IRFS7430 D2PAK-7 on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
+Q202,IPB017N10N5LFATMA1,TO-263-7_TabPin4,Input_Protection,S1,jlc,C3289286,extended,963,JLC (Extended kept),Infineon,IPB017N10N5LFATMA1,,,"Q202 IPB017N10N5LF D2PAK-7 on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 Q203,2N7002,SOT-23,Input_Protection,S1,jlc,C8545,basic,5454791,JLC,Jiangsu Changjing Electronics Technology,2N7002,,,
-Q204,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,hand,C500543,extended,2430,Mouser,Infineon,IRFS7430TRL7PP,942-IRFS7430TRL7PP,7980,spare for reverse/OV tests
+Q204,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,jlc,C500543,extended,2430,JLC (Extended kept),Infineon,IRFS7430TRL7PP,,,"Q201/Q204 IRFS7430 D2PAK-7 on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 R201,5mR 1%,R_2512_6332Metric,Input_Protection,S1,jlc,C2903482,extended,92386,JLC (Extended kept),Milliohm,HoJLR2512-3W-5mR-1%,,,"R201/R217 5 mR shunts on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 R202,15k,R_0402_1005Metric,Input_Protection,S1,jlc,C25756,basic,1744731,JLC,UNI-ROYAL,0402WGF1502TCE,,,
 R203,5.1k,R_0402_1005Metric,Input_Protection,S1,jlc,C25905,basic,4641533,JLC,UNI-ROYAL,0402WGF5101TCE,,,

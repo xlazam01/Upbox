@@ -18,7 +18,7 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
   Q203, Q301, Q401, Q1801), the zeners, and the EEPROM U2001 (Preferred).
 - **Extended parts JLC also places (user, 2026-12-01: input protection, electrolytics and hard parts, budget about
   $120 with economic shipping), each +$3.09:** R201/R217 shunts, D201 and D202 TVS, F301, F302, U201 LM74800 (WSON
-  with exposed pad), and the stepper electrolytics C1601/C1614/C1701/C1714. C207 (470 µF, 10 × 10 mm) stays hand
+  with exposed pad), the input FETs Q201, Q204 (IRFS7430) and Q202 (IPB017N10N5LF), and the stepper electrolytics C1601/C1614/C1701/C1714. C207 (470 µF, 10 × 10 mm) stays hand
   soldered: JLC places it only with Standard PCBA.
 - **J2 (USB-C, C165948) is also placed by JLC (+$3.07).** Its 16 signal pins sit at
   0.5 mm pitch partly under the shell. That is the riskiest joint on the board to do by iron, JLC places it
@@ -72,8 +72,6 @@ may destroy 1–8 extra.
 
 | Stage | Refs | Manufacturer PN | Mouser PN | Per board | Order | Unit | Ext. | Mouser stock |
 |---|---|---|---|---|---|---|---|---|
-| S1 | Q201, Q204 | Infineon IRFS7430TRL7PP | 942-IRFS7430TRL7PP | 2 | 5 | 127.91 Kč | 639.55 Kč | 7 980 |
-| S1 | Q202 | Infineon IPB017N10N5LFATMA1 | 726-IPB017N10N5LFATM | 1 | 3 | 177.63 Kč | 532.89 Kč | 19 554 |
 | S2, S9 | U301, U401, U501, U601 | ST USBLC6-2SC6 | 511-USBLC6-2SC6 | 4 | 10 | 5.24 Kč | 52.40 Kč | 66 481 |
 | S4 | U1901 | TI TCA6416ARTWR | 595-TCA6416ARTWR | 1 | 4 | 51.95 Kč | 207.80 Kč | 119 |
 | S4 | U2101 | Sensirion SHT40-AD1F-R2 | 403-SHT40-AD1F-R2 | 1 | 3 | 55.91 Kč | 167.73 Kč | 35 570 |
@@ -82,7 +80,7 @@ may destroy 1–8 extra.
 | S8 | Q901 | onsemi BSS138LT1G | 863-BSS138LT1G | 1 | 4 | 9.45 Kč | 37.80 Kč | 3 022 |
 | S8 | U903 | TI SN74LVC1G126DBVR | 595-SN74LVC1G126DBVR | 1 | 4 | 3.07 Kč | 12.28 Kč | 42 533 |
 | S8 | U1003 | TI TLV333IDBVR | 595-TLV333IDBVR | 1 | 3 | 22.64 Kč | 67.92 Kč | 32 073 |
-| | | | | | | | **1 762 Kč** | |
+| | | | | | | | **590 Kč** | |
 
 TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.02 Kč.
 
@@ -111,10 +109,10 @@ cents, not dollars. Shipping is not included.
 | Item | Cost | Source |
 |---|---|---|
 | PCB: 4 layers, 99 × 118 mm, 1.6 mm, green, leaded HASL, plugged vias, 1 oz / 0.5 oz, 5 pcs | $32.30 (engineering fee $25.00 + board $7.30) | JLC quote 2026-12-01 |
-| Economic PCBA, 5 boards, 60 lines: setup $8.24, stencil $1.55, components $31.62, Extended fees 8 × $3.09 = $24.72 (Preferred free), SMT $5.05, nitrogen $0.91 | $72.09 | JLC quote 2026-12-01, after the rotation fix |
-| **JLC total, without shipping** | **$104.39** (909 g) | JLC quote 2026-12-01 |
-| Mouser hand-solder parts (2 boards + spares, no connectors) | 1 762 Kč | table above |
-| LCSC hand-solder parts (2 boards + spares) | $69.71 + shipping | table above; the cart still holds the three lines JLC now places (C2903482, C3215600, C176683): remove them |
+| Economic PCBA, 5 boards, 62 lines: setup $8.24, stencil $1.55, components $66.62, Extended fees 10 × $3.09 = $30.90 (Preferred free), SMT $5.23, nitrogen $0.91 | $113.45 | JLC quote 2026-12-01, with the input FETs |
+| **JLC total, without shipping** | **$145.75** (1.03 kg) | JLC quote 2026-12-01 |
+| Mouser hand-solder parts (2 boards + spares, no connectors) | 590 Kč | table above |
+| LCSC hand-solder parts, 11 lines in the cart 2026-12-01 with LCSC minimum quantities | $68.47 + $10.21 shipping − $9.99 discount = $68.69 | LCSC cart |
 
 Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
 the production BOM come to $116.66, against $3.07 now. The prices of those Extended parts would come on top.
