@@ -84,7 +84,6 @@ I_SERVO_PU = assume(1e-3, "A", "current the servo's own pull-up on the signal pi
                     "data sheet gives none, so FP-12 also reports how much the driver tolerates")
 S_BUF = "ti-sn74lvc1g126-datasheet.pdf"
 BUF_RON_MAX = ds(25.0, "Ω", S_BUF, "SCES224S p6 5.5 VOL max 0.4 V at IOL = 16 mA, VCC = 3 V")
-BUF_IOL = ds(24e-3, "A", S_BUF, "SCES224S p5 5.3 IOL max at VCC = 3 V")
 BUF_IO_ABS = ds(50e-3, "A", S_BUF, "SCES224S p4 5.1 continuous output current ±50 mA")
 BUF_VIH = ds(2.0, "V", S_BUF, "SCES224S p5 5.3 VIH min 2 V at VCC = 3-3.6 V")
 BUF_VIL = ds(0.8, "V", S_BUF, "SCES224S p5 5.3 VIL max 0.8 V at VCC = 3-3.6 V")
@@ -95,7 +94,12 @@ RPU_MCU_MIN = ds(25e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 weak pull-up 25-
 I_AV_QSW = assume(0.5, "A", "avalanche current a SOT-23 small-signal FET takes for an ESD-length pulse (~50 ns, a few µJ); "
                   "the BSS138 data sheet gives no avalanche rating")
 TX_LOW_DUTY = assume(0.05, "", "share of time the bus is driven low while firmware keeps sending into a fault: short "
-                     "packets, a few hundred a second at most")
+                     "packets, a few hundred a second at most (QSW power only; the buffer is judged at its peak)")
+TX_LOW_RUN_BITS = decided(9, "bit", "FP-14 (review 2026-12-01 S1): PB8 drives every bit push-pull, so the longest low is a "
+                          "start bit plus a 0x00 byte at 8N1")
+K_BUF_FAULT = decided(1.15, "", "review 2026-12-01 S3, approved by the user 2026-12-01: in the pin 2-on-pin 4 fault U903 may "
+                      "sink up to 1.15 x its 50 mA continuous abs max per low bit, fault only, for at most three packets "
+                      "(FP-14); REQ-FP deviation table")
 V_SERVO_IH_MAX = ds(5.0, "V", S_SERVO, "A/0 p8 12 signal high level max 5 V")
 
 # Decided (ADR 0013, MartinLaza 2026-11-23)
@@ -420,10 +424,12 @@ def checks():
                        f"{(ov_hi - v_lo) / r_pb * 1e3:.1f} mA back into +3V3, under the rail's own load"))
     # the same fault while a low is being sent: QSW works as a follower, N rises to +3V3 - VGS(th) and RSM sets the current
     i_txf = (v_hi - q["vgs_th_min_v"]) / (sval("RSM") * (1 - R_TOL))
-    out.append(at_most("FP-12", "buffer sink current sending a low into that fault, averaged / IOL recommended",
-                       i_txf * TX_LOW_DUTY / BUF_IOL, 1.0, "",
-                       f"{i_txf * 1e3:.0f} mA while the bit is low (abs max {BUF_IO_ABS * 1e3:g} mA continuous); firmware stops "
-                       "sending when the servo does not answer (FP-14)"))
+    # peak, not averaged: an absolute maximum holds at every instant (review 2026-12-01 S3, approved deviation)
+    out.append(at_most("FP-12", "buffer sink current per low bit in that fault / abs max (approved deviation)",
+                       i_txf / BUF_IO_ABS, K_BUF_FAULT, "",
+                       f"{i_txf * 1e3:.1f} mA against {BUF_IO_ABS * 1e3:g} mA, fault only, for at most "
+                       f"{TX_LOW_RUN_BITS / BAUD_SERVO * 1e6:.0f} µs per low run, at most three packets (FP-14); "
+                       "REQ-FP deviation table"))
     out.append(at_most("FP-12", "QSW power in it, averaged / rating", (ov_hi - (v_hi - q["vgs_th_min_v"])) * i_txf * TX_LOW_DUTY
                        / q["power_w"], 0.5, ""))
     out.append(at_most("FP-12", "PB8 sink current through RRX in it / 2 mA", (v_hi - q["vgs_th_min_v"]) / (sval("RRX") * (1 - R_TOL))
