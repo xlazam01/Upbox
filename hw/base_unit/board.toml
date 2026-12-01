@@ -1867,9 +1867,10 @@ place = [
   { role = "CREF1",   at = [-11.6, -0.75], rotation = 180 }, # 1 uF VREF+
   { role = "FBVDD",   at = [-12.1, -2.0], rotation = 0 },    # +3V3 -> VDD
   { role = "FBREF",   at = [-12.1, -3.5], rotation = 180 },  # VDD -> VREF+
-  { role = "Y1",      at = [-9.6, 5.5],   rotation = 90 },   # pad 2 (PF0) at the top, nearest pin 10; 0.6 mm below the block test, room for CNRST
-  { role = "CX2",     at = [-12.7, 3.65], rotation = 180 },  # PF0 load cap, at Y1 pad 2
-  { role = "CX1",     at = [-12.7, 7.35], rotation = 180 },  # PF1 load cap, at Y1 pad 1
+  { role = "Y1",      at = [-9.6, 5.5],   rotation = 90 },   # 3225-4P: pad 3 (PF0) top left, nearest pin 10, pad 1 (PF1) bottom right, GND pads 2/4 on the other diagonal; 0.6 mm below the block test, room for CNRST
+  { role = "CX2",     at = [-12.7, 3.65], rotation = 180 },  # PF0 load cap, at Y1 pad 3
+  { role = "CX1",     at = [-12.7, 7.75], rotation = 180 },  # PF1 load cap, its track under Y1's GND pad 4 to pad 1
+  { role = "REXT",    at = [-9.26, 8.45], rotation = 180 },   # 0 Ohm drive-level trim (MC-04, AN2867), beyond Y1 pad 1, clear of the USB pair
   { role = "CNRST",   at = [-8.3, 1.75],  rotation = 180 },  # NRST filter, in the cap column straight out from pin 12 (DS13560 5.3.15)
   { role = "RBOOT",   at = [8.6, -2.75],  rotation = 0 },    # pin 46 PA14-BOOT0 pull-down
   { role = "RDENPD",  at = [8.6, 1.25],   rotation = 0 },    # pin 38 DEN_BASE pull-down (R3 pin map)
@@ -1887,7 +1888,8 @@ near = [
   { role = "FBVDD",   pad = "2", to = "8",  max = 6.5 },
   { role = "FBREF",   pad = "1", to = "7",  max = 6.5 },
   { role = "CX2",     pad = "1", to = "10", max = 7.5 },  # with Y1: HSE traces < 10 mm (MCU-44)
-  { role = "CX1",     pad = "1", to = "11", max = 9.0 },
+  { role = "CX1",     pad = "1", to = "11", max = 9.5 },  # 9.0 with the 5032; the 3225's PF1 pad is on the far diagonal
+  { role = "REXT",    pad = "1", to = "11", max = 9.0, face = false },  # in series at the crystal, not at the pin
   { role = "CNRST",   pad = "1", to = "12", max = 3.0 },
   { role = "RBOOT",   pad = "1", to = "46", max = 3.0 },
   { role = "RDENPD",  pad = "1", to = "38", max = 3.0 },
@@ -1903,10 +1905,11 @@ loop = [
   { name = "VREF+ 100 nF", path = ["CREF2.1", "U1.7", "U1.9", "CREF2.2"], max = 2.0 },
   { name = "VBAT 100 nF", path = ["CVBAT.1", "U1.6", "U1.9", "CVBAT.2"], max = 3.1 },
 ]
-# MCU-10: no tracks or vias of any net between Y1's pads (pads at +-1.85 mm, 2 mm long: the gap is +-0.85), across
-# its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no rule there on the block test.
+# MCU-10: no tracks or vias of any net between Y1's pad rows (3225-4P at 90 degrees: rows at +-1.1 mm, 1.4 mm long:
+# the gap is +-0.4), across its whole courtyard width, on every layer; L2 GND stays whole under it. The router saw no
+# rule there on the block test.
 copper = [
-  { kind = "keepout", name = "{sheet} Y1 no signals", rect = [-11.7, 4.8, -7.5, 6.2] },
+  { kind = "keepout", name = "{sheet} Y1 no signals", rect = [-11.35, 5.1, -7.85, 5.9] },
   # SWD to J15 (#118, R3), routed by script and locked. J15 stands above the EEPROM at (-7.7 / -5.7 / -3.7, 18.05)
   # in this frame (GND, SWCLK, SWDIO). Both lines drop to L4 between the pin row and the RBOOT column and run to
   # J15's THT pins under the other pins' escapes and then under the EEPROM's body, between its pad columns (under
@@ -1918,13 +1921,14 @@ copper = [
   { kind = "track", pad = "45", path = [[5.67, -2.25], [6.9, -2.25]], width = 0.2, name = "SWDIO escape" },
   { kind = "vias", pad = "45", cols = [6.9], rows = [-2.25], size = [0.45, 0.2], name = "SWDIO via" },
   { kind = "track", pad = "45", path = [[6.9, -2.25], [6.9, 10.8], [4.65, 13.05], [4.65, 19.6], [3.7, 20.55]], width = 0.2, layer = "B.Cu", name = "SWDIO to J15" },
-  # HSE (#118, MCU-44): PF0 on L1 from Y1's top pad up the left of CNRST and in above it to pin 10; PF1 can't
-  # cross it on L1 (pins PF0, PF1, NRST, with CNRST between the crystal and the pins), so it drops to L4 right of
-  # the Y1 keep-out and comes up beside pin 11: 6.8 mm and 10.0 mm
-  { kind = "track", pad = "10", path = [[-9.6, 3.65], [-10.1, 3.65], [-10.1, 0.75], [-5.67, 0.75]], width = 0.2, name = "PF0 to pin 10" },   # R3: 0.5 mm further from CNRST, room for its GND via
-  { kind = "track", pad = "11", path = [[-9.6, 7.35], [-7.0, 7.35]], width = 0.2, name = "PF1 from Y1" },
-  { kind = "track", pad = "10", path = [[-12.22, 3.65], [-9.6, 3.65]], width = 0.2, name = "CX2 to Y1" },   # load caps straight in
-  { kind = "track", pad = "11", path = [[-12.22, 7.35], [-9.6, 7.35]], width = 0.2, name = "CX1 to Y1" },
+  # HSE (#118, MCU-44): PF0 on L1 from Y1's top-left pad 3 up the left of CNRST and in above it to pin 10; PF1 can't
+  # cross it on L1 (pins PF0, PF1, NRST, with CNRST between the crystal and the pins), so from REXT it drops to L4
+  # and comes up beside pin 11. REXT and CX1 sit beyond Y1 pad 1, CX1's track passing GND pad 4
+  { kind = "track", pad = "10", path = [[-10.45, 4.4], [-10.45, 1.1], [-10.1, 0.75], [-5.67, 0.75]], width = 0.2, name = "PF0 to pin 10" },
+  { kind = "track", pad = "10", path = [[-12.22, 3.65], [-10.45, 3.65]], width = 0.2, name = "CX2 to Y1" },
+  { kind = "track", role = "CX1", pad = "1", path = [[-9.1, 6.6], [-9.1, 7.75], [-12.22, 7.75]], width = 0.2, name = "Y1 to CX1" },
+  { kind = "track", role = "CX1", pad = "1", path = [[-9.77, 7.75], [-9.77, 8.45]], width = 0.2, name = "Y1 to REXT" },
+  { kind = "track", pad = "11", path = [[-8.75, 8.45], [-7.6, 8.45], [-7.0, 7.85], [-7.0, 7.35]], width = 0.2, name = "PF1 from REXT" },
   { kind = "vias", pad = "11", cols = [-7.0], rows = [7.35, 1.25], size = [0.45, 0.2], name = "PF1 vias" },
   { kind = "track", pad = "11", path = [[-7.0, 7.35], [-7.0, 1.25]], width = 0.2, layer = "B.Cu", name = "PF1 on L4" },
   { kind = "track", pad = "11", path = [[-7.0, 1.25], [-5.67, 1.25]], width = 0.2, name = "PF1 to pin 11" },

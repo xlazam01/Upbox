@@ -4,6 +4,13 @@
 
 **ADR 0013 (#236, 2026-11-24): no buck any more.** The shared eFuse U2 is the anchor and keeps its R3 place and its OUT copper to J13.2; its old IN pour (the buck rail) now carries +12V_IN with four vias into the In2 plane. The SERVO_OUT clamp (RSM, RPU, DZ, RSC) moved into the freed buck area because the 1206 RSC (1.2 kΩ, FP-12) did not fit beside D902, D903 and H2; the bus line goes on L4 down the column SERVO_OUT used before into the J13.4 run. The Servo V+ divider moved to the Light Output (it now reads pin 3). Everything below describes the buck and is kept as history. The layout of record is `hw/base_unit_hand`; `[placement.servo_rail]` mirrors it (anchor U2 at (88.5, 88.8)).
 
+**eFuse copper at the trip current (2026-11-30, hand board U902).** The pin 2 worst draw is 3.13 A since ADR 0013 (servo stall +10 % plus the LED full scale, REQ-FP FP-05), and the eFuse passes up to 4.84 A before it trips. A DC solve with `hw/tools/copper` (0.1 mm grid, 4.84 A into U902.5 and out of U902.6 to J13.2) showed two weak spots, fixed on the hand board:
+
+- **IN:** the 4 +12V_IN vias sat 2.8–3.8 mm from pad 5's end, and the current crowded into about 1 mm of the F.Cu strip. Three more vias (0.6/0.3 mm) now sit at pad 5's top end, at (124.9, 122.5), (124.9, 123.3) and (125.7, 123.35). Copper loss from the vias to the pad falls from 39.5 to 21.9 mW at 4.84 A.
+- **OUT:** the run to J13.2 was a single 2.4 mm F.Cu strip. B.Cu under it carries Light+ to J13.3, so the In2 Servo V+ island now runs under the strip down to J13.2's barrel, as rectangles: x 122.6–124.4 to y 140.6, then x 119.3–124.0 from y 140.3 to y 147.6. The left edge sits at 122.6, not at the F.Cu edge (122.0), because the F.Cu edge left the +12V plane 0.08 mm wide beside the HOME_CONN2, GND and +3V3 vias at x 121.2–121.6. Two more F.Cu↔In2 vias at (125.2, 128.4) and (126.2, 128.4) make 4 OUT vias. Loss along the run falls from 100 to 68 mW at 4.84 A; the F.Cu current density falls from 2.41 to 1.67 A/mm and the drop to J13.2 from 27.8 to 19.9 mV.
+
+The pad-end necks onto the 0.3 mm IN and OUT bars are part of the package: they are 0.2–0.4 mm long and warm by less than 1 K, even at 2 × ILIM during the blanking time. DRC is unchanged by the fix (same violations as before, none new).
+
 **Floorplan R3 (#119, 2026-11-12).** The sections below describe Rev2 and are kept as history where they name rects A–D, J14 or the rail column. What changed:
 
 - Rects are now [77.2, 59.9, 84.5, 86.2] (buck column), [84.5, 56.3, 96.5, 98.4] (right strip) and [84.5, 98.4, 89.5, 105.5] (beside H2). U1 is at (80.0, 72.0); the column's internal offsets, PH pours and `near` rows are unchanged.
@@ -44,10 +51,10 @@
 | SR-7 | T2 | TPS5430 PowerPAD soldered with thermal vias into the GND planes, as on the EVM (thermal-path rule 8) | ok: 8 footprint vias (0.3 mm) in the DAP into L2, plus the top pour. U1 sits at x 56–61.6, outside the J14 spine window (x 66–86), so the vias don't cut the link. See SR-13 and deviation D6 |
 | SR-8 | T2 | 5 × 5 mm copper on each SS34 pad (thermal-path rule 9; MDD note 2) | anode: ok, a 3.5 × 9.5 mm GND pour plus CIN2's pad on 2.5 × 5.8 mm, 9 vias into L2. Cathode (PH): deviation D1 |
 | EF-1 | T1 | ≥ 0.1 µF ceramic closest to IN and GND, small loop (SLVSFC9C §8.4.1) | check: CEF.1 → U2.5 ≤ 3.0 (2.58), pad 1 above the IN strip's top end |
-| EF-2 | T1 | Power path short and sized for twice the full-load current (§8.4.1) | check: 1.5 A continuous, so 3 A: the `ServoOut` carrier (current 3.0 A, `measure = true`) measures 1.45 mm narrowest against the 1.37 mm IPC-2221 needs at 10 K. The rail into IN is the same 3 A: F.Cu pours, and in the J14 column 1.05 mm on F.Cu plus 1.05 mm on B.Cu (2 vias at the B end carry about half each, 0.75 A a via) |
+| EF-2 | T1 | Power path short and sized for twice the full-load current (§8.4.1) | deviation D7 (hand board, 2026-11-30): the full load is 3.13 A (ADR 0013), so twice is 6.3 A, about 3.9 mm of 1 oz outer copper at 10 K. The OUT run is 2.4 mm of F.Cu plus the In2 island under it (about 2.9 mm of outer copper by current density): about 3 K above the board at 3.13 A and 9 K at the 4.84 A trip maximum (IPC-2221). IN: 7 vias into the In2 plane, 3 of them 0.6–1.6 mm from pad 5's end. History: the generated board was checked at 1.5 A continuous (the `ServoOut` carrier, 1.45 mm against 1.37 mm) |
 | EF-3 | T0 | GND pin to the plane at the pin, shortest trace (§8.4.1) | ok: U2.8 gets its fan-out via between U2 and the right column |
 | EF-4 | T1 | Separate quiet ground island, star-connected (§8.4.1) | deviation D4 |
-| EF-5 | T2 | IN and OUT on as much copper as possible, thermal vias under the device (§8.4.1; thermal-path rule 11: 8 vias) | ok: 4 vias on IN into an L3 rail island, 4 on OUT into an L3 Servo V+ island, beside the package: deviation D5 |
+| EF-5 | T2 | IN and OUT on as much copper as possible, thermal vias under the device (§8.4.1; thermal-path rule 11: 8 vias) | ok: on the hand board, 7 vias on IN into the L3 +12V plane (3 at pad 5's end since 2026-11-30) and 4 on OUT into the L3 Servo V+ island, beside the package: deviation D5 |
 | EF-6 | T1 | RILM, CdVdT, CITIMER and the EN, OVLO resistors close to their pins, other end to GND short (§8.4.1) | check: the Stepper Supply column on the right (CTMR 1.83, RILMA 1.59, RILMB 1.95, CDVDT 2.11, all ≤ 2.5), REN 1.59, ROV2 1.73, RFLT 1.80 on the left (≤ 2.0), ROV1 2.55 (≤ 3.5). The right column's GND pads share one strip with 2 vias |
 | EF-7 | T1 | ≥ 1 µF ceramic at OUT, Schottky for an inductive load, small loop (§8.4.1) | check: CEO.1 → U2.6 ≤ 3.0 (2.44, right under the OUT strip), DOUT.1 → U2.6 ≤ 6.5 (5.82) on the same pour |
 | SG-1 | T1 | Signal ESD clamp as close to the connector as possible (PESD24VS1UL datasheet; #81) | ok: DSE sits above the J13.4 / J13.3 gap, signal pad 2.5 mm above J13.4's pad; the track runs straight down the gap into J13.4. GND pad on a pour with CEO's GND and 2 vias |
@@ -76,7 +83,7 @@
 
 - **TPS5430 (45 K/W, the TPS5430EVM; SLVS632L §5.4 note 3).** 132 °C at 3 A sustained against 135 °C shutdown, 79 °C at 1.5 A continuous (firmware ends a stall after 10 s). The EVM's layer count and copper are [VERIFY] (its user's guide is not in `hw/datasheets`). This board gives the DAP 8 vias into a solid L2 GND plane, plus top GND round the package. Bring-up measures it, as #80 says.
 - **SS34 D1 (70 K/W on 5 × 5 mm pads, a board without planes).** 0.58 W at 1.5 A, 91 °C against 100 °C. Here the anode pad sits on more than 25 mm² of top GND with 9 vias into L2, a better path than the note's bare pad. The cathode is the PH node (D1).
-- **TPS259470L U2 (41.7 K/W, 4-layer with 8 vias, SLVSFC9C §6.4).** 0.40 W at 3 A, 67 °C. The vias here sit beside the package (D5); even at twice the figure the junction stays at 83 °C against 100 °C.
+- **TPS259470L U2 (41.7 K/W, 4-layer with 8 vias, SLVSFC9C §6.4).** 0.44 W at the 3.13 A worst draw (RON 45 mΩ max), 68 °C. The vias here sit beside the package (D5); even at twice the figure the junction stays at 87 °C against 100 °C. At the 4.84 A trip maximum, 1.05 W: 94 °C at the datasheet figure. The servo ends its own stalls within 2 s (REQ-FP FP-05). Bring-up measures it.
 
 ## Deviations (for MartinLaza's approval)
 
@@ -84,7 +91,8 @@
 - **D2: COUT2 sits in rect B, about 15 mm of rail from L1 (SR-5).** Rect A is one row, U1 | L1 | COUT1, 28.1 of its 28.5 mm. COUT1 carries the switching loop; COUT2 is bulk on the rail where it reaches the eFuse.
 - **D3: rail copper between rects A and B.** The rects don't touch, so the rail runs down the free column left of J14 (x 84.5–85.55, y 75–88), on F.Cu and B.Cu. No parts there. The J13 path also takes Servo V+ copper at x 81.8–84.6, y 104–111.
 - **D4: no separate eFuse ground island (EF-4).** As Stepper Supply D2 and Fan Output D1: one solid L2 GND plane (#80, GP-03). U2.8 and the support parts each take their own via.
-- **D5: the eFuse's 8 thermal vias are beside the package, not under it (EF-5).** The 2 × 2 mm package is all strips and pins. The IN vias are 4–5 mm away, under COUT2's can; the OUT vias are 2.9–5.0 mm away. The Stepper Supply does the same.
+- **D5: the eFuse's 8 thermal vias are beside the package, not under it (EF-5).** The 2 × 2 mm package is all strips and pins. On the hand board (2026-11-30): 7 IN vias, 3 of them 0.6–1.6 mm from pad 5's end and 4 at 2.8–3.8 mm; 4 OUT vias, 3.3–5.0 mm from the package centre. The Stepper Supply does the same.
+- **D7: the Servo V+ path is not sized for twice the 3.13 A worst draw (EF-2).** Twice is 6.3 A, about 3.9 mm of 1 oz outer copper at 10 K. Beside H2's keep-out, J13.4 and the Light+ run on B.Cu, the F.Cu strip can't widen past 2.4 mm. The In2 island under it brings it to about 2.9 mm equivalent: about 3 K at 3.13 A and 9 K at the 4.84 A trip maximum.
 - **D6: U1's DAP vias are in a soldered pad (placement review 8, #174).** TI's own DDA0008J land pattern puts vias in the DAP; the KiCad footprint has 8 × 0.3 mm. Whatever #174 decides for the FET tabs applies here (0.2 mm drill or filled vias).
 
 ## Board-wide change
