@@ -11,6 +11,13 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
 | [`assembly-plan.md`](assembly-plan.md) | Hand-solder order per block, tools, polarity, isolation points |
 | [`test-plan.md`](test-plan.md) | One test stage per block, expected values, pass/fail, results tables |
 
+**Status 2026-12-01: all orders placed by MartinLaza**:
+- JLC: PCB ×5 with 2 assembled, $117.44 + shipping.
+- LCSC: 16 lines, $63.35.
+- Mouser: SHT40-AD1B-R2 ×3.
+
+The JLC order holds a manual placement fix of Q201/Q204 that is not in `jlc/`, and JLC's "Confirm Parts Placement" is on. Watch for JLC's placement email.
+
 ## Strategy
 
 - **JLC places the Basic and Preferred parts only**: 250 placements, 53 lines, about 528 joints per board. That
