@@ -17,9 +17,13 @@ reports (`python hw/calc/<block>.py`). Where a value is derived here and not sta
 | Electronic load | 0–15 A at 12 V, CC mode. Power resistors as a fallback: 12 Ω/20 W (1 A), 2.4 Ω/100 W (5 A) |
 | Capacitor bank | 2.2 mF / 25 V electrolytic on a Micro-Fit plug, for the Host start test |
 | ESD gun | IEC 61000-4-2, ±8 kV contact (S1, S8, S9). If none is available, mark those rows "not run" |
-| SWD probe | ST-Link V2/V3 or J-Link, with a lead to J15 (1 GND, 2 SWCLK, 3 SWDIO, no NRST: use connect-under-reset off, "hot plug") |
+| SWD probe | ST-Link V2/V3 or J-Link, with wires soldered to the J15 pads (1 GND, 2 SWCLK, 3 SWDIO). There is no NRST, so connect without reset ("hot plug") |
 | Thermal | Thermocouple or IR camera. SHT40 reference for the box test (S10) |
 | Loads | 12 V fan (≤ 0.3 A), NEMA17 steppers ~1 A, STS3215 servo + 1 m cable, 10 kΩ B3950 NTC probes, ambient probe, flat panel (or LED string + 1 Ω), dew heater strips |
+
+**No connectors on the first prototype except USB (J2).** "J1", "J6" and so on below mean the leads soldered to those
+pads ([assembly-plan.md](assembly-plan.md#bench-leads-instead-of-connectors)). The ESD rows on connectors and jacks
+are marked *next build*.
 
 **General pass rule:** every row in a stage passes, or the deviation is written in the "Notes" column and accepted
 by MartinLaza before the next stage.
@@ -62,7 +66,7 @@ without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 
 |---|---|---|---|---|---|
 | 0.1 | Visual: JLC polarised parts (D301, D302, D902, D1801, D1101–D1501, D1601, D1701, D1802, D1901–D1903, Q203, Q301, Q401, Q1801) | Match the silkscreen | all correct | | |
 | 0.2 | Resistance to GND: VIN_RAW (TP201), +12V_TAP (TP202), +12V_IN (TP203), +3V3 (TP301), VMOT (TP701) | > 10 kΩ each (only dividers and pull-ups fitted) | > 10 kΩ | | |
-| 0.3 | J1 pin check against a real XT60PW-M (final review 1.1) | the moulded "+" pin lands on the VIN_RAW pad | yes; mark "+" on the board | | |
+| 0.3 | J1 lead polarity: pad 2 to TP201 (VIN_RAW) | 0 Ω; pad 1 to TP204 (GND) 0 Ω. The XT60 moulding check (final review 1.1) waits for the build with connectors | yes; red lead on pad 2 | | |
 | 0.4 | Spot-check R204 = 4.7 kΩ, R1x03 = 4.7 kΩ, R1020 = 5.6 kΩ, R802 = 0 Ω (review fixes 2.1, 2.3, 2.4) | values as listed | ±1 % | | |
 
 ## S1 Input protection (U201, Q201, Q204, U202, Q202, R201/R217, D201, D202, C207, J1)
@@ -89,7 +93,7 @@ without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 
 | 1.8 | Current limit / circuit breaker | Electronic load on +12V_IN, ramp 5 → 18 A (12 V, supply limit 20 A); then a 25 A pulse ≤ 5 ms | No trip up to 18 A. Limit 19.8–25.7 A (sense 48.5–61.5 mV across R201‖R217) (IP-05). Record the trip current and the timer | trip ≥ 19.8 A | | |
 | 1.9 | Hard short on +12V_IN | Short with 10 mΩ, 20 A supply | LM5069 limits, then the fault timer turns Q202 off. Auto-retry (no MCU, so no latch: R204 holds Q203 off). Q202 stays below 100 °C | protects, no damage | | |
 | 1.10 | Voltage drop at 11.5 A (input path heat) | Load 11.5 A for 5 min | Drop J1.1 → TP203 ≤ 0.1 V (0.93 W at 11.5 A, PB). Q201/Q202/Q204 case temperatures logged | ≤ 0.1 V | | |
-| 1.11 | ESD on J1 (optional) | ±8 kV contact to J1 pins, powered at 12 V | No reset, no latch-up, 1.1 passes afterwards | yes | | |
+| 1.11 | *next build:* ESD on J1 (optional) | ±8 kV contact to J1 pins, powered at 12 V | No reset, no latch-up, 1.1 passes afterwards | yes | | |
 
 ## S2 Logic power (U302, L301, F302, U301, then F301)
 
@@ -126,7 +130,7 @@ without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 
 | 3.1 | Supply current, blank MCU | USB only | +3V3 in window; USB current rises by about 5–20 mA | < 40 mA | | |
 | 3.2 | **USB enumeration, blank chip (ROM DFU)** | Plug into PC | Enumerates as "STM32 BOOTLOADER" (`dfu-util -l` or STM32CubeProgrammer USB). Proves D+/D−, U301, the 48 MHz path from HSI48 | enumerates | | |
 | 3.3 | **Bootloader does not cut the input** (review 2.1, IP-08) | 12 V on J1 as well, board in the ROM bootloader | +12V_IN stays on; Q203 gate (R204 node) ≤ 0.55 V | ≤ 0.55 V | | |
-| 3.4 | SWD connect | ST-Link/J-Link on J15 | IDCODE read, flash erase/program OK | connects | | |
+| 3.4 | SWD connect | ST-Link/J-Link wired to the J15 pads | IDCODE read, flash erase/program OK | connects | | |
 | 3.5 | Flash bring-up firmware, `clk` | — | HSE starts, PLL 64 MHz, USB CDC enumerates on HSE/PLL | runs | | |
 | 3.6 | **HSE frequency** | `mco 1` → PA8 (R1203 pad 2, IN_PO3_1; U1201 not fitted yet) | 8 MHz ± 10 ppm part + load error (CL 12.3 pF vs 12 pF, MC-04) → 8.000 MHz ± 200 Hz | ± 25 ppm | | |
 | 3.7 | **Crystal drive level** (open point, REQ-MCU:61, MC-04) | Active probe ≤ 1 pF on OSC_OUT (U801 PF1 side, Y801 pin 1 / C806) and on OSC_IN | The calc's full-rail bound is 130 µW at 3.415 V p-p on OSC_OUT (ESR 150 Ω, `hw/calc/mcu.py` drive_level). DL scales with Vpp², so **DL = 130 µW × (Vpp_OSC_OUT / 3.415 V)²**. Pass: DL ≤ 80 µW, i.e. **Vpp_OSC_OUT ≤ 2.68 V** (derived) | ≤ 2.68 V p-p | | |
@@ -197,7 +201,7 @@ J10 1.5 A.
 | 6.9 | Driver temperature | 1.1 A, 3 min move | TJ ≤ 100 °C (calc 99 °C at 1.1 A; prewarning acts) – measure case ≤ 90 °C | ≤ 90 °C case | | |
 | 6.10 | Home inputs | HOME1/2 open and to GND | Open ≥ 2.4 V (high), closed ≤ 0.4 V | yes | | |
 | 6.11 | Hold current input | Both steppers holding at 0.33 A | 12 V input current increase ≈ 0.15 A per holding stepper (REQ-PB open point 10) | record | | |
-| 6.12 | ESD on J11/J12 (optional) | ±8 kV contact on each pin | No damage, no reset | yes | | |
+| 6.12 | *next build:* ESD on J11/J12 (optional) | ±8 kV contact on each pin | No damage, no reset | yes | | |
 
 Repeat 6.4–6.10 for channel 2 after fitting U1701.
 
@@ -227,7 +231,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | 8.10 | DAC floating | DAC disabled | Sink < 0.1 mA (calc 15.8 µA) | < 0.1 mA | | |
 | 8.11 | Q1004 heat | 0.6 W in Q1004 for 15 min | Case temp; TJ ≤ 120 °C estimated (calc 110 °C at 100 K/W) | ≤ 120 °C | | |
 | 8.12 | Readback / pin-3 short (FP-14) | `vsense`; short J13.3 to GND | PA2 ratio 0.128–0.133; firmware sees the short within 10 ms and turns SERVO_EN off | yes | | |
-| 8.13 | ESD on J13 (review §5.7) | ±8 kV contact on each pin | No damage; record any reset | yes | | |
+| 8.13 | *next build:* ESD on J13 (review §5.7) | ±8 kV contact on each pin | No damage; record any reset | yes | | |
 
 ## S9 Sensors (U401 + J3, U501/U601 + J4/J5)
 
@@ -238,7 +242,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | 9.3 | Ambient bus, long cable | Scope SCL at the MCU, probe on its cable, 100 kHz | Rise within Standard-mode (≤ 1000 ns) with 318 pF (SN-04) | ≤ 1000 ns | | |
 | 9.4 | Dew probes | 10 kΩ B3950 NTC on J4/J5 at known temperatures (ice water 0 °C, room, 40 °C) | ADC codes vs SN table (e.g. +30 °C → 1825); temp error ≤ 0.62 K probe, dew-point ≤ 1 K (SN) | in tol. | | |
 | 9.5 | Open / short probe | Unplug; short | Open reads colder than −40 °C (code > 3997); short hotter than 125 °C (code < 142) (SN-09) | yes | | |
-| 9.6 | ESD on J3, J4, J5 | ±8 kV contact | No damage; I2C3 recovers | yes | | |
+| 9.6 | *next build:* ESD on J3, J4, J5 | ±8 kV contact | No damage; I2C3 recovers | yes | | |
 
 ## S10 System
 
@@ -269,7 +273,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | Bootloader and blank-MCU states (R204, R1x03) | Final review 2.1, 2.3 | 3.3, 5.8, 10.6 |
 | I²C rise time | REQ-IO open point 1, review §5.6 | 4.2 |
 | LED sink ground point and range | Final review 1.2, 2.4, FP-07 | 8.8–8.10 |
-| Flat Panel ESD margin | Final review §5.7 | 8.13 |
-| XT60 polarity | Final review 1.1 | 0.3 |
+| Flat Panel ESD margin | Final review §5.7 | 8.13 (next build, with J13 fitted) |
+| XT60 polarity | Final review 1.1 | Next build with J1 fitted; 0.3 checks the lead polarity |
 | TPS259470L not in stock, A variant fitted | This plan ([README](README.md) finding 1) | 6.3, 7.2, 8.2 |
 | The 2026-12-01 final review | `docs/reviews/2026-12-01-final-review.md` (in progress) | Add its bench items here when it lands |

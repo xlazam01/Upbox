@@ -19,12 +19,12 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
 - **One Extended part is kept in the JLC assembly: J2 (USB-C, C165948, +$3.07).** Its 16 signal pins sit at
   0.5 mm pitch partly under the shell. That is the riskiest joint on the board to do by iron, JLC places it
   reliably, and USB power is what stage S2 starts from.
-- **The other 63 parts are soldered by hand, block by block (route `hand`)**: every IC, the D²PAK-7 FETs, the
-  shunts, the electrolytics, the inductor, the fuses, the TVS diodes, the crystal and all connectors. Because none
-  of them is fitted at delivery, each block is isolated until its stage.
-- **DNP on the prototype:** J17 and J18 (DNP in production). J14, the board link, also stays empty: it goes
-  straight to +12V_IN and +3V3 with nothing in series.
-- **Fitted by hand although DNP in production:** J15 (SWD). The first firmware goes in over SWD.
+- **The other 49 parts are soldered by hand, block by block (route `hand`)**: every IC, the D²PAK-7 FETs, the
+  shunts, the electrolytics, the inductor, the fuses, the TVS diodes and the crystal. Because none of them is
+  fitted at delivery, each block is isolated until its stage.
+- **No connectors on the first prototype except USB (J2).** J1, J3–J13, J15 and J16 are left empty (route `dnp`).
+  The bench supply, loads, probes and the SWD probe connect through leads soldered to the connector pads (see
+  [assembly-plan.md](assembly-plan.md#bench-leads-instead-of-connectors)). J14, J17 and J18 stay empty too.
 - **Hand-solder quantities are for 2 boards**, plus spares. JLC assembles all 5, and boards 3–5 stay as passives
   only until the first two have passed.
 
@@ -45,8 +45,16 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
 4. **Two Mouser substitutes:** the TVS diodes D201 and D202 are Brightking parts that Mouser does not stock.
    Bourns SMCJ16A and SMCJ20CA have the same SMC package, 1.5 kW rating and standoff. Buy 10 of each: the surge
    tests in S1 can kill one.
-5. **Low stock:** SJ1-42534 (J3) has 127 at Mouser. RCJ-041 (J9/J10) has 1450 at Mouser but only 67 at JLC.
-   MJ1-3510 (J4/J5) has 0 at JLC, which confirms buying it from Mouser.
+5. **Connector stock for the next build** (not ordered now). Mouser on 2026-12-01:
+   - 43045-0200: 14 898, 538-43045-0200
+   - 43045-0400: 54 324, 538-43045-0400
+   - 43045-0600: 24 310, 538-43045-0600
+   - JST B3B/B4B-PH: 38 992 / 130 576
+   - MJ1-3510-SMT-TR: 5 420, 490-MJ1-3510-SMT-TR
+   - SJ1-42534-SMT-TR: only 127, 490-SJ1-42534-SMT-TR
+   - RCJ-041: 1 450, 490-RCJ-041
+
+   JLC has 0 of the MJ1-3510, 23 of the SJ1-42534 and 67 of the RCJ-041. The XT60PW-M is LCSC only (C98732).
 
 ## Hand-solder order
 
@@ -64,22 +72,14 @@ may destroy 1–8 extra.
 | S2 | F301 | Littelfuse 0468001.NRHF | 576-0468001.NRHF | 1 | 3 | 32.90 Kč | 98.70 Kč | 19 437 |
 | S2 | F302 | Bourns MF-NSMF050-2 | 652-MF-NSMF050-2 | 1 | 4 | 7.25 Kč | 29.00 Kč | 16 128 |
 | S2, S9 | U301, U401, U501, U601 | ST USBLC6-2SC6 | 511-USBLC6-2SC6 | 4 | 10 | 5.24 Kč | 52.40 Kč | 66 481 |
-| S3 | J15 | JST B3B-PH-K-S(LF)(SN) | 306-B3BPHKSLFSNP | 1 | 2 | 3.51 Kč | 7.02 Kč | 38 992 |
 | S4 | U1901 | TI TCA6416ARTWR | 595-TCA6416ARTWR | 1 | 4 | 51.95 Kč | 207.80 Kč | 119 |
 | S4 | U2101 | Sensirion SHT40-AD1F-R2 | 403-SHT40-AD1F-R2 | 1 | 3 | 55.91 Kč | 167.73 Kč | 35 570 |
-| S5 | J6, J7, J8 | Molex 43045-0200 | 538-43045-0200 | 3 | 6 | 21.97 Kč | 131.82 Kč | 14 898 |
-| S5 | J9, J10 | Same Sky RCJ-041 | 490-RCJ-041 | 2 | 4 | 45.52 Kč | 182.08 Kč | 1 450 |
-| S6 | J11, J12 | Molex 43045-0600 | 538-43045-0600 | 2 | 4 | 39.83 Kč | 159.32 Kč | 24 310 |
 | S6 | U1601, U1701 | ADI TMC2209-LA-T | 700-TMC2209-LA-T | 2 | **0** | 69.02 Kč | 0 | 8 031 |
 | S6, S8 | D904, D1003, D1602, D1702 | Nexperia PESD24VS1UL,315 | 771-PESD24VS1UL315 | 4 | 10 | 4.40 Kč | 44.00 Kč | 20 876 |
-| S7 | J16 | JST B4B-PH-K-S(LF)(SN) | 306-B4BPHKSLFSNPP | 1 | 2 | 4.40 Kč | 8.80 Kč | 130 576 |
-| S8 | J13 | Molex 43045-0400 | 538-43045-0400 | 1 | 2 | 30.68 Kč | 61.36 Kč | 54 324 |
 | S8 | Q901 | onsemi BSS138LT1G | 863-BSS138LT1G | 1 | 4 | 9.45 Kč | 37.80 Kč | 3 022 |
 | S8 | U903 | TI SN74LVC1G126DBVR | 595-SN74LVC1G126DBVR | 1 | 4 | 3.07 Kč | 12.28 Kč | 42 533 |
 | S8 | U1003 | TI TLV333IDBVR | 595-TLV333IDBVR | 1 | 3 | 22.64 Kč | 67.92 Kč | 32 073 |
-| S9 | J3 | Same Sky SJ1-42534-SMT-TR | 490-SJ1-42534-SMT-TR | 1 | 2 | 34.39 Kč | 68.78 Kč | 127 |
-| S9 | J4, J5 | Same Sky MJ1-3510-SMT-TR | 490-MJ1-3510-SMT-TR | 2 | 4 | 32.66 Kč | 130.64 Kč | 5 420 |
-| | | | | | | | **2 844 Kč** | |
+| | | | | | | | **2 094 Kč** | |
 
 TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.02 Kč.
 
@@ -91,7 +91,6 @@ TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.0
 | S1 | U202 | TI LM5069MMX-2/NOPB | C2653582 | 1 | 3 | $3.458 | $10.37 | 1 690 | 0, 26 wk |
 | S1 | R201, R217 | Milliohm HoJLR2512-3W-5mR-1% | C2903482 | 2 | 6 | $0.096 | $0.58 | 92 386 | not carried |
 | S1 | C207 | DMBJ RVT1V471M1010 | C976030 | 1 | 3 | $0.091 | $0.27 | 31 157 | not carried |
-| S1 | J1 | Amass XT60PW-M | C98732 | 1 | 3 | $0.588 | $1.76 | 132 821 | not carried |
 | S2 | U302 | TI TPS560430XDBVR | C524782 | 1 | 3 | $0.530 | $1.59 | 21 841 | 0, 26 wk |
 | S2 | L301 | Chilisin MHCC10040-150M-R7 | C285792 | 1 | 3 | $0.468 | $1.40 | **269** | not carried |
 | S3 | U801 | ST STM32G0B1RCT6 | C3034735 | 1 | 3 | $7.193 | $21.58 | **195** | 0, 52 wk |
@@ -102,7 +101,7 @@ TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.0
 | S6 | C1601, C1614, C1701, C1714 | Lelon VZH101M1VTR-0607 | C176683 | 4 | 10 | $0.089 | $0.90 | 17 889 | not carried |
 | S6 | R1601, R1602, R1701, R1702 | FOJAN FBF05FTPR100 | C2929805 | 4 | 12 | $0.020 | $0.24 | 65 823 | not carried |
 | S8 | Q1004 | onsemi BCP56-16T1G | C16602 | 1 | 3 | $0.364 | $1.09 | 35 349 | 0, 52 wk |
-| | | | | | | | **$81.58** | | |
+| | | | | | | | **$79.81** | | |
 
 Prices are the 1-piece JLC price. LCSC.com may set a minimum order of 5–100 pieces on the cheap lines; that adds
 cents, not dollars. Shipping is not included.
@@ -116,8 +115,8 @@ cents, not dollars. Shipping is not included.
 | Economic PCBA setup, stencil, joints (528 × 5 × $0.0017 ≈ $4.49) | ≈ $14 | JLC's published rates, from memory: **confirm in the quote** |
 | 4-layer PCB 99 × 118 mm, 5 pieces | not quoted | JLC quote |
 | **JLC assembly without the PCB** | **≈ $28** | |
-| Mouser hand-solder parts (2 boards + spares) | 2 844 Kč | table above |
-| LCSC hand-solder parts (2 boards + spares) | $81.58 + shipping | table above |
+| Mouser hand-solder parts (2 boards + spares, no connectors) | 2 094 Kč | table above |
+| LCSC hand-solder parts (2 boards + spares) | $79.81 + shipping | table above |
 
 Assembling everything at JLC would also have cost about $114 more in Extended fees: 38 unique Extended lines on
 the production BOM come to $116.66, against $3.07 now. The prices of those Extended parts would come on top.
