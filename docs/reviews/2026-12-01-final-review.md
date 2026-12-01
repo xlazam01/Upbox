@@ -34,7 +34,7 @@ repeated.
 | # | Decision | Where |
 |---|---|---|
 | B1 | Fit TPS259470A; firmware latches through EN on FLT | PR #254 |
-| B2 | Open: SJ1-3515 swap or sourcing MJ1-3510 | — |
+| B2 | MartinLaza sources MJ1-3510 himself (J4/J5 stay as drawn; consign to JLC or fit by hand) | no change |
 | S1 | Firmware/contract fix: PB8 push-pull only while sending (confirmed by servo-s1) | PR #255 |
 | S2 | Accepted: drive checked against the WeAct reference (2 × 10 pF, no REXT); MC-04 on a per-pin stray | PR #256 |
 | S3 | Accepted deviation: 56 mA peak, at most 9 µs per low run | PR #255 |
