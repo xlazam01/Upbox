@@ -1,7 +1,7 @@
 """Fan Output (REQ-FN): component values and checks for fan_output.kicad_sch, the optional 4-wire fan on the Base Unit.
 
 Run `python hw/calc/fan_output.py` for the report that goes into the design note; the tests assert every check.
-Topology: TPS259470L eFuse (TPS25947 SLVSFC9C 8.2.2) on the fan's 12 V; a 2N7002 current-limited open-drain sink on
+Topology: TPS259470A eFuse (TPS25947 SLVSFC9C 8.2.2) on the fan's 12 V; a 2N7002 current-limited open-drain sink on
 the fan PWM pin; the tach input as the stepper home input (REQ-ST ST-07). Choices approved on #83, 2026-10-26."""
 import input_protection as ip
 import logic_power as lp
@@ -16,7 +16,7 @@ S_EF = st.S_EF
 S_D = "cj-b5817w-5819w-datasheet.pdf"
 S_Q = "jcet-2n7002-datasheet.pdf"
 
-# ---------------------------------------------------------------- eFuse: TPS259470L (ratings shared with REQ-ST)
+# ---------------------------------------------------------------- eFuse: TPS259470A (ratings shared with REQ-ST)
 ILIM_6650 = (ds(0.425, "A", S_EF, "SLVSFC9C p9 6.5 ILIM min at RILM = 6.65 kΩ"),
              ds(0.575, "A", S_EF, "SLVSFC9C p9 6.5 ILIM max at RILM = 6.65 kΩ"))
 K_ILIM = ds(3334, "Ω·A", S_EF, "SLVSFC9C p30 Equation 5: RILM = 3334 / ILIM")
@@ -56,7 +56,7 @@ C_CABLE = assume(100e-12, "F", "fan cable (<= 0.5 m) plus the fan's tach output 
 
 # ---------------------------------------------------------------- the design: reference -> (LCSC, value)
 DESIGN = {
-    "U1": ("C3662793", None), "CIN": ("C307331", 100e-9),
+    "U1": ("C3662799", None), "CIN": ("C307331", 100e-9),
     "RILMA": ("C25900", 4.7e3), "RILMB": ("C25867", 1.5e3),   # in series: 6.2 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),

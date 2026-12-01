@@ -5,7 +5,7 @@ Status: **REVIEW** (schematic frozen at G2 #128, 2026-10-28) · Owner: MartinLaz
 The contract for two sheets (SCH-CAL-01):
 
 - `stepper_channel.kicad_sch`: one TMC2209 Stepper Channel with its sense resistors, decoupling and home input. It is instantiated per channel: Focusers 1–2 on the Base Unit, the Rotator on the Extension Module.
-- `stepper_supply.kicad_sch`: one TPS259470L eFuse per board that switches and protects the motor rail of that board's channels.
+- `stepper_supply.kicad_sch`: one TPS259470A eFuse per board that switches and protects the motor rail of that board's channels.
 
 Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST](TRACE-ST.md); the numbers live in `hw/calc/stepper.py`.
 
@@ -16,7 +16,7 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 - The driver is a **TMC2209-LA-T** (QFN-28), soldered on the board by JLCPCB, with external sense resistors. The TMC2226-SA-T is the second source: same registers, different footprint (decided on PR #58, 2026-10-26; #34 had the TMC2226 primary). The user's shelf stock of TMC2209 chips serves hand-built boards and spares.
 - One single-wire UART bus serves all three drivers, at addresses 0/1/2 strapped by MS1/MS2. The Extension Module's driver joins it over the link. Each board has one shared ENN, and DIAG goes to an MCU EXTI pin (#34, pin map).
 - Run current defaults to 0.8 A RMS. The maximum follows the TMC2209's 1.4 A RMS guideline (#13 lowered from 1.5 A, decided on PR #58: astronomy steppers run at about 1 A); firmware caps the setting at 1.1 A RMS (ST-13; 1.3 A on PR #58, lowered by #127, review decision A7 / STRICT-05, 2026-10-27) so the driver runs continuously at 0.8 × TJ max. IHOLD defaults to about 30 %, and firmware caps the hold current at 0.33 A RMS, 30 % of the run cap (ST-13, #149, review B3 / STRICT2-02). The hardware is sized for all three channels holding plus short moves, and firmware reduces current on the overtemperature prewarning (#34).
-- The motor supply is one TPS259470L per board: 4 A on the Base Unit, 2 A on the Extension Module, off at power-up, latched off on a fault and cleared by the Host. EN and FLT go to the I/O expander on the Base Unit, and to an MCU pin (EN) and the TLA2528 (FLT) on the Extension Module (#34, #39).
+- The motor supply is one TPS259470A per board: 4 A on the Base Unit, 2 A on the Extension Module, off at power-up, latched off on a fault by firmware (EN low on FLT; the part itself only current-limits, and retries 110 ms after a thermal shutdown, SLVSFC9C §7.3.9) and cleared by the Host. EN and FLT go to the I/O expander on the Base Unit, and to an MCU pin (EN) and the TLA2528 (FLT) on the Extension Module (#34, #39).
 - The worst-case branch draw is 2.8 A on the Base Unit and 1.4 A on the Extension Module (#34).
 - The motor rail is `+12V_IN` up to the OVLO backstop (16.49 V), with transients up to the TVS clamp (26.0 V, SMCJ16A since #150) ([REQ-IP](REQ-IP-input-protection.md)). Logic runs on `+3V3` ([REQ-LP](REQ-LP-logic-power.md)).
 - Maximum ambient inside the box is 50 °C, as in REQ-PO.
@@ -71,7 +71,7 @@ Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-ST]
 
 `stepper_channel`: U1 TMC2209 with RSA/RSB on BRA/BRB to GND (Kelvin to the IC's GND), CVS1/CVS4 (2 × 100 µF) and CVS2/CVS3 (100 nF) on VS, C5V1/C5V2 on 5VOUT, CIO on VCC_IO, CCP between CPO and CPI, CVCP between VCP and VS. VCC_IO goes to `+3V3`, VREF to GND, SPREAD to GND, STDBY to GND and CLK to GND. INDEX is not connected. RENN pulls ENN up. Home: `HOME_CONN` is pulled up to `+3V3` by RHPU (connector side), then goes through RHS to the `HOME` node, which has DH (6.2 V zener) and CH (10 nF) to GND. ESD (#81): CMA1/CMA2/CMB1/CMB2 (470 pF) go from OA1/OA2/OB1/OB2 to GND next to the connector, and DHE (PESD24VS1UL, cathode on HOME_CONN) clamps the home pin to GND.
 
-`stepper_supply`: U1 TPS259470L with CIN, RILMA ‖ RILMB on ILM, CDVDT on dVdt, CTMR on ITIMER, REN from EN to GND and RFLT from FLT to `+3V3`. OVLO goes to GND (unused, input OV is REQ-IP's).
+`stepper_supply`: U1 TPS259470A with CIN, RILMA ‖ RILMB on ILM, CDVDT on dVdt, CTMR on ITIMER, REN from EN to GND and RFLT from FLT to `+3V3`. OVLO goes to GND (unused, input OV is REQ-IP's).
 
 The deviations below were approved by MartinLaza on 2026-10-26 (PR #58), including the TMC2209 as primary driver.
 

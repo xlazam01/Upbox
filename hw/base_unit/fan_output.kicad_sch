@@ -1614,7 +1614,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Fan Output\nPurpose: optional 4-wire fan (#83): TPS259470L eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, latched off on a fault, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 6.2 V zener and filter.\nRequirements: FN-01, FN-02, FN-03, FN-04, FN-05, FN-06, FN-07, FN-09, FN-10 (docs/requirements/REQ-FN-fan-output.md)\nStatus: REVIEW\nInterface: FAN_EN, FAN_PWM, FAN_TACH_CONN (in); FAN_FLT, FAN_TACH, FAN_VP, FAN_PWM_CONN (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, 6.5 ILIM row 6.65 kΩ; Intel 4-wire PWM fan spec rev 1.3; values and checks hw/calc/fan_output.py; deviations in REQ-FN\nPackage exceptions: C4 (COUT 1206, 4.7 µF 50 V: keeps ≥ 1 µF at the rail's DC bias, #172)\nSymbol stand-in: D1 is the stock SS14 symbol (same pins: K 1, A 2) valued B5819W.\nProject symbol: UpBox:TPS259470L for U1 (as Stepper Supply). Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm.\nOpen: PWM duty is inverted (FAN_PWM high = fan PWM pin low); 2N7002 ratings from the listing (REQ-FN open point 1); ESD on the fan cable to align with #81."
+	(text_box "Fan Output\nPurpose: optional 4-wire fan (#83): TPS259470A eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, firmware latches it off through EN on FLT, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 6.2 V zener and filter.\nRequirements: FN-01, FN-02, FN-03, FN-04, FN-05, FN-06, FN-07, FN-09, FN-10 (docs/requirements/REQ-FN-fan-output.md)\nStatus: REVIEW\nInterface: FAN_EN, FAN_PWM, FAN_TACH_CONN (in); FAN_FLT, FAN_TACH, FAN_VP, FAN_PWM_CONN (out); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, 6.5 ILIM row 6.65 kΩ; Intel 4-wire PWM fan spec rev 1.3; values and checks hw/calc/fan_output.py; deviations in REQ-FN\nPackage exceptions: C4 (COUT 1206, 4.7 µF 50 V: keeps ≥ 1 µF at the rail's DC bias, #172)\nSymbol stand-in: D1 is the stock SS14 symbol (same pins: K 1, A 2) valued B5819W.\nProject symbol: UpBox:TPS259470L for U1 (as Stepper Supply). Project footprint: UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm.\nOpen: PWM duty is inverted (FAN_PWM high = fan PWM pin low); 2N7002 ratings from the listing (REQ-FN open point 1); ESD on the fan cable to align with #81."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 184.15 26.67)
@@ -1634,10 +1634,10 @@
 		)
 		(uuid "4046362f-067c-5360-9511-800c3a21d6d4")
 	)
-	(text_box "An optional 4-wire PC fan for cooling the box (#83): switched 12 V, PWM speed\ncontrol and tach readback.\n\nNORMAL OPERATION\n• FAN_EN turns on the fan's 12 V through an eFuse. The fan is off at\n   power-up, and while the expander is in reset.\n• FAN_PWM runs at 21–28 kHz into the fan's PWM pin through an open-drain\n   sink. The duty is inverted: FAN_PWM high pulls the fan's PWM pin low.\n• The tach input reads the fan's open-collector pulses, for fans up to 12 000\n   rpm.\n• Firmware keeps the fan off unless \"fan fitted\" is set. By default it ramps the\n   duty from 40 °C to 100 % at 48 °C, and runs at full speed on a stepper\n   driver overtemperature prewarning.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at 0.45–0.62 A, latches off and reports on\n   FAN_FLT. Firmware restarts it at most three times, then reports the fan failed.\n• Stalled fan: tach below 10 % of nominal for 2 s raises an alarm.\n• A miswired cable with 12 V on any fan pin is survived indefinitely, and the\n   MCU pins stay protected."
+	(text_box "An optional 4-wire PC fan for cooling the box (#83): switched 12 V, PWM speed\ncontrol and tach readback.\n\nNORMAL OPERATION\n• FAN_EN turns on the fan's 12 V through an eFuse. The fan is off at\n   power-up, and while the expander is in reset.\n• FAN_PWM runs at 21–28 kHz into the fan's PWM pin through an open-drain\n   sink. The duty is inverted: FAN_PWM high pulls the fan's PWM pin low.\n• The tach input reads the fan's open-collector pulses, for fans up to 12 000\n   rpm.\n• Firmware keeps the fan off unless \"fan fitted\" is set. By default it ramps the\n   duty from 40 °C to 100 % at 48 °C, and runs at full speed on a stepper\n   driver overtemperature prewarning.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at 0.45–0.62 A and reports on FAN_FLT;\n   firmware latches it off through EN on FLT. Firmware restarts it at most three\n   times, then reports the fan failed.\n• Stalled fan: tach below 10 % of nominal for 2 s raises an alarm.\n• A miswired cable with 12 V on any fan pin is survived indefinitely, and the\n   MCU pins stay protected."
 		(exclude_from_sim no)
 		(at 11.43 16.79 0)
-		(size 101.6 50.55)
+		(size 101.6 52.97)
 		(margins 1.125 1.125 1.125 1.125)
 		(stroke
 			(width 0)
@@ -2650,7 +2650,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "TPS259470L"
+		(property "Value" "TPS259470A"
 			(at 195.58 90.17 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2705,7 +2705,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259470LRPWR"
+		(property "MPN" "TPS259470ARPWR"
 			(at 191.77 74.93 0)
 			(hide yes)
 			(show_name no)
@@ -2716,7 +2716,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3662793"
+		(property "LCSC" "C3662799"
 			(at 191.77 74.93 0)
 			(hide yes)
 			(show_name no)
