@@ -14,13 +14,14 @@
 | Pad-to-track | 0.10 mm (1 oz) | [CITED] | |
 | SMD pad-to-pad, different nets | 0.15 mm | [CITED] | |
 | Min SMD pad | 0.25 x 0.25 mm | [CITED] | |
-| Via hole-to-track | 0.20 mm | [CITED] | |
+| Via hole-to-track | 0.20 mm (capabilities table); 0.254 mm in JLC's DFM check | [CITED] | Measured from the hole edge. The hand board sets `min_hole_clearance` 0.25: a 0.2 -> 0.3 mm drill change made 199 hits (2026-11-29) |
 | PTH-to-track | 0.28 mm min, 0.35 mm recommended | [CITED] | |
 | NPTH-to-track | 0.20 mm | [CITED] | |
 | Inner layer: via-to-copper / PTH pad-to-copper | 0.20 mm / 0.30 mm | [CITED] | |
 | Via hole-to-hole / PTH pad hole-to-hole | 0.20 mm / 0.45 mm | [CITED] | |
 | Min via | 0.15 mm hole / 0.25 mm pad | [CITED] | Absolute floor; extra-cost combos exist |
 | Preferred min via hole | >= 0.20 mm | [CITED] | |
+| Via cost class | no surcharge at hole >= 0.3 mm and pad >= 0.4 mm; on multilayer boards a 0.2 mm hole is also free at pad >= 0.45 mm | [CITED] | JLC via note, pasted by MartinLaza 2026-11-29 |
 | Via pad vs hole | pad >= hole + 0.10 mm (0.15 mm preferred) | [CITED] | |
 | Drill range | 0.15-6.3 mm; 0.10 mm only on boards <= 1 mm with ENIG/OSP, extra cost | [CITED] | |
 | Hole tolerance / position | +0.13/-0.08 mm; +-0.075 mm | [CITED] | |
@@ -98,11 +99,12 @@
 | HV class | clearance from Section 5.8 | | [CONVENTION] | KiCad example uses 2.0 mm; example only |
 | 2 oz copper | raise floors to >= 0.20 mm width/space, annular ring >= 0.254 mm | | [INFERENCE] | From JLC 2 oz rows |
 | Via, standard | 0.3 mm drill / 0.6 mm pad | | [CONVENTION] | |
-| Via, compact | 0.2 mm drill / 0.45 mm pad | 0.15 / 0.25 (extra cost class) | [CONVENTION] | Pad >= hole + 0.15 |
+| Via, compact | 0.3 mm drill / 0.45 mm pad | 0.2 / 0.45 (free on multilayer) | [CONVENTION] | Decided by MartinLaza 2026-11-28: hand board vias >= 0.3/0.45 to keep JLC cost down. Re-check hole-to-track (0.25) after any drill change |
 | Copper to edge | >= 0.3-0.5 mm routed; >= 0.5 mm V-cut; pour 0.5 mm from edge | JLC 0.2 / 0.4 mm | [CONVENTION] | |
-| Pour clearance | >= signal clearance (0.25-0.3 mm) | | [CONVENTION] | |
+| Pour clearance | >= signal clearance (0.25-0.3 mm) | 0.127 mm low-voltage | [CONVENTION] | Decided for the hand board: Default, Ground, Logic3V3 pours at 0.127 mm by a `.kicad_dru` rule; 12 V classes keep their net-class clearance (#201). MartinLaza 2026-11-28 |
 | Min zone width | 0.2-0.25 mm | | [CONVENTION] | |
 | Thermal relief gap / spoke | 0.25-0.3 mm / 0.25-0.3 mm, >= 4 spokes | | [CONVENTION] | Solid for THT high-current and thermal-pad vias |
+| Pad-to-pour connection | THT pads (connectors) thermal, SMD pads solid | | [CONVENTION] | Decided 2026-11-28 (MartinLaza). Zones use `ZONE_CONNECTION_THT_THERMAL`; no SMD pad-level thermal overrides. MartinLaza 2026-11-28 |
 | Mounting hole (M3) | NPTH 3.2-3.4 mm, keepout 6-7 mm; keepout >= screw head + 0.5 mm radius | | [CONVENTION] | Plated only if chassis ground intended |
 | Power trace (ESP32 family) | main 3.3 V >= 25 mil; VDD3P3 >= 20 mil; other power 10 mil (C3) or 12-15 mil (ESP32) | | [CITED] | Espressif; 10 vs 12-15 mil differs by chip |
 | Touch traces (ESP32-S3) | <= 0.18 mm wide, <= 300 mm long | | [CITED] | Espressif S3 |
