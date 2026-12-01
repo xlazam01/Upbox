@@ -29,6 +29,18 @@ repeated.
   is written.
 - **note**: worth knowing at BOM prep or bring-up. No change needed.
 
+## Status (decisions by MartinLaza, 2026-12-01)
+
+| # | Decision | Where |
+|---|---|---|
+| B1 | Fit TPS259470A; firmware latches through EN on FLT | PR #254 |
+| B2 | Open: SJ1-3515 swap or sourcing MJ1-3510 | — |
+| S1 | Firmware/contract fix: PB8 push-pull only while sending (confirmed by servo-s1) | PR #255 |
+| S2 | Accepted: drive checked against the WeAct reference (2 × 10 pF, no REXT); MC-04 on a per-pin stray | PR #256 |
+| S3 | Accepted deviation: 56 mA peak, at most 9 µs per low run | PR #255 |
+| S4 | Accepted: JLC adds edge rails, panel fiducials and tooling holes itself | no change |
+| S5 | Documents updated; the `UpBox.ioc` CubeMX re-save is still a GUI step | PR #257 |
+
 ## Summary
 
 | # | Severity | Finding |
