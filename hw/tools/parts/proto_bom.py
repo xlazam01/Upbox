@@ -16,6 +16,7 @@ import argparse
 import csv
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,23 @@ SCH = ROOT / "hw/base_unit_hand/base_unit_unlocked.kicad_sch"
 SPLIT = ROOT / "docs/prototype/bom-split.csv"
 OUT = ROOT / "docs/prototype/jlc"
 FEE_USD = 3.07  # JLC Economic PCBA feeder fee per unique Extended part (parts.toml header, read 2026-10-27)
+# KiCad footprint orientation vs JLC's part models, checked in JLC's 2D placement preview on 2026-12-01 (board pads
+# against JLC's pin-1 marker). Degrees added to KiCad's rotation. Footprints not listed matched as exported:
+# D_SMA, D_SMC, D_SOD-123, D_SOD-323, LED_0603/0805, the RPW/DRR project footprints, USB-C, chip R/C/L/F.
+ROTATION_OFFSETS = [
+    (re.compile(r"^SOT-23$"), 180),        # Q203, Q301, Q401, Q1801: two leads landed on the single-pad side
+    (re.compile(r"^SOIC-8_"), 270),        # U2001: leads across the pad columns, pin 1 a corner off
+    (re.compile(r"^CP_Elec_"), 180),       # electrolytics: JLC's "+" on the KiCad "-" pad
+]
+
+
+def jlc_rotation(footprint, rot):
+    for rx, add in ROTATION_OFFSETS:
+        if rx.search(footprint):
+            rot += add
+            break
+    rot = (rot + 180) % 360 - 180
+    return 180.0 if rot == -180 else rot
 
 
 def kicad_cli():
@@ -88,7 +106,8 @@ def filter_split(split, pos, bom):
         line["Designator"].append(ref)
         p = placed[ref]
         cpl.append({"Designator": ref, "Mid X": f"{float(p['PosX']):.4f}mm", "Mid Y": f"{float(p['PosY']):.4f}mm",
-                    "Layer": p["Side"].capitalize(), "Rotation": f"{float(p['Rot']):g}"})
+                    "Layer": p["Side"].capitalize(),
+                    "Rotation": f"{jlc_rotation(line['Footprint'], float(p['Rot'])):g}"})
     bom_rows = [{**v, "Designator": ",".join(v["Designator"])} for v in lines.values()]
     return bom_rows, cpl, errors
 

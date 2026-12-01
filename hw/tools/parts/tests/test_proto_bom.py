@@ -42,3 +42,12 @@ def test_split_file_matches_the_board_refs():
     assert {r["route"] for r in rows} <= {"jlc", "hand", "dnp"}
     assert all(r["route"] != "jlc" or r["jlc_class"] in ("basic", "preferred") or r["source"].startswith("JLC (")
                for r in rows)
+
+
+def test_rotation_offsets():
+    assert proto_bom.jlc_rotation("SOT-23", 90) == -90
+    assert proto_bom.jlc_rotation("SOT-23", 0) == 180
+    assert proto_bom.jlc_rotation("SOIC-8_3.9x4.9mm_P1.27mm", 180) == 90
+    assert proto_bom.jlc_rotation("CP_Elec_6.3x7.7", -90) == 90
+    assert proto_bom.jlc_rotation("SOT-23-6", 90) == 90      # not the 3-pin SOT-23 rule
+    assert proto_bom.jlc_rotation("R_0402_1005Metric", -90) == -90

@@ -10,14 +10,14 @@ C208,100nF 50V X7R,C_0402_1005Metric,Input_Protection,S1,jlc,C307331,basic,19085
 C209,100nF 50V X7R,C_0402_1005Metric,Input_Protection,S1,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C210,100nF 50V X7R,C_0402_1005Metric,Input_Protection,S1,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C211,100nF 50V X7R,C_0402_1005Metric,Input_Protection,S1,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
-D201,SMCJ16A,D_SMC,Input_Protection,S1,hand,C310019,extended,2469,Mouser,Bourns,SMCJ16A,652-SMCJ16A,7978,substitute: Brightking SMCJ16A/TR13 not on Mouser; same SMC 1.5 kW 16 V uni. Buy 10: surge tests may kill one
-D202,SMCJ20CA,D_SMC,Input_Protection,S1,hand,C94463,extended,717,Mouser,Bourns,SMCJ20CA,652-SMCJ20CA,8783,substitute: Brightking SMCJ20CA/TR13 not on Mouser; same SMC 1.5 kW 20 V bidir. Buy 10: surge tests may kill one
+D201,SMCJ16A,D_SMC,Input_Protection,S1,jlc,C310019,extended,2469,JLC (Extended kept),Brightking,SMCJ16A/TR13,,,"D201 TVS: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
+D202,SMCJ20CA,D_SMC,Input_Protection,S1,jlc,C94463,extended,717,JLC (Extended kept),Brightking,SMCJ20CA/TR13,,,"D202 TVS: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 J1,XT60PW-M 12V IN,AMASS_XT60PW-M_1x02_P7.20mm_Horizontal,Input_Protection,S1,dnp,C98732,extended,132821,,Changzhou Amass Elec,XT60PW-M,,,not fitted on the first prototype (no connectors except USB): bench leads soldered to the pads
 Q201,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,hand,C500543,extended,2430,Mouser,Infineon,IRFS7430TRL7PP,942-IRFS7430TRL7PP,7980,spare for reverse/OV tests
 Q202,IPB017N10N5LFATMA1,TO-263-7_TabPin4,Input_Protection,S1,hand,C3289286,extended,963,Mouser,Infineon,IPB017N10N5LFATMA1,726-IPB017N10N5LFATM,19554,spare for short-circuit tests
 Q203,2N7002,SOT-23,Input_Protection,S1,jlc,C8545,basic,5454791,JLC,Jiangsu Changjing Electronics Technology,2N7002,,,
 Q204,IRFS7430TRL7PP,TO-263-7_TabPin4,Input_Protection,S1,hand,C500543,extended,2430,Mouser,Infineon,IRFS7430TRL7PP,942-IRFS7430TRL7PP,7980,spare for reverse/OV tests
-R201,5mR 1%,R_2512_6332Metric,Input_Protection,S1,hand,C2903482,extended,92386,LCSC,Milliohm,HoJLR2512-3W-5mR-1%,,not carried,R201 is the sensed shunt: keep the exact part
+R201,5mR 1%,R_2512_6332Metric,Input_Protection,S1,jlc,C2903482,extended,92386,JLC (Extended kept),Milliohm,HoJLR2512-3W-5mR-1%,,,"R201/R217 5 mR shunts on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 R202,15k,R_0402_1005Metric,Input_Protection,S1,jlc,C25756,basic,1744731,JLC,UNI-ROYAL,0402WGF1502TCE,,,
 R203,5.1k,R_0402_1005Metric,Input_Protection,S1,jlc,C25905,basic,4641533,JLC,UNI-ROYAL,0402WGF5101TCE,,,
 R204,4.7k,R_0402_1005Metric,Input_Protection,S1,jlc,C25900,basic,14614214,JLC,UNI-ROYAL,0402WGF4701TCE,,,
@@ -31,8 +31,8 @@ R213,51k,R_0402_1005Metric,Input_Protection,S1,jlc,C25794,basic,1101444,JLC,UNI-
 R214,1.5k,R_0402_1005Metric,Input_Protection,S1,jlc,C25867,basic,1427059,JLC,UNI-ROYAL,0402WGF1501TCE,,,
 R215,2.2k,R_0402_1005Metric,Input_Protection,S1,jlc,C25879,basic,3743685,JLC,UNI-ROYAL,0402WGF2201TCE,,,
 R216,2.2k,R_0402_1005Metric,Input_Protection,S1,jlc,C25879,basic,3743685,JLC,UNI-ROYAL,0402WGF2201TCE,,,
-R217,5mR 1%,R_2512_6332Metric,Input_Protection,S1,hand,C2903482,extended,92386,LCSC,Milliohm,HoJLR2512-3W-5mR-1%,,not carried,R201 is the sensed shunt: keep the exact part
-U201,LM74800-Q1,Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm,Input_Protection,S1,hand,C3215600,extended,2537,LCSC,Texas Instruments,LM74800QDRRRQ1,595-LM74800QDRRRQ1,0 (26 wk),Mouser 0 in stock; spare for reverse/OV tests
+R217,5mR 1%,R_2512_6332Metric,Input_Protection,S1,jlc,C2903482,extended,92386,JLC (Extended kept),Milliohm,HoJLR2512-3W-5mR-1%,,,"R201/R217 5 mR shunts on the 12 V pours: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
+U201,LM74800-Q1,Texas_DRR0012E_WSON-12-1EP_3x3mm_P0.5mm_EP1.3x2.5mm,Input_Protection,S1,jlc,C3215600,extended,2537,JLC (Extended kept),Texas Instruments,LM74800QDRRRQ1,,,"U201 LM74800 WSON-12 with exposed pad, hardest IP part by hand: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 U202,LM5069-2,MSOP-10_3x3mm_P0.5mm,Input_Protection,S1,hand,C2653582,extended,1690,LCSC,Texas Instruments,LM5069MMX-2/NOPB,926-LM5069MMX-2/NOPB,0 (26 wk),Mouser 0 in stock
 C301,4.7nF 50V X7R,C_0402_1005Metric,Logic_Power,S2,jlc,C1538,basic,750582,JLC,FH (Guangdong Fenghua),0402B472K500NT,,,
 C302,2.2uF 50V X5R,C_0805_2012Metric,Logic_Power,S2,jlc,C377773,basic,1113900,JLC,Samsung Electro-Mechanics,CL21A225KBQNNNE,,,
@@ -44,8 +44,8 @@ C307,100nF 16V X7R,C_0402_1005Metric,Logic_Power,S2,jlc,C1525,basic,37114186,JLC
 C308,100nF 50V X7R,C_0402_1005Metric,Logic_Power,S2,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 D301,M7,D_SMA,Logic_Power,S2,jlc,C95872,basic,5268065,JLC,MDD (Microdiode Semiconductor),M7,,,
 D302,8.2V,D_SOD-123,Logic_Power,S2,jlc,C22395557,preferred,12743,JLC,hongjiacheng,MMSZ5237B,,,
-F301,1A 63V,Fuse_1206_3216Metric,Logic_Power,S2,hand,C45157,extended,7142,Mouser,Littelfuse,0468001.NRHF,576-0468001.NRHF,19437,
-F302,500mA,Fuse_1206_3216Metric,Logic_Power,S2,hand,C75464,extended,41250,Mouser,Bourns,MF-NSMF050-2,652-MF-NSMF050-2,16128,
+F301,1A 63V,Fuse_1206_3216Metric,Logic_Power,S2,jlc,C45157,extended,7142,JLC (Extended kept),Littelfuse,0468001.NRHF,,,"F301 tap fuse: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
+F302,500mA,Fuse_1206_3216Metric,Logic_Power,S2,jlc,C75464,extended,41250,JLC (Extended kept),Bourns,MF-NSMF050-2,,,"F302 USB PTC: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 J2,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,Logic_Power,S2,jlc,C165948,extended,376038,JLC (Extended kept),Korean Hroparts Elec,TYPE-C-31-M-12,,,"USB-C 16-pin receptacle, 0.5 mm-pitch SMD pins under the shell: risky by iron, JLC places it reliably; +$3.07"
 L301,15uH 6A,L_Chilisin_BMRF00101040,Logic_Power,S2,hand,C285792,extended,269,LCSC,Chilisin,MHCC10040-150M-R7,,not carried,JLC stock 269; alternative C2903678
 Q301,AO3401A,SOT-23,Logic_Power,S2,jlc,C15127,basic,749987,JLC,Alpha & Omega Semiconductor,AO3401A,,,
@@ -183,7 +183,7 @@ C701,100nF 50V X7R,C_0402_1005Metric,Stepper_Supply,S6,jlc,C307331,basic,1908521
 C702,4.7nF 50V X7R,C_0402_1005Metric,Stepper_Supply,S6,jlc,C1538,basic,750582,JLC,FH (Guangdong Fenghua),0402B472K500NT,,,
 C703,4.7nF 50V X7R,C_0402_1005Metric,Stepper_Supply,S6,jlc,C1538,basic,750582,JLC,FH (Guangdong Fenghua),0402B472K500NT,,,
 C704,4.7uF 50V X7R,C_1206_3216Metric,Stepper_Supply,S6,jlc,C29823,basic,801761,JLC,FH (Guangdong Fenghua Advanced Tech),1206B475K500NT,,,
-C1601,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel,S6,hand,C176683,extended,17889,LCSC,Lelon,VZH101M1VTR-0607,,not carried,
+C1601,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel,S6,jlc,C176683,extended,17889,JLC (Extended kept),Lelon,VZH101M1VTR-0607,,,"stepper bulk electrolytics: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 C1602,100nF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C1603,100nF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C1604,2.2uF 50V X5R,C_0805_2012Metric,Stepper_Channel,S6,jlc,C377773,basic,1113900,JLC,Samsung Electro-Mechanics,CL21A225KBQNNNE,,,
@@ -196,8 +196,8 @@ C1610,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C1537,preferred,548
 C1611,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
 C1612,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
 C1613,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
-C1614,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel,S6,hand,C176683,extended,17889,LCSC,Lelon,VZH101M1VTR-0607,,not carried,
-C1701,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel_2,S6,hand,C176683,extended,17889,LCSC,Lelon,VZH101M1VTR-0607,,not carried,
+C1614,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel,S6,jlc,C176683,extended,17889,JLC (Extended kept),Lelon,VZH101M1VTR-0607,,,"stepper bulk electrolytics: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
+C1701,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel_2,S6,jlc,C176683,extended,17889,JLC (Extended kept),Lelon,VZH101M1VTR-0607,,,"stepper bulk electrolytics: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 C1702,100nF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C1703,100nF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C1704,2.2uF 50V X5R,C_0805_2012Metric,Stepper_Channel_2,S6,jlc,C377773,basic,1113900,JLC,Samsung Electro-Mechanics,CL21A225KBQNNNE,,,
@@ -210,7 +210,7 @@ C1710,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C1537,preferred,5
 C1711,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
 C1712,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
 C1713,470pF 50V X7R,C_0402_1005Metric,Stepper_Channel_2,S6,jlc,C1537,preferred,548113,JLC,FH (Guangdong Fenghua),0402B471K500NT,,,
-C1714,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel_2,S6,hand,C176683,extended,17889,LCSC,Lelon,VZH101M1VTR-0607,,not carried,
+C1714,100uF 35V,CP_Elec_6.3x7.7,Stepper_Channel_2,S6,jlc,C176683,extended,17889,JLC (Extended kept),Lelon,VZH101M1VTR-0607,,,"stepper bulk electrolytics: input protection placed by JLC (user 2026-12-01, budget ~$120 with shipping); +$3.09 feeder fee"
 D1601,6.2V,D_SOD-323,Stepper_Channel,S6,jlc,C19077442,preferred,12971,JLC,hongjiacheng,BZT52C6V2S,,,
 D1602,PESD24VS1UL,D_SOD-882,Stepper_Channel,S6,hand,C477994,extended,125637,Mouser,Nexperia,"PESD24VS1UL,315",771-PESD24VS1UL315,20876,
 D1701,6.2V,D_SOD-323,Stepper_Channel_2,S6,jlc,C19077442,preferred,12971,JLC,hongjiacheng,BZT52C6V2S,,,
