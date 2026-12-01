@@ -86,6 +86,12 @@ S_BUF = "ti-sn74lvc1g126-datasheet.pdf"
 BUF_RON_MAX = ds(25.0, "Ω", S_BUF, "SCES224S p6 5.5 VOL max 0.4 V at IOL = 16 mA, VCC = 3 V")
 BUF_IOL = ds(24e-3, "A", S_BUF, "SCES224S p5 5.3 IOL max at VCC = 3 V")
 BUF_IO_ABS = ds(50e-3, "A", S_BUF, "SCES224S p4 5.1 continuous output current ±50 mA")
+BUF_VIH = ds(2.0, "V", S_BUF, "SCES224S p5 5.3 VIH min 2 V at VCC = 3-3.6 V")
+BUF_VIL = ds(0.8, "V", S_BUF, "SCES224S p5 5.3 VIL max 0.8 V at VCC = 3-3.6 V")
+PB8_VOH_DROP = ds(0.4, "V", S_MCU, "DS13560 Rev 2 p97 Table 57 CMOS VOH min VDDIO - 0.4 V at |IIO| = 8 mA, VDDIO ≥ 2.7 V")
+PB8_IOH_TEST = ds(8e-3, "A", S_MCU, "DS13560 Rev 2 p97 Table 57 test current for that VOH")
+RPU_MCU_MAX = ds(55e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 weak pull-up 25-55 kΩ")
+RPU_MCU_MIN = ds(25e3, "Ω", S_MCU, "DS13560 Rev 2 p94 Table 55 weak pull-up 25-55 kΩ")
 I_AV_QSW = assume(0.5, "A", "avalanche current a SOT-23 small-signal FET takes for an ESD-length pulse (~50 ns, a few µJ); "
                   "the BSS138 data sheet gives no avalanche rating")
 TX_LOW_DUTY = assume(0.05, "", "share of time the bus is driven low while firmware keeps sending into a fault: short "
@@ -247,6 +253,25 @@ def sink_power(vrail, vf, i):
     return max(0.0, vrail - vf - i * lval("RS")) * i
 
 
+def tx_loop_a(push_pull):
+    """UB input A while PB8 sends a 1 and Y (so node N) is still low from the previous 0 bit, SERVO_DE high.
+
+    UB copies A to N and RRX feeds N back to A: a loop that holds its last level. Push-pull, PB8 drives A to its VOH
+    and sources the RRX current. Open-drain, PB8 lets go and only its weak pull-up (strongest case: 25 kΩ, PUPDR
+    pull-up on) fights RRX, so A stays under VIL and the rest of the packet goes out low (review 2026-12-01 S1).
+    Returns (A, current PB8 sources into RRX).
+    """
+    v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
+    r_low = BUF_RON_MAX + sval("RSM") * (1 + R_TOL)
+    r_pb = par(sval("RPBA"), sval("RPBB"))
+    v_n = r_low * (v_hi / (sval("RPU") * (1 - R_TOL)) + v_hi / (r_pb * (1 - R_TOL)))    # N held low by Y
+    if push_pull:
+        i_src = (v_lo - v_n) / (sval("RRX") * (1 - R_TOL))
+        return v_lo - PB8_VOH_DROP, i_src
+    r_rx = sval("RRX") * (1 + R_TOL)
+    return v_n + (v_hi - v_n) * r_rx / (r_rx + RPU_MCU_MIN), 0.0
+
+
 def checks():
     out = []
     v_lo, v_hi = lp.V3V3_MIN, lp.V3V3_MAX
@@ -369,6 +394,13 @@ def checks():
                         f"{i_margin * 1e3:.2f} mA, a {5.0 / i_margin / 1e3:.1f} kΩ pull-up to 5 V in the servo"))
     out.append(at_most("FP-12", "low read by the MCU while the servo sends (servo low + drop to N) / VIL",
                        (V_SERVO_IL + (q["rds_on_ohm"] + sval("RD") * (1 + R_TOL)) * i_n) / (mcu.VIL_K * v_lo), 1.0, ""))
+    # transmit loop (review 2026-12-01 S1): with SERVO_DE high, RRX feeds N back to UB's input, so PB8 must drive a 1
+    v_a, i_a = tx_loop_a(push_pull=True)
+    v_a_od, _ = tx_loop_a(push_pull=False)
+    out.append(at_least("FP-12", "UB input A while PB8 sends a 1 with Y low (PB8 push-pull, FP-14) vs VIH", v_a, BUF_VIH, "V",
+                        f"open-drain would leave A at {v_a_od:.2f} V (VIL {BUF_VIL:g} V): the loop latches low"))
+    out.append(at_most("FP-12", "PB8 source current into RRX then / VOH test current", i_a / PB8_IOH_TEST, 1.0, "",
+                       f"{i_a * 1e3:.2f} mA"))
     out.append(at_least("FP-12", "QSW gate drive minus VGS(th) max", v_lo - q["vgs_th_max_v"], 1.2, "V",
                         "RDS(on) is specified at 2.75 V"))
     c_bus = C_LINE + CD_SE + q["coss_f"]
