@@ -275,5 +275,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | LED sink ground point and range | Final review 1.2, 2.4, FP-07 | 8.8–8.10 |
 | Flat Panel ESD margin | Final review §5.7 | 8.13 (next build, with J13 fitted) |
 | XT60 polarity | Final review 1.1 | Next build with J1 fitted; 0.3 checks the lead polarity |
-| TPS259470L not in stock, A variant fitted | This plan ([README](README.md) finding 1) | 6.3, 7.2, 8.2 |
-| The 2026-12-01 final review | `docs/reviews/2026-12-01-final-review.md` (in progress) | Add its bench items here when it lands |
+| TPS259470A fitted, auto-retry (firmware latch) | 2026-12-01 review B1, PR #254 | 6.3, 7.2, 8.2 |
+| Servo TX loop: PB8 push-pull only while sending (S1), buffer fault current 56 mA (S3) | 2026-12-01 review, PR #255 | 8.5, 8.6 (firmware must follow FP-14) |
+| Crystal drive against the reference design (S2) | 2026-12-01 review, PR #256 | 3.6–3.9 |
+| Board has no fiducials, connectors overhang the edge (S4) | 2026-12-01 review | JLC order with edge rails and fiducials added by JLC |

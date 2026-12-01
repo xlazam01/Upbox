@@ -30,19 +30,15 @@ on cz.mouser.com (CZK, excl. VAT) in the browser. No cart and no order were touc
 
 ## Findings from the stock check (act before ordering)
 
-1. **TPS259470L (U701, U902, U1801): Mouser has 0 in stock (26 weeks), JLC/LCSC has 1.** Fit the fallback the
-   2026-10-28 triage documented (item F): **TPS259470ARPWR**, auto-retry, same VQFN-HR-10, LCSC C3662799, 9091
-   in stock. Firmware must latch through EN: on FLT, drive EN low and keep it low. The test plan checks this at
-   S6, S7 and S8.
+1. **eFuses U701, U902, U1801 are now TPS259470A.** The TPS259470L had 0 at Mouser (26 weeks) and 1 at JLC/LCSC.
+   The decision (2026-12-01 review, B1, PR #254, which this branch includes) is **TPS259470ARPWR**: auto-retry,
+   same VQFN-HR-10, LCSC C3662799, 9 091 in stock. Firmware must latch through EN: on FLT, drive EN low and keep
+   it low. The test plan checks this at S6, S7 and S8.
 
-   **Candidate, pending approval: TPS259474LRPWR.** It has the same RPW0010A pinout, adjustable OVLO and keeps
-   the latch-off, but it trips as a circuit breaker instead of holding an active current limit (SLVSFC9C,
-   table 4). Stock: Mouser 12 318 at 42.80 Kč, JLC C2864845 4 036 at $1.35.
-
-   Before choosing it, re-check the calcs for inrush against ITIMER: fan start, VMOT caps, servo stall. Until the
-   user decides, the order lists the A variant.
+   Not chosen: TPS259474LRPWR, which has a latch but works as a circuit breaker (Mouser 12 318 in stock, JLC
+   C2864845).
 2. **Mouser has 0 in stock for eight ICs**: STM32G0B1RCT6 (52 weeks), INA226, LM74800-Q1, LM5069-2, TPS560430X,
-   BTS7008-1EPP, BCP56-16 (52 weeks), and the TPS259470L above. Buy them from LCSC with the exact MPN; the stock
+   BTS7008-1EPP, BCP56-16 (52 weeks), and the TPS259470L/A above. Buy them from LCSC with the exact MPN; the stock
    below is JLC's figure, and LCSC.com was not checked separately.
    **The STM32 has only 195 at JLC: buy it first.**
 3. **Mouser does not carry the Chinese brands** (YXC crystal, Chilisin inductor, Milliohm shunt, FOJAN sense
@@ -104,7 +100,7 @@ TMC2209 order 0: the user has the chips on hand. Buying them would add 4 × 69.0
 | S3 | Y801 | YXC X32258MOB4SI | C2682775 | 1 | 4 | $0.197 | $0.79 | 335 338 | not carried |
 | S4 | U203 | TI INA226AIDGSR | C49851 | 1 | 3 | $0.670 | $2.01 | 54 894 | 0, 26 wk |
 | S5 | U1101–U1501 | Infineon BTS7008-1EPP | C534828 | 5 | 11 | $1.715 | $18.87 | 1 105 | 0, 20 wk |
-| S6–S8 | U701, U902, U1801 | **TI TPS259470ARPWR** (fallback for the L) | **C3662799** | 3 | 8 | $1.436 | $11.49 | 9 091 | 0, 26 wk |
+| S6–S8 | U701, U902, U1801 | **TI TPS259470ARPWR** (review B1) | **C3662799** | 3 | 8 | $1.436 | $11.49 | 9 091 | 0, 26 wk |
 | S6 | C1601, C1614, C1701, C1714 | Lelon VZH101M1VTR-0607 | C176683 | 4 | 10 | $0.089 | $0.90 | 17 889 | not carried |
 | S6 | R1601, R1602, R1701, R1702 | FOJAN FBF05FTPR100 | C2929805 | 4 | 12 | $0.020 | $0.24 | 65 823 | not carried |
 | S8 | Q1004 | onsemi BCP56-16T1G | C16602 | 1 | 3 | $0.364 | $1.09 | 35 349 | 0, 52 wk |

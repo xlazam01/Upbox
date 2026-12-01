@@ -231,7 +231,7 @@ R1702,0.1R 1%,R_0805_2012Metric,Stepper_Channel_2,S6,hand,C2929805,extended,6582
 R1703,10k,R_0402_1005Metric,Stepper_Channel_2,S6,jlc,C25744,basic,28403914,JLC,UNI-ROYAL,0402WGF1002TCE,,,
 R1704,10k,R_0402_1005Metric,Stepper_Channel_2,S6,jlc,C25744,basic,28403914,JLC,UNI-ROYAL,0402WGF1002TCE,,,
 R1705,10k,R_0402_1005Metric,Stepper_Channel_2,S6,jlc,C25744,basic,28403914,JLC,UNI-ROYAL,0402WGF1002TCE,,,
-U701,TPS259470L,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Stepper_Supply,S6,hand,C3662793,extended,1,LCSC,Texas Instruments,TPS259470ARPWR (C3662799),595-TPS259470LRPWR,0 (26 wk),"FINDING: TPS259470L 0 at Mouser, 1 at JLC/LCSC. Fit the documented fallback TPS259470A (auto-retry, LCSC C3662799, 9091 pcs) and latch in firmware through EN (2026-10-28 triage F)"
+U701,TPS259470A,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Stepper_Supply,S6,hand,C3662799,extended,9091,LCSC,Texas Instruments,TPS259470ARPWR,595-TPS259470ARPWR,0 (on order),"TPS259470A per review 2026-12-01 B1 (PR #254): auto-retry, firmware latches through EN on FLT"
 U1601,TMC2209-LA-T,VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias,Stepper_Channel,S6,hand,C2150710,extended,22390,Mouser,ADI/Trinamic,TMC2209-LA-T,700-TMC2209-LA-T,8031,user has TMC2209 chips on hand: order 0
 U1701,TMC2209-LA-T,VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias,Stepper_Channel_2,S6,hand,C2150710,extended,22390,Mouser,ADI/Trinamic,TMC2209-LA-T,700-TMC2209-LA-T,8031,user has TMC2209 chips on hand: order 0
 C1801,100nF 50V X7R,C_0402_1005Metric,Fan_Output,S7,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
@@ -251,7 +251,7 @@ R1806,10k,R_0402_1005Metric,Fan_Output,S7,jlc,C25744,basic,28403914,JLC,UNI-ROYA
 R1807,330R,R_0402_1005Metric,Fan_Output,S7,jlc,C25104,basic,1825728,JLC,UNI-ROYAL,0402WGF3300TCE,,,
 R1808,10k,R_0402_1005Metric,Fan_Output,S7,jlc,C25744,basic,28403914,JLC,UNI-ROYAL,0402WGF1002TCE,,,
 R1809,10k,R_0402_1005Metric,Fan_Output,S7,jlc,C25744,basic,28403914,JLC,UNI-ROYAL,0402WGF1002TCE,,,
-U1801,TPS259470L,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Fan_Output,S7,hand,C3662793,extended,1,LCSC,Texas Instruments,TPS259470ARPWR (C3662799),595-TPS259470LRPWR,0 (26 wk),"FINDING: TPS259470L 0 at Mouser, 1 at JLC/LCSC. Fit the documented fallback TPS259470A (auto-retry, LCSC C3662799, 9091 pcs) and latch in firmware through EN (2026-10-28 triage F)"
+U1801,TPS259470A,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Fan_Output,S7,hand,C3662799,extended,9091,LCSC,Texas Instruments,TPS259470ARPWR,595-TPS259470ARPWR,0 (on order),"TPS259470A per review 2026-12-01 B1 (PR #254): auto-retry, firmware latches through EN on FLT"
 C906,100nF 50V X7R,C_0402_1005Metric,Servo_Rail,S8,jlc,C307331,basic,19085215,JLC,Samsung Electro-Mechanics,CL05B104KB54PNC,,,
 C907,4.7nF 50V X7R,C_0402_1005Metric,Servo_Rail,S8,jlc,C1538,basic,750582,JLC,FH (Guangdong Fenghua),0402B472K500NT,,,
 C908,4.7nF 50V X7R,C_0402_1005Metric,Servo_Rail,S8,jlc,C1538,basic,750582,JLC,FH (Guangdong Fenghua),0402B472K500NT,,,
@@ -289,7 +289,7 @@ R1021,100k,R_0402_1005Metric,Light_Output,S8,jlc,C25741,basic,10455598,JLC,UNI-R
 R1022,15k,R_0402_1005Metric,Light_Output,S8,jlc,C25756,basic,1744731,JLC,UNI-ROYAL,0402WGF1502TCE,,,
 R1023,100k,R_0402_1005Metric,Light_Output,S8,jlc,C25741,basic,10455598,JLC,UNI-ROYAL,0402WGF1003TCE,,,
 R1024,100R,R_0402_1005Metric,Light_Output,S8,jlc,C25076,basic,8261743,JLC,UNI-ROYAL,0402WGF1000TCE,,,
-U902,TPS259470L,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Servo_Rail,S8,hand,C3662793,extended,1,LCSC,Texas Instruments,TPS259470ARPWR (C3662799),595-TPS259470LRPWR,0 (26 wk),"FINDING: TPS259470L 0 at Mouser, 1 at JLC/LCSC. Fit the documented fallback TPS259470A (auto-retry, LCSC C3662799, 9091 pcs) and latch in firmware through EN (2026-10-28 triage F)"
+U902,TPS259470A,Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm,Servo_Rail,S8,hand,C3662799,extended,9091,LCSC,Texas Instruments,TPS259470ARPWR,595-TPS259470ARPWR,0 (on order),"TPS259470A per review 2026-12-01 B1 (PR #254): auto-retry, firmware latches through EN on FLT"
 U903,SN74LVC1G126,SOT-23-5,Servo_Rail,S8,hand,C7834,extended,56604,Mouser,Texas Instruments,SN74LVC1G126DBVR,595-SN74LVC1G126DBVR,42533,
 U1003,TLV333,SOT-23-5,Light_Output,S8,hand,C473369,extended,51881,Mouser,Texas Instruments,TLV333IDBVR,595-TLV333IDBVR,32073,
 C401,1uF 25V X5R,C_0402_1005Metric,Ambient_Sensor,S9,jlc,C52923,basic,10260321,JLC,Samsung Electro-Mechanics,CL05A105KA5NQNC,,,
