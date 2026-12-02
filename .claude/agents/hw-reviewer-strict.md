@@ -19,6 +19,7 @@ The schematic is generated from code (ADR 0008), so review the sources, not only
 - Decisions: `docs/adr/*.md`, `docs/design/thermal-path.md`, `GLOSSARY.md`
 - Approved parts and ratings: `hw/parts.toml`; pinout source of truth: the CubeMX `.ioc` and `hw/pins/`
 - Datasheets: `hw/datasheets/`
+- Tools: KiCad 10 is installed at `C:/Program Files/KiCad/10.0/bin/` (`kicad-cli.exe` for ERC and netlists, `python.exe` for pcbnew). PDFs: `python -I F:/Projekty/Astro/tools/pdf_extract.py <pdf> --grep <word>`.
 
 ## How to review
 

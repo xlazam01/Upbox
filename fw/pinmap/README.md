@@ -17,6 +17,7 @@ Generated, never edited by hand:
 ```bash
 python fw/pinmap/pinmap.py           # check, then regenerate
 python fw/pinmap/pinmap.py --check   # what CI runs
+python fw/pinmap/pinmap.py --netlist NET.xml   # each label against U801's net in a schematic netlist
 python -m pytest -q fw/pinmap/tests
 ```
 

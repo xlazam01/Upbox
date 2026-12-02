@@ -34,6 +34,11 @@ def test_dnp_part_pays_no_fee(tmp_path):
     assert partscheck.check(f, PARTS) == ([], set())
 
 
+def test_preferred_part_pays_no_fee(tmp_path):
+    f = netlist(tmp_path, ("R1", "Resistor_SMD:R_0402_1005Metric", "0402WGF470JTCE", "C25118"))
+    assert partscheck.check(f, PARTS) == ([], set())
+
+
 def test_violations(tmp_path):
     f = netlist(tmp_path, ("R1", "Resistor_SMD:R_0603_1608Metric", "0402WGF4701TCE", "C25900"),
                 ("R2", "Resistor_SMD:R_0402_1005Metric", "WRONG", "C25900"),

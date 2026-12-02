@@ -17,6 +17,7 @@ The schematic is generated from code (ADR 0008):
 - Live stock and price: `hw/tools/parts/jlc_stock.py` (see `hw/tools/parts/README.md`)
 - Contracts: `docs/requirements/REQ-*.md` (incl. `REQ-PB-power-budget.md`, `CONN-connector-list.md`); decisions `docs/adr/*.md` (esp. ADR 0005 JLCPCB drives part selection)
 - Calcs: `hw/calc/*.py`
+- Tools: KiCad 10 is installed at `C:/Program Files/KiCad/10.0/bin/` (`kicad-cli.exe sch export netlist --format kicadxml` for the BOM, then `hw/tools/parts/partscheck.py` for the fee parts).
 
 ## Cost model (mandatory)
 

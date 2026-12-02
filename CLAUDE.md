@@ -13,3 +13,7 @@ The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Approvals
+
+Write an approval, an accepted deviation or a decision in MartinLaza's name (REQ, ADR, calc `decided(...)`, review status) only after they said so in chat, and quote their words in the commit message. Until then, write it as a proposal that awaits approval. (Review 2026-12-01: auto mode blocked an MC-04 edit that said "accepted" before the user had.)

@@ -42,3 +42,5 @@ Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless no
 | Schematic copy in the hand project | `hand_schematic.py` (`--check`) |
 | Straight pad exits, thick tracks to zones | `exits.py`, `polys.py` |
 | Copper solve for PB-08 / PB-10 | `hw/tools/copper/run.py`, after any power-copper edit |
+| Manufacturing audit before an order: outline, vias vs JLC surcharge, drills, rings, edge overhang, fiducials, holes, test points, DNP/BOM, THT joints, silk marks (read-only) | `mfg_audit.py BOARD` |
+| MCU pin map vs the schematic (each `.ioc` label against U801's net, through a series resistor) | `python fw/pinmap/pinmap.py --netlist NET.xml` (plain python) |
