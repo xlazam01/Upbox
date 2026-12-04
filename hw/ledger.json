@@ -3063,15 +3063,39 @@
   },
   {
    "module": "mcu",
-   "id": "MC-04 load capacitance error / CL",
+   "id": "MC-04 HSE frequency error, 6.5 pF stray per pin / limit",
    "req": "MC-04",
-   "name": "load capacitance error / CL",
-   "value": 0.02917,
-   "limit": 0.1,
+   "name": "HSE frequency error, 6.5 pF stray per pin / limit",
+   "value": 0.3681,
+   "limit": 1.0,
    "unit": "",
    "ok": true,
-   "margin": 0.07083,
-   "margin_pct": 70.83
+   "margin": 0.6319,
+   "margin_pct": 63.19
+  },
+  {
+   "module": "mcu",
+   "id": "MC-04 HSE frequency error, 10.0 pF stray per pin / limit",
+   "req": "MC-04",
+   "name": "HSE frequency error, 10.0 pF stray per pin / limit",
+   "value": 0.2698,
+   "limit": 1.0,
+   "unit": "",
+   "ok": true,
+   "margin": 0.7302,
+   "margin_pct": 73.02
+  },
+  {
+   "module": "mcu",
+   "id": "MC-04 crystal drive bound / WeAct reference (2 x 10 pF, no REXT)",
+   "req": "MC-04",
+   "name": "crystal drive bound / WeAct reference (2 x 10 pF, no REXT)",
+   "value": 0.6339,
+   "limit": 1.0,
+   "unit": "",
+   "ok": true,
+   "margin": 0.3661,
+   "margin_pct": 36.61
   },
   {
    "module": "mcu",
@@ -5903,6 +5927,7 @@
   "ASSUMPTION MCU ~20 mA + 1 INA226 + expander + EEPROM + TMC VIO + LEDs + dividers; until #36",
   "ASSUMPTION MMSZ5237B leakage at 50 °C over 25 °C, doubling per 10 K (Fig 8 is typical only); taken at VR 6.5 V although VGS on USB is at most 5.25 V",
   "ASSUMPTION NTC dissipation constant in a probe housing on a dew strap",
+  "ASSUMPTION OSC pad and track per pin on the hand board (PF0 8.8 mm, PF1 12.5 mm with R802, 0.13 mm on F.Cu over the In1 GND plane)",
   "ASSUMPTION SHT40 pin and probe-head trace capacitance; not in the datasheet",
   "ASSUMPTION STS3215 signal low level 0-0.45 V (ST-3215-C047 A/0 p8 as read in the 2026-11-29 review; the page is an image, to confirm by eye)",
   "ASSUMPTION TLA2528 SDA pin capacitance; not in the datasheet",
