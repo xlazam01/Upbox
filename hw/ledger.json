@@ -6087,7 +6087,7 @@
  "drc": {
   "board": "hw/base_unit_hand/base_unit_unlocked.kicad_pcb",
   "errors": 25,
-  "warnings": 68,
+  "warnings": 66,
   "parity": 0,
   "unconnected": 2,
   "by_type": {
@@ -6096,7 +6096,6 @@
    "error unconnected_items": 2,
    "warning connection_width": 4,
    "warning hole_to_hole": 7,
-   "warning lib_footprint_mismatch": 2,
    "warning padstack": 1,
    "warning silk_edge_clearance": 32,
    "warning silk_over_copper": 9,

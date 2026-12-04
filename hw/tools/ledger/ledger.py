@@ -185,6 +185,11 @@ def kicad_cli():
     return None
 
 
+# footprint-vs-library comparisons depend on which libraries the machine has installed (CI's container finds one
+# footprint library fewer than a desktop install), so they would make the committed ledger differ per machine
+MACHINE_DEPENDENT = {"lib_footprint_issues", "lib_footprint_mismatch"}
+
+
 def drc():
     cli = kicad_cli()
     if not cli or not BOARD.exists():
@@ -197,6 +202,8 @@ def drc():
     counts = {}
     for group in ("violations", "unconnected_items", "schematic_parity"):
         for v in d.get(group, []):
+            if v.get("type") in MACHINE_DEPENDENT:
+                continue
             key = f"{v.get('severity', '?')} {v.get('type', group)}"
             counts[key] = counts.get(key, 0) + 1
     sev = lambda s: sum(n for k, n in counts.items() if k.startswith(s + " "))  # noqa: E731
