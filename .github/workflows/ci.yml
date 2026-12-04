@@ -174,6 +174,27 @@ jobs:
             if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
+  hand-board-history:
+    # #262: every change to the hand board has an entry in hw/base_unit_hand/patches/applied.toml
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Test the history tool
+        run: python -m pytest -q hw/tools/tidy/tests
+      - name: Patches and applied.toml agree; a board change adds an entry
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python hw/tools/tidy/handpatch.py check --base "origin/${{ github.base_ref }}"
+          else
+            python hw/tools/tidy/handpatch.py check
+          fi
+
   host-software:
     runs-on: [self-hosted, linux, x64]
     steps:

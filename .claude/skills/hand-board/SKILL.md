@@ -8,15 +8,15 @@ The hand board is routed by MartinLaza in KiCad. A script may change it only in 
 ## Steps
 
 1. **Lock.** If `hw/base_unit_hand/~base_unit_unlocked.kicad_pcb.lck` exists, the PCB editor is open: stop and ask the user to close it. A `~…kicad_pro.lck` alone only makes KiCad ask "Open anyway". Done when there is no PCB lock.
-2. **Baseline.** Copy the board to the scratchpad, and run DRC on that copy to a json (`kicad-cli pcb drc --schematic-parity --format json`). Done when the backup and the baseline json exist.
-3. **Look for the tool first.** Read the table below before writing a script. A new one-off script goes into `hw/tools/tidy/`, not the scratchpad, with a docstring that says what it changes and what it leaves alone.
-4. **Try on a scratch copy.** Run the script on a copy of the board, refill and run DRC, and compare the json with the baseline by item (type, description, position). Done when every new item is explained: either expected (a part the user still wires) or fixed.
-5. **Write.** Scripts save with `pcbnew.SaveBoard` into a temp folder and copy the file back after the save succeeded. Saving under another name beside the board leaves a stray `.kicad_pro`. Then refill: `kicad-cli pcb drc --refill-zones --save-board`.
+2. **Patch, not a loose script.** Read the table below first. A change that is not a tool run is a patch: `python hw/tools/tidy/handpatch.py new <slug>` writes `hw/base_unit_hand/patches/NNN_<slug>.py` from the template. It has `applied(board)` and `change(board)`, so a second run does nothing. Never a one-off script in `hw/tools/tidy/` or the scratchpad (#262).
+3. **Dry run.** `python hw/tools/tidy/handpatch.py apply <patch or tool> [ARGS]` runs it with KiCad's python on a scratch copy (project, rules and schematics beside it, so the counts are real), refills and prints the DRC change by type. For the items themselves, `region.py drc` on a json. Done when every new item is explained: either expected (a part the user still wires) or fixed.
+4. **Write.** The same command with `--write` copies the board back (it refuses while the PCB editor has it open) and adds the entry to `patches/applied.toml`. A tool run gets a `tool` entry with its arguments. Commit the board and `applied.toml` together.
+5. **Hand routing.** A KiCad session of MartinLaza's gets `python hw/tools/tidy/handpatch.py manual "<what changed>"` before its commit. CI fails a PR that changes the board without changing `applied.toml`.
 6. **Parity.** `kicad-cli pcb drc --schematic-parity` on the written board (CI runs the same). Done when `schematic_parity` is empty, or each item is a part the user was told about.
 7. **Ledger.** After a power-copper edit run `hw/tools/copper/run.py` first, then `python hw/tools/ledger/ledger.py`. It rewrites `hw/ledger.json` and `hw/LEDGER.md` from the board's DRC, parts and copper, and CI fails when they are stale (#260). A hand-routing commit needs the same run.
 8. **Report** the new part positions, the DRC difference, the ledger headline changes and what the user still wires. Leave it uncommitted unless asked.
 
-Put a new part on the nearest spot free of parts, vias and tracks (`free_spot` in `review_1129_sync.py`); a part dropped onto a track is a short.
+Put a new part on the nearest spot free of parts, vias and tracks (`free_spot` in `handlib.py`); a part dropped onto a track is a short.
 
 Traps that give no error (#236 compression):
 
@@ -28,18 +28,19 @@ Traps that give no error (#236 compression):
 
 ## Tools in `hw/tools/tidy/`
 
-Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless noted.
+Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless noted, through `handpatch.py apply` when they change the board. The full list is in `hw/tools/tidy/README.md`; the history of every change is `hw/base_unit_hand/patches/applied.toml`.
 
 | Job | Tool |
 |---|---|
 | Copper of a region to json, before/after picture | `dump.py`, `plot.py` (plot needs matplotlib) |
 | Parts and zones in a box; a DRC json filtered to a box; part positions on two boards (hand vs generated, to update `board.toml`) | `region.py map` / `drc` / `cmp` |
 | Value, LCSC, MPN changes only | `sync_values.py NETLIST.xml BOARD` |
-| Parts added, removed or renamed in the schematic | `pcbgen.sync(board, comps, nets, project_dir)`; worked example `review_1129_sync.py` |
-| Footprint swap in place, stubs to the moved pads | `package_audit_sync.py` |
-| Copy one channel's routing to another, turned | `review_1129_stepper2.py` (example) |
+| Parts added, removed or renamed in the schematic | `pcbgen.sync(board, comps, nets, project_dir)`; worked example `patches/025_review_1129_sync.py` |
+| Footprint swap in place, stubs to the moved pads | example `patches/027_package_audit_sync.py` |
+| Copy one channel's routing to another, turned | example `patches/026_review_1129_stepper2.py` |
 | GND via stitching (fence, return, shield, cover) | `stitch_hand.py` |
 | Silkscreen labels, pin names, logo | `silk_hand.py` (needs `MYLIB_LOGO`) |
 | Schematic copy in the hand project | `hand_schematic.py` (`--check`) |
 | Straight pad exits, thick tracks to zones | `exits.py`, `polys.py` |
+| Dangling copper in a box | `prune.py BOARD X1 Y1 X2 Y2 [NET ...]` |
 | Copper solve for PB-08 / PB-10 | `hw/tools/copper/run.py`, after any power-copper edit |
