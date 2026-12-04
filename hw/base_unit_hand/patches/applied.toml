@@ -1,0 +1,279 @@
+# Every change made to the hand board (base_unit_unlocked.kicad_pcb), in the order it was made (#262).
+#
+# kind = "patch"   numbered, idempotent script in this folder (NNN_slug.py); `handpatch.py apply` runs it and adds the entry
+#        "script"  one-off script from before #262, kept here as history: it ran once, never rerun it
+#        "tool"    a reusable tool from hw/tools (file = its path); args say how it was run, where known
+#        "manual"  edits by hand in KiCad (MartinLaza's routing sessions); `handpatch.py manual "..."` adds the entry
+# commit: the commit that put the change on the board; "" while it is not committed yet.
+#
+# Entries 1-34 were reconstructed on 2026-12-04 from git history (`git log -- base_unit_unlocked.kicad_pcb`) and the
+# commit messages. Inside one commit the order of the scripts is a best guess: 4a5b801 lists the #236 steps only as a set.
+# Commits with no script in them are "manual" even where a scratch script may have done part of it.
+
+[[entry]]
+n = 1
+date = 2026-11-14
+commit = "1aa8890"
+kind = "manual"
+summary = "Unlocked copy of the routed Base Unit board from the #119 autoroute, the start of hand routing"
+
+[[entry]]
+n = 2
+date = 2026-11-23
+commit = "27bc6ae"
+kind = "manual"
+summary = "Hand routing: signals at 0.127 mm, fast DRC rules (#119)"
+
+[[entry]]
+n = 3
+date = 2026-11-23
+commit = "97e76f2"
+kind = "tool"
+file = "hw/tools/tidy/exits.py"
+summary = "Straight track exits from rectangular pads (#119)"
+
+[[entry]]
+n = 4
+date = 2026-11-23
+commit = "783f581"
+kind = "tool"
+file = "hw/tools/tidy/polys.py"
+summary = "Layout review M1-M4; thick tracks replaced by mitred zones (#119)"
+
+[[entry]]
+n = 5
+date = 2026-11-23
+commit = "c97cd40"
+kind = "manual"
+summary = "Standoff keep-outs, U302 SW pour, via rings, J3 3D model (#119)"
+
+[[entry]]
+n = 6
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "006_fp236_sync.py"
+summary = "#236 (ADR 0013): netlist sync to the new Flat Panel schematics, renamed nets keep their copper"
+
+[[entry]]
+n = 7
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "007_fp236_place.py"
+summary = "#236: place the new Flat Panel and expander parts"
+
+[[entry]]
+n = 8
+date = 2026-11-24
+commit = "4a5b801"
+kind = "tool"
+file = "hw/tools/tidy/prune.py"
+summary = "#236: delete copper the Flat Panel change left dangling (then named fp236_prune.py)"
+
+[[entry]]
+n = 9
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "009_fp236_heat.py"
+summary = "#236: Q1004 collector copper, >= 300 mm2 on F.Cu and B.Cu (REQ-FP open point 1)"
+
+[[entry]]
+n = 10
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "010_fp236_clamp.py"
+summary = "#236: SERVO_OUT clamp into the freed Servo Rail buck area"
+
+[[entry]]
+n = 11
+date = 2026-11-24
+commit = "4a5b801"
+kind = "tool"
+file = "hw/tools/pcbgen/netroute.py"
+summary = "#236: netroute pass on the new Flat Panel nets"
+
+[[entry]]
+n = 12
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "012_fp236_fix.py"
+summary = "#236: hand fixes after the netroute pass (FP_SERVO_SIG onto B.Cu)"
+
+[[entry]]
+n = 13
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "013_fp236_fix2.py"
+summary = "#236: second round of fixes, pin 3 divider to the Light+ strip"
+
+[[entry]]
+n = 14
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "014_fp236_spares.py"
+summary = "#236: routes for the four spare pull-downs at U1901"
+
+[[entry]]
+n = 15
+date = 2026-11-24
+commit = "4a5b801"
+kind = "script"
+file = "015_fp236_finish.py"
+summary = "#236: references to F.Fab, one-layer vias removed"
+
+[[entry]]
+n = 16
+date = 2026-11-25
+commit = "f5e6794"
+kind = "manual"
+summary = "Hand edits on the Flat Panel area (#236)"
+
+[[entry]]
+n = 17
+date = 2026-11-25
+commit = "e3e3186"
+kind = "script"
+file = "017_fp236_compress.py"
+summary = "#236: Flat Panel parts compressed into one area above the eFuse and J13"
+
+[[entry]]
+n = 18
+date = 2026-11-26
+commit = "6e3859f"
+kind = "manual"
+summary = "MartinLaza's hand edits, 2026-11-26 (#236)"
+
+[[entry]]
+n = 19
+date = 2026-11-26
+commit = "2dcc73d"
+kind = "script"
+file = "019_s1_tap_fuse.py"
+summary = "Layout review S1: R301/F301/R302 to the +12V_TAP origin (#119)"
+
+[[entry]]
+n = 20
+date = 2026-11-27
+commit = "3ef6dd7"
+kind = "manual"
+summary = "MartinLaza's hand edits, 2026-11-27"
+
+[[entry]]
+n = 21
+date = 2026-11-27
+commit = "4d36cdb"
+kind = "script"
+file = "021_m5_drc_fix.py"
+summary = "The five DRC items left by the 2026-11-27 hand edits"
+
+[[entry]]
+n = 22
+date = 2026-11-28
+commit = "b15b6e5"
+kind = "manual"
+summary = "Split shunt R201 || R217 and the +12V_IN copper; PB-08 passes (REQ-PB open point 11)"
+
+[[entry]]
+n = 23
+date = 2026-11-28
+commit = "983a795"
+kind = "manual"
+summary = "Polish: SMD pads solid to pours, 0.3/0.45 vias, 0.127 mm low-voltage pours"
+
+[[entry]]
+n = 24
+date = 2026-11-29
+commit = "1144d34"
+kind = "manual"
+summary = "DRC clean of clearance errors (MartinLaza's tweaks)"
+
+[[entry]]
+n = 25
+date = 2026-11-29
+commit = "8320201"
+kind = "script"
+file = "025_review_1129_sync.py"
+summary = "Final review 2026-11-29: netlist sync, new parts placed, H2/H3 moved 0.5 mm"
+
+[[entry]]
+n = 26
+date = 2026-11-29
+commit = "8320201"
+kind = "script"
+file = "026_review_1129_stepper2.py"
+summary = "Final review 2026-11-29: Stepper Channel 2 takes Stepper Channel 1's coil routing"
+
+[[entry]]
+n = 27
+date = 2026-11-29
+commit = "8320201"
+kind = "script"
+file = "027_package_audit_sync.py"
+summary = "Package audit 2026-11-29: 39 smaller footprints swapped in place"
+
+[[entry]]
+n = 28
+date = 2026-11-29
+commit = "8320201"
+kind = "tool"
+file = "hw/tools/tidy/sync_values.py"
+summary = "Value-only schematic changes copied onto the board"
+
+[[entry]]
+n = 29
+date = 2026-11-29
+commit = "1baeb47"
+kind = "manual"
+summary = "Review copper items (MartinLaza)"
+
+[[entry]]
+n = 30
+date = 2026-11-29
+commit = "2b2ed08"
+kind = "tool"
+file = "hw/tools/tidy/stitch_hand.py"
+summary = "GND via stitching: edge fence, return vias, pour cover"
+
+[[entry]]
+n = 31
+date = 2026-11-29
+commit = "d7a9968"
+kind = "manual"
+summary = "U203 (INA226) pin 7 tied to GND, two stray stitching vias removed"
+
+[[entry]]
+n = 32
+date = 2026-11-29
+commit = "da4ceea"
+kind = "tool"
+file = "hw/tools/tidy/silk_hand.py"
+summary = "Silkscreen labels, pin names and top logo"
+
+[[entry]]
+n = 33
+date = 2026-11-30
+commit = "b14938f"
+kind = "tool"
+file = "hw/tools/tidy/silk_hand.py"
+summary = "Silkscreen to JLC rules, readable label placement"
+
+[[entry]]
+n = 34
+date = 2026-12-01
+commit = "c0a2021"
+kind = "manual"
+summary = "3225 crystal with REXT trim, eFuse copper"
+
+[[entry]]
+n = 35
+date = 2026-12-01
+commit = "f78a4e8"
+kind = "tool"
+file = "hw/tools/tidy/sync_values.py"
+summary = "eFuses U701, U902, U1801 to TPS259470A (C3662799): fields only, no copper or placement change (review 2026-12-01 B1)"
