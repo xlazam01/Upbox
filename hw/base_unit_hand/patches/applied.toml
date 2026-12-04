@@ -269,3 +269,11 @@ date = 2026-12-01
 commit = "c0a2021"
 kind = "manual"
 summary = "3225 crystal with REXT trim, eFuse copper"
+
+[[entry]]
+n = 35
+date = 2026-12-01
+commit = "f78a4e8"
+kind = "tool"
+file = "hw/tools/tidy/sync_values.py"
+summary = "eFuses U701, U902, U1801 to TPS259470A (C3662799): fields only, no copper or placement change (review 2026-12-01 B1)"
