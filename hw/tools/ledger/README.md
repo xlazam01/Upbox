@@ -15,7 +15,7 @@ Part prices are not in the repo, so "cost per box" is only the Extended-part fee
 ```bash
 python hw/tools/ledger/ledger.py                 # write hw/ledger.json and hw/LEDGER.md (~25 s with DRC)
 python hw/tools/ledger/ledger.py --check         # CI: exit 1 when the committed ledger is stale
-python hw/tools/ledger/ledger.py --diff OLD NEW  # Markdown table of changed entries, new failures first
+python hw/tools/ledger/ledger.py --diff OLD NEW  # Markdown table of changed entries: 🔴 new failure (listed first), 🟠 still failing, 🟢 fixed
 python -m pytest -q hw/tools/ledger/tests
 ```
 
