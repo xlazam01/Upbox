@@ -13,7 +13,8 @@ The hand board is routed by MartinLaza in KiCad. A script may change it only in 
 4. **Try on a scratch copy.** Run the script on a copy of the board, refill and run DRC, and compare the json with the baseline by item (type, description, position). Done when every new item is explained: either expected (a part the user still wires) or fixed.
 5. **Write.** Scripts save with `pcbnew.SaveBoard` into a temp folder and copy the file back after the save succeeded. Saving under another name beside the board leaves a stray `.kicad_pro`. Then refill: `kicad-cli pcb drc --refill-zones --save-board`.
 6. **Parity.** `kicad-cli pcb drc --schematic-parity` on the written board (CI runs the same). Done when `schematic_parity` is empty, or each item is a part the user was told about.
-7. **Report** the new part positions, the DRC difference and what the user still wires. Leave it uncommitted unless asked.
+7. **Ledger.** After a power-copper edit run `hw/tools/copper/run.py` first, then `python hw/tools/ledger/ledger.py`. It rewrites `hw/ledger.json` and `hw/LEDGER.md` from the board's DRC, parts and copper, and CI fails when they are stale (#260). A hand-routing commit needs the same run.
+8. **Report** the new part positions, the DRC difference, the ledger headline changes and what the user still wires. Leave it uncommitted unless asked.
 
 Put a new part on the nearest spot free of parts, vias and tracks (`free_spot` in `review_1129_sync.py`); a part dropped onto a track is a short.
 
