@@ -22,7 +22,8 @@ PY="C:/Program Files/KiCad/10.0/bin/python.exe"
    - *mcu_pins.json out of date*: the pin map in `fw/pinmap/UpBox.ioc` is ahead of the json. That step comes first (`python fw/pinmap/pinmap.py`) and is the user's call.
 4. **Ask once** whether to apply, listing the files. Regenerate only on a yes.
 5. **Apply.** `apply` copies the previewed outputs into `hw/`, so they are byte-identical to what was shown. It skips any file KiCad has open (`~<file>.lck` beside it) and lists the skips. Tell the user to close that editor and run `apply` again. If a generator input changed since the check, it refuses: run `check` again. Done when every stale file is listed as applied or skipped with its lock.
-6. **Leave it uncommitted.** Report what was written. The user commits with a conventional message.
+6. **Ledger.** Run `python hw/tools/ledger/ledger.py` (about 25 s, with DRC) and post its headline lines. Any FAIL or STALE line that was not there before belongs in the report. CI fails when `hw/ledger.json` / `hw/LEDGER.md` are not what the tool gives (#260).
+7. **Leave it uncommitted.** Report what was written. The user commits with a conventional message, ledger files included.
 
 ## Notes
 
