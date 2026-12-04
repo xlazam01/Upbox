@@ -14,7 +14,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "pcbgen"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "pcbgen"))   # moved from hw/tools/tidy (#262)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "tidy"))
 import pcbnew  # noqa: E402
 import pcbgen  # noqa: E402
 
