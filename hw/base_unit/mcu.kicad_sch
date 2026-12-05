@@ -3240,7 +3240,7 @@
 				)
 				(uuid "670b9d47-8ebf-5efb-ab09-8f95381b5df1")
 			)
-			(table_cell "HSE crystal starts with margin, sees its load capacitance within 10 %, works\ndown to −20 °C."
+			(table_cell "HSE crystal starts with margin, stays within ±500 ppm, is driven no harder\nthan the reference design, works down to −20 °C."
 				(exclude_from_sim no)
 				(at 466.16 40.29 0)
 				(size 96.52 7.08)

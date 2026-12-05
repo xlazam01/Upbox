@@ -137,8 +137,10 @@ def build():
     p.hlabel("SERVO_VP", (290, y), "output", 0)
 
     # ---------------------------------------------------------------- servo bus driver (FP-12, review 2026-11-29 1.6)
-    # SERVO_TX (PB8, half-duplex, open-drain) -> UB (enabled by SERVO_DE while sending) -> RSM -> node N -> QSW -> pin 4.
+    # SERVO_TX (PB8, half-duplex) -> UB (enabled by SERVO_DE while sending) -> RSM -> node N -> QSW -> pin 4.
     # QSW with its gate on +3V3 passes a low either way and blocks anything above +3V3 on the pin; RRX lets PB8 read N.
+    # RRX also closes a loop N -> UB input while SERVO_DE is high, so PB8 is push-pull while sending (an open-drain 1
+    # cannot lift it after a 0) and open-drain while receiving (REQ-FP FP-14, review 2026-12-01 S1).
     ys = 170
     ub = part("74xGxx:74LVC1G126", "U3", "UB", "SN74LVC1G126", (46, ys), 0, "Package_TO_SOT_SMD:SOT-23-5",
               txt={"Reference": (4, -11, "left"), "Value": (4, -9.5, "left")})

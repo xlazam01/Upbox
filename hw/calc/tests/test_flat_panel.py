@@ -27,6 +27,17 @@ def test_design_parts_are_approved():
             assert part.get("alternative") in fp.PARTS, f"{ref} {lcsc} needs a listed alternative"
 
 
+def test_servo_tx_loop_needs_push_pull():
+    """Review 2026-12-01 S1: RRX closes a loop from UB's output back to its input while SERVO_DE is high.
+
+    A push-pull 1 on PB8 breaks it; an open-drain 1 (only the weak pull-up) leaves A under VIL, so Y stays low.
+    """
+    v_pp, _ = fp.tx_loop_a(push_pull=True)
+    v_od, _ = fp.tx_loop_a(push_pull=False)
+    assert v_pp >= fp.BUF_VIH
+    assert v_od <= fp.BUF_VIL
+
+
 def test_efuse_ilim_is_the_datasheet_row():
     assert fp.par(fp.sval("RILMA"), fp.sval("RILMB")) == 750
 
