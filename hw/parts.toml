@@ -791,7 +791,7 @@ alternative = "C47416387"  # YAGEO PE0805FRE470R1L, 100 mΩ 0.5 W 0805
 rating_src = "JLCPCB/LCSC listing C2929805, read 2026-10-26"
 
 [parts.C3662793]
-desc = "eFuse 2.7-23 V, 0.5-6 A adjustable, latch-off, reverse blocking, VQFN-HR 2 x 2"
+desc = "eFuse TPS259470, latch-off after thermal shutdown (alternative for C3662799; out of JLC stock 2026-12-01)"
 mpn = "TPS259470LRPWR"
 manufacturer = "Texas Instruments"
 class = "extended"
@@ -1131,7 +1131,7 @@ alternative = "C3034735"
 rating_src = "JLCPCB/LCSC listing C3230954, read 2026-10-26; peripheral subset per ADR 0010"
 
 [parts.C3662799]
-desc = "eFuse TPS259470, auto-retry (alternative for C3662793; firmware latches through EN, #34)"
+desc = "eFuse 2.7-23 V, 0.5-6 A adjustable, auto-retry after thermal shutdown (110 ms), reverse blocking, VQFN-HR 2 x 2; firmware latches it off through EN on FLT (#34, review 2026-12-01 B1)"
 mpn = "TPS259470ARPWR"
 manufacturer = "Texas Instruments"
 class = "extended"
@@ -1139,7 +1139,7 @@ package = "RPW0010A"  # TI VQFN-HR-10 2 x 2 mm; project footprint UpBox:Texas_RP
 critical = true
 alternative = "C3662793"
 datasheet = "hw/datasheets/ti-tps25947-datasheet.pdf"
-rating_src = "TPS25947 datasheet SLVSFC9C"
+rating_src = "TPS25947 datasheet SLVSFC9C (ratings in hw/calc/stepper.py)"
 
 [parts.C176666]
 desc = "Capacitor 100 µF 35 V ±20 % aluminium electrolytic, 2000 h, SMD D6.3 x 7.7 mm (alternative for C176683)"

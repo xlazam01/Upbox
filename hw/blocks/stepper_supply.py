@@ -1,4 +1,4 @@
-"""Stepper Supply sheet (REQ-ST): one TPS259470L eFuse per board that switches and protects the motor rail VMOT.
+"""Stepper Supply sheet (REQ-ST): one TPS259470A eFuse per board that switches and protects the motor rail VMOT.
 
 Parts and values are SUPPLY in hw/calc/stepper.py (CODES below must match it), part data from hw/parts.toml. The
 board decides the current limit: Base Unit 2 x 1.5 kΩ (750 Ω, 4 A), Extension Module 2 x 3.3 kΩ (1.65 kΩ, 2 A), each
@@ -16,7 +16,7 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
                        "Capacitor_SMD:C_0805_2012Metric")
 
 # role -> LCSC, as in SUPPLY of hw/calc/stepper.py; RILM per board (ILIM_EXT_R for the Extension Module)
-CODES = {"U1": "C3662793", "CIN": "C307331", "CEO": "C29823", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
+CODES = {"U1": "C3662799", "CIN": "C307331", "CEO": "C29823", "CDVDT": "C1538", "CTMR": "C1538", "REN": "C25741", "RFLT": "C25744"}
 RILM = {"Base": ("C25867", "1.5k", "4 A"), "Ext": ("C25890", "3.3k", "2 A")}
 
 FUNCTION = """The switched motor supply VMOT for this board's stepper drivers.
@@ -27,7 +27,7 @@ NORMAL OPERATION
 - The current limit rides through a motor start.
 
 FAULTS AND HOW THE BLOCK REACTS
-- Overload or jammed motor: the eFuse cuts it within 10 ms, latches off and reports on FLT (open drain).
+- Overload or jammed motor: the eFuse limits the current and reports on FLT (open drain); firmware latches it off through EN on FLT within 10 ms.
 - Input overvoltage is handled by the Input Protection, not here."""
 
 
@@ -38,7 +38,7 @@ def lcsc(code):
 def note(board):
     code, val, amps = RILM[board]
     return f"""Stepper Supply ({'Base Unit' if board == 'Base' else 'Extension Module'})
-Purpose: TPS259470L eFuse for this board's motor rail VMOT: {amps} limit (R2 ‖ R3 = 2 × {val}), off at power-up (EN pull-down), latched off on a fault, FLT open drain with pull-up; OVLO to GND (input OV is REQ-IP's).
+Purpose: TPS259470A eFuse for this board's motor rail VMOT: {amps} limit (R2 ‖ R3 = 2 × {val}), off at power-up (EN pull-down), firmware latches it off through EN on FLT (auto-retry part), FLT open drain with pull-up; OVLO to GND (input OV is REQ-IP's).
 Requirements: ST-01, ST-08, ST-09, ST-10, ST-11 (docs/requirements/REQ-ST-stepper.md)
 Status: REVIEW
 Interface: EN (in); FLT, VMOT (out); +12V_IN, +3V3, GND (system rails)
@@ -70,7 +70,7 @@ def build(board="Base"):
     def cap(ref, role, val, at, fp=C0402, **kw):
         return part("Device:C", ref, role, val, at, 0, fp, **kw)
 
-    u = part("UpBox:TPS259470L", "U1", "U1", "TPS259470L", (150, 100), 0,
+    u = part("UpBox:TPS259470L", "U1", "U1", "TPS259470A", (150, 100), 0,
              "UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm",
              txt={"Reference": (-6, -7.5, "left"), "Value": (3, 12, "left")})
     vin, en, ovlo, out = u.pin(5), u.pin(1), u.pin(2), u.pin(6)

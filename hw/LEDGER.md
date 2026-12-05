@@ -607,7 +607,7 @@ From `hw/base_unit/out/spine.json`.
 ## Parts (board of record)
 
 - Placements 313, BOM lines 90, by class: basic 44, extended 38, preferred 8
-- Setup-fee parts ($3.07 per unique Extended part per order (hw/parts.toml), batch of 5): C122413, C122431, C127367, C131334, C165948, C16602, C176683, C182336, C2150710, C25503128, C2653582, C2682775, C285792, C2903482, C2929805, C3034735, C310019, C3215600, C3289286, C3662793, C45157, C473369, C477994, C49851, C4992325, C4992566, C4992759, C500543, C524782, C534828, C7461846, C7519, C75464, C7834, C82045, C94463, C976030, C98732
+- Setup-fee parts ($3.07 per unique Extended part per order (hw/parts.toml), batch of 5): C122413, C122431, C127367, C131334, C165948, C16602, C176683, C182336, C2150710, C25503128, C2653582, C2682775, C285792, C2903482, C2929805, C3034735, C310019, C3215600, C3289286, C3662799, C45157, C473369, C477994, C49851, C4992325, C4992566, C4992759, C500543, C524782, C534828, C7461846, C7519, C75464, C7834, C82045, C94463, C976030, C98732
 - Part cost itself is not in the repo (hw/parts.toml stores no prices), so cost per box here is the fee share only.
 
 ## DRC (board of record)

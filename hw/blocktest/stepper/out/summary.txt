@@ -1,6 +1,6 @@
 DRC (kicad-cli, schematic parity):
-    7 schematic_parity warning footprint_symbol_field_mismatch
-    9 schematic_parity warning footprint_symbol_mismatch
+    8 schematic_parity warning footprint_symbol_field_mismatch
+   10 schematic_parity warning footprint_symbol_mismatch
     4 schematic_parity warning missing_footprint
 Project checks:
   ok   carrier Power12V: 58.0 mm wide inner, IPC-2221 needs 10.58 mm for 4.0 A at 10 K
@@ -77,4 +77,4 @@ Project checks:
   info metrics longest /M1_OB2: 25.0 mm, Stepper_Channel_1 + board
   info metrics longest /DIR1: 24.8 mm, Stepper_Channel_1 + board
   warn congestion: max 0.81 at (30.5, 30.5), 95th percentile 0.28, 2 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 0 blocked cells with demand left out
-Checked in 6 s
+Checked in 24 s

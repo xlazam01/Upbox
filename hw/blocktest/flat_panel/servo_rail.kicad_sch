@@ -1802,7 +1802,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "Servo Rail (Flat Panel supply, ADR 0013)\nPurpose: pin 2 of the Flat Panel Port: one TPS259470L eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: a 3-state buffer (enabled by SERVO_DE while sending) through 47 Ω into a BSS138 pass FET with its gate on +3V3, 1.2 kΩ 1206 pull-up at the connector pin, carrying the half-duplex Feetech bus; the FET blocks anything above +3V3 on the pin. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.\nRequirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: SERVO_EN, SERVO_DE (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; Feetech ST-3215-C047 A/0; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16, R20 (RPBA, RPBB 0805: two in parallel for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nSymbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."
+	(text_box "Servo Rail (Flat Panel supply, ADR 0013)\nPurpose: pin 2 of the Flat Panel Port: one TPS259470A eFuse from +12V_IN (4 A limit, OVLO 13.9-15.0 V above 13.8 V supplies, off at power-up) feeding the STS3215 12 V servo and the LED panel's anode; an SS34 clamp and 4.7 µF on pin 2. SERVO_OUT: a 3-state buffer (enabled by SERVO_DE while sending) through 47 Ω into a BSS138 pass FET with its gate on +3V3, 1.2 kΩ 1206 pull-up at the connector pin, carrying the half-duplex Feetech bus; the FET blocks anything above +3V3 on the pin. ESD (#81, IEC 61000-4-2 level 4): 4.7 µF on pin 2 (the eFuse blocks reverse current; SLVSFC9C 8.3.1), PESD24VS1UL on the servo signal pin. No current monitor and no voltage readback: the servo reports its own load and voltage over the bus.\nRequirements: FP-01, FP-03, FP-05, FP-06, FP-10, FP-12, FP-13, FP-15, FP-16, FP-17 (docs/requirements/REQ-FP-flat-panel.md)\nStatus: REVIEW\nInterface: SERVO_EN, SERVO_DE (in); SERVO_FLT, SERVO_VP (out); SERVO_TX, SERVO_SIG (bidir); +12V_IN, +3V3, GND (system rails)\nKey refs: TPS25947 SLVSFC9C 8.2.2, Equation 5; Feetech ST-3215-C047 A/0; values and checks hw/calc/flat_panel.py; deviations in REQ-FP (ADR 0013)\nPackage exceptions: C10 (CEO 1206, 4.7 µF 50 V), R16, R20 (RPBA, RPBB 0805: two in parallel for the fault power)\nProject symbol: UpBox:TPS259470L for U2, as on the Stepper Supply.\nSymbol stand-in: D4 is the stock PESD5V0S1UL symbol (same SOD-882 pins) valued PESD24VS1UL.\nOpen: the eFuse is shared with the LED anode, so a servo stall trip also puts the light out (ADR 0013); C10 next to the eFuse OUT and D4 next to the Flat Panel connector at layout."
 		(exclude_from_sim no)
 		(at 120.65 12.7 0)
 		(size 370.84 27.94)
@@ -1822,7 +1822,7 @@
 		)
 		(uuid "edec73bd-5ec3-5763-9d9a-a705e47cef88")
 	)
-	(text_box "The Flat Panel supply on pin 2 and the servo signal: +12V_IN through an eFuse\nto the cover's STS3215 servo and the LED panel's anode, and the servo's bus\nline.\n\nNORMAL OPERATION\n• SERVO_EN switches +12V_IN onto pin 2 through the eFuse. At power-up and\n   in reset pin 2 is off.\n• The servo runs straight from +12V_IN and reports its own position, load,\n   voltage and temperature over the bus.\n• The LED panel's anode sits on the same pin; the LED current returns on pin 3\n   through the sink on the Light Output sheet.\n• SERVO_OUT carries the half-duplex Feetech bus at 1 Mbit/s.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at about 4 A, latches off and reports on\n   SERVO_FLT. The light goes out with it.\n• Supply above 14 V: the servo turns itself off; above 13.9-15.0 V the eFuse\n   OVLO cuts pin 2 until the input falls back.\n• Servo stall: the servo ends it itself (2 A or 80 % of stall for 2 s); firmware\n   reads the status.\n• Pin 2 wired onto the signal pin: the pass FET turns off, so the MCU and the\n   buffer never see more than +3V3; while a low is being sent into that fault\n   the buffer sinks up to about 55 mA, so firmware stops sending when the\n   servo does not answer.\n• ESD of IEC 61000-4-2 level 4 on the servo signal and on pin 2.\n\nNOT IN THIS BLOCK\n• No current monitor and no pin 2 voltage readback (the servo reports both;\n   the input INA226 reads +12V_IN)."
+	(text_box "The Flat Panel supply on pin 2 and the servo signal: +12V_IN through an eFuse\nto the cover's STS3215 servo and the LED panel's anode, and the servo's bus\nline.\n\nNORMAL OPERATION\n• SERVO_EN switches +12V_IN onto pin 2 through the eFuse. At power-up and\n   in reset pin 2 is off.\n• The servo runs straight from +12V_IN and reports its own position, load,\n   voltage and temperature over the bus.\n• The LED panel's anode sits on the same pin; the LED current returns on pin 3\n   through the sink on the Light Output sheet.\n• SERVO_OUT carries the half-duplex Feetech bus at 1 Mbit/s.\n\nFAULTS AND HOW THE BLOCK REACTS\n• Overload or short: the eFuse limits at about 4 A and reports on SERVO_FLT;\n   firmware latches it off through EN on FLT. The light goes out with it.\n• Supply above 14 V: the servo turns itself off; above 13.9-15.0 V the eFuse\n   OVLO cuts pin 2 until the input falls back.\n• Servo stall: the servo ends it itself (2 A or 80 % of stall for 2 s); firmware\n   reads the status.\n• Pin 2 wired onto the signal pin: the pass FET turns off, so the MCU and the\n   buffer never see more than +3V3; while a low is being sent into that fault\n   the buffer sinks up to about 55 mA, so firmware stops sending when the\n   servo does not answer.\n• ESD of IEC 61000-4-2 level 4 on the servo signal and on pin 2.\n\nNOT IN THIS BLOCK\n• No current monitor and no pin 2 voltage readback (the servo reports both;\n   the input INA226 reads +12V_IN)."
 		(exclude_from_sim no)
 		(at 11.43 16.79 0)
 		(size 101.6 72.29)
@@ -3318,7 +3318,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "TPS259470L"
+		(property "Value" "TPS259470A"
 			(at 354.33 91.44 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3373,7 +3373,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259470LRPWR"
+		(property "MPN" "TPS259470ARPWR"
 			(at 350.52 76.2 0)
 			(hide yes)
 			(show_name no)
@@ -3384,7 +3384,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3662793"
+		(property "LCSC" "C3662799"
 			(at 350.52 76.2 0)
 			(hide yes)
 			(show_name no)
