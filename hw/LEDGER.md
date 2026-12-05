@@ -105,13 +105,15 @@ Margin: headroom to the limit, negative when over it.
 | flat_panel | FP-12 | bus low at the servo with 1 mA from the servo's pull-up | 0.4202 V | 0.45 V | 6.614 % | PASS |
 | flat_panel | FP-12 | servo pull-up current the low level tolerates / assumed | 1.229  | 1  | 22.91 % | PASS |
 | flat_panel | FP-12 | low read by the MCU while the servo sends (servo low + drop to N) / VIL | 0.509  | 1  | 49.1 % | PASS |
+| flat_panel | FP-12 | UB input A while PB8 sends a 1 with Y low (PB8 push-pull, FP-14) vs VIH | 2.823 V | 2 V | 41.16 % | PASS |
+| flat_panel | FP-12 | PB8 source current into RRX then / VOH test current | 0.17  | 1  | 83 % | PASS |
 | flat_panel | FP-12 | QSW gate drive minus VGS(th) max | 1.723 V | 1.2 V | 43.6 % | PASS |
 | flat_panel | FP-12 | rising edge to the servo's high level / 1 Mbit/s bit | 0.1969  | 0.25  | 21.25 % | PASS |
 | flat_panel | FP-12 | servo signal high (RPB to +3V3 min) vs STS3215 VIH min | 3.223 V | 2 V | 61.16 % | PASS |
 | flat_panel | FP-12 | highest level the box drives (+3V3 max) vs STS3215 signal high max | 3.415 V | 5 V | 31.69 % | PASS |
 | flat_panel | FP-12 | pin 2 on pin 4 / QSW VDS | 0.299  | 0.8  | 62.63 % | PASS |
 | flat_panel | FP-12 | RPBA, RPBB power each with pin 2 (OVLO max) on pin 4 / rating | 0.463  | 0.5  | 7.396 % | PASS |
-| flat_panel | FP-12 | buffer sink current sending a low into that fault, averaged / IOL recommended | 0.1171  | 1  | 88.29 % | PASS |
+| flat_panel | FP-12 | buffer sink current per low bit in that fault / abs max (approved deviation) | 1.124  | 1.15  | 2.242 % | PASS |
 | flat_panel | FP-12 | QSW power in it, averaged / rating | 0.1541  | 0.5  | 69.19 % | PASS |
 | flat_panel | FP-12 | PB8 sink current through RRX in it / 2 mA | 0.6004  | 1  | 39.96 % | PASS |
 | flat_panel | FP-13 | TVS clamp vs DOUT VRRM | 26 V | 40 V | 35 % | PASS |
@@ -582,7 +584,7 @@ Margin: headroom to the limit, negative when over it.
 - rail voltage at which the Host Output and the Host start to draw (BTS7008 turns on early); accepted on #148 (STRICT2-01)
 - servo signal cable (≤ 1 m) plus servo input capacitance
 - share of the copper drift left after the firmware temperature correction: the SHT40 reads inside air, not the copper at the shunts
-- share of time the bus is driven low while firmware keeps sending into a fault: short packets, a few hundred a second at most
+- share of time the bus is driven low while firmware keeps sending into a fault: short packets, a few hundred a second at most (QSW power only; the buffer is judged at its peak)
 - sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)
 - typical rig: 1 A strap at 60 % duty, per channel
 - typical rig: cooled camera at full TEC (#125)
@@ -610,7 +612,7 @@ From `hw/base_unit/out/spine.json`.
 ## Parts (board of record)
 
 - Placements 313, BOM lines 90, by class: basic 44, extended 38, preferred 8
-- Setup-fee parts ($3.07 per unique Extended part per order (hw/parts.toml), batch of 5): C122413, C122431, C127367, C131334, C165948, C16602, C176683, C182336, C2150710, C25503128, C2653582, C2682775, C285792, C2903482, C2929805, C3034735, C310019, C3215600, C3289286, C3662793, C45157, C473369, C477994, C49851, C4992325, C4992566, C4992759, C500543, C524782, C534828, C7461846, C7519, C75464, C7834, C82045, C94463, C976030, C98732
+- Setup-fee parts ($3.07 per unique Extended part per order (hw/parts.toml), batch of 5): C122413, C122431, C127367, C131334, C165948, C16602, C176683, C182336, C2150710, C25503128, C2653582, C2682775, C285792, C2903482, C2929805, C3034735, C310019, C3215600, C3289286, C3662799, C45157, C473369, C477994, C49851, C4992325, C4992566, C4992759, C500543, C524782, C534828, C7461846, C7519, C75464, C7834, C82045, C94463, C976030, C98732
 - Part cost itself is not in the repo (hw/parts.toml stores no prices), so cost per box here is the fee share only.
 
 ## DRC (board of record)
