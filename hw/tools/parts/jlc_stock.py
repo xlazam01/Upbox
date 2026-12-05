@@ -3,6 +3,10 @@ order, and weekly in CI (workflow parts-stock). Network access to jlcpcb.com is 
 
     python hw/tools/parts/jlc_stock.py [--min-stock N]
     python hw/tools/parts/jlc_stock.py --keyword MPN_OR_LCSC [--datasheet DIR]
+    python hw/tools/parts/jlc_stock.py --codes C25744,C49851 [--csv BOM.csv] [--min-stock N]
+
+--codes / --csv check a list of LCSC codes (a CSV's LCSC column, e.g. a JLC BOM or docs/prototype/bom-split.csv)
+instead of parts.toml: class, stock, MPN and the price at the first quantity break, one line each.
 
 --keyword looks a part up that is not in parts.toml yet (an MPN or an LCSC code; generic words find nothing) and
 prints class, stock, package and price of every match. --datasheet saves the first match's datasheet PDF into DIR
@@ -60,6 +64,35 @@ def keyword(word, datasheet_dir):
     return 0
 
 
+def codes_from_csv(path):
+    """LCSC codes from a CSV's LCSC/lcsc column (a JLC BOM, docs/prototype/bom-split.csv), unique, in file order."""
+    import csv
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    col = next((c for c in (rows[0] if rows else {}) if c.lower() == "lcsc"), None)
+    if col is None:
+        sys.exit(f"{path}: no LCSC column")
+    return list(dict.fromkeys(r[col].strip() for r in rows if r[col].strip()))
+
+
+def check_codes(codes, min_stock):
+    """One line per code: class, stock, MPN, price at the first break. Exit 1 if one is missing or below min_stock."""
+    failed = False
+    for lcsc in codes:
+        row = lookup(lcsc)
+        if row is None:
+            print(f"FAIL  {lcsc:10} not found at JLCPCB")
+            failed = True
+            continue
+        stock = row["stockCount"]
+        price = (sorted(row.get("componentPrices") or [], key=lambda p: p["startNumber"]) or [{}])[0]
+        bad = stock < min_stock
+        failed |= bad
+        print(f"{'FAIL' if bad else 'ok  '}  {lcsc:10} {row['componentModelEn']:28} {jlc_class(row):9} {stock:>10}  "
+              f"${price.get('productPrice', '?')} (min {price.get('startNumber', '?')})")
+    return 1 if failed else 0
+
+
 def jlc_class(row):
     if row["componentLibraryType"] == "base":
         return "basic"
@@ -71,9 +104,14 @@ def main(argv):
     ap.add_argument("--min-stock", type=int, default=1)
     ap.add_argument("--keyword", help="look one part up by MPN or LCSC code instead of checking parts.toml")
     ap.add_argument("--datasheet", metavar="DIR", help="with --keyword: save the first match's datasheet PDF")
+    ap.add_argument("--codes", help="comma-separated LCSC codes to check instead of parts.toml")
+    ap.add_argument("--csv", metavar="FILE", help="check the LCSC column of a CSV (JLC BOM, bom-split) instead")
     args = ap.parse_args(argv)
     if args.datasheet and not args.keyword:
         ap.error("--datasheet needs --keyword")
+    if args.codes or args.csv:
+        codes = [c.strip() for c in (args.codes or "").split(",") if c.strip()]
+        return check_codes(codes + (codes_from_csv(args.csv) if args.csv else []), args.min_stock)
     if args.keyword:
         return keyword(args.keyword, args.datasheet)
     failed = False
