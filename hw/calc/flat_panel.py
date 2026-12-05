@@ -1,4 +1,4 @@
-"""Flat Panel Port (REQ-FP, ADR 0013): component values and checks for servo_rail.kicad_sch (the shared TPS259470L eFuse
+"""Flat Panel Port (REQ-FP, ADR 0013): component values and checks for servo_rail.kicad_sch (the shared TPS259470A eFuse
 that puts +12V_IN on pin 2 for the STS3215 servo and the LED anode, its OVLO backstop, and the SERVO_OUT conditioning)
 and light_output.kicad_sch (the low-side linear LED current sink on pin 3: TLV333 + BCP56 + 1 Ω shunt, setpoint from
 the DAC, and the pin 3 voltage to PA2 for the firmware power cap). Both are on the Base Unit.
@@ -30,7 +30,7 @@ S_SERVO = "feetech-st3215-c047-datasheet.pdf"
 VR_D = ds(40, "V", S_D, "Rev 2024A5 p1 SS34 VRRM")
 IFSM_D = ds(80, "A", S_D, "Rev 2024A5 p1 IFSM 8.3 ms")
 
-# TPS25947 (TPS259470L): OVLO, current limit, output
+# TPS25947 (TPS259470A): OVLO, current limit, output
 VOV_R = (ds(1.183, "V", S_EF, "SLVSFC9C p9 6.5 VOV(R) min"), ds(1.223, "V", S_EF, "SLVSFC9C p9 6.5 VOV(R) max"))
 I_OV_LKG = ds(0.1e-6, "A", S_EF, "SLVSFC9C p9 6.5 IOVLKG max")
 VOUT_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VOUT max: min(28, VIN + 21)")
@@ -141,7 +141,7 @@ C_LOOP_MAX = assume(2e-9, "F", "capacitance the sink loop may see at the BCP56 b
 
 # role -> (LCSC, value)
 SERVO = {  # servo_rail.kicad_sch
-    "U2": ("C3662793", None), "CEF": ("C307331", 100e-9), "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2e3),
+    "U2": ("C3662799", None), "CEF": ("C307331", 100e-9), "ROV1": ("C25768", 22e3), "ROV2": ("C4109", 2e3),
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3), "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3), "DOUT": ("C8678", None), "CEO": ("C29823", 4.7e-6),
     "UB": ("C7834", None), "CBUF": ("C1525", 100e-9), "RDE": ("C25744", 10e3), "RSM": ("C25118", 47),

@@ -4,7 +4,7 @@ Status: **REVIEW** (redesigned by [ADR 0013](../adr/0013-12v-flat-panel-port-sts
 
 The contract for two sheets on the Base Unit (SCH-CAL-01):
 
-- `servo_rail.kicad_sch`: the shared TPS259470L eFuse that puts `+12V_IN` on pin 2 for the STS3215 servo and the LED panel's anode, its OVLO backstop, the pin 2 clamp and ESD capacitor, and the SERVO_OUT signal conditioning. The sheet keeps its name so the board references stay put; its contents are now the Flat Panel supply.
+- `servo_rail.kicad_sch`: the shared TPS259470A eFuse that puts `+12V_IN` on pin 2 for the STS3215 servo and the LED panel's anode, its OVLO backstop, the pin 2 clamp and ESD capacitor, and the SERVO_OUT signal conditioning. The sheet keeps its name so the board references stay put; its contents are now the Flat Panel supply.
 - `light_output.kicad_sch`: the low-side linear LED current sink on pin 3 (TLV333, BCP56-16, 1 Ω shunt), its setpoint from the DAC, and the pin 3 voltage divider to PA2.
 
 The 4-pin Micro-Fit connector (1 GND, 2 +12 V, 3 LED−, 4 servo bus; ADR 0013) is chosen at the root ([connector list](CONN-connector-list.md)). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Checks are listed in [TRACE-FP](TRACE-FP.md); the numbers live in `hw/calc/flat_panel.py`.
@@ -14,7 +14,7 @@ The 4-pin Micro-Fit connector (1 GND, 2 +12 V, 3 LED−, 4 servo bus; ADR 0013) 
 ## Decided inputs
 
 - Servo: Feetech STS3215 12 V (ST-3215-C047) only, on the Feetech bus at 1 Mbit/s. Rated 4–14 V; it turns its own output off above 14 V and recovers by itself. Stall 2.7 A ±10 %, idle 30 mA. It protects itself: over 2 A for 2 s, over 80 % of stall for 2 s, over 70 °C (specification A/0, `hw/datasheets/feetech-st3215-c047-datasheet.pdf`). RC PWM servos are not supported.
-- Pin 2: one TPS259470L eFuse from `+12V_IN`, shared by the servo and the LED anode. OVLO about 14.5 V, above 13.8 V supplies (22 k / 2 k: 13.94–14.95 V). Current limit RILM 2 × 1.5 kΩ (3.96–4.84 A) for the servo stall plus the LED full scale. A servo stall trip also puts the light out (ADR 0013).
+- Pin 2: one TPS259470A eFuse from `+12V_IN`, shared by the servo and the LED anode. OVLO about 14.5 V, above 13.8 V supplies (22 k / 2 k: 13.94–14.95 V). Current limit RILM 2 × 1.5 kΩ (3.96–4.84 A) for the servo stall plus the LED full scale. A servo stall trip also puts the light out (ADR 0013).
 - Pin 3: a linear low-side current sink, 150 mA full scale, for LED panels from 2.6 V to 9.5 V. 5 V panels get a 12 V → 5 V buck in the cover; 9 V strings connect straight to pin 2 (ADR 0013). No EL panels.
 - Setpoint on PA4: DAC1_OUT1 on a G0B1, TIM14_CH1 PWM through the same RC filter on a G0B0 (ADR 0010).
 - Pin 3 voltage on PA2 (ADC1_IN2), which read Servo V+ before. The servo reports its own input voltage over the bus, and the input INA226 reads `+12V_IN`.
@@ -69,13 +69,13 @@ The 4-pin Micro-Fit connector (1 GND, 2 +12 V, 3 LED−, 4 servo bus; ADR 0013) 
 
 ## Application circuit and deviations
 
-`servo_rail`: U2 TPS259470L on `+12V_IN` with CEF 100 nF 50 V 0402 at IN, ROV1 22 kΩ / ROV2 2 kΩ from IN to OVLO, RILMA ‖ RILMB (2 × 1.5 kΩ = 750 Ω), CDVDT and CTMR 4.7 nF, REN 100 kΩ, RFLT 10 kΩ. DOUT SS34 and CEO 4.7 µF 50 V from pin 2 to GND follow (CEO is the eFuse OUT capacitor of SLVSFC9C 8.3.1; #81). Servo bus driver (review 2026-11-29, 1.6): PB8 (`SERVO_OUT`, USART3 half-duplex; push-pull while sending, open-drain otherwise, FP-14) → UB SN74LVC1G126 input; UB is enabled by `SERVO_DE` (PC1, RDE 10 kΩ pull-down, so it is high-Z in reset) and has CBUF 100 nF. UB output → RSM 47 Ω → node N, with RPU 4.7 kΩ to `+3V3` and RRX 2.2 kΩ back to PB8 (the receive path). N → QSW BSS138 (source on N, gate on `+3V3`, drain to the bus side) → RPBA ‖ RPBB (2 × 2.4 kΩ 0805 = 1.2 kΩ) to `+3V3` → RD 47 Ω → pin 4, with DSE PESD24VS1UL from pin 4 to GND at the connector (#81). QSW passes a low in both directions and turns off when pin 4 is above `+3V3`, so no zener is needed and N never exceeds `+3V3`; RD keeps the DSE clamp voltage off the 50 V FET.
+`servo_rail`: U2 TPS259470A on `+12V_IN` with CEF 100 nF 50 V 0402 at IN, ROV1 22 kΩ / ROV2 2 kΩ from IN to OVLO, RILMA ‖ RILMB (2 × 1.5 kΩ = 750 Ω), CDVDT and CTMR 4.7 nF, REN 100 kΩ, RFLT 10 kΩ. DOUT SS34 and CEO 4.7 µF 50 V from pin 2 to GND follow (CEO is the eFuse OUT capacitor of SLVSFC9C 8.3.1; #81). Servo bus driver (review 2026-11-29, 1.6): PB8 (`SERVO_OUT`, USART3 half-duplex; push-pull while sending, open-drain otherwise, FP-14) → UB SN74LVC1G126 input; UB is enabled by `SERVO_DE` (PC1, RDE 10 kΩ pull-down, so it is high-Z in reset) and has CBUF 100 nF. UB output → RSM 47 Ω → node N, with RPU 4.7 kΩ to `+3V3` and RRX 2.2 kΩ back to PB8 (the receive path). N → QSW BSS138 (source on N, gate on `+3V3`, drain to the bus side) → RPBA ‖ RPBB (2 × 2.4 kΩ 0805 = 1.2 kΩ) to `+3V3` → RD 47 Ω → pin 4, with DSE PESD24VS1UL from pin 4 to GND at the connector (#81). QSW passes a low in both directions and turns off when pin 4 is above `+3V3`, so no zener is needed and N never exceeds `+3V3`; RD keeps the DSE clamp voltage off the 50 V FET.
 
 `light_output`: UA TLV333 powered from LIGHT_EN (expander P10, REN 100 kΩ pull-down) through RSUP 100 Ω with CDEC 100 nF at V+. LIGHT_SET → RSET1 100 kΩ / RSET2 5.6 kΩ with CSET 470 nF 0603 → UA +IN. UA OUT → RB 470 Ω → Q1 BCP56-16 base. Q1 collector to pin 3 (LIGHT_K), emitter to RS 1 Ω 1206 to GND. RF 1 kΩ from the emitter to UA −IN, CF 10 nF from UA OUT to −IN. RVS1 100 kΩ / RVS2 15 kΩ with CVS 100 nF from pin 3 to LIGHT_VSENSE (PA2). DSK PESD24VS1UL from pin 3 to GND at the connector.
 
 | Item | Source | This design | Reason |
 |---|---|---|---|
-| Shared eFuse | ADR 0004: a buck-fed Servo Rail and a separate Light eFuse | One TPS259470L on `+12V_IN` for the servo and the LED anode | ADR 0013: the STS3215 runs at 12 V, and the LED sink sits on the low side |
+| Shared eFuse | ADR 0004: a buck-fed Servo Rail and a separate Light eFuse | One TPS259470A on `+12V_IN` for the servo and the LED anode | ADR 0013: the STS3215 runs at 12 V, and the LED sink sits on the low side |
 | OVLO | about 14.5 V (ADR 0013) | 22 k / 2 k: 13.94–14.95 V | E24 Basic values. The minimum clears 13.8 V supplies by 0.14 V; between 14 V and the trip the servo's own protection holds it off |
 | Sink amplifier | — | TLV333 zero-drift, 15 µV max offset, on `+3V3` | 1 mA within 5 % needs an offset far below the 1 mV a Basic LMV321 has (7 mV max); Extended part, alternative OPA333AIDBVR |
 | Sink transistor | — | BCP56-16 NPN in SOT-223, not a MOSFET | Base drive fits under the 3.3 V supply (VBE + 0.15 V shunt + RB drop = 1.92 V), and a bipolar part has a DC safe operating area for linear operation |
