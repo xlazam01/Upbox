@@ -357,7 +357,10 @@ def diff(old, new):
         if a.get(k) == b.get(k):
             continue
         was, now = a.get(k), b.get(k)
-        mark = "🔴" if now and not now[1] else ("🟢" if was and not was[1] else "•")
+        if now and not now[1]:
+            mark = "🟠" if was and not was[1] else "🔴"   # still failing, or failing now
+        else:
+            mark = "🟢" if was and not was[1] else "•"
         rows.append(f"| {mark} | {k} | {was[0] if was else '—'} | {now[0] if now else '—'} |")
     if not rows:
         return "<!-- design-ledger -->\n**Design ledger:** no change.\n"

@@ -1,0 +1,53 @@
+# JLC placement corrections (#261): where JLC's part model and KiCad's footprint disagree, the CPL is corrected here,
+# never in JLC's placement viewer. Read by hw/tools/fab/jlcfix.py for hw/tools/fab/fab.py and hw/tools/parts/proto_bom.py.
+#
+# Every entry was checked in JLC's 2D placement preview: board pads against JLC's pin-1 marker and the coordinate
+# readout, never the 3D view. A new package or part: check it there and add an entry before ordering.
+# Footprints that matched as exported (2026-12-01): D_SMA, D_SMC, D_SOD-123, D_SOD-323, LED_0603/0805, the RPW/DRR
+# project footprints, USB-C, chip R/C/L/F.
+#
+# [[rotation]]  degrees added to KiCad's rotation. `footprint` is a regex on the footprint name (no library prefix);
+#               `lcsc` matches one part and replaces any footprint rule for it.
+# [[centre]]    the package centre JLC places by, as a local (x, y) offset in mm from the KiCad origin before rotation
+#               (x right, y down, as in the footprint editor). `footprint` and `lcsc` offsets add up.
+# [[pending]]   a fix made in JLC's viewer that is not measured yet. fab.py refuses a release while one is listed:
+#               measure it, turn it into a [[rotation]] or [[centre]] entry, delete the [[pending]] one.
+
+[[rotation]]
+footprint = "^SOT-23$"
+add = 180
+checked = 2026-12-01
+note = "Q203, Q301, Q401, Q1801: two leads landed on the single-pad side (SOT-23-5/-6 are fine)"
+
+[[rotation]]
+footprint = "^SOIC-8_"
+add = 270
+checked = 2026-12-01
+note = "U2001: leads across the pad columns, pin 1 a corner off"
+
+[[rotation]]
+footprint = "^CP_Elec_"
+add = 180
+checked = 2026-12-01
+note = "Electrolytics: JLC's + on the KiCad - pad"
+
+[[rotation]]
+lcsc = "C500543"
+add = 180
+checked = 2026-12-01
+note = "IRFS7430 (Q201, Q204) on TO-263-7_TabPin4: leads on the tab pad. IPB017 (C3289286) on the same footprint is right as exported"
+
+[[centre]]
+footprint = "^TO-263-7_TabPin4$"
+offset = [-1.875, 0.0]
+checked = 2026-12-01
+note = "Q201, Q202, Q204: KiCad's origin is not the package centre (F.Fab outline x -10.2 .. 6.45); JLC's part sat 1.9 mm toward the tab"
+
+[[centre]]
+lcsc = "C500543"
+offset = [-2.0, 0.0]
+checked = 2026-12-05
+note = """IRFS7430 (Q201, Q204): JLC's model sat another 2.0 mm toward the tab, its lead tips 2.61 mm inside the pad \
+ends by the viewer's coordinate readout where KiCad's outline has 0.625 mm, so the heel ran off the 4.6 mm pad. \
+MartinLaza moved both by hand in the 2026-12-01 order; measured 2026-12-05. IPB017 (Q202) sits 1.0 mm toward the tab \
+and keeps its whole foot on the pad: left as exported"""

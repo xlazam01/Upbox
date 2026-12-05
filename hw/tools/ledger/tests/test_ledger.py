@@ -34,6 +34,13 @@ def test_new_failure_is_red_and_fix_is_green():
     assert "🟢 | check PB-10 spine" in ledger.diff(after, before)
 
 
+def test_still_failing_is_orange_not_red():
+    before = ledger_with(check("PB-10 spine", 0.19, 0.14, False))
+    after = ledger_with(check("PB-10 spine", 0.2, 0.14, False))
+    out = ledger.diff(before, after)
+    assert "🟠 | check PB-10 spine" in out and "🔴" not in out
+
+
 def test_added_and_removed_checks_show():
     a = ledger_with(check("X-01 a", 1, 2, True))
     b = ledger_with(check("X-02 b", 1, 2, True))

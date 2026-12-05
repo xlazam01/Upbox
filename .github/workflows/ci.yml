@@ -50,6 +50,8 @@ jobs:
         run: python -m pytest -q hw/connectors
       - name: Calculations and parts list (SCH-CAL-02, ADR 0005)
         run: python -m pytest -q hw/calc/tests hw/tools/parts/tests
+      - name: Order gate tools (#261)
+        run: python -m pytest -q hw/tools/fab/tests
       - name: Test the design ledger tool (#260)
         run: python -m pytest -q hw/tools/ledger/tests
       - name: Check generated schematics (REQ-SCH)
@@ -139,6 +141,8 @@ jobs:
           kicad-cli pcb drc --schematic-parity --format json -o /tmp/hand-drc.json hw/base_unit_hand/base_unit_unlocked.kicad_pcb
           python3 -c "import json,sys; p=json.load(open('/tmp/hand-drc.json'))['schematic_parity']; [print(' ', v['description']) for v in p]; sys.exit(1 if p else 0)" \
             || { echo "hw/base_unit_hand: board and schematic differ (Update PCB from Schematic, or fix the block)"; exit 1; }
+      - name: Trial fabrication package from this commit (#261, warns about pending JLC fixes)
+        run: python3 hw/tools/fab/fab.py build --head --out /tmp/fab && python3 hw/tools/fab/fab.py verify /tmp/fab/head-*
       - name: The design ledger is current (#260)
         # hw/ledger.json and hw/LEDGER.md: calc checks, copper solve, parts and DRC of the board of record
         run: python3 hw/tools/ledger/ledger.py --check
