@@ -25,8 +25,13 @@ def test_q201_q204_come_out_turned_and_centred():
     assert FIXES.rotation("TO-263-7_TabPin4", -90, "C500543") == 90     # Q201
     assert FIXES.rotation("TO-263-7_TabPin4", 90, "C500543") == -90     # Q204
     assert FIXES.rotation("TO-263-7_TabPin4", -90, "C3289286") == -90   # Q202
-    x, y = FIXES.centre("TO-263-7_TabPin4", 46.2, -74.8, -90, "C500543")
-    assert (round(x, 3), round(y, 3)) == (46.2, -72.925)
+    # centre: 1.875 mm for the footprint (KiCad origin) plus 2.0 mm for JLC's IRFS7430 model, both toward the leads
+    x, y = FIXES.centre("TO-263-7_TabPin4", 46.2, -74.8, -90, "C500543")       # Q201, leads up
+    assert (round(x, 3), round(y, 3)) == (46.2, -70.925)
+    x, y = FIXES.centre("TO-263-7_TabPin4", 46.2, -87.8, 90, "C500543")        # Q204, leads down
+    assert (round(x, 3), round(y, 3)) == (46.2, -91.675)
+    x, y = FIXES.centre("TO-263-7_TabPin4", 63.5, -94.3, -90, "C3289286")      # Q202
+    assert (round(x, 3), round(y, 3)) == (63.5, -92.425)
 
 
 def test_footprint_rules():
@@ -39,9 +44,19 @@ def test_footprint_rules():
     assert FIXES.centre("R_0402_1005Metric", 1.0, -2.0, 90) == (1.0, -2.0)
 
 
-def test_the_viewer_fix_of_q201_q204_is_pending():
-    assert [e["refs"] for e in FIXES.pending_for("Q201", "C500543")] == [["Q201", "Q204"]]
-    assert FIXES.pending_for("Q202", "C3289286") == []
+def test_no_viewer_fix_is_pending():
+    assert FIXES.pending == []
+
+
+def test_pending_entry_blocks(tmp_path):
+    f = fixes('''
+[[pending]]
+refs = ["Q9"]
+note = "moved in the viewer"
+''', tmp_path)
+    cpl = [{"Designator": "Q9"}]
+    bom = [{"Reference": "Q9", "LCSC": "C1"}]
+    assert fab.pending(cpl, bom, f) == [("Q9", "moved in the viewer")]
 
 
 # ---------------------------------------------------------------- the file format
@@ -139,4 +154,4 @@ def test_corrections_and_pending_list_the_touched_parts():
            {"Designator": "R1", "Mid X": "1.0000mm", "Mid Y": "-1.0000mm", "Rotation": "0"}]
     rows = fab.corrections(cpl, pos, bom, FIXES)
     assert [r[:6] for r in rows] == [("Q201", "C500543", "TO-263-7_TabPin4", "-90", "90", "1.875")]
-    assert [r for r, _ in fab.pending(cpl, bom, FIXES)] == ["Q201"]
+    assert fab.pending(cpl, bom, FIXES) == []

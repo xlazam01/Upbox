@@ -43,11 +43,11 @@ offset = [-1.875, 0.0]
 checked = 2026-12-01
 note = "Q201, Q202, Q204: KiCad's origin is not the package centre (F.Fab outline x -10.2 .. 6.45); JLC's part sat 1.9 mm toward the tab"
 
-[[pending]]
-refs = ["Q201", "Q204"]
+[[centre]]
 lcsc = "C500543"
-since = 2026-12-01
-note = """In the 2026-12-01 order MartinLaza moved Q201 and Q204 by hand in JLC's viewer, roughly 1-2 mm further toward \
-their leads, so the body sits inside the silkscreen outline. The viewer showed no exact number. Measure it in the 2D \
-preview (upload the CPL, read the coordinate readout of the body centre against the footprint) and add it as a \
-[[centre]] entry with lcsc = "C500543"."""
+offset = [-2.0, 0.0]
+checked = 2026-12-05
+note = """IRFS7430 (Q201, Q204): JLC's model sat another 2.0 mm toward the tab, its lead tips 2.61 mm inside the pad \
+ends by the viewer's coordinate readout where KiCad's outline has 0.625 mm, so the heel ran off the 4.6 mm pad. \
+MartinLaza moved both by hand in the 2026-12-01 order; measured 2026-12-05. IPB017 (Q202) sits 1.0 mm toward the tab \
+and keeps its whole foot on the pad: left as exported"""

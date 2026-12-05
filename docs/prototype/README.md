@@ -146,9 +146,11 @@ free option on 4 layers (tented is not offered). "Remove Mark" is selected, and 
 - **Centre:** TO-263-7_TabPin4 moves by −1.875 mm along the lead axis, because KiCad's origin is not the package centre.
 - **Hand fix in the 2026-12-01 order:** Q201 and Q204 (IRFS7430) were also moved by hand in JLC's placement viewer
   (MartinLaza), roughly 1–2 mm further toward their leads, so the body sits inside the silkscreen outline. JLC keeps
-  that edit in the order. The CPL in `jlc/` does not contain it: JLC's download gives only the BOM, and the viewer
-  shows no exact numbers. It is a `[[pending]]` entry in `hw/jlc_cpl_fixes.toml`, and `fab.py` builds no release until it is measured. **Re-check Q201/Q204 in the viewer on any re-upload.** JLC's "Confirm Parts Placement" is
-  on for this order, so JLC's engineers also check placement and polarity.
+  that edit in the order; JLC's "Confirm Parts Placement" is on for it, so JLC's engineers also check placement and
+  polarity. **Measured on 2026-12-05** with the viewer's coordinate readout: JLC's IRFS7430 model sat 2.0 mm toward
+  the tab (its lead tips 2.61 mm inside the pad ends, KiCad's outline 0.625 mm). That is now a `[[centre]]` entry for
+  C500543 (−2.0 mm toward the leads), and `jlc/UpBox_BaseUnit_proto_CPL.csv` carries it, so a re-upload needs no hand
+  fix. Q202 (IPB017) sits 1.0 mm toward the tab with its whole foot on the pad and stays as exported.
 
 **Before upload, check JLC's placement preview** (final review §5.4) for:
 - the polarity of D301, D302, D902, D1801, the zeners D1101–D1501, D1601, D1701, D1802, and the LEDs D1901–D1903;
