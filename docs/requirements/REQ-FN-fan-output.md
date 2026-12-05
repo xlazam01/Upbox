@@ -13,7 +13,7 @@ Decided on #83, 2026-10-26:
 - **Placement:** a 12 V fan on the outside of the aluminium top wall (printed clip or shroud), blowing onto it. The box stays sealed: no vent, no dew or dust inside. The cable enters through a notch or grommet in the front end plate (about 22 mm of it is free) to a header inside, near the front plate. The notch belongs to the layout gate (#79).
 - **Fan type:** 4-wire, with PWM and tach. 3-wire and 2-wire fans plug in too and run at full speed.
 - **Connector:** JST PH 2.0 mm, 4 pins, vertical (B4B-PH-K-S, C131334; alternative WAFER-PH2.0-4PZZ, C5359601), with the PC fan pinout: 1 GND, 2 +12 V, 3 tach, 4 PWM. The builder shortens the fan cable and crimps a PH housing on it.
-- **Output stage:** TPS259470L eFuse (already on the Base Unit) on the fan's 12 V, latched off on a fault, EN and FLT on TCA6416A P14 and P15 (#39). A low-side switch is not used: a 4-wire fan's tach and PWM are referenced to its ground.
+- **Output stage:** TPS259470A eFuse (already on the Base Unit) on the fan's 12 V, latched off on a fault by firmware (EN low on FLT), EN and FLT on TCA6416A P14 and P15 (#39). A low-side switch is not used: a 4-wire fan's tach and PWM are referenced to its ground.
 - **PWM:** PA3, TIM15_CH2 at 25 kHz, sharing TIM15's counter with the Light PWM on PC1 (REQ-FP needs ≥ 20 kHz). It drives a 2N7002 open-drain sink with a 330 Ω source resistor, which limits the sink current (option 1, decided 2026-10-26). Supported fans pull their PWM input up through ≥ 3.3 kΩ.
 - **Tach:** PB10, counted on EXTI10 (PB10 has no timer on the G0B0, and EXTI2/EXTI3 are taken). The input circuit is the stepper home input's (REQ-ST ST-07).
 - **Rating:** 0.3 A run current. In REQ-PB the fan is a load with 0.3 A worst and 0.1 A typical. Its heat is outside the box, and PB-08 takes no cooling credit for it.
@@ -50,7 +50,7 @@ Decided on #83, 2026-10-26:
 
 ## Application circuit and deviations
 
-U1 TPS259470L on `+12V_IN` with CIN (100 nF 50 V 0402) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 4.7 µF 50 V X7R 1206 (≥ 1 µF at OUT per SLVSFC9C §8.3.1 after DC bias, #172) and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ5226B (C19077421, Preferred; BZT52C3V3 alternative, #152) and CT 10 nF at the MCU side, `FAN_TACH` out.
+U1 TPS259470A on `+12V_IN` with CIN (100 nF 50 V 0402) at IN, REN 100 kΩ pull-down on EN, OVLO to GND (input over-voltage is REQ-IP's), RILM = RILMA 4.7 kΩ + RILMB 1.5 kΩ in series (6.2 kΩ, 0.45–0.62 A), CDVDT and CTMR 4.7 nF, RFLT 10 kΩ to `+3V3`, AUXOFF unconnected. On the output: COUT 4.7 µF 50 V X7R 1206 (≥ 1 µF at OUT per SLVSFC9C §8.3.1 after DC bias, #172) and DOUT SS14 from `FAN_VP` to GND. PWM: RPU 10 kΩ from `FAN_PWM` to `+3V3`, Q1 2N7002 with its gate on `FAN_PWM`, its drain on `FAN_PWM_CONN` and its source through RS 330 Ω to GND. Tach: RTPU 10 kΩ from `FAN_TACH_CONN` to `+3V3`, RTS 10 kΩ in series, DT MMSZ5226B (C19077421, Preferred; BZT52C3V3 alternative, #152) and CT 10 nF at the MCU side, `FAN_TACH` out.
 
 The deviations and design choices below were approved by MartinLaza on 2026-10-26 (#83), including the current-limited PWM sink (option 1) and its ≥ 3.3 kΩ fan pull-up limit.
 

@@ -1,6 +1,6 @@
 {
  "board": "hw/base_unit_hand/base_unit_unlocked.kicad_pcb",
- "board_sha256": "3d8e2dcf1d7e0827d4ed0df952d8315a1659c4e5872cb1e9ac67ffb929d8b730",
+ "board_sha256": "90568c765286b858c4bc968a01c16d46ae2cd3474b1ff6012e521da9348b321a",
  "grid_mm": 0.15,
  "outer_um": 35.0,
  "inner_um": 17.5,

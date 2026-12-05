@@ -20680,7 +20680,7 @@
 				)
 			)
 		)
-		(property "Value" "TPS259470L"
+		(property "Value" "TPS259470A"
 			(at 0 2.2 0)
 			(layer "F.Fab")
 			(uuid "ec123baf-d42d-442a-b77c-77a854822507")
@@ -20725,7 +20725,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259470LRPWR"
+		(property "MPN" "TPS259470ARPWR"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -20737,7 +20737,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3662793"
+		(property "LCSC" "C3662799"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -46537,7 +46537,7 @@
 				)
 			)
 		)
-		(property "Value" "TPS259470L"
+		(property "Value" "TPS259470A"
 			(at 0 2.2 0)
 			(layer "F.Fab")
 			(uuid "061bef38-aae4-461f-ba20-775029c633bb")
@@ -46582,7 +46582,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259470LRPWR"
+		(property "MPN" "TPS259470ARPWR"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -46594,7 +46594,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3662793"
+		(property "LCSC" "C3662799"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -58796,7 +58796,7 @@
 				)
 			)
 		)
-		(property "Value" "TPS259470L"
+		(property "Value" "TPS259470A"
 			(at 0 2.2 90)
 			(layer "F.Fab")
 			(uuid "ea04f576-f153-466e-9ba2-07d9b58f7ea1")
@@ -58841,7 +58841,7 @@
 				)
 			)
 		)
-		(property "MPN" "TPS259470LRPWR"
+		(property "MPN" "TPS259470ARPWR"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -58853,7 +58853,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3662793"
+		(property "LCSC" "C3662799"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)

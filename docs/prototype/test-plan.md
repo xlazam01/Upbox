@@ -1,0 +1,281 @@
+# Prototype bring-up test plan: Base Unit v1
+
+One stage per block, in the solder order of [assembly-plan.md](assembly-plan.md). Do not start a stage until the
+one before it has passed. Expected values come from `docs/requirements/REQ-*.md` (IDs given) and the calc
+reports (`python hw/calc/<block>.py`). Where a value is derived here and not stated in the repo, it says
+"derived".
+
+**Board ID:** ______ **Date:** ______ **Tester:** ______ (one copy of the results tables per board)
+
+## Bench equipment
+
+| Item | Minimum |
+|---|---|
+| Bench supply | 0–20 V, 0–15 A, CV/CC, with remote sense or short leads. A second 0–30 V / 3 A supply for the reverse and over-voltage tests |
+| DMM ×2 | One at ±0.1 % DCV for rail checks. A reference current measurement at ±0.3 % or better (a calibrated shunt + DMM) for INA226 and IS calibration |
+| Oscilloscope | 4 channels, ≥ 100 MHz. One active probe or low-capacitance probe (≤ 1 pF) for the crystal. Current probe or a 10 mΩ shunt for inrush |
+| Electronic load | 0–15 A at 12 V, CC mode. Power resistors as a fallback: 12 Ω/20 W (1 A), 2.4 Ω/100 W (5 A) |
+| Capacitor bank | 2.2 mF / 25 V electrolytic on a Micro-Fit plug, for the Host start test |
+| ESD gun | IEC 61000-4-2, ±8 kV contact (S1, S8, S9). If none is available, mark those rows "not run" |
+| SWD probe | ST-Link V2/V3 or J-Link, with wires soldered to the J15 pads (1 GND, 2 SWCLK, 3 SWDIO). There is no NRST, so connect without reset ("hot plug") |
+| Thermal | Thermocouple or IR camera. SHT40 reference for the box test (S10) |
+| Loads | 12 V fan (≤ 0.3 A), NEMA17 steppers ~1 A, STS3215 servo + 1 m cable, 10 kΩ B3950 NTC probes, ambient probe, flat panel (or LED string + 1 Ω), dew heater strips |
+
+**No connectors on the first prototype except USB (J2).** "J1", "J6" and so on below mean the leads soldered to those
+pads ([assembly-plan.md](assembly-plan.md#bench-leads-instead-of-connectors)). The ESD rows on connectors and jacks
+are marked *next build*.
+
+**General pass rule:** every row in a stage passes, or the deviation is written in the "Notes" column and accepted
+by MartinLaza before the next stage.
+
+## Firmware status and what bring-up needs
+
+`fw/` today has only `HAL_Init()` and an empty loop (`fw/src/main.cpp`). There is no console and no driver. The
+pin map in `fw/include/upbox_pins.h` and `fw/pinmap/UpBox.ioc` is complete, but **the .ioc needs a CubeMX re-save**
+(PC1 SERVO_DE was added by hand, and the init list still names I2C1).
+
+S1 and S2 need no firmware. From S3 on, a **bring-up firmware** with a USB-CDC text console is needed. Its
+command set:
+
+| Command | Does | Stages |
+|---|---|---|
+| `clk` | HSE → PLL 64 MHz, USB from the PLL. Report the clock source. `mco <div>` puts HSE/div on PA8 (IN_PO3_1 net, free until U1201 is fitted) | S3 |
+| `i2c scan` / `i2c rd <bus> <addr> <reg> <n>` / `i2c wr …` | Raw access on I2C2 (internal) and I2C3 (ambient) | S4, S9 |
+| `exp out <port> <hex>` / `exp in` | TCA6416A 0x20: P00 STEP_EFUSE_EN, P02 SERVO_EFUSE_EN, P10 LIGHT_EN, P11 AMB_PWR_EN_N, P12/P13 LEDs, P14 FAN_EFUSE_EN; read the FLT inputs P01/P03/P15 | S4, S6–S9 |
+| `ina` | INA226 0x40: raw shunt and bus registers, current with a settable cal | S4, S10 |
+| `latch <0/1>` | PD0 HSWAP_UVLO_LATCH | S4 |
+| `po <ch> on/off`, `den <0/1>`, `is` | BTS7008 IN pins, DEN_BASE (PC6), IS ADC on PB0/PB1/PB2/PC4/PC5, raw and in A (0.101 V/A, derived) | S5 |
+| `efuse latch` | On FLT, EN low and held. Needed because the prototype uses TPS259470**A** (auto-retry) | S6–S8 |
+| `tmc <n> rd/wr <reg> <val>`, `step <n> <steps> <rate>` | TMC2209 single-wire UART on PD5 (addr 0 / 1). Must clear `GCONF.i_scale_analog` (VREF is grounded) and set IRUN/IHOLD | S6 |
+| `fan <duty>`, `tach` | TIM15_CH2 25 kHz on PA3, tach count | S7 |
+| `servo ping <id>`, `servo pos <id> <val>` | USART3 on PB8, push-pull half duplex, SERVO_DE on PC1, 1 Mbit/s | S8 |
+| `light <mA>`, `vsense` | DAC1 on PA4 **with the buffer off**, clamp 150 mA; PA2 readback. Strobe the UCPD1/2 dead-battery pins first (MC-16) | S8 |
+| `adc` | Dew probes, VREF_PROBE, all IS channels, raw codes | S5, S9 |
+| `dfu` | Jump to the ROM bootloader | S3 |
+
+Writing this firmware is its own task; it is the first one after S2 passes. **The ROM bootloader can be reached
+without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 USB check before any code exists.
+
+---
+
+## S0 Bare board on arrival (JLC parts only)
+
+**Preconditions:** board as delivered, nothing soldered by hand.
+
+| # | Test | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|
+| 0.1 | Visual: JLC polarised parts (D301, D302, D902, D1801, D1101–D1501, D1601, D1701, D1802, D1901–D1903, Q203, Q301, Q401, Q1801) | Match the silkscreen | all correct | | |
+| 0.2 | Resistance to GND: VIN_RAW (TP201), +12V_TAP (TP202), +12V_IN (TP203), +3V3 (TP301), VMOT (TP701) | > 10 kΩ each (only dividers and pull-ups fitted) | > 10 kΩ | | |
+| 0.3 | J1 lead polarity: pad 2 to TP201 (VIN_RAW) | 0 Ω; pad 1 to TP204 (GND) 0 Ω. The XT60 moulding check (final review 1.1) waits for the build with connectors | yes; red lead on pad 2 | | |
+| 0.4 | Spot-check R204 = 4.7 kΩ, R1x03 = 4.7 kΩ, R1020 = 5.6 kΩ, R802 = 0 Ω (review fixes 2.1, 2.3, 2.4) | values as listed | ±1 % | | |
+
+## S1 Input protection (U201, Q201, Q204, U202, Q202, R201/R217, D201, D202, C207, J1)
+
+**Preconditions:**
+- S1 parts fitted; U203, F301 and everything later absent.
+- Pre-power resistances logged: VIN_RAW, +12V_TAP and +12V_IN to GND are all > 1 kΩ.
+
+**Bench setup:**
+- Supply on J1, CC limit 0.2 A for 1.1–1.6, then raised as listed.
+- DMM on TP203 (+12V_IN) to TP204 (GND).
+- Scope: CH1 VIN_RAW (TP201), CH2 +12V_TAP (TP202), CH3 +12V_IN (TP203), CH4 HSWAP_PGD (TP205), or a current
+  probe for inrush.
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 1.1 | First power, idle draw | 12.0 V, 0.2 A limit | +12V_IN = VIN − (< 0.1 V); input current ≤ 20 mA (IP-12, 3.7 mA calc at 15.5 V) | ≤ 20 mA | | |
+| 1.2 | UVLO rising / falling (LM5069) | Ramp 8 → 12 → 8 V slowly, watch TP203 | On 9.69–10.66 V, off 9.51–10.20 V, hysteresis ≥ 0.178 V (IP-03) | in window | | |
+| 1.3 | OV cut-off, LM74800 + LM5069 OVLO | Ramp 12 → 17 V slowly, 0.2 A limit | Output stays on at ≤ 14.7 V. It switches off between 14.72 and 16.49 V (LM5069) or 15.17 and 16.71 V (LM74800), whichever comes first, and reconnects from 13.85 V (IP-04). Note which one trips | stays on ≤ 14.7 V; off ≤ 16.71 V | | |
+| 1.4 | Reverse polarity | 15.5 V reversed on J1, 3 A limit, 10 s | Input current < 1 mA, +12V_IN = 0 V, no part warm. Re-apply 12 V forward: 1.1 passes again (IP-01, IP-02) | yes | | |
+| 1.5 | TVS clamp (optional, with a surge source only) | 1 kV/2 Ω combination pulse or a load-dump simulator, if available | D202 clamps ≤ 32.4 V at VIN_RAW, D201 ≤ 26.0 V at +12V_TAP; nothing fails | as stated | | not required |
+| 1.6 | Inrush into C207 | 12 V, 15 A limit, switch the supply on, scope current + TP203 | +12V_IN rises smoothly, inrush is limited by the LM5069 dV/dt; no fault-timer trip (fault time 11.9–42.2 ms, IP-06). Record peak current and rise time | no trip | | |
+| 1.7 | Start into 2.2 mF (Host capacitance) | 2.2 mF + 1 A load on +12V_IN (at C207 pads or J14.1–3 with a temporary lead) | Start completes in about 5.5–5.8 ms, under the 11.9 ms minimum fault time (IP-06, PB-09) | starts, no retry | | |
+| 1.8 | Current limit / circuit breaker | Electronic load on +12V_IN, ramp 5 → 18 A (12 V, supply limit 20 A); then a 25 A pulse ≤ 5 ms | No trip up to 18 A. Limit 19.8–25.7 A (sense 48.5–61.5 mV across R201‖R217) (IP-05). Record the trip current and the timer | trip ≥ 19.8 A | | |
+| 1.9 | Hard short on +12V_IN | Short with 10 mΩ, 20 A supply | LM5069 limits, then the fault timer turns Q202 off. Auto-retry (no MCU, so no latch: R204 holds Q203 off). Q202 stays below 100 °C | protects, no damage | | |
+| 1.10 | Voltage drop at 11.5 A (input path heat) | Load 11.5 A for 5 min | Drop J1.1 → TP203 ≤ 0.1 V (0.93 W at 11.5 A, PB). Q201/Q202/Q204 case temperatures logged | ≤ 0.1 V | | |
+| 1.11 | *next build:* ESD on J1 (optional) | ±8 kV contact to J1 pins, powered at 12 V | No reset, no latch-up, 1.1 passes afterwards | yes | | |
+
+## S2 Logic power (U302, L301, F302, U301, then F301)
+
+**Preconditions:** S1 passed; S2 parts fitted without F301; +3V3 (TP301) to GND > 1 kΩ.
+
+**Bench setup:**
+- A USB-C power source through a USB power meter. Use a PC port or a 5 V supply with a USB-C breakout and 5.1 kΩ
+  pull-downs; the board has its own CC pull-downs R303/R304.
+- Then the 12 V supply on J1.
+- Scope on TP301, 20 MHz bandwidth limit, spring ground tip.
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 2.1 | USB only, no MCU | USB 5 V, F301 out | +3V3 3.223–3.415 V (LP-01); USB current < 20 mA (load is pull-ups, LEDs, dividers) | in window | | |
+| 2.2 | Ripple on USB | as 2.1 | Ripple ≤ 2.7 mV typ (LP-12); pass ≤ 30 mV p-p (1 % of rail; no REQ limit for USB) | ≤ 30 mV | | |
+| 2.3 | Fit F301; 12 V only | 12 V on J1, USB off | +3V3 3.223–3.415 V; tap current ≈ 0 + buck quiescent | in window | | |
+| 2.4 | 12 V ripple, load step | Electronic load 0 → 300 mA → 0 on +3V3 (TP301) | +3V3 stays in 3.223–3.415 V during the step; ripple ≤ 30 mV p-p | in window | | |
+| 2.5 | Load capacity | 600 mA on +3V3 | Tap current ≈ 259 mA at 12 V (report); +3V3 in window; U302/L301 < 85 °C | in window | | |
+| 2.6 | USB + 12 V together, and hand-over | Both on, then pull 12 V, then pull USB | No +3V3 dip below 3.223 V when either is pulled (D301 / Q301 OR) | no dip | | |
+| 2.7 | USB budget | USB only, with the S3+S4 load later (repeat at S4) | ≤ 150 mA (REQ-LP:13, bMaxPower 200 mA) | ≤ 150 mA | | |
+| 2.8 | VBUS sense divider | USB 5.0 V | R306/R307 node = 5.0 × 51/(33+51) = 3.04 V (derived) | ±3 % | | |
+
+## S3 MCU (U801, Y801, J15)
+
+**Preconditions:** S2 passed; +3V3 to GND > 500 Ω; U801 every pin inspected.
+
+**Bench setup:**
+- USB to a PC; 12 V off for 3.1–3.3.
+- SWD probe on J15.
+- Low-capacitance probe on the crystal pins.
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 3.1 | Supply current, blank MCU | USB only | +3V3 in window; USB current rises by about 5–20 mA | < 40 mA | | |
+| 3.2 | **USB enumeration, blank chip (ROM DFU)** | Plug into PC | Enumerates as "STM32 BOOTLOADER" (`dfu-util -l` or STM32CubeProgrammer USB). Proves D+/D−, U301, the 48 MHz path from HSI48 | enumerates | | |
+| 3.3 | **Bootloader does not cut the input** (review 2.1, IP-08) | 12 V on J1 as well, board in the ROM bootloader | +12V_IN stays on; Q203 gate (R204 node) ≤ 0.55 V | ≤ 0.55 V | | |
+| 3.4 | SWD connect | ST-Link/J-Link wired to the J15 pads | IDCODE read, flash erase/program OK | connects | | |
+| 3.5 | Flash bring-up firmware, `clk` | — | HSE starts, PLL 64 MHz, USB CDC enumerates on HSE/PLL | runs | | |
+| 3.6 | **HSE frequency** | `mco 1` → PA8 (R1203 pad 2, IN_PO3_1; U1201 not fitted yet) | 8 MHz ± 10 ppm part + load error (CL 12.3 pF vs 12 pF, MC-04) → 8.000 MHz ± 200 Hz | ± 25 ppm | | |
+| 3.7 | **Crystal drive level** (open point, REQ-MCU:61, MC-04) | Active probe ≤ 1 pF on OSC_OUT (U801 PF1 side, Y801 pin 1 / C806) and on OSC_IN | The calc's full-rail bound is 130 µW at 3.415 V p-p on OSC_OUT (ESR 150 Ω, `hw/calc/mcu.py` drive_level). DL scales with Vpp², so **DL = 130 µW × (Vpp_OSC_OUT / 3.415 V)²**. Pass: DL ≤ 80 µW, i.e. **Vpp_OSC_OUT ≤ 2.68 V** (derived) | ≤ 2.68 V p-p | | |
+| 3.8 | If 3.7 fails | Replace R802 0 Ω with 1.0–1.6 kΩ (calc bound 1.6 kΩ), repeat 3.6–3.7 | DL ≤ 80 µW; HSE still starts at cold start (spray or freezer to −20 °C) 10/10 times | starts | | |
+| 3.9 | Cold start | Board at −20 °C (freezer), power on 10× | HSE ready every time (gm_crit margin 0.227 of allowed, MC-04) | 10/10 | | |
+| 3.10 | USB device on HSE | Bring-up firmware CDC open, 1 MB echo test | No errors | 0 errors | | |
+| 3.11 | DFU entry from firmware | `dfu` | Re-enumerates as STM32 BOOTLOADER; +12V_IN stays on (as 3.3) | yes | | |
+| 3.12 | VREF+ | DMM at L802 output (VREF_PROBE) | ≥ 3.21 V (MC-03) | ≥ 3.21 V | | |
+
+## S4 I²C devices: IO expander, EEPROM, SHT40, INA226 (U1901, U2101, U203; U2001 from JLC)
+
+**Preconditions:** S3 passed; +3V3 to GND measured after each part (finding I-3).
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 4.1 | `i2c scan` on I2C2 | USB | ACK at 0x20 (TCA6416A), 0x40 (INA226), 0x44 (SHT40), 0x50 (AT24C256C); nothing at 0x5D (IO-12) | exactly these | | |
+| 4.2 | **I²C rise time** (REQ-IO open point 1, review §5.6) | Scope SCL and SDA at the MCU, 400 kHz | 30–70 % rise ≤ 120 ns (TLA2528 limit, calc 105 ns at 56 pF) and ≤ 300 ns Fast-mode. If > 120 ns: R803/R804 2.2 k → 1.5 k | ≤ 120 ns | | |
+| 4.3 | EEPROM | Write and read back 32 kB pattern | 0 errors; WP is grounded (write works) | 0 errors | | |
+| 4.4 | IO expander outputs | `exp out` each output, DMM at the pin; LEDs D1901–D1903 | Output levels 0 / 3.3 V; LEDs light; at reset all outputs read as inputs (eFuse ENs stay low via their 100 k) | as stated | | |
+| 4.5 | IO expander inputs, INT | Pull each FLT input low through 1 kΩ | Read 0; INT (PC2) asserts | yes | | |
+| 4.6 | SHT40 internal | Read T/RH | Within ±1 °C / ±5 %RH of a reference beside the board, board unpowered for 10 min before | in tol. | | |
+| 4.7 | INA226 bus voltage | 12.0 V on J1 | Bus = DMM at TP202 ± 23 mV (IP-10) | ±23 mV | | |
+| 4.8 | **INA226 current vs meter, split shunt** (IP-10, IP open point 15) | Load 0.5, 1, 2, 3, 5, 8, 11, 15 A; reference shunt + DMM ±0.3 % | Effective shunt 2.42 mΩ, R201 share 48.4 % (`copper.json`). Error ≤ 30 mA below 3 A, ≤ 1 % from 3 to 15 A (calc 0.93 % / 27 mA). Record the per-board cal factor | in tol. | | |
+| 4.9 | INA226 temperature term | Repeat 4.8 at 5 and 11 A after 15 min at 11.5 A (copper warm); log R201 temp | Shift ≤ −0.0122 %/K × ΔT (REQ-IP:99; review: ≈ −100 ppm/K, 48.87 % at −20 °C → 48.27 % at 100 °C). Record for the firmware correction | record | | |
+| 4.10 | Latch | `latch 1` with 12 V on | +12V_IN turns off and stays off; `latch 0` + power cycle restores it (IP-08) | yes | | |
+| 4.11 | PGD | Read HSWAP_PGD (TP205, PD4) | High with +12V_IN up; VOL ≤ 150 mV when down (IP-09) | yes | | |
+| 4.12 | USB budget again | USB only, S3+S4 fitted | ≤ 150 mA (REQ-LP:13) | ≤ 150 mA | | |
+
+## S5 Power outputs (BTS7008 ×5)
+
+**Preconditions:** S4 passed; U1201 + J7 fitted first; 1.1 passes; +12V_IN to GND > 1 kΩ.
+
+**Bench setup:**
+- 12 V, 15 A supply on J1.
+- Electronic load on the channel's connector.
+- Reference current meter in series.
+- Scope on the output and the IS line (R1x08 / ADC side).
+
+Repeat 5.1–5.8 per channel. Channel ratings (REQ-PO): Host J6 5 A, PO3_1 J7 3 A, PO3_2 J8 3 A, Dew 1 J9 1.5 A, Dew 2
+J10 1.5 A.
+
+| # | Test | Setup | Expected | Pass | Result J6 | J7 | J8 | J9 | J10 | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5.1 | Off state | Channel off (Host: see 5.9) | Output < 0.1 V with a 10 kΩ load; IN ≤ 0.55 V (PO-07) | yes | | | | | | |
+| 5.2 | Switch on/off | `po n on` into 12 Ω | Output = +12V_IN − < 0.1 V; slew 0.16–0.39 V/µs (REQ-PO:15) | in range | | | | | | |
+| 5.3 | IS reading vs meter | `den 1`, load 0.5 A, 1 A, rating; `is` | 0.101 V/A typ (1.5 kΩ / kILIS 14800, derived); kILIS ±4.3 % → ±5 % total incl. 1 % R. 7.95 mA/count (PO-04). Record the per-channel cal | ±5 % (≥ 1 A) | | | | | | |
+| 5.4 | Full-rating heat | Rating current for 10 min | Case temp logged; no thermal shutdown | no trip | | | | | | |
+| 5.5 | Firmware trips | 1.5 × rating for 10 ms → off; 1.1 × rating for 2 s → off (REQ-PO) | Off within the time ±20 % | yes | | | | | | |
+| 5.6 | Fault read | Short the output (5 mΩ) with `den 1` | IS clamps at the zener: IIS(FAULT) 4.4–10 mA, SENSE ≥ 2.14 V above the trip level (PO-05); channel protects, recovers after off/on | yes | | | | | | |
+| 5.7 | Capacitive turn-on (REQ-PO open point 6) | `po n on` into 146 µF, then into 470 µF | ≤ 146 µF: no latch. Record peak current, trip/no trip at 470 µF | no latch ≤ 146 µF | | | | | | |
+| 5.8 | Bootloader idle | Board in ROM DFU (`dfu`) | Channel stays off (IN ≤ 0.55 V, review 2.3: PB10 pull-up vs R1x03 4.7 k) | off | — | | | | | |
+| 5.9 | **Host at power-up** (J6, U1101) | Fit last, J6 empty, then with 2.2 mF + 2 A on J6, power on J1 | Host output on as soon as +3V3 is up, without firmware; with 2.2 mF no BTS7008 latch-off (2026-10-28 B1) and no hot-swap trip (1.7) | on, no latch | | — | — | — | — | |
+
+## S6 Stepper supply and drivers (U701, U1601/U1701)
+
+**Preconditions:** S5 passed. U701 fitted, drivers not fitted. Bring-up firmware with `efuse latch` and `tmc`.
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 6.1 | VMOT off at reset | 12 V on | TP701 (VMOT) < 0.1 V (EN P00 pulled down by R704) | < 0.1 V | | |
+| 6.2 | VMOT on | `exp out` P00 = 1 | VMOT = +12V_IN − ≤ 0.2 V; rise ≤ 0.116 s (ST) | yes | | |
+| 6.3 | **eFuse trip (U701)** | Electronic load ramp on VMOT | Trip 3.96–4.84 A (ILM R702‖R703 = 750 Ω); TP702 FLT goes low; with TPS259470**A**, firmware drops EN and the rail stays off (auto-retry suppressed) | in window, stays off | | |
+| 6.4 | Fit U1601 channel 1 | ENN high (default pull-up) | VMOT current < 10 mA idle | yes | | |
+| 6.5 | UART | `tmc 0 rd IFCNT`, `GCONF` | Answers at addr 0 (ch. 1) and addr 1 (ch. 2) | answers | | |
+| 6.6 | **Current limit 1.1 A** (ST-13) | Clear `i_scale_analog`; IRUN = CS 17, IHOLD ≤ 5; motor ~1 A rated; current probe on one coil | Run current ≤ 1.1 A RMS (calc ≈ 1.08 A at CS 17; **the BRA/BRB 0.127 mm neck adds ≈ 13 mΩ, so the real current reads ~10 % low: expect ≈ 0.98 A RMS**, final review §3); hold ≤ 0.33 A RMS | ≤ 1.1 A RMS | | |
+| 6.7 | Default current | IRUN for 0.8 A | 0.8 A ± 10 % RMS (expect ~0.72 A with the neck) | record | | |
+| 6.8 | **VS ripple at 1.1 A** (REQ-ST open point 3) | Scope across C1601/C1614, 1.1 A, 1 kHz step rate | Record ripple current/voltage; calc 381–550 mA RMS per cap against a 280 mA rating, justified by duty; temperature rise of C1601 ≤ 10 K after 3 min | ≤ 10 K rise | | |
+| 6.9 | Driver temperature | 1.1 A, 3 min move | TJ ≤ 100 °C (calc 99 °C at 1.1 A; prewarning acts) – measure case ≤ 90 °C | ≤ 90 °C case | | |
+| 6.10 | Home inputs | HOME1/2 open and to GND | Open ≥ 2.4 V (high), closed ≤ 0.4 V | yes | | |
+| 6.11 | Hold current input | Both steppers holding at 0.33 A | 12 V input current increase ≈ 0.15 A per holding stepper (REQ-PB open point 10) | record | | |
+| 6.12 | *next build:* ESD on J11/J12 (optional) | ±8 kV contact on each pin | No damage, no reset | yes | | |
+
+Repeat 6.4–6.10 for channel 2 after fitting U1701.
+
+## S7 Fan (U1801, J16)
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 7.1 | FAN_VP off at reset | 12 V on | J16 pin 2 < 0.1 V | yes | | |
+| 7.2 | eFuse trip | `exp` P14 = 1, load ramp on J16.2 | Trip 0.45–0.62 A (ILM 6.2 kΩ); FLT (P15) low; firmware holds EN low | in window | | |
+| 7.3 | **Fan start current vs trip** (FN-02, ratio 0.997) | Real fan, 10 cold starts at 12 V and at 13.8 V | No trip in 10/10 starts; record start peak (must be < 0.45 A) | 10/10 | | |
+| 7.4 | PWM | `fan 50`, scope on J16 pin 4 | 25 kHz (21–28 kHz), low ≤ 0.8 V with the fan's pull-up (0.68 V calc) | yes | | |
+| 7.5 | Tach | Fan running | High ≈ 3.16 V, low ≤ 0.4 V, rpm plausible | yes | | |
+
+## S8 Flat Panel, servo rail, light (U902, U903, Q901, U1003, Q1004, J13)
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 8.1 | FP_12V off at reset | 12 V on | J13.2 < 0.1 V | yes | | |
+| 8.2 | eFuse trip (U902) | P02 = 1, load ramp on J13.2 | Trip 3.96–4.84 A; FLT (P03) low; firmware latch | in window | | |
+| 8.3 | OVLO | Supply 13.8 → 15.5 V | FP_12V on at 13.8 V, off between 13.94 and 14.95 V (FP) | yes | | |
+| 8.4 | **Servo bus, idle** (review 1.6, FP-12) | SERVO_DE = 0, then 1, no servo | Idle high ≥ 3.22 V at J13.4; MCU-side pin never above +3V3 | yes | | |
+| 8.5 | **Servo bus with a real STS3215, 1 m cable, 1 Mbit/s** (open point: servo bus driver untested) | `servo ping`, `servo pos` sweep for 10 min | Bus low ≤ 0.45 V (calc 0.42 V at 1 mA servo pull-up); 30 % → 2.0 V rise ≤ 250 ns (calc 197 ns); 0 lost replies in 1000 pings | all three | | |
+| 8.6 | Servo bus fault | Short J13.4 to J13.2 (12 V) through 100 Ω, then to GND | U903/Q901 survive, MCU pin ≤ 3.6 V; firmware stops after three unanswered packets | survives | | |
+| 8.7 | Servo stall | Block the servo | Current ≤ 2.7 A ± 10 % (STS3215 stall), eFuse holds (trip ≥ 3.96 A) | no trip | | |
+| 8.8 | **LED sink full scale** (review 2.4, FP-07) | `light 150`; LED string or 1 Ω + diode on J13 | Hardware full scale 147.0–170.8 mA (DAC buffer off, R1020 5.6 k); firmware clamps 150 mA ± 2 % after per-board cal | in range | | |
+| 8.9 | LED sink 1 mA | `light 1` | 1 mA ± 5 % (FP-07; 50 µA budget); check for drift while a stepper runs (review 1.2 shared ground) | ± 5 % | | |
+| 8.10 | DAC floating | DAC disabled | Sink < 0.1 mA (calc 15.8 µA) | < 0.1 mA | | |
+| 8.11 | Q1004 heat | 0.6 W in Q1004 for 15 min | Case temp; TJ ≤ 120 °C estimated (calc 110 °C at 100 K/W) | ≤ 120 °C | | |
+| 8.12 | Readback / pin-3 short (FP-14) | `vsense`; short J13.3 to GND | PA2 ratio 0.128–0.133; firmware sees the short within 10 ms and turns SERVO_EN off | yes | | |
+| 8.13 | *next build:* ESD on J13 (review §5.7) | ±8 kV contact on each pin | No damage; record any reset | yes | | |
+
+## S9 Sensors (U401 + J3, U501/U601 + J4/J5)
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 9.1 | AMB_VDD off at reset | — | Q401 off, AMB_VDD < 0.1 V | yes | | |
+| 9.2 | Ambient probe | P11 = 0, probe on J3, `i2c scan` I2C3 | ACK 0x44; AMB_VDD ≈ 2.88 V at the probe; T/RH within ±1 °C / ±5 %RH of reference | yes | | |
+| 9.3 | Ambient bus, long cable | Scope SCL at the MCU, probe on its cable, 100 kHz | Rise within Standard-mode (≤ 1000 ns) with 318 pF (SN-04) | ≤ 1000 ns | | |
+| 9.4 | Dew probes | 10 kΩ B3950 NTC on J4/J5 at known temperatures (ice water 0 °C, room, 40 °C) | ADC codes vs SN table (e.g. +30 °C → 1825); temp error ≤ 0.62 K probe, dew-point ≤ 1 K (SN) | in tol. | | |
+| 9.5 | Open / short probe | Unplug; short | Open reads colder than −40 °C (code > 3997); short hotter than 125 °C (code < 142) (SN-09) | yes | | |
+| 9.6 | *next build:* ESD on J3, J4, J5 | ±8 kV contact | No damage; I2C3 recovers | yes | | |
+
+## S10 System
+
+| # | Test | Setup | Expected | Pass | Result | Notes |
+|---|---|---|---|---|---|---|
+| 10.1 | Typical rig | Host 5 A + 2 × 1.5 A dew + 1 stepper 0.8 A + fan, 12 V | Input ≈ 10.5 A (PB-02), INA226 warns at 11 A only if exceeded | ≤ 11 A | | |
+| 10.2 | **PB-10 spine copper** (REQ-PB open point 11) | 11.5 A through J1 → all outputs; 4-wire drop J1.1 → each BTS7008 VS pad and J1.2 → output GND | Spine loss ≤ 0.14 W = ≤ 1.06 mΩ (derived); calc 0.192 W ≈ 1.45 mΩ. Record; accept 0.19 W or keep open (MartinLaza) | ≤ 0.14 W or accepted | | |
+| 10.3 | **PB-08 box thermal** (REQ-PB open points 9, 10; ST-14) | In the case, design-case load, one motor 1.1 A for 3 min; SHT40 U2101 inside + reference | Inside air ≤ 50.5 °C (calc 50.46 °C, 200 J/K, τ ≈ 11 min); fit τ and C_box from the curve | ≤ 50.5 °C | | |
+| 10.4 | Firmware 11.5 A latch | Ramp load past 11.5 A for 2 s | Firmware latches (PD0) at 11.5 A ± 2 % (REQ-IP:14); fast trip 10 ms | yes | | |
+| 10.5 | Real loads start-up (REQ-PO open point 6, REQ-IP V_ON_LOAD) | Mini PC / camera / hub on outputs; power-up and firmware turn-on; scope +12V_IN, +3V3, NRST | No reset of the MCU; other outputs stay on; record dip depth/length | no reset | | |
+| 10.6 | USB firmware update with Host fed | Host load on J6, `dfu`, flash over USB | +12V_IN and J6 stay on (review 2.1) | yes | | |
+
+---
+
+## Open points and their test step
+
+| Open point | Source | Test |
+|---|---|---|
+| Crystal drive level (3225, REXT 0 Ω) | REQ-MCU:61, MC-04, memory "crystal 3225" | 3.6–3.9 |
+| Servo bus driver untested | Final review 1.6, FP-12 | 8.4–8.6 |
+| PB-10 spine copper loss 0.192 W against 0.14 W | REQ-PB open point 11, final review §4 | 10.2 |
+| Split shunt calibration and temperature term | IP open point 15, final review §4 | 4.8, 4.9 |
+| PB-08 box time constant and heat capacity | REQ-PB open points 9, 10 | 10.3, 6.11 |
+| Stepper electrolytic ripple | REQ-ST open point 3 | 6.8 |
+| BRA/BRB sense neck, about 10 % low current | Final review §3 | 6.6, 6.7 |
+| Fan start current against the eFuse trip (0.997) | FN-02 | 7.3 |
+| Capacitive turn-on of real loads | REQ-PO open point 6 | 5.7, 5.9, 10.5 |
+| Bootloader and blank-MCU states (R204, R1x03) | Final review 2.1, 2.3 | 3.3, 5.8, 10.6 |
+| I²C rise time | REQ-IO open point 1, review §5.6 | 4.2 |
+| LED sink ground point and range | Final review 1.2, 2.4, FP-07 | 8.8–8.10 |
+| Flat Panel ESD margin | Final review §5.7 | 8.13 (next build, with J13 fitted) |
+| XT60 polarity | Final review 1.1 | Next build with J1 fitted; 0.3 checks the lead polarity |
+| TPS259470A fitted, auto-retry (firmware latch) | 2026-12-01 review B1, PR #254 | 6.3, 7.2, 8.2 |
+| Servo TX loop: PB8 push-pull only while sending (S1), buffer fault current 56 mA (S3) | 2026-12-01 review, PR #255 | 8.5, 8.6 (firmware must follow FP-14) |
+| Crystal drive against the reference design (S2) | 2026-12-01 review, PR #256 | 3.6–3.9 |
+| Board has no fiducials, connectors overhang the edge (S4) | 2026-12-01 review | JLC order with edge rails and fiducials added by JLC |

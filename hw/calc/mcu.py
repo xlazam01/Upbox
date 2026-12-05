@@ -32,7 +32,8 @@ C_VREF = (ds(100e-9, "F", S_MCU, "DS13560 Rev 2 p65 Figure 15 VREF+ 100 nF"), ds
 IDD_RUN = ds(9.9e-3, "A", S_MCU, "DS13560 Rev 2 p72 Table 28 IDD(Run) 64 MHz from flash, max at 130 °C")
 I_REF_ADC = ds(65e-6, "A", S_MCU, "DS13560 Rev 2 p102 Table 61 IDDV(ADC) from VREF+ at 2.5 MSps typ")
 GM_CRIT_MAX = ds(1.5e-3, "A/V", S_MCU, "DS13560 Rev 2 p83 Table 42 Gm maximum critical crystal transconductance")
-C_STRAY = ds(10e-12, "F", S_MCU, "DS13560 Rev 2 p84: PCB and MCU pin capacitance, 10 pF as a rough estimate")
+C_STRAY = ds(10e-12, "F", S_MCU, "DS13560 Rev 2 p84: PCB and MCU pin capacitance, 10 pF as a rough estimate, added to CL1 and CL2 (per pin; upper end of the stray range)")
+C_PIN = ds(5e-12, "F", S_MCU, "DS13560 Rev 2 p94 Table 55 CIO I/O pin capacitance typ")
 RAIN_MAX = ds(15e3, "Ω", S_MCU, "DS13560 Rev 2 p102 Table 62 max RAIN, 12 bits, 39.5 sampling cycles")
 F_HSE = ds(8e6, "Hz", S_MCU, "DS13560 Rev 2 p83 Table 42 fOSC_IN typ 8 MHz (4-48 MHz)")
 
@@ -41,6 +42,10 @@ ESR_XTAL = ds(150, "Ω", S_XTAL, "p3 §2 motional resistance R1 max")
 C0_XTAL = ds(3e-12, "F", S_XTAL, "p3 §2 shunt capacitance C0 max")
 CL_XTAL = ds(12e-12, "F", S_XTAL, "p3 §2 load capacitance CL")
 DL_XTAL = ds(100e-6, "W", S_XTAL, "p3 §1 maximum drive level GL (100 µW, the only value given)")
+C1_XTAL = ds(5e-15, "F", S_XTAL, "p3 §2 motional capacitance C1 max")
+F_TOL = ds(10e-6, "", S_XTAL, "p3 §2 frequency tolerance at 25 °C f_tol")
+F_TEM = ds(20e-6, "", S_XTAL, "p3 §2 stability over temperature f_tem")
+F_AGE = ds(3e-6, "/year", S_XTAL, "p3 §2 frequency ageing f_age")
 T_XTAL_MIN = ds(-40, "°C", S_XTAL, "p3 §2 operating temperature min")
 
 # ---------------------------------------------------------------- project decisions
@@ -52,12 +57,16 @@ TR_I2C = decided(300e-9, "s", "I2C-bus spec UM10204 Table 10: Fast-mode rise tim
 IOL_I2C = decided(3e-3, "A", "I2C-bus spec UM10204 Table 9: Fast-mode VOL 0.4 V at 3 mA sink")
 VOL_I2C = decided(0.4, "V", "I2C-bus spec UM10204 Table 9: VOL max at 3 mA")
 T_BOX_MIN = decided(-20, "°C", "REQ-MCU MC-04: coldest night the box is used in (no system requirement yet)")
+F_ERR_MAX = decided(500e-6, "", "REQ-MCU MC-04: HSE total frequency error at most ±500 ppm, a fifth of USB full-speed's ±0.25 % (USB 2.0 §7.1.11)")
+AGE_YEARS = decided(10, "year", "REQ-MCU MC-04: crystal ageing counted over 10 years")
+CX_REF = decided(10e-12, "F", "REQ-MCU MC-04, accepted 2026-12-01 (MartinLaza, review S2): the WeAct STM32G0B1 and STM32G47x CoreBoards run an 8 MHz 10 pF 3225 crystal on 2 x 10 pF with no REXT, as do MartinLaza's earlier boards; UpBox drives its crystal no harder than that reference")
 
 # ---------------------------------------------------------------- no datasheet yet
 I_PERIPH = assume(10e-3, "A", "USB, ADC, timers, USARTs, I2C on top of the bare run current; until bring-up")
 I_GPIO_SRC = assume(10e-3, "A", "sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)")
 C_I2C_BUS = assume(150e-12, "F", "internal I2C bus: 4 devices (INA226, AT24C256C, TCA6416A, TLA2528 over the link), ~10 pF each plus wiring; kept at 150 pF (IO-12 estimates 56 pF)")
 C_UART_BUS = assume(60e-12, "F", "TMC UART bus: 3 driver pins and the link to the Extension Module")
+C_TRACE = assume(1.5e-12, "F", "OSC pad and track per pin on the hand board (PF0 8.8 mm, PF1 12.5 mm with R802, 0.13 mm on F.Cu over the In1 GND plane)")
 BAUD_UART = decided(115200, "Bd", "REQ-MCU MC-15: TMC UART at 115200 Bd (TMC2209 adapts to the master)")
 R_DEN_SERIES = po.val("RDEN")  # each Power Output sheet has its own series resistor on DEN (PO-08)
 
@@ -100,21 +109,28 @@ def adc_sources():
     }
 
 
-def drive_level(rext=0.0):
-    """Crystal drive level with the full 3.3 V rail swing on OSC_OUT (upper bound), REXT and CX1 as a low-pass."""
-    cl = val("CX1") * val("CX2") / (val("CX1") + val("CX2")) + C_STRAY
-    w = 2 * math.pi * F_HSE
-    att = 1 / math.sqrt(1 + (w * rext * (val("CX1") + C_STRAY / 2)) ** 2)
-    i_x = w * (C0_XTAL + cl) * lp.V3V3_MAX * att / (2 * math.sqrt(2))
-    return ESR_XTAL * i_x ** 2
+def stray_range():
+    """Stray capacitance per OSC pin (low, high): the pin's CIO plus pad and track, up to DS13560's 10 pF estimate."""
+    return C_PIN + C_TRACE, C_STRAY
 
 
-def rext_needed():
-    """Smallest REXT that brings the full-rail drive bound to 80 % of the rating."""
-    r = 0.0
-    while drive_level(r) > 0.8 * DL_XTAL:
-        r += 10
-    return r
+def cl_seen(cs):
+    """Load capacitance the crystal sees with stray cs on each pin (DS13560 p84: the stray adds to CL1 and CL2)."""
+    c1, c2 = val("CX1") + cs, val("CX2") + cs
+    return c1 * c2 / (c1 + c2)
+
+
+def freq_error(cs):
+    """Worst total HSE frequency error: load pull from the specified CL, tolerance, temperature, ageing."""
+    pull = C1_XTAL / 2 * (1 / (C0_XTAL + cl_seen(cs)) - 1 / (C0_XTAL + CL_XTAL))
+    return abs(pull) + F_TOL + F_TEM + F_AGE * AGE_YEARS, pull
+
+
+def drive_level(cx, cs):
+    """Upper bound of the crystal drive with the full 3.3 V swing on OSC_IN: motional current w * V * (C_IN + 2 C0),
+    C_IN = cx + cs (Pierce node, C0 carries the anti-phase OSC_OUT swing), at the maximum ESR."""
+    i_m = 2 * math.pi * F_HSE * (cx + cs + 2 * C0_XTAL) * lp.V3V3_MAX / (2 * math.sqrt(2))
+    return ESR_XTAL * i_m ** 2
 
 
 def checks():
@@ -145,11 +161,15 @@ def checks():
     g = 4 * ESR_XTAL * (2 * math.pi * F_HSE) ** 2 * (C0_XTAL + CL_XTAL) ** 2
     out.append(at_most("MC-04", "crystal gm_crit / Gm critical max", g / GM_CRIT_MAX, 0.5, "",
                        f"gm_crit {1e3 * g:.2f} mA/V"))
-    cl = val("CX1") * val("CX2") / (val("CX1") + val("CX2")) + C_STRAY
-    out.append(at_most("MC-04", "load capacitance error / CL", abs(cl - CL_XTAL) / CL_XTAL, 0.10, "",
-                       f"{1e12 * cl:.1f} pF seen by the crystal"))
-    # drive level: the full-rail bound (drive_level(), in the report) is over the 100 µW rating, so MC-04 measures it
-    # at bring-up and REXT (fitted 0 Ω) trims it (AN2867)
+    for cs in stray_range():
+        err, pull = freq_error(cs)
+        out.append(at_most("MC-04", f"HSE frequency error, {1e12 * cs:.1f} pF stray per pin / limit", err / F_ERR_MAX, 1.0,
+                           "", f"CL {1e12 * cl_seen(cs):.1f} pF, pull {1e6 * pull:+.0f} ppm, total ±{1e6 * err:.0f} ppm"))
+    cs = stray_range()[1]
+    d, d_ref = drive_level(val("CX1"), cs), drive_level(CX_REF, cs)
+    out.append(at_most("MC-04", "crystal drive bound / WeAct reference (2 x 10 pF, no REXT)", d / d_ref, 1.0, "",
+                       f"full-rail bound {1e6 * d:.0f} µW against the {1e6 * DL_XTAL:.0f} µW rating (reference "
+                       f"{1e6 * d_ref:.0f} µW); accepted 2026-12-01"))
     out.append(at_most("MC-04", "crystal minimum temperature vs coldest use", T_XTAL_MIN, T_BOX_MIN, "°C"))
     out.append(at_least("MC-04", "CX1 rating / +3V3 max", part("CX1")["voltage_v"] / v_hi, 2.0, ""))
 
@@ -208,10 +228,10 @@ def report():
     lines += ["", f"VDD ferrite current {1e3 * i_vdd():.0f} mA, drop {1e3 * i_vdd() * r_fb:.0f} mV.",
               f"Rejected: VREF+ on its own ferrite from +3V3 (#37) sits up to "
               f"{1e3 * (i_vdd() - I_REF_ADC) * r_fb:.0f} mV above VDDA, against VREF+ ≤ VDDA (DS13560 Table 61).",
-              f"Crystal drive level with REXT 0 Ω and full-rail swing (upper bound): {1e6 * drive_level():.0f} µW "
-              f"against {1e6 * DL_XTAL:.0f} µW. Bring-up measures the OSC_OUT swing; if the drive is over 80 µW, REXT "
-              f"replaces its 0 Ω (the full-rail bound would need {rext_needed() / 1e3:.1f} kΩ) and the start-up "
-              f"margin is re-checked on the bench (MC-04).", ""]
+              f"Crystal drive, full-rail upper bound at the maximum ESR: {1e6 * drive_level(val('CX1'), C_STRAY):.0f} µW "
+              f"against the {1e6 * DL_XTAL:.0f} µW rating, {1e6 * drive_level(CX_REF, C_STRAY):.0f} µW in the WeAct "
+              f"reference design. The bound is not met by calculation; MC-04 accepts it against the reference "
+              f"(2026-12-01). REXT stays 0 Ω: above about 180 Ω it costs the gm_crit margin (review 2026-12-01 S2).", ""]
     lines += ["| Req | Check | Value | Limit | Result | Note |", "|---|---|---|---|---|---|"]
     lines += [c.line() for c in checks()]
     lines += ["", "Assumptions still open:"]

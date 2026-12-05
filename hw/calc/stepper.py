@@ -1,5 +1,5 @@
 """Stepper Channels and motor supply (REQ-ST): component values and checks for stepper_channel.kicad_sch (one TMC2209,
-instantiated per channel) and stepper_supply.kicad_sch (one TPS259470L eFuse per board).
+instantiated per channel) and stepper_supply.kicad_sch (one TPS259470A eFuse per board).
 
 Run `python hw/calc/stepper.py` for the report that goes into the design note; the tests assert every check.
 Application circuits: TMC2209 Rev 1.03 Figure 3.1 p11 (standard application), chapter 8 p49 (sense resistors), 4.3 p17
@@ -56,7 +56,7 @@ IRM_H = ds(50e-9, "A", S_TVSH, "2 May 2024 p4 Table 6 IRM max at VRWM")
 VCL_H = ds(70, "V", S_TVSH, "2 May 2024 p4 Table 6 VCL max at IPPM = 3 A, 8/20 µs")
 VESD_H = ds(23e3, "V", S_TVSH, "2 May 2024 p3 Table 5 VESD IEC 61000-4-2 contact discharge")
 
-# ---------------------------------------------------------------- motor supply eFuse: TPS259470L
+# ---------------------------------------------------------------- motor supply eFuse: TPS259470A
 VIN_EF_ABS = ds(28, "V", S_EF, "SLVSFC9C p7 6.1 VIN max")
 VIN_EF_OP = ds(23, "V", S_EF, "SLVSFC9C p8 6.3 VIN max")
 EN_MAX = ds(5, "V", S_EF, "SLVSFC9C p8 6.3 VEN/UVLO max")
@@ -105,7 +105,7 @@ CHANNEL = {  # stepper_channel.kicad_sch, one per Stepper Channel
     "DHE": ("C477994", None),  # #81: motor output capacitors (Figure 3.4) and the home input ESD clamp
 }
 SUPPLY = {  # stepper_supply.kicad_sch, one per board; RILM is two resistors in parallel, value per board
-    "U1": ("C3662793", None), "CIN": ("C307331", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
+    "U1": ("C3662799", None), "CIN": ("C307331", 100e-9), "CEO": ("C29823", 4.7e-6),  # #172: >= 1 uF at OUT
     "RILMA": ("C25867", 1.5e3), "RILMB": ("C25867", 1.5e3),  # Base: 750 Ω; Extension: 2 x 3.3 kΩ (C25890) = 1.65 kΩ
     "CDVDT": ("C1538", 4.7e-9), "CTMR": ("C1538", 4.7e-9),
     "REN": ("C25741", 100e3), "RFLT": ("C25744", 10e3),

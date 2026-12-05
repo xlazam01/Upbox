@@ -1,4 +1,4 @@
-"""Fan Output sheet (REQ-FN): the optional 4-wire fan on the Base Unit. A TPS259470L eFuse switches and protects the
+"""Fan Output sheet (REQ-FN): the optional 4-wire fan on the Base Unit. A TPS259470A eFuse switches and protects the
 fan's 12 V, a 2N7002 current-limited sink drives the fan PWM pin, and the tach input copies the stepper home input.
 
 Parts and values are DESIGN in hw/calc/fan_output.py (CODES below must match it), part data from hw/parts.toml.
@@ -17,13 +17,13 @@ R0402, C0402, C0805 = ("Resistor_SMD:R_0402_1005Metric", "Capacitor_SMD:C_0402_1
 C1206 = "Capacitor_SMD:C_1206_3216Metric"
 
 # role -> LCSC, as in DESIGN of hw/calc/fan_output.py
-CODES = {"U1": "C3662793", "CIN": "C307331", "RILMA": "C25900", "RILMB": "C25867", "CDVDT": "C1538", "CTMR": "C1538",
+CODES = {"U1": "C3662799", "CIN": "C307331", "RILMA": "C25900", "RILMB": "C25867", "CDVDT": "C1538", "CTMR": "C1538",
          "REN": "C25741", "RFLT": "C25744", "COUT": "C29823", "DOUT": "C8598",
          "RPU": "C25744", "Q1": "C8545", "RS": "C25104",
          "RTPU": "C25744", "RTS": "C25744", "DT": "C19077442", "CT": "C15195"}
 
 NOTE = """Fan Output
-Purpose: optional 4-wire fan (#83): TPS259470L eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, latched off on a fault, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 6.2 V zener and filter.
+Purpose: optional 4-wire fan (#83): TPS259470A eFuse on the fan's 12 V (0.45-0.62 A, RILM R2 + R3 = 6.2k, firmware latches it off through EN on FLT, off at power-up), 2N7002 open-drain PWM sink current-limited by R7 330R (survives 12 V on the pin), tach input with pull-up, series resistor, 6.2 V zener and filter.
 Requirements: FN-01, FN-02, FN-03, FN-04, FN-05, FN-06, FN-07, FN-09, FN-10 (docs/requirements/REQ-FN-fan-output.md)
 Status: REVIEW
 Interface: FAN_EN, FAN_PWM, FAN_TACH_CONN (in); FAN_FLT, FAN_TACH, FAN_VP, FAN_PWM_CONN (out); +12V_IN, +3V3, GND (system rails)
@@ -42,7 +42,7 @@ NORMAL OPERATION
 - Firmware keeps the fan off unless "fan fitted" is set. By default it ramps the duty from 40 °C to 100 % at 48 °C, and runs at full speed on a stepper driver overtemperature prewarning.
 
 FAULTS AND HOW THE BLOCK REACTS
-- Overload or short: the eFuse limits at 0.45–0.62 A, latches off and reports on FAN_FLT. Firmware restarts it at most three times, then reports the fan failed.
+- Overload or short: the eFuse limits at 0.45–0.62 A and reports on FAN_FLT; firmware latches it off through EN on FLT. Firmware restarts it at most three times, then reports the fan failed.
 - Stalled fan: tach below 10 % of nominal for 2 s raises an alarm.
 - A miswired cable with 12 V on any fan pin is survived indefinitely, and the MCU pins stay protected."""
 
@@ -72,7 +72,7 @@ def build():
         return part("Device:C", ref, role, val, at, 0, fp, **kw)
 
     # ---------------------------------------------------------------- eFuse
-    u = part("UpBox:TPS259470L", "U1", "U1", "TPS259470L", (150, 100), 0,
+    u = part("UpBox:TPS259470L", "U1", "U1", "TPS259470A", (150, 100), 0,
              "UpBox:Texas_RPW0010A_VQFN-HR-10_2x2mm_P0.5mm",
              txt={"Reference": (-6, -7.5, "left"), "Value": (3, 12, "left")})
     vin, en, ovlo, out = u.pin(5), u.pin(1), u.pin(2), u.pin(6)
