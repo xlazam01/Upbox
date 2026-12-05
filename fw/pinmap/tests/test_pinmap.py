@@ -109,3 +109,18 @@ def test_pin_list_has_every_position(kv, board):
     rows = json.loads(pinmap.gen_pin_list(kv, board, G0B1))["pins"]
     assert [r["number"] for r in rows] == list(range(1, 65))
     assert {r["name"] for r in rows if r["number"] in (43, 44)} == {"PA11 [PA9]", "PA12 [PA10]"}
+
+def test_netlist_compare(tmp_path):
+    f = tmp_path / "net.xml"
+    f.write_text('<export><nets>'
+                 '<net name="/mcu/FAN_TACH"><node ref="U801" pin="1"/></net>'
+                 '<net name="Net-(U801-PD5)"><node ref="U801" pin="55"/><node ref="R806" pin="1"/></net>'
+                 '<net name="/TMC_UART"><node ref="R806" pin="2"/></net>'
+                 '<net name="/WRONG"><node ref="U801" pin="2"/></net>'
+                 '</nets></export>', encoding="utf-8")
+    rows = [{"number": 1, "name": "PC11", "type": "I/O", "net": "FAN_TACH"},
+            {"number": 55, "name": "PD5", "type": "I/O", "net": "TMC_UART"},
+            {"number": 2, "name": "PC12", "type": "I/O", "net": "RIGHT"}]
+    errors, notes = pinmap.check_netlist(rows, *pinmap.netlist_pins(f))
+    assert [e.split(":")[0] for e in errors] == ["pin 2 PC12"]
+    assert "through R806" in notes[0]

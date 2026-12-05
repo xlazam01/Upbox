@@ -27,7 +27,8 @@ PY="C:/Program Files/KiCad/10.0/bin/python.exe"
 
 ## Notes
 
-- `apply` writes every stale file, also block-test boards under `hw/blocktest/` that were already behind before your edit. Unless the block test is the task, restore those with `git checkout -- <board>` and say so.
+- `apply` writes every stale file, also block-test boards under `hw/blocktest/` that were already behind before your edit. Unless the block test is the task, restore those with `git checkout -- <board>` and say so. If the edit changed a part on that block test's schematic (a value, an LCSC code), still run `pcbgen.py hw/blocktest/<x> --check` and commit its `out/summary.txt`: CI's board-checks compares the parity counts in it (PR #254 failed on this).
+- ERC: `kicad-cli sch erc --severity-all` also lists excluded items. The 105 `label_dangling` items on the root sheet are the known exclusions (review 2026-12-01); a plain `kicad-cli sch erc` reports 0. Don't take the `--severity-all` count as real warnings.
 - The hand board `hw/base_unit_hand/base_unit_unlocked.kicad_pcb` is not regenerated here: see the `hand-board` skill.
 - The check also copies `fw/pinmap/` (blocks read `board_pins.toml`) and `docs/requirements/` (schgen reads the Summary column for the requirement table on each block sheet) and hashes them with `hw/` as inputs.
 - A board difference can be either a changed input or a hand edit made in KiCad. The text summary lists each moved footprint, so ask the user which one it is when the move isn't explained by the edit.

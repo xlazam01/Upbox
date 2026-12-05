@@ -4,6 +4,7 @@ firmware pin header and the MCU pin list for the schematic generator.
 
     python fw/pinmap/pinmap.py           # check, then write the generated files
     python fw/pinmap/pinmap.py --check   # check, and fail if a generated file is out of date (CI)
+    python fw/pinmap/pinmap.py --netlist NET.xml   # compare hw/pins/mcu_pins.json with U801's nets in a schematic
 """
 import json
 import pathlib
@@ -230,7 +231,54 @@ def gen_pin_list(kv, board, g0b1):
                        "link": [{"pin": n, "net": link[n]} for n in sorted(link)]}, indent=1, ensure_ascii=False) + "\n"
 
 
+def netlist_pins(path, ref="U801"):
+    """({pin number: net} of the MCU, {net: [(ref, other net)]} of 2-pin resistors) from a kicadxml netlist.
+    Net names lose their sheet path ('/mcu/TMC_UART' -> 'TMC_UART')."""
+    mcu, by_ref = {}, {}
+    for n in ET.parse(path).getroot().iter("net"):
+        name = n.get("name").split("/")[-1]
+        for nd in n.iter("node"):
+            if nd.get("ref") == ref:
+                mcu[int(nd.get("pin"))] = name
+            by_ref.setdefault(nd.get("ref"), []).append(name)
+    series = {}
+    for r, nets in by_ref.items():
+        if re.fullmatch(r"R\d+", r) and len(nets) == 2:
+            series.setdefault(nets[0], []).append((r, nets[1]))
+            series.setdefault(nets[1], []).append((r, nets[0]))
+    return mcu, series
+
+
+def check_netlist(rows, mcu, series):
+    """Every .ioc label against the schematic net on its MCU pin, through one series resistor if there is one.
+    Returns (errors, notes)."""
+    errors, notes = [], []
+    for row in rows:
+        num, label, sch = row["number"], row["net"], mcu.get(row["number"])
+        if label is None:
+            if sch and not sch.startswith(("Net-(", "unconnected-")) and sch not in POWER_NETS and row["type"] == "I/O":
+                notes.append(f"pin {num} {row['name']}: no .ioc label, schematic net {sch}")
+            continue
+        if sch == label:
+            continue
+        via = [r for r, other in series.get(sch, []) if other == label]
+        if via:
+            notes.append(f"pin {num} {row['name']}: {label} through {via[0]} (net {sch} on the pin)")
+        else:
+            errors.append(f"pin {num} {row['name']}: .ioc label {label}, schematic net {sch}")
+    return errors, notes
+
+
 def main(argv):
+    if "--netlist" in argv:
+        rows = json.loads(PIN_LIST.read_text(encoding="utf-8"))["pins"]
+        errors, notes = check_netlist(rows, *netlist_pins(argv[argv.index("--netlist") + 1]))
+        for n in notes:
+            print("note:", n)
+        for e in errors:
+            print("ERROR:", e)
+        print(f"netlist vs pin map: {len(rows)} pins, {len(errors)} mismatch(es)")
+        return 1 if errors else 0
     kv, board = parse_ioc(), load_board()
     g0b1, g0b0 = load_st(G0B1_XML), load_st(G0B0_XML)
     errors = check(kv, board, g0b1, g0b0)
