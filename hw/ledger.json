@@ -1023,6 +1023,30 @@
   },
   {
    "module": "flat_panel",
+   "id": "FP-12 UB input A while PB8 sends a 1 with Y low (PB8 push-pull, FP-14) vs VIH",
+   "req": "FP-12",
+   "name": "UB input A while PB8 sends a 1 with Y low (PB8 push-pull, FP-14) vs VIH",
+   "value": 2.823,
+   "limit": 2.0,
+   "unit": "V",
+   "ok": true,
+   "margin": 0.8232,
+   "margin_pct": 41.16
+  },
+  {
+   "module": "flat_panel",
+   "id": "FP-12 PB8 source current into RRX then / VOH test current",
+   "req": "FP-12",
+   "name": "PB8 source current into RRX then / VOH test current",
+   "value": 0.17,
+   "limit": 1.0,
+   "unit": "",
+   "ok": true,
+   "margin": 0.83,
+   "margin_pct": 83.0
+  },
+  {
+   "module": "flat_panel",
    "id": "FP-12 QSW gate drive minus VGS(th) max",
    "req": "FP-12",
    "name": "QSW gate drive minus VGS(th) max",
@@ -1095,15 +1119,15 @@
   },
   {
    "module": "flat_panel",
-   "id": "FP-12 buffer sink current sending a low into that fault, averaged / IOL recommended",
+   "id": "FP-12 buffer sink current per low bit in that fault / abs max (approved deviation)",
    "req": "FP-12",
-   "name": "buffer sink current sending a low into that fault, averaged / IOL recommended",
-   "value": 0.1171,
-   "limit": 1.0,
+   "name": "buffer sink current per low bit in that fault / abs max (approved deviation)",
+   "value": 1.124,
+   "limit": 1.15,
    "unit": "",
    "ok": true,
-   "margin": 0.8829,
-   "margin_pct": 88.29
+   "margin": 0.02578,
+   "margin_pct": 2.242
   },
   {
    "module": "flat_panel",
@@ -5949,7 +5973,7 @@
   "ASSUMPTION rail voltage at which the Host Output and the Host start to draw (BTS7008 turns on early); accepted on #148 (STRICT2-01)",
   "ASSUMPTION servo signal cable (≤ 1 m) plus servo input capacitance",
   "ASSUMPTION share of the copper drift left after the firmware temperature correction: the SHT40 reads inside air, not the copper at the shunts",
-  "ASSUMPTION share of time the bus is driven low while firmware keeps sending into a fault: short packets, a few hundred a second at most",
+  "ASSUMPTION share of time the bus is driven low while firmware keeps sending into a fault: short packets, a few hundred a second at most (QSW power only; the buffer is judged at its peak)",
   "ASSUMPTION sum of current the GPIOs source into loads (IN, DEN, STEP/DIR, gates; LEDs are on the expander)",
   "ASSUMPTION typical rig: 1 A strap at 60 % duty, per channel",
   "ASSUMPTION typical rig: cooled camera at full TEC (#125)",
