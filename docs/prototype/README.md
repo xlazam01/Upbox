@@ -140,14 +140,14 @@ a reference or an LCSC code. To move a part between JLC and hand, change its `ro
 forces Standard PCBA), top side, 2 or 5 boards assembled (2 chosen 2026-12-01), tooling holes added by JLC. Vias are plugged, the only
 free option on 4 layers (tented is not offered). "Remove Mark" is selected, and it is free. "Confirm Parts Placement" is on ($0.45): JLC engineers check placement and polarity before soldering. Build time: PCB 3 days and assembly 3–4 days at no charge; the 2–3 day option costs $66.20.
 
-**Placement corrections** in `proto_bom.py`, all checked in JLC's 2D preview on 2026-12-01:
+**Placement corrections** in [`hw/jlc_cpl_fixes.toml`](../../hw/jlc_cpl_fixes.toml) (read by `proto_bom.py` and `hw/tools/fab/fab.py`, #261), all checked in JLC's 2D preview on 2026-12-01:
 - **Rotation, by footprint:** SOT-23 +180°, SOIC-8 +270°, CP_Elec +180°.
 - **Rotation, by part:** IRFS7430 (C500543) +180°. IPB017 on the same footprint needs none.
 - **Centre:** TO-263-7_TabPin4 moves by −1.875 mm along the lead axis, because KiCad's origin is not the package centre.
 - **Hand fix in the 2026-12-01 order:** Q201 and Q204 (IRFS7430) were also moved by hand in JLC's placement viewer
   (MartinLaza), roughly 1–2 mm further toward their leads, so the body sits inside the silkscreen outline. JLC keeps
   that edit in the order. The CPL in `jlc/` does not contain it: JLC's download gives only the BOM, and the viewer
-  shows no exact numbers. **Re-check Q201/Q204 in the viewer on any re-upload.** JLC's "Confirm Parts Placement" is
+  shows no exact numbers. It is a `[[pending]]` entry in `hw/jlc_cpl_fixes.toml`, and `fab.py` builds no release until it is measured. **Re-check Q201/Q204 in the viewer on any re-upload.** JLC's "Confirm Parts Placement" is
   on for this order, so JLC's engineers also check placement and polarity.
 
 **Before upload, check JLC's placement preview** (final review §5.4) for:

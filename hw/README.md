@@ -12,6 +12,7 @@ KiCad hardware design for the Base Unit and Extension Module, generated from cod
 | `datasheets/` | Datasheets the calculations cite (SCH-CAL-03) |
 | `lib/` | Project symbol and footprint libraries (`UpBox.kicad_symdir`, `UpBox.pretty`), only for parts with no fitting stock symbol or footprint (SCH-PRT-01 option 3) |
 | `parts.toml` | Approved parts (ADR 0005) |
-| `tools/` | `schgen` generator, `schcheck` rule checker, `parts` checks |
+| `jlc_cpl_fixes.toml` | JLC placement corrections (rotation, centre) checked in JLC's 2D preview; the CPL is fixed here, never in JLC's viewer (#261) |
+| `tools/` | `schgen` generator, `schcheck` rule checker, `parts` checks, `ledger` (#260), `tidy` hand-board tools (#262), `fab` order gate (#261) |
 
 Every `build.py` under `hw/` runs in CI; the output must match the commit, pass KiCad ERC with no errors or warnings, schcheck, and the parts check.

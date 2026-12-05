@@ -29,3 +29,6 @@ hw/*.variant-*/
 hw/**/.history/
 hw/**/*-backups/
 hw/**/*.lck
+
+# fab.py: fabrication packages, kept outside git (#261)
+release/

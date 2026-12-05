@@ -14,10 +14,8 @@ a different LCSC code) or a `jlc` part has no LCSC code.
 kicad-cli comes from $KICAD_CLI, the PATH, or the default KiCad 10 install folder."""
 import argparse
 import csv
-import math
 import os
 import pathlib
-import re
 import shutil
 import subprocess
 import sys
@@ -29,51 +27,20 @@ SCH = ROOT / "hw/base_unit_hand/base_unit_unlocked.kicad_sch"
 SPLIT = ROOT / "docs/prototype/bom-split.csv"
 OUT = ROOT / "docs/prototype/jlc"
 FEE_USD = 3.07  # JLC Economic PCBA feeder fee per unique Extended part (parts.toml header, read 2026-10-27)
-# KiCad footprint orientation vs JLC's part models, checked in JLC's 2D placement preview on 2026-12-01 (board pads
-# against JLC's pin-1 marker). Degrees added to KiCad's rotation. Footprints not listed matched as exported:
-# D_SMA, D_SMC, D_SOD-123, D_SOD-323, LED_0603/0805, the RPW/DRR project footprints, USB-C, chip R/C/L/F.
-ROTATION_OFFSETS = [
-    (re.compile(r"^SOT-23$"), 180),        # Q203, Q301, Q401, Q1801: two leads landed on the single-pad side
-    (re.compile(r"^SOIC-8_"), 270),        # U2001: leads across the pad columns, pin 1 a corner off
-    (re.compile(r"^CP_Elec_"), 180),       # electrolytics: JLC's "+" on the KiCad "-" pad
-]
+# JLC's rotation and centre corrections live in hw/jlc_cpl_fixes.toml (#261), shared with hw/tools/fab/fab.py.
+sys.path.insert(0, str(ROOT / "hw/tools/fab"))
+import jlcfix  # noqa: E402
+
+FIXES = jlcfix.load()
 
 
-# Footprints whose origin is not the package centre JLC places by: local offset (x, y) in mm of the package centre
-# (F.Fab outline centre) from the KiCad origin, before rotation. TO-263-7_TabPin4: outline x -10.2 .. 6.45.
-CENTER_OFFSETS = [
-    (re.compile(r"^TO-263-7_TabPin4$"), (-1.875, 0.0)),   # Q201, Q202, Q204: JLC's part sat 1.9 mm toward the tab
-]
-
-
-def jlc_center(footprint, x, y, rot):
+def jlc_center(footprint, x, y, rot, lcsc="", fixes=None):
     """KiCad origin (x, y in mm, y up as in the position file) -> package centre for the JLC CPL."""
-    for rx, (lx, ly) in CENTER_OFFSETS:
-        if rx.search(footprint):
-            a = math.radians(rot)
-            # KiCad rotates counter-clockwise on screen; local y points down on the board, the CPL's y up
-            dx = lx * math.cos(a) + ly * math.sin(a)
-            dy_down = -lx * math.sin(a) + ly * math.cos(a)
-            return x + dx, y - dy_down
-    return x, y
+    return (fixes or FIXES).centre(footprint, x, y, rot, lcsc)
 
 
-# Per LCSC part, where JLC's model differs from others on the same footprint (checked in the 2D preview 2026-12-01).
-ROTATION_BY_LCSC = {
-    "C500543": 180,   # IRFS7430 (Q201, Q204): leads landed on the tab pad; IPB017 (C3289286) on the same footprint is right
-}
-
-
-def jlc_rotation(footprint, rot, lcsc=""):
-    if lcsc in ROTATION_BY_LCSC:
-        rot += ROTATION_BY_LCSC[lcsc]
-        return 180.0 if (rot + 180) % 360 - 180 == -180 else (rot + 180) % 360 - 180
-    for rx, add in ROTATION_OFFSETS:
-        if rx.search(footprint):
-            rot += add
-            break
-    rot = (rot + 180) % 360 - 180
-    return 180.0 if rot == -180 else rot
+def jlc_rotation(footprint, rot, lcsc="", fixes=None):
+    return (fixes or FIXES).rotation(footprint, rot, lcsc)
 
 
 def kicad_cli():
@@ -84,12 +51,12 @@ def kicad_cli():
     sys.exit("kicad-cli not found: set KICAD_CLI")
 
 
-def export(tmp):
+def export(tmp, board=BOARD, sch=SCH):
     cli = kicad_cli()
     pos, bom = tmp / "pos.csv", tmp / "bom.csv"
-    subprocess.run([cli, "pcb", "export", "pos", str(BOARD), "--format", "csv", "--units", "mm", "--side", "both",
+    subprocess.run([cli, "pcb", "export", "pos", str(board), "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", str(pos)], check=True, capture_output=True)
-    subprocess.run([cli, "sch", "export", "bom", str(SCH), "--fields", "Reference,Value,Footprint,LCSC,${DNP}",
+    subprocess.run([cli, "sch", "export", "bom", str(sch), "--fields", "Reference,Value,Footprint,LCSC,${DNP}",
                     "--group-by", "", "-o", str(bom)], check=True, capture_output=True)
     return read_csv(pos), read_csv(bom)
 
@@ -99,7 +66,7 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def filter_split(split, pos, bom):
+def filter_split(split, pos, bom, fixes=None):
     """Returns (bom_rows, cpl_rows, errors). bom_rows: one per LCSC code with its designators."""
     errors = []
     sch = {r["Reference"]: r for r in bom}
@@ -134,10 +101,10 @@ def filter_split(split, pos, bom):
                                             "Footprint": s["Footprint"].split(":")[-1], "LCSC": s["LCSC"]})
         line["Designator"].append(ref)
         p = placed[ref]
-        cx, cy = jlc_center(line["Footprint"], float(p["PosX"]), float(p["PosY"]), float(p["Rot"]))
+        cx, cy = jlc_center(line["Footprint"], float(p["PosX"]), float(p["PosY"]), float(p["Rot"]), s["LCSC"], fixes)
         cpl.append({"Designator": ref, "Mid X": f"{cx:.4f}mm", "Mid Y": f"{cy:.4f}mm",
                     "Layer": p["Side"].capitalize(),
-                    "Rotation": f"{jlc_rotation(line['Footprint'], float(p['Rot']), s['LCSC']):g}"})
+                    "Rotation": f"{jlc_rotation(line['Footprint'], float(p['Rot']), s['LCSC'], fixes):g}"})
     bom_rows = [{**v, "Designator": ",".join(v["Designator"])} for v in lines.values()]
     return bom_rows, cpl, errors
 
