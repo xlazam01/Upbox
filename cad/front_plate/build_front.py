@@ -2,7 +2,7 @@
 
 Usage:  python -I cad/front_plate/build_front.py [--eval]
 
-Writes front_<variant>.sc / .step / .3mf next to this file. --eval builds and measures, writes nothing.
+Writes front_<variant>.sc / .step / .3mf next to this file; the 3MF lies on its print face, ready to slice. --eval builds and measures, writes nothing.
 
 Frames
 - Plate frame (the model): X = board x - 49.5 (the board is centred in the 1455L1201), Z = height above the
@@ -92,7 +92,7 @@ def micro_fit(label, x, w):
     return cuts, [cx, -T, r(z0)]
 
 
-def build(variant):
+def build(variant, export=False):
     cmds = [
         {"command": "solid.box", "params": {"name": "Plate", "body_name": f"Front_{variant}",
                                             "length": W, "width": T, "height": H, "center": [0, -T / 2, 0]}},
@@ -140,6 +140,9 @@ def build(variant):
         {"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C, "edges": rims}},
     ]
     cmds.append({"command": "body.print_face", "params": {"body": f"Front_{variant}", "point": [0, -T, -12.5]}})
+    if export:   # the 3MF lies on its print face (the labelled outer face) at Z = 0, ready for the slicer
+        cmds.append({"command": "file.export", "params": {"path": (HERE / f"front_{variant}.3mf").as_posix(),
+                                                           "lay_on_print_faces": True}})
     return {"commands": cmds}
 
 
@@ -161,7 +164,7 @@ def expected(variant):
 def main():
     do_eval = "--eval" in sys.argv
     for variant in ("rca", "molex"):
-        script = build(variant)
+        script = build(variant, export=not do_eval)
         p = HERE / f"front_{variant}.json"
         p.write_text(json.dumps(script, indent=1), encoding="utf-8")
         print(f"{variant}: expected volume before labels {expected(variant):.1f} mm3")
@@ -169,7 +172,7 @@ def main():
             args = [CLI, "eval", str(p)]
         else:
             args = [CLI, "run", str(p), "--save", str(HERE / f"front_{variant}.sc"),
-                    "--out", str(HERE / f"front_{variant}.step"), "--out", str(HERE / f"front_{variant}.3mf")]
+                    "--out", str(HERE / f"front_{variant}.step")]
         r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
         print(r.stdout[-3000:], r.stderr[-3000:])
         if r.returncode:

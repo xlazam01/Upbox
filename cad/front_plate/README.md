@@ -48,7 +48,7 @@ The edges follow the print orientation, as print-check advises: edges that run t
 
 ## Print
 
-- Print the outer face down (`--up=+y` in the file's frame) for a smooth front. No supports.
+- The 3MFs come laid flat, with the labelled outer face on the bed at Z = 0, for a smooth front. No supports. The STEP stays in the box frame.
 - The labels are debossed 0.4 mm into the bed face (Arial Bold, 2.6 mm caps), leaving 1.1 mm of plate behind them. Their roofs are 30 bridges, all under 0.8 mm wide.
 - printcheck reports "too thin" groups at the letter tips: the acute inside corners of M, W, A, N and 2. Those wedges taper to zero by their shape, and a slicer drops the last fraction of a millimetre. Accepted.
 - printcheck's small "ledges" (184 on the RCA plate, 252 on the Micro-Fit one) are all the 45° bed-side chamfer facets, 0.04 to 0.32 mm above the bed. The mesh makes them read as 42-43°.
