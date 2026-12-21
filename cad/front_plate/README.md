@@ -27,13 +27,13 @@ Rebuild with `python -I cad/front_plate/build_front.py`.
 
 | | Original | This front |
 |---|---|---|
-| Outside | bezel 106.13 × 33.63 | 106.13 × 33.63, R3 corners |
-| Skirt over the tube | 6.00 deep, 1.50 rim | 6.0 deep, 1.415 wall over a 103.30 × 30.81 pocket (tube 103.00 × 30.51 + 0.15 per side) |
+| Outside | bezel 106.13 × 33.63, R5.5 corners | the same |
+| Skirt over the tube | 6.00 deep, 1.50 rim, R4 inside | 6.0 deep, 1.415 wall over a 103.30 × 30.81 pocket with R4.15 corners (tube 103.00 × 30.51 with R4 corners, + 0.15 per side) |
 | Front | 1.50 aluminium plate in a 1.60 recess, ~1.40 bezel web behind it | 1.5 wall, its inner face on the tube end |
 | Screws | 4 × #6 thread-forming, Ø4.2 with 82° countersink to Ø5.84, on 95.00 × 22.48 | the same, into the same corner bosses |
 
 - **The inner face sits on the tube end**, which is where board.toml's panel gap already puts the panel: 1.0 mm from the edge of the 118 mm board, centred in the 120 mm tube. The original bezel web would push a plate 1.4 mm further out, so there is no web here.
-- **Pocket corners are R0.5.** They still clear a perfectly sharp tube corner. With 0.15 mm clearance per side, any radius up to 0.51 fits.
+- **The radii come from the drawing's vector geometry.** The tube's outer corners measure R4.03. The bezel measures R5.5 outside and R4.04 inside its skirt. So the pocket's R4.15 corners are concentric with the tube's and keep the 0.15 mm gap all round. The drawing gives only the outside sizes as dimensions.
 
 ## Openings
 
@@ -55,8 +55,8 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 Edges are chosen by the print orientation, as print-check advises: edges along the build direction are filleted, edges in the layer plane are chamfered.
 
 - **Fillets:**
-  - R3 on the outside corners.
-  - R0.5 in the pocket corners and in every Micro-Fit window and notch corner.
+  - R5.5 on the outside corners and R4.15 in the pocket corners, as the bezel.
+  - R0.5 in every Micro-Fit window and notch corner.
   - R0.3 where a notch meets its window.
 - **Chamfers:**
   - C0.6 on the front rim. It is the bumper edge, and it sits on the bed, so it also hides elephant foot.
@@ -79,7 +79,7 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 
 ## To verify on a sample (#19 / CONN open point 4)
 
-1. The tube's outside size and corner radius against the 103.30 × 30.81 pocket: the fit should be snug, not loose.
+1. The skirt fit on a real tube (103.30 × 30.81 pocket, R4.15 corners): snug, not loose.
 2. The tube wall thickness, and so the board-top height (top and bottom walls taken as equal).
 3. The Micro-Fit receptacle latch height and width: 11.8 mm and 4.4 mm were estimated from the counterpart envelope, not a Molex drawing.
 4. The RCA and 3.5 mm plug fit, with the largest plugs a builder is likely to use.

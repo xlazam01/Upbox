@@ -19,7 +19,7 @@
    "command": "solid.fillet",
    "params": {
     "name": "Corners",
-    "radius": 3.0,
+    "radius": 5.5,
     "edges": [
      [
       53.065,
@@ -45,47 +45,53 @@
    }
   },
   {
-   "command": "solid.box",
+   "command": "sketch.create",
+   "params": {
+    "name": "PocketSketch",
+    "plane": {
+     "origin": [
+      0,
+      7.0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -51.65,
+     -15.405000000000001
+    ],
+    "p1": [
+     51.65,
+     15.405000000000001
+    ],
+    "radius": 4.15
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
    "params": {
     "name": "TubePocket",
+    "sketch": "PocketSketch",
     "operation": "cut",
-    "length": 103.3,
-    "width": 7.0,
-    "height": 30.810000000000002,
-    "center": [
-     0,
-     3.5,
-     0
-    ]
-   }
-  },
-  {
-   "command": "solid.fillet",
-   "params": {
-    "name": "PocketCorners",
-    "radius": 0.5,
-    "edges": [
-     [
-      51.65,
-      3.0,
-      15.405000000000001
-     ],
-     [
-      51.65,
-      3.0,
-      -15.405000000000001
-     ],
-     [
-      -51.65,
-      3.0,
-      15.405000000000001
-     ],
-     [
-      -51.65,
-      3.0,
-      -15.405000000000001
-     ]
-    ]
+    "distance": 7.0
    }
   },
   {
