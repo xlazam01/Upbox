@@ -176,7 +176,7 @@ J10 1.5 A.
 | # | Test | Setup | Expected | Pass | Result J6 | J7 | J8 | J9 | J10 | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 5.1 | Off state | Channel off (Host: see 5.9) | Output < 0.1 V with a 10 kΩ load; IN ≤ 0.55 V (PO-07) | yes | | | | | | |
-| 5.2 | Switch on/off | `po n on` into 12 Ω | Output = +12V_IN − < 0.1 V; slew 0.16–0.39 V/µs (REQ-PO:15) | in range | | | | | | |
+| 5.2 | Switch on/off | `po n on` into 12 Ω | Output = +12V_IN − < 0.1 V; slew 0.16–0.39 V/µs (REQ-PO:15) | in range | 12.15 V, no load | 12.15 V, no load | 12.15 V, no load | 12.15 V, no load | 12.15 V, no load | on-state partial (2026-12-21): DMM 12.15 V on every output with all five on, +12V_IN ≈ 12.15 V (INA226 12.147 V), so the drop is below the DMM's 10 mV; 12 Ω load and slew not yet measured. Bring-up fw starts J6 (PA10) off |
 | 5.3 | IS reading vs meter | `den 1`, load 0.5 A, 1 A, rating; `is` | 0.101 V/A typ (1.5 kΩ / kILIS 14800, derived); kILIS ±4.3 % → ±5 % total incl. 1 % R. 7.95 mA/count (PO-04). Record the per-channel cal | ±5 % (≥ 1 A) | | | | | | |
 | 5.4 | Full-rating heat | Rating current for 10 min | Case temp logged; no thermal shutdown | no trip | | | | | | |
 | 5.5 | Firmware trips | 1.5 × rating for 10 ms → off; 1.1 × rating for 2 s → off (REQ-PO) | Off within the time ±20 % | yes | | | | | | |
@@ -192,7 +192,7 @@ J10 1.5 A.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 6.1 | VMOT off at reset | 12 V on | TP701 (VMOT) < 0.1 V (EN P00 pulled down by R704) | < 0.1 V | | |
-| 6.2 | VMOT on | `exp out` P00 = 1 | VMOT = +12V_IN − ≤ 0.2 V; rise ≤ 0.116 s (ST) | yes | | |
+| 6.2 | VMOT on | `exp out` P00 = 1 | VMOT = +12V_IN − ≤ 0.2 V; rise ≤ 0.116 s (ST) | yes | 12.13 V with P00 = 1, no load: drop ≈ 20 mV (2026-12-21) | rise time not measured; FLT stayed high |
 | 6.3 | **eFuse trip (U701)** | Electronic load ramp on VMOT | Trip 3.96–4.84 A (ILM R702‖R703 = 750 Ω); TP702 FLT goes low; with TPS259470**A**, firmware drops EN and the rail stays off (auto-retry suppressed) | in window, stays off | | |
 | 6.4 | Fit U1601 channel 1 | ENN high (default pull-up) | VMOT current < 10 mA idle | yes | | |
 | 6.5 | UART | `tmc 0 rd IFCNT`, `GCONF` | Answers at addr 0 (ch. 1) and addr 1 (ch. 2) | answers | | |
@@ -211,7 +211,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 7.1 | FAN_VP off at reset | 12 V on | J16 pin 2 < 0.1 V | yes | | |
-| 7.1a | FAN_VP on | `exp out 1 0x12` (P14 = 1), no fan | J16 pin 2 = +12V_IN − ≤ 0.2 V (DMM at J16.2 and TP203); FLT (P15) stays high | yes | | |
+| 7.1a | FAN_VP on | `exp out 1 0x12` (P14 = 1), no fan | J16 pin 2 = +12V_IN − ≤ 0.2 V (DMM at J16.2 and TP203); FLT (P15) stays high | yes | pass: 12.13 V, drop ≈ 20 mV, FLT high (2026-12-21) | no fan |
 | 7.2 | eFuse trip | `exp` P14 = 1, load ramp on J16.2 | Trip 0.45–0.62 A (ILM 6.2 kΩ); FLT (P15) low; firmware holds EN low | in window | | |
 | 7.3 | **Fan start current vs trip** (FN-02, ratio 0.997) | Real fan, 10 cold starts at 12 V and at 13.8 V | No trip in 10/10 starts; record start peak (must be < 0.45 A) | 10/10 | | |
 | 7.4 | PWM | `fan 50`, scope on J16 pin 4 | 25 kHz (21–28 kHz), low ≤ 0.8 V with the fan's pull-up (0.68 V calc) | yes | | |
@@ -222,7 +222,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 8.1 | FP_12V off at reset | 12 V on | J13.2 < 0.1 V | yes | | |
-| 8.1a | FP_12V on | `exp out 0 0x04` (P02 = 1), nothing on J13 | J13.2 = +12V_IN − ≤ 0.2 V (DMM at J13.2 and TP203); FLT (P03) stays high | yes | | |
+| 8.1a | FP_12V on | `exp out 0 0x04` (P02 = 1), nothing on J13 | J13.2 = +12V_IN − ≤ 0.2 V (DMM at J13.2 and TP203); FLT (P03) stays high | yes | pass: 12.13 V, drop ≈ 20 mV, FLT high (2026-12-21) | nothing on J13 |
 | 8.2 | eFuse trip (U902) | P02 = 1, load ramp on J13.2 | Trip 3.96–4.84 A; FLT (P03) low; firmware latch | in window | | |
 | 8.3 | OVLO | Supply 13.8 → 15.5 V | FP_12V on at 13.8 V, off between 13.94 and 14.95 V (FP) | yes | | |
 | 8.4 | **Servo bus, idle** (review 1.6, FP-12) | SERVO_DE = 0, then 1, no servo | Idle high ≥ 3.22 V at J13.4; MCU-side pin never above +3V3 | yes | | |
