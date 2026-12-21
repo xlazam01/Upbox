@@ -16,3 +16,4 @@ Scripts that are used more than once on `hw/base_unit_hand/base_unit_unlocked.ki
 | `silk_hand.py` | Silkscreen labels, pin names, logo (`MYLIB_LOGO`) | KiCad |
 | `sync_values.py` | Value-only schematic changes onto the board | KiCad |
 | `hand_schematic.py` | Copy of the generated schematic into the hand project (`hw/base_unit/build.py` runs it; `--check`) | any |
+| `mfg_audit.py` | Read-only manufacturing audit before a JLC order: vias, drills, rings, parts near the edge, fiducials, DNP/LCSC, polarity marks | KiCad |
