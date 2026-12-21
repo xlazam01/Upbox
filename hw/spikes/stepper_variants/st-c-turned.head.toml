@@ -1,0 +1,49 @@
+# Stepper Channel proposal C, "driver turned 90°": the block is turned so the driver's power row (VS, BRA/BRB, OA1,
+# OB1) faces the side the VMOT strip arrives on (board left) instead of the connector. The two 100 µF stand in a row
+# above the power row, + pads down, the nearer one 6.4 mm from VS22. The four coil lines leave sideways and turn down
+# to J12; OA2 leaves on the far side of the row and has to go round it.
+# Offsets are in the turned frame (block rotation 90): board x = 78.5 + dy, board y = 94.0 - dx.
+# Built for Stepper Channel 2 only; coil lines are left unrouted. Head file for mkroutes.py:
+#   python mkroutes.py st-c-turned.head.toml st-c-turned.toml
+
+[[block]]
+sheet = "Stepper_Channel_2"
+at = [78.5, 94.0]         # was [76.0, 93.0]
+rotation = 90             # was 180
+
+[placement.stepper_channel_2]
+place = [
+  { role = "CVS1", at = [10.0, -5.1], rotation = 0 },      # board (73.4, 84.0), + pad down at y 86.7
+  { role = "CVS4", at = [10.0, -12.5], rotation = 0 },     # board (66.0, 84.0), over the L4 strip from Stepper Supply
+  # the 470 pF and the home parts stay at J12, where proposal A has them
+  { role = "CMB2", at = [-10.5, -6.475], rotation = 0 },   # board (72.025, 104.5)
+  { role = "CMB1", at = [-10.5, -7.575], rotation = 0 },
+  { role = "CMA1", at = [-10.5, -10.875], rotation = 0 },
+  { role = "CMA2", at = [-10.5, -11.975], rotation = 0 },
+  { role = "DHE", at = [-10.6, -1.9], rotation = 180 },    # board (76.6, 104.6), at J12 pin 4
+  { role = "RHPU", at = [-10.3, -0.3], rotation = 180 },   # board (78.2, 104.3)
+  { role = "RHS", at = [-8.2, -0.3], rotation = 180 },     # board (78.2, 102.2)
+  { role = "DH", at = [6.7, 4.5], rotation = 180 },        # board (83.0, 87.3), 2.8 mm above where R3 has it (clear of CIO)
+  { role = "CH", at = [6.7, 2.2], rotation = 90 },         # board (80.7, 87.3), beside DH
+]
+copper = [
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [5.4, -7.1, 9.2, -3.1], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [6.6, 8.2], rows = [-6.6, -3.6], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [5.4, -14.5, 9.2, -10.5], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
+  { kind = "vias", role = "CVS4", pad = "1", cols = [6.6, 8.2], rows = [-14.0, -11.0], name = "VMOT caps 2 vias" },
+  # L4: a bar under both + pads, a short feed down to the VS22 vias, a column on to the VS28 vias, the strip from Stepper Supply
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [5.2, -16.0, 9.2, -3.5], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.0, -5.9, 9.2, -1.9], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-4.6, -5.9, 5.2, -3.0], priority = 2, solid = true, name = "VMOT feed L {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [9.0, -16.0, 66.5, -13.5], priority = 2, solid = true, name = "VMOT strip {sheet}" },
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [10.6, -16.1, 14.6, -1.5], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [12.7], rows = [-14.0, -11.0, -6.6, -3.6], name = "GND vias" },
+]
+near = [
+  { role = "CVS1", pad = "1", to = "22", max = 7.0 },
+  { role = "CVS4", pad = "1", to = "22", max = 12.0 },
+  { role = "CMA1", pad = "1", to = "24", max = 15.0, face = false },
+  { role = "CMA2", pad = "1", to = "21", max = 18.0, face = false },
+  { role = "CMB1", pad = "1", to = "26", max = 12.5, face = false },
+  { role = "CMB2", pad = "1", to = "1", max = 10.5, face = false },
+]

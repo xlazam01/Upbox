@@ -1,0 +1,36 @@
+# Stepper Channel proposal B, "side column": the two 100 µF stay in a column on the driver's quiet side (VCC_IO, STEP,
+# DIR), but 1.8 mm nearer, slid 4.4 mm towards the connector and turned so both + pads meet beside the VS22 corner on
+# one F.Cu VMOT island. The island's vias drop into an L4 pad that is the VS22 feed column, so the bulk charge reaches
+# VS22 over 3 mm of L4. The driver moves 1.7 mm towards the caps and 1.5 mm towards J12; nothing stands behind it.
+# Built for Stepper Channel 2 only. Head file: mkroutes.py adds the route overrides and writes st-b-side.toml.
+#   python mkroutes.py st-b-side.head.toml st-b-side.toml
+
+[[block]]
+sheet = "Stepper_Channel_2"
+at = [74.3, 94.5]         # was [76.0, 93.0]
+
+[placement.stepper_channel_2]
+place = [
+  # frame of [placement.stepper_channel]: -y is the connector, +x the VCC_IO/STEP/DIR side. board = at - offset
+  { role = "CVS4", at = [8.6, -4.5], rotation = 90 },      # + pad at y -1.8, level with the VS row; board (65.7, 99.0)
+  { role = "CVS1", at = [8.6, 5.0], rotation = 270 },      # + pad at y 2.3; board (65.7, 89.5)
+  { role = "C5V1", at = [-3.0, 4.1], rotation = 180 },     # as the R3 Channel 2 table: no logic lane needed
+  { role = "C5V2", at = [0.3, 4.2], rotation = 0 },
+]
+copper = [
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [6.2, -3.7, 11.0, 4.2], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [7.1, 10.1], rows = [-2.6, -0.9, 1.4, 3.1], name = "VMOT caps vias" },
+  # L4: one pad under the island that is also the VS22 feed column; the bar on to the VS28 feed; the strip from Stepper Supply
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [3.2, -4.7, 11.8, 5.0], priority = 2, solid = true, name = "VMOT feed R {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 11.8, 6.6], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [9.3, 0.0, 11.8, 67.0], priority = 2, solid = true, name = "VMOT strip {sheet}" },
+  # GND: a top pour at each - pad (the column's two ends), two vias beside each pad into L2
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [5.7, 6.0, 11.8, 9.6], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [6.9, 10.3], rows = [7.7], name = "GND vias" },
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [5.7, -9.2, 11.8, -5.3], priority = 1, solid = true, name = "GND 2 {sheet}" },
+  { kind = "vias", pad = "29", cols = [6.9, 10.3], rows = [-7.2], name = "GND 2 vias" },
+]
+near = [
+  { role = "CVS4", pad = "1", to = "22", max = 7.5 },
+  { role = "CVS1", pad = "1", to = "22", max = 9.0 },
+]

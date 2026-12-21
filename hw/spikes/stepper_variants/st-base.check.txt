@@ -1,0 +1,366 @@
+variant: working in hw\base_unit.variant-st-base
+DRC (kicad-cli, schematic parity):
+  317 unconnected_items error unconnected_items
+    2 violations warning connection_width
+   35 violations warning silk_edge_clearance
+   12 violations warning silk_over_copper
+   10 violations warning silk_overlap
+    5 violations warning track_dangling
+    2 violations warning via_dangling
+Project checks:
+  info carrier Power12V: sized by the spine check
+  ok   carrier PowerOut: 6.3 mm wide outer, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_4 holds 8/8 switch and connector pads
+  ok   carrier zone OUT Power_Output_4: narrowest 5.50 mm at (13.4, 101.8) between J9.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_2 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_2: narrowest 4.20 mm at (36.6, 11.2) between J7.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_5 holds 8/8 switch and connector pads
+  ok   carrier zone OUT Power_Output_5: narrowest 5.50 mm at (42.6, 101.8) between J10.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_1 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_1: narrowest 4.15 mm at (26.6, 11.1) between J6.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier zone OUT Power_Output_3 holds 7/7 switch and connector pads
+  ok   carrier zone OUT Power_Output_3: narrowest 4.15 mm at (46.6, 11.1) between J8.1 and the switch, IPC-2221 needs 3.56 mm for 6.0 A at 10 K
+  ok   carrier Motor: 4.0 mm wide outer, IPC-2221 needs 2.03 mm for 4.0 A at 10 K
+  ok   carrier zone VMOT VS28 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS28 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT neck Stepper_Supply_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VS22 Stepper_Channel_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT VCP Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT caps 2 Stepper_Channel_2 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT Stepper_Supply_1 holds 5/5 switch and connector pads
+  ok   carrier zone VMOT bar Stepper_Channel_1 holds 0/0 switch and connector pads
+  ok   carrier zone VMOT island Stepper_Supply_1 holds 0/0 switch and connector pads
+  ok   carrier LightOut: 2.0 mm wide outer, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
+  ok   carrier zone Light+ Light_Output_1 holds 1/1 switch and connector pads
+  ok   carrier LightOut along its path: narrowest 1.90 mm at (85.5, 51.9) to J13.3, IPC-2221 needs 0.78 mm for 2.0 A at 10 K
+  ok   carrier ServoOut: 1.5 mm wide outer, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
+  ok   carrier zone SERVO_V Servo_Rail_1 holds 2/2 switch and connector pads
+  ok   carrier zone SERVO_V Servo_Rail_1: narrowest 2.00 mm at (88.6, 103.0) between J13.2 and the switch, IPC-2221 needs 1.37 mm for 3.0 A at 10 K
+  ok   via end U1601.22,28 (/VMOT): 4 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 4.00 A (needs 2 of 0.3 mm)
+  ok   via pitch U1601.22,28 (/VMOT): closest 1.60 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end U1701.22,28 (/VMOT): 4 vias within 3.0 mm carry 100% of 1.5 A x 1.25 = 1.88 A, capacity 4.00 A (needs 2 of 0.3 mm)
+  ok   via pitch U1701.22,28 (/VMOT): closest 1.60 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   near U202.1 to R201.2: 5.62 mm (max 8.0)
+  ok   near U202.2 to R201.1: 11.37 mm (max 14.0)
+  ok   near U203.10 to R201.1: 3.63 mm (max 4.5)
+  ok   near U203.9 to R201.2: 4.61 mm (max 5.0)
+  ok   near Q203.3 to U202.3: 3.24 mm (max 4.0)
+  ok   near C203.1 to D201.1: 4.25 mm (max 5.0)
+  ok   near C206.1 to U203.6: 1.80 mm (max 3.0)
+  ok   near C202.1 to U201.11: 2.67 mm (max 3.0)
+  ok   near C208.1 to U201.10: 2.92 mm (max 3.5)
+  ok   near R215.1 to U201.5: 1.75 mm (max 2.5)
+  ok   near R214.2 to U201.5: 2.76 mm (max 3.5)
+  ok   near R213.1 to U201.4: 4.29 mm (max 5.0)
+  ok   near C205.1 to U202.6: 2.00 mm (max 2.5)
+  ok   near R210.1 to U202.7: 1.64 mm (max 2.5)
+  ok   near R211.2 to U202.8: 1.92 mm (max 3.0)
+  ok   near R206.2 to U202.4: 2.10 mm (max 3.0)
+  ok   near R207.1 to U202.4: 3.20 mm (max 4.0)
+  ok   near R202.2 to Q203.3: 3.66 mm (max 4.5)
+  ok   near R203.1 to Q203.3: 3.78 mm (max 4.5)
+  ok   near R204.1 to Q203.1: 1.60 mm (max 2.5)
+  ok   near R212.2 to U203.3: 2.29 mm (max 3.5)
+  ok   near C201.1 to D202.1: 5.17 mm (max 5.5)
+  ok   near C204.1 to R201.1: 3.74 mm (max 4.5)
+  ok   near C1101.1 to U1101.15: 3.80 mm (max 4.0)
+  ok   near C1102.2 to U1101.1: 2.02 mm (max 4.0)
+  ok   near R1104.1 to U1101.1: 2.34 mm (max 3.0)
+  ok   near R1106.1 to U1101.4: 2.11 mm (max 3.0)
+  ok   near R1101.2 to U1101.2: 2.10 mm (max 2.5)
+  ok   near R1102.2 to U1101.3: 2.04 mm (max 2.5)
+  ok   near R1107.1 to U1101.4: 2.63 mm (max 3.5)
+  ok   near C1103.1 to U1101.8: 2.76 mm (max 3.5)
+  ok   near R1105.1 to U1101.14: 2.98 mm (max 3.5)
+  ok   near C1201.1 to U1201.15: 3.80 mm (max 4.0)
+  ok   near C1202.2 to U1201.1: 2.02 mm (max 4.0)
+  ok   near R1204.1 to U1201.1: 2.34 mm (max 3.0)
+  ok   near R1206.1 to U1201.4: 2.11 mm (max 3.0)
+  ok   near R1201.2 to U1201.2: 2.10 mm (max 2.5)
+  ok   near R1202.2 to U1201.3: 2.04 mm (max 2.5)
+  ok   near R1207.1 to U1201.4: 2.63 mm (max 3.5)
+  ok   near C1203.1 to U1201.8: 2.76 mm (max 3.5)
+  ok   near R1205.1 to U1201.14: 2.98 mm (max 3.5)
+  ok   near C1301.1 to U1301.15: 3.80 mm (max 4.0)
+  ok   near C1302.2 to U1301.1: 2.02 mm (max 4.0)
+  ok   near R1304.1 to U1301.1: 2.34 mm (max 3.0)
+  ok   near R1306.1 to U1301.4: 2.11 mm (max 3.0)
+  ok   near R1301.2 to U1301.2: 2.10 mm (max 2.5)
+  ok   near R1302.2 to U1301.3: 2.04 mm (max 2.5)
+  ok   near R1307.1 to U1301.4: 2.63 mm (max 3.5)
+  ok   near C1303.1 to U1301.8: 2.76 mm (max 3.5)
+  ok   near R1305.1 to U1301.14: 2.98 mm (max 3.5)
+  ok   near C701.1 to U701.5: 2.56 mm (max 3.0)
+  ok   near R702.1 to U701.9: 1.71 mm (max 2.5)
+  ok   near R703.1 to U701.9: 1.67 mm (max 2.5)
+  ok   near C702.1 to U701.7: 1.88 mm (max 2.5)
+  ok   near C703.1 to U701.10: 2.12 mm (max 2.5)
+  ok   near R705.2 to U701.4: 5.48 mm (max 7.5)
+  ok   near R704.1 to U701.1: 6.73 mm (max 7.5)
+  ok   near C704.1 to U701.6: 3.10 mm (max 3.5)
+  ok   near C1603.1 to U1601.28: 1.75 mm (max 2.0)
+  ok   near C1602.1 to U1601.22: 1.75 mm (max 2.0)
+  ok   near R1602.1 to U1601.27: 5.30 mm (max 5.5)
+  ok   near R1601.1 to U1601.23: 5.30 mm (max 5.5)
+  ok   near C1607.1 to U1601.4: 1.28 mm (max 1.5)
+  ok   near C1608.2 to U1601.6: 1.83 mm (max 2.0)
+  ok   near C1604.1 to U1601.8: 1.96 mm (max 2.0)
+  ok   near C1605.1 to U1601.8: 1.15 mm (max 2.5)
+  ok   near C1606.1 to U1601.15: 1.29 mm (max 2.0)
+  ok   near R1603.2 to U1601.2: 3.10 mm (max 3.5)
+  ok   near C1601.1 to U1601.22: 11.61 mm (max 13.0)
+  ok   near C1614.1 to U1601.22: 18.99 mm (max 20.0)
+  ok   near C1610.1 to U1601.24: 8.70 mm (max 9.0)
+  ok   near C1611.1 to U1601.21: 9.32 mm (max 10.0)
+  ok   near C1612.1 to U1601.26: 8.10 mm (max 9.0)
+  ok   near C1613.1 to U1601.1: 9.18 mm (max 11.0)
+  ok   near R1604.1 to U1601.15: 12.22 mm (max 14.0)
+  ok   near C303.1 to U302.5: 2.18 mm (max 3.0)
+  ok   near C302.1 to U302.5: 4.08 mm (max 5.0)
+  ok   near C304.2 to U302.1: 1.68 mm (max 2.5)
+  ok   near C304.1 to U302.6: 1.68 mm (max 2.5)
+  ok   near L301.1 to U302.6: 4.82 mm (max 5.5)
+  ok   near R309.1 to U302.3: 2.62 mm (max 4.0)
+  ok   near R308.2 to U302.3: 1.77 mm (max 4.0)
+  ok   near R302.2 to Q301.1: 3.28 mm (max 3.5)
+  ok   near R306.1 to U301.5: 5.04 mm (max 5.5)
+  ok   near C305.1 to L301.2: 4.43 mm (max 5.0)
+  ok   near C306.1 to U301.5: 1.63 mm (max 2.0)
+  ok   near R404.1 to U401.3: 1.51 mm (max 2.0)
+  ok   near R403.2 to U401.1: 1.51 mm (max 2.0)
+  ok   near C401.1 to R402.2: 1.86 mm (max 3.0)
+  ok   near R402.1 to Q401.3: 2.26 mm (max 3.0)
+  ok   near R401.2 to Q401.1: 1.62 mm (max 2.5)
+  ok   near C802.1 to U801.8: 2.15 mm (max 3.0)
+  ok   near C805.1 to U801.7: 2.20 mm (max 3.0)
+  ok   near C803.1 to U801.6: 2.37 mm (max 3.0)
+  ok   near C801.1 to U801.8: 5.77 mm (max 6.0)
+  ok   near C804.1 to U801.7: 5.45 mm (max 6.0)
+  ok   near L801.2 to U801.8: 5.90 mm (max 6.5)
+  ok   near L802.1 to U801.7: 6.27 mm (max 6.5)
+  ok   near C807.1 to U801.10: 7.16 mm (max 7.5)
+  ok   near C806.1 to U801.11: 8.95 mm (max 9.0)
+  ok   near C808.1 to U801.12: 2.15 mm (max 3.0)
+  ok   near R801.1 to U801.46: 2.42 mm (max 3.0)
+  ok   near R805.1 to U801.38: 2.42 mm (max 3.0)
+  ok   near R806.2 to U801.55: 2.12 mm (max 3.0)
+  ok   near R807.2 to U801.55: 4.01 mm (max 5.0)
+  ok   near R803.2 to U801.33: 2.42 mm (max 3.0)
+  ok   near R804.2 to U801.31: 1.81 mm (max 3.0)
+  ok   near C1901.1 to U1901.23: 1.37 mm (max 2.5)
+  ok   near C1902.1 to U1901.21: 1.96 mm (max 2.5)
+  ok   near R1901.2 to U1901.22: 3.31 mm (max 3.5)
+  ok   near R1902.2 to U1901.12: 1.18 mm (max 2.5)
+  ok   near R1903.2 to U1901.13: 1.92 mm (max 2.5)
+  ok   near R1905.1 to U1901.16: 1.27 mm (max 2.0)
+  ok   near R1906.1 to U1901.17: 2.36 mm (max 2.5)
+  ok   near C2001.1 to U2001.8: 1.75 mm (max 2.5)
+  ok   near C2101.1 to U2101.3: 1.22 mm (max 2.0)
+  ok   near C1801.1 to U1801.5: 2.57 mm (max 3.0)
+  ok   near C1803.1 to U1801.10: 2.12 mm (max 2.5)
+  ok   near R1802.1 to U1801.9: 1.71 mm (max 2.5)
+  ok   near R1803.1 to U1801.9: 1.67 mm (max 2.5)
+  ok   near C1802.1 to U1801.7: 1.88 mm (max 2.5)
+  ok   near R1804.1 to U1801.1: 1.22 mm (max 2.0)
+  ok   near R1805.2 to U1801.4: 1.22 mm (max 2.0)
+  ok   near C1804.1 to U1801.6: 2.70 mm (max 3.0)
+  ok   near D1801.1 to U1801.6: 5.70 mm (max 6.0)
+  ok   near R1806.2 to Q1801.1: 1.55 mm (max 2.0)
+  ok   near R1807.1 to Q1801.2: 1.55 mm (max 2.0)
+  ok   near R1808.2 to R1809.1: 1.04 mm (max 1.5)
+  ok   near C1805.1 to R1809.2: 1.08 mm (max 1.5)
+  ok   near D1802.1 to C1805.1: 2.04 mm (max 2.5)
+  ok   near C1004.2 to D1001.2: 2.73 mm (max 3.0)
+  ok   near C1004.1 to R1004.1: 2.73 mm (max 3.0)
+  ok   near C1005.1 to R1004.1: 4.57 mm (max 5.0)
+  ok   near R1004.2 to R1005.1: 1.68 mm (max 2.0)
+  ok   near R1005.2 to Q1001.2: 3.30 mm (max 3.5)
+  ok   near R1006.2 to Q1001.2: 5.17 mm (max 5.5)
+  ok   near R1006.2 to U1002.7: 3.46 mm (max 4.0)
+  ok   near R1004.1 to U1002.8: 6.76 mm (max 7.0)
+  ok   near C1006.2 to U1002.9: 1.86 mm (max 2.0)
+  ok   near R1009.2 to R1008.2: 1.05 mm (max 1.5)
+  ok   near R1008.2 to U1002.1: 3.42 mm (max 4.0)
+  ok   near R1010.2 to U1002.2: 3.00 mm (max 3.5)
+  ok   near R1011.1 to U1002.2: 2.34 mm (max 2.5)
+  ok   near C1008.1 to U1002.2: 2.37 mm (max 2.5)
+  ok   near R1012.1 to U1002.3: 2.13 mm (max 2.5)
+  ok   near C1007.1 to U1002.4: 2.07 mm (max 2.5)
+  ok   near R1007.1 to C1007.1: 1.05 mm (max 1.5)
+  ok   near L1001.1 to Q1001.3: 4.15 mm (max 4.5)
+  ok   near R1013.2 to Q1002.1: 3.46 mm (max 4.0)
+  ok   near R1014.1 to Q1002.1: 4.14 mm (max 4.5)
+  ok   near C1001.1 to U1001.5: 2.41 mm (max 3.0)
+  ok   near C1002.1 to U1001.7: 1.70 mm (max 2.0)
+  ok   near R1001.1 to U1001.9: 1.50 mm (max 2.0)
+  ok   near C1003.1 to U1001.10: 1.77 mm (max 2.0)
+  ok   near R1003.2 to U1001.4: 1.89 mm (max 2.0)
+  ok   near R1002.1 to U1001.1: 1.89 mm (max 2.0)
+  ok   near R1015.1 to Q1003.1: 2.01 mm (max 2.5)
+  ok   near C1009.1 to U1001.6: 2.93 mm (max 3.0)
+  ok   near C901.1 to U901.7: 3.08 mm (max 3.5)
+  ok   near D901.1 to U901.8: 2.80 mm (max 3.5)
+  ok   near L901.1 to U901.8: 4.97 mm (max 5.5)
+  ok   near C903.2 to U901.1: 1.73 mm (max 2.0)
+  ok   near R902.1 to U901.4: 1.63 mm (max 2.5)
+  ok   near R901.2 to U901.4: 1.76 mm (max 2.5)
+  ok   near R903.1 to U901.4: 2.44 mm (max 3.0)
+  ok   near R904.1 to U901.4: 3.36 mm (max 3.5)
+  ok   near R903.2 to Q901.3: 1.99 mm (max 2.5)
+  ok   near R904.2 to Q902.3: 2.90 mm (max 3.0)
+  ok   near R905.1 to Q901.1: 2.06 mm (max 2.5)
+  ok   near R906.1 to Q902.1: 1.77 mm (max 2.5)
+  ok   near C904.1 to L901.2: 9.85 mm (max 10.5)
+  ok   near C906.1 to U902.5: 2.58 mm (max 3.0)
+  ok   near R911.1 to U902.1: 1.59 mm (max 2.0)
+  ok   near R908.1 to U902.2: 1.73 mm (max 2.0)
+  ok   near R907.2 to U902.2: 2.55 mm (max 3.5)
+  ok   near R912.2 to U902.4: 1.80 mm (max 2.0)
+  ok   near C908.1 to U902.10: 1.83 mm (max 2.5)
+  ok   near R909.1 to U902.9: 1.59 mm (max 2.5)
+  ok   near R910.1 to U902.9: 1.95 mm (max 2.5)
+  ok   near C907.1 to U902.7: 2.11 mm (max 2.5)
+  ok   near C910.1 to U902.6: 2.44 mm (max 3.0)
+  ok   near D902.1 to U902.6: 5.82 mm (max 6.5)
+  ok   near R916.1 to D903.1: 1.80 mm (max 2.5)
+  ok   near R914.2 to D903.1: 1.76 mm (max 2.5)
+  ok   near R915.2 to D903.1: 2.29 mm (max 2.5)
+  ok   near C909.1 to R917.1: 1.05 mm (max 2.0)
+  ok   near C905.1 to U902.5: 8.22 mm (max 8.5)
+  ok   near R913.1 to U902.6: 10.25 mm (max 25.0)
+  ok   near C1401.1 to U1401.15: 3.90 mm (max 4.0)
+  ok   near C1402.2 to U1401.1: 3.05 mm (max 4.0)
+  ok   near R1404.1 to U1401.1: 2.14 mm (max 3.0)
+  ok   near R1406.1 to U1401.4: 2.28 mm (max 3.0)
+  ok   near R1401.2 to U1401.2: 2.04 mm (max 2.5)
+  ok   near R1402.2 to U1401.3: 2.10 mm (max 2.5)
+  ok   near R1407.1 to U1401.4: 2.97 mm (max 3.5)
+  ok   near C1403.1 to U1401.8: 2.93 mm (max 3.5)
+  ok   near R1405.1 to U1401.14: 2.98 mm (max 3.5)
+  ok   near R501.2 to U501.1: 1.29 mm (max 1.5)
+  ok   near R502.1 to U501.1: 1.66 mm (max 2.0)
+  ok   near C501.1 to R502.2: 1.04 mm (max 1.5)
+  ok   near C502.1 to U501.5: 1.40 mm (max 2.0)
+  ok   near C1501.1 to U1501.15: 3.90 mm (max 4.0)
+  ok   near C1502.2 to U1501.1: 3.05 mm (max 4.0)
+  ok   near R1504.1 to U1501.1: 2.14 mm (max 3.0)
+  ok   near R1506.1 to U1501.4: 2.28 mm (max 3.0)
+  ok   near R1501.2 to U1501.2: 2.04 mm (max 2.5)
+  ok   near R1502.2 to U1501.3: 2.10 mm (max 2.5)
+  ok   near R1507.1 to U1501.4: 2.97 mm (max 3.5)
+  ok   near C1503.1 to U1501.8: 2.93 mm (max 3.5)
+  ok   near R1505.1 to U1501.14: 2.98 mm (max 3.5)
+  ok   near R601.2 to U601.1: 1.29 mm (max 1.5)
+  ok   near R602.1 to U601.1: 1.66 mm (max 2.0)
+  ok   near C601.1 to R602.2: 1.04 mm (max 1.5)
+  ok   near C602.1 to U601.5: 1.40 mm (max 2.0)
+  ok   near C1703.1 to U1701.28: 1.75 mm (max 2.0)
+  ok   near C1702.1 to U1701.22: 1.75 mm (max 2.0)
+  ok   near R1702.1 to U1701.27: 5.30 mm (max 5.5)
+  ok   near R1701.1 to U1701.23: 5.30 mm (max 5.5)
+  ok   near C1707.1 to U1701.4: 1.28 mm (max 1.5)
+  ok   near C1708.2 to U1701.6: 1.83 mm (max 2.0)
+  ok   near C1704.1 to U1701.8: 1.74 mm (max 2.0)
+  ok   near C1705.1 to U1701.8: 2.19 mm (max 2.5)
+  ok   near C1706.1 to U1701.15: 1.50 mm (max 2.0)
+  ok   near R1703.2 to U1701.2: 3.10 mm (max 3.5)
+  ok   near C1701.1 to U1701.22: 15.80 mm (max 17.0)
+  ok   near C1714.1 to U1701.22: 9.53 mm (max 11.0)
+  ok   near C1710.1 to U1701.24: 8.70 mm (max 9.0)
+  ok   near C1711.1 to U1701.21: 9.32 mm (max 10.0)
+  ok   near C1712.1 to U1701.26: 8.10 mm (max 9.0)
+  ok   near C1713.1 to U1701.1: 9.18 mm (max 11.0)
+  ok   near R1704.1 to U1701.15: 12.22 mm (max 14.0)
+  ok   loop Logic_Power_1 input (100 nF): 2.95 mm² (max 3.3), C303.1 U302.5 U302.2 C303.2
+  ok   loop Logic_Power_1 input (2.2 uF): 6.83 mm² (max 7.6), C302.1 U302.5 U302.2 C302.2
+  ok   loop MCU_1 VDD 100 nF: 0.78 mm² (max 0.9), C802.1 U801.8 U801.9 C802.2
+  ok   loop MCU_1 VREF+ 100 nF: 1.79 mm² (max 2.0), C805.1 U801.7 U801.9 C805.2
+  ok   loop MCU_1 VBAT 100 nF: 2.81 mm² (max 3.1), C803.1 U801.6 U801.9 C803.2
+  ok   track angles: 0 tracks off 0/45/90
+  ok   plane vias of capacitors and TVS: every pad has its vias
+  ok   spine 12V spine VIN_RAW (/VIN_RAW): 13 cross-sections, narrowest 28.0 oz·mm at (8.9, 29.0), floor 8.7; 13 mm sampled = 18.4 mm at 60 oz·mm
+  ok   via end Q201.2,3,5,6,7 (/VIN_RAW): 17 vias within 3.0 mm carry 62% of 11.5 A x 1.25 = 8.93 A, capacity 17.00 A (needs 9 of 0.3 mm)
+  ok   via pitch Q201.2,3,5,6,7 (/VIN_RAW): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine VIN_RAW: the end vias add 4.0 mm at 60 oz·mm
+  ok   spine 12V spine drain (Net-(Q201-D)): 2 cross-sections, narrowest 30.2 oz·mm at (8.7, 44.7), floor 8.7; 2 mm sampled = 4.0 mm at 60 oz·mm
+  ok   via end Q201.4 (Net-(Q201-D)): 20 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 20.00 A (needs 9 of 0.3 mm)
+  ok   via pitch Q201.4 (Net-(Q201-D)): closest 2.00 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  warn via rows Q201.4 (Net-(Q201-D)): 5 vias in one line along the current; rows across it share it better (copper-polish V4)
+  ok   via end Q204.4 (Net-(Q201-D)): 21 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.62 A, capacity 20.70 A (needs 9 of 0.3 mm)
+  ok   via pitch Q204.4 (Net-(Q201-D)): closest 2.00 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  warn via rows Q204.4 (Net-(Q201-D)): 4 vias in one line along the current; rows across it share it better (copper-polish V4)
+  info spine 12V spine drain: the end vias add 6.3 mm at 60 oz·mm
+  ok   spine 12V spine TAP (/+12V_TAP): 3 cross-sections, narrowest 24.2 oz·mm at (11.2, 64.5), floor 8.7; 3 mm sampled = 7.0 mm at 60 oz·mm
+  ok   via end Q204.2,3,5,6,7 (/+12V_TAP): 16 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.63 A, capacity 16.00 A (needs 9 of 0.3 mm)
+  ok   via pitch Q204.2,3,5,6,7 (/+12V_TAP): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end R201.1 (/+12V_TAP): 9 vias within 3.0 mm carry 60% of 11.5 A x 1.25 = 8.63 A, capacity 9.00 A (needs 9 of 0.3 mm)
+  ok   via pitch R201.1 (/+12V_TAP): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine TAP: the end vias add 11.1 mm at 60 oz·mm
+  ok   spine 12V spine IN (+12V_IN): 6 cross-sections, narrowest 31.5 oz·mm at (26.0, 46.5), floor 8.7; 6 mm sampled = 9.4 mm at 60 oz·mm
+  ok   via end Q202.2,3,5,6,7 (+12V_IN): 15 vias within 3.0 mm carry 66% of 11.5 A x 1.25 = 9.55 A, capacity 15.00 A (needs 10 of 0.3 mm)
+  ok   via pitch Q202.2,3,5,6,7 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  ok   via end C207.1 (+12V_IN): 30 vias within 3.0 mm carry 66% of 11.5 A x 1.25 = 9.55 A, capacity 30.00 A (needs 10 of 0.3 mm)
+  ok   via pitch C207.1 (+12V_IN): closest 1.50 mm, min 1.50 (pad + 2 x 0.3 plane clearance + 0.3 web)
+  info spine 12V spine IN: the end vias add 7.8 mm at 60 oz·mm
+  ok   spine 12V spine J14 (+12V_IN): 6 cross-sections, narrowest 22.9 oz·mm at (32.9, 39.5), floor 8.2; 6 mm sampled = 14.6 mm at 60 oz·mm
+  info spine role in: 67.9 mm at 60 oz·mm (the power budget's length)
+  info spine role link: 14.6 mm at 60 oz·mm (the power budget's length)
+  ok   corners: 0 of 90 degrees or sharper (RT-10, RT-11)
+  warn chamfers: 27 shorter than 1.5 x the track width (RT-12)
+  info metrics: HPWL (critical nets x3), ratsnest length and crossings of the signal nets; planes, poured nets and power nets excluded (#165)
+  info metrics Ambient_Sensor_1: 1 nets, HPWL 2 mm, ratsnest 2 mm, 0 crossings
+  info metrics Fan_Output_1: 5 nets, HPWL 12 mm, ratsnest 9 mm, 7 crossings
+  info metrics IO_Expander_1: 7 nets, HPWL 206 mm, ratsnest 154 mm, 45 crossings
+  info metrics Input_Protection_1: 13 nets, HPWL 92 mm, ratsnest 77 mm, 11 crossings
+  info metrics Light_Output_1: 10 nets, HPWL 49 mm, ratsnest 43 mm, 3 crossings
+  info metrics Logic_Power_1: 8 nets, HPWL 112 mm, ratsnest 94 mm, 5 crossings
+  info metrics MCU_1: 4 nets, HPWL 80 mm, ratsnest 30 mm, 13 crossings
+  info metrics Power_Output_1: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
+  info metrics Power_Output_2: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
+  info metrics Power_Output_3: 5 nets, HPWL 16 mm, ratsnest 14 mm, 0 crossings
+  info metrics Power_Output_4: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
+  info metrics Power_Output_5: 5 nets, HPWL 17 mm, ratsnest 15 mm, 0 crossings
+  info metrics Servo_Rail_1: 9 nets, HPWL 41 mm, ratsnest 27 mm, 2 crossings
+  info metrics Stepper_Channel_1: 6 nets, HPWL 21 mm, ratsnest 18 mm, 2 crossings
+  info metrics Stepper_Channel_2: 6 nets, HPWL 22 mm, ratsnest 19 mm, 2 crossings
+  info metrics Stepper_Supply_1: 3 nets, HPWL 8 mm, ratsnest 7 mm, 7 crossings
+  info metrics inter-block: 96 nets, HPWL 4018 mm, ratsnest 2832 mm, 465 crossings
+  info metrics board: 193 nets, HPWL 4746 mm, ratsnest 3387 mm, 478 crossings
+  info metrics power +3V3: ratsnest 365 mm (not in the totals)
+  info metrics longest /DEN_BASE: 118.6 mm, MCU_1 + Power_Output_1 + Power_Output_2 + Power_Output_3 + Power_Output_4 + Power_Output_5
+  info metrics longest /TMC_UART: 92.5 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2 + board
+  info metrics longest /ENN_BASE: 85.5 mm, MCU_1 + Stepper_Channel_1 + Stepper_Channel_2
+  info metrics longest /VREF_PROBE: 72.9 mm, Dew_Probe_1 + Dew_Probe_2 + MCU_1
+  info metrics longest /I2C_AMB_SCL: 71.6 mm, Ambient_Sensor_1 + MCU_1
+  info metrics longest /USB_DM: 69.7 mm, Logic_Power_1 + MCU_1
+  info metrics longest /I2C_AMB_SDA: 69.7 mm, Ambient_Sensor_1 + MCU_1
+  info metrics longest /I2C_INT_SDA: 69.0 mm, EEPROM_1 + IO_Expander_1 + Input_Protection_1 + Internal_Sensor_1 + MCU_1 + board
+  info metrics longest /USB_DP: 68.7 mm, Logic_Power_1 + MCU_1
+  info metrics longest /VBUS_SENSE: 66.9 mm, Logic_Power_1 + MCU_1
+  warn congestion: max 3.44 at (29.5, 67.5), 95th percentile 0.32, 23 cells over 0.7 (1 mm grid, F.Cu + B.Cu); 4 blocked cells with demand left out
+  info congestion Input_Protection_1: max 3.44, 20 cells over 0.7
+  info congestion Power_Output_1: max 0.25, 0 cells over 0.7
+  info congestion Power_Output_2: max 0.27, 0 cells over 0.7
+  info congestion Power_Output_3: max 0.27, 0 cells over 0.7
+  info congestion Stepper_Supply_1: max 0.54, 0 cells over 0.7
+  info congestion Stepper_Channel_1: max 0.62, 0 cells over 0.7
+  info congestion Logic_Power_1: max 0.49, 0 cells over 0.7
+  info congestion Ambient_Sensor_1: max 0.37, 0 cells over 0.7
+  info congestion MCU_1: max 0.71, 3 cells over 0.7
+  info congestion IO_Expander_1: max 0.66, 0 cells over 0.7
+  info congestion EEPROM_1: max 0.66, 0 cells over 0.7
+  info congestion Internal_Sensor_1: max 0.31, 0 cells over 0.7
+  info congestion Fan_Output_1: max 0.68, 0 cells over 0.7
+  info congestion Light_Output_1: max 0.47, 0 cells over 0.7
+  info congestion Servo_Rail_1: max 0.59, 0 cells over 0.7
+  info congestion Power_Output_4: max 0.27, 0 cells over 0.7
+  info congestion Dew_Probe_1: max 0.26, 0 cells over 0.7
+  info congestion Power_Output_5: max 0.29, 0 cells over 0.7
+  info congestion Dew_Probe_2: max 0.18, 0 cells over 0.7
+  info congestion Stepper_Channel_2: max 0.54, 0 cells over 0.7
+Checked in 14 s
+st-base exit 0
