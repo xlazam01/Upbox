@@ -54,16 +54,19 @@ PW, PH = TUBE_W + 2 * FIT, TUBE_H + 2 * FIT
 TUBE_R = 4.0                     # tube outside corners (drawing vector geometry: R4.03; the bezel skirt inside R4.04)
 POCKET_R = TUBE_R + FIT          # concentric with the tube corner, so the skirt hugs it all round
 
-CLR = 0.3                        # per side round a housing
 # Micro-Fit 3.0 43045 right angle: housing 8.77 above the board (STEP model), width per footprint fab outline.
-MF_TOP = 8.77
-MF_BOTTOM = -0.3                 # below the board top: the plug housing sits flush with the board
+# The window takes the 43025 plug body, which must pass the wall to reach the header's face: 3.8 / 6.9 / 9.9 wide
+# (2x1 / 2x2 / 2x3) and 6.9 tall without the latch (MartinLaza, measured), centred on the two terminal rows.
+MF_PLUG_H, MF_ROWS, MF_CLR = 6.9, 3.77, 0.25   # rows' centre above the board top (header cavities in the STEP)
 LATCH_W, LATCH_TOP = 4.4, 11.8   # receptacle latch arm and press tab, above the board top (VERIFY on a sample)
+# The back's 2x1 headers stand 0.18 into the wall: a relief on the inner face round their face (4.72 x 7.02 at
+# 0.1 behind it, 0.58 to 7.60 above the board top) + 0.2.
+MF_RELIEF_W, MF_RELIEF_Z0, MF_RELIEF_Z1, MF_RELIEF_D = 5.12, 0.38, 7.80, 0.3
 
 # name, board x of the housing centre, housing width
-MF_COMMON = [("MOTOR 2", 74.375 - 3.0, 13.15),   # J12 2x3, pin 1 at 74.375, rotation 180
-             ("FLAT", 88.275 - 1.5, 10.15)]   # J13 2x2
-MF_DEW = [("DEW 1", 15.65, 7.15), ("DEW 2", 44.827, 7.15)]   # J17 / J18 2x1 (#188)
+MF_COMMON = [("MOTOR 2", 74.375 - 3.0, 9.9),   # J12 2x3, pin 1 at 74.375, rotation 180
+             ("FLAT", 88.275 - 1.5, 6.9)]   # J13 2x2
+MF_DEW = [("DEW 1", 15.65, 3.8), ("DEW 2", 44.827, 3.8)]   # J17 / J18 2x1 (#188)
 RCA = [("DEW 1", 12.15), ("DEW 2", 41.327)]                  # J9 / J10 RCJ-04, axis 6.5, barrel Ø8.3
 RCA_AXIS, RCA_D = 6.585, 8.7     # barrel Ø8.30 and its axis measured in a section of the STEP; 0.2 per side
 PROBE = [("PROBE 1", 26.738), ("PROBE 2", 55.915)]           # J4 / J5 MJ1-3510, axis 2.5, nose Ø5.0
@@ -85,10 +88,10 @@ LOW_LABELS = {"PROBE 1", "PROBE 2", "AMBIENT"}
 
 # Back: X in the back's own frame (minus the front frame's X), measured on the hand board's STEP in
 # cad/enclosure (part bodies, and a section 0.7 inside the tube end for the mating faces).
-BACK_MF = [("HOST", 22.885, 7.15),     # J6 2x1, Host Output
-           ("OUT1", 12.89, 7.15),      # J7 2x1, Power Output 1
-           ("OUT2", 2.895, 7.15),      # J8 2x1, Power Output 2
-           ("MOTOR 1", -10.105, 13.15)]   # J11 2x3, the window of the front's J12
+BACK_MF = [("HOST", 22.885, 3.8),      # J6 2x1, Host Output
+           ("OUT1", 12.89, 3.8),       # J7 2x1, Power Output 1
+           ("OUT2", 2.895, 3.8),       # J8 2x1, Power Output 2
+           ("MOTOR 1", -10.105, 9.9)]  # J11 2x3
 # J1 XT60PW-M: rectangular shell 15.50 wide, 0.08 to 8.19 above the board, R0.8 top corners (the D shape is only
 # its cavity); the XT60H-F body is no bigger. Window = shell + 0.2.
 XT60 = ("12V", 37.05, 15.5, 0.08, 8.19)
@@ -155,21 +158,40 @@ def window(name, cx, z0, z1, w, r, ym=-T / 2):
     return cuts, [cx, -T, rd(z0)]
 
 
+def mf_window(w):
+    """Width and bottom/top Z of a Micro-Fit plug window."""
+    ww = w + 2 * MF_CLR
+    zc = BOARD_TOP + MF_ROWS
+    return ww, zc - MF_PLUG_H / 2 - MF_CLR, zc + MF_PLUG_H / 2 + MF_CLR
+
+
 def micro_fit(label, cx, w):
-    """Window for a Micro-Fit housing centred on cx (the wall's X) with the latch notch above it."""
-    z0, z1 = BOARD_TOP + MF_BOTTOM, BOARD_TOP + MF_TOP + CLR
+    """Window for a Micro-Fit plug of width w centred on cx (the wall's X), with the latch notch above it.
+    A plug narrower than the notch gets one straight slot up to the latch tab instead."""
+    ww, z0, z1 = mf_window(w)
     zl = BOARD_TOP + LATCH_TOP
     tag = label.replace(" ", "")
-    hw, hl, ym = w / 2 + CLR, LATCH_W / 2, -T / 2
     r = lambda v: round(v, 4)
+    if ww <= LATCH_W:
+        return window(f"MF_{tag}", cx, z0, zl, ww, WIN_R)
+    hw, hl, ym = ww / 2, LATCH_W / 2, -T / 2
     corners = [[r(cx + s * hw), ym, r(z)] for s in (1, -1) for z in (z0, z1)] + \
               [[r(cx + s * hl), ym, r(zl)] for s in (1, -1)]
     joins = [[r(cx + s * hl), ym, r(z1)] for s in (1, -1)]
-    cuts = [box_cut(f"MF_{tag}", cx, (z0 + z1) / 2, w + 2 * CLR, z1 - z0),
+    cuts = [box_cut(f"MF_{tag}", cx, (z0 + z1) / 2, ww, z1 - z0),
             box_cut(f"Latch_{tag}", cx, (z1 + zl) / 2 - 0.01, LATCH_W, zl - z1 + 0.02),
             {"command": "solid.fillet", "params": {"name": f"WinR_{tag}", "radius": WIN_R, "edges": corners}},
             {"command": "solid.fillet", "params": {"name": f"JoinR_{tag}", "radius": JOIN_R, "edges": joins}}]
     return cuts, [cx, -T, r(z0)]
+
+
+def mf_relief(label, cx):
+    """Pocket in the inner face round a header that stands into the wall (from 0.2 inside the face)."""
+    z0, z1 = BOARD_TOP + MF_RELIEF_Z0, BOARD_TOP + MF_RELIEF_Z1
+    return {"command": "solid.box", "params": {
+        "name": f"Relief_{label.replace(' ', '')}", "operation": "cut", "length": MF_RELIEF_W,
+        "width": MF_RELIEF_D + 0.2, "height": round(z1 - z0, 4),
+        "center": [round(cx, 4), round(0.2 - (MF_RELIEF_D + 0.2) / 2, 4), round((z0 + z1) / 2, 4)]}}
 
 
 def stem(variant):
@@ -224,6 +246,8 @@ def build(variant, export=False):
     if variant == "back":
         for label, cx, w in BACK_MF:
             cuts, rim = micro_fit(label, cx, w)
+            if w + 2 * MF_CLR <= LATCH_W:      # the 2x1 headers stand 0.18 into the wall
+                cuts.append(mf_relief(label, cx))
             cmds += cuts
             rims.append(rim)
             labels.append((label, cx + BACK_LABEL_DX.get(label, 0.0)))
@@ -297,8 +321,6 @@ def expected(variant):
     """Volume without the labels, fillets and chamfers, for a rough check."""
     v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
     v -= 4 * math.pi * (HOLE_D / 2) ** 2 * T
-    mf_h = MF_TOP + CLR - MF_BOTTOM
-    latch_h = LATCH_TOP - MF_TOP - CLR
     if variant == "back":
         v -= jack_volume()
         v -= (XT60[2] + 2 * XT60_CLR) * (XT60[4] - XT60[3] + 2 * XT60_CLR) * T
@@ -311,7 +333,11 @@ def expected(variant):
         v -= len(PROBE) * jack_volume()
         mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
     for _, _, w in mfs:
-        v -= ((w + 2 * CLR) * mf_h + LATCH_W * latch_h) * T
+        ww, z0, z1 = mf_window(w)
+        zl = BOARD_TOP + LATCH_TOP
+        v -= (ww * (zl - z0) if ww <= LATCH_W else ww * (z1 - z0) + LATCH_W * (zl - z1)) * T
+        if variant == "back" and ww <= LATCH_W:
+            v -= (MF_RELIEF_W * (MF_RELIEF_Z1 - MF_RELIEF_Z0) - ww * (MF_RELIEF_Z1 - MF_RELIEF_Z0)) * MF_RELIEF_D
     if variant == "rca":
         v -= len(RCA) * math.pi * (RCA_D / 2) ** 2 * T
     return v

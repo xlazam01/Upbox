@@ -45,13 +45,13 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 |---|---|---|
 | Dew Channel RCA | Ø8.7 (barrel Ø8.30) | 6.585 |
 | Dew Probe | Ø5.3 round the nose (Ø5.01) in a 0.4 skin, behind a Ø9.4 step 1.1 deep | 2.585 |
-| Micro-Fit (2×1 / 2×2 / 2×3) | housing width + 0.3 per side, from 0.3 below the board top to 9.07 above it (not yet tightened: see below) | — |
-| Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top | — |
+| Micro-Fit (2×1 / 2×2 / 2×3) | the 43025 plug body + 0.25 per side: 4.3 / 7.4 / 10.4 wide, 7.4 tall, centred 3.77 above the board top (the terminal rows) | — |
+| Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top. The 2×1 window is narrower than the notch, so it is one straight 4.3 wide slot up to there | — |
 
 - **Jack holes are stepped.** The jack's nose ends 0.05 mm behind the wall. A plain tight hole would hold the plug body 1.5 mm out, and the plug would lose that much engagement. So the hole is tight round the nose only in a 0.4 mm skin (two layers), and a Ø9.4 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder (MartinLaza). The plug then seats against the skin, 0.45 mm short of the nose (0.2 mm at AMBIENT, whose nose reaches into the skin). Printed face down, the skin is a ring bridge about 2 mm wide.
 - **Sizes from a section of the STEP.** Axes and outlines are measured by cutting the board STEP at the panel (cad/enclosure): nose Ø5.01 with its axis 2.585 above the board top, RCA barrel Ø8.30 at 6.585. The drawn axes (2.5, 6.5) were 0.085 low.
 - **Micro-Fit latch.** The 43025 receptacle's latch arm runs on top of the housing, and its press tab sits just outside the front. The notch above each window leaves room for the arm to pass through the wall and for the tab to be pressed down. The header face is 0.55 mm behind the wall, so the latch catches inside the box. The front never carries plug force: it only locates.
-- **Micro-Fit windows wait for the plug's size.** The header narrows towards its mating face (2×1: 7.16 wide at the rear, 5.72 at 0.8 mm behind the face, 4.32 at the face), and the plug body must pass through the wall to that face. The header model does not give the 43025 plug's outline, so the windows stay at the header's rear width + 0.3 until the plug is measured.
+- **Micro-Fit windows fit the plug.** The plug body must pass the wall to reach the header's face, so the window is sized from the plug: 3.8 / 6.9 / 9.9 wide (2×1 / 2×2 / 2×3) and 6.9 tall without the latch, measured by MartinLaza. On the back the 2×1 headers stand 0.18 mm into the wall: a 0.3 mm deep pocket in the inner face, 5.12 wide and 0.38 to 7.80 above the board top, clears their face.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
 
 ## Edges
@@ -86,8 +86,8 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 | Port | Ref | Opening | Centre above the board top |
 |---|---|---|---|
 | 12 V input (`12V`) | J1 XT60PW-M | 15.9 × 8.51 window, R1.0: the rectangular 15.50 × 8.11 shell (0.08 to 8.19 above the board top) + 0.2. Its D shape is only the cavity; the XT60H-F body is no bigger than the shell | — |
-| Host Output (`HOST`), Power Outputs 1-2 (`OUT1`, `OUT2`) | J6, J7, J8 43045-0200 | Micro-Fit window 7.75 wide, with latch notch, as on the front | — |
-| Stepper Channel 1 (`MOTOR 1`) | J11 43045-0600 | Micro-Fit window 13.75 wide (as the front's J12), latch notch | — |
+| Host Output (`HOST`), Power Outputs 1-2 (`OUT1`, `OUT2`) | J6, J7, J8 43045-0200 | Micro-Fit 2×1 slot 4.3 wide, as on the front, and a 0.3 mm pocket inside round the header face | — |
+| Stepper Channel 1 (`MOTOR 1`) | J11 43045-0600 | Micro-Fit 2×3 window 10.4 wide (as the front's J12), latch notch | — |
 | Ambient Sensor (`AMBIENT`) | J3 SJ1-4253x | stepped as the Dew Probes: Ø5.3 in the skin, Ø9.4 step | 2.585 |
 | USB-C (`USB`) | J2 TYPE-C-31-M-12 | 9.34 × 3.59, R1.5 round the 8.94 × 3.19 shell in the 0.4 skin, behind a 12.3 × 6.5 R2 overmold step 1.1 deep | 1.735 |
 | Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
