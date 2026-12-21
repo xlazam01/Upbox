@@ -34,8 +34,9 @@ by MartinLaza before the next stage.
 pin map in `fw/include/upbox_pins.h` and `fw/pinmap/UpBox.ioc` is complete; the .ioc
 was re-saved in CubeMX on 2026-12-21 (PC1 SERVO_DE kept, the init list names I2C3).
 
-S1 and S2 need no firmware. From S3 on, a **bring-up firmware** with a USB-CDC text console is needed. Its
-command set:
+S1 and S2 need no firmware. From S3 on, a **bring-up firmware** with a USB-CDC text console is needed: it is
+[`fw/bringup`](../../fw/bringup/README.md) (flash, magic-packet reflash and the host script are there). Its
+command set (`help` on the console gives the exact syntax):
 
 | Command | Does | Stages |
 |---|---|---|
@@ -53,7 +54,7 @@ command set:
 | `adc` | Dew probes, VREF_PROBE, all IS channels, raw codes | S5, S9 |
 | `dfu` | Jump to the ROM bootloader | S3 |
 
-Writing this firmware is its own task; it is the first one after S2 passes. **The ROM bootloader can be reached
+**The ROM bootloader can be reached
 without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 USB check before any code exists.
 
 ---
