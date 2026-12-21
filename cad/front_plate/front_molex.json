@@ -868,7 +868,7 @@
   {
    "command": "file.export",
    "params": {
-    "path": "F:/Projekty/UpBox/.claude/worktrees/front-plates/cad/front_plate/front_molex.3mf",
+    "path": "front_molex.3mf",
     "lay_on_print_faces": true
    }
   }

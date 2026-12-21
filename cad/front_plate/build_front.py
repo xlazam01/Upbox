@@ -139,11 +139,12 @@ def build(variant, export=False):
     labels = []
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
     rims = []
-    for label, x in PROBE:
+    # "blank" is the bumper with its screw holes only: cad/enclosure's placeholder for the back end
+    for label, x in (PROBE if variant != "blank" else []):
         cmds.append(cyl_cut(label.replace(" ", ""), bx(x), BOARD_TOP + PROBE_AXIS, PROBE_D))
         rims.append([bx(x), -T, round(BOARD_TOP + PROBE_AXIS + PROBE_D / 2, 4)])
         labels.append((label, bx(x)))
-    mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
+    mfs = [] if variant == "blank" else MF_COMMON + (MF_DEW if variant == "molex" else [])
     for label, x, w in mfs:
         cuts, rim = micro_fit(label, x, w)
         cmds += cuts
@@ -155,17 +156,18 @@ def build(variant, export=False):
             rims.append([bx(x), -T, round(BOARD_TOP + RCA_AXIS + RCA_D / 2, 4)])
             labels.append((label, bx(x)))
     # Labels debossed into the outer face. The sketch plane's normal is -Y, so the text reads from the front.
-    cmds.append({"command": "sketch.create", "params": {"name": "LabelSketch", "plane": {
-        "origin": [0, -T, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}}})
-    for label, x in labels:
-        cmds.append({"command": "sketch.text", "params": {"text": label, "at": [x, LABEL_Z_LOW if label in LOW_LABELS else LABEL_Z_HIGH],
-                                                          "height": LABEL_H, "letter_spacing": LABEL_SPACING,
-                                                          "align": "center", "vertical_align": "middle",
-                                                          "font": "Arial", "bold": True}})
-    cmds.append({"command": "sketch.finish", "params": {}})
-    cmds.append({"command": "solid.extrude", "params": {"name": "Labels", "sketch": "LabelSketch",
-                                                         "operation": "cut", "distance": LABEL_DEPTH,
-                                                         "direction": "negative"}})
+    if labels:
+        cmds.append({"command": "sketch.create", "params": {"name": "LabelSketch", "plane": {
+            "origin": [0, -T, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}}})
+        for label, x in labels:
+            cmds.append({"command": "sketch.text", "params": {
+                "text": label, "at": [x, LABEL_Z_LOW if label in LOW_LABELS else LABEL_Z_HIGH],
+                "height": LABEL_H, "letter_spacing": LABEL_SPACING, "align": "center", "vertical_align": "middle",
+                "font": "Arial", "bold": True}})
+        cmds.append({"command": "sketch.finish", "params": {}})
+        cmds.append({"command": "solid.extrude", "params": {"name": "Labels", "sketch": "LabelSketch",
+                                                             "operation": "cut", "distance": LABEL_DEPTH,
+                                                             "direction": "negative"}})
     # Chamfers last (a cut through a chamfered edge fails). One pick takes a whole tangent rim.
     cmds += [
         {"command": "solid.chamfer", "params": {"name": "FrontRim", "distance": FRONT_C, "edges": [[0, -T, H / 2]]}},
@@ -173,11 +175,14 @@ def build(variant, export=False):
                                                 "edges": [[0, SKIRT, H / 2]]}},
         {"command": "solid.chamfer", "params": {"name": "SkirtLeadIn", "distance": SKIRT_IN_C,
                                                 "edges": [[0, SKIRT, PH / 2]]}},
-        {"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C, "edges": rims}},
     ]
+    if rims:
+        cmds.append({"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C,
+                                                            "edges": rims}})
     cmds.append({"command": "body.print_face", "params": {"body": f"Front_{variant}", "point": [0, -T, -12.5]}})
     if export:   # the 3MF lies on its print face (the labelled outer face) at Z = 0, ready for the slicer
-        cmds.append({"command": "file.export", "params": {"path": (HERE / f"front_{variant}.3mf").as_posix(),
+        # relative: the CLI runs in this folder, so the committed script names no path of this machine
+        cmds.append({"command": "file.export", "params": {"path": f"front_{variant}.3mf",
                                                            "lay_on_print_faces": True}})
     return {"commands": cmds}
 
@@ -209,7 +214,7 @@ def main():
         else:
             args = [CLI, "run", str(p), "--save", str(HERE / f"front_{variant}.sc"),
                     "--out", str(HERE / f"front_{variant}.step")]
-        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", cwd=HERE)
         print(r.stdout[-3000:], r.stderr[-3000:])
         if r.returncode:
             sys.exit(r.returncode)
