@@ -34,6 +34,8 @@ Run with KiCad's python (`C:/Program Files/KiCad/10.0/bin/python.exe`) unless no
 |---|---|
 | Copper of a region to json, before/after picture | `dump.py`, `plot.py` (plot needs matplotlib) |
 | Parts and zones in a box; a DRC json filtered to a box; part positions on two boards (hand vs generated, to update `board.toml`) | `region.py map` / `drc` / `cmp` |
+| DRC before against after, by item (step 4) | `drc_diff.py BEFORE.json AFTER.json` (any python) |
+| Pads, tracks and vias around a part | `near.py BOARD R REF…` |
 | Value, LCSC, MPN changes only | `sync_values.py NETLIST.xml BOARD` |
 | Parts added, removed or renamed in the schematic | `pcbgen.sync(board, comps, nets, project_dir)`; worked example `patches/025_review_1129_sync.py` |
 | Footprint swap in place, stubs to the moved pads | example `patches/027_package_audit_sync.py` |
