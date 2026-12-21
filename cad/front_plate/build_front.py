@@ -94,6 +94,11 @@ JACK_AXIS = 2.63                       # above the board (section)
 USB = ("USB", -40.33)                  # J2 HRO TYPE-C-31-M-12: shell 8.97 x 3.2, its face 0.3 inside the tube end
 USB_AXIS, USB_W, USB_H, USB_R = 1.74, 12.3, 6.5, 2.0   # opening = typical USB-C plug overmold, so the plug
 #                                                        reaches the receptacle through the 1.5 wall
+# Light pinholes level with the LEDs, 2.2 mm in front of their sides: D1903 power and D1901 green status. Red D1902
+# (status fault) sits at the USB-C opening's edge and shows through it. 2.0 apart, so Ø1.2 leaves 0.8 between them
+# and 1.1 to the USB-C opening; no rim chamfer, which would cut those webs.
+LED_HOLES = [("PowerLED", -30.45), ("StatusLED", -32.45)]   # D1903, D1901
+LED_AXIS, LED_D = 0.64, 1.2            # LED body centre above the board top (0805, 0.04 to 1.19)
 
 
 def bx(x):
@@ -207,6 +212,8 @@ def build(variant, export=False):
         cmds += cuts
         rims.append(rim)
         labels.append((label, cx))
+        for name, cx in LED_HOLES:
+            cmds.append(cyl_cut(name, cx, BOARD_TOP + LED_AXIS, LED_D))
     if variant == "rca":
         for label, x in RCA:
             cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D))
@@ -254,6 +261,7 @@ def expected(variant):
         v -= math.pi * (PROBE_D / 2) ** 2 * T
         v -= (XT60[2] + 2 * CLR) * (XT60[3] + CLR - MF_BOTTOM) * T
         v -= (USB_W * USB_H - (4 - math.pi) * USB_R ** 2) * T
+        v -= len(LED_HOLES) * math.pi * (LED_D / 2) ** 2 * T
         mfs = BACK_MF
     else:
         v -= len(PROBE) * math.pi * (PROBE_D / 2) ** 2 * T

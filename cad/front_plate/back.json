@@ -710,6 +710,44 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "PowerLED",
+    "operation": "cut",
+    "diameter": 1.2,
+    "height": 3.5,
+    "base": [
+     -30.45,
+     -2.5,
+     -5.8
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "StatusLED",
+    "operation": "cut",
+    "diameter": 1.2,
+    "height": 3.5,
+    "base": [
+     -32.45,
+     -2.5,
+     -5.8
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
    "command": "sketch.create",
    "params": {
     "name": "LabelSketch",

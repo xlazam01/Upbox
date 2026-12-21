@@ -88,10 +88,13 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 | Stepper Channel 1 (`MOTOR 1`) | J11 43045-0600 | Micro-Fit window 13.75 wide (as the front's J12), latch notch | — |
 | Ambient Sensor (`AMBIENT`) | J3 SJ1-4253x | Ø6.5 (nose Ø5.0), as the Dew Probes | 2.63 |
 | USB-C (`USB`) | J2 TYPE-C-31-M-12 | 12.3 × 6.5, R2: a typical plug overmold | 1.74 |
+| Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
 
 - **USB-C opening = the overmold, not the shell.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole would hold the overmold out by that much and the plug would not seat. Large overmolds (15 × 8) do not fit. The web between the opening and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
 - **Labels.** The four Micro-Fit labels are wider than the 10 mm pitch allows. They are spread up to 1 mm off their windows, towards the free space beside 12V, which leaves about 2 mm between them. AMBIENT goes below its jack, as the probe labels do.
-- **No light holes for D1901-D1903.** The three status LEDs sit on the board top 2-4 mm inside the tube end, beside the USB-C opening. They light upwards, not out of the back.
+- **LED pinholes, not light pipes.** D1903 (power) and D1901 (green status) each get a Ø1.2 pinhole level with the LED, 0.64 above the board top, 2.2 mm in front of its side. D1902 (red status) sits at the USB-C opening's edge and shows through it. The LEDs are 2.0 mm apart, so Ø1.2 leaves 0.8 mm (two nozzle widths) between the holes and 1.1 mm to the USB-C opening. The holes get no rim chamfer: a C0.3 would cut those webs to 0.2. The glow is dim and sideways, which suits a dark observing site. ADR 0006 and REQ-IO planned light pipes in the upper row instead; those would need a light pipe part.
+
+  ![LED pinholes, from behind](../enclosure/back_leds.png)
 - Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 38 bridges (label roofs and the 44° chamfer facets at the corners), thin groups at the letter tips only. `inspect.interference` in `cad/enclosure`: no part touches the back.
 
 ## Not covered
