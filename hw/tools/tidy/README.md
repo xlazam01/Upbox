@@ -10,6 +10,7 @@ Scripts that are used more than once on `hw/base_unit_hand/base_unit_unlocked.ki
 | `region.py` | One region of a board (parts, zones) or of a DRC json; compare two boards | KiCad |
 | `dump.py`, `plot.py` | Copper of a region to JSON, then a before/after plot | KiCad, then matplotlib |
 | `drc_diff.py` | Two kicad-cli DRC json reports: counts by type, items new in the second and gone from the first | any |
+| `mfg_audit.py` | Read-only manufacturing audit before a JLC order: vias against JLC's free sizes, drills and rings, parts near the edge, fiducials, DNP/LCSC fields, polarity marks | KiCad |
 | `near.py` | Pads, and F.Cu tracks and vias within R mm, around given parts (before a swap or move) | KiCad |
 | `exits.py` | Straight track exits from rectangular pads | KiCad |
 | `polys.py` | Thick tracks into mitred copper zones | KiCad |
