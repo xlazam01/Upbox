@@ -1,20 +1,29 @@
-"""Build the Base Unit front plates (RCA and Micro-Fit Dew Channel versions) with the SolidCraft CLI.
+"""Build the Base Unit fronts (RCA and Micro-Fit Dew Channel versions) with the SolidCraft CLI.
+
+Each front is one printed part that replaces both the Hammond end plate and its polycarbonate bezel: a front wall
+with the connector openings, and a skirt that slips over the tube end like the bezel's, so the front works as a
+bumper and covers the aluminium's sharp end edges.
 
 Usage:  python -I cad/front_plate/build_front.py [--eval]
 
 Writes front_<variant>.sc / .step / .3mf next to this file; the 3MF lies on its print face, ready to slice. --eval builds and measures, writes nothing.
 
 Frames
-- Plate frame (the model): X = board x - 49.5 (the board is centred in the 1455L1201), Z = height above the
-  plate centre, Y = through the plate. The inner face is Y = 0, the outer face Y = -T, so SolidCraft's front
-  view (from -Y) is the builder's view of the front, board left on the left.
+- Front frame (the model): X = board x - 49.5 (the board is centred in the 1455L1201), Z = height above the
+  tube's centre, Y = along the tube. Y = 0 is the tube end, where the wall's inner face rests; the outer face is
+  Y = -T and the skirt runs to Y = +SKIRT over the tube. SolidCraft's front view (from -Y) is the builder's view
+  of the front, board left on the left.
 - Board frame: hw/base_unit/board.toml (back edge y 0, front edge y 118); the hand board of record is the same
   frame shifted by (+37.5, +36.3).
 
 Sources
-- Plate 102.87 x 30.48 x 1.50, holes Ø4.2 (0.165 in) on 95.00 x 22.48: Hammond 1455L1201 drawing via #92.
-- Board top 7.24 above the inside bottom, inside height 27.36: board.toml [counterparts] (#92), so the board top
-  sits 1.56 + 7.24 = 8.80 above the plate's bottom edge (walls taken as equal top and bottom: VERIFY).
+- Hammond 1455L1201 drawing via #92 (docs/research/1455l1201-slot-geometry.md on its branch): tube outside
+  103.00 x 30.51, inside height 27.36; bezel outside 106.13 x 33.63, 6.00 skirt; end plate 1.50, screw holes
+  Ø4.2 (0.165 in) with an 82° countersink to Ø5.84 (0.230 in) on 95.00 x 22.48, for #6 thread-forming screws.
+- Board top 7.24 above the inside bottom (board.toml [counterparts]), so 27.36/2 - 7.24 = 6.44 below the tube's
+  centre (tube walls taken as equal top and bottom: VERIFY).
+- The wall's inner face sits on the tube end: board.toml's panel gap (1.0 from the 118 mm board's edge, centred in
+  the 120 mm tube) already puts the panel's inner face there.
 - Connector x and axis heights: hand board footprints (hw/base_unit_hand) and board.toml [counterparts].
 """
 import json
@@ -26,12 +35,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CLI = r"C:/Program Files/SolidCraft/solidcraft-cli.exe"
 
-# Plate (Hammond 1455L1201 end plate)
-W, H, T = 102.87, 30.48, 1.5
+# Front: the Hammond bezel's outside, one piece with a plate-thick wall
+W, H = 106.13, 33.63             # outside, as the bezel
+T = 1.5                          # front wall, as the end plate: the plugs lose no engagement against the original
+SKIRT = 6.0                      # over the tube end, as the bezel's skirt
+TUBE_W, TUBE_H, FIT = 103.00, 30.51, 0.15   # skirt pocket = tube + FIT per side: skirt wall 1.415
+CORNER_R = 3.0                   # outside corners, along Y (vertical in the print)
 HOLE_DX, HOLE_DZ, HOLE_D = 95.00, 22.48, 4.2
-CORNER_R = 1.0
-BOARD_CX = 49.5                  # board x of the plate centre
-BOARD_TOP = 1.56 + 7.24 - H / 2  # board top in plate Z: -6.44
+CSK_D, CSK_HALF = 5.84, 41.0     # 82° countersink for the original #6 flat-head screws
+BOARD_CX = 49.5                  # board x of the tube centre
+BOARD_TOP = 7.24 - 27.36 / 2     # board top in front Z: -6.44
+PW, PH = TUBE_W + 2 * FIT, TUBE_H + 2 * FIT
+POCKET_R = 0.5                   # pocket corners: still clears a sharp tube corner (up to FIT*√2/(√2-1) = 0.51)
 
 CLR = 0.3                        # per side round a housing
 # Micro-Fit 3.0 43045 right angle: housing 8.77 above the board (STEP model), width per footprint fab outline.
@@ -48,12 +63,12 @@ RCA_AXIS, RCA_D = 6.5, 8.8
 PROBE = [("PROBE 1", 26.738), ("PROBE 2", 55.915)]           # J4 / J5 MJ1-3510, axis 2.5, nose Ø5.0
 PROBE_AXIS, PROBE_D = 2.5, 6.5   # Ø6.5 lets the plug's neck through the plate, so the plate eats no engagement
 
-# Two label rows, so neighbouring labels clear each other and the screw holes; both inside the bezel window
-# (plate Z -13.8 to 13.8). The probe labels go below their ports.
+# Two label rows, so neighbouring labels clear each other and the screw holes. The probe labels go below their ports.
 # Edges, by direction in the print (outer face on the bed): edges through the plate are filleted, face rims
 # chamfered (print-check style). Fillet R0.5 in a window corner still clears a housing corner 0.3 inside it.
 WIN_R, JOIN_R = 0.5, 0.3       # window and notch corners; the two corners where the notch meets the window
-FRONT_C, OPEN_C, BACK_C = 0.4, 0.3, 0.3   # outer-face rim (elephant foot), opening rims there, inner-face rim
+FRONT_C, OPEN_C = 0.6, 0.3      # outer-face rim (on the bed: bumper edge and elephant foot), opening rims there
+SKIRT_OUT_C, SKIRT_IN_C = 0.3, 0.4   # skirt mouth: outside, and the lead-in onto the tube (0.7 of 1.415 left)
 
 LABEL_Z_HIGH, LABEL_Z_LOW, LABEL_H, LABEL_SPACING, LABEL_DEPTH = 8.0, -10.3, 2.6, 0.25, 0.4
 LOW_LABELS = {"PROBE 1", "PROBE 2"}
@@ -93,19 +108,31 @@ def micro_fit(label, x, w):
 
 
 def build(variant, export=False):
+    ym = (SKIRT - T) / 2
     cmds = [
-        {"command": "solid.box", "params": {"name": "Plate", "body_name": f"Front_{variant}",
-                                            "length": W, "width": T, "height": H, "center": [0, -T / 2, 0]}},
+        {"command": "solid.box", "params": {"name": "Body", "body_name": f"Front_{variant}",
+                                            "length": W, "width": T + SKIRT, "height": H, "center": [0, ym, 0]}},
         {"command": "solid.fillet", "params": {"name": "Corners", "radius": CORNER_R, "edges": [
-            [sx * W / 2, -T / 2, sz * H / 2] for sx in (1, -1) for sz in (1, -1)]}},
+            [sx * W / 2, ym, sz * H / 2] for sx in (1, -1) for sz in (1, -1)]}},
+        {"command": "solid.box", "params": {"name": "TubePocket", "operation": "cut", "length": PW,
+                                            "width": SKIRT + 1, "height": PH, "center": [0, (SKIRT + 1) / 2, 0]}},
+        {"command": "solid.fillet", "params": {"name": "PocketCorners", "radius": POCKET_R, "edges": [
+            [sx * PW / 2, SKIRT / 2, sz * PH / 2] for sx in (1, -1) for sz in (1, -1)]}},
     ]
+    csk_h = (CSK_D - HOLE_D) / 2 / math.tan(math.radians(CSK_HALF))
     for sx in (1, -1):
         for sz in (1, -1):
-            cmds.append(cyl_cut(f"Screw_{'R' if sx > 0 else 'L'}{'T' if sz > 0 else 'B'}",
-                                sx * HOLE_DX / 2, sz * HOLE_DZ / 2, HOLE_D))
+            tag = f"{'R' if sx > 0 else 'L'}{'T' if sz > 0 else 'B'}"
+            x, z = sx * HOLE_DX / 2, sz * HOLE_DZ / 2
+            cmds.append(cyl_cut(f"Screw_{tag}", x, z, HOLE_D))
+            # countersink: the cone starts 0.2 outside the face, so it does not end flush on it
+            cmds.append({"command": "solid.cone", "params": {
+                "name": f"Csk_{tag}", "operation": "cut", "height": round(csk_h + 0.2, 4),
+                "radius": round(CSK_D / 2 + 0.2 * math.tan(math.radians(CSK_HALF)), 4), "top_radius": HOLE_D / 2,
+                "base": [x, -T - 0.2, z], "axis": [0, 1, 0]}})
     labels = []
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
-    rims = [[sx * HOLE_DX / 2, -T, sz * HOLE_DZ / 2 + HOLE_D / 2] for sx in (1, -1) for sz in (1, -1)]
+    rims = []
     for label, x in PROBE:
         cmds.append(cyl_cut(label.replace(" ", ""), bx(x), BOARD_TOP + PROBE_AXIS, PROBE_D))
         rims.append([bx(x), -T, round(BOARD_TOP + PROBE_AXIS + PROBE_D / 2, 4)])
@@ -136,7 +163,10 @@ def build(variant, export=False):
     # Chamfers last (a cut through a chamfered edge fails). One pick takes a whole tangent rim.
     cmds += [
         {"command": "solid.chamfer", "params": {"name": "FrontRim", "distance": FRONT_C, "edges": [[0, -T, H / 2]]}},
-        {"command": "solid.chamfer", "params": {"name": "BackRim", "distance": BACK_C, "edges": [[0, 0, H / 2]]}},
+        {"command": "solid.chamfer", "params": {"name": "SkirtOut", "distance": SKIRT_OUT_C,
+                                                "edges": [[0, SKIRT, H / 2]]}},
+        {"command": "solid.chamfer", "params": {"name": "SkirtLeadIn", "distance": SKIRT_IN_C,
+                                                "edges": [[0, SKIRT, PH / 2]]}},
         {"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C, "edges": rims}},
     ]
     cmds.append({"command": "body.print_face", "params": {"body": f"Front_{variant}", "point": [0, -T, -12.5]}})
@@ -147,8 +177,8 @@ def build(variant, export=False):
 
 
 def expected(variant):
-    """Volume without the labels, for the check before the label cut."""
-    v = W * H * T - 4 * CORNER_R ** 2 * (1 - math.pi / 4) * T
+    """Volume without the labels, fillets and chamfers, for a rough check."""
+    v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
     v -= 4 * math.pi * (HOLE_D / 2) ** 2 * T
     v -= len(PROBE) * math.pi * (PROBE_D / 2) ** 2 * T
     mf_h = MF_TOP + CLR - MF_BOTTOM

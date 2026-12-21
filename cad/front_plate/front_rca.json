@@ -3,14 +3,14 @@
   {
    "command": "solid.box",
    "params": {
-    "name": "Plate",
+    "name": "Body",
     "body_name": "Front_rca",
-    "length": 102.87,
-    "width": 1.5,
-    "height": 30.48,
+    "length": 106.13,
+    "width": 7.5,
+    "height": 33.63,
     "center": [
      0,
-     -0.75,
+     2.25,
      0
     ]
    }
@@ -19,27 +19,71 @@
    "command": "solid.fillet",
    "params": {
     "name": "Corners",
-    "radius": 1.0,
+    "radius": 3.0,
     "edges": [
      [
-      51.435,
-      -0.75,
-      15.24
+      53.065,
+      2.25,
+      16.815
      ],
      [
-      51.435,
-      -0.75,
-      -15.24
+      53.065,
+      2.25,
+      -16.815
      ],
      [
-      -51.435,
-      -0.75,
-      15.24
+      -53.065,
+      2.25,
+      16.815
      ],
      [
-      -51.435,
-      -0.75,
-      -15.24
+      -53.065,
+      2.25,
+      -16.815
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "TubePocket",
+    "operation": "cut",
+    "length": 103.3,
+    "width": 7.0,
+    "height": 30.810000000000002,
+    "center": [
+     0,
+     3.5,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "PocketCorners",
+    "radius": 0.5,
+    "edges": [
+     [
+      51.65,
+      3.0,
+      15.405000000000001
+     ],
+     [
+      51.65,
+      3.0,
+      -15.405000000000001
+     ],
+     [
+      -51.65,
+      3.0,
+      15.405000000000001
+     ],
+     [
+      -51.65,
+      3.0,
+      -15.405000000000001
      ]
     ]
    }
@@ -54,6 +98,26 @@
     "base": [
      47.5,
      -2.5,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_RT",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     47.5,
+     -1.7,
      11.24
     ],
     "axis": [
@@ -83,6 +147,26 @@
    }
   },
   {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_RB",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     47.5,
+     -1.7,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "name": "Screw_LT",
@@ -102,6 +186,26 @@
    }
   },
   {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_LT",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     -47.5,
+     -1.7,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "name": "Screw_LB",
@@ -111,6 +215,26 @@
     "base": [
      -47.5,
      -2.5,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_LB",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     -47.5,
+     -1.7,
      -11.24
     ],
     "axis": [
@@ -509,12 +633,12 @@
    "command": "solid.chamfer",
    "params": {
     "name": "FrontRim",
-    "distance": 0.4,
+    "distance": 0.6,
     "edges": [
      [
       0,
       -1.5,
-      15.24
+      16.815
      ]
     ]
    }
@@ -522,13 +646,27 @@
   {
    "command": "solid.chamfer",
    "params": {
-    "name": "BackRim",
+    "name": "SkirtOut",
     "distance": 0.3,
     "edges": [
      [
       0,
+      6.0,
+      16.815
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "name": "SkirtLeadIn",
+    "distance": 0.4,
+    "edges": [
+     [
       0,
-      15.24
+      6.0,
+      15.405000000000001
      ]
     ]
    }
@@ -539,26 +677,6 @@
     "name": "OpeningRims",
     "distance": 0.3,
     "edges": [
-     [
-      47.5,
-      -1.5,
-      13.34
-     ],
-     [
-      47.5,
-      -1.5,
-      -9.14
-     ],
-     [
-      -47.5,
-      -1.5,
-      13.34
-     ],
-     [
-      -47.5,
-      -1.5,
-      -9.14
-     ],
      [
       -22.762,
       -1.5,
