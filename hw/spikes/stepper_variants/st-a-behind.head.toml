@@ -1,0 +1,33 @@
+# Stepper Channel proposal A, "row behind": the two 100 µF stand side by side right behind the driver (the side away
+# from the connector), + pads towards the driver, each on its own F.Cu VMOT island with vias straight into the L4 bar
+# that feeds the two VS columns. The driver sits on the connector's axis exactly as Stepper Channel 1's does on J11
+# (same table, turned 180°), so the coil lines and the logic lane are Channel 1's.
+# Built for Stepper Channel 2 only. Head file: mkroutes.py adds the routes and writes st-a-behind.toml.
+#   python mkroutes.py st-a-behind.head.toml st-a-behind.toml --mirror-st1 71.475 94.5
+
+[[block]]
+sheet = "Stepper_Channel_2"
+at = [71.475, 94.5]       # was [76.0, 93.0]: J12's OB column and pin rows where J11's are for Channel 1
+
+[placement.stepper_channel_2]
+place = [
+  # frame of [placement.stepper_channel]: -y is the connector, +y is behind the driver. board = at - offset
+  { role = "CVS1", at = [-2.0, 10.6], rotation = 270 },    # + pad at y 7.9, towards the driver; board (73.5, 83.9)
+  { role = "CVS4", at = [5.8, 10.6], rotation = 270 },     # board (65.7, 83.9), over the L4 strip from Stepper Supply
+]
+copper = [
+  { kind = "zone", role = "CVS1", pad = "1", layer = "F.Cu", rect = [-5.4, 5.9, -1.0, 9.9], priority = 2, solid = true, name = "VMOT caps {sheet}" },
+  { kind = "vias", role = "CVS1", pad = "1", cols = [-4.9, -3.4], rows = [7.3, 8.9], name = "VMOT caps vias" },
+  { kind = "zone", role = "CVS4", pad = "1", layer = "F.Cu", rect = [4.6, 5.9, 9.2, 9.9], priority = 2, solid = true, name = "VMOT caps 2 {sheet}" },
+  { kind = "vias", role = "CVS4", pad = "1", cols = [7.2, 8.7], rows = [6.6, 8.2], name = "VMOT caps 2 vias" },
+  # L4: the bar under both + pads and across to the two VS feed columns; the strip from Stepper Supply ends in it
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [-6.6, 4.0, 9.4, 9.4], priority = 2, solid = true, name = "VMOT bar {sheet}" },
+  { kind = "zone", role = "CVS1", pad = "1", layer = "B.Cu", rect = [6.475, 4.0, 8.975, 67.0], priority = 2, solid = true, name = "VMOT strip {sheet}" },
+  # GND: a top pour round both - pads, two vias at each pad end into L2
+  { kind = "zone", pad = "29", layer = "F.Cu", rect = [-5.6, 11.4, 9.4, 16.3], priority = 1, solid = true, name = "GND {sheet}" },
+  { kind = "vias", pad = "29", cols = [-2.75, -1.25, 5.05, 6.55], rows = [15.7], name = "GND vias" },
+]
+near = [
+  { role = "CVS1", pad = "1", to = "28", max = 11.0 },
+  { role = "CVS4", pad = "1", to = "22", max = 11.5 },
+]
