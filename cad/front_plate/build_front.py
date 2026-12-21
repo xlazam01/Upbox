@@ -18,7 +18,8 @@ Frames
 
 Sources
 - Hammond 1455L1201 drawing via #92 (docs/research/1455l1201-slot-geometry.md on its branch): tube outside
-  103.00 x 30.51, inside height 27.36; bezel outside 106.13 x 33.63, 6.00 skirt; end plate 1.50, screw holes
+  103.00 x 30.51 with R4 outside corners, inside height 27.36; bezel outside 106.13 x 33.63 with R5.5 corners,
+  R4 inside its 6.00 skirt; end plate 1.50, screw holes
   Ø4.2 (0.165 in) with an 82° countersink to Ø5.84 (0.230 in) on 95.00 x 22.48, for #6 thread-forming screws.
 - Board top 7.24 above the inside bottom (board.toml [counterparts]), so 27.36/2 - 7.24 = 6.44 below the tube's
   centre (tube walls taken as equal top and bottom: VERIFY).
@@ -40,13 +41,14 @@ W, H = 106.13, 33.63             # outside, as the bezel
 T = 1.5                          # front wall, as the end plate: the plugs lose no engagement against the original
 SKIRT = 6.0                      # over the tube end, as the bezel's skirt
 TUBE_W, TUBE_H, FIT = 103.00, 30.51, 0.15   # skirt pocket = tube + FIT per side: skirt wall 1.415
-CORNER_R = 3.0                   # outside corners, along Y (vertical in the print)
+CORNER_R = 5.5                   # outside corners, along Y (vertical in the print): the bezel's R5.5
 HOLE_DX, HOLE_DZ, HOLE_D = 95.00, 22.48, 4.2
 CSK_D, CSK_HALF = 5.84, 41.0     # 82° countersink for the original #6 flat-head screws
 BOARD_CX = 49.5                  # board x of the tube centre
 BOARD_TOP = 7.24 - 27.36 / 2     # board top in front Z: -6.44
 PW, PH = TUBE_W + 2 * FIT, TUBE_H + 2 * FIT
-POCKET_R = 0.5                   # pocket corners: still clears a sharp tube corner (up to FIT*√2/(√2-1) = 0.51)
+TUBE_R = 4.0                     # tube outside corners (drawing vector geometry: R4.03; the bezel skirt inside R4.04)
+POCKET_R = TUBE_R + FIT          # concentric with the tube corner, so the skirt hugs it all round
 
 CLR = 0.3                        # per side round a housing
 # Micro-Fit 3.0 43045 right angle: housing 8.77 above the board (STEP model), width per footprint fab outline.
@@ -114,10 +116,14 @@ def build(variant, export=False):
                                             "length": W, "width": T + SKIRT, "height": H, "center": [0, ym, 0]}},
         {"command": "solid.fillet", "params": {"name": "Corners", "radius": CORNER_R, "edges": [
             [sx * W / 2, ym, sz * H / 2] for sx in (1, -1) for sz in (1, -1)]}},
-        {"command": "solid.box", "params": {"name": "TubePocket", "operation": "cut", "length": PW,
-                                            "width": SKIRT + 1, "height": PH, "center": [0, (SKIRT + 1) / 2, 0]}},
-        {"command": "solid.fillet", "params": {"name": "PocketCorners", "radius": POCKET_R, "edges": [
-            [sx * PW / 2, SKIRT / 2, sz * PH / 2] for sx in (1, -1) for sz in (1, -1)]}},
+        # the pocket is cut from a rounded profile: a sharp box corner would break out through the R5.5 outside
+        {"command": "sketch.create", "params": {"name": "PocketSketch", "plane": {
+            "origin": [0, SKIRT + 1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}}},
+        {"command": "sketch.rectangle.rounded", "params": {"p0": [-PW / 2, -PH / 2], "p1": [PW / 2, PH / 2],
+                                                           "radius": POCKET_R}},
+        {"command": "sketch.finish", "params": {}},
+        {"command": "solid.extrude", "params": {"name": "TubePocket", "sketch": "PocketSketch", "operation": "cut",
+                                                "distance": SKIRT + 1}},
     ]
     csk_h = (CSK_D - HOLE_D) / 2 / math.tan(math.radians(CSK_HALF))
     for sx in (1, -1):
