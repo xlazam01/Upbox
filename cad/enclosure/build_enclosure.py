@@ -15,8 +15,7 @@ Parts
   trace_section.py), extruded 120.00 (drawing: 120.00 ± 0.50). The drawing is good to about ±0.1 mm; Hammond's
   STEP (hammfg.com, part page, "Download 3D CAD") would be exact.
 - Front: cad/front_plate/front_<variant>.step, as built.
-- Back: the same bumper with screw holes only (build_front.py's "blank"), turned to face +Y. A PLACEHOLDER until
-  the back panel is designed: the board's back connectors run into it.
+- Back: cad/front_plate/back.step (build_front.py's "back"), turned half a turn about Z onto the back tube end.
 - Board: hw/base_unit_hand (the layout of record), exported by kicad-cli with its parts (DNP parts left out, so the
   RCA build; --variant molex only changes the front). Board centred on the tube, front edge 1.0 inside the tube end
   (board.toml panel gap), top face 7.24 above the inside bottom.
@@ -39,9 +38,6 @@ BOARD_CENTRE_KICAD = (87.0, 95.3)   # hand board centre in KiCad coordinates (bo
 BOARD_TOP = 7.24 - 27.36 / 2         # -6.44, as build_front.py
 BOARD_STEP_TOP = 1.51                # board top face in kicad-cli's STEP (board bottom at Z = 0)
 BOARD_Y = 1.0 + 59.0                 # STEP Y -59 (front edge) lands 1.0 inside the front tube end
-
-sys.path.insert(0, str(FRONTS))
-import build_front  # noqa: E402
 
 
 def run(script, name, *extra):
@@ -83,11 +79,8 @@ def main():
     exp = {p: sec[p]["area_mm2"] * LENGTH for p in ("shell", "bottom_plate")}
     print("tube volume expected", {k: round(v) for k, v in exp.items()})
 
-    # 2. the blank back bumper
-    blank = build_front.build("blank")
-    run(blank, "back_blank", "--out", str(OUT / "back_blank.step"))
 
-    # 3. the board
+    # 2. the board
     board = OUT / "board.step"
     if with_board:
         # project models are fetched, not committed (hw/lib/UpBox.3dshapes/fetch.py): a missing one is a missing part
@@ -104,14 +97,14 @@ def main():
             print(r.stdout[-2000:], r.stderr[-2000:])
             sys.exit(r.returncode)
 
-    # 4. the assembly
+    # 3. the assembly
     asm, _ = section_steps()
     asm += [
         {"command": "appearance.assign", "params": {"bodies": ["Tube", "BottomPlate"], "color": "#b8bcc2"}},
         {"command": "file.insert_step", "params": {"path": str(FRONTS / f"front_{variant}.step"),
                                                    "name": "Front", "link": False}},
         # the back bumper turned half a turn about Z, its tube end on Y = 120
-        {"command": "file.insert_step", "params": {"path": str(OUT / "back_blank.step"), "name": "Back",
+        {"command": "file.insert_step", "params": {"path": str(FRONTS / "back.step"), "name": "Back",
                                                    "link": False,
                                                    "matrix": [-1, 0, 0, 0, 0, -1, 0, LENGTH, 0, 0, 1, 0]}},
     ]

@@ -1,12 +1,16 @@
-"""Build the Base Unit fronts (RCA and Micro-Fit Dew Channel versions) with the SolidCraft CLI.
+"""Build the Base Unit fronts (RCA and Micro-Fit Dew Channel versions) and the back with the SolidCraft CLI.
 
 Each front is one printed part that replaces both the Hammond end plate and its polycarbonate bezel: a front wall
 with the connector openings, and a skirt that slips over the tube end like the bezel's, so the front works as a
 bumper and covers the aluminium's sharp end edges.
 
-Usage:  python -I cad/front_plate/build_front.py [--eval]
+Usage:  python -I cad/front_plate/build_front.py [--eval] [rca] [molex] [back]   (default: all three)
 
-Writes front_<variant>.sc / .step / .3mf next to this file; the 3MF lies on its print face, ready to slice. --eval builds and measures, writes nothing.
+Writes front_rca, front_molex and back .sc / .step / .3mf next to this file; the 3MF lies on its print face, ready
+to slice. --eval builds and measures, writes nothing.
+
+The back is the same bumper with the back-edge openings. It is modelled in its own frame, as seen from behind:
+its X is minus the front frame's X (cad/enclosure turns it half a turn about Z onto the back tube end).
 
 Frames
 - Front frame (the model): X = board x - 49.5 (the board is centred in the 1455L1201), Z = height above the
@@ -73,7 +77,23 @@ FRONT_C, OPEN_C = 0.6, 0.3      # outer-face rim (on the bed: bumper edge and el
 SKIRT_OUT_C, SKIRT_IN_C = 0.3, 0.4   # skirt mouth: outside, and the lead-in onto the tube (0.7 of 1.415 left)
 
 LABEL_Z_HIGH, LABEL_Z_LOW, LABEL_H, LABEL_SPACING, LABEL_DEPTH = 8.0, -10.3, 2.6, 0.25, 0.4
-LOW_LABELS = {"PROBE 1", "PROBE 2"}
+LOW_LABELS = {"PROBE 1", "PROBE 2", "AMBIENT"}
+
+# Back: X in the back's own frame (minus the front frame's X), measured on the hand board's STEP in
+# cad/enclosure (part bodies, and a section 0.7 inside the tube end for the mating faces).
+BACK_MF = [("HOST", 22.885, 7.15),     # J6 2x1, Host Output
+           ("OUT1", 12.89, 7.15),      # J7 2x1, Power Output 1
+           ("OUT2", 2.895, 7.15),      # J8 2x1, Power Output 2
+           ("MOTOR 1", -10.105, 13.15)]   # J11 2x3, the window of the front's J12
+XT60 = ("12V", 37.05, 15.5, 8.19)      # J1 XT60PW-M: shell width and top above the board; the XT60H-F fits inside
+# The four Micro-Fit labels are wider than their 10 mm pitch allows: spread them up to 1 mm off their windows,
+# towards the free space beside 12V, for about 2 mm between labels.
+BACK_LABEL_DX = {"MOTOR 1": -1.0, "OUT2": -0.5, "OUT1": 0.5, "HOST": 1.0}
+JACK = ("AMBIENT", -23.35)             # J3 SJ1-4253x 2.5 mm jack, nose Ø5.0
+JACK_AXIS = 2.63                       # above the board (section)
+USB = ("USB", -40.33)                  # J2 HRO TYPE-C-31-M-12: shell 8.97 x 3.2, its face 0.3 inside the tube end
+USB_AXIS, USB_W, USB_H, USB_R = 1.74, 12.3, 6.5, 2.0   # opening = typical USB-C plug overmold, so the plug
+#                                                        reaches the receptacle through the 1.5 wall
 
 
 def bx(x):
@@ -92,8 +112,17 @@ def cyl_cut(name, cx, cz, d):
         "base": [round(cx, 4), -T - 1, round(cz, 4)], "axis": [0, 1, 0]}}
 
 
-def micro_fit(label, x, w):
-    cx = bx(x)
+def window(name, cx, z0, z1, w, r):
+    """A rectangular opening through the wall with its four through-edges rounded; rim pick on its bottom edge."""
+    rd = lambda v: round(v, 4)
+    corners = [[rd(cx + s * w / 2), -T / 2, rd(z)] for s in (1, -1) for z in (z0, z1)]
+    cuts = [box_cut(name, cx, (z0 + z1) / 2, w, z1 - z0),
+            {"command": "solid.fillet", "params": {"name": f"{name}R", "radius": r, "edges": corners}}]
+    return cuts, [cx, -T, rd(z0)]
+
+
+def micro_fit(label, cx, w):
+    """Window for a Micro-Fit housing centred on cx (the wall's X) with the latch notch above it."""
     z0, z1 = BOARD_TOP + MF_BOTTOM, BOARD_TOP + MF_TOP + CLR
     zl = BOARD_TOP + LATCH_TOP
     tag = label.replace(" ", "")
@@ -109,10 +138,18 @@ def micro_fit(label, x, w):
     return cuts, [cx, -T, r(z0)]
 
 
+def stem(variant):
+    return "back" if variant == "back" else f"front_{variant}"
+
+
+def body_name(variant):
+    return "Back" if variant == "back" else f"Front_{variant}"
+
+
 def build(variant, export=False):
     ym = (SKIRT - T) / 2
     cmds = [
-        {"command": "solid.box", "params": {"name": "Body", "body_name": f"Front_{variant}",
+        {"command": "solid.box", "params": {"name": "Body", "body_name": body_name(variant),
                                             "length": W, "width": T + SKIRT, "height": H, "center": [0, ym, 0]}},
         {"command": "solid.fillet", "params": {"name": "Corners", "radius": CORNER_R, "edges": [
             [sx * W / 2, ym, sz * H / 2] for sx in (1, -1) for sz in (1, -1)]}},
@@ -139,17 +176,37 @@ def build(variant, export=False):
     labels = []
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
     rims = []
-    # "blank" is the bumper with its screw holes only: cad/enclosure's placeholder for the back end
-    for label, x in (PROBE if variant != "blank" else []):
+    for label, x in (PROBE if variant in ("rca", "molex") else []):
         cmds.append(cyl_cut(label.replace(" ", ""), bx(x), BOARD_TOP + PROBE_AXIS, PROBE_D))
         rims.append([bx(x), -T, round(BOARD_TOP + PROBE_AXIS + PROBE_D / 2, 4)])
         labels.append((label, bx(x)))
-    mfs = [] if variant == "blank" else MF_COMMON + (MF_DEW if variant == "molex" else [])
+    mfs = [] if variant == "back" else MF_COMMON + (MF_DEW if variant == "molex" else [])
     for label, x, w in mfs:
-        cuts, rim = micro_fit(label, x, w)
+        cuts, rim = micro_fit(label, bx(x), w)
         cmds += cuts
         rims.append(rim)
         labels.append((label, bx(x)))
+    if variant == "back":
+        for label, cx, w in BACK_MF:
+            cuts, rim = micro_fit(label, cx, w)
+            cmds += cuts
+            rims.append(rim)
+            labels.append((label, cx + BACK_LABEL_DX.get(label, 0.0)))
+        label, cx, w, top = XT60
+        cuts, rim = window("XT60", cx, BOARD_TOP + MF_BOTTOM, BOARD_TOP + top + CLR, w + 2 * CLR, WIN_R)
+        cmds += cuts
+        rims.append(rim)
+        labels.append((label, cx))
+        label, cx = JACK
+        cmds.append(cyl_cut("Jack", cx, BOARD_TOP + JACK_AXIS, PROBE_D))
+        rims.append([cx, -T, round(BOARD_TOP + JACK_AXIS + PROBE_D / 2, 4)])
+        labels.append((label, cx))
+        label, cx = USB
+        zc = BOARD_TOP + USB_AXIS
+        cuts, rim = window("USB", cx, zc - USB_H / 2, zc + USB_H / 2, USB_W, USB_R)
+        cmds += cuts
+        rims.append(rim)
+        labels.append((label, cx))
     if variant == "rca":
         for label, x in RCA:
             cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D))
@@ -179,10 +236,10 @@ def build(variant, export=False):
     if rims:
         cmds.append({"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C,
                                                             "edges": rims}})
-    cmds.append({"command": "body.print_face", "params": {"body": f"Front_{variant}", "point": [0, -T, -12.5]}})
+    cmds.append({"command": "body.print_face", "params": {"body": body_name(variant), "point": [0, -T, -12.5]}})
     if export:   # the 3MF lies on its print face (the labelled outer face) at Z = 0, ready for the slicer
         # relative: the CLI runs in this folder, so the committed script names no path of this machine
-        cmds.append({"command": "file.export", "params": {"path": f"front_{variant}.3mf",
+        cmds.append({"command": "file.export", "params": {"path": f"{stem(variant)}.3mf",
                                                            "lay_on_print_faces": True}})
     return {"commands": cmds}
 
@@ -191,10 +248,16 @@ def expected(variant):
     """Volume without the labels, fillets and chamfers, for a rough check."""
     v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
     v -= 4 * math.pi * (HOLE_D / 2) ** 2 * T
-    v -= len(PROBE) * math.pi * (PROBE_D / 2) ** 2 * T
     mf_h = MF_TOP + CLR - MF_BOTTOM
     latch_h = LATCH_TOP - MF_TOP - CLR
-    mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
+    if variant == "back":
+        v -= math.pi * (PROBE_D / 2) ** 2 * T
+        v -= (XT60[2] + 2 * CLR) * (XT60[3] + CLR - MF_BOTTOM) * T
+        v -= (USB_W * USB_H - (4 - math.pi) * USB_R ** 2) * T
+        mfs = BACK_MF
+    else:
+        v -= len(PROBE) * math.pi * (PROBE_D / 2) ** 2 * T
+        mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
     for _, _, w in mfs:
         v -= ((w + 2 * CLR) * mf_h + LATCH_W * latch_h) * T
     if variant == "rca":
@@ -204,16 +267,17 @@ def expected(variant):
 
 def main():
     do_eval = "--eval" in sys.argv
-    for variant in ("rca", "molex"):
+    variants = [v for v in ("rca", "molex", "back") if v in sys.argv[1:]] or ["rca", "molex", "back"]
+    for variant in variants:
         script = build(variant, export=not do_eval)
-        p = HERE / f"front_{variant}.json"
+        p = HERE / f"{stem(variant)}.json"
         p.write_text(json.dumps(script, indent=1), encoding="utf-8")
         print(f"{variant}: expected volume before labels {expected(variant):.1f} mm3")
         if do_eval:
             args = [CLI, "eval", str(p)]
         else:
-            args = [CLI, "run", str(p), "--save", str(HERE / f"front_{variant}.sc"),
-                    "--out", str(HERE / f"front_{variant}.step")]
+            args = [CLI, "run", str(p), "--save", str(HERE / f"{stem(variant)}.sc"),
+                    "--out", str(HERE / f"{stem(variant)}.step")]
         r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", cwd=HERE)
         print(r.stdout[-3000:], r.stderr[-3000:])
         if r.returncode:

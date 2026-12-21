@@ -1,10 +1,12 @@
 # Base Unit enclosure model
 
 The whole Base Unit in its box: the Hammond 1455L1201 tube and sliding bottom plate, the front from
-[`../front_plate/`](../front_plate/), a blank back, and the hand board ([`hw/base_unit_hand`](../../hw/base_unit_hand/),
+[`../front_plate/`](../front_plate/), the back from the same folder, and the hand board ([`hw/base_unit_hand`](../../hw/base_unit_hand/),
 the layout of record) with its parts. It is for fit checks, not production: the Hammond parts are bought.
 
 ![Base Unit, RCA front](enclosure_rca.png)
+
+![Base Unit from the back](enclosure_back.png)
 
 ![Section through J1 at Y = 109.5, from the front](enclosure_rca_section.png)
 
@@ -20,8 +22,8 @@ the layout of record) with its parts. It is for fit checks, not production: the 
   segment ends miss each other by up to 0.15 mm. It also removes the spikes where an end overshoots and refuses an
   outline that crosses itself.
 - `build_enclosure.py` extrudes both outlines 120.00 into [`1455L1201_traced.step`](1455L1201_traced.step)
-  (committed, 2 solids). It then builds `build_front.py`'s `blank` variant for the back and exports the board with
-  kicad-cli (`--subst-models --no-dnp`). It assembles everything into `out/enclosure_<variant>.sc` and `.step`
+  (committed, 2 solids). It then inserts `front_plate/front_<variant>.step` and `front_plate/back.step` (build them
+  first with `build_front.py`) and exports the board with kicad-cli (`--subst-models --no-dnp`). It assembles everything into `out/enclosure_<variant>.sc` and `.step`
   (about 25 MB, not committed).
 - The board's project 3D models are fetched, not committed (`hw/lib/UpBox.3dshapes`). In a fresh worktree, copy them
   from the main checkout or fetch them; the build lists any that are missing.
@@ -49,14 +51,14 @@ Checks against the drawing:
 | --- | --- | --- |
 | board × tube slot | 0.11 mm along both edges | the traced slot flank is 0.1 mm above #92's 5.64: tracing error |
 | J1 (XT60) leads × screw boss | 0.4 mm at x −44, under the board | **real**: J1's left lead sits at the inner face of the rear-left screw boss and scrapes it when the board slides in. Trim it flush, or check on a prototype board |
-| J-row Micro-Fits and the SJ1 jack × blank back | 0.2 mm | they stand 1.2 mm past the board's back edge, 0.2 mm past the tube end: the back panel needs openings here |
 
-The blank back is a placeholder until the back panel is designed. The Extension belly (ADR 0006) is not modelled:
+No part touches the front or the back: the back connectors stand 1.2 mm past the board's back edge, 0.2 mm past the
+tube end, into the back's openings. The Extension belly (ADR 0006) is not modelled:
 the plate here is Hammond's flat one.
 
 ## Checks
 
-- `stepcheck`: 1455L1201_traced.step and the blank back are BRepCheck valid, 0 faces badly meshed.
+- `stepcheck`: 1455L1201_traced.step is BRepCheck valid, 0 faces badly meshed (the front and back: see `front_plate`).
 - `bench-open`: both assemblies are `adopted: true, recomputed: 0`.
 - The Board import warns that some vendor part models have edge tolerances up to 0.002 mm (KiCad library STEPs, not
   ours).
