@@ -129,16 +129,16 @@ without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 3.1 | Supply current, blank MCU | USB only | +3V3 in window; USB current rises by about 5–20 mA | < 40 mA | | |
-| 3.2 | **USB enumeration, blank chip (ROM DFU)** | Plug into PC | Enumerates as "STM32 BOOTLOADER" (`dfu-util -l` or STM32CubeProgrammer USB). Proves D+/D−, U301, the 48 MHz path from HSI48 | enumerates | | |
+| 3.2 | **USB enumeration, blank chip (ROM DFU)** | Plug into PC | Enumerates as "STM32 BOOTLOADER" (`dfu-util -l` or STM32CubeProgrammer USB). Proves D+/D−, U301, the 48 MHz path from HSI48 | enumerates | pass: 0483:df11 "DFU in FS Mode", serial 206B35645830 (2026-12-21) | dfu-util lists `Internal Flash /0x08000000/128*02Kg` (256 kB): check the U801 marking against G0B1RET6 (512 kB) |
 | 3.3 | **Bootloader does not cut the input** (review 2.1, IP-08) | 12 V on J1 as well, board in the ROM bootloader | +12V_IN stays on; Q203 gate (R204 node) ≤ 0.55 V | ≤ 0.55 V | | |
 | 3.4 | SWD connect | ST-Link/J-Link wired to the J15 pads | IDCODE read, flash erase/program OK | connects | | |
-| 3.5 | Flash bring-up firmware, `clk` | — | HSE starts, PLL 64 MHz, USB CDC enumerates on HSE/PLL | runs | | |
+| 3.5 | Flash bring-up firmware, `clk` | — | HSE starts, PLL 64 MHz, USB CDC enumerates on HSE/PLL | runs | pass: SYSCLK 64 MHz from HSE → PLL, USB from PLLQ 48 MHz, CDC enumerates as COM5 (2026-12-21) | HSE ready + PLL lock 189 µs (`clk`) |
 | 3.6 | **HSE frequency** | `mco 1` → PA8 (R1203 pad 2, IN_PO3_1; U1201 not fitted yet) | 8 MHz ± 10 ppm part + load error (CL 12.3 pF vs 12 pF, MC-04) → 8.000 MHz ± 200 Hz | ± 25 ppm | | |
 | 3.7 | **Crystal drive level** (open point, REQ-MCU:61, MC-04) | Active probe ≤ 1 pF on OSC_OUT (U801 PF1 side, Y801 pin 1 / C806) and on OSC_IN | The calc's full-rail bound is 130 µW at 3.415 V p-p on OSC_OUT (ESR 150 Ω, `hw/calc/mcu.py` drive_level). DL scales with Vpp², so **DL = 130 µW × (Vpp_OSC_OUT / 3.415 V)²**. Pass: DL ≤ 80 µW, i.e. **Vpp_OSC_OUT ≤ 2.68 V** (derived) | ≤ 2.68 V p-p | | |
 | 3.8 | If 3.7 fails | Replace R802 0 Ω with 1.0–1.6 kΩ (calc bound 1.6 kΩ), repeat 3.6–3.7 | DL ≤ 80 µW; HSE still starts at cold start (spray or freezer to −20 °C) 10/10 times | starts | | |
 | 3.9 | Cold start | Board at −20 °C (freezer), power on 10× | HSE ready every time (gm_crit margin 0.227 of allowed, MC-04) | 10/10 | | |
-| 3.10 | USB device on HSE | Bring-up firmware CDC open, 1 MB echo test | No errors | 0 errors | | |
-| 3.11 | DFU entry from firmware | `dfu` | Re-enumerates as STM32 BOOTLOADER; +12V_IN stays on (as 3.3) | yes | | |
+| 3.10 | USB device on HSE | Bring-up firmware CDC open, 1 MB echo test | No errors | 0 errors | pass: 1 MiB echoed, 0 errors, 118 KiB/s each way (2026-12-21) | `fw/bringup/tools/bup.py COM5 --echo 1048576` |
+| 3.11 | DFU entry from firmware | `dfu` | Re-enumerates as STM32 BOOTLOADER; +12V_IN stays on (as 3.3) | yes | pass: re-enumerates as 0483:df11 with the same serial; `:31#` magic packet too (2026-12-21) | +12V_IN not watched during this test (12 V was off) |
 | 3.12 | VREF+ | DMM at L802 output (VREF_PROBE) | ≥ 3.21 V (MC-03) | ≥ 3.21 V | | |
 
 ## S4 I²C devices: IO expander, EEPROM, SHT40, INA226 (U1901, U2101, U203; U2001 from JLC)
@@ -147,17 +147,17 @@ without firmware:** a blank G0B1 boots into it over USB DFU. That allows the S3 
 
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
-| 4.1 | `i2c scan` on I2C2 | USB | ACK at 0x20 (TCA6416A), 0x40 (INA226), 0x44 (SHT40), 0x50 (AT24C256C); nothing at 0x5D (IO-12) | exactly these | | |
+| 4.1 | `i2c scan` on I2C2 | USB | ACK at 0x20 (TCA6416A), 0x40 (INA226), 0x44 (SHT40), 0x50 (AT24C256C); nothing at 0x5D (IO-12) | exactly these | pass: 0x20 0x40 0x44 0x50, nothing else; same at 400 kHz (2026-12-21) | I2C3: no device (no Ambient Sensor probe on J3) |
 | 4.2 | **I²C rise time** (REQ-IO open point 1, review §5.6) | Scope SCL and SDA at the MCU, 400 kHz | 30–70 % rise ≤ 120 ns (TLA2528 limit, calc 105 ns at 56 pF) and ≤ 300 ns Fast-mode. If > 120 ns: R803/R804 2.2 k → 1.5 k | ≤ 120 ns | | |
-| 4.3 | EEPROM | Write and read back 32 kB pattern | 0 errors; WP is grounded (write works) | 0 errors | | |
-| 4.4 | IO expander outputs | `exp out` each output, DMM at the pin; LEDs D1901–D1903 | Output levels 0 / 3.3 V; LEDs light; at reset all outputs read as inputs (eFuse ENs stay low via their 100 k) | as stated | | |
+| 4.3 | EEPROM | Write and read back 32 kB pattern | 0 errors; WP is grounded (write works) | 0 errors | pass: 32768 bytes written (4.96 s) and read back, 0 errors (2026-12-21) |  |
+| 4.4 | IO expander outputs | `exp out` each output, DMM at the pin; LEDs D1901–D1903 | Output levels 0 / 3.3 V; LEDs light; at reset all outputs read as inputs (eFuse ENs stay low via their 100 k) | as stated | partial: every output's pin level read back through the input register follows the write; at reset P00/P02/P14 read 0; each eFuse EN on alone with no FLT (2026-12-21) | Step EN: +16 mA at 12 V, both TMC2209 answer (IOIN 0x21 at addresses 0 and 1). DMM levels and LEDs not yet recorded |
 | 4.5 | IO expander inputs, INT | Pull each FLT input low through 1 kΩ | Read 0; INT (PC2) asserts | yes | | |
-| 4.6 | SHT40 internal | Read T/RH | Within ±1 °C / ±5 %RH of a reference beside the board, board unpowered for 10 min before | in tol. | | |
-| 4.7 | INA226 bus voltage | 12.0 V on J1 | Bus = DMM at TP202 ± 23 mV (IP-10) | ±23 mV | | |
+| 4.6 | SHT40 internal | Read T/RH | Within ±1 °C / ±5 %RH of a reference beside the board, board unpowered for 10 min before | in tol. | read 24.80 °C / 35.7 %RH (USB only), 25.58 °C / 36.3 %RH (12 V on) (2026-12-21) | no reference meter yet: not judged |
+| 4.7 | INA226 bus voltage | 12.0 V on J1 | Bus = DMM at TP202 ± 23 mV (IP-10) | ±23 mV | pass: INA226 12.151 V, DMM 12.15 V at the 12 V test pad (2026-12-21) | zero-load shunt offset −5 to −17 µV (−2 to −7 mA at 2.42 mΩ) |
 | 4.8 | **INA226 current vs meter, split shunt** (IP-10, IP open point 15) | Load 0.5, 1, 2, 3, 5, 8, 11, 15 A; reference shunt + DMM ±0.3 % | Effective shunt 2.42 mΩ, R201 share 48.4 % (`copper.json`). Error ≤ 30 mA below 3 A, ≤ 1 % from 3 to 15 A (calc 0.93 % / 27 mA). Record the per-board cal factor | in tol. | | |
 | 4.9 | INA226 temperature term | Repeat 4.8 at 5 and 11 A after 15 min at 11.5 A (copper warm); log R201 temp | Shift ≤ −0.0122 %/K × ΔT (REQ-IP:99; review: ≈ −100 ppm/K, 48.87 % at −20 °C → 48.27 % at 100 °C). Record for the firmware correction | record | | |
-| 4.10 | Latch | `latch 1` with 12 V on | +12V_IN turns off and stays off; `latch 0` + power cycle restores it (IP-08) | yes | | |
-| 4.11 | PGD | Read HSWAP_PGD (TP205, PD4) | High with +12V_IN up; VOL ≤ 150 mV when down (IP-09) | yes | | |
+| 4.10 | Latch | `latch 1` with 12 V on | +12V_IN turns off and stays off; `latch 0` + power cycle restores it (IP-08) | yes | `latch 1`: PGD 0; `latch 0`: PGD back to 1 at once, no power cycle needed (2026-12-21) | matches IP-08 (MCU holds the stage off); this row's "stays off" wording does not. +12V_IN not measured on the DMM during the latch |
+| 4.11 | PGD | Read HSWAP_PGD (TP205, PD4) | High with +12V_IN up; VOL ≤ 150 mV when down (IP-09) | yes | high side pass: PGD 3.296 V with +12V_IN up (2026-12-21) | low level (≤ 150 mV, `latch 1`) not yet measured |
 | 4.12 | USB budget again | USB only, S3+S4 fitted | ≤ 150 mA (REQ-LP:13) | ≤ 150 mA | | |
 
 ## S5 Power outputs (BTS7008 ×5)
