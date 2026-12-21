@@ -211,6 +211,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 7.1 | FAN_VP off at reset | 12 V on | J16 pin 2 < 0.1 V | yes | | |
+| 7.1a | FAN_VP on | `exp out 1 0x12` (P14 = 1), no fan | J16 pin 2 = +12V_IN − ≤ 0.2 V (DMM at J16.2 and TP203); FLT (P15) stays high | yes | | |
 | 7.2 | eFuse trip | `exp` P14 = 1, load ramp on J16.2 | Trip 0.45–0.62 A (ILM 6.2 kΩ); FLT (P15) low; firmware holds EN low | in window | | |
 | 7.3 | **Fan start current vs trip** (FN-02, ratio 0.997) | Real fan, 10 cold starts at 12 V and at 13.8 V | No trip in 10/10 starts; record start peak (must be < 0.45 A) | 10/10 | | |
 | 7.4 | PWM | `fan 50`, scope on J16 pin 4 | 25 kHz (21–28 kHz), low ≤ 0.8 V with the fan's pull-up (0.68 V calc) | yes | | |
@@ -221,6 +222,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 8.1 | FP_12V off at reset | 12 V on | J13.2 < 0.1 V | yes | | |
+| 8.1a | FP_12V on | `exp out 0 0x04` (P02 = 1), nothing on J13 | J13.2 = +12V_IN − ≤ 0.2 V (DMM at J13.2 and TP203); FLT (P03) stays high | yes | | |
 | 8.2 | eFuse trip (U902) | P02 = 1, load ramp on J13.2 | Trip 3.96–4.84 A; FLT (P03) low; firmware latch | in window | | |
 | 8.3 | OVLO | Supply 13.8 → 15.5 V | FP_12V on at 13.8 V, off between 13.94 and 14.95 V (FP) | yes | | |
 | 8.4 | **Servo bus, idle** (review 1.6, FP-12) | SERVO_DE = 0, then 1, no servo | Idle high ≥ 3.22 V at J13.4; MCU-side pin never above +3V3 | yes | | |
