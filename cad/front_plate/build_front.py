@@ -112,6 +112,14 @@ LED_HOLES = [("PowerLED", -30.45), ("StatusLED", -32.45)]   # D1903, D1901
 LED_AXIS, LED_D = 0.64, 1.2            # LED body centre above the board top (0805, 0.04 to 1.19)
 
 
+# Crush ribs: the board is 118 long in the 120 tube, so it slides 1.0 at each end and rattles. A rib on each side
+# of the inner face reaches 0.1 past the board's end edge, so the two panels clamp the board when screwed on and the
+# ribs crush to take up the tolerance. At x = +-46.2 both board ends are free of parts (the nearest: XT60 at 44.8 on the
+# back, J13 at 42.35 on the front), and the rib stands on the tube's slot ledge (z -7.84 there, from x 45.2).
+RIB_X, RIB_W, RIB_L = 46.2, 1.2, 1.1         # centre, width, length from the inner face (board edge at 1.0)
+RIB_Z0, RIB_Z1 = -7.69, -5.9                 # 0.15 over the ledge, 0.54 over the board top
+
+
 def bx(x):
     return round(x - BOARD_CX, 4)
 
@@ -218,6 +226,11 @@ def build(variant, export=False):
         {"command": "solid.extrude", "params": {"name": "TubePocket", "sketch": "PocketSketch", "operation": "cut",
                                                 "distance": SKIRT + 1}},
     ]
+    for sx in (1, -1):    # joined from 0.2 inside the plate, so the box is not flush on its face
+        cmds.append({"command": "solid.box", "params": {
+            "name": f"Rib_{'R' if sx > 0 else 'L'}", "operation": "join", "length": RIB_W, "width": RIB_L + 0.2,
+            "height": round(RIB_Z1 - RIB_Z0, 4), "center": [sx * RIB_X, round((RIB_L - 0.2) / 2, 4),
+                                                             round((RIB_Z0 + RIB_Z1) / 2, 4)]}})
     csk_h = (CSK_D - HOLE_D) / 2 / math.tan(math.radians(CSK_HALF))
     for sx in (1, -1):
         for sz in (1, -1):
@@ -321,6 +334,7 @@ def expected(variant):
     """Volume without the labels, fillets and chamfers, for a rough check."""
     v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
     v -= 4 * math.pi * (HOLE_D / 2) ** 2 * T
+    v += 2 * RIB_W * RIB_L * (RIB_Z1 - RIB_Z0)
     if variant == "back":
         v -= jack_volume()
         v -= (XT60[2] + 2 * XT60_CLR) * (XT60[4] - XT60[3] + 2 * XT60_CLR) * T

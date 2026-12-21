@@ -54,6 +54,16 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 - **Micro-Fit windows fit the plug.** The plug body must pass the wall to reach the header's face, so the window is sized from the plug: 3.8 / 6.9 / 9.9 wide (2×1 / 2×2 / 2×3) and 6.9 tall without the latch, measured by MartinLaza. On the back the 2×1 headers stand 0.18 mm into the wall: a 0.3 mm deep pocket in the inner face, 5.12 wide and 0.38 to 7.80 above the board top, clears their face.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
 
+## Crush ribs
+
+The board is 118 mm long in the 120 mm tube, so it slides 1.0 mm at each end, and the tube's card slot is 2.0 mm high
+for the 1.51 mm board: it rattled. Every panel (both fronts and the back) has two ribs on its inner face, at x = ±46.2,
+1.2 wide, 1.1 long and 1.8 high. They reach 0.1 mm past the board's end edge, so the two screwed-on panels clamp the
+board lengthwise, which also holds it in the slot by friction. The ribs are thin so that they crush to take up the
+tube's length tolerance. At x = ±46.2 neither board end has parts (the nearest are the XT60 at 44.8 on the back and
+J13 at 42.35 on the front). Each rib stands 0.15 mm above the slot's ledge (z −7.84) and reaches 0.54 mm above the
+board top. The panel prints outer face down, so the ribs stand straight up and need no support.
+
 ## Edges
 
 Edges are chosen by the print orientation, as print-check advises: edges along the build direction are filleted, edges in the layer plane are chamfered.
@@ -111,5 +121,6 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the plug seats on the 0.4 skin in the Ø9.4 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
 5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
 6. #6 screw length through the 1.5 mm wall into the corner bosses.
+7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).
 
 Print one front and fit it before a batch.
