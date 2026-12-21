@@ -43,13 +43,15 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 
 | Port | Opening | Centre above the board top |
 |---|---|---|
-| Dew Channel RCA | Ø8.8 (barrel Ø8.3) | 6.5 |
-| Dew Probe | Ø6.5 (nose Ø5.0) | 2.5 |
-| Micro-Fit (2×1 / 2×2 / 2×3) | housing width + 0.3 per side, from 0.3 below the board top to 9.07 above it | — |
+| Dew Channel RCA | Ø8.7 (barrel Ø8.30) | 6.585 |
+| Dew Probe | Ø5.3 round the nose (Ø5.01) in a 0.4 skin, behind a Ø9.4 step 1.1 deep | 2.585 |
+| Micro-Fit (2×1 / 2×2 / 2×3) | housing width + 0.3 per side, from 0.3 below the board top to 9.07 above it (not yet tightened: see below) | — |
 | Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top | — |
 
-- **Dew Probe holes are Ø6.5, not Ø5.** The jack's nose ends 0.05 mm behind the wall. A tight hole would hold the plug body 1.5 mm out, and the plug would lose that much engagement. Ø6.5 lets a plug's neck into the wall.
+- **Jack holes are stepped.** The jack's nose ends 0.05 mm behind the wall. A plain tight hole would hold the plug body 1.5 mm out, and the plug would lose that much engagement. So the hole is tight round the nose only in a 0.4 mm skin (two layers), and a Ø9.4 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder (MartinLaza). The plug then seats against the skin, 0.45 mm short of the nose (0.2 mm at AMBIENT, whose nose reaches into the skin). Printed face down, the skin is a ring bridge about 2 mm wide.
+- **Sizes from a section of the STEP.** Axes and outlines are measured by cutting the board STEP at the panel (cad/enclosure): nose Ø5.01 with its axis 2.585 above the board top, RCA barrel Ø8.30 at 6.585. The drawn axes (2.5, 6.5) were 0.085 low.
 - **Micro-Fit latch.** The 43025 receptacle's latch arm runs on top of the housing, and its press tab sits just outside the front. The notch above each window leaves room for the arm to pass through the wall and for the tab to be pressed down. The header face is 0.55 mm behind the wall, so the latch catches inside the box. The front never carries plug force: it only locates.
+- **Micro-Fit windows wait for the plug's size.** The header narrows towards its mating face (2×1: 7.16 wide at the rear, 5.72 at 0.8 mm behind the face, 4.32 at the face), and the plug body must pass through the wall to that face. The header model does not give the 43025 plug's outline, so the windows stay at the header's rear width + 0.3 until the plug is measured.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
 
 ## Edges
@@ -83,19 +85,19 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 
 | Port | Ref | Opening | Centre above the board top |
 |---|---|---|---|
-| 12 V input (`12V`) | J1 XT60PW-M | 16.1 × 8.79 window, R0.5: the 15.5 × 8.19 shell + 0.3, from 0.3 below the board top. The XT60H-F fits inside the shell | — |
+| 12 V input (`12V`) | J1 XT60PW-M | 15.9 × 8.51 window, R1.0: the rectangular 15.50 × 8.11 shell (0.08 to 8.19 above the board top) + 0.2. Its D shape is only the cavity; the XT60H-F body is no bigger than the shell | — |
 | Host Output (`HOST`), Power Outputs 1-2 (`OUT1`, `OUT2`) | J6, J7, J8 43045-0200 | Micro-Fit window 7.75 wide, with latch notch, as on the front | — |
 | Stepper Channel 1 (`MOTOR 1`) | J11 43045-0600 | Micro-Fit window 13.75 wide (as the front's J12), latch notch | — |
-| Ambient Sensor (`AMBIENT`) | J3 SJ1-4253x | Ø6.5 (nose Ø5.0), as the Dew Probes | 2.63 |
-| USB-C (`USB`) | J2 TYPE-C-31-M-12 | 12.3 × 6.5, R2: a typical plug overmold | 1.74 |
+| Ambient Sensor (`AMBIENT`) | J3 SJ1-4253x | stepped as the Dew Probes: Ø5.3 in the skin, Ø9.4 step | 2.585 |
+| USB-C (`USB`) | J2 TYPE-C-31-M-12 | 9.34 × 3.59, R1.5 round the 8.94 × 3.19 shell in the 0.4 skin, behind a 12.3 × 6.5 R2 overmold step 1.1 deep | 1.735 |
 | Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
 
-- **USB-C opening = the overmold, not the shell.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole would hold the overmold out by that much and the plug would not seat. Large overmolds (15 × 8) do not fit. The web between the opening and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
-- **Labels.** The four Micro-Fit labels are wider than the 10 mm pitch allows. They are spread up to 1 mm off their windows, towards the free space beside 12V, which leaves about 2 mm between them. AMBIENT goes below its jack, as the probe labels do.
+- **USB-C: shell-tight, with an overmold step.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole through the whole wall would hold the overmold out by that much and the plug would not seat. The 12.3 × 6.5 step (a typical overmold) lets the overmold within 0.7 mm of the receptacle face; the shell window fits round the shell in the skin. VERIFY with the cables in use: a plug whose overmold must touch the receptacle will not seat fully. Large overmolds (15 × 8) do not fit. The web between the step and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
+- **Labels.** The four Micro-Fit labels are wider than the 10 mm pitch allows. They are spread up to 1 mm off their windows, towards the free space beside 12V, which leaves about 2 mm between them. AMBIENT goes below its jack, as the probe labels do. The low row is 10.8 below the tube's centre, 0.95 below the Ø9.4 steps.
 - **LED pinholes, not light pipes.** D1903 (power) and D1901 (green status) each get a Ø1.2 pinhole level with the LED, 0.64 above the board top, 2.2 mm in front of its side. D1902 (red status) sits at the USB-C opening's edge and shows through it. The LEDs are 2.0 mm apart, so Ø1.2 leaves 0.8 mm (two nozzle widths) between the holes and 1.1 mm to the USB-C opening. The holes get no rim chamfer: a C0.3 would cut those webs to 0.2. The glow is dim and sideways, which suits a dark observing site. ADR 0006 and REQ-IO planned light pipes in the upper row instead; those would need a light pipe part.
 
   ![LED pinholes, from behind](../enclosure/back_leds.png)
-- Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 38 bridges (label roofs and the 44° chamfer facets at the corners), thin groups at the letter tips only. `inspect.interference` in `cad/enclosure`: no part touches the back.
+- Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 40 bridges (label roofs, the 44° chamfer facets at the corners, and the skins over the AMBIENT and USB-C steps), thin groups at the letter tips only. `inspect.interference` in `cad/enclosure`: no part touches the back.
 
 ## Not covered
 
@@ -106,7 +108,8 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 1. The skirt fit on a real tube (103.30 × 30.81 pocket, R4.15 corners): snug, not loose.
 2. The tube wall thickness, and so the board-top height (top and bottom walls taken as equal).
 3. The Micro-Fit receptacle latch height and width: 11.8 mm and 4.4 mm were estimated from the counterpart envelope, not a Molex drawing.
-4. The RCA and 3.5 mm plug fit, with the largest plugs a builder is likely to use.
-5. #6 screw length through the 1.5 mm wall into the corner bosses.
+4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the plug seats on the 0.4 skin in the Ø9.4 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
+5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
+6. #6 screw length through the 1.5 mm wall into the corner bosses.
 
 Print one front and fit it before a batch.

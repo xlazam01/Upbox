@@ -52,7 +52,7 @@ Checks against the drawing:
 | board × tube slot | 0.11 mm along both edges | the traced slot flank is 0.1 mm above #92's 5.64: tracing error |
 | J1 (XT60) leads × screw boss | 0.4 mm at x −44, under the board | **real**: J1's left lead sits at the inner face of the rear-left screw boss and scrapes it when the board slides in. Trim it flush, or check on a prototype board |
 
-No part touches the front or the back: the back connectors stand 1.2 mm past the board's back edge, 0.2 mm past the
+The Molex build shows the two RCA jacks in its front: the board is always exported as the RCA build (`--no-dnp`). No part touches the front or the back: the back connectors stand 1.2 mm past the board's back edge, 0.2 mm past the
 tube end, into the back's openings. The Extension belly (ADR 0006) is not modelled:
 the plate here is Hammond's flat one.
 

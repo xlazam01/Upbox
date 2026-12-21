@@ -65,9 +65,13 @@ MF_COMMON = [("MOTOR 2", 74.375 - 3.0, 13.15),   # J12 2x3, pin 1 at 74.375, rot
              ("FLAT", 88.275 - 1.5, 10.15)]   # J13 2x2
 MF_DEW = [("DEW 1", 15.65, 7.15), ("DEW 2", 44.827, 7.15)]   # J17 / J18 2x1 (#188)
 RCA = [("DEW 1", 12.15), ("DEW 2", 41.327)]                  # J9 / J10 RCJ-04, axis 6.5, barrel Ø8.3
-RCA_AXIS, RCA_D = 6.5, 8.8
+RCA_AXIS, RCA_D = 6.585, 8.7     # barrel Ø8.30 and its axis measured in a section of the STEP; 0.2 per side
 PROBE = [("PROBE 1", 26.738), ("PROBE 2", 55.915)]           # J4 / J5 MJ1-3510, axis 2.5, nose Ø5.0
-PROBE_AXIS, PROBE_D = 2.5, 6.5   # Ø6.5 lets the plug's neck through the plate, so the plate eats no engagement
+PROBE_AXIS = 2.585               # nose Ø5.01 centre in a section of the STEP (MJ1-3510 and SJ1-4253x alike)
+# Jacks: a tight hole round the nose in a thin skin, and a step from the outside for the plug body (Ø9.0 at the
+# shoulder on both the 3.5 and 2.5 mm plugs, MartinLaza), so the plug seats against the skin, not the outer face.
+JACK_D, JACK_STEP_D = 5.3, 9.4
+SKIN = 0.4                       # 2 layers at 0.2; the step is T - SKIN deep
 
 # Two label rows, so neighbouring labels clear each other and the screw holes. The probe labels go below their ports.
 # Edges, by direction in the print (outer face on the bed): edges through the plate are filleted, face rims
@@ -76,7 +80,7 @@ WIN_R, JOIN_R = 0.5, 0.3       # window and notch corners; the two corners where
 FRONT_C, OPEN_C = 0.6, 0.3      # outer-face rim (on the bed: bumper edge and elephant foot), opening rims there
 SKIRT_OUT_C, SKIRT_IN_C = 0.3, 0.4   # skirt mouth: outside, and the lead-in onto the tube (0.7 of 1.415 left)
 
-LABEL_Z_HIGH, LABEL_Z_LOW, LABEL_H, LABEL_SPACING, LABEL_DEPTH = 8.0, -10.3, 2.6, 0.25, 0.4
+LABEL_Z_HIGH, LABEL_Z_LOW, LABEL_H, LABEL_SPACING, LABEL_DEPTH = 8.0, -10.8, 2.6, 0.25, 0.4
 LOW_LABELS = {"PROBE 1", "PROBE 2", "AMBIENT"}
 
 # Back: X in the back's own frame (minus the front frame's X), measured on the hand board's STEP in
@@ -85,15 +89,19 @@ BACK_MF = [("HOST", 22.885, 7.15),     # J6 2x1, Host Output
            ("OUT1", 12.89, 7.15),      # J7 2x1, Power Output 1
            ("OUT2", 2.895, 7.15),      # J8 2x1, Power Output 2
            ("MOTOR 1", -10.105, 13.15)]   # J11 2x3, the window of the front's J12
-XT60 = ("12V", 37.05, 15.5, 8.19)      # J1 XT60PW-M: shell width and top above the board; the XT60H-F fits inside
+# J1 XT60PW-M: rectangular shell 15.50 wide, 0.08 to 8.19 above the board, R0.8 top corners (the D shape is only
+# its cavity); the XT60H-F body is no bigger. Window = shell + 0.2.
+XT60 = ("12V", 37.05, 15.5, 0.08, 8.19)
+XT60_CLR, XT60_R = 0.2, 1.0
 # The four Micro-Fit labels are wider than their 10 mm pitch allows: spread them up to 1 mm off their windows,
 # towards the free space beside 12V, for about 2 mm between labels.
 BACK_LABEL_DX = {"MOTOR 1": -1.0, "OUT2": -0.5, "OUT1": 0.5, "HOST": 1.0}
-JACK = ("AMBIENT", -23.35)             # J3 SJ1-4253x 2.5 mm jack, nose Ø5.0
-JACK_AXIS = 2.63                       # above the board (section)
+JACK = ("AMBIENT", -23.40)             # J3 SJ1-4253x 2.5 mm jack, nose Ø5.01 (section), axis PROBE_AXIS
 USB = ("USB", -40.33)                  # J2 HRO TYPE-C-31-M-12: shell 8.97 x 3.2, its face 0.3 inside the tube end
-USB_AXIS, USB_W, USB_H, USB_R = 1.74, 12.3, 6.5, 2.0   # opening = typical USB-C plug overmold, so the plug
-#                                                        reaches the receptacle through the 1.5 wall
+# Shell 8.94 x 3.19 (section), centre 1.735 above the board: a tight window in the skin, and a step the size of a
+# typical plug overmold (12.3 x 6.5) from the outside, so the overmold gets within SKIN + 0.3 of the receptacle.
+USB_AXIS, USB_W, USB_H, USB_R = 1.735, 12.3, 6.5, 2.0
+USB_SHELL_W, USB_SHELL_H, USB_SHELL_CLR, USB_SHELL_R = 8.94, 3.19, 0.2, 1.5
 # Light pinholes level with the LEDs, 2.2 mm in front of their sides: D1903 power and D1901 green status. Red D1902
 # (status fault) sits at the USB-C opening's edge and shows through it. 2.0 apart, so Ø1.2 leaves 0.8 between them
 # and 1.1 to the USB-C opening; no rim chamfer, which would cut those webs.
@@ -111,16 +119,37 @@ def box_cut(name, cx, cz, lx, lz):
         "center": [round(cx, 4), -T / 2, round(cz, 4)]}}
 
 
+def step_box(name, cx, cz, lx, lz):
+    """A pocket from the outer face, T - SKIN deep (from 0.2 outside the face, so the cutter is not flush)."""
+    return {"command": "solid.box", "params": {
+        "name": name, "operation": "cut", "length": lx, "width": T - SKIN + 0.2, "height": lz,
+        "center": [round(cx, 4), round(-T - 0.2 + (T - SKIN + 0.2) / 2, 4), round(cz, 4)]}}
+
+
+def step_cyl(name, cx, cz, d):
+    return {"command": "solid.cylinder", "params": {
+        "name": name, "operation": "cut", "diameter": d, "height": T - SKIN + 0.2,
+        "base": [round(cx, 4), -T - 0.2, round(cz, 4)], "axis": [0, 1, 0]}}
+
+
+def jack(name, cx):
+    """Tight nose hole in the skin plus the plug-body step; returns the cuts and the step's rim pick (its top)."""
+    zc = BOARD_TOP + PROBE_AXIS
+    return ([step_cyl(f"{name}Step", cx, zc, JACK_STEP_D), cyl_cut(name, cx, zc, JACK_D)],
+            [cx, -T, round(zc + JACK_STEP_D / 2, 4)])
+
+
 def cyl_cut(name, cx, cz, d):
     return {"command": "solid.cylinder", "params": {
         "name": name, "operation": "cut", "diameter": d, "height": T + 2,
         "base": [round(cx, 4), -T - 1, round(cz, 4)], "axis": [0, 1, 0]}}
 
 
-def window(name, cx, z0, z1, w, r):
-    """A rectangular opening through the wall with its four through-edges rounded; rim pick on its bottom edge."""
+def window(name, cx, z0, z1, w, r, ym=-T / 2):
+    """A rectangular opening through the wall with its four through-edges rounded; rim pick on its bottom edge.
+    ym: where along Y the corner edges are picked (inside the skin for an opening behind a step)."""
     rd = lambda v: round(v, 4)
-    corners = [[rd(cx + s * w / 2), -T / 2, rd(z)] for s in (1, -1) for z in (z0, z1)]
+    corners = [[rd(cx + s * w / 2), ym, rd(z)] for s in (1, -1) for z in (z0, z1)]
     cuts = [box_cut(name, cx, (z0 + z1) / 2, w, z1 - z0),
             {"command": "solid.fillet", "params": {"name": f"{name}R", "radius": r, "edges": corners}}]
     return cuts, [cx, -T, rd(z0)]
@@ -182,8 +211,9 @@ def build(variant, export=False):
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
     rims = []
     for label, x in (PROBE if variant in ("rca", "molex") else []):
-        cmds.append(cyl_cut(label.replace(" ", ""), bx(x), BOARD_TOP + PROBE_AXIS, PROBE_D))
-        rims.append([bx(x), -T, round(BOARD_TOP + PROBE_AXIS + PROBE_D / 2, 4)])
+        cuts, rim = jack(label.replace(" ", ""), bx(x))
+        cmds += cuts
+        rims.append(rim)
         labels.append((label, bx(x)))
     mfs = [] if variant == "back" else MF_COMMON + (MF_DEW if variant == "molex" else [])
     for label, x, w in mfs:
@@ -197,20 +227,28 @@ def build(variant, export=False):
             cmds += cuts
             rims.append(rim)
             labels.append((label, cx + BACK_LABEL_DX.get(label, 0.0)))
-        label, cx, w, top = XT60
-        cuts, rim = window("XT60", cx, BOARD_TOP + MF_BOTTOM, BOARD_TOP + top + CLR, w + 2 * CLR, WIN_R)
+        label, cx, w, bottom, top = XT60
+        cuts, rim = window("XT60", cx, BOARD_TOP + bottom - XT60_CLR, BOARD_TOP + top + XT60_CLR, w + 2 * XT60_CLR,
+                           XT60_R)
         cmds += cuts
         rims.append(rim)
         labels.append((label, cx))
         label, cx = JACK
-        cmds.append(cyl_cut("Jack", cx, BOARD_TOP + JACK_AXIS, PROBE_D))
-        rims.append([cx, -T, round(BOARD_TOP + JACK_AXIS + PROBE_D / 2, 4)])
+        cuts, rim = jack("Jack", cx)
+        cmds += cuts
+        rims.append(rim)
         labels.append((label, cx))
         label, cx = USB
         zc = BOARD_TOP + USB_AXIS
-        cuts, rim = window("USB", cx, zc - USB_H / 2, zc + USB_H / 2, USB_W, USB_R)
+        # the overmold step, its corners rounded, then the shell window through the skin behind it
+        cmds.append(step_box("USBStep", cx, zc, USB_W, USB_H))
+        ys = round(-T + (T - SKIN) / 2, 4)
+        cmds.append({"command": "solid.fillet", "params": {"name": "USBStepR", "radius": USB_R, "edges": [
+            [round(cx + s * USB_W / 2, 4), ys, round(zc + u * USB_H / 2, 4)] for s in (1, -1) for u in (1, -1)]}})
+        sw, sh = USB_SHELL_W + 2 * USB_SHELL_CLR, USB_SHELL_H + 2 * USB_SHELL_CLR
+        cuts, _ = window("USB", cx, zc - sh / 2, zc + sh / 2, sw, USB_SHELL_R, ym=-SKIN / 2)
         cmds += cuts
-        rims.append(rim)
+        rims.append([cx, -T, round(zc - USB_H / 2, 4)])
         labels.append((label, cx))
         for name, cx in LED_HOLES:
             cmds.append(cyl_cut(name, cx, BOARD_TOP + LED_AXIS, LED_D))
@@ -251,6 +289,10 @@ def build(variant, export=False):
     return {"commands": cmds}
 
 
+def jack_volume():
+    return math.pi / 4 * (JACK_STEP_D ** 2 * (T - SKIN) + JACK_D ** 2 * SKIN)
+
+
 def expected(variant):
     """Volume without the labels, fillets and chamfers, for a rough check."""
     v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
@@ -258,13 +300,15 @@ def expected(variant):
     mf_h = MF_TOP + CLR - MF_BOTTOM
     latch_h = LATCH_TOP - MF_TOP - CLR
     if variant == "back":
-        v -= math.pi * (PROBE_D / 2) ** 2 * T
-        v -= (XT60[2] + 2 * CLR) * (XT60[3] + CLR - MF_BOTTOM) * T
-        v -= (USB_W * USB_H - (4 - math.pi) * USB_R ** 2) * T
+        v -= jack_volume()
+        v -= (XT60[2] + 2 * XT60_CLR) * (XT60[4] - XT60[3] + 2 * XT60_CLR) * T
+        v -= (USB_W * USB_H - (4 - math.pi) * USB_R ** 2) * (T - SKIN)
+        v -= ((USB_SHELL_W + 2 * USB_SHELL_CLR) * (USB_SHELL_H + 2 * USB_SHELL_CLR)
+              - (4 - math.pi) * USB_SHELL_R ** 2) * SKIN
         v -= len(LED_HOLES) * math.pi * (LED_D / 2) ** 2 * T
         mfs = BACK_MF
     else:
-        v -= len(PROBE) * math.pi * (PROBE_D / 2) ** 2 * T
+        v -= len(PROBE) * jack_volume()
         mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
     for _, _, w in mfs:
         v -= ((w + 2 * CLR) * mf_h + LATCH_W * latch_h) * T
