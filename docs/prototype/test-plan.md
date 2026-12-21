@@ -31,8 +31,8 @@ by MartinLaza before the next stage.
 ## Firmware status and what bring-up needs
 
 `fw/` today has only `HAL_Init()` and an empty loop (`fw/src/main.cpp`). There is no console and no driver. The
-pin map in `fw/include/upbox_pins.h` and `fw/pinmap/UpBox.ioc` is complete, but **the .ioc needs a CubeMX re-save**
-(PC1 SERVO_DE was added by hand, and the init list still names I2C1).
+pin map in `fw/include/upbox_pins.h` and `fw/pinmap/UpBox.ioc` is complete; the .ioc
+was re-saved in CubeMX on 2026-12-21 (PC1 SERVO_DE kept, the init list names I2C3).
 
 S1 and S2 need no firmware. From S3 on, a **bring-up firmware** with a USB-CDC text console is needed. Its
 command set:
