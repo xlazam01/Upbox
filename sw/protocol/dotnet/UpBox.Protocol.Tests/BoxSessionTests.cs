@@ -22,10 +22,11 @@ public sealed class BoxSessionTests : IDisposable
 
     public void Dispose() => session?.Dispose();
 
-    private BoxSession Start(string? serial = null, BoxSession.Timing? timing = null)
+    private BoxSession Start(string? serial = null, BoxSession.Timing? timing = null, Action<BoxSnapshot>? changed = null)
     {
         session = new BoxSession(null, serial, () => Volatile.Read(ref ports), box.Open, timing ?? Fast);
         session.Add(Status);
+        session.Changed += changed;
         session.Connect();
         return session;
     }
@@ -357,14 +358,21 @@ public sealed class BoxSessionTests : IDisposable
         box.OnCommand = _ => { reached.Set(); blocked.Wait(); };
         Assert.True(reached.Wait(2000));
 
-        var waited = Stopwatch.StartNew();
-        for (int i = 0; i < 1000; i++) Assert.True(session!.Snapshot.IsConnected);
-        Task<CommandResult> command = session!.ExecuteAsync(Switch);
-        session.Disconnect();
-        session.Connect();
-        Assert.True(waited.ElapsedMilliseconds < 200, waited.Elapsed.ToString());
-        Assert.False(command.IsCompleted);
-        blocked.Set();
+        try
+        {
+            var waited = Stopwatch.StartNew();
+            for (int i = 0; i < 1000; i++) Assert.True(session!.Snapshot.IsConnected);
+            Task<CommandResult> command = session!.ExecuteAsync(Switch);
+            session.Disconnect();
+            session.Connect();
+            Assert.True(waited.ElapsedMilliseconds < 200, waited.Elapsed.ToString());
+            Assert.False(command.IsCompleted);
+        }
+        finally
+        {
+            blocked.Set();
+            session!.Dispose(); // the worker must be gone before the events it waits for are
+        }
     }
 
     [Fact]
@@ -372,15 +380,71 @@ public sealed class BoxSessionTests : IDisposable
     {
         int calls = 0;
         BoxSnapshot? last = null;
-        Connected();
-        Thread.Sleep(100);
-        session!.Changed += s => { Interlocked.Increment(ref calls); last = s; };
+        Start(changed: s => { Interlocked.Increment(ref calls); Volatile.Write(ref last, s); });
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        int before = Volatile.Read(ref calls);
 
         Thread.Sleep(300);
-        Assert.Equal(0, Volatile.Read(ref calls));
+        Assert.Equal(before, Volatile.Read(ref calls));
 
         box.Answers[":33#"] = "S,1,4,1,0";
         Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Get(Status)!.Value!.Value == "S,1,4,1,0", 2000));
-        Assert.Equal(1, Volatile.Read(ref calls));
+        Thread.Sleep(100);
+        Assert.Equal(before + 1, Volatile.Read(ref calls));
+    }
+
+    // ---------------------------------------------------------------- mistakes of others
+
+    [Fact]
+    public async Task A_poll_that_throws_is_a_connection_problem_and_not_the_end_of_the_program()
+    {
+        BoxSession s = Connected();
+        bool broken = true;
+        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("bad parser") : new Text(a)));
+        box.Answers[":60#"] = "P,0";
+
+        Until(x => x.Connection == ConnectionState.Reconnecting && x.Problem == "Internal error, please report it: bad parser");
+        CommandResult result = await s.ExecuteAsync(Switch);
+        Assert.Equal((CommandOutcome.NotSent, true), (result.Outcome, result.Message.Contains("bad parser")));
+
+        Volatile.Write(ref broken, false);
+        Until(x => x.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_link_that_throws_something_unexpected_answers_the_waiting_command()
+    {
+        BoxSession s = Connected();
+        box.OnCommand = c => { if (c == Switch) throw new InvalidOperationException("driver"); };
+
+        Assert.Equal(CommandOutcome.Unknown, (await s.ExecuteAsync(Switch)).Outcome);
+        Until(x => x.IsConnected && box.Openings == 2);
+        Assert.Equal(1, Count(Switch));
+    }
+
+    [Fact]
+    public void A_port_list_that_throws_is_reported_and_asked_again()
+    {
+        bool broken = true;
+        session = new BoxSession(null, null, () => Volatile.Read(ref broken) ? throw new InvalidOperationException("no list") : [Port], box.Open, Fast);
+        session.Connect();
+        Until(s => s.Connection == ConnectionState.Connecting && s.Problem?.Contains("no list") == true);
+
+        Volatile.Write(ref broken, false);
+        Until(s => s.IsConnected);
+    }
+
+    [Fact]
+    public void A_handler_that_throws_does_not_keep_the_others_from_hearing()
+    {
+        BoxSnapshot? last = null;
+        Action<BoxSnapshot> handlers = _ => throw new InvalidOperationException("handler");
+        handlers += s => Volatile.Write(ref last, s);
+        Start(changed: handlers);
+
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        box.Unplug();
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Connection == ConnectionState.Reconnecting || box.Openings == 2, 5000));
+        Until(s => s.IsConnected);
     }
 }

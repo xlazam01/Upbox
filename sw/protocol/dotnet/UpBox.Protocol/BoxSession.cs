@@ -45,6 +45,7 @@ public sealed class BoxSession : IDisposable
     private volatile Poll[] polls = [];
 
     private volatile BoxSnapshot snapshot = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
+    private BoxSnapshot told; // what Changed showed last
     private int changes;
 
     // Only the worker uses these.
@@ -66,6 +67,7 @@ public sealed class BoxSession : IDisposable
         this.openLink = openLink;
         this.timing = timing;
         Settings = new BoxSettings(this);
+        told = snapshot;
         worker = new Thread(Work) { IsBackground = true, Name = "UpBox session" };
         worker.Start();
     }
@@ -87,7 +89,7 @@ public sealed class BoxSession : IDisposable
 
     /// <summary>
     /// Something in <see cref="Snapshot"/> other than a time has changed. Raised on a pool thread, one call at a time;
-    /// quick changes can come as one. A handler must not throw.
+    /// quick changes can come as one. An exception in a handler goes to the trace.
     /// </summary>
     public event Action<BoxSnapshot>? Changed;
 
@@ -194,6 +196,17 @@ public sealed class BoxSession : IDisposable
                 Close(e.Message);
                 nextAttempt = clock.ElapsedMilliseconds + timing.RetryMs;
                 Publish(ConnectionState.Reconnecting, e.Message);
+            }
+            catch (Exception e) when (e is not EndedException)
+            {
+                // A mistake in this library or in a poll of the client. It must not end the program, and trying again
+                // may help, but ever more rarely.
+                string problem = "Internal error, please report it: " + e.Message;
+                Trace.TraceError("UpBox: " + e);
+                Close(problem);
+                nextAttempt = clock.ElapsedMilliseconds + pause;
+                pause = Math.Min(pause * 2, timing.MaxRetryMs);
+                Publish(snapshot.Connection == ConnectionState.Connecting ? ConnectionState.Connecting : ConnectionState.Reconnecting, problem);
             }
             catch (EndedException e)
             {
@@ -321,12 +334,12 @@ public sealed class BoxSession : IDisposable
             channel = c;
             failures = 0;
             lockedOut = false;
-            pause = timing.RetryMs;
 
             // The first round comes before the news, so that a connected box always has its readings.
             due.Clear();
             var first = new BoxSnapshot(ConnectionState.Connected, name, identity, null, BoxSnapshot.NoReadings);
             foreach (Poll poll in polls) first = RunPoll(poll, first);
+            pause = timing.RetryMs;
             lock (gate) accepting = true;
             Publish(first);
             return null;
@@ -512,7 +525,10 @@ public sealed class BoxSession : IDisposable
         do
         {
             seen = Volatile.Read(ref changes);
-            Changed?.Invoke(snapshot);
+            BoxSnapshot now = snapshot;
+            if (now.SameAs(told)) continue; // two changes, but the first call already showed both
+            told = now;
+            Handlers.Raise(Changed, now);
         }
         while (Interlocked.Add(ref changes, -seen) != 0);
     }

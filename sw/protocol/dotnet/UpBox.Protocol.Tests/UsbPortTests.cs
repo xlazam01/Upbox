@@ -104,4 +104,21 @@ public class UsbPortTests(ITestOutputHelper output)
 
         string? Next() => events.TryTake(out string? e, 2000) ? e : null;
     }
+
+    [Fact]
+    public void A_failing_list_or_handler_does_not_end_the_watcher()
+    {
+        int lists = 0;
+        var seen = new System.Collections.Concurrent.BlockingCollection<string>();
+        using var watcher = new BoxWatcher(
+            () => Interlocked.Increment(ref lists) == 1 ? throw new InvalidOperationException("list") : [Box], TimeSpan.FromMilliseconds(20));
+        watcher.Appeared += _ => throw new InvalidOperationException("handler");
+        watcher.Appeared += p => seen.Add(p.Name);
+        watcher.Start();
+
+        Assert.True(seen.TryTake(out string? name, 2000));
+        Assert.Equal("COM5", name);
+        int before = Volatile.Read(ref lists);
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref lists) > before + 1, 2000)); // still looking
+    }
 }
