@@ -78,7 +78,6 @@ PROBE_AXIS = 2.585               # nose Ø5.01 centre in a section of the STEP (
 JACK_D, JACK_STEP_D = 5.3, 9.4
 SKIN = 0.4                       # 2 layers at 0.2; the step is T - SKIN deep
 
-# Two label rows, so neighbouring labels clear each other and the screw holes. The probe labels go below their ports.
 # Edges, by direction in the print (outer face on the bed): edges through the plate are filleted, face rims
 # chamfered (print-check style). Fillet R0.5 in a window corner still clears a housing corner 0.3 inside it.
 WIN_R, JOIN_R = 0.5, 0.3       # window and notch corners; the two corners where the notch meets the window
@@ -91,13 +90,17 @@ SKIRT_OUT_C, SKIRT_IN_C = 0.3, 0.4   # skirt mouth: outside, and the lead-in ont
 # The white bonds to the face from behind and holds the loose letter centres (O, A, B, D, P, R).
 FACE_T, PATCH_T, PATCH_M = 0.4, 0.4, 0.8     # face over the patch, patch thickness, patch margin round the text
 PATCH_JOIN = 2.4                             # patches closer than this become one, so no thin web stays between them
-LABEL_Z_HIGH, LABEL_Z_LOW = 9.0, -12.2       # patch edges 1.3 off the latch notches and the jack steps
-# Strokes 0.69 wide survive the first layer's squash; the letter centres are 0.52 (A) or wider, to stick to the bed.
-# Impact has wider strokes but 0.27 centres; Arial Narrow Bold only 0.50 strokes.
-LABEL_FONT, LABEL_H, LABEL_SPACING = "C:/Windows/Fonts/FRADMCN.TTF", 3.0, 0.25    # Franklin Gothic Demi Cond
+# Short codes at 6 mm instead of full names at 3 mm, which were hard to print and to read (MartinLaza, 2026-12-22).
+LABEL_CODE = {"MOTOR 1": "M1", "MOTOR 2": "M2", "OUT1": "O1", "OUT2": "O2", "HOST": "H", "AMBIENT": "A",
+              "DEW 1": "D1", "DEW 2": "D2", "PROBE 1": "P1", "PROBE 2": "P2", "FLAT": "F"}   # USB and 12V as they are
+LABEL_FONT, LABEL_H = "C:/Windows/Fonts/FRADMCN.TTF", 6.0    # Franklin Gothic Demi Cond
+# Extra letter spacing per code, from the font's own side bearings: 0.85 between the letters of a code (two lines of
+# plastic), so that neighbouring codes, 2.4 or more apart, do not run together.
+LABEL_SPACING = {"M1": -0.6, "M2": 0.05, "O1": -0.4, "O2": 0.25, "D1": -0.35, "D2": 0.3, "P1": -0.1, "P2": 0.55,
+                 "USB": 0.15, "12V": 0.55}
+LABEL_GAP = 1.5                              # from an opening's rim to the text above it (the patch takes 0.8 of it)
 LABEL_W = {}                                 # text widths, measured by label_widths()
 BASE_COLOR, WHITE_COLOR = "#3c4046", "#f4f4f0"     # preview colours
-LOW_LABELS = {"PROBE 1", "PROBE 2", "AMBIENT"}
 
 # Back: X in the back's own frame (minus the front frame's X), measured on the hand board's STEP in
 # cad/enclosure (part bodies, and a section 0.7 inside the tube end for the mating faces).
@@ -109,10 +112,8 @@ BACK_MF = [("HOST", 22.885, 3.8),      # J6 2x1, Host Output
 # its cavity); the XT60H-F body is no bigger. Window = shell + 0.2.
 XT60 = ("12V", 37.05, 15.5, 0.08, 8.19)
 XT60_CLR, XT60_R = 0.2, 1.0
-# The four Micro-Fit labels are wider than their 10 mm pitch allows: spread them up to 3 mm off their windows, for
-# about 1.8 between labels, twice the space inside "MOTOR 1". USB (and DEW 1 on the RCA front) move in from the screw.
-BACK_LABEL_DX = {"MOTOR 1": -3.0, "OUT2": -0.7, "OUT1": 1.0, "HOST": 2.7, "USB": 1.5}
-RCA_LABEL_DX = {"DEW 1": 0.9}
+# O2 and O1 stand 0.7 apart from each other, 12V moves in from the screw.
+BACK_LABEL_DX = {"OUT2": -0.7, "OUT1": 0.7, "12V": -0.9}
 JACK = ("AMBIENT", -23.40)             # J3 SJ1-4253x 2.5 mm jack, nose Ø5.01 (section), axis PROBE_AXIS
 USB = ("USB", -40.33)                  # J2 HRO TYPE-C-31-M-12: shell 8.97 x 3.2, its face 0.3 inside the tube end
 # Shell 8.94 x 3.19 (section), centre 1.735 above the board: a tight window in the skin, and a step the size of a
@@ -124,6 +125,11 @@ USB_SHELL_W, USB_SHELL_H, USB_SHELL_CLR, USB_SHELL_R = 8.94, 3.19, 0.2, 1.5
 # and 1.1 to the USB-C opening; no rim chamfer, which would cut those webs.
 LED_HOLES = [("PowerLED", -30.45), ("StatusLED", -32.45)]   # D1903, D1901
 LED_AXIS, LED_D = 0.64, 1.2            # LED body centre above the board top (0805, 0.04 to 1.19)
+
+# Label heights: one row over the latch notches; USB and 12V right above their own lower openings (MartinLaza).
+LABEL_Z = round(BOARD_TOP + LATCH_TOP + OPEN_C + LABEL_GAP + LABEL_H / 2, 2)
+LABEL_Z_OWN = {"USB": round(BOARD_TOP + USB_AXIS + USB_H / 2 + OPEN_C + LABEL_GAP + LABEL_H / 2, 2),
+               "12V": round(BOARD_TOP + XT60[4] + XT60_CLR + OPEN_C + LABEL_GAP + LABEL_H / 2, 2)}
 
 
 # Crush ribs: the board is 118 long in the 120 tube, so it slides 1.0 at each end and rattles. A rib on each side
@@ -217,24 +223,23 @@ def mf_relief(label, cx):
 
 
 def panel_labels(variant):
-    """(text, centre X in the panel's frame) of every label on a panel."""
+    """(printed text, centre X in the panel's frame) of every label on a panel."""
+    code = lambda n: LABEL_CODE.get(n, n)
     if variant == "back":
         out = [(n, cx) for n, cx, _ in BACK_MF] + [(XT60[0], XT60[1]), JACK, USB]
-        return [(n, round(cx + BACK_LABEL_DX.get(n, 0.0), 4)) for n, cx in out]
-    out = [(n, bx(x)) for n, x in PROBE] + [(n, bx(x)) for n, x, _ in MF_COMMON]
-    if variant == "molex":
-        return out + [(n, bx(x)) for n, x, _ in MF_DEW]
-    return out + [(n, round(bx(x) + RCA_LABEL_DX.get(n, 0.0), 4)) for n, x in RCA]
+        return [(code(n), round(cx + BACK_LABEL_DX.get(n, 0.0), 4)) for n, cx in out]
+    dew = [(n, x) for n, x, _ in MF_DEW] if variant == "molex" else RCA
+    return [(code(n), bx(x)) for n, x in PROBE + [(n, x) for n, x, _ in MF_COMMON] + dew]
 
 
 def text_step(text, x, z):
     return {"command": "sketch.text", "params": {
-        "text": text, "at": [x, z], "height": LABEL_H, "letter_spacing": LABEL_SPACING, "align": "center",
+        "text": text, "at": [x, z], "height": LABEL_H, "letter_spacing": LABEL_SPACING.get(text, 0.0), "align": "center",
         "vertical_align": "middle", "font": LABEL_FONT}}
 
 
 def label_z(text):
-    return LABEL_Z_LOW if text in LOW_LABELS else LABEL_Z_HIGH
+    return LABEL_Z_OWN.get(text, LABEL_Z)
 
 
 def label_widths(texts):
@@ -264,7 +269,7 @@ def patches(variant):
     labels = panel_labels(variant)
     label_widths([s for s, _ in labels])
     out = []
-    for z in (LABEL_Z_HIGH, LABEL_Z_LOW):
+    for z in (LABEL_Z, *LABEL_Z_OWN.values()):
         row = sorted((x - LABEL_W[s] / 2 - PATCH_M, x + LABEL_W[s] / 2 + PATCH_M) for s, x in labels if label_z(s) == z)
         for a, b in row:
             if out and out[-1][2] == z and a - out[-1][1] < PATCH_JOIN:

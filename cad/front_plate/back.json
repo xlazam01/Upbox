@@ -779,13 +779,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "HOST",
+    "text": "H",
     "at": [
-     25.585,
-     9.0
+     22.885,
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.0,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -794,13 +794,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "OUT1",
+    "text": "O1",
     "at": [
-     13.89,
-     9.0
+     13.59,
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": -0.4,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -809,12 +809,12 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "OUT2",
+    "text": "O2",
     "at": [
      2.195,
-     9.0
+     10.16
     ],
-    "height": 3.0,
+    "height": 6.0,
     "letter_spacing": 0.25,
     "align": "center",
     "vertical_align": "middle",
@@ -824,13 +824,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "MOTOR 1",
+    "text": "M1",
     "at": [
-     -13.105,
-     9.0
+     -10.105,
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": -0.6,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -841,11 +841,11 @@
    "params": {
     "text": "12V",
     "at": [
-     37.05,
-     9.0
+     36.15,
+     6.75
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.55,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -854,13 +854,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "AMBIENT",
+    "text": "A",
     "at": [
      -23.4,
-     -12.2
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.0,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -871,11 +871,11 @@
    "params": {
     "text": "USB",
     "at": [
-     -38.83,
-     9.0
+     -40.33,
+     3.35
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.15,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -995,13 +995,13 @@
    "params": {
     "name": "Room_1",
     "operation": "cut",
-    "length": 9.2,
+    "length": 6.56,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -38.83,
+     -23.4,
      -0.9,
-     9.0
+     10.16
     ]
    }
   },
@@ -1010,13 +1010,13 @@
    "params": {
     "name": "Room_2",
     "operation": "cut",
-    "length": 63.86,
+    "length": 41.62,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     9.57,
+     4.91,
      -0.9,
-     9.0
+     10.16
     ]
    }
   },
@@ -1025,13 +1025,28 @@
    "params": {
     "name": "Room_3",
     "operation": "cut",
-    "length": 19.14,
+    "length": 16.12,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -23.4,
+     -40.33,
      -0.9,
-     -12.2
+     3.35
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_4",
+    "operation": "cut",
+    "length": 16.3,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     36.15,
+     -0.9,
+     6.75
     ]
    }
   },
@@ -1040,13 +1055,13 @@
    "params": {
     "name": "Back_White1",
     "operation": "new",
-    "length": 9.2,
+    "length": 6.56,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -38.83,
+     -23.4,
      -0.9,
-     9.0
+     10.16
     ],
     "body_name": "Back_White1"
    }
@@ -1056,13 +1071,13 @@
    "params": {
     "name": "Back_White2",
     "operation": "new",
-    "length": 63.86,
+    "length": 41.62,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     9.57,
+     4.91,
      -0.9,
-     9.0
+     10.16
     ],
     "body_name": "Back_White2"
    }
@@ -1072,15 +1087,31 @@
    "params": {
     "name": "Back_White3",
     "operation": "new",
-    "length": 19.14,
+    "length": 16.12,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -23.4,
+     -40.33,
      -0.9,
-     -12.2
+     3.35
     ],
     "body_name": "Back_White3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White4",
+    "operation": "new",
+    "length": 16.3,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     36.15,
+     -0.9,
+     6.75
+    ],
+    "body_name": "Back_White4"
    }
   },
   {
@@ -1089,7 +1120,8 @@
     "bodies": [
      "Back_White1",
      "Back_White2",
-     "Back_White3"
+     "Back_White3",
+     "Back_White4"
     ],
     "color": "#f4f4f0"
    }

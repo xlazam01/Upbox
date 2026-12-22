@@ -596,13 +596,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "PROBE 1",
+    "text": "P1",
     "at": [
      -22.762,
-     -12.2
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": -0.1,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -611,13 +611,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "PROBE 2",
+    "text": "P2",
     "at": [
      6.415,
-     -12.2
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.55,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -626,13 +626,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "MOTOR 2",
+    "text": "M2",
     "at": [
      21.875,
-     9.0
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.05,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -641,13 +641,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "FLAT",
+    "text": "F",
     "at": [
      37.275,
-     9.0
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.0,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -656,13 +656,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "DEW 1",
+    "text": "D1",
     "at": [
-     -36.45,
-     9.0
+     -37.35,
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": -0.35,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -671,13 +671,13 @@
   {
    "command": "sketch.text",
    "params": {
-    "text": "DEW 2",
+    "text": "D2",
     "at": [
      -8.173,
-     9.0
+     10.16
     ],
-    "height": 3.0,
-    "letter_spacing": 0.25,
+    "height": 6.0,
+    "letter_spacing": 0.3,
     "align": "center",
     "vertical_align": "middle",
     "font": "C:/Windows/Fonts/FRADMCN.TTF"
@@ -792,13 +792,13 @@
    "params": {
     "name": "Room_1",
     "operation": "cut",
-    "length": 13.26,
+    "length": 10.14,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -36.45,
+     -37.35,
      -0.9,
-     9.0
+     10.16
     ]
    }
   },
@@ -807,13 +807,13 @@
    "params": {
     "name": "Room_2",
     "operation": "cut",
-    "length": 13.23,
+    "length": 9.94,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -8.175,
+     -22.76,
      -0.9,
-     9.0
+     10.16
     ]
    }
   },
@@ -822,13 +822,13 @@
    "params": {
     "name": "Room_3",
     "operation": "cut",
-    "length": 29.85,
+    "length": 10.73,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     27.565,
+     -8.175,
      -0.9,
-     9.0
+     10.16
     ]
    }
   },
@@ -837,13 +837,13 @@
    "params": {
     "name": "Room_4",
     "operation": "cut",
-    "length": 17.82,
+    "length": 10.53,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -22.76,
+     6.415,
      -0.9,
-     -12.2
+     10.16
     ]
    }
   },
@@ -852,13 +852,28 @@
    "params": {
     "name": "Room_5",
     "operation": "cut",
-    "length": 17.79,
+    "length": 12.17,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     6.415,
+     21.875,
      -0.9,
-     -12.2
+     10.16
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_6",
+    "operation": "cut",
+    "length": 5.87,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     37.275,
+     -0.9,
+     10.16
     ]
    }
   },
@@ -867,13 +882,13 @@
    "params": {
     "name": "Front_rca_White1",
     "operation": "new",
-    "length": 13.26,
+    "length": 10.14,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -36.45,
+     -37.35,
      -0.9,
-     9.0
+     10.16
     ],
     "body_name": "Front_rca_White1"
    }
@@ -883,13 +898,13 @@
    "params": {
     "name": "Front_rca_White2",
     "operation": "new",
-    "length": 13.23,
+    "length": 9.94,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -8.175,
+     -22.76,
      -0.9,
-     9.0
+     10.16
     ],
     "body_name": "Front_rca_White2"
    }
@@ -899,13 +914,13 @@
    "params": {
     "name": "Front_rca_White3",
     "operation": "new",
-    "length": 29.85,
+    "length": 10.73,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     27.565,
+     -8.175,
      -0.9,
-     9.0
+     10.16
     ],
     "body_name": "Front_rca_White3"
    }
@@ -915,13 +930,13 @@
    "params": {
     "name": "Front_rca_White4",
     "operation": "new",
-    "length": 17.82,
+    "length": 10.53,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     -22.76,
+     6.415,
      -0.9,
-     -12.2
+     10.16
     ],
     "body_name": "Front_rca_White4"
    }
@@ -931,15 +946,31 @@
    "params": {
     "name": "Front_rca_White5",
     "operation": "new",
-    "length": 17.79,
+    "length": 12.17,
     "width": 0.4,
-    "height": 4.6,
+    "height": 7.6,
     "center": [
-     6.415,
+     21.875,
      -0.9,
-     -12.2
+     10.16
     ],
     "body_name": "Front_rca_White5"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White6",
+    "operation": "new",
+    "length": 5.87,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     37.275,
+     -0.9,
+     10.16
+    ],
+    "body_name": "Front_rca_White6"
    }
   },
   {
@@ -950,7 +981,8 @@
      "Front_rca_White2",
      "Front_rca_White3",
      "Front_rca_White4",
-     "Front_rca_White5"
+     "Front_rca_White5",
+     "Front_rca_White6"
     ],
     "color": "#f4f4f0"
    }
