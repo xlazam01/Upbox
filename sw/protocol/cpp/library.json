@@ -1,0 +1,7 @@
+{
+  "name": "upbox-protocol",
+  "version": "0.1.0",
+  "description": "UpBox serial protocol: framing and error codes (docs/PROTOCOL.md)",
+  "license": "MIT",
+  "build": { "srcDir": "src", "includeDir": "src" }
+}

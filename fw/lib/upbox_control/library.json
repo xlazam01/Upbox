@@ -1,0 +1,7 @@
+{
+  "name": "upbox-control",
+  "version": "0.1.0",
+  "description": "UpBox firmware control layer: plain C++ without HAL, also built for the PC tests (REQ-FW)",
+  "license": "GPL-3.0-or-later",
+  "build": { "srcDir": "src", "includeDir": "src" }
+}

@@ -165,12 +165,14 @@ Each step ends in something usable on the prototype.
 | 7 | Extension Module | with its board |
 | 8 | Protocol freeze | [#27](https://github.com/xlazam01/Upbox/issues/27) |
 
-Issues #22–#26 were written for the V3 board and the keyword protocol. They need an update to the prototype and ADR 0014.
+Issues #22–#26 were rewritten for the prototype and ADR 0014 on 2026-12-22.
 
 ## Findings to settle in the hardware documents
 
 - **Hold current step.** The test plan allows IHOLD 5. With the nominal 100 mΩ that is 0.36 A RMS, over the 0.33 A cap; IHOLD 4 gives 0.30 A. IHOLD 5 fits only if the measured extra 13 mΩ of track resistance is counted (0.32 A). FW-31 rounds down, so firmware will use 4 until the current is measured.
 - **Holding draws more than assumed.** Bring-up measured about 0.29 A input per holding motor at IHOLD 5; REQ-PB assumes 0.15 A. PB-08 should be recalculated before FW-33 uses its limit, and `power_budget.py` needs a check of the FW-33 model itself.
+- **`HSWAP_PGD` is high without 12 V.** It is an open drain pulled up to `+3V3`, and the hot-swap controller has no supply then (seen on the prototype on USB power). The "12 V present" flag therefore also needs the INA226 to read at least 9 V.
+- **The ROM bootloader starts new firmware with a jump, not a reset.** The vector table still points to the ROM and its interrupts stay enabled, which hung the first start after an update. The firmware now resets once more when it finds itself in that state.
 - **An input latch does not survive a reset.** The latch line falls low while the MCU resets, so 12 V returns for a moment before FW-01 sets it again.
 
 ## Duties from the hardware contracts

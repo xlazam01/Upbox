@@ -57,7 +57,7 @@ Without an Extension Module, commands for its channels answer `ERR,19`.
 | Cmd | Name | Params | Answer |
 |---|---|---|---|
 | 22 | reboot | | `OK#`, then resets / `ERR,8` |
-| 23 | save settings to the EEPROM | | `OK#` / `ERR,4` |
+| 23 | save settings to the EEPROM | | `OK#` / `ERR,4` / `ERR,19` |
 | 24 | reset the profile settings to defaults (running values; Box Settings are kept) | | `OK#` / `ERR,8` |
 | 25 | ping | | `OK#` |
 | 30 | halt everything that moves | | `OK#` |
@@ -72,6 +72,8 @@ Without an Extension Module, commands for its channels answer `ERR,19`.
 Unlisted numbers answer `ERR,10`. The family's `:42`, `:44` and `:48` are settings here ([PROFILES](PROFILES.md)).
 
 **Reboot and update.** `:22#` and `:31#` answer `ERR,8` while a motor or the cover moves. In the bootloader the Host Output stays on; every other output is off.
+
+**Reset information (`:46#`).** `reset_flags` is `RCC_CSR >> 24` at the last start, hex: bit 1 option bytes, bit 2 reset pin, bit 3 power-on, bit 4 software, bit 5 watchdog, bit 6 window watchdog, bit 7 low power. `last_marker` is where the firmware was when it stopped: 1 start, 2 clock, 3 settings and I²C, 4 USB start, 5 loop: USB, 6 loop: commands, 7 loop: end. `safe_mode` is 1 after a watchdog reset; `:22#` leaves it. In safe mode the stored settings are not read, so `:23#` answers `ERR,19` and cannot overwrite them.
 
 ### Identify (`:32#`)
 
@@ -222,7 +224,7 @@ Codes 0–17 are the family's. A sticky fault stays in `:33#` and `:34#` until c
 
 ## 9. Typical Host session
 
-1. Find ports by VID and PID. Open the port with its final settings and do not change them afterwards.
+1. Find ports by VID and PID. Open the port with its final settings and do not change them afterwards. Discard what arrives in the first 100 ms: it can be an answer meant for the Host before.
 2. Send `:25#` until it answers, then `:32#`. Accept only `UPBOX`, a supported protocol version and, when reconnecting, the same serial.
 3. Read `:53` for every setting once (names, limits), then `:57#` for the active profile.
 4. Poll about once a second: `:33#`, `:60#`, `:63#`, `:65#`, `:90#`, and `:70` / `:80#` for the parts in use. Poll a moving part faster.
