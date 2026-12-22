@@ -241,9 +241,9 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
 | 9.1 | AMB_VDD off at reset | — | Q401 off, AMB_VDD < 0.1 V | yes | | |
-| 9.2 | Ambient probe | P11 = 0, probe on J3, `i2c scan` I2C3 | ACK 0x44; AMB_VDD ≈ 2.88 V at the probe; T/RH within ±1 °C / ±5 %RH of reference | yes | | |
+| 9.2 | Ambient probe | P11 = 0, probe on J3, `i2c scan` I2C3 | ACK 0x44; AMB_VDD ≈ 2.88 V at the probe; T/RH within ±1 °C / ±5 %RH of reference | yes | partial (2026-12-21): ACK 0x44 on I2C3 with an SHT30 probe (`sht 3 3x`): 23.7 °C, 42.0 %RH, stable; no reference yet, AMB_VDD not measured | first no 3.3 V at J3: U1901 pin 11 (P11 → Q401 gate) open, Q401 gate stayed at 3.3 V; fixed by reflowing U1901 (MartinLaza). The probe on hand is an SHT30, not the SHT40 of REQ-SN |
 | 9.3 | Ambient bus, long cable | Scope SCL at the MCU, probe on its cable, 100 kHz | Rise within Standard-mode (≤ 1000 ns) with 318 pF (SN-04) | ≤ 1000 ns | | |
-| 9.4 | Dew probes | 10 kΩ B3950 NTC on J4/J5 at known temperatures (ice water 0 °C, room, 40 °C) | ADC codes vs SN table (e.g. +30 °C → 1825); temp error ≤ 0.62 K probe, dew-point ≤ 1 K (SN) | in tol. | | |
+| 9.4 | Dew probes | 10 kΩ B3950 NTC on J4/J5 at known temperatures (ice water 0 °C, room, 40 °C) | ADC codes vs SN table (e.g. +30 °C → 1825); temp error ≤ 0.62 K probe, dew-point ≤ 1 K (SN) | in tol. | partial (2026-12-21): J4 room only, raw 2044 = 9.96 kΩ = 25.1 °C (internal SHT40 25.9 °C); J5 open reads 4091 (open-probe detect) | ice water and 40 °C points open; J5 not tested (no plug). A PT100 plugged in first read 108 Ω (36 mV), as expected for a PT100 |
 | 9.5 | Open / short probe | Unplug; short | Open reads colder than −40 °C (code > 3997); short hotter than 125 °C (code < 142) (SN-09) | yes | | |
 | 9.6 | *next build:* ESD on J3, J4, J5 | ±8 kV contact | No damage; I2C3 recovers | yes | | |
 

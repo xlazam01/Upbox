@@ -375,7 +375,7 @@ static void cmd_help() {
       "  latch <0|1> | pins                     PD0 HSWAP_UVLO_LATCH | input pin levels\r\n"
       "  po <po31|po32|po6|dew1|dew2|all> <on|off> | den <0|1> | is\r\n"
       "  adc                                    all ADC channels, VDDA\r\n"
-      "  sht [2|3] | eeprom test | eeprom rd <addr> <n>   (eeprom test overwrites all 32 kB)\r\n"
+      "  sht [2|3] [3x] | eeprom test | eeprom rd <addr> <n>   (eeprom test overwrites all 32 kB)\r\n"
       "  efuse latch <on|off> | efuse\r\n"
       "  tmc <1|2> status|rd <reg>|wr <reg> <val>|init <irun> <ihold> | tmc en <0|1>\r\n"
       "  step <1|2> <+-steps> <rate Hz> | step stop\r\n"
@@ -637,21 +637,24 @@ static void cmd_sht() {
   arg_num(1, bus);
   I2C_HandleTypeDef *h = i2c_bus(bus);
   if (!h) {
-    out("usage: sht [2|3]\r\n");
+    out("usage: sht [2|3] [3x]\r\n");
     return;
   }
-  uint8_t cmd = 0xFD, r[6];
-  if (HAL_I2C_Master_Transmit(h, 0x44 << 1, &cmd, 1, 20) != HAL_OK) return i2c_err(h, 0x44);
-  HAL_Delay(10);
+  // `sht <bus> 3x`: an SHT3x (SHT30/31/35) at the same address, two-byte single-shot command, high repeatability,
+  // no clock stretching (SHT3x datasheet Table 9), up to 15.5 ms conversion. Same CRC; RH = 100 x raw / 65535.
+  const bool sht3x = is(2, "3x");
+  uint8_t cmd[2] = {static_cast<uint8_t>(sht3x ? 0x24 : 0xFD), 0x00}, r[6];
+  if (HAL_I2C_Master_Transmit(h, 0x44 << 1, cmd, sht3x ? 2 : 1, 20) != HAL_OK) return i2c_err(h, 0x44);
+  HAL_Delay(sht3x ? 16 : 10);
   if (HAL_I2C_Master_Receive(h, 0x44 << 1, r, 6, 20) != HAL_OK) return i2c_err(h, 0x44);
   if (crc8(r, 2) != r[2] || crc8(r + 3, 2) != r[5]) {
-    out("ERR SHT40 CRC\r\n");
+    out("ERR SHT40 CRC: %02X %02X [%02X] %02X %02X [%02X]\r\n", r[0], r[1], r[2], r[3], r[4], r[5]);
     return;
   }
   long t = -4500L + 17500L * ((r[0] << 8) | r[1]) / 65535L;
-  long rh = -600L + 12500L * ((r[3] << 8) | r[4]) / 65535L;
+  long rh = sht3x ? 10000L * ((r[3] << 8) | r[4]) / 65535L : -600L + 12500L * ((r[3] << 8) | r[4]) / 65535L;
   char a[16], b[16];
-  out("SHT40 on I2C%ld: %s C  %s %%RH\r\n", bus, fx(t, 2, a, 16), fx(rh, 2, b, 16));
+  out("%s on I2C%ld: %s C  %s %%RH\r\n", sht3x ? "SHT3x" : "SHT40", bus, fx(t, 2, a, 16), fx(rh, 2, b, 16));
 }
 
 static constexpr uint8_t kEepromAddr = 0x50;
