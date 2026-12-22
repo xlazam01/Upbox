@@ -60,6 +60,20 @@ class SimBoard final : public upbox::Board {
   bool restarted_ = false;
 };
 
+// The switches of the Power Outputs. They remember their state until the program ends, like the box until it loses
+// power.
+class SimOutputs final : public upbox::PowerOutputPort {
+ public:
+  void write(std::uint8_t on) override { on_ = on; }
+  bool remembered(std::uint8_t& on) const override {
+    if (on_) on = *on_;
+    return on_.has_value();
+  }
+
+ private:
+  std::optional<std::uint8_t> on_;
+};
+
 std::uint32_t now_ms() {
   static const auto start = std::chrono::steady_clock::now();
   const auto passed = std::chrono::steady_clock::now() - start;
@@ -112,9 +126,10 @@ int main(int argc, char** argv) {
   std::fflush(stdout);
 
   SimBoard board(port);
+  SimOutputs outputs;
   std::optional<upbox::Control> control;
   while (true) {
-    control.emplace(eeprom, port, board);  // a restart forgets everything but the EEPROM
+    control.emplace(eeprom, outputs, port, board);  // a restart keeps only the EEPROM and the outputs
     control->start();
     while (!board.restarted()) {
       port.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host

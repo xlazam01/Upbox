@@ -19,10 +19,13 @@ def pytest_addoption(parser):
     parser.addoption("--port", required=True)
     parser.addoption("--bin", help="also run the update test with this image")
     parser.addoption("--dfu-util", default="dfu-util")
+    parser.addoption("--switch-outputs", action="store_true",
+                     help="also run the tests that switch Power Outputs 2 and 3 on: know what is connected")
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "usb: needs the USB port of a real box")
+    config.addinivalue_line("markers", "outputs: switches Power Outputs 2 and 3 on")
 
 
 def is_address(port):
@@ -34,6 +37,10 @@ def pytest_collection_modifyitems(config, items):
         for item in items:
             if item.get_closest_marker("usb"):
                 item.add_marker(pytest.mark.skip(reason="needs the USB port of a real box"))
+    elif not config.getoption("--switch-outputs"):
+        for item in items:
+            if item.get_closest_marker("outputs"):
+                item.add_marker(pytest.mark.skip(reason="needs --switch-outputs"))
 
 
 @pytest.fixture(scope="session")

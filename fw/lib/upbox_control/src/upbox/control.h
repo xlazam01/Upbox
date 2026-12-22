@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "upbox/power_outputs.h"
 #include "upbox/session.h"
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
@@ -27,10 +28,15 @@ class HostPort {
 
 class Control {
  public:
-  Control(EepromPort& eeprom, HostPort& host, Board& board)
-      : host_(host), board_(board), store_(eeprom), session_(settings_, store_, board) {}
+  Control(EepromPort& eeprom, PowerOutputPort& outputs, HostPort& host, Board& board)
+      : host_(host),
+        board_(board),
+        store_(eeprom),
+        outputs_(outputs, settings_),
+        session_(settings_, store_, outputs_, board) {}
 
-  void start();  // once, before the first poll: reads the stored settings, except in safe mode
+  // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs.
+  void start();
 
   // The main loop calls this all the time. `bus_free`: nobody else uses the I2C bus, so a command may start.
   void poll(std::uint32_t now_ms, bool bus_free);
@@ -43,6 +49,7 @@ class Control {
   Board& board_;
   Settings settings_;
   SettingsStore store_;
+  PowerOutputs outputs_;
   Session session_;
 };
 

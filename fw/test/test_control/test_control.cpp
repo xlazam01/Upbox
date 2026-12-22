@@ -6,6 +6,7 @@
 
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_outputs.h"
 #include "upbox/control.h"
 
 using namespace upbox;
@@ -33,12 +34,15 @@ struct FakeHost : HostPort {
 
 struct Rig {
   FakeEeprom& eeprom;
+  FakeOutputs own_switches;
+  FakeOutputs& switches;
   FakeBoard board;
   FakeHost host;
-  Control control{eeprom, host, board};
+  Control control{eeprom, switches, host, board};
   std::uint32_t now = 0;
 
-  explicit Rig(FakeEeprom& e, bool safe = false) : eeprom(e) {
+  explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
+  Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : eeprom(e), switches(s) {
     board.safe = safe;
     control.start();
   }
@@ -97,11 +101,123 @@ void test_a_new_host_is_seen_while_the_bus_is_taken() {
   TEST_ASSERT_EQUAL_STRING("ERR,16#", r.ask(":33#").c_str());
 }
 
+#define ASK(rig, command, expected) \
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(expected, (rig).ask(command).c_str(), std::string(command).c_str())
+
+void test_outputs_switch() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  ASK(r, ":60#", "P,3,1,,0,,0,#");
+  ASK(r, ":61,2,1#", "OK#");
+  ASK(r, ":61 3,1#", "OK#");
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  ASK(r, ":60#", "P,3,1,,1,,1,#");
+  ASK(r, ":612,0#", "OK#");
+  ASK(r, ":61,2,0#", "OK#");  // already off
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  ASK(r, ":60#", "P,3,1,,0,,1,#");
+}
+
+void test_bad_switch_commands_change_nothing() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":61,2,1#:60#", "ERR,16#ERR,16#");
+  r.ask(":32#");
+  for (const char* c : {":61#", ":61,2#", ":61,2,#", ":61,2,2#", ":61,2,10#", ":61,2,1,#", ":61,2,1,f#", ":61,2,1,F,#",
+                        ":61,2,1,FF#", ":61,2,-1#", ":61,02,1#", ":61,0,1#", ":61,5,1#", ":61,1,0,G#", ":60,1#"}) {
+    ASK(r, c, "ERR,7#");
+  }
+  ASK(r, ":61,4,1#", "ERR,19#");  // no Extension Module
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+}
+
+void test_protected_output_needs_force() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  ASK(r, ":61,1,0#", "ERR,18#");
+  ASK(r, ":61,1,1#", "OK#");
+  TEST_ASSERT_FALSE(r.switches.host_dropped);
+  ASK(r, ":61,1,0,F#", "OK#");
+  ASK(r, ":60#", "P,3,0,,0,,0,#");
+  ASK(r, ":61,1,1#", "OK#");
+  ASK(r, ":52,po.1.protect,0#:61,1,0#", "OK#OK#");
+  ASK(r, ":52,po.3.protect,1#:61,3,1#:61,3,0#", "OK#OK#ERR,18#");
+  TEST_ASSERT_EQUAL_HEX8(4, r.switches.on);
+}
+
+void test_without_12_v() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:61,2,1#");
+  r.board.power = false;
+  ASK(r, ":60#", "P,3,4,,4,,4,#");
+  for (const char* c : {":61,2,0#", ":61,3,1#", ":61,1,0#", ":61,1,0,F#"}) ASK(r, c, "ERR,19#");
+  ASK(r, ":61,2,2#", "ERR,7#");
+  TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
+  r.board.power = true;
+  ASK(r, ":60#", "P,3,1,,1,,0,#");
+}
+
+void test_boot_state_after_a_power_on() {
+  FakeEeprom e;
+  FakeOutputs s;
+  {
+    Rig r(e, s);
+    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#OK#OK#");
+    TEST_ASSERT_EQUAL_HEX8(1, s.on);  // a setting switches nothing
+    ASK(r, ":61,3,1#:61,1,0,F#", "OK#OK#");
+  }
+  s.power_on();
+  Rig r(e, s);
+  TEST_ASSERT_EQUAL_HEX8(3, s.on);
+}
+
+void test_last_state_after_a_reset() {
+  FakeEeprom e;
+  FakeOutputs s;
+  {
+    Rig r(e, s);
+    r.ask(":32#:52,po.2.boot,1#:23#:61,3,1#");
+    TEST_ASSERT_EQUAL_HEX8(5, s.on);
+  }
+  for (bool safe : {false, true}) {  // `:22#`, then the watchdog
+    Rig r(e, s, safe);
+    TEST_ASSERT_EQUAL_HEX8(5, s.on);
+  }
+  TEST_ASSERT_FALSE(s.host_dropped);
+  {
+    Rig r(e, s);
+    r.ask(":32#:61,1,0,F#");
+  }
+  Rig r(e, s);
+  TEST_ASSERT_EQUAL_HEX8(4, s.on);  // forced off: it stays off
+}
+
+void test_safe_mode_keeps_the_outputs_working() {
+  FakeEeprom e;
+  Rig r(e, true);
+  r.board.power = false;  // not known: the supply is not read
+  r.ask(":32#");
+  ASK(r, ":60#", "P,3,1,,0,,0,#");
+  ASK(r, ":61,2,1#", "OK#");
+  ASK(r, ":61,1,0#", "ERR,18#");
+  TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_settings_survive_a_restart);
   RUN_TEST(test_safe_mode_does_not_read_the_eeprom);
   RUN_TEST(test_commands_wait_for_the_bus_and_for_room);
   RUN_TEST(test_a_new_host_is_seen_while_the_bus_is_taken);
+  RUN_TEST(test_outputs_switch);
+  RUN_TEST(test_bad_switch_commands_change_nothing);
+  RUN_TEST(test_protected_output_needs_force);
+  RUN_TEST(test_without_12_v);
+  RUN_TEST(test_boot_state_after_a_power_on);
+  RUN_TEST(test_last_state_after_a_reset);
+  RUN_TEST(test_safe_mode_keeps_the_outputs_working);
   return UNITY_END();
 }

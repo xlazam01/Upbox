@@ -39,6 +39,23 @@ def test_saved_settings_survive_a_power_cut(start, tmp_path):
     assert tool(sim, "raw", ":46#") == "R,C,0,0"  # power-on
 
 
+def test_outputs_follow_boot_after_a_start_and_keep_their_state_after_a_restart(start, tmp_path):
+    file = tmp_path / "eeprom.bin"
+    sim = start("--eeprom", file)
+    with UpBox(sim.address) as box:
+        assert box.do(":60#") == "P,3,1,,0,,0,"
+        assert box.ask(":61,1,0#") == "ERR,18"
+        box.do(":52,po.2.boot,1#")
+        box.do(":23#", 3)
+        box.do(":61,3,1#")
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        assert box.do(":60#") == "P,3,1,,0,,1,"
+    sim.kill()
+    with UpBox(start("--eeprom", file).address) as box:
+        assert box.do(":60#") == "P,3,1,,1,,0,"
+
+
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):
     with UpBox(start("--eeprom", tmp_path / "new.bin").address) as box:
         assert box.do(":33#") == "S,1,0,1,0"  # 12 V present, nothing else

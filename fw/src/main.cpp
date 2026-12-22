@@ -4,6 +4,7 @@
 
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
+#include "drivers/power_outputs.h"
 #include "drivers/supply.h"
 #include "platform/boot.h"
 #include "platform/clock.h"
@@ -69,7 +70,8 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
 
 BaseUnit board;
 upbox::Eeprom eeprom;
-upbox::Control control(eeprom, board, board);
+upbox::PowerOutputPins outputs;
+upbox::Control control(eeprom, outputs, board, board);
 
 }  // namespace
 
@@ -100,6 +102,11 @@ int main() {
     // One user of the I2C bus at a time: the supply is read while no save runs, and no command starts meanwhile.
     const bool bus_taken = !upbox::boot::safe_mode() && supply.poll(HAL_GetTick(), control.bus_idle());
     control.poll(HAL_GetTick(), !bus_taken);
+
+#ifdef UPBOX_HANG_AFTER_MS  // env g0b1_hang: one watchdog reset, to test what survives it
+    while (!upbox::boot::safe_mode() && HAL_GetTick() > UPBOX_HANG_AFTER_MS) {
+    }
+#endif
 
     upbox::boot::mark(Marker::kIdle);
     upbox::boot::feed_watchdog();
