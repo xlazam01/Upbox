@@ -400,8 +400,8 @@ public sealed class BoxSessionTests : IDisposable
     {
         BoxSession s = Connected();
         bool broken = true;
-        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("bad parser") : new Text(a)));
         box.Answers[":60#"] = "P,0";
+        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("bad parser") : new Text(a)));
 
         Until(x => x.Connection == ConnectionState.Reconnecting && x.Problem == "Internal error, please report it: bad parser");
         CommandResult result = await s.ExecuteAsync(Switch);
