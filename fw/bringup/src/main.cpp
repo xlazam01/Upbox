@@ -340,9 +340,19 @@ static void efuse_poll() {
   bool changed = false;
   for (const auto &e : kEfuses) {
     if (exp_bit(exp_out_shadow, e.en) && !exp_bit(in, e.flt)) {
+      // Read again at once: a FLT that is high on the second read was a one-read glitch (I2C or a short pulse),
+      // reported but not latched; both reads are printed so a trip can be told from a bad read.
+      uint8_t in2[2] = {0xFF, 0xFF};
+      const bool ok2 = exp_read_inputs(in2);
+      if (ok2 && exp_bit(in2, e.flt)) {
+        out("\r\nEFUSE %s FLT low on one read only (IN %02X %02X, then %02X %02X) at %lu ms: not latched\r\n", e.name,
+            in[0], in[1], in2[0], in2[1], static_cast<unsigned long>(HAL_GetTick()));
+        continue;
+      }
       exp_out_shadow[e.en >> 3] &= static_cast<uint8_t>(~(1U << (e.en & 7)));
       changed = true;
-      out("\r\nEFUSE %s FLT low: EN latched off at %lu ms\r\n", e.name, static_cast<unsigned long>(HAL_GetTick()));
+      out("\r\nEFUSE %s FLT low: EN latched off at %lu ms (IN %02X %02X, then %02X %02X%s)\r\n", e.name,
+          static_cast<unsigned long>(HAL_GetTick()), in[0], in[1], in2[0], in2[1], ok2 ? "" : ", 2nd read failed");
     }
   }
   if (changed) exp_write_outputs();
