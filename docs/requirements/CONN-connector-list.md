@@ -57,7 +57,7 @@ The Flat Panel Port pinout is ADR 0013's (it replaced ADR 0004's on #236). The X
 | Stepper Channels, Micro-Fit 2×3 | 1 = GND, 2 = B2, 3 = A2, 4 = HOME, 5 = B1, 6 = A1: each coil pair in one column (2/5, 3/6). It's the pinout of the earlier UpBox boards (Upbox, UpboxAddon, UpboxCompactV2), so motor cables carry over (MartinLaza, 2026-10-30, #198; replaces PR #76's 1 = A1 … 6 = GND) |
 | Dew Channels, RCA | centre = switched 12 V, shell = GND |
 | Dew Probes, MJ1-3510 / SJ1-351x | tip = probe, sleeve = GND; on a stereo jack ring = GND (#38); switch pads not connected. Mono preferred (#194) |
-| Ambient Sensor, SJ1-42534 | T = #2 tip (AMB_VDD), R1 = #3 ring 1 (AMB_SDA), R2 = both #4 ring 2 (AMB_SCL), S = #1 sleeve (GND); switch pads #5/#6 unconnected. From Same Sky's pin table (SJ1-4253X-SMT rev 1.07 p2), so #19 closes |
+| Ambient Sensor, SJ1-42534 | T = #2 tip (AMB_VDD), R1 = #3 ring 1 (AMB_SDA), R2 = both #4 ring 2 (AMB_SCL), S = #1 sleeve (GND); switch pads #5/#6 unconnected. From Same Sky's pin table (SJ1-4253X-SMT rev 1.07 p2), so #19 closes. Probe cable wire colours (MartinLaza's probe, bring-up 2026-12-22), tip to sleeve: white (3.3 V), yellow (SDA), red (SCL), black (GND) |
 | Flat Panel, Micro-Fit 2×2 | 1 = GND, 2 = +12 V (servo and LED anode), 3 = LED− (into the sink), 4 = servo bus (ADR 0013) |
 | Fan Output, JST PH 1×4 | 1 = GND, 2 = +12 V, 3 = tach, 4 = PWM (PC fan pinout, decided on #83, 2026-10-26) |
 | Board-to-board link | `fw/pinmap/board_pins.toml`; its `+12V_EXT` block is `+12V_IN` on the Base Unit |
