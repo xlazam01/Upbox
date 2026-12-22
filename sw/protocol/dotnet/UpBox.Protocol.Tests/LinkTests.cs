@@ -63,11 +63,14 @@ public class LinkTests
     [Fact]
     public void The_reason_a_port_does_not_open_is_told_apart()
     {
-        var denied = new UnauthorizedAccessException();
-        Assert.Equal(LinkFault.InUse, SerialLink.FaultOf(denied, windows: true));
-        Assert.Equal(LinkFault.NoPermission, SerialLink.FaultOf(new UnauthorizedAccessException("", denied), windows: false));
-        Assert.Equal(LinkFault.InUse, SerialLink.FaultOf(new UnauthorizedAccessException("", new IOException("", 16)), windows: false));
-        Assert.Equal(LinkFault.NotFound, SerialLink.FaultOf(new UnauthorizedAccessException("", new FileNotFoundException()), windows: false));
+        Assert.Equal(LinkFault.InUse, SerialLink.FaultOf(new UnauthorizedAccessException(), windows: true));
+        Assert.Equal(LinkFault.NoPermission, Linux(13));
+        Assert.Equal(LinkFault.InUse, Linux(16));
+        Assert.Equal(LinkFault.NotFound, Linux(2));
+        Assert.Equal(LinkFault.Broken, Linux(5));
+
+        static LinkFault Linux(int errno) =>
+            SerialLink.FaultOf(new UnauthorizedAccessException("", new IOException("", errno)), windows: false);
     }
 
     [Theory]
