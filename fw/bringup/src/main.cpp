@@ -390,7 +390,7 @@ static void cmd_help() {
       "  tmc <1|2> status|rd <reg>|wr <reg> <val>|init <irun> <ihold> | tmc en <0|1>\r\n"
       "  step <1|2> <+-steps> <rate Hz> | step stop\r\n"
       "  fan <0-100 %> | tach                  TIM15 25 kHz on PA3, tach PC11\r\n"
-      "  servo ping <id> | servo pos <id> <0-4095> | servo read <id>\r\n"
+      "  servo ping <id> | servo pos <id> <0-4095> | servo read <id> | servo de <0|1>\r\n"
       "  light <0-150 mA> | light off | light cal <permille> | vsense\r\n"
       "  echo <nbytes>                          echo the next n raw bytes (USB test 3.10)\r\n"
       "  dfu                                    reset into the ROM USB DFU bootloader\r\n";
@@ -1082,8 +1082,23 @@ static void cmd_servo() {
     if (got >= 14)
       out("  position %u  speed %u  load %u  voltage %u.%u V  temp %u C\r\n", r[5] | (r[6] << 8), r[7] | (r[8] << 8),
           r[9] | (r[10] << 8), r[11] / 10, r[11] % 10, r[12]);
+  } else if (is(1, "de") && arg_num(2, v) && (v == 0 || v == 1)) {
+    // Hold the bus driver for a DC reading (test 8.4): DE 1 = TX idle-high push-pull, as while sending.
+    USART_TypeDef *u = USART3;
+    GPIO_TypeDef *po = gpio(pins::kServoOut.port);
+    const uint32_t ob = bit(pins::kServoOut);
+    if (v) {
+      u->CR1 = (u->CR1 & ~USART_CR1_RE) | USART_CR1_TE;
+      po->OTYPER &= ~ob;
+      write_pin(pins::kServoDe, true);
+    } else {
+      write_pin(pins::kServoDe, false);
+      po->OTYPER |= ob;
+      u->CR1 = (u->CR1 & ~USART_CR1_TE) | USART_CR1_RE;
+    }
+    out("SERVO_DE = %ld (%s)\r\n", v, v ? "driver on, TX idle high, push-pull" : "driver off, open-drain receive");
   } else {
-    out("usage: servo ping <id> | servo pos <id> <0-4095> | servo read <id>   (SERVO_EFUSE_EN: exp out 0 ...)\r\n");
+    out("usage: servo ping <id> | servo pos <id> <0-4095> | servo read <id> | servo de <0|1>   (SERVO_EFUSE_EN: exp out 0 ...)\r\n");
   }
 }
 
