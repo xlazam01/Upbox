@@ -191,7 +191,7 @@ J10 1.5 A.
 
 | # | Test | Setup | Expected | Pass | Result | Notes |
 |---|---|---|---|---|---|---|
-| 6.1 | VMOT off at reset | 12 V on | TP701 (VMOT) < 0.1 V (EN P00 pulled down by R704) | < 0.1 V | | |
+| 6.1 | VMOT off at reset | 12 V on | TP701 (VMOT) < 0.1 V (EN P00 pulled down by R704) | < 0.1 V | pass (2026-12-22): TP701 0 V at reset (MartinLaza: "VMOT is literaly zero n reset") | |
 | 6.2 | VMOT on | `exp out` P00 = 1 | VMOT = +12V_IN − ≤ 0.2 V; rise ≤ 0.116 s (ST) | yes | 12.13 V with P00 = 1, no load: drop ≈ 20 mV (2026-12-21) | rise time not measured; FLT stayed high |
 | 6.3 | **eFuse trip (U701)** | Electronic load ramp on VMOT | Trip 3.96–4.84 A (ILM R702‖R703 = 750 Ω); TP702 FLT goes low; with TPS259470**A**, firmware drops EN and the rail stays off (auto-retry suppressed) | in window, stays off | | |
 | 6.4 | Fit U1601 channel 1 | ENN high (default pull-up) | VMOT current < 10 mA idle | yes | partial (2026-12-22): VMOT on, both drivers fitted, ENN high: INA226 +≈ 20 mA (−8 → +12 mA) for both drivers plus the eFuse | INA226 offset ±10 mA at this level; per-driver split and the supply-readout delta not taken |
