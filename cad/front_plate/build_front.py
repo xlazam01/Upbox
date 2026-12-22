@@ -4,10 +4,10 @@ Each front is one printed part that replaces both the Hammond end plate and its 
 with the connector openings, and a skirt that slips over the tube end like the bezel's, so the front works as a
 bumper and covers the aluminium's sharp end edges.
 
-Usage:  python -I cad/front_plate/build_front.py [--eval] [rca] [molex] [back] [labels]   (default: all)
+Usage:  python -I cad/front_plate/build_front.py [--eval] [rca] [molex] [back]   (default: all three)
 
-Writes front_rca, front_molex, back and labels .sc / .step / .3mf next to this file; the 3MF lies on its print face,
-ready to slice. labels is one plate with the label strips of all three panels (one filament change at STRIP_T). --eval builds and measures, writes nothing.
+Writes front_rca, front_molex and back .sc / .step / .3mf next to this file. The 3MF lies on its print face, one
+object with two parts, Base and White: give White the second filament. --eval builds and measures, writes nothing.
 
 The back is the same bumper with the back-edge openings. It is modelled in its own frame, as seen from behind:
 its X is minus the front frame's X (cad/enclosure turns it half a turn about Z onto the back tube end).
@@ -35,6 +35,8 @@ import json
 import math
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -83,17 +85,19 @@ WIN_R, JOIN_R = 0.5, 0.3       # window and notch corners; the two corners where
 FRONT_C, OPEN_C = 0.6, 0.3      # outer-face rim (on the bed: bumper edge and elephant foot), opening rims there
 SKIRT_OUT_C, SKIRT_IN_C = 0.3, 0.4   # skirt mouth: outside, and the lead-in onto the tube (0.7 of 1.415 left)
 
-# Labels are separate strips in pockets of the outer face, so every panel prints in one colour. A strip prints face
-# up: base in the panel's colour, one filament change at STRIP_T, then the raised letters. All strips share one plate.
-STRIP_T, LETTER_H = 1.0, 0.6           # base thickness = height of the filament change; letters, 3 layers
-STRIP_FIT, STRIP_C = 0.15, 0.3         # gap per side in the pocket; lead-in on the strip's back edge (its bed edge)
-POCKET_D, POCKET_H, POCKET_RC = T - SKIN, 4.4, 1.0   # 0.1 deeper than the strip, for glue and the skin's sag
-LABEL_Z_HIGH, LABEL_Z_LOW = 9.0, -12.2   # pocket centres: 1.44 above the latch notches, 1.24 below the jack steps
-LABEL_H, LABEL_SPACING = 3.0, 0.25       # Arial Bold strokes about 0.5 wide: one line of a 0.4 nozzle
+# Labels: windows cut through the face, with a white patch buried behind them, so only the letters show the second
+# colour and the outside stays one colour. Printed face down: FACE_T of base; one layer base then white; one layer white
+# then base; the rest base. PATCH_T must be exactly 2 layers: that is 2 filament changes, any more layers add 2 each.
+# The white bonds to the face from behind and holds the loose letter centres (O, A, B, D, P, R).
+FACE_T, PATCH_T, PATCH_M = 0.4, 0.4, 0.8     # face over the patch, patch thickness, patch margin round the text
+PATCH_JOIN = 2.4                             # patches closer than this become one, so no thin web stays between them
+LABEL_Z_HIGH, LABEL_Z_LOW = 9.0, -12.2       # patch edges 1.3 off the latch notches and the jack steps
+# Strokes 0.69 wide survive the first layer's squash; the letter centres are 0.52 (A) or wider, to stick to the bed.
+# Impact has wider strokes but 0.27 centres; Arial Narrow Bold only 0.50 strokes.
+LABEL_FONT, LABEL_H, LABEL_SPACING = "C:/Windows/Fonts/FRADMCN.TTF", 3.0, 0.25    # Franklin Gothic Demi Cond
+LABEL_W = {}                                 # text widths, measured by label_widths()
+BASE_COLOR, WHITE_COLOR = "#3c4046", "#f4f4f0"     # preview colours
 LOW_LABELS = {"PROBE 1", "PROBE 2", "AMBIENT"}
-# pocket centre X and width; the high one is alike on all panels and stays 1 mm off the screw countersinks
-HIGH_POCKET = (0.0, 86.8)
-LOW_POCKET = {"front": (-8.17, 49.0), "back": (-23.4, 20.0)}
 
 # Back: X in the back's own frame (minus the front frame's X), measured on the hand board's STEP in
 # cad/enclosure (part bodies, and a section 0.7 inside the tube end for the mating faces).
@@ -106,8 +110,8 @@ BACK_MF = [("HOST", 22.885, 3.8),      # J6 2x1, Host Output
 XT60 = ("12V", 37.05, 15.5, 0.08, 8.19)
 XT60_CLR, XT60_R = 0.2, 1.0
 # The four Micro-Fit labels are wider than their 10 mm pitch allows: spread them up to 3 mm off their windows, for
-# about 1.8 between labels, twice the space inside "MOTOR 1". USB (and DEW 1 on the RCA front) move in from the strip's end.
-BACK_LABEL_DX = {"MOTOR 1": -3.0, "OUT2": -0.7, "OUT1": 1.0, "HOST": 2.7, "USB": 2.2}
+# about 1.8 between labels, twice the space inside "MOTOR 1". USB (and DEW 1 on the RCA front) move in from the screw.
+BACK_LABEL_DX = {"MOTOR 1": -3.0, "OUT2": -0.7, "OUT1": 1.0, "HOST": 2.7, "USB": 1.5}
 RCA_LABEL_DX = {"DEW 1": 0.9}
 JACK = ("AMBIENT", -23.40)             # J3 SJ1-4253x 2.5 mm jack, nose Ø5.01 (section), axis PROBE_AXIS
 USB = ("USB", -40.33)                  # J2 HRO TYPE-C-31-M-12: shell 8.97 x 3.2, its face 0.3 inside the tube end
@@ -223,51 +227,59 @@ def panel_labels(variant):
     return out + [(n, round(bx(x) + RCA_LABEL_DX.get(n, 0.0), 4)) for n, x in RCA]
 
 
-def pockets(variant):
-    """(row name, centre X, centre Z, width) of a panel's two label pockets."""
-    return [("Top", HIGH_POCKET[0], LABEL_Z_HIGH, HIGH_POCKET[1]),
-            ("Low", LOW_POCKET["back" if variant == "back" else "front"][0], LABEL_Z_LOW,
-             LOW_POCKET["back" if variant == "back" else "front"][1])]
+def text_step(text, x, z):
+    return {"command": "sketch.text", "params": {
+        "text": text, "at": [x, z], "height": LABEL_H, "letter_spacing": LABEL_SPACING, "align": "center",
+        "vertical_align": "middle", "font": LABEL_FONT}}
 
 
-def strip(variant, row, dx=0.0, y=None, joined=True):
-    """One label strip lying face up: x = the panel's X + dx, y = the panel's Z unless given, base on z = 0.
-    joined=False leaves the letters as bodies of their own, to colour them in the assembly."""
-    _, cx, cz, w = next(p for p in pockets(variant) if p[0] == row)
-    y = cz if y is None else y
-    name = f"{body_name(variant)}_{row}"
-    lx, ly, x = w - 2 * STRIP_FIT, POCKET_H - 2 * STRIP_FIT, cx + dx
-    r4 = lambda v: round(v, 4)
-    cmds = [
-        {"command": "solid.box", "params": {"name": name, "body_name": name, "operation": "new", "length": r4(lx),
-                                            "width": r4(ly), "height": STRIP_T, "center": [r4(x), y, STRIP_T / 2]}},
-        {"command": "solid.fillet", "params": {"name": f"{name}_R", "radius": POCKET_RC - STRIP_FIT, "edges": [
-            [r4(x + s * lx / 2), r4(y + u * ly / 2), STRIP_T / 2] for s in (1, -1) for u in (1, -1)]}},
-        {"command": "solid.chamfer", "params": {"name": f"{name}_LeadIn", "distance": STRIP_C,
-                                                "edges": [[r4(x), r4(y + ly / 2), 0]]}},
-        # joined letters start 0.2 inside the base, so they are not flush on its face
-        {"command": "sketch.create", "params": {"name": f"{name}_Text", "plane": {
-            "origin": [0, 0, STRIP_T - (0.2 if joined else 0)], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}}}]
-    for text, lx0 in panel_labels(variant):
-        if (text in LOW_LABELS) == (row == "Low"):
-            cmds.append({"command": "sketch.text", "params": {
-                "text": text, "at": [r4(lx0 + dx), y], "height": LABEL_H, "letter_spacing": LABEL_SPACING,
-                "align": "center", "vertical_align": "middle", "font": "Arial", "bold": True}})
-    cmds += [{"command": "sketch.finish", "params": {}},
-             {"command": "solid.extrude", "params": {"name": f"{name}_Letters", "sketch": f"{name}_Text",
-                                                     "operation": "join" if joined else "new",
-                                                     "distance": LETTER_H + (0.2 if joined else 0)}}]
-    return cmds
+def label_z(text):
+    return LABEL_Z_LOW if text in LOW_LABELS else LABEL_Z_HIGH
 
 
-def build_labels(export=False):
-    """All strips on one plate: leave out the front you do not build."""
-    plate = [("rca", "Top", 0, 0), ("molex", "Top", 0, 7), ("back", "Top", 0, 14),
-             ("rca", "Low", 0, 21), ("back", "Low", 53, 21), ("molex", "Low", 0, 28)]
-    cmds = [c for v, row, dx, y in plate for c in strip(v, row, dx, y)]
-    if export:
-        cmds.append({"command": "file.export", "params": {"path": "labels.3mf"}})
-    return {"commands": cmds}
+def label_widths(texts):
+    """Measure each text's width in SolidCraft once, for the patch sizes."""
+    todo = [s for s in texts if s not in LABEL_W]
+    if not todo:
+        return
+    cmds = []
+    for i, s in enumerate(todo):
+        cmds += [{"command": "sketch.create", "params": {"name": f"W{i}", "plane": {
+                      "origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}}},
+                 text_step(s, 0, 100 * i), {"command": "sketch.finish", "params": {}},
+                 {"command": "solid.extrude", "params": {"name": f"E{i}", "sketch": f"W{i}", "operation": "new",
+                                                         "distance": 1}}]
+    r = subprocess.run([CLI, "eval", "-"], input=json.dumps({"commands": cmds}), capture_output=True, text=True,
+                       encoding="utf-8", cwd=HERE)
+    if r.returncode:
+        sys.exit(r.stdout[-2000:] + r.stderr[-2000:])
+    for b in json.loads(r.stdout)["bodies"]:
+        lo, hi = b["bbox"]["min"], b["bbox"]["max"]
+        s = todo[round((lo[1] + hi[1]) / 200)]
+        LABEL_W[s] = max(LABEL_W.get(s, 0), 2 * max(-lo[0], hi[0]))
+
+
+def patches(variant):
+    """(x0, x1, z centre) of the white patches: one per label, neighbours closer than PATCH_JOIN merged."""
+    labels = panel_labels(variant)
+    label_widths([s for s, _ in labels])
+    out = []
+    for z in (LABEL_Z_HIGH, LABEL_Z_LOW):
+        row = sorted((x - LABEL_W[s] / 2 - PATCH_M, x + LABEL_W[s] / 2 + PATCH_M) for s, x in labels if label_z(s) == z)
+        for a, b in row:
+            if out and out[-1][2] == z and a - out[-1][1] < PATCH_JOIN:
+                out[-1] = (out[-1][0], b, z)
+            else:
+                out.append((a, b, z))
+    return [(round(a, 2), round(b, 2), z) for a, b, z in out]
+
+
+def patch_box(name, a, b, z, operation):
+    p = {"name": name, "operation": operation, "length": round(b - a, 4), "width": PATCH_T,
+         "height": LABEL_H + 2 * PATCH_M, "center": [round((a + b) / 2, 4), round(-T + FACE_T + PATCH_T / 2, 4), z]}
+    if operation == "new":
+        p["body_name"] = name
+    return {"command": "solid.box", "params": p}
 
 
 def stem(variant):
@@ -354,17 +366,13 @@ def build(variant, export=False):
         for label, x in RCA:
             cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D))
             rims.append([bx(x), -T, round(BOARD_TOP + RCA_AXIS + RCA_D / 2, 4)])
-    # Pockets for the label strips. The sketch plane's normal is -Y, so a negative extrude cuts into the plate.
-    cmds.append({"command": "sketch.create", "params": {"name": "LabelPocketSketch", "plane": {
+    # The letter windows, 0.2 deeper than the face; the sketch plane's normal is -Y, so the text reads from the front.
+    cmds.append({"command": "sketch.create", "params": {"name": "LabelSketch", "plane": {
         "origin": [0, -T, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}}})
-    for _, cx, cz, w in pockets(variant):
-        cmds.append({"command": "sketch.rectangle.rounded", "params": {
-            "p0": [round(cx - w / 2, 4), round(cz - POCKET_H / 2, 4)],
-            "p1": [round(cx + w / 2, 4), round(cz + POCKET_H / 2, 4)], "radius": POCKET_RC}})
-        rims.append([cx, -T, round(cz - POCKET_H / 2, 4)])
+    cmds += [text_step(s, x, label_z(s)) for s, x in panel_labels(variant)]
     cmds.append({"command": "sketch.finish", "params": {}})
-    cmds.append({"command": "solid.extrude", "params": {"name": "LabelPockets", "sketch": "LabelPocketSketch",
-                                                         "operation": "cut", "distance": round(POCKET_D, 4),
+    cmds.append({"command": "solid.extrude", "params": {"name": "LabelWindows", "sketch": "LabelSketch",
+                                                         "operation": "cut", "distance": round(FACE_T + 0.2, 4),
                                                          "direction": "negative"}})
     # Chamfers last (a cut through a chamfered edge fails). One pick takes a whole tangent rim.
     cmds += [
@@ -377,11 +385,15 @@ def build(variant, export=False):
     if rims:
         cmds.append({"command": "solid.chamfer", "params": {"name": "OpeningRims", "distance": OPEN_C,
                                                             "edges": rims}})
-    cmds.append({"command": "body.print_face", "params": {"body": body_name(variant), "point": [0, -T, -15.5]}})
-    if export:   # the 3MF lies on its print face (the outer face) at Z = 0, ready for the slicer
-        # relative: the CLI runs in this folder, so the committed script names no path of this machine
-        cmds.append({"command": "file.export", "params": {"path": f"{stem(variant)}.3mf",
-                                                           "lay_on_print_faces": True}})
+    cmds.append({"command": "appearance.assign", "params": {"bodies": [body_name(variant)], "color": BASE_COLOR}})
+    # The patches' room, after the chamfers: it sets the letter centres free as solids of their own.
+    ps = patches(variant)
+    cmds += [patch_box(f"Room_{i + 1}", *p, "cut") for i, p in enumerate(ps)]
+    white = [f"{body_name(variant)}_White{i + 1}" for i in range(len(ps))]
+    cmds += [patch_box(n, *p, "new") for n, p in zip(white, ps)]
+    cmds.append({"command": "appearance.assign", "params": {"bodies": white, "color": WHITE_COLOR}})
+    if export:   # relative: the CLI runs in this folder, so the committed script names no path of this machine
+        cmds.append({"command": "file.export", "params": {"path": f"{stem(variant)}.3mf"}})
     return {"commands": cmds}
 
 
@@ -390,11 +402,11 @@ def jack_volume():
 
 
 def expected(variant):
-    """Volume without the fillets and chamfers, for a rough check."""
+    """Volume of the base without the letter windows, fillets and chamfers, for a rough check."""
     v = (W * H - 4 * CORNER_R ** 2 * (1 - math.pi / 4)) * (T + SKIRT) - PW * PH * SKIRT
     v -= 4 * math.pi * (HOLE_D / 2) ** 2 * T
     v += 2 * RIB_W * RIB_L * (RIB_Z1 - RIB_Z0)
-    v -= sum(w * POCKET_H - (4 - math.pi) * POCKET_RC ** 2 for *_, w in pockets(variant)) * POCKET_D
+    v -= sum((b - a) * (LABEL_H + 2 * PATCH_M) for a, b, _ in patches(variant)) * PATCH_T
     if variant == "back":
         v -= jack_volume()
         v -= (XT60[2] + 2 * XT60_CLR) * (XT60[4] - XT60[3] + 2 * XT60_CLR) * T
@@ -417,16 +429,58 @@ def expected(variant):
     return v
 
 
+def two_part_3mf(path):
+    """Rewrite SolidCraft's 3MF (a body per solid, box frame) as one object lying face down with the parts Base (the panel
+    and its letter centres) and White (the patches), so the slicer asks for two filaments and nothing moves apart."""
+    ns = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+    q = lambda s: f"{{{ns}}}{s}"
+    with zipfile.ZipFile(path) as z:
+        model = next(n for n in z.namelist() if n.endswith(".model"))
+        root = ET.fromstring(z.read(model))
+        other = [(i, z.read(i)) for i in z.namelist() if i.endswith((".rels", "[Content_Types].xml"))]
+    parts = {"Base": ([], []), "White": ([], [])}
+    for o in root.iter(q("object")):
+        mesh = o.find(q("mesh"))
+        if mesh is None:
+            continue
+        vs, ts = parts["White" if "_White" in o.get("name", "") else "Base"]
+        n = len(vs)
+        for v in mesh.iter(q("vertex")):
+            x, y, zz = (float(v.get(k)) for k in "xyz")
+            vs.append((x, -zz, y + T))
+        ts += [tuple(int(f.get(k)) + n for k in ("v1", "v2", "v3")) for f in mesh.iter(q("triangle"))]
+    assert abs(min(v[2] for v in parts["Base"][0])) < 1e-3, "the face is not on the bed"
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', f'<model unit="millimeter" xml:lang="en-US" xmlns="{ns}"><resources>']
+    for i, (name, (vs, ts)) in enumerate(parts.items(), 1):
+        out.append(f'<object id="{i}" type="model" name="{name}"><mesh><vertices>')
+        out += [f'<vertex x="{x:.6f}" y="{y:.6f}" z="{zz:.6f}"/>' for x, y, zz in vs]
+        out.append("</vertices><triangles>")
+        out += [f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in ts]
+        out.append("</triangles></mesh></object>")
+    out.append(f'<object id="3" type="model" name="{path.stem}"><components><component objectid="1"/>'
+               '<component objectid="2"/></components></object></resources><build><item objectid="3"/></build></model>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in other:
+            z.writestr(n, data)
+        z.writestr(model, "\n".join(out))
+        z.writestr("Metadata/model_settings.config", "\n".join([     # OrcaSlicer: White on filament 2, no supports
+            '<?xml version="1.0" encoding="UTF-8"?>', '<config><object id="3">',
+            f'<metadata key="name" value="{path.stem}"/><metadata key="extruder" value="1"/>',
+            '<metadata key="enable_support" value="0"/><metadata key="elefant_foot_compensation" value="0"/>',
+            *(f'<part id="{i}" subtype="normal_part"><metadata key="name" value="{n}"/>'
+              f'<metadata key="extruder" value="{i}"/></part>' for i, n in enumerate(parts, 1)),
+            "</object></config>"]))
+
+
 def main():
     do_eval = "--eval" in sys.argv
-    every = ("rca", "molex", "back", "labels")
+    every = ("rca", "molex", "back")
     for variant in [v for v in every if v in sys.argv[1:]] or every:
-        name = "labels" if variant == "labels" else stem(variant)
-        script = build_labels(not do_eval) if variant == "labels" else build(variant, export=not do_eval)
+        name = stem(variant)
+        script = build(variant, export=not do_eval)
         p = HERE / f"{name}.json"
         p.write_text(json.dumps(script, indent=1), encoding="utf-8")
-        if variant != "labels":
-            print(f"{variant}: expected volume before fillets and chamfers {expected(variant):.1f} mm3")
+        print(f"{variant}: expected base volume {expected(variant):.1f} mm3, patches {patches(variant)}")
         if do_eval:
             args = [CLI, "eval", str(p)]
         else:
@@ -436,6 +490,8 @@ def main():
         print(r.stdout[-3000:], r.stderr[-3000:])
         if r.returncode:
             sys.exit(r.returncode)
+        if not do_eval:
+            two_part_3mf(HERE / f"{name}.3mf")
 
 
 if __name__ == "__main__":

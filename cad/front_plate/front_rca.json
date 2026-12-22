@@ -573,7 +573,7 @@
   {
    "command": "sketch.create",
    "params": {
-    "name": "LabelPocketSketch",
+    "name": "LabelSketch",
     "plane": {
      "origin": [
       0,
@@ -594,31 +594,93 @@
    }
   },
   {
-   "command": "sketch.rectangle.rounded",
+   "command": "sketch.text",
    "params": {
-    "p0": [
-     -43.4,
-     6.8
+    "text": "PROBE 1",
+    "at": [
+     -22.762,
+     -12.2
     ],
-    "p1": [
-     43.4,
-     11.2
-    ],
-    "radius": 1.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
    }
   },
   {
-   "command": "sketch.rectangle.rounded",
+   "command": "sketch.text",
    "params": {
-    "p0": [
-     -32.67,
-     -14.4
+    "text": "PROBE 2",
+    "at": [
+     6.415,
+     -12.2
     ],
-    "p1": [
-     16.33,
-     -10.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "MOTOR 2",
+    "at": [
+     21.875,
+     9.0
     ],
-    "radius": 1.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "FLAT",
+    "at": [
+     37.275,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "DEW 1",
+    "at": [
+     -36.45,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "DEW 2",
+    "at": [
+     -8.173,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
    }
   },
   {
@@ -628,10 +690,10 @@
   {
    "command": "solid.extrude",
    "params": {
-    "name": "LabelPockets",
-    "sketch": "LabelPocketSketch",
+    "name": "LabelWindows",
+    "sketch": "LabelSketch",
     "operation": "cut",
-    "distance": 1.1,
+    "distance": 0.6,
     "direction": "negative"
    }
   },
@@ -712,36 +774,191 @@
       -8.173,
       -1.5,
       4.495
-     ],
-     [
-      0.0,
-      -1.5,
-      6.8
-     ],
-     [
-      -8.17,
-      -1.5,
-      -14.4
      ]
     ]
    }
   },
   {
-   "command": "body.print_face",
+   "command": "appearance.assign",
    "params": {
-    "body": "Front_rca",
-    "point": [
-     0,
-     -1.5,
-     -15.5
+    "bodies": [
+     "Front_rca"
+    ],
+    "color": "#3c4046"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_1",
+    "operation": "cut",
+    "length": 13.26,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -36.45,
+     -0.9,
+     9.0
     ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_2",
+    "operation": "cut",
+    "length": 13.23,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -8.175,
+     -0.9,
+     9.0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_3",
+    "operation": "cut",
+    "length": 29.85,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     27.565,
+     -0.9,
+     9.0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_4",
+    "operation": "cut",
+    "length": 17.82,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -22.76,
+     -0.9,
+     -12.2
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_5",
+    "operation": "cut",
+    "length": 17.79,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     6.415,
+     -0.9,
+     -12.2
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White1",
+    "operation": "new",
+    "length": 13.26,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -36.45,
+     -0.9,
+     9.0
+    ],
+    "body_name": "Front_rca_White1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White2",
+    "operation": "new",
+    "length": 13.23,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -8.175,
+     -0.9,
+     9.0
+    ],
+    "body_name": "Front_rca_White2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White3",
+    "operation": "new",
+    "length": 29.85,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     27.565,
+     -0.9,
+     9.0
+    ],
+    "body_name": "Front_rca_White3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White4",
+    "operation": "new",
+    "length": 17.82,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -22.76,
+     -0.9,
+     -12.2
+    ],
+    "body_name": "Front_rca_White4"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Front_rca_White5",
+    "operation": "new",
+    "length": 17.79,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     6.415,
+     -0.9,
+     -12.2
+    ],
+    "body_name": "Front_rca_White5"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Front_rca_White1",
+     "Front_rca_White2",
+     "Front_rca_White3",
+     "Front_rca_White4",
+     "Front_rca_White5"
+    ],
+    "color": "#f4f4f0"
    }
   },
   {
    "command": "file.export",
    "params": {
-    "path": "front_rca.3mf",
-    "lay_on_print_faces": true
+    "path": "front_rca.3mf"
    }
   }
  ]

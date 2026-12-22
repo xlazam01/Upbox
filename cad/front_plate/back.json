@@ -756,7 +756,7 @@
   {
    "command": "sketch.create",
    "params": {
-    "name": "LabelPocketSketch",
+    "name": "LabelSketch",
     "plane": {
      "origin": [
       0,
@@ -777,31 +777,108 @@
    }
   },
   {
-   "command": "sketch.rectangle.rounded",
+   "command": "sketch.text",
    "params": {
-    "p0": [
-     -43.4,
-     6.8
+    "text": "HOST",
+    "at": [
+     25.585,
+     9.0
     ],
-    "p1": [
-     43.4,
-     11.2
-    ],
-    "radius": 1.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
    }
   },
   {
-   "command": "sketch.rectangle.rounded",
+   "command": "sketch.text",
    "params": {
-    "p0": [
-     -33.4,
-     -14.4
+    "text": "OUT1",
+    "at": [
+     13.89,
+     9.0
     ],
-    "p1": [
-     -13.4,
-     -10.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "OUT2",
+    "at": [
+     2.195,
+     9.0
     ],
-    "radius": 1.0
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "MOTOR 1",
+    "at": [
+     -13.105,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "12V",
+    "at": [
+     37.05,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "AMBIENT",
+    "at": [
+     -23.4,
+     -12.2
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "USB",
+    "at": [
+     -38.83,
+     9.0
+    ],
+    "height": 3.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
    }
   },
   {
@@ -811,10 +888,10 @@
   {
    "command": "solid.extrude",
    "params": {
-    "name": "LabelPockets",
-    "sketch": "LabelPocketSketch",
+    "name": "LabelWindows",
+    "sketch": "LabelSketch",
     "operation": "cut",
-    "distance": 1.1,
+    "distance": 0.6,
     "direction": "negative"
    }
   },
@@ -900,36 +977,127 @@
       -40.33,
       -1.5,
       -7.955
-     ],
-     [
-      0.0,
-      -1.5,
-      6.8
-     ],
-     [
-      -23.4,
-      -1.5,
-      -14.4
      ]
     ]
    }
   },
   {
-   "command": "body.print_face",
+   "command": "appearance.assign",
    "params": {
-    "body": "Back",
-    "point": [
-     0,
-     -1.5,
-     -15.5
+    "bodies": [
+     "Back"
+    ],
+    "color": "#3c4046"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_1",
+    "operation": "cut",
+    "length": 9.2,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -38.83,
+     -0.9,
+     9.0
     ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_2",
+    "operation": "cut",
+    "length": 63.86,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     9.57,
+     -0.9,
+     9.0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_3",
+    "operation": "cut",
+    "length": 19.14,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -23.4,
+     -0.9,
+     -12.2
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White1",
+    "operation": "new",
+    "length": 9.2,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -38.83,
+     -0.9,
+     9.0
+    ],
+    "body_name": "Back_White1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White2",
+    "operation": "new",
+    "length": 63.86,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     9.57,
+     -0.9,
+     9.0
+    ],
+    "body_name": "Back_White2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White3",
+    "operation": "new",
+    "length": 19.14,
+    "width": 0.4,
+    "height": 4.6,
+    "center": [
+     -23.4,
+     -0.9,
+     -12.2
+    ],
+    "body_name": "Back_White3"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Back_White1",
+     "Back_White2",
+     "Back_White3"
+    ],
+    "color": "#f4f4f0"
    }
   },
   {
    "command": "file.export",
    "params": {
-    "path": "back.3mf",
-    "lay_on_print_faces": true
+    "path": "back.3mf"
    }
   }
  ]
