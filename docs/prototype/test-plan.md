@@ -194,13 +194,13 @@ J10 1.5 A.
 | 6.1 | VMOT off at reset | 12 V on | TP701 (VMOT) < 0.1 V (EN P00 pulled down by R704) | < 0.1 V | | |
 | 6.2 | VMOT on | `exp out` P00 = 1 | VMOT = +12V_IN − ≤ 0.2 V; rise ≤ 0.116 s (ST) | yes | 12.13 V with P00 = 1, no load: drop ≈ 20 mV (2026-12-21) | rise time not measured; FLT stayed high |
 | 6.3 | **eFuse trip (U701)** | Electronic load ramp on VMOT | Trip 3.96–4.84 A (ILM R702‖R703 = 750 Ω); TP702 FLT goes low; with TPS259470**A**, firmware drops EN and the rail stays off (auto-retry suppressed) | in window, stays off | | |
-| 6.4 | Fit U1601 channel 1 | ENN high (default pull-up) | VMOT current < 10 mA idle | yes | | |
-| 6.5 | UART | `tmc 0 rd IFCNT`, `GCONF` | Answers at addr 0 (ch. 1) and addr 1 (ch. 2) | answers | | |
+| 6.4 | Fit U1601 channel 1 | ENN high (default pull-up) | VMOT current < 10 mA idle | yes | partial (2026-12-22): VMOT on, both drivers fitted, ENN high: INA226 +≈ 20 mA (−8 → +12 mA) for both drivers plus the eFuse | INA226 offset ±10 mA at this level; per-driver split and the supply-readout delta not taken |
+| 6.5 | UART | `tmc 0 rd IFCNT`, `GCONF` | Answers at addr 0 (ch. 1) and addr 1 (ch. 2) | answers | pass (2026-12-22): IOIN 0x21 at addr 0 (ch. 1) and addr 1 (ch. 2); GSTAT reset flag; `tmc 1 init` IFCNT +2, CHOPCONF write accepted |  |
 | 6.6 | **Current limit 1.1 A** (ST-13) | Clear `i_scale_analog`; IRUN = CS 17, IHOLD ≤ 5; motor ~1 A rated; current probe on one coil | Run current ≤ 1.1 A RMS (calc ≈ 1.08 A at CS 17; **the BRA/BRB 0.127 mm neck adds ≈ 13 mΩ, so the real current reads ~10 % low: expect ≈ 0.98 A RMS**, final review §3); hold ≤ 0.33 A RMS | ≤ 1.1 A RMS | | |
 | 6.7 | Default current | IRUN for 0.8 A | 0.8 A ± 10 % RMS (expect ~0.72 A with the neck) | record | | |
 | 6.8 | **VS ripple at 1.1 A** (REQ-ST open point 3) | Scope across C1601/C1614, 1.1 A, 1 kHz step rate | Record ripple current/voltage; calc 381–550 mA RMS per cap against a 280 mA rating, justified by duty; temperature rise of C1601 ≤ 10 K after 3 min | ≤ 10 K rise | | |
 | 6.9 | Driver temperature | 1.1 A, 3 min move | TJ ≤ 100 °C (calc 99 °C at 1.1 A; prewarning acts) – measure case ≤ 90 °C | ≤ 90 °C case | | |
-| 6.10 | Home inputs | HOME1/2 open and to GND | Open ≥ 2.4 V (high), closed ≤ 0.4 V | yes | | |
+| 6.10 | Home inputs | HOME1/2 open and to GND | Open ≥ 2.4 V (high), closed ≤ 0.4 V | yes | pass, logic only (2026-12-22): HOME2/3 open read 1; HOME1 with MartinLaza's Esprit focuser follows the switch (pressed by hand and by a homing run) | the Esprit switch is normally-closed: released = closed = 0, at home = open = 1. Homing on channel 1: + is inward; 16 microsteps, IRUN 12 (≈ 0.78 A), 800–1600 Hz, moved smoothly; home after ≈ 4.75 turns (fine-focus reduction). DMM levels (≥ 2.4 V / ≤ 0.4 V) not measured. Once during the runs the step eFuse latched off (FLT low), not reproduced in 4 tries; `efuse latch` now reads FLT twice and prints the raw inputs |
 | 6.11 | Hold current input | Both steppers holding at 0.33 A | 12 V input current increase ≈ 0.15 A per holding stepper (REQ-PB open point 10) | record | | |
 | 6.12 | *next build:* ESD on J11/J12 (optional) | ±8 kV contact on each pin | No damage, no reset | yes | | |
 
