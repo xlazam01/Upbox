@@ -65,15 +65,16 @@ public sealed class BoxSession : IDisposable
         this.listPorts = listPorts;
         this.openLink = openLink;
         this.timing = timing;
+        Settings = new BoxSettings(this);
         worker = new Thread(Work) { IsBackground = true, Name = "UpBox session" };
         worker.Start();
     }
 
     /// <summary>The box with this serial number, on whatever port it is.</summary>
-    public static BoxSession ForSerial(string serial) => new(null, serial, UsbPort.List, Link.To, new());
+    public static BoxSession ForSerial(string serial) => Create(null, serial, UsbPort.List);
 
     /// <summary>The first box found. From then on the session stays with that one, until the next <see cref="Connect"/>.</summary>
-    public static BoxSession ForAnyBox() => new(null, null, UsbPort.List, Link.To, new());
+    public static BoxSession ForAnyBox() => Create(null, null, UsbPort.List);
 
     /// <summary>A simulator at <c>tcp://host:port</c>, for developers (HS-15). Boxes on USB are never chosen by port (HS-03).</summary>
     /// <exception cref="ArgumentException">Not such an address.</exception>
@@ -81,7 +82,7 @@ public sealed class BoxSession : IDisposable
     {
         if (!Link.IsTcp(address)) throw new ArgumentException("A simulator address looks like tcp://127.0.0.1:8732.", nameof(address));
         Link.To(address).Dispose(); // refuses a malformed one now rather than on the worker
-        return new(address, null, () => [], Link.To, new());
+        return Create(address, null, () => []);
     }
 
     /// <summary>
@@ -89,6 +90,8 @@ public sealed class BoxSession : IDisposable
     /// quick changes can come as one. A handler must not throw.
     /// </summary>
     public event Action<BoxSnapshot>? Changed;
+
+    public BoxSettings Settings { get; }
 
     /// <summary>The state now. Reading it never waits.</summary>
     public BoxSnapshot Snapshot => snapshot;
@@ -149,6 +152,14 @@ public sealed class BoxSession : IDisposable
         stop = true;
         wake.Set();
         worker.Join(timing.SlowCommandMs + 2000);
+    }
+
+    private static BoxSession Create(string? address, string? serial, Func<IReadOnlyList<UsbPort>> listPorts)
+    {
+        var session = new BoxSession(address, serial, listPorts, Link.To, new());
+        session.Add(Polls.Status);
+        session.Add(Polls.Housekeeping);
+        return session;
     }
 
     private static CommandResult NotSent(string why) => new(CommandOutcome.NotSent, "", 0, why);
