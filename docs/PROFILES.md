@@ -62,14 +62,14 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 
 ## 3. The library folder
 
-- The user picks a folder. The Control App and the UpBox Server both read it. The default is `UpBox/profiles` in the user's documents.
+- The user picks a folder. The Control App reads it. The default is `UpBox/profiles` in the user's documents.
 - **GitHub:** make the folder a git repository and commit, push and pull with any git tool. UpBox software never runs git and never asks for a login.
 - A program writes a temporary file and renames it, so a sync tool never sees half a file.
 
 | Program | v1 |
 |---|---|
 | Control App | Save, load, compare and edit profiles |
-| UpBox Server | Shows the active profile and whether it differs from the file of the same name. Loads one from its setup page |
+| UpBox ASCOM Driver | Passes profiles between the Control App and the box. Shows the active profile's name |
 | UpBox INDI Driver | Shows the active profile's name, revision and whether it was changed |
 
 **The box wins.** At connect a Host may compare the box with the file and show the difference. It never loads or saves a profile without the user asking.
