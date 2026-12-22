@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Talk to an UpBox over USB (docs/PROTOCOL.md). Needs pyserial.
+"""Talk to an UpBox over USB, or to the simulator (docs/PROTOCOL.md). Needs pyserial.
 
   python fw/tools/upbox.py identify
   python fw/tools/upbox.py list                      every setting with its value and limits
@@ -8,7 +8,7 @@
   python fw/tools/upbox.py save
   python fw/tools/upbox.py raw :33#
 
---port COM5 picks the port; without it the only box found is used.
+--port COM5 picks the port; without it the only box found is used. --port socket://127.0.0.1:8732 is the simulator.
 """
 import argparse
 import sys
@@ -30,9 +30,7 @@ class UpBoxError(Exception):
 class UpBox:
     def __init__(self, port, identify=True):
         # DTR and RTS are set before the port opens: a change later locks the session again.
-        self.serial = serial.Serial()
-        self.serial.port, self.serial.baudrate, self.serial.timeout = port, 115200, 0.05
-        self.serial.write_timeout = 1.0
+        self.serial = serial.serial_for_url(port, 115200, timeout=0.05, write_timeout=1.0, do_not_open=True)
         self.serial.dtr = self.serial.rts = False
         self.serial.open()
         time.sleep(0.1)  # an answer meant for the Host before us may still be on its way

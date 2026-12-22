@@ -28,6 +28,34 @@ jobs:
       - name: Run host tests
         run: pio test -d fw -e native
 
+  simulator:
+    # #334: the control layer as a PC program, for the Host programs and their tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: [self-hosted, linux, x64]
+          - os: windows
+            runner: windows-latest   # hosted by GitHub: it has MinGW-w64, and our own runners are Linux
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio pyserial pytest
+      - name: Build
+        run: pio run -d fw -e sim
+      - name: Test, including the hardware tests that need no USB port
+        run: python -m pytest -v -s fw/sim/tests
+      - name: Keep the Windows program
+        if: matrix.os == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: upbox-simulator-windows
+          path: fw/.pio/build/sim/program.exe
+
   pin-map:
     runs-on: [self-hosted, linux, x64]
     steps:

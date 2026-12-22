@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "upbox/control.h"
+
+namespace upbox {
+
+void Control::start() {
+  if (!board_.safe_mode()) store_.load(settings_);
+}
+
+void Control::poll(std::uint32_t now_ms, bool bus_free) {
+  // An answer always fits the send buffer, because the next command waits for room.
+  while (true) {
+    if (host_.session_begun()) session_.port_opened();
+    if (!bus_free || !session_.ready() || host_.room() < sizeof(Reply)) break;
+    const int byte = host_.read();
+    if (byte < 0) break;
+    session_.feed(static_cast<std::uint8_t>(byte));
+  }
+  session_.poll(now_ms);
+}
+
+}  // namespace upbox
