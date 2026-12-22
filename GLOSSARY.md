@@ -28,6 +28,14 @@ _Avoid_: PC, client, mini-PC
 The user-set name stored in an UpBox, used to tell several boxes apart in every driver and app.
 _Avoid_: Nickname, device name, label
 
+**Rig Profile**:
+Every setting that belongs to one Rig (output names, power-up states, dew offsets, motor settings, cover positions), which can be saved as a file and loaded into another UpBox. An UpBox runs exactly one (ADR 0015).
+_Avoid_: Preset, configuration, equipment profile (NINA's term)
+
+**Box Setting**:
+A setting that belongs to the UpBox hardware rather than the Rig: the Box Name, calibration and the fan. It never moves with a Rig Profile.
+_Avoid_: Factory setting, global setting
+
 ### Host software
 
 **UpBox Server**:
@@ -73,7 +81,7 @@ _Avoid_: Environment sensor, weather sensor, SHT
 ### Motion
 
 **Stepper Channel**:
-One stepper motor output with its home input, assigned a fixed role: Focuser 1, Focuser 2 or Rotator.
+One stepper motor output with its home input and one role. Channel 1 is Focuser 1, channel 2 is Focuser 2 or the Rotator (set in the Rig Profile), channel 3 is the Rotator.
 _Avoid_: Motor port, axis
 
 **Focuser**:
