@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+using System.Diagnostics;
+
 namespace UpBox.Protocol;
 
 /// <summary>
@@ -55,11 +57,15 @@ public sealed class BoxWatcher : IDisposable
         {
             IReadOnlyList<UsbPort> before = current, now;
             try { now = list().Where(p => p.MayBeUpBox).ToList(); }
-            catch (IOException) { continue; } // no list is not an empty list
+            catch (Exception e)
+            {
+                Trace.TraceWarning("UpBox: the USB ports were not listed: " + e.Message);
+                continue; // no list is not an empty list
+            }
 
             current = now;
-            foreach (UsbPort port in before.Except(now)) Disappeared?.Invoke(port);
-            foreach (UsbPort port in now.Except(before)) Appeared?.Invoke(port);
+            foreach (UsbPort port in before.Except(now)) Handlers.Raise(Disappeared, port);
+            foreach (UsbPort port in now.Except(before)) Handlers.Raise(Appeared, port);
         }
         while (!stop.Wait(pause));
     }
