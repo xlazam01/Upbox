@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The whole control layer behind one object: the firmware's main loop and the simulator (fw/sim) both run this.
+// A new function adds its control code here and its hardware interface to the constructor.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+#include "upbox/session.h"
+#include "upbox/settings.h"
+#include "upbox/settings_store.h"
+
+namespace upbox {
+
+// The byte stream from the Host. Answers go out through Board::send.
+class HostPort {
+ public:
+  // True once after a Host opened the port or changed its settings. Drops everything received before that and
+  // every unsent answer.
+  virtual bool session_begun() = 0;
+  virtual std::size_t room() = 0;  // free space for answers
+  virtual int read() = 0;          // next byte or -1
+
+ protected:
+  ~HostPort() = default;
+};
+
+class Control {
+ public:
+  Control(EepromPort& eeprom, HostPort& host, Board& board)
+      : host_(host), board_(board), store_(eeprom), session_(settings_, store_, board) {}
+
+  void start();  // once, before the first poll: reads the stored settings, except in safe mode
+
+  // The main loop calls this all the time. `bus_free`: nobody else uses the I2C bus, so a command may start.
+  void poll(std::uint32_t now_ms, bool bus_free);
+
+  // True while no save runs, so another user may take the I2C bus.
+  bool bus_idle() const { return session_.ready(); }
+
+ private:
+  HostPort& host_;
+  Board& board_;
+  Settings settings_;
+  SettingsStore store_;
+  Session session_;
+};
+
+}  // namespace upbox

@@ -10,7 +10,7 @@
 #include "platform/gpio.h"
 #include "platform/usb_cdc.h"
 #include "platform/usbd_desc.h"
-#include "upbox/session.h"
+#include "upbox/control.h"
 #include "upbox_version.h"
 
 extern "C" void SysTick_Handler(void) { HAL_IncTick(); }
@@ -27,7 +27,7 @@ constexpr std::size_t kMarkerPrefix = sizeof "UPBOX-IMG:" - 1;
 
 upbox::Supply supply;
 
-class BaseUnit final : public upbox::Board {
+class BaseUnit final : public upbox::Board, public upbox::HostPort {
  public:
   void start() {
     upbox_usb_serial(serial_);
@@ -58,6 +58,10 @@ class BaseUnit final : public upbox::Board {
   std::uint8_t reset_flags() const override { return upbox::boot::reset_flags(); }
   std::uint8_t last_marker() const override { return upbox::boot::last_marker(); }
 
+  bool session_begun() override { return cdc_session_begun(); }
+  std::size_t room() override { return cdc_tx_free(); }
+  int read() override { return cdc_read(); }
+
  private:
   char serial_[13] = {};
   char model_[8] = {};
@@ -65,9 +69,7 @@ class BaseUnit final : public upbox::Board {
 
 BaseUnit board;
 upbox::Eeprom eeprom;
-upbox::Settings settings;
-upbox::SettingsStore store(eeprom);
-upbox::Session session(settings, store, board);
+upbox::Control control(eeprom, board, board);
 
 }  // namespace
 
@@ -84,8 +86,8 @@ int main() {
   if (!upbox::boot::safe_mode()) {
     upbox::i2c::start();
     upbox::expander::release_outputs();
-    store.load(settings);
   }
+  control.start();
 
   upbox::boot::mark(Marker::kUsb);
   cdc_start();
@@ -96,16 +98,8 @@ int main() {
 
     upbox::boot::mark(Marker::kLoopSession);
     // One user of the I2C bus at a time: the supply is read while no save runs, and no command starts meanwhile.
-    const bool bus_taken = !upbox::boot::safe_mode() && supply.poll(HAL_GetTick(), session.ready());
-    // An answer always fits the send buffer, because the next command waits for room.
-    while (true) {
-      if (cdc_session_begun()) session.port_opened();
-      if (bus_taken || !session.ready() || cdc_tx_free() < sizeof(upbox::Reply)) break;
-      const int byte = cdc_read();
-      if (byte < 0) break;
-      session.feed(static_cast<std::uint8_t>(byte));
-    }
-    session.poll(HAL_GetTick());
+    const bool bus_taken = !upbox::boot::safe_mode() && supply.poll(HAL_GetTick(), control.bus_idle());
+    control.poll(HAL_GetTick(), !bus_taken);
 
     upbox::boot::mark(Marker::kIdle);
     upbox::boot::feed_watchdog();

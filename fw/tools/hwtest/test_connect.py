@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Issue #22 on the prototype."""
+"""Issue #22 on the prototype, and on the simulator where no USB port is needed."""
 import random
 import subprocess
 import time
@@ -21,8 +21,13 @@ def wait_gone(box):
     time.sleep(1.0)
 
 
-def test_identity(box, usb_serial):
+def test_identity(box):
     assert box.identity["model"] == "BASE1"
+    assert len(box.identity["serial"]) == 12
+
+
+@pytest.mark.usb
+def test_serial_matches_usb(box, usb_serial):
     assert box.identity["serial"] == usb_serial
 
 
@@ -36,6 +41,7 @@ def test_locked_until_identified(connect):
             assert b.ask(":33#").startswith("S,")
 
 
+@pytest.mark.usb
 def test_changed_port_settings_lock_again(box):
     box.serial.baudrate = 9600
     assert box.ask(":33#") == "ERR,16"
@@ -116,13 +122,14 @@ def test_host_that_never_reads(connect):
     """A full send buffer must not stop the box."""
     with connect() as b:
         with pytest.raises(serial.SerialTimeoutException):  # the box stops taking commands it cannot answer
-            for _ in range(5000):
+            for _ in range(200000):  # 12 MB: a PC buffers a few MB for the simulator
                 b.serial.write(b":53,5#" * 10)
     with connect() as b:
         assert b.ask(":25#") == "OK"
         assert int(b.do(":46#").split(",")[1], 16) & WATCHDOG_RESET == 0
 
 
+@pytest.mark.usb
 def test_update_over_usb(connect, usb_serial, pytestconfig):  # FW-07
     image, dfu = pytestconfig.getoption("--bin"), pytestconfig.getoption("--dfu-util")
     if not image:

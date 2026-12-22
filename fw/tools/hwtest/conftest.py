@@ -2,6 +2,7 @@
 """Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5 [--bin firmware.bin --dfu-util PATH]
 
 They write Box Name (put back at the end) and reboot the box. With --bin they also update the firmware.
+With --port socket://127.0.0.1:8732 they run against the simulator (fw/sim); tests marked `usb` are skipped then.
 """
 import sys
 import time
@@ -20,22 +21,43 @@ def pytest_addoption(parser):
     parser.addoption("--dfu-util", default="dfu-util")
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "usb: needs the USB port of a real box")
+
+
+def is_address(port):
+    return "://" in port
+
+
+def pytest_collection_modifyitems(config, items):
+    if is_address(config.getoption("--port")):
+        for item in items:
+            if item.get_closest_marker("usb"):
+                item.add_marker(pytest.mark.skip(reason="needs the USB port of a real box"))
+
+
 @pytest.fixture(scope="session")
 def usb_serial(pytestconfig):
+    """The serial number in the USB descriptor. None over a network address, which has no descriptor."""
     port = pytestconfig.getoption("--port").upper()
+    if is_address(port):
+        return None
     found = [p.serial_number for p in find_ports() if p.device.upper() == port]
     assert found, f"no UpBox on {port}"
     return found[0]
 
 
 @pytest.fixture(scope="session")
-def connect(usb_serial):
+def connect(usb_serial, pytestconfig):
     """Opens the box, wherever its port is now, waiting for it after a restart."""
 
     def open_box(identify=True, timeout=15):
         end = time.monotonic() + timeout
         while True:
-            ports = [p.device for p in find_ports() if p.serial_number == usb_serial]
+            if usb_serial is None:
+                ports = [pytestconfig.getoption("--port")]
+            else:
+                ports = [p.device for p in find_ports() if p.serial_number == usb_serial]
             try:
                 if ports:
                     return UpBox(ports[0], identify)
