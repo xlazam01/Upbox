@@ -182,7 +182,7 @@ J10 1.5 A.
 | 5.5 | Firmware trips | 1.5 × rating for 10 ms → off; 1.1 × rating for 2 s → off (REQ-PO) | Off within the time ±20 % | yes | | | | | | |
 | 5.6 | Fault read | Short the output (5 mΩ) with `den 1` | IS clamps at the zener: IIS(FAULT) 4.4–10 mA, SENSE ≥ 2.14 V above the trip level (PO-05); channel protects, recovers after off/on | yes | | | | | | |
 | 5.7 | Capacitive turn-on (REQ-PO open point 6) | `po n on` into 146 µF, then into 470 µF | ≤ 146 µF: no latch. Record peak current, trip/no trip at 470 µF | no latch ≤ 146 µF | | | | | | |
-| 5.8 | Bootloader idle | Board in ROM DFU (`dfu`) | Channel stays off (IN ≤ 0.55 V, review 2.3: PB10 pull-up vs R1x03 4.7 k) | off | — | | | | | |
+| 5.8 | Bootloader idle | Board in ROM DFU (`dfu`) | Channel stays off (IN ≤ 0.55 V, review 2.3: PB10 pull-up vs R1x03 4.7 k) | off | — | open: no load in DFU | pass: off (2026-12-22) | open: no load in DFU | pass: off (2026-12-22) | ROM DFU via `dfu`: 12 Ω loads on J8 and J10, supply readout 15–16 mA = board idle (MartinLaza), so neither came on; IN pin voltages not measured; J7/J9 need a load (or the IN-pin DMM check) |
 | 5.9 | **Host at power-up** (J6, U1101) | Fit last, J6 empty, then with 2.2 mF + 2 A on J6, power on J1 | Host output on as soon as +3V3 is up, without firmware; with 2.2 mF no BTS7008 latch-off (2026-10-28 B1) and no hot-swap trip (1.7) | on, no latch | | — | — | — | — | |
 
 ## S6 Stepper supply and drivers (U701, U1601/U1701)
