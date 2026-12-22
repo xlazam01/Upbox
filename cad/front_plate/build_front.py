@@ -463,7 +463,7 @@ def two_part_3mf(path):
         for n, data in other:
             z.writestr(n, data)
         z.writestr(model, "\n".join(out))
-        z.writestr("Metadata/model_settings.config", "\n".join([     # OrcaSlicer: White on filament 2, no supports
+        z.writestr("Metadata/model_settings.config", "\n".join([     # OrcaSlicer: White on filament 2; supports off (seen to work in its CLI only)
             '<?xml version="1.0" encoding="UTF-8"?>', '<config><object id="3">',
             f'<metadata key="name" value="{path.stem}"/><metadata key="extruder" value="1"/>',
             '<metadata key="enable_support" value="0"/><metadata key="elefant_foot_compensation" value="0"/>',

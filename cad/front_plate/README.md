@@ -69,8 +69,8 @@ The patches are exactly two layers thick because a slicer starts each layer with
 
 To print (OrcaSlicer):
 
-1. Add a second filament (white), then load the back and one front on one plate. Check that the part White is on filament 2.
-2. 0.2 mm layers, **first layer 0.2 mm too, with a first layer line width of 0.4** (Quality > Line width). At 0.5 the centre of every R is left out of the first layer. Prime tower off. The 3MF itself turns supports and elephant foot compensation off.
+1. Add a second filament (white), then load the back and one front on one plate and arrange them (`A`): they load on top of each other. Check that the part White is on filament 2.
+2. 0.2 mm layers, **first layer 0.2 mm too, with a first layer line width of 0.4** (Quality > Line width). At 0.5 the centre of every R is left out of the first layer. **Supports**, prime tower and elephant foot compensation off. Set these yourself: the 3MF carries supports off, but only OrcaSlicer's command line was seen to follow it; its window still showed supports on.
 3. In the printer settings, "Manual filament change" on and "Change filament G-code" set to the printer's pause (`M600` or `PAUSE`). With it empty, OrcaSlicer only writes a comment and the printer does not stop.
 4. The preview must show two changes, at 0.6 and 0.8. Purge the white until it is clean.
 5. Look at the first layer before going on: the centres of A and P are single dots about 0.5 mm wide. If one is missing, stop there, clean the bed and start again.
