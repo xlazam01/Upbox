@@ -38,16 +38,16 @@ _Avoid_: Factory setting, global setting
 
 ### Host software
 
-**UpBox Server**:
-The Host program that owns the serial port and presents an UpBox's functions to ASCOM clients as Alpaca devices.
-_Avoid_: ASCOM driver, Alpaca driver, hub
+**UpBox ASCOM Driver**:
+The Host program that owns the serial port on Windows and presents an UpBox's functions to ASCOM programs. It shares the box between them and the Control App (ADR 0016).
+_Avoid_: UpBox Server, Alpaca server, hub
 
 **UpBox INDI Driver**:
 The INDI driver that presents one UpBox as a single INDI device to INDI clients.
 _Avoid_: INDI server
 
 **Control App**:
-The standalone desktop program for controlling, configuring, diagnosing and updating an UpBox without any imaging software.
+The standalone desktop program for controlling, configuring, diagnosing and updating an UpBox, alone or while imaging software is connected.
 _Avoid_: Dashboard, utility, manager
 
 ### Power
