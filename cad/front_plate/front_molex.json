@@ -623,7 +623,7 @@
   {
    "command": "sketch.create",
    "params": {
-    "name": "LabelSketch",
+    "name": "LabelPocketSketch",
     "plane": {
      "origin": [
       0,
@@ -644,99 +644,31 @@
    }
   },
   {
-   "command": "sketch.text",
+   "command": "sketch.rectangle.rounded",
    "params": {
-    "text": "PROBE 1",
-    "at": [
-     -22.762,
-     -10.8
+    "p0": [
+     -43.4,
+     6.8
     ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
+    "p1": [
+     43.4,
+     11.2
+    ],
+    "radius": 1.0
    }
   },
   {
-   "command": "sketch.text",
+   "command": "sketch.rectangle.rounded",
    "params": {
-    "text": "PROBE 2",
-    "at": [
-     6.415,
-     -10.8
+    "p0": [
+     -32.67,
+     -14.4
     ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
-   }
-  },
-  {
-   "command": "sketch.text",
-   "params": {
-    "text": "MOTOR 2",
-    "at": [
-     21.875,
-     8.0
+    "p1": [
+     16.33,
+     -10.0
     ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
-   }
-  },
-  {
-   "command": "sketch.text",
-   "params": {
-    "text": "FLAT",
-    "at": [
-     37.275,
-     8.0
-    ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
-   }
-  },
-  {
-   "command": "sketch.text",
-   "params": {
-    "text": "DEW 1",
-    "at": [
-     -33.85,
-     8.0
-    ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
-   }
-  },
-  {
-   "command": "sketch.text",
-   "params": {
-    "text": "DEW 2",
-    "at": [
-     -4.673,
-     8.0
-    ],
-    "height": 2.6,
-    "letter_spacing": 0.25,
-    "align": "center",
-    "vertical_align": "middle",
-    "font": "Arial",
-    "bold": true
+    "radius": 1.0
    }
   },
   {
@@ -746,10 +678,10 @@
   {
    "command": "solid.extrude",
    "params": {
-    "name": "Labels",
-    "sketch": "LabelSketch",
+    "name": "LabelPockets",
+    "sketch": "LabelPocketSketch",
     "operation": "cut",
-    "distance": 0.4,
+    "distance": 1.1,
     "direction": "negative"
    }
   },
@@ -830,6 +762,16 @@
       -4.673,
       -1.5,
       -6.37
+     ],
+     [
+      0.0,
+      -1.5,
+      6.8
+     ],
+     [
+      -8.17,
+      -1.5,
+      -14.4
      ]
     ]
    }
@@ -841,7 +783,7 @@
     "point": [
      0,
      -1.5,
-     -12.5
+     -15.5
     ]
    }
   },

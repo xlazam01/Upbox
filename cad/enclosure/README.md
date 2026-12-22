@@ -23,7 +23,7 @@ the layout of record) with its parts. It is for fit checks, not production: the 
   outline that crosses itself.
 - `build_enclosure.py` extrudes both outlines 120.00 into [`1455L1201_traced.step`](1455L1201_traced.step)
   (committed, 2 solids). It then inserts `front_plate/front_<variant>.step` and `front_plate/back.step` (build them
-  first with `build_front.py`) and exports the board with kicad-cli (`--subst-models --no-dnp`). It assembles everything into `out/enclosure_<variant>.sc` and `.step`
+  first with `build_front.py`) and exports the board with kicad-cli (`--subst-models --no-dnp`). The label strips are built in place from `build_front.py`'s `strip()`, their letters as separate light bodies on dark panels (preview colours only). It assembles everything into `out/enclosure_<variant>.sc` and `.step`
   (about 25 MB, not committed).
 - The board's project 3D models are fetched, not committed (`hw/lib/UpBox.3dshapes`). In a fresh worktree, copy them
   from the main checkout or fetch them; the build lists any that are missing.

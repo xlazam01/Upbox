@@ -6,15 +6,17 @@ The two fronts differ only in the Dew Channel option (#188):
 
 | File | Dew Channels | Fitted parts |
 |---|---|---|
-| `front_rca.*` | RCA, Ø8.8 holes | J9 / J10 RCJ-04 |
+| `front_rca.*` | RCA, Ø8.7 holes | J9 / J10 RCJ-04 |
 | `front_molex.*` | Micro-Fit 2×1 windows | J17 / J18 43045-0200 |
 
 Both also carry Dew Probes 1-2 (J4 / J5), Stepper Channel 2 (J12, labelled MOTOR 2) and the Flat Panel Port (J13, labelled FLAT).
 
 `back.*` is the same bumper for the other tube end, with the back-edge openings (see [Back](#back)).
 
+`labels.*` is one plate with the label strips of all three panels, in two colours (see [Label strips](#label-strips)).
+
 `build_front.py` is the source. Every number is at the top of the script, with its source. It writes:
-- the CLI scripts `front_*.json`;
+- the CLI scripts `front_*.json`, `back.json` and `labels.json`;
 - the designs `front_*.sc`;
 - `front_*.step` in the box frame;
 - `front_*.3mf`, laid flat and ready to slice.
@@ -54,6 +56,27 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 - **Micro-Fit windows fit the plug.** The plug body must pass the wall to reach the header's face, so the window is sized from the plug: 3.8 / 6.9 / 9.9 wide (2×1 / 2×2 / 2×3) and 6.9 tall without the latch, measured by MartinLaza. On the back the 2×1 headers stand 0.18 mm into the wall: a 0.3 mm deep pocket in the inner face, 5.12 wide and 0.38 to 7.80 above the board top, clears their face.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
 
+## Label strips
+
+The labels are separate strips glued into pockets in the outer face, so each panel, skirt included, prints in one colour, and the whole box needs **one filament change** (MartinLaza chose the printed label inserts, 2026-12-22).
+
+![Label strips](labels.png)
+
+1. Print the panels in the body colour: `front_rca.3mf` or `front_molex.3mf`, and `back.3mf`.
+2. Load `labels.3mf` and delete the two strips of the front you do not build (`Front_molex_*` or `Front_rca_*`). Print at 0.2 mm layers, starting in the body colour.
+3. Add a filament change **at 1.0 mm** (the first letter layer, layer 6 at a 0.2 mm first layer; its top is at 1.2 mm). The base stays in the body colour, the letters come out in the second colour. The band of the second colour is only on the letters themselves.
+4. Glue each strip into its pocket, letters out, with a thin film of CA or contact glue.
+
+| | |
+|---|---|
+| Strip | 1.0 base + 0.6 raised letters, 4.1 tall, R0.85 corners, C0.3 lead-in on the back edge |
+| Pocket | 1.1 deep, 4.4 tall, R1.0: 0.15 clearance per side, 0.1 under the strip for glue; the floor is the 0.4 skin of the jack steps |
+| High strip | 86.5 wide on every panel, centred, 1 mm off the screw countersinks |
+| Low strip | 48.7 on the fronts (PROBE 1, PROBE 2), 19.7 on the back (AMBIENT) |
+| Letters | Arial Bold, 3.0 mm caps, strokes about 0.5 wide: one line of a 0.4 nozzle |
+
+The strips print face up with raised letters, not face down with letter holes: no bridges over the letters, and no loose islands inside O, A, B and D on the bed. The strips' faces therefore have a top-surface finish, the panels a bed finish.
+
 ## Crush ribs
 
 The board is 118 mm long in the 120 mm tube, so it slides 1.0 mm at each end, and the tube's card slot is 2.0 mm high
@@ -76,15 +99,15 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
   - C0.6 on the front rim. It is the bumper edge, and it sits on the bed, so it also hides elephant foot.
   - C0.3 on every opening there, which also gives the plugs a lead-in.
   - At the skirt mouth: C0.3 outside, and a C0.4 lead-in onto the tube inside. That leaves 0.7 mm of the 1.415 mm wall at its tip.
-- Everything is built in the cad-check order: body, pocket, holes and windows, fillets, labels, then the chamfers.
+- Everything is built in the cad-check order: body, pocket, holes and windows, fillets, label pockets, then the chamfers.
 
 ![Detail](front_molex_detail.png)
 
 ## Print
 
-- The 3MFs come laid flat, with the labelled outer face on the bed at Z = 0. The skirt stands up, 7.5 mm tall. No supports. The STEP stays in the box frame.
-- The labels are debossed 0.4 mm into the bed face (Arial Bold, 2.6 mm caps), leaving 1.1 mm of wall behind them. Their roofs are 30 bridges, all under 0.8 mm wide.
-- printcheck reports "too thin" groups at the letter tips: the acute inside corners of M, W, A, N and 2. Those wedges taper to zero by their shape, and a slicer drops the last fraction of a millimetre. Accepted. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
+- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up, 7.5 mm tall. No supports. The STEP stays in the box frame.
+- The floors of the label pockets are bridges 4.4 mm wide, 0.4 thick; the glued strip stiffens them.
+- printcheck reports the 0.4 mm floors (label pockets, jack and USB-C steps) as "too thin": two layers, intended. On the strips it reports the sharp corners of M, R, 1 and 2, which taper to zero by their shape; a slicer drops the last fraction of a millimetre. Accepted. The panels' small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
 - cad-check: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` opens from its saved model.
 
 ## Back
@@ -103,11 +126,11 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 | Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
 
 - **USB-C: shell-tight, with an overmold step.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole through the whole wall would hold the overmold out by that much and the plug would not seat. The 12.3 × 6.5 step (a typical overmold) lets the overmold within 0.7 mm of the receptacle face; the shell window fits round the shell in the skin. VERIFY with the cables in use: a plug whose overmold must touch the receptacle will not seat fully. Large overmolds (15 × 8) do not fit. The web between the step and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
-- **Labels.** The four Micro-Fit labels are wider than the 10 mm pitch allows. They are spread up to 1 mm off their windows, towards the free space beside 12V, which leaves about 2 mm between them. AMBIENT goes below its jack, as the probe labels do. The low row is 10.8 below the tube's centre, 0.95 below the Ø9.4 steps.
+- **Labels.** The four Micro-Fit labels are wider than the 10 mm pitch allows. They are spread up to 3 mm off their windows, which leaves about 1.8 mm between them. USB sits 2.2 mm in from its port, to stay on the strip. AMBIENT goes on the low strip below its jack, as the probe labels do.
 - **LED pinholes, not light pipes.** D1903 (power) and D1901 (green status) each get a Ø1.2 pinhole level with the LED, 0.64 above the board top, 2.2 mm in front of its side. D1902 (red status) sits at the USB-C opening's edge and shows through it. The LEDs are 2.0 mm apart, so Ø1.2 leaves 0.8 mm (two nozzle widths) between the holes and 1.1 mm to the USB-C opening. The holes get no rim chamfer: a C0.3 would cut those webs to 0.2. The glow is dim and sideways, which suits a dark observing site. ADR 0006 and REQ-IO planned light pipes in the upper row instead; those would need a light pipe part.
 
   ![LED pinholes, from behind](../enclosure/back_leds.png)
-- Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 40 bridges (label roofs, the 44° chamfer facets at the corners, and the skins over the AMBIENT and USB-C steps), thin groups at the letter tips only. `inspect.interference` in `cad/enclosure`: no part touches the back.
+- Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 12 bridges (the label pocket floors, the 44° chamfer facets at the corners, and the skins over the AMBIENT and USB-C steps), too thin only at the 0.4 floors. `inspect.interference` in `cad/enclosure`: no part touches the back.
 
 ## Not covered
 
@@ -122,5 +145,6 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
 6. #6 screw length through the 1.5 mm wall into the corner bosses.
 7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).
+8. The label strips: they drop into the pockets without force and sit flush. If tight, raise `STRIP_FIT`.
 
 Print one front and fit it before a batch.

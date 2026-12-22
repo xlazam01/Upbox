@@ -67,6 +67,25 @@ def section_steps():
     return cmds, sec
 
 
+def label_strips(panel):
+    """STEP of a panel's label strips in place (x = panel X, y = panel Z, up = out), letters as coloured bodies."""
+    sys.path.insert(0, str(FRONTS))
+    import build_front as bf
+    cmds = bf.strip(panel, "Top", joined=False) + bf.strip(panel, "Low", joined=False)
+    probe = OUT / "labels_probe.json"
+    probe.write_text(json.dumps({"commands": cmds}), encoding="utf-8")
+    r = subprocess.run([CLI, "eval", str(probe)], capture_output=True, text=True, encoding="utf-8", cwd=OUT)
+    if r.returncode:
+        print(r.stdout[-2000:], r.stderr[-2000:])
+        sys.exit(r.returncode)
+    names = [b["name"] for b in json.loads(r.stdout)["bodies"]]
+    letters = [n for n in names if not n.endswith(("_Top", "_Low"))]
+    cmds.append({"command": "appearance.assign", "params": {"bodies": letters, "color": "#f4f4f0"}})
+    out = OUT / f"labels_{panel}.step"
+    run({"commands": cmds}, f"labels_{panel}", "--out", str(out))
+    return out, bf.STRIP_T, bf.T
+
+
 def main():
     variant = "molex" if "--variant" in sys.argv and sys.argv[sys.argv.index("--variant") + 1] == "molex" else "rca"
     with_board = "--no-board" not in sys.argv
@@ -108,6 +127,17 @@ def main():
                                                    "link": False,
                                                    "matrix": [-1, 0, 0, 0, 0, -1, 0, LENGTH, 0, 0, 1, 0]}},
     ]
+    # the label strips, their faces flush with the panels' outer faces: strip (x, y, z) = panel (X, Z, -Y)
+    for panel, turned in ((variant, False), ("back", True)):
+        path, strip_t, wall = label_strips(panel)
+        y0 = strip_t - wall
+        asm.append({"command": "file.insert_step", "params": {
+            "path": str(path), "name": "BackLabels" if turned else "FrontLabels", "link": False,
+            "matrix": [-1, 0, 0, 0, 0, 0, 1, LENGTH - y0, 0, 1, 0, 0] if turned else
+                      [1, 0, 0, 0, 0, 0, -1, y0, 0, 1, 0, 0]}})
+    # preview colours: dark panels and strips, so the light letters show
+    asm.append({"command": "appearance.assign", "params": {"color": "#3c4046", "bodies": [
+        f"Front_{variant}", "Back"] + [f"{b}_{row}" for b in (f"Front_{variant}", "Back") for row in ("Top", "Low")]}})
     if with_board:
         asm.append({"command": "file.insert_step", "params": {
             "path": str(board), "name": "Board", "link": False,
