@@ -256,7 +256,7 @@ Repeat 6.4–6.10 for channel 2 after fitting U1701.
 | 10.3 | **PB-08 box thermal** (REQ-PB open points 9, 10; ST-14) | In the case, design-case load, one motor 1.1 A for 3 min; SHT40 U2101 inside + reference | Inside air ≤ 50.5 °C (calc 50.46 °C, 200 J/K, τ ≈ 11 min); fit τ and C_box from the curve | ≤ 50.5 °C | | |
 | 10.4 | Firmware 11.5 A latch | Ramp load past 11.5 A for 2 s | Firmware latches (PD0) at 11.5 A ± 2 % (REQ-IP:14); fast trip 10 ms | yes | | |
 | 10.5 | Real loads start-up (REQ-PO open point 6, REQ-IP V_ON_LOAD) | Mini PC / camera / hub on outputs; power-up and firmware turn-on; scope +12V_IN, +3V3, NRST | No reset of the MCU; other outputs stay on; record dip depth/length | no reset | | |
-| 10.6 | USB firmware update with Host fed | Host load on J6, `dfu`, flash over USB | +12V_IN and J6 stay on (review 2.1) | yes | | |
+| 10.6 | USB firmware update with Host fed | Host load on J6, `dfu`, flash over USB | +12V_IN and J6 stay on (review 2.1) | yes | pass for the ROM bootloader (2026-12-22): 12 Ω on J6, `po po6 on` IS 0.98 A; `dfu`: small dip on the PSU (bring-up `dfu` turns all outputs off first), then 1.1 A in ROM DFU (J6 on through the R1103 pull-up); `dfu-util -D` 45.8 kB flashed, J6 stayed on until the board left DFU; one drop to 15 mA at the re-enumeration (Windows USB sound), when the new firmware started with J6 off | +12V_IN stayed on throughout. Production firmware must not drive J6 low before the jump to DFU, and must start with J6 on (or keep its state), or the Host loses power for the jump and the restart |
 
 ---
 
