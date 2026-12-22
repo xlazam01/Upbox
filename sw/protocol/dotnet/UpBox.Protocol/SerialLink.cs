@@ -9,8 +9,6 @@ namespace UpBox.Protocol;
 /// <summary>A serial port with its final settings, because the box locks when they change (PROTOCOL section 2).</summary>
 internal sealed class SerialLink(string port) : ILink
 {
-    private const int LinuxBusy = 16; // EBUSY
-
     // .NET Framework gives a missing port no error number; every other failure to open has one.
     private const int PlainIoError = unchecked((int)0x80131620);
 
@@ -96,15 +94,22 @@ internal sealed class SerialLink(string port) : ILink
         };
     }
 
-    /// <summary>Windows reports only "access denied". Linux wraps the reason in the same exception type.</summary>
+    /// <summary>
+    /// Windows reports only "access denied" for a used port. On Linux .NET throws the same exception for every reason,
+    /// with the error number of the system in the inner one.
+    /// </summary>
     internal static LinkFault FaultOf(Exception e, bool windows) => e switch
     {
         UnauthorizedAccessException when windows => LinkFault.InUse,
-        UnauthorizedAccessException { InnerException: UnauthorizedAccessException } => LinkFault.NoPermission,
-        UnauthorizedAccessException { InnerException: { } inner } => FaultOf(inner, windows),
-        FileNotFoundException or DirectoryNotFoundException => LinkFault.NotFound,
+        UnauthorizedAccessException { InnerException.HResult: var errno } => errno switch
+        {
+            1 or 13 => LinkFault.NoPermission,  // EPERM, EACCES
+            2 or 6 or 19 => LinkFault.NotFound, // ENOENT, ENXIO, ENODEV
+            16 => LinkFault.InUse,              // EBUSY
+            _ => LinkFault.Broken,
+        },
+        FileNotFoundException => LinkFault.NotFound,
         IOException when windows && e.HResult == PlainIoError => LinkFault.NotFound,
-        IOException when !windows && e.HResult == LinuxBusy => LinkFault.InUse,
         _ => LinkFault.Broken,
     };
 }
