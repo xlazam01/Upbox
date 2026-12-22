@@ -18,8 +18,13 @@ jobs:
           path: ~/.platformio
           key: platformio-${{ runner.os }}-${{ hashFiles('fw/platformio.ini') }}
       - run: pip install platformio
-      - name: Build target firmware
-        run: pio run -d fw -e g0b1
+      - name: Build both MCUs, within the size budget (FW-63, FW-64)
+        run: pio run -d fw -e g0b1 -e g0b0
+      - name: The images carry the model marker an updater looks for
+        run: |
+          for e in g0b1 g0b0; do grep -q -a 'UPBOX-IMG:BASE1;' "fw/.pio/build/$e/firmware.bin"; done
+      - name: The settings table matches docs/PROFILES.md (FW-50)
+        run: python fw/tools/check_settings.py
       - name: Run host tests
         run: pio test -d fw -e native
 

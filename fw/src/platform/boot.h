@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Start-up before the clocks, resets, the watchdog and what survives them (FW-01, FW-04, FW-05, FW-07).
+#pragma once
+
+#include <cstdint>
+
+namespace upbox::boot {
+
+// Where the firmware was when it stopped: `last_marker` of `:46#` (docs/PROTOCOL.md).
+enum class Marker : std::uint8_t { kStart = 1, kClock, kStorage, kUsb, kLoopUsb, kLoopSession, kIdle };
+
+// First call in main(). Resets once more after an update, and enters the ROM bootloader if the last run asked for it.
+void enter_bootloader_if_requested();
+// Second call: pins to their safe levels, Host Output on, watchdog running.
+void safe_start();
+
+void mark(Marker marker);
+void feed_watchdog();  // called in the main loop only
+
+std::uint8_t reset_flags();  // RCC_CSR >> 24 at start-up
+std::uint8_t last_marker();  // of the run before
+bool safe_mode();            // the watchdog ended the run before
+
+[[noreturn]] void restart(bool into_bootloader);
+
+}  // namespace upbox::boot

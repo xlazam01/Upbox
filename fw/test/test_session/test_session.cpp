@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <unity.h>
+
+#include <algorithm>
+#include <random>
+#include <string>
+
+#include "../support/fake_eeprom.h"
+#include "upbox/session.h"
+
+using namespace upbox;
+
+void setUp() {}
+void tearDown() {}
+
+struct FakeBoard : Board {
+  std::string sent;
+  int restarts = 0;
+  Restart into = Restart::kFirmware;
+  bool power = true, crystal = true, safe = false;
+  void send(const char* t, std::size_t n) override { sent.append(t, n); }
+  void restart(Restart r) override { ++restarts, into = r; }
+  const char* model() const override { return "BASE1"; }
+  const char* firmware() const override { return "0.1.0"; }
+  const char* serial() const override { return "206B35645830"; }
+  bool power_good() const override { return power; }
+  bool crystal_ok() const override { return crystal; }
+  bool safe_mode() const override { return safe; }
+  std::uint8_t reset_flags() const override { return 0x1C; }
+  std::uint8_t last_marker() const override { return 3; }
+};
+
+struct Rig {
+  FakeEeprom& eeprom;
+  Settings settings;
+  SettingsStore store{eeprom};
+  FakeBoard board;
+  Session session{settings, store, board};
+  std::uint32_t now = 0;
+
+  explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
+    store.load(settings);
+    if (identify) ask(":32#");
+  }
+  std::string ask(const std::string& s) {
+    board.sent.clear();
+    for (char c : s) {
+      for (int i = 0; !session.ready() && i < 100000; ++i) session.poll(now++);
+      session.feed(static_cast<std::uint8_t>(c));
+    }
+    for (int i = 0; !session.ready() && i < 100000; ++i) session.poll(now++);
+    return board.sent;
+  }
+};
+
+#define ASK(rig, command, expected) \
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(expected, (rig).ask(command).c_str(), std::string(command).c_str())
+
+void test_identify() {
+  FakeEeprom e;
+  Rig r(e, false);
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#");
+}
+
+void test_locked_until_identified() {
+  FakeEeprom e;
+  Rig r(e, false);
+  ASK(r, ":25#", "OK#");
+  for (int n = 0; n < 100; ++n) {
+    if (n == 25 || n == 32) continue;
+    const std::string c = std::string(":") + char('0' + n / 10) + char('0' + n % 10) + "#";
+    ASK(r, c, "ERR,16#");
+  }
+  ASK(r, ":zz#", "ERR,16#");
+  TEST_ASSERT_EQUAL_INT(0, r.board.restarts);
+  ASK(r, ":32#:33#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#S,1,0,1,0#");
+  r.session.port_opened();
+  ASK(r, ":33#", "ERR,16#");
+}
+
+void test_opening_the_port_drops_a_half_command() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":2");
+  r.session.port_opened();
+  ASK(r, "2#:25#", "OK#");
+  TEST_ASSERT_EQUAL_INT(0, r.board.restarts);
+}
+
+void test_box_name_set_saved_and_kept() {
+  FakeEeprom e;
+  {
+    Rig r(e);
+    ASK(r, ":51,box.name#", "#");
+    ASK(r, ":52,box.name,Shed 1#", "OK#");
+    ASK(r, ":51,box.name#", "Shed 1#");
+    ASK(r, ":33#", "S,1,0,41,0#");  // 12 V present, not saved
+    ASK(r, ":23#", "OK#");
+    ASK(r, ":33#", "S,1,0,1,0#");
+  }
+  Rig r(e);
+  ASK(r, ":51,box.name#", "Shed 1#");
+}
+
+void test_get_set_errors() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":51,nope#", "ERR,7#");
+  ASK(r, ":52,nope,1#", "ERR,7#");
+  ASK(r, ":58#", "#");
+  ASK(r, ":52,led.on#", "ERR,7#");
+  ASK(r, ":52,led.on,2#", "ERR,7#");
+  ASK(r, ":58#", "led.on#");
+  ASK(r, ":52,led.on,#", "ERR,7#");
+  ASK(r, ":52,box.name,a,b#", "ERR,7#");
+  ASK(r, ":52,mot.1.run_ma,100#", "ERR,22#");
+  ASK(r, ":58#", "mot.1.hold_ma#");
+  ASK(r, ":51,mot.1.run_ma#", "800#");
+  ASK(r, ":52,cal.in.temp,-50#", "OK#");
+  ASK(r, ":58#", "#");
+  ASK(r, ":51,cal.in.temp#", "-50#");
+}
+
+void test_describe_lists_every_setting() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":50#", "N,132,1#");
+  ASK(r, ":53,0#", "box.name,B,t,0,15,#");
+  ASK(r, ":53,132#", "ERR,7#");
+  ASK(r, ":53,-1#", "ERR,7#");
+  ASK(r, ":53#", "ERR,7#");
+  for (int i = 0; i < 132; ++i) {
+    const std::string line = r.ask(":53," + std::to_string(i) + "#");
+    TEST_ASSERT_EQUAL_INT(5, std::count(line.begin(), line.end(), ','));
+  }
+}
+
+void test_reset_to_defaults_keeps_box_settings() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":52,box.name,Shed#:52,po.2.name,Camera#");
+  ASK(r, ":24#", "OK#");
+  ASK(r, ":51,box.name#:51,po.2.name#", "Shed##");
+}
+
+void test_failed_save_is_an_error_and_sticks() {
+  FakeEeprom e;
+  Rig r(e);
+  e.silent = true;
+  ASK(r, ":23#", "ERR,4#");
+  ASK(r, ":34#", "E,4#");
+  ASK(r, ":33#", "S,1,4,11,0#");
+  ASK(r, ":34,1#", "ERR,7#");
+  ASK(r, ":34,0#", "OK#");
+  ASK(r, ":34#", "E,0#");
+  e.silent = false;
+  ASK(r, ":23#", "OK#");
+  ASK(r, ":33#", "S,1,0,1,0#");
+}
+
+void test_host_leaves_during_a_save() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":52,box.name,Shed#");
+  r.board.sent.clear();
+  for (char c : std::string(":23#")) r.session.feed(static_cast<std::uint8_t>(c));
+  TEST_ASSERT_FALSE(r.session.ready());
+  r.session.port_opened();
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#");  // no stray OK#
+  TEST_ASSERT_EQUAL_STRING("Shed", Rig(e).settings.text(Key::box_name));
+}
+
+void test_restart_answers_first() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":31,1#", "ERR,7#");
+  TEST_ASSERT_EQUAL_INT(0, r.board.restarts);
+  ASK(r, ":31#", "OK#");
+  TEST_ASSERT_TRUE(r.board.into == Board::Restart::kBootloader);
+  ASK(r, ":22#", "OK#");
+  TEST_ASSERT_TRUE(r.board.into == Board::Restart::kFirmware);
+  TEST_ASSERT_EQUAL_INT(2, r.board.restarts);
+}
+
+void test_status_flags_and_reset_information() {
+  FakeEeprom e;
+  Rig r(e);
+  r.board.power = false;
+  r.board.crystal = false;
+  r.board.safe = true;
+  ASK(r, ":33#", "S,1,0,230,0#");
+  ASK(r, ":46#", "R,1C,3,1#");
+  ASK(r, ":23#", "ERR,19#");  // would overwrite settings that were never read
+  TEST_ASSERT_EQUAL_INT(0, e.writes);
+}
+
+void test_unknown_and_malformed_commands() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":00#", "ERR,10#");
+  ASK(r, ":99#", "ERR,10#");
+  ASK(r, ":5#", "ERR,11#");
+  ASK(r, ":51" + std::string(70, 'x') + "#", "ERR,11#");
+}
+
+// FW-62: noise changes no setting, with the lock open and `:52` reachable.
+void test_random_bytes_change_nothing() {
+  FakeEeprom e;
+  Rig r(e);
+  const Settings before = r.settings;
+  std::mt19937 rng(22);
+  const std::string alphabet = ":::###,. 0123456789abmotled\r\n";
+  for (int i = 0; i < 300000; ++i) {
+    const bool raw = rng() % 4 == 0;
+    char c = raw ? static_cast<char>(rng() & 0xFF) : alphabet[rng() % alphabet.size()];
+    r.session.feed(static_cast<std::uint8_t>(c));
+    if (r.board.sent.size() > 4096) r.board.sent.clear();
+    if (!r.session.ready()) r.ask("");
+  }
+  for (std::size_t i = 0; i < kSettingCount; ++i) {
+    const Key k = static_cast<Key>(i);
+    TEST_ASSERT_EQUAL_STRING(before.text(k), r.settings.text(k));
+    if (setting_def(k).type != Type::kText) TEST_ASSERT_EQUAL_INT32(before.value(k), r.settings.value(k));
+  }
+}
+
+// FW-62: every cut of a command, followed by a new one, runs only the new one.
+void test_cut_commands_do_nothing() {
+  const std::string c = ":52,box.name,Shed#";
+  for (std::size_t n = 1; n < c.size(); ++n) {
+    FakeEeprom e;
+    Rig r(e);
+    ASK(r, c.substr(0, n) + ":25#", "OK#");
+    TEST_ASSERT_EQUAL_STRING("", r.settings.text(Key::box_name));
+  }
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_identify);
+  RUN_TEST(test_locked_until_identified);
+  RUN_TEST(test_opening_the_port_drops_a_half_command);
+  RUN_TEST(test_box_name_set_saved_and_kept);
+  RUN_TEST(test_get_set_errors);
+  RUN_TEST(test_describe_lists_every_setting);
+  RUN_TEST(test_reset_to_defaults_keeps_box_settings);
+  RUN_TEST(test_failed_save_is_an_error_and_sticks);
+  RUN_TEST(test_host_leaves_during_a_save);
+  RUN_TEST(test_restart_answers_first);
+  RUN_TEST(test_status_flags_and_reset_information);
+  RUN_TEST(test_unknown_and_malformed_commands);
+  RUN_TEST(test_random_bytes_change_nothing);
+  RUN_TEST(test_cut_commands_do_nothing);
+  return UNITY_END();
+}

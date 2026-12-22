@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5 [--bin firmware.bin --dfu-util PATH]
+
+They write Box Name (put back at the end) and reboot the box. With --bin they also update the firmware.
+"""
+import sys
+import time
+from pathlib import Path
+
+import pytest
+import serial
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from upbox import UpBox, find_ports  # noqa: E402
+
+
+def pytest_addoption(parser):
+    parser.addoption("--port", required=True)
+    parser.addoption("--bin", help="also run the update test with this image")
+    parser.addoption("--dfu-util", default="dfu-util")
+
+
+@pytest.fixture(scope="session")
+def usb_serial(pytestconfig):
+    port = pytestconfig.getoption("--port").upper()
+    found = [p.serial_number for p in find_ports() if p.device.upper() == port]
+    assert found, f"no UpBox on {port}"
+    return found[0]
+
+
+@pytest.fixture(scope="session")
+def connect(usb_serial):
+    """Opens the box, wherever its port is now, waiting for it after a restart."""
+
+    def open_box(identify=True, timeout=15):
+        end = time.monotonic() + timeout
+        while True:
+            ports = [p.device for p in find_ports() if p.serial_number == usb_serial]
+            try:
+                if ports:
+                    return UpBox(ports[0], identify)
+            except serial.SerialException:
+                pass
+            assert time.monotonic() < end, "the box did not come back"
+            time.sleep(0.2)
+
+    return open_box
+
+
+@pytest.fixture
+def box(connect):
+    with connect() as b:
+        yield b
+
+
+@pytest.fixture(scope="session", autouse=True)
+def keep_box_name(connect):
+    with connect() as b:
+        name = b.do(":51,box.name#")
+    yield
+    with connect() as b:
+        b.do(f":52,box.name,{name}#")
+        b.do(":23#", 3)

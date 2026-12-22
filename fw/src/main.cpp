@@ -1,17 +1,113 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// UpBox firmware entry point: a cooperative superloop with no RTOS (ADR 0001).
+// UpBox firmware: a cooperative superloop with no RTOS (ADR 0001). docs/requirements/REQ-FW-firmware.md.
 
-#include "stm32g0xx_hal.h"
+#include "drivers/eeprom.h"
+#include "drivers/expander.h"
+#include "drivers/supply.h"
+#include "platform/boot.h"
+#include "platform/clock.h"
+#include "platform/gpio.h"
+#include "platform/usb_cdc.h"
+#include "platform/usbd_desc.h"
+#include "upbox/session.h"
+#include "upbox_version.h"
 
 extern "C" void SysTick_Handler(void) { HAL_IncTick(); }
 
-int main() {
-  if (HAL_Init() != HAL_OK) {
-    while (true) {
-    }
+namespace {
+
+using upbox::boot::Marker;
+
+// An updater looks for this text in the file (docs/PROTOCOL.md). The model in `:32#` is read from it, so the
+// linker keeps it and the two cannot differ.
+#define UPBOX_MODEL "BASE1"
+constexpr char kImageMarker[] = "UPBOX-IMG:" UPBOX_MODEL ";";
+constexpr std::size_t kMarkerPrefix = sizeof "UPBOX-IMG:" - 1;
+
+upbox::Supply supply;
+
+class BaseUnit final : public upbox::Board {
+ public:
+  void start() {
+    upbox_usb_serial(serial_);
+    const volatile char* m = kImageMarker + kMarkerPrefix;  // volatile: read from flash, not folded away
+    for (std::size_t i = 0; m[i] != ';' && i < sizeof model_ - 1; ++i) model_[i] = m[i];
   }
 
+  void send(const char* text, std::size_t size) override { cdc_write(text, size); }
+
+  void restart(Restart into) override {
+    const std::uint32_t since = HAL_GetTick();
+    while (!cdc_tx_idle() && HAL_GetTick() - since < 100) cdc_poll();
+    HAL_Delay(20);  // the Host reads the answer before the port goes away
+    if (into == Restart::kBootloader) {
+      if (safe_mode()) upbox::i2c::start();
+      upbox::expander::release_outputs();
+    }
+    cdc_stop();
+    upbox::boot::restart(into == Restart::kBootloader);
+  }
+
+  const char* model() const override { return model_; }
+  const char* firmware() const override { return upbox::kFirmwareVersion; }
+  const char* serial() const override { return serial_; }
+  bool power_good() const override { return supply.good(); }
+  bool crystal_ok() const override { return upbox::clock::crystal_ok(); }
+  bool safe_mode() const override { return upbox::boot::safe_mode(); }
+  std::uint8_t reset_flags() const override { return upbox::boot::reset_flags(); }
+  std::uint8_t last_marker() const override { return upbox::boot::last_marker(); }
+
+ private:
+  char serial_[13] = {};
+  char model_[8] = {};
+};
+
+BaseUnit board;
+upbox::Eeprom eeprom;
+upbox::Settings settings;
+upbox::SettingsStore store(eeprom);
+upbox::Session session(settings, store, board);
+
+}  // namespace
+
+int main() {
+  upbox::boot::enter_bootloader_if_requested();
+  upbox::boot::safe_start();
+  HAL_Init();
+
+  upbox::boot::mark(Marker::kClock);
+  upbox::clock::start();
+  board.start();
+
+  upbox::boot::mark(Marker::kStorage);
+  if (!upbox::boot::safe_mode()) {
+    upbox::i2c::start();
+    upbox::expander::release_outputs();
+    store.load(settings);
+  }
+
+  upbox::boot::mark(Marker::kUsb);
+  cdc_start();
+
   while (true) {
+    upbox::boot::mark(Marker::kLoopUsb);
+    cdc_poll();
+
+    upbox::boot::mark(Marker::kLoopSession);
+    // One user of the I2C bus at a time: the supply is read while no save runs, and no command starts meanwhile.
+    const bool bus_taken = !upbox::boot::safe_mode() && supply.poll(HAL_GetTick(), session.ready());
+    // An answer always fits the send buffer, because the next command waits for room.
+    while (true) {
+      if (cdc_session_begun()) session.port_opened();
+      if (bus_taken || !session.ready() || cdc_tx_free() < sizeof(upbox::Reply)) break;
+      const int byte = cdc_read();
+      if (byte < 0) break;
+      session.feed(static_cast<std::uint8_t>(byte));
+    }
+    session.poll(HAL_GetTick());
+
+    upbox::boot::mark(Marker::kIdle);
+    upbox::boot::feed_watchdog();
   }
 }
