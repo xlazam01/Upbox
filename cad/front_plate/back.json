@@ -1,0 +1,1136 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Body",
+    "body_name": "Back",
+    "length": 106.13,
+    "width": 7.5,
+    "height": 33.63,
+    "center": [
+     0,
+     2.25,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "Corners",
+    "radius": 5.5,
+    "edges": [
+     [
+      53.065,
+      2.25,
+      16.815
+     ],
+     [
+      53.065,
+      2.25,
+      -16.815
+     ],
+     [
+      -53.065,
+      2.25,
+      16.815
+     ],
+     [
+      -53.065,
+      2.25,
+      -16.815
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "name": "PocketSketch",
+    "plane": {
+     "origin": [
+      0,
+      7.0,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -51.65,
+     -15.405000000000001
+    ],
+    "p1": [
+     51.65,
+     15.405000000000001
+    ],
+    "radius": 4.15
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "name": "TubePocket",
+    "sketch": "PocketSketch",
+    "operation": "cut",
+    "distance": 7.0
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Rib_R",
+    "operation": "join",
+    "length": 1.2,
+    "width": 1.3,
+    "height": 1.79,
+    "center": [
+     46.2,
+     0.45,
+     -6.795
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Rib_L",
+    "operation": "join",
+    "length": 1.2,
+    "width": 1.3,
+    "height": 1.79,
+    "center": [
+     -46.2,
+     0.45,
+     -6.795
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "Screw_RT",
+    "operation": "cut",
+    "diameter": 4.2,
+    "height": 3.5,
+    "base": [
+     47.5,
+     -2.5,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_RT",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     47.5,
+     -1.7,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "Screw_RB",
+    "operation": "cut",
+    "diameter": 4.2,
+    "height": 3.5,
+    "base": [
+     47.5,
+     -2.5,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_RB",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     47.5,
+     -1.7,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "Screw_LT",
+    "operation": "cut",
+    "diameter": 4.2,
+    "height": 3.5,
+    "base": [
+     -47.5,
+     -2.5,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_LT",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     -47.5,
+     -1.7,
+     11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "Screw_LB",
+    "operation": "cut",
+    "diameter": 4.2,
+    "height": 3.5,
+    "base": [
+     -47.5,
+     -2.5,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "name": "Csk_LB",
+    "operation": "cut",
+    "height": 1.1433,
+    "radius": 3.0939,
+    "top_radius": 2.1,
+    "base": [
+     -47.5,
+     -1.7,
+     -11.24
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "MF_HOST",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 3.5,
+    "height": 11.73,
+    "center": [
+     22.885,
+     -0.75,
+     -0.505
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "MF_HOSTR",
+    "radius": 0.5,
+    "edges": [
+     [
+      25.035,
+      -0.75,
+      -6.37
+     ],
+     [
+      25.035,
+      -0.75,
+      5.36
+     ],
+     [
+      20.735,
+      -0.75,
+      -6.37
+     ],
+     [
+      20.735,
+      -0.75,
+      5.36
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Relief_HOST",
+    "operation": "cut",
+    "length": 5.12,
+    "width": 0.5,
+    "height": 7.42,
+    "center": [
+     22.885,
+     -0.05,
+     -2.35
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "MF_OUT1",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 3.5,
+    "height": 11.73,
+    "center": [
+     12.89,
+     -0.75,
+     -0.505
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "MF_OUT1R",
+    "radius": 0.5,
+    "edges": [
+     [
+      15.04,
+      -0.75,
+      -6.37
+     ],
+     [
+      15.04,
+      -0.75,
+      5.36
+     ],
+     [
+      10.74,
+      -0.75,
+      -6.37
+     ],
+     [
+      10.74,
+      -0.75,
+      5.36
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Relief_OUT1",
+    "operation": "cut",
+    "length": 5.12,
+    "width": 0.5,
+    "height": 7.42,
+    "center": [
+     12.89,
+     -0.05,
+     -2.35
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "MF_OUT2",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 3.5,
+    "height": 11.73,
+    "center": [
+     2.895,
+     -0.75,
+     -0.505
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "MF_OUT2R",
+    "radius": 0.5,
+    "edges": [
+     [
+      5.045,
+      -0.75,
+      -6.37
+     ],
+     [
+      5.045,
+      -0.75,
+      5.36
+     ],
+     [
+      0.745,
+      -0.75,
+      -6.37
+     ],
+     [
+      0.745,
+      -0.75,
+      5.36
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Relief_OUT2",
+    "operation": "cut",
+    "length": 5.12,
+    "width": 0.5,
+    "height": 7.42,
+    "center": [
+     2.895,
+     -0.05,
+     -2.35
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "MF_MOTOR1",
+    "operation": "cut",
+    "length": 10.4,
+    "width": 3.5,
+    "height": 7.4,
+    "center": [
+     -10.105,
+     -0.75,
+     -2.67
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Latch_MOTOR1",
+    "operation": "cut",
+    "length": 4.4,
+    "width": 3.5,
+    "height": 4.35,
+    "center": [
+     -10.105,
+     -0.75,
+     3.185
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "WinR_MOTOR1",
+    "radius": 0.5,
+    "edges": [
+     [
+      -4.905,
+      -0.75,
+      -6.37
+     ],
+     [
+      -4.905,
+      -0.75,
+      1.03
+     ],
+     [
+      -15.305,
+      -0.75,
+      -6.37
+     ],
+     [
+      -15.305,
+      -0.75,
+      1.03
+     ],
+     [
+      -7.905,
+      -0.75,
+      5.36
+     ],
+     [
+      -12.305,
+      -0.75,
+      5.36
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "JoinR_MOTOR1",
+    "radius": 0.3,
+    "edges": [
+     [
+      -7.905,
+      -0.75,
+      1.03
+     ],
+     [
+      -12.305,
+      -0.75,
+      1.03
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "XT60",
+    "operation": "cut",
+    "length": 15.9,
+    "width": 3.5,
+    "height": 8.51,
+    "center": [
+     37.05,
+     -0.75,
+     -2.305
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "XT60R",
+    "radius": 1.0,
+    "edges": [
+     [
+      45.0,
+      -0.75,
+      -6.56
+     ],
+     [
+      45.0,
+      -0.75,
+      1.95
+     ],
+     [
+      29.1,
+      -0.75,
+      -6.56
+     ],
+     [
+      29.1,
+      -0.75,
+      1.95
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "JackStep",
+    "operation": "cut",
+    "diameter": 9.4,
+    "height": 1.3,
+    "base": [
+     -23.4,
+     -1.7,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "Jack",
+    "operation": "cut",
+    "diameter": 5.3,
+    "height": 3.5,
+    "base": [
+     -23.4,
+     -2.5,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "USBStep",
+    "operation": "cut",
+    "length": 12.3,
+    "width": 1.3,
+    "height": 6.5,
+    "center": [
+     -40.33,
+     -1.05,
+     -4.705
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "USBStepR",
+    "radius": 2.0,
+    "edges": [
+     [
+      -34.18,
+      -0.95,
+      -1.455
+     ],
+     [
+      -34.18,
+      -0.95,
+      -7.955
+     ],
+     [
+      -46.48,
+      -0.95,
+      -1.455
+     ],
+     [
+      -46.48,
+      -0.95,
+      -7.955
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "USB",
+    "operation": "cut",
+    "length": 9.34,
+    "width": 3.5,
+    "height": 3.59,
+    "center": [
+     -40.33,
+     -0.75,
+     -4.705
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "USBR",
+    "radius": 1.5,
+    "edges": [
+     [
+      -35.66,
+      -0.2,
+      -6.5
+     ],
+     [
+      -35.66,
+      -0.2,
+      -2.91
+     ],
+     [
+      -45.0,
+      -0.2,
+      -6.5
+     ],
+     [
+      -45.0,
+      -0.2,
+      -2.91
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "PowerLED",
+    "operation": "cut",
+    "diameter": 1.2,
+    "height": 3.5,
+    "base": [
+     -30.45,
+     -2.5,
+     -5.8
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "StatusLED",
+    "operation": "cut",
+    "diameter": 1.2,
+    "height": 3.5,
+    "base": [
+     -32.45,
+     -2.5,
+     -5.8
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "name": "LabelSketch",
+    "plane": {
+     "origin": [
+      0,
+      -1.5,
+      0
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "H",
+    "at": [
+     22.885,
+     10.16
+    ],
+    "height": 6.0,
+    "letter_spacing": 0.0,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "O1",
+    "at": [
+     13.59,
+     10.16
+    ],
+    "height": 6.0,
+    "letter_spacing": -0.4,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "O2",
+    "at": [
+     2.195,
+     10.16
+    ],
+    "height": 6.0,
+    "letter_spacing": 0.25,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "M1",
+    "at": [
+     -10.105,
+     10.16
+    ],
+    "height": 6.0,
+    "letter_spacing": -0.6,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "12V",
+    "at": [
+     36.15,
+     6.75
+    ],
+    "height": 6.0,
+    "letter_spacing": 0.55,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "A",
+    "at": [
+     -23.4,
+     10.16
+    ],
+    "height": 6.0,
+    "letter_spacing": 0.0,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "USB",
+    "at": [
+     -40.33,
+     3.35
+    ],
+    "height": 6.0,
+    "letter_spacing": 0.15,
+    "align": "center",
+    "vertical_align": "middle",
+    "font": "C:/Windows/Fonts/FRADMCN.TTF"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "name": "LabelWindows",
+    "sketch": "LabelSketch",
+    "operation": "cut",
+    "distance": 0.6,
+    "direction": "negative"
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "name": "FrontRim",
+    "distance": 0.6,
+    "edges": [
+     [
+      0,
+      -1.5,
+      16.815
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "name": "SkirtOut",
+    "distance": 0.3,
+    "edges": [
+     [
+      0,
+      6.0,
+      16.815
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "name": "SkirtLeadIn",
+    "distance": 0.4,
+    "edges": [
+     [
+      0,
+      6.0,
+      15.405000000000001
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "name": "OpeningRims",
+    "distance": 0.3,
+    "edges": [
+     [
+      22.885,
+      -1.5,
+      -6.37
+     ],
+     [
+      12.89,
+      -1.5,
+      -6.37
+     ],
+     [
+      2.895,
+      -1.5,
+      -6.37
+     ],
+     [
+      -10.105,
+      -1.5,
+      -6.37
+     ],
+     [
+      37.05,
+      -1.5,
+      -6.56
+     ],
+     [
+      -23.4,
+      -1.5,
+      0.845
+     ],
+     [
+      -40.33,
+      -1.5,
+      -7.955
+     ]
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Back"
+    ],
+    "color": "#3c4046"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_1",
+    "operation": "cut",
+    "length": 6.56,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     -23.4,
+     -0.9,
+     10.16
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_2",
+    "operation": "cut",
+    "length": 41.62,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     4.91,
+     -0.9,
+     10.16
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_3",
+    "operation": "cut",
+    "length": 16.12,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     -40.33,
+     -0.9,
+     3.35
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Room_4",
+    "operation": "cut",
+    "length": 16.3,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     36.15,
+     -0.9,
+     6.75
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White1",
+    "operation": "new",
+    "length": 6.56,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     -23.4,
+     -0.9,
+     10.16
+    ],
+    "body_name": "Back_White1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White2",
+    "operation": "new",
+    "length": 41.62,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     4.91,
+     -0.9,
+     10.16
+    ],
+    "body_name": "Back_White2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White3",
+    "operation": "new",
+    "length": 16.12,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     -40.33,
+     -0.9,
+     3.35
+    ],
+    "body_name": "Back_White3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Back_White4",
+    "operation": "new",
+    "length": 16.3,
+    "width": 0.4,
+    "height": 7.6,
+    "center": [
+     36.15,
+     -0.9,
+     6.75
+    ],
+    "body_name": "Back_White4"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Back_White1",
+     "Back_White2",
+     "Back_White3",
+     "Back_White4"
+    ],
+    "color": "#f4f4f0"
+   }
+  },
+  {
+   "command": "file.export",
+   "params": {
+    "path": "back.3mf"
+   }
+  }
+ ]
+}

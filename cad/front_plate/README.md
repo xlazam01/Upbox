@@ -6,16 +6,18 @@ The two fronts differ only in the Dew Channel option (#188):
 
 | File | Dew Channels | Fitted parts |
 |---|---|---|
-| `front_rca.*` | RCA, Ø8.8 holes | J9 / J10 RCJ-04 |
+| `front_rca.*` | RCA, Ø8.7 holes | J9 / J10 RCJ-04 |
 | `front_molex.*` | Micro-Fit 2×1 windows | J17 / J18 43045-0200 |
 
-Both also carry Dew Probes 1-2 (J4 / J5), Stepper Channel 2 (J12, labelled MOTOR 2) and the Flat Panel Port (J13, labelled FLAT).
+Both also carry Dew Probes 1-2 (J4 / J5), Stepper Channel 2 (J12) and the Flat Panel Port (J13).
+
+`back.*` is the same bumper for the other tube end, with the back-edge openings (see [Back](#back)).
 
 `build_front.py` is the source. Every number is at the top of the script, with its source. It writes:
-- the CLI scripts `front_*.json`;
+- the CLI scripts `front_*.json` and `back.json`;
 - the designs `front_*.sc`;
 - `front_*.step` in the box frame;
-- `front_*.3mf`, laid flat and ready to slice.
+- `front_*.3mf`, laid flat and ready to slice, one object with two parts: Base and White.
 
 Rebuild with `python -I cad/front_plate/build_front.py`.
 
@@ -41,14 +43,69 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 
 | Port | Opening | Centre above the board top |
 |---|---|---|
-| Dew Channel RCA | Ø8.8 (barrel Ø8.3) | 6.5 |
-| Dew Probe | Ø6.5 (nose Ø5.0) | 2.5 |
-| Micro-Fit (2×1 / 2×2 / 2×3) | housing width + 0.3 per side, from 0.3 below the board top to 9.07 above it | — |
-| Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top | — |
+| Dew Channel RCA | Ø8.7 (barrel Ø8.30) | 6.585 |
+| Dew Probe | Ø5.3 round the nose (Ø5.01) in a 0.4 skin, behind a Ø9.4 step 1.1 deep | 2.585 |
+| Micro-Fit (2×1 / 2×2 / 2×3) | the 43025 plug body + 0.25 per side: 4.3 / 7.4 / 10.4 wide, 7.4 tall, centred 3.77 above the board top (the terminal rows) | — |
+| Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top. The 2×1 window is narrower than the notch, so it is one straight 4.3 wide slot up to there | — |
 
-- **Dew Probe holes are Ø6.5, not Ø5.** The jack's nose ends 0.05 mm behind the wall. A tight hole would hold the plug body 1.5 mm out, and the plug would lose that much engagement. Ø6.5 lets a plug's neck into the wall.
+- **Jack holes are stepped.** The jack's nose ends 0.05 mm behind the wall. A plain tight hole would hold the plug body 1.5 mm out, and the plug would lose that much engagement. So the hole is tight round the nose only in a 0.4 mm skin (two layers), and a Ø9.4 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder (MartinLaza). The plug then seats against the skin, 0.45 mm short of the nose (0.2 mm at the Ambient Sensor jack, whose nose reaches into the skin). Printed face down, the skin is a ring about 2 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
+- **Sizes from a section of the STEP.** Axes and outlines are measured by cutting the board STEP at the panel (cad/enclosure): nose Ø5.01 with its axis 2.585 above the board top, RCA barrel Ø8.30 at 6.585. The drawn axes (2.5, 6.5) were 0.085 low.
 - **Micro-Fit latch.** The 43025 receptacle's latch arm runs on top of the housing, and its press tab sits just outside the front. The notch above each window leaves room for the arm to pass through the wall and for the tab to be pressed down. The header face is 0.55 mm behind the wall, so the latch catches inside the box. The front never carries plug force: it only locates.
+- **Micro-Fit windows fit the plug.** The plug body must pass the wall to reach the header's face, so the window is sized from the plug: 3.8 / 6.9 / 9.9 wide (2×1 / 2×2 / 2×3) and 6.9 tall without the latch, measured by MartinLaza. On the back the 2×1 headers stand 0.18 mm into the wall: a 0.3 mm deep pocket in the inner face, 5.12 wide and 0.38 to 7.80 above the board top, clears their face.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
+
+## White labels
+
+Short codes, 6 mm high: the full names at 3 mm were hard to print and to read (MartinLaza, 2026-12-22).
+
+| Panel | Code | Port |
+|---|---|---|
+| Fronts | `D1`, `D2` | Dew Channels 1-2 |
+| | `P1`, `P2` | Dew Probes 1-2 |
+| | `M2` | Stepper Channel 2 |
+| | `F` | Flat Panel Port |
+| Back | `USB` | USB-C |
+| | `A` | Ambient Sensor |
+| | `M1` | Stepper Channel 1 |
+| | `O2`, `O1` | Power Outputs 2 and 1 |
+| | `H` | Host Output |
+| | `12V` | 12 V input |
+
+The labels are windows cut through the face, with white patches buried behind them (MartinLaza's idea, 2026-12-22). The outside, skirt included, is one colour, and there are **two filament changes per plate**, however many panels are on it.
+
+| Height | Prints |
+|---|---|
+| 0 to 0.4 | the face in the base colour, letters open |
+| 0.4 to 0.6 | base, **change to white**, patches |
+| 0.6 to 0.8 | patches, **change to base**, base |
+| 0.8 up | base |
+
+The patches are exactly two layers thick because a slicer starts each layer with the filament already loaded: each layer more would add two changes. The white bonds to the face from behind and holds the loose centres of O, A, B, D and P.
+
+To print (OrcaSlicer):
+
+1. Add a second filament (white), then load the back and one front on one plate and arrange them (`A`): they load on top of each other. Check that the part White is on filament 2.
+2. 0.2 mm layers, **first layer 0.2 mm too**. A first layer line width of 0.4 to 0.5 works. Prime tower and elephant foot compensation off.
+3. **Supports only in the connector recesses**: USB and A on the back, P1 and P2 on a front. The skin there is a ring held only from outside, 1.1 mm above the bed. Per object: supports on (the 3MF carries them off), type **normal (manual)**, style **Snug**, independent support layer height off; then paint the flat ledge round each hole. Keep other supports off, so none can land in the letters. Not a tree type: in OrcaSlicer 2.5.4 it makes only the top support layer, over air. The preview must show support on the first four layers; the fourth is white, with no extra change. Afterwards pull it out and scrape the ledge flat, the plug seats on it.
+4. In the printer settings, "Manual filament change" on and "Change filament G-code" set to the printer's pause (`M600` or `PAUSE`). With it empty, OrcaSlicer only writes a comment and the printer does not stop.
+5. The preview must show two changes, at 0.6 and 0.8. Purge the white until it is clean.
+6. Look at the first layer before going on: the centre of A is the smallest. If a centre is missing, stop there, clean the bed and start again.
+
+Sliced in OrcaSlicer 1.9.3 with the Voron 0.2R2 profile (back with either front): two changes, at 0.6 and 0.8, letters open. All 9 letter centres of a back and front plate are in both face layers of the G-code, with first layer lines of 0.4 and of 0.5. The recess supports were sliced in OrcaSlicer 2.5.4 (back with the RCA front, before the labels became codes; the recesses are the same): support at 0.2, 0.4, 0.6 and 0.8, still two changes. Not printed yet.
+
+- **Font:** Franklin Gothic Demi Cond, 6.0 mm caps (`LABEL_FONT`; it comes with Microsoft Office). Strokes are about 1.3 wide. The smallest centre, in A, is a 1.2 × 2.4 mm triangle. Letters of one code stand 0.85 apart or more, codes at least 2.4, so they do not run together.
+- **Place:** 1.5 mm above the opening's rim. USB and 12V sit right above their own lower openings (MartinLaza); the rest share one row above the latch notches.
+- **Patches:** 0.8 past the text all round, neighbours merged; 0.7 of wall behind them.
+
+## Crush ribs
+
+The board is 118 mm long in the 120 mm tube, so it slides 1.0 mm at each end, and the tube's card slot is 2.0 mm high
+for the 1.51 mm board: it rattled. Every panel (both fronts and the back) has two ribs on its inner face, at x = ±46.2,
+1.2 wide, 1.1 long and 1.8 high. They reach 0.1 mm past the board's end edge, so the two screwed-on panels clamp the
+board lengthwise, which also holds it in the slot by friction. The ribs are thin so that they crush to take up the
+tube's length tolerance. At x = ±46.2 neither board end has parts (the nearest are the XT60 at 44.8 on the back and
+J13 at 42.35 on the front). Each rib stands 0.15 mm above the slot's ledge (z −7.84) and reaches 0.54 mm above the
+board top. The panel prints outer face down, so the ribs stand straight up and need no support.
 
 ## Edges
 
@@ -62,16 +119,37 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
   - C0.6 on the front rim. It is the bumper edge, and it sits on the bed, so it also hides elephant foot.
   - C0.3 on every opening there, which also gives the plugs a lead-in.
   - At the skirt mouth: C0.3 outside, and a C0.4 lead-in onto the tube inside. That leaves 0.7 mm of the 1.415 mm wall at its tip.
-- Everything is built in the cad-check order: body, pocket, holes and windows, fillets, labels, then the chamfers.
+- Everything is built in the cad-check order: body, pocket, holes and windows, fillets, letter windows, the chamfers, then the patches.
 
 ![Detail](front_molex_detail.png)
 
 ## Print
 
-- The 3MFs come laid flat, with the labelled outer face on the bed at Z = 0. The skirt stands up, 7.5 mm tall. No supports. The STEP stays in the box frame.
-- The labels are debossed 0.4 mm into the bed face (Arial Bold, 2.6 mm caps), leaving 1.1 mm of wall behind them. Their roofs are 30 bridges, all under 0.8 mm wide.
-- printcheck reports "too thin" groups at the letter tips: the acute inside corners of M, W, A, N and 2. Those wedges taper to zero by their shape, and a slicer drops the last fraction of a millimetre. Accepted. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
+- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up, 7.5 mm tall. Supports only in the connector recesses (White labels, step 3). The STEP stays in the box frame.
+- printcheck reports the 0.4 mm face over the patches and the 0.4 floors of the jack and USB-C steps as "too thin": two layers, intended. It also reports the sharp corners of M, V, A and 2, which taper to zero by their shape. Accepted. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
 - cad-check: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` opens from its saved model.
+
+## Back
+
+![Back](back.png)
+
+`back.*` (variant `back` of `build_front.py`) is modelled in its own frame, seen from behind: its X is minus the front frame's X. `cad/enclosure` turns it half a turn about Z onto the back tube end. The positions are measured on the hand board's STEP in the enclosure model, from the part bodies and a section 0.7 mm inside the tube end.
+
+| Port | Ref | Opening | Centre above the board top |
+|---|---|---|---|
+| 12 V input (`12V`) | J1 XT60PW-M | 15.9 × 8.51 window, R1.0: the rectangular 15.50 × 8.11 shell (0.08 to 8.19 above the board top) + 0.2. Its D shape is only the cavity; the XT60H-F body is no bigger than the shell | — |
+| Host Output (`H`), Power Outputs 1-2 (`O1`, `O2`) | J6, J7, J8 43045-0200 | Micro-Fit 2×1 slot 4.3 wide, as on the front, and a 0.3 mm pocket inside round the header face | — |
+| Stepper Channel 1 (`M1`) | J11 43045-0600 | Micro-Fit 2×3 window 10.4 wide (as the front's J12), latch notch | — |
+| Ambient Sensor (`A`) | J3 SJ1-4253x | stepped as the Dew Probes: Ø5.3 in the skin, Ø9.4 step | 2.585 |
+| USB-C (`USB`) | J2 TYPE-C-31-M-12 | 9.34 × 3.59, R1.5 round the 8.94 × 3.19 shell in the 0.4 skin, behind a 12.3 × 6.5 R2 overmold step 1.1 deep | 1.735 |
+| Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
+
+- **USB-C: shell-tight, with an overmold step.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole through the whole wall would hold the overmold out by that much and the plug would not seat. The 12.3 × 6.5 step (a typical overmold) lets the overmold within 0.7 mm of the receptacle face; the shell window fits round the shell in the skin. VERIFY with the cables in use: a plug whose overmold must touch the receptacle will not seat fully. Large overmolds (15 × 8) do not fit. The web between the step and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
+- **Labels.** Codes, see [White labels](#white-labels). O2 and O1 stand 0.7 mm off their windows, away from each other, and 12V 0.9 mm in from the screw; the others are centred.
+- **LED pinholes, not light pipes.** D1903 (power) and D1901 (green status) each get a Ø1.2 pinhole level with the LED, 0.64 above the board top, 2.2 mm in front of its side. D1902 (red status) sits at the USB-C opening's edge and shows through it. The LEDs are 2.0 mm apart, so Ø1.2 leaves 0.8 mm (two nozzle widths) between the holes and 1.1 mm to the USB-C opening. The holes get no rim chamfer: a C0.3 would cut those webs to 0.2. The glow is dim and sideways, which suits a dark observing site. ADR 0006 and REQ-IO planned light pipes in the upper row instead; those would need a light pipe part.
+
+  ![LED pinholes, from behind](../enclosure/back_leds.png)
+- Checks as the fronts: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` adopted with 0 recomputed. printcheck --up=+z: 0 need support, 13 bridges (the rooms the white patches fill, the 44° chamfer facets at the corners, and the skins over the Ambient Sensor and USB-C steps; printcheck counts these skins as bridges, but they are held on one side only and get painted supports), too thin only at the 0.4 faces and letter corners. `inspect.interference` in `cad/enclosure`: no part touches the back.
 
 ## Not covered
 
@@ -82,7 +160,10 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 1. The skirt fit on a real tube (103.30 × 30.81 pocket, R4.15 corners): snug, not loose.
 2. The tube wall thickness, and so the board-top height (top and bottom walls taken as equal).
 3. The Micro-Fit receptacle latch height and width: 11.8 mm and 4.4 mm were estimated from the counterpart envelope, not a Molex drawing.
-4. The RCA and 3.5 mm plug fit, with the largest plugs a builder is likely to use.
-5. #6 screw length through the 1.5 mm wall into the corner bosses.
+4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the plug seats on the 0.4 skin in the Ø9.4 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
+5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
+6. #6 screw length through the 1.5 mm wall into the corner bosses.
+7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).
+8. The labels: the letter centres stay on the bed for two layers (A is the smallest), the strokes stay open, and the white is clean and opaque.
 
 Print one front and fit it before a batch.
