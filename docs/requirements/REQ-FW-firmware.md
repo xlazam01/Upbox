@@ -1,0 +1,188 @@
+# REQ-FW: Firmware specification
+
+Status: **DRAFT 0.1** (2026-12-22), awaiting MartinLaza's review · Owner: MartinLaza
+
+What the UpBox v1 firmware does and how it is built. The Host's view is [PROTOCOL](../PROTOCOL.md); settings and Rig Profiles are in [PROFILES](../PROFILES.md). Terms follow [`GLOSSARY.md`](../../GLOSSARY.md). Hardware facts come from the block contracts, which stay in force; this document collects the duties they give the firmware (table at the end).
+
+**SHALL** is mandatory. **Check**: **UNIT** is a test on the PC, **SIM** a test against the simulator, **HIL** a scripted test on the board, **HR** human review.
+
+## Decided
+
+| Decision | Source |
+|---|---|
+| STM32Cube HAL/LL with PlatformIO, superloop without RTOS, restricted C++17, ROM USB DFU for updates | ADR 0001 |
+| Runs on the STM32G0B1 and G0B0, image ≤ 256 KB | ADR 0010 |
+| OpenWheel family protocol, settings by key | ADR 0014 |
+| One Rig Profile in the box, library in files on the Host, device IDs stay with the hardware | ADR 0015 |
+| Outputs keep their state when the Host disconnects; no Host watchdog | [#9](https://github.com/xlazam01/Upbox/issues/9) |
+| Faults latch off and wait for the Host; no automatic retry (the fan has three) | [#10](https://github.com/xlazam01/Upbox/issues/10), FN-08 |
+| Temperature compensation of focusers stays in the client | [#5](https://github.com/xlazam01/Upbox/issues/5) |
+| Dew heating is reduced before the input latch acts (FW-14) | MartinLaza, 2026-12-22 |
+| Motor heat limit from the measured inside air, in place of the fixed rest of ST-14, which allows such a model (FW-33) | MartinLaza, 2026-12-22 |
+| Stepper Channel 2 is Focuser 2 or the Rotator, set in the Rig Profile (FW-39). Changes the fixed roles of #5 | MartinLaza, 2026-12-22 |
+| State is read per block, not in one `GET STATUS`. Changes #9 | MartinLaza, 2026-12-22 |
+| Absolute moves are refused while the position is not trusted, focusers included (FW-35) | MartinLaza, 2026-12-22 |
+
+"Similar to OpenWheel and AstroUniBoard" is read as the same protocol, the same update path, and the same module style, start-up order and safe mode. It does not mean the Arduino framework they use: ADR 0001 stays, and the bring-up firmware already runs the board on STM32Cube.
+
+## Requirements
+
+### Start-up, reset and update
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-01 | Safe start order. | Start-up SHALL release the UCPD pull-downs first (MC-16), then restore the input latch, set the Host Output high before its pin becomes an output, and start the watchdog, all before clocks, USB and I²C. | HR + HIL |
+| FW-02 | The Host Output never drops through firmware action. | No reset, update or settings change SHALL switch the Host Output off. Only `:61,1,0,F`, an overcurrent trip or the input latch may. | HIL |
+| FW-03 | Power-up states apply after a power-on only. | After a power-on, outputs and Dew Channels SHALL take their `boot` settings. After a watchdog or software reset they SHALL return to their last commanded state, with latched faults kept, from the backup registers. | UNIT + HIL |
+| FW-04 | The watchdog covers the whole loop. | The independent watchdog SHALL run from start-up, time out within 1 s, and be fed in one place, only when every module has run. | HR + HIL |
+| FW-05 | Safe mode after a crash. | After a watchdog reset the firmware SHALL start without I²C devices: power and dew outputs on MCU pins keep working, motors, cover and light answer `ERR,19`. A reboot by command leaves safe mode. | HIL |
+| FW-06 | Works without the crystal. | If the crystal does not start, the firmware SHALL run from the internal oscillator and set the flag. USB then works on the G0B1 only. | HIL |
+| FW-07 | Update without a button. | `:31#` SHALL stop the light, motors and dew, return the expander to inputs (IO-05), and enter the ROM bootloader through a reset. SWD pins SHALL never be reconfigured (MC-06). | HIL |
+| FW-08 | Runs from USB alone. | With no 12 V the box SHALL enumerate, answer, and accept settings and profiles. 12 V functions answer `ERR,19`. | HIL |
+
+### Power
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-10 | Two-stage overcurrent trip per output. | A channel SHALL latch off above 1.5 × `trip_ma` for 10 ms, or above 1.1 × `trip_ma` for 2 s, ignoring `inrush_ms` after switch-on. Every channel SHALL be sampled at 1 kHz or faster. | UNIT + HIL |
+| FW-11 | A switch fault is told apart from a load. | A sense voltage above the load range (PO-05) SHALL latch the channel off as a switch fault, at once. | UNIT + HIL |
+| FW-12 | Faults wait for the user. | A latched channel SHALL stay off until cleared; clearing holds the input low for at least 100 ms and leaves the channel off. | UNIT |
+| FW-13 | Input warning and latch. | The firmware SHALL warn above `in.warn_ma` and switch the input stage off above `in.trip_ma` for 2 s. It SHALL also hold it off outside 10.0–15.5 V, with the recovery levels 10.8 V and 15.0 V. | UNIT + HIL |
+| FW-14 | Dew heating gives way first. | When the input passes `in.warn_ma`, the firmware SHALL reduce the total dew duty until the current is below it, before the latch can act, and report it. | UNIT + SIM |
+| FW-15 | Input current corrected for calibration and temperature. | The input current SHALL use the board's gain and the −0.0122 %/K copper correction (IP-10). | UNIT + HIL |
+| FW-16 | The reason for an input trip survives. | The current at the last overcurrent latch SHALL be stored before the supply can go away. | HIL |
+
+FW-14 matters because the input latch takes the Host down too when the Host runs from the box. Nothing can then send the clear command, and the user has to unplug the box.
+
+### Dew
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-20 | PWM with spread phases. | Dew Channels SHALL run at `dew.pwm_hz` (default 10 Hz) in 1 % steps, with their on-times spread over the period. Current SHALL be judged only in the on-time. | UNIT + HIL |
+| FW-21 | Automatic mode with a probe. | With a valid Dew Probe the channel SHALL hold it at the dew point plus `offset`, within ±1 °C once settled. | UNIT + SIM |
+| FW-22 | Automatic mode without a probe. | Without a probe the duty SHALL follow the distance between air temperature and dew point: 0 % when it is at least 5 °C above `offset`, rising to `max` when it reaches `offset` − 5 °C. | UNIT |
+| FW-23 | Lost sensors are safe. | If the Ambient Sensor gives no valid reading for 60 s, automatic channels SHALL run at `fallback`. A probe that opens or shorts SHALL switch its channel to FW-22. | UNIT + SIM |
+| FW-24 | Automatic mode needs no Host. | Dew control SHALL run in the box and continue when the Host is gone. | SIM |
+
+### Motors
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-30 | Exact step counting. | A finished or halted move SHALL leave the position equal to the steps sent. Step pulses come from timer interrupts with a trapezoid ramp. | UNIT + HIL |
+| FW-31 | Current caps. | Run current SHALL never exceed 1.1 A RMS (CS ≤ 17) and hold current 0.33 A RMS. A setting between two driver steps SHALL be rounded down. | UNIT |
+| FW-32 | One motor at a time. | A move or homing SHALL be refused while any motor moves. | UNIT + SIM |
+| FW-33 | Moves stay inside the heat limit. | Before a move, the firmware SHALL predict the inside air at its end from the measured inside air and the PB-08 model, and refuse the move above 50.5 °C. No move SHALL last over 3 minutes at 1.1 A. | UNIT + HIL |
+| FW-34 | Positions survive power loss, or say so. | A "moving" marker SHALL be stored before the first step and the position after the move (IO-02). A move cut by a power loss leaves the position not trusted. | UNIT + HIL |
+| FW-35 | No absolute move on an untrusted position. | While the position is not trusted, `:71` SHALL answer `ERR,17`. Relative moves, homing and sync stay allowed. | UNIT + SIM |
+| FW-36 | Homing on the switch. | Homing SHALL move towards the switch, back off, approach slowly, and set `home_pos`. It SHALL give up after 1.1 × the travel. It SHALL accept switches that open or close at home. | SIM + HIL |
+| FW-37 | Driver faults stop the move. | A driver that does not answer, reports a short or overtemperature, or stalls (when enabled) SHALL stop the move and mark the position not trusted. At the prewarning the current SHALL drop to the hold value after the move. | UNIT + HIL |
+| FW-38 | Motor supply latched by firmware. | A motor supply fault read twice in a row SHALL drop its enable and disable the drivers until cleared. The same applies to the Flat Panel supply. | UNIT + HIL |
+| FW-39 | Stepper Channel 2 takes the role the rig needs. | Stepper Channel 2 SHALL be Focuser 2 or the Rotator, as `mot.2.role` says. It SHALL be refused as Rotator while Stepper Channel 3 is fitted. | UNIT + SIM |
+
+### Flat panel and fan
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-40 | The cover state comes from the servo. | The cover state SHALL be derived from the servo's own angle against the taught angles, ±2°, so it is right after a power loss. | UNIT + HIL |
+| FW-41 | Teaching by hand. | `:84` and `:85` SHALL let the user move the cover by hand and store both ends. Until both are taught, `:81` SHALL answer `ERR,9`. | HIL |
+| FW-42 | Light limits. | The light SHALL be off until commanded, stay under 0.6 W in the sink and `light_max`, and be cut within 10 ms of a short (FP-14). A limited current SHALL be reported. | UNIT + HIL |
+| FW-43 | Servo bus timing. | The servo bus SHALL follow FP-14, and stop after three unanswered packets until the user retries. | HIL |
+| FW-44 | Fan rules. | The fan SHALL follow FN-08. | UNIT + HIL |
+
+### Settings and profiles
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-50 | One settings table. | Every setting SHALL be one row (key, scope, type, range, default) of one table, from which the protocol, storage, CRC and documentation check are derived. | HR + UNIT |
+| FW-51 | A profile loads completely or not at all. | A loaded profile SHALL be checked, stored and applied in one step. Any failure, disconnect or power loss SHALL leave the previous profile active. | UNIT + SIM + HIL |
+| FW-52 | Same file, same result. | Loading a profile SHALL start from the defaults, so the resulting CRC is the same on every box with the same firmware. | UNIT |
+| FW-53 | Loading never switches anything. | A profile load SHALL not switch an output, change a dew mode or move anything. New limits apply at once; `boot` settings apply at the next power-on. It SHALL be refused while something moves. | UNIT + SIM |
+| FW-54 | A changed axis is not trusted. | When a load changes the role, scaling, direction, travel or home settings of a motor, its position SHALL become not trusted. | UNIT |
+| FW-55 | Box Settings are out of reach. | A profile load SHALL refuse Box Settings. | UNIT |
+| FW-56 | Changes are visible. | The firmware SHALL report when the running profile differs from the one loaded, and when settings are not saved. | UNIT |
+| FW-57 | Settings survive an update. | New firmware SHALL read the settings of any older one, using defaults for new keys. | UNIT |
+| FW-58 | Damaged storage is survived. | Settings SHALL have two copies with CRC and sequence number. With both bad, the box SHALL run on defaults and report it. | UNIT + HIL |
+
+### Protocol and general
+
+| ID | Summary | Requirement | Check |
+|---|---|---|---|
+| FW-60 | The protocol document is complete and true. | Every command in PROTOCOL SHALL have a test, including errors, and the firmware SHALL have no others. | UNIT + SIM |
+| FW-61 | Fast answers. | A query SHALL be answered within 20 ms, also during a move; only `:23#` and `:55` may take longer. | HIL |
+| FW-62 | Bad input is harmless. | Random bytes, cut commands and a Host that connects in mid-command SHALL never change an output, a setting or a position. | UNIT (fuzz) |
+| FW-63 | Size budget. | CI SHALL fail when the image exceeds 230 KB (90 % of 256 KB) or static RAM exceeds 100 KB. | CI |
+| FW-64 | Two targets. | CI SHALL build the G0B1 and G0B0 images. | CI |
+
+## Architecture
+
+The rule is one direction of dependency: **protocol → control → drivers → HAL**. Everything in *control* is plain C++ without HAL, so it runs in PC tests and in the simulator.
+
+| Layer | Modules | Notes |
+|---|---|---|
+| Protocol | `frame`, `commands` | Framing goes into the shared MIT library in `sw/protocol` (ADR 0002) |
+| Control | `settings`, `profile`, `power_guard`, `input_guard`, `dew`, `motion`, `homing`, `heat_budget`, `cover`, `light`, `fan`, `status` | All decisions live here |
+| Drivers | `adc_scan`, `bts7008`, `ina226`, `tca6416`, `tla2528`, `eeprom`, `sht4x`, `tmc2209`, `step_timer`, `sts3215`, `led_sink` | One per part |
+| Platform | `clock`, `usb_cdc`, `i2c_bus`, `watchdog`, `boot` | Start from the bring-up firmware |
+
+| Runs in | Work |
+|---|---|
+| Timer interrupt per motor | Step pulses (TIM3, TIM4, TIM1) |
+| 1 kHz interrupt | Current trips, light short, dew PWM edges |
+| ADC with DMA | Continuous scan. PC4 and PC5 are channels 17 and 18, which the configurable sequencer cannot reach, so the fixed one is used |
+| Main loop | USB, I²C state machines, control at 10 Hz, storage |
+
+No I²C transfer blocks the loop. The drivers of a dead device give up and retry every few seconds.
+
+### EEPROM (32 KB, 64-byte pages)
+
+| Address | Size | Content |
+|---|---|---|
+| 0x0000 | 256 B | Layout version, last input trip |
+| 0x0400 | 2 × 4 KB | Rig Profile, copies A and B |
+| 0x2400 | 2 × 1 KB | Box Settings, copies A and B |
+| 0x4000 | 16 KB | Ring of motor positions and moving markers |
+
+Settings are stored as key number, length and value, not as a memory image, so new firmware can read old records (FW-57). Key numbers are never reused.
+
+## Tests
+
+- **UNIT:** PlatformIO `native`, in CI.
+- **SIM:** the control layer built for the PC with simulated parts, speaking the protocol over TCP or a virtual port. The Host programs test against it too.
+- **HIL:** pytest over USB on the prototype, like OpenWheel's `tools/hwtest`. Not in CI. Tests that need a load, motor or panel are marked.
+
+## Order of work
+
+Each step ends in something usable on the prototype.
+
+| Step | Content | Issues |
+|---|---|---|
+| 1 | Platform, framing, identify, watchdog, update; settings table and storage | [#22](https://github.com/xlazam01/Upbox/issues/22) |
+| 2 | Power Outputs, input guard, faults | [#23](https://github.com/xlazam01/Upbox/issues/23), [#24](https://github.com/xlazam01/Upbox/issues/24), [#26](https://github.com/xlazam01/Upbox/issues/26) |
+| 3 | Profile load and save, with a small command-line tool for the file | new |
+| 4 | Sensors and dew control | new |
+| 5 | Motors, homing, heat limit | new |
+| 6 | Cover, light, fan | new |
+| 7 | Extension Module | with its board |
+| 8 | Protocol freeze | [#27](https://github.com/xlazam01/Upbox/issues/27) |
+
+Issues #22–#26 were written for the V3 board and the keyword protocol. They need an update to the prototype and ADR 0014.
+
+## Findings to settle in the hardware documents
+
+- **Hold current step.** The test plan allows IHOLD 5. With the nominal 100 mΩ that is 0.36 A RMS, over the 0.33 A cap; IHOLD 4 gives 0.30 A. IHOLD 5 fits only if the measured extra 13 mΩ of track resistance is counted (0.32 A). FW-31 rounds down, so firmware will use 4 until the current is measured.
+- **Holding draws more than assumed.** Bring-up measured about 0.29 A input per holding motor at IHOLD 5; REQ-PB assumes 0.15 A. PB-08 should be recalculated before FW-33 uses its limit, and `power_budget.py` needs a check of the FW-33 model itself.
+- **An input latch does not survive a reset.** The latch line falls low while the MCU resets, so 12 V returns for a moment before FW-01 sets it again.
+
+## Duties from the hardware contracts
+
+| Contract | Duty | Here |
+|---|---|---|
+| MC-06, MC-16 | Bootloader entry, SWD, UCPD strobe | FW-01, FW-07 |
+| IO-02, IO-05, IO-11 | Moving marker, expander to inputs, TLA2528 reset | FW-34, FW-07, step 7 |
+| IP-10, IP point 15 | Input calibration and temperature correction | FW-15 |
+| REQ-IP decided inputs | Warning, latch, exact voltage window | FW-13 |
+| REQ-PO, #33 | Trips, fault clearing, one DEN per board | FW-10 to FW-12 |
+| ST-13, ST-14, #34 | Current caps, one motor, prewarning, supply latch | FW-31 to FW-33, FW-37, FW-38 |
+| FP-14 | Light cap and short, servo bus | FW-42, FW-43 |
+| FN-08 | Fan | FW-44 |
+| SN-09, SN-15 | Probe open or short, inside air | FW-23, FW-33 |

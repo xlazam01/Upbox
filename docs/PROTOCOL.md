@@ -1,0 +1,232 @@
+# UpBox serial protocol
+
+Status: **DRAFT 0.1** (2026-12-22), awaiting MartinLaza's review. Protocol version reported by identify: **1**. Becomes v0-frozen under [#27](https://github.com/xlazam01/Upbox/issues/27) once real clients have used it.
+
+UpBox is a member of the OpenWheel family ([ADR 0014](adr/0014-openwheel-family-protocol-with-keyed-settings.md)): same framing, reply style, common commands and error codes as OpenWheel and AstroUniBoard. Behaviour behind the commands is in [REQ-FW](requirements/REQ-FW-firmware.md). Settings and Rig Profiles are in [PROFILES](PROFILES.md).
+
+## 1. Transport
+
+- USB CDC serial. The baud rate is nominal (115200 8N1).
+- The firmware does not gate output on DTR and does not reset on DTR.
+- VID `0x1209`, PID `0x0001` (the pid.codes test PID) until UpBox has its own. Product string `UpBox`. The serial number is the MCU unique ID, the same 12 hex digits identify returns and the ROM bootloader shows.
+- The box never sends anything unsolicited.
+
+## 2. Framing
+
+- A command is `:NN[params]#`, `NN` being two digits. Bytes outside `:...#` are ignored, and a `:` inside a command restarts it.
+- At most **62 characters** between `:` and `#` (the family has 46), so a whole command fits one 64-byte USB packet. A longer one is answered `ERR,11`.
+- Parameters are comma separated. The first may follow `NN` directly, or after a space or comma.
+- Text is printable ASCII without `,` `#` `:` `|`.
+- Hosts send one command at a time and use a timeout: 1 s, or 3 s for `:23#` and `:55`.
+
+| Answer | Meaning |
+|---|---|
+| `<value>#` | Query result: a number, text, or a tagged comma-separated record |
+| `OK#` | Accepted. A move has started, not finished |
+| `ERR,<code>#` | Rejected ([§8](#8-error-codes)) |
+
+**Identify first.** After a reset, and whenever a Host opens the port or changes its settings, only `:25#` and `:32#` are accepted. Everything else answers `ERR,16`. A `:32#` unlocks the rest. The lock also drops an unfinished profile load (`:54`).
+
+**Growing the protocol.** Within one protocol version, fields are only appended to records and commands only added. Hosts ignore extra fields. Anything else raises the version, and a Host refuses a version it does not know.
+
+### Units
+
+| Quantity | Unit |
+|---|---|
+| Current, voltage | mA, mV |
+| Temperature, humidity | 0.1 °C, 0.1 %RH |
+| Duty | % |
+| Motor position | steps (microsteps at the current setting) |
+| Rotator angle | 0.01° |
+| Light Output | 0.1 mA |
+
+A value that is not available is an **empty field**, for example an unplugged Dew Probe. `-1` is not used, since temperatures and positions can be negative.
+
+### Channel numbers
+
+| Kind | Base Unit | Extension Module |
+|---|---|---|
+| Power Output | 1 = Host Output (5 A), 2 and 3 (3 A) | 4 (6 A) |
+| Dew Channel | 1, 2 | 3, 4 |
+| Stepper Channel | 1 = Focuser 1, 2 = Focuser 2 or Rotator (`mot.2.role`) | 3 = Rotator |
+
+Without an Extension Module, commands for its channels answer `ERR,19`.
+
+## 3. Common block (20–49)
+
+| Cmd | Name | Params | Answer |
+|---|---|---|---|
+| 22 | reboot | | `OK#`, then resets / `ERR,8` |
+| 23 | save settings to the EEPROM | | `OK#` / `ERR,4` |
+| 24 | reset the profile settings to defaults (running values; Box Settings are kept) | | `OK#` / `ERR,8` |
+| 25 | ping | | `OK#` |
+| 30 | halt everything that moves | | `OK#` |
+| 31 | reboot into the USB DFU bootloader | | `OK#`, then resets / `ERR,8` |
+| 32 | identify | | below |
+| 33 | status | | below |
+| 34 | read / clear the sticky error | none / `0` | `E,<code>#` / `OK#` |
+| 40 | housekeeping | | below |
+| 41 | StallGuard readings of a Stepper Channel | `n` | `G,<threshold>,<last>,<min>,<max>#` |
+| 46 | reset information | | `R,<reset_flags>,<last_marker>,<safe_mode>#` |
+
+Unlisted numbers answer `ERR,10`. The family's `:42`, `:44` and `:48` are settings here ([PROFILES](PROFILES.md)).
+
+**Reboot and update.** `:22#` and `:31#` answer `ERR,8` while a motor or the cover moves. In the bootloader the Host Output stays on; every other output is off.
+
+### Identify (`:32#`)
+
+```
+UPBOX,<model>,<firmware>,<protocol>,<serial>,<caps>#
+UPBOX,BASE1,FW0.1.0,1,206B35645830,1F#
+```
+
+`caps` is a hex mask of what this firmware build supports: bit 0 power and dew, bit 1 Stepper Channels, bit 2 Flat Panel Port, bit 3 sensors, bit 4 profiles, bit 5 Extension Module. Whether an Extension Module is fitted is a status flag. The bring-up firmware reports model `BRINGUP`, which drivers refuse.
+
+### Status (`:33#`)
+
+```
+S,<state>,<error>,<flags>,<faults>#
+```
+
+`state` is 0 starting, 1 idle, 2 busy (a motor or the cover moves). `error` is the sticky error. `flags` and `faults` are hex.
+
+| Flag | Meaning | | Fault | Meaning |
+|---|---|---|---|---|
+| 0 | 12 V present and switched through | | 0–3 | Power Output 1–4 latched off |
+| 1 | input current above the warning level | | 4–7 | Dew Channel 1–4 latched off |
+| 2 | dew heating reduced to protect the input | | 8, 9 | motor supply, Base Unit / Extension Module |
+| 3 | Extension Module fitted | | 10 | Flat Panel supply |
+| 4 | EEPROM fault, defaults in use | | 11 | Light Output short |
+| 5 | safe mode | | 12 | fan |
+| 6 | settings changed but not saved | | 13 | input latched off |
+| 7 | active profile changed since it was loaded | | 14–16 | Stepper Channel 1–3 driver |
+| 8 | temperature warning (inside air, MCU or driver) | | 17 | servo not answering or in error |
+| 9 | crystal not running | | | |
+
+### Housekeeping (`:40#`)
+
+```
+H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,<drv2>,<drv3>#
+```
+
+The first six fields are the family's; the two 5 V fields are empty. Driver temperatures are the TMC2209 classes: `0` below 120 °C, else `120`, `143`, `150` or `157`. `warnings` is hex: bit 1 driver overtemperature prewarning, bit 2 a driver was reset and set up again, bit 3 crystal not running, bit 4 inside air above its limit.
+
+## 4. Settings and profiles (50–59)
+
+| Cmd | Name | Params | Answer |
+|---|---|---|---|
+| 50 | settings summary | | `N,<count>,<schema>#` |
+| 51 | get a setting | `key` | value |
+| 52 | set a setting | `key,value` | `OK#` / `ERR,7` / `ERR,8` / `ERR,22` |
+| 53 | describe setting number *i* (0…count−1) | `i` | `<key>,<scope>,<type>,<min>,<max>,<default>#` |
+| 54 | begin loading a profile | `name,revision` | `OK#` / `ERR,8` |
+| 55 | check, save and apply the loaded profile | `crc` | `OK#` / `ERR,4` / `ERR,8` / `ERR,20` |
+| 56 | drop the loaded profile | | `OK#` |
+| 57 | active profile | | `F,<name>,<revision>,<crc>,<modified>,<saved>#` |
+| 58 | why the last `:52` or `:55` was refused | | the key at fault, or empty |
+
+- `scope` is `P` (Rig Profile) or `B` (Box Setting). `type` is `i` integer, `b` 0/1 or `t` text; for text, `min` and `max` are lengths. Keys come in ascending ASCII order.
+- Outside a profile load, `:52` changes the running value at once and `:23#` saves it.
+- **Loading a profile.** `:54` starts from the defaults, not from the current values. Each `:52` then fills the copy being loaded, and only `P` keys are accepted. `:55` checks the whole set and its CRC, writes the EEPROM and applies everything in one step. If anything fails, the old profile keeps running.
+
+```
+:54,Esprit 100,3#        → OK#
+:52,po.2.name,Camera#    → OK#
+:52,mot.1.run_ma,800#    → OK#
+...
+:55,7C1E09A4#            → OK#
+:57#                     → F,Esprit 100,3,7C1E09A4,0,1#
+```
+
+## 5. Power and dew (60–69)
+
+| Cmd | Name | Params | Answer |
+|---|---|---|---|
+| 60 | Power Outputs | | `P,<count>,{<state>,<mA>}…#` |
+| 61 | switch a Power Output | `n,0/1[,F]` | `OK#` / `ERR,18` / `ERR,19` / `ERR,21` |
+| 62 | clear the latched fault of a Power Output | `n` | `OK#` (the output stays off) |
+| 63 | input | | `I,<state>,<mV>,<mA>,<last_trip>#` |
+| 64 | release the input latch | | `OK#` / `ERR,7` (voltage outside the window) |
+| 65 | Dew Channels | | `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…#` |
+| 66 | set a Dew Channel | `n,<mode>[,<duty>]` | `OK#` / `ERR,7` / `ERR,14` / `ERR,19` / `ERR,21` |
+| 67 | clear the latched fault of a Dew Channel | `n` | `OK#` (the channel stays off) |
+
+- `state` of an output or channel: 0 off, 1 on, 2 latched off by overcurrent, 3 latched off by the switch (short or overtemperature), 4 not available.
+- `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it.
+- Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty.
+- Dew `mode`: 0 off, 1 manual, 2 automatic. `duty` in the reply is the duty now applied. Dew current is the current during the on-time.
+
+## 6. Motors, cover and fan (70–89)
+
+| Cmd | Name | Params | Answer |
+|---|---|---|---|
+| 70 | Stepper Channel | `n` | `M,<state>,<position>,<target>,<flags>#` |
+| 71 | move to a position | `n,position` | `OK#` / `ERR,5` / `ERR,7` / `ERR,8` / `ERR,17` / `ERR,19` / `ERR,23` |
+| 72 | move relative | `n,±steps` | as `:71` |
+| 73 | halt (decelerate) | `n` | `OK#` |
+| 74 | set the position without moving (sync) | `n,position` | `OK#` / `ERR,7` / `ERR,8` |
+| 75 | home | `n` | `OK#` / `ERR,5` / `ERR,8` / `ERR,12` / `ERR,19` / `ERR,23` |
+| 76 | clear a motor supply fault | `1` Base, `2` Extension | `OK#` |
+| 80 | Flat Panel Port | | `C,<cover>,<angle>,<light_set>,<light_actual>,<light_state>,<servo_mA>,<servo_temp>#` |
+| 81 | move the cover | `0` close, `1` open | `OK#` / `ERR,8` / `ERR,9` / `ERR,19` |
+| 82 | halt the cover | | `OK#` |
+| 83 | set the light | 0.1 mA, `0` = off | `OK#` / `ERR,7` / `ERR,19` |
+| 84 | release (`0`) or hold (`1`) the servo, to move the cover by hand | `0/1` | `OK#` / `ERR,8` / `ERR,19` |
+| 85 | take the present angle as closed (`0`) or open (`1`) | `0/1` | `OK#` / `ERR,8` / `ERR,19` |
+| 86 | clear a Flat Panel fault | | `OK#` |
+| 88 | fan | | `A,<state>,<duty>,<rpm>#` |
+| 89 | clear a fan fault | | `OK#` |
+
+- Motor `state`: 0 not available, 1 idle, 2 moving, 3 homing, 4 halting. `target` is empty when idle. Motor `flags` (hex): bit 0 position not trusted, bit 1 home switch active, bit 2 coils powered.
+- The Rotator uses the same commands in steps; `mot.n.cdeg_per_rev` and `mot.n.steps_per_rev` of its channel let the Host convert to an angle.
+- `cover` follows ASCOM `CoverStatus`: 0 not present, 1 closed, 2 moving, 3 open, 4 unknown, 5 error. `angle` is the servo's own reading, 0–4095.
+- `light_state`: 0 off, 1 at the set current, 2 limited by the power cap, 3 off after a short. A client taking flats must check for 2, because the light is then dimmer than asked.
+- Fan `state`: 0 not fitted, 1 idle, 2 running, 3 stalled, 4 failed.
+
+## 7. Environment (90–99)
+
+| Cmd | Name | Params | Answer |
+|---|---|---|---|
+| 90 | Ambient Sensor | | `W,2,<t>,<rh>,<dew>#` / `ERR,14` |
+
+`:90#` has AstroUniBoard's format; source `2` means an external sensor. The inside-air sensor is in `:40#` and is never used as ambient.
+
+## 8. Error codes
+
+Codes 0–17 are the family's. A sticky fault stays in `:33#` and `:34#` until cleared; a rejection appears only in the reply.
+
+| Code | Name | Kind | UpBox use |
+|---|---|---|---|
+| 1 | home timeout | sticky | home switch not found within the travel |
+| 2 | move timeout | sticky | motor or cover did not finish in time |
+| 4 | EEPROM missing or write failed | sticky | |
+| 5 | motor driver not answering, overtemperature or short | sticky | |
+| 7 | bad parameter | rejection | also an unknown key, or a target outside the travel |
+| 8 | busy | rejection | |
+| 9 | not calibrated | rejection | cover angles not taught |
+| 10 | unknown command | rejection | |
+| 11 | bad format or too long | rejection | |
+| 12 | not possible in this setup | rejection | homing without a home switch configured |
+| 13 | motor stalled | sticky | |
+| 14 | sensor missing or no valid reading | rejection | |
+| 16 | not identified | rejection | |
+| 17 | position not trusted | rejection | absolute move before homing or sync |
+| **18** | protected | rejection | switching off a protected Power Output |
+| **19** | not available | rejection | no 12 V, no Extension Module, or safe mode |
+| **20** | profile refused | rejection | `:58#` names the key |
+| **21** | latched fault | rejection | clear the fault first |
+| **22** | setting conflict | rejection | value valid by itself, but not with another setting; `:58#` names the key |
+| **23** | thermal limit | rejection | the move would heat the box too far; wait |
+
+3, 6 and 15 are not used. 18–23 are new in the family and must be reserved in the OpenWheel and AstroUniBoard documents.
+
+## 9. Typical Host session
+
+1. Find ports by VID and PID. Open the port with its final settings and do not change them afterwards.
+2. Send `:25#` until it answers, then `:32#`. Accept only `UPBOX`, a supported protocol version and, when reconnecting, the same serial.
+3. Read `:53` for every setting once (names, limits), then `:57#` for the active profile.
+4. Poll about once a second: `:33#`, `:60#`, `:63#`, `:65#`, `:90#`, and `:70` / `:80#` for the parts in use. Poll a moving part faster.
+
+## 10. Firmware image marker
+
+Every image contains the ASCII bytes `UPBOX-IMG:<model>;`, for example `UPBOX-IMG:BASE1;`. An updater looks for it before sending `:31#` and refuses a file without it.
