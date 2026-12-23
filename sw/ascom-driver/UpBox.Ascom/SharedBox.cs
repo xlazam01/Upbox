@@ -76,7 +76,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
             session = opened;
         }
 
-        opened.Connect(); // again, if it had given up
+        opened.Connect(); // again, if it had given up, and at once if it waits to try again
         return opened;
     }
 

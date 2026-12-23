@@ -9,7 +9,16 @@ namespace UpBox.Ascom.Tests;
 
 internal sealed class FakeChosenBox : IChosenBox
 {
-    public string Serial { get; set; } = "";
+    private string serial = "";
+
+    /// <summary>What the ASCOM Profile fails with.</summary>
+    public Exception? Error { get; set; }
+
+    public string Serial
+    {
+        get => Error == null ? serial : throw Error;
+        set => serial = value;
+    }
 }
 
 /// <summary>The driver stays with one box, on whatever port and with whatever Rig Profile, and never takes another one.</summary>

@@ -135,6 +135,23 @@ public sealed class BoxSessionTests : IDisposable
     }
 
     [Fact]
+    public void Connecting_again_does_not_wait_for_the_next_attempt()
+    {
+        box.OpenError = new LinkException(LinkFault.InUse, "COM5 is used by another program.");
+        Start(timing: Fast with { RetryMs = 60000 });
+        Until(s => s.Problem == "COM5 is used by another program.");
+        box.OpenError = null;
+
+        session!.Connect();
+
+        Until(s => s.IsConnected);
+        session.Connect(); // changes nothing now
+        Thread.Sleep(100);
+        Assert.True(session.Snapshot.IsConnected);
+        Assert.Equal(2, box.Openings);
+    }
+
+    [Fact]
     public void A_port_in_use_is_named_with_its_likely_users()
     {
         box.OpenError = new LinkException(LinkFault.InUse, "COM5 is used by another program.");

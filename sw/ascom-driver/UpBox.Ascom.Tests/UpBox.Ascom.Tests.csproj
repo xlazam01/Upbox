@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
     <Using Include="Xunit" />
     <!-- an implicit using that .NET Framework does not reference by itself -->
     <Using Remove="System.Net.Http" />

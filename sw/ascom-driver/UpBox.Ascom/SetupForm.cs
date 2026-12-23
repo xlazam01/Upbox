@@ -28,6 +28,7 @@ internal sealed class SetupForm : Form
 
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 300 };
     private IReadOnlyList<BoxChoice> choices = [];
+    private string problem = "";
     private volatile bool programEnded;
 
     public SetupForm(Setup setup, string title)
@@ -74,8 +75,8 @@ internal sealed class SetupForm : Form
         use.Click += (_, _) => Try(UseSelected);
         controlApp.Click += (_, _) => Try(OpenControlApp);
         logFolder.Click += (_, _) => Try(() => Process.Start("explorer.exe", "\"" + Log.Folder + "\"")?.Dispose());
-        boxes.SelectedIndexChanged += (_, _) => ShowChoice();
-        timer.Tick += (_, _) => ShowNow();
+        boxes.SelectedIndexChanged += (_, _) => Guard(() => ShowChoice(setup.ChosenSerial, setup.WhyFixed));
+        timer.Tick += (_, _) => Tick();
         Shown += (_, _) =>
         {
             Activate();
@@ -122,6 +123,8 @@ internal sealed class SetupForm : Form
         base.Dispose(disposing);
     }
 
+    internal void Tick() => Guard(ShowNow);
+
     private void ShowNow()
     {
         if (programEnded)
@@ -137,30 +140,36 @@ internal sealed class SetupForm : Form
         Set(firmware, now.Firmware);
         faults.ForeColor = now.IsConnected && now.Faults != Setup.NoFaults ? Color.Firebrick : ForeColor;
 
-        if (!boxes.DroppedDown) ShowChoices();
-        ShowChoice();
+        string chosen = setup.ChosenSerial;
+        string? why = setup.WhyFixed;
+        if (why != null || !boxes.DroppedDown) ShowChoices(chosen, why);
+        ShowChoice(chosen, why);
         ShowLog();
     }
 
-    private void ShowChoices()
+    private void ShowChoices(string chosen, string? whyFixed)
     {
-        IReadOnlyList<BoxChoice> found = setup.Choices();
-        if (found.SequenceEqual(choices)) return;
-        string selected = (boxes.SelectedItem as BoxChoice)?.Serial ?? setup.ChosenSerial;
-        choices = found;
-        boxes.BeginUpdate();
-        boxes.Items.Clear();
-        boxes.Items.AddRange([.. found]);
-        boxes.SelectedItem = found.FirstOrDefault(c => Setup.IsSame(c.Serial, selected)) ?? found.First(c => Setup.IsSame(c.Serial, setup.ChosenSerial));
-        boxes.EndUpdate();
+        // What the user has selected stays, but a list that is locked shows the box in use.
+        IReadOnlyList<BoxChoice> found = setup.Choices(chosen);
+        string wanted = whyFixed == null && boxes.SelectedItem is BoxChoice current ? current.Serial : chosen;
+        BoxChoice selected = found.FirstOrDefault(c => Setup.IsSame(c.Serial, wanted)) ?? found.First(c => Setup.IsSame(c.Serial, chosen));
+        if (!found.SequenceEqual(choices))
+        {
+            choices = found;
+            boxes.BeginUpdate();
+            boxes.Items.Clear();
+            boxes.Items.AddRange([.. found]);
+            boxes.EndUpdate();
+        }
+
+        if (!selected.Equals(boxes.SelectedItem)) boxes.SelectedItem = selected;
     }
 
-    private void ShowChoice()
+    private void ShowChoice(string chosen, string? whyFixed)
     {
-        string? why = setup.WhyFixed;
-        Set(fixedWhy, why ?? setup.Rule);
-        boxes.Enabled = why == null;
-        use.Enabled = why == null && boxes.SelectedItem is BoxChoice choice && !Setup.IsSame(choice.Serial, setup.ChosenSerial);
+        Set(fixedWhy, whyFixed ?? Setup.Rule(chosen));
+        boxes.Enabled = whyFixed == null;
+        use.Enabled = whyFixed == null && boxes.SelectedItem is BoxChoice choice && !Setup.IsSame(choice.Serial, chosen);
     }
 
     private void ShowLog()
@@ -194,6 +203,26 @@ internal sealed class SetupForm : Form
     {
         if (setup.OpenControlApp(Path.GetDirectoryName(Application.ExecutablePath)!) is { } why) Tell(why);
         else Close(); // it would cover the app, and it holds the port
+    }
+
+    /// <summary>
+    /// For what runs by itself. Without it Windows Forms would show a window whose button ends the driver for all programs.
+    /// The problem is in the dialog until the next time that works, and in the log once.
+    /// </summary>
+    private void Guard(Action action)
+    {
+        try
+        {
+            action();
+            problem = "";
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            if (e.Message != problem) Log.Write("Setup: " + e);
+            problem = e.Message;
+            Set(fixedWhy, "The driver has a problem: " + problem);
+            use.Enabled = false;
+        }
     }
 
     /// <summary>An error of a button is a message, not the end of the dialog.</summary>

@@ -101,12 +101,12 @@ internal sealed class Setup : IDisposable
 
     // ---------------------------------------------------------------- choice of the box
 
-    /// <summary>The serial number of the remembered box, or empty.</summary>
+    /// <summary>The serial number of the remembered box, or empty. It is read from the ASCOM Profile, which can fail.</summary>
     public string ChosenSerial => box.ChosenSerial;
 
     /// <summary>Which box the driver uses.</summary>
-    public string Rule => ChosenSerial == "" ? "The driver uses the first UpBox that a program connects to, and from then on only that one."
-        : "The driver uses only the UpBox " + ChosenSerial + ", on any USB port.";
+    public static string Rule(string chosen) => chosen == "" ? "The driver uses the first UpBox that a program connects to, and from then on only that one."
+        : "The driver uses only the UpBox " + chosen + ", on any USB port.";
 
     /// <summary>Why the box cannot be changed now, or null.</summary>
     public string? WhyFixed => simulator != "" ? "The driver uses the simulator at " + simulator + "."
@@ -116,9 +116,9 @@ internal sealed class Setup : IDisposable
     /// The boxes on USB, and the remembered one also while it is away. OpenWheel and AstroUniBoard share the USB ID and
     /// can be among them; connecting then says so (HS-01).
     /// </summary>
-    public IReadOnlyList<BoxChoice> Choices()
+    /// <param name="chosen">The remembered one, from <see cref="ChosenSerial"/>.</param>
+    public IReadOnlyList<BoxChoice> Choices(string chosen)
     {
-        string chosen = ChosenSerial;
         List<BoxChoice> choices = [new("", "The first UpBox found on USB")];
         choices.AddRange(ports().Where(p => p.MayBeUpBox && !string.IsNullOrEmpty(p.Serial))
             .OrderBy(p => p.Serial, StringComparer.OrdinalIgnoreCase)

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Runtime.ExceptionServices;
+using System.Windows.Forms;
 using UpBox.Protocol;
 using UpBox.Protocol.Tests;
 
@@ -16,6 +18,7 @@ public sealed class SetupTests : IDisposable
     private readonly List<IDisposable> used = [];
     private UsbPort[] ports = [Port("COM5", FakeBox.Serial)];
     private volatile FakeLink? link;
+    private BoxSession.Timing timing = new(CommandMs: 300, RetryMs: 50, PollMs: 50);
 
     public SetupTests()
     {
@@ -35,7 +38,7 @@ public sealed class SetupTests : IDisposable
                 ILink opened = fake.Open(port);
                 link = (FakeLink)opened;
                 return opened;
-            }, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
+            }, timing);
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
@@ -164,6 +167,34 @@ public sealed class SetupTests : IDisposable
     }
 
     [Fact]
+    public void A_program_does_not_wait_for_the_next_attempt_of_the_dialog()
+    {
+        timing = timing with { RetryMs = 10000 }; // longer than the program waits
+        fake.OpenError = new LinkException(LinkFault.InUse, "COM5 is in use.");
+        Setup setup = Open();
+        Eventually(() => setup.Now.Connection.Contains("in use"));
+
+        fake.OpenError = null;
+
+        Assert.True(Program().Connected);
+        Assert.True(setup.Now.IsConnected);
+    }
+
+    [Fact]
+    public void Looking_at_one_box_does_not_keep_a_program_from_another_one()
+    {
+        Setup setup = OpenConnected();
+        ports = [Port("COM7", OtherSerial)];
+        fake.Unplug();
+        Eventually(() => !setup.Now.IsConnected);
+
+        Assert.True(Program().Connected);
+
+        Assert.Equal(OtherSerial, chosen.Serial);
+        Assert.Contains(OtherSerial, setup.Now.Connection);
+    }
+
+    [Fact]
     public void The_port_is_free_after_it_closes()
     {
         Setup setup = OpenConnected();
@@ -189,7 +220,7 @@ public sealed class SetupTests : IDisposable
                 new(OtherSerial, OtherSerial + " (COM7)"),
                 new("51AB00000009", "51AB00000009 (not plugged in)"),
             ],
-            Open().Choices());
+            Open().Choices(chosen.Serial));
     }
 
     [Fact]
@@ -202,7 +233,7 @@ public sealed class SetupTests : IDisposable
         Assert.Null(setup.WhyFixed);
         Assert.Null(setup.Choose(OtherSerial));
 
-        Assert.Contains(OtherSerial, setup.Rule);
+        Assert.Contains(OtherSerial, Setup.Rule(setup.ChosenSerial));
         Assert.Equal(OtherSerial, chosen.Serial);
         Eventually(() => setup.Now.Connection == "Connected to the UpBox " + OtherSerial + " on COM7");
         Assert.True(Program().Connected);
@@ -254,6 +285,72 @@ public sealed class SetupTests : IDisposable
 
         Assert.False(setup.Now.IsConnected);
         Assert.Contains("bad address", setup.Now.Connection);
+    }
+
+    // ---------------------------------------------------------------- the window
+
+    /// <summary>Runs with a window that is never shown, on a thread as Windows Forms needs it.</summary>
+    private static void WithWindow(Setup setup, Action<SetupForm, ComboBox, Button, Func<string>> test)
+    {
+        Exception? error = null;
+        var thread = new Thread(() => error = Record.Exception(() =>
+        {
+            using var form = new SetupForm(setup, "test");
+            Control table = form.Controls[0];
+            test(form, table.Controls.OfType<ComboBox>().Single(), table.Controls.OfType<Button>().Single(),
+                () => string.Join("\n", table.Controls.OfType<Label>().Select(l => l.Text)));
+        }));
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+    }
+
+    [Fact]
+    public void An_error_while_it_looks_is_shown_and_ends_nothing()
+    {
+        ports = [Port("COM5", FakeBox.Serial), Port("COM7", OtherSerial)];
+        WithWindow(OpenConnected(), (form, boxes, use, texts) =>
+        {
+            chosen.Error = new InvalidOperationException("no ASCOM Profile");
+            form.Tick();
+            Assert.Contains("no ASCOM Profile", texts());
+
+            boxes.SelectedIndex = 2;
+            Assert.False(use.Enabled);
+
+            chosen.Error = null;
+            form.Tick();
+            Assert.DoesNotContain("no ASCOM Profile", texts());
+            Assert.True(use.Enabled);
+        });
+    }
+
+    [Fact]
+    public void The_locked_list_shows_the_box_in_use()
+    {
+        ports = [Port("COM5", FakeBox.Serial), Port("COM7", OtherSerial)];
+        WithWindow(OpenConnected(), (form, boxes, use, _) =>
+        {
+            string Selected() => ((BoxChoice)boxes.SelectedItem).Serial;
+
+            Assert.Equal("", Selected());
+            boxes.SelectedIndex = 2;
+            form.Tick();
+            Assert.Equal(OtherSerial, Selected()); // the user's selection stays
+            Assert.True(use.Enabled);
+
+            Switch program = Program();
+            form.Tick();
+            Assert.Equal(FakeBox.Serial, Selected());
+            Assert.False(boxes.Enabled);
+            Assert.False(use.Enabled);
+
+            program.Connected = false;
+            form.Tick();
+            Assert.Equal(FakeBox.Serial, Selected());
+            Assert.True(boxes.Enabled);
+        });
     }
 
     // ---------------------------------------------------------------- the Control App
