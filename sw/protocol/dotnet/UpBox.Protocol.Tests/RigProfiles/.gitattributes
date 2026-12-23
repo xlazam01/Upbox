@@ -1,0 +1,3 @@
+# compared byte for byte
+*.upbox.json -text
+*.txt -text
