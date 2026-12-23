@@ -331,11 +331,11 @@
     "name": "Hood_MOTOR2",
     "operation": "join",
     "length": 6.8,
-    "width": 4.7,
+    "width": 4.2,
     "height": 5.15,
     "center": [
      21.875,
-     6.15,
+     5.9,
      3.985
     ]
    }
@@ -346,11 +346,11 @@
     "name": "Hood_FLAT",
     "operation": "join",
     "length": 6.8,
-    "width": 4.7,
+    "width": 4.2,
     "height": 5.15,
     "center": [
      37.275,
-     6.15,
+     5.9,
      3.985
     ]
    }
@@ -376,11 +376,11 @@
     "name": "LatchRoom_MOTOR2",
     "operation": "cut",
     "length": 4.4,
-    "width": 9.1,
+    "width": 7.2,
     "height": 4.2,
     "center": [
      21.875,
-     4.35,
+     3.4,
      3.26
     ]
    }
@@ -406,11 +406,11 @@
     "name": "LatchRoom_FLAT",
     "operation": "cut",
     "length": 4.4,
-    "width": 9.1,
+    "width": 7.2,
     "height": 4.2,
     "center": [
      37.275,
-     4.35,
+     3.4,
      3.26
     ]
    }
@@ -561,22 +561,22 @@
      ],
      [
       18.475,
-      6.25,
+      6.0,
       6.56
      ],
      [
       25.275,
-      6.25,
+      6.0,
       6.56
      ],
      [
       33.875,
-      6.25,
+      6.0,
       6.56
      ],
      [
       40.675,
-      6.25,
+      6.0,
       6.56
      ]
     ]
@@ -856,6 +856,25 @@
   {
    "command": "solid.cylinder",
    "params": {
+    "name": "RCARelief_DEW1",
+    "operation": "cut",
+    "diameter": 9.3,
+    "height": 1.9,
+    "base": [
+     -37.35,
+     -0.6,
+     0.145
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
     "name": "RCA_DEW2",
     "operation": "cut",
     "diameter": 8.7,
@@ -863,6 +882,25 @@
     "base": [
      -8.173,
      -2.5,
+     0.145
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "RCARelief_DEW2",
+    "operation": "cut",
+    "diameter": 9.3,
+    "height": 1.9,
+    "base": [
+     -8.173,
+     -0.6,
      0.145
     ],
     "axis": [

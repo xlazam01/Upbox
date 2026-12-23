@@ -4,7 +4,7 @@ Each front is one printed part that replaces both the Hammond end plate and its 
 with the connector openings, and a skirt that slips over the tube end like the bezel's, so the front works as a
 bumper and covers the aluminium's sharp end edges.
 
-Usage:  python -I cad/front_plate/build_front.py [--eval] [rca] [molex] [back] [lid]   (default: all)
+Usage:  python -I cad/front_plate/build_front.py [--eval] [rca] [molex] [back]   (default: all three)
 
 Writes front_rca, front_molex and back .sc / .step / .3mf next to this file. The 3MF lies on its print face, one
 object with two parts, Base and White: give White the second filament. --eval builds and measures, writes nothing.
@@ -163,13 +163,12 @@ RCA_BODY_W, RCA_BODY_Z0_B, RCA_BODY_Z1_B, RCA_BODY_Y = 10.0, -1.7, 11.59, 1.1   
 JACK_BODY_X0, JACK_BODY_X1, JACK_BODY_Z1_B, JACK_BODY_Y = -6.0, 4.5, 5.09, 2.9
 JACK_ROOM_D = 5.8                            # round the nose behind the 0.7 of the tested tight hole
 # A hood over each Micro-Fit header closes the latch hole from inside. The header's latch ramp (2.0 wide, up to 8.86)
-# has its catch at 2.9 to 3.4; the plug's latch arm has room to LATCH_ROOM_L (VERIFY on a plug). A back wall could not
-# pass the ramp when the panel goes on, so the hood is open at the back and a separate lid closes it, pushed in from
-# behind once the panel is on the board. MartinLaza wanted no gap there (2026-12-23). One lid fits every hood.
-LATCH_ROOM_L, HOOD_L, HOOD_WALL = 7.0, 8.5, 1.2
-LID_T, LID_W, LID_CLR = 1.2, 4.2, 0.1        # end plate; plug width (hoods are 4.3 and 4.4 inside) and gap to the roof
-LID_Z0_B = 7.46 + 0.20                       # the lid's bottom, over the housing's top
-LID_COPIES = 4                               # on its print plate: the Micro-Fit front needs 4, the RCA front 2
+# has its catch at 2.9 to 3.4; the plug's latch arm has room to HOOD_L (VERIFY on a plug). The back wall is closed
+# and one part with the front (MartinLaza, 2026-12-23). It stands 1.0 lower than the ramp, so the front does not go on
+# straight: lift its inside over the ramps (the board is not in the slot yet), let it down, then push it home.
+HOOD_L, HOOD_WALL, HOOD_BACK = 7.0, 1.2, 1.0
+# The RCA barrels stand in their holes while the front is tilted over the ramps: tight only near the face, wider behind.
+RCA_TIGHT, RCA_RELIEF_D = 0.9, 9.3
 
 
 def bx(x):
@@ -205,10 +204,10 @@ def inner_boxes(variant):
     for label, x, w in MF_COMMON + (MF_DEW if variant == "molex" else []):
         tag, cx, hl = label.replace(" ", ""), bx(x), latch_w(w) / 2
         hb = MF_BODY_W[w] / 2 + POCKET_CLR
-        add.append((f"Hood_{tag}", cx - hl - HOOD_WALL, cx + hl + HOOD_WALL, BLOCK_L - 0.2, HOOD_L,
+        add.append((f"Hood_{tag}", cx - hl - HOOD_WALL, cx + hl + HOOD_WALL, BLOCK_L - 0.2, HOOD_L + HOOD_BACK,
                     b + MF_BODY_Z1_B + 0.05, b + LATCH_TOP + HOOD_WALL))
         cut += [(f"Pocket_{tag}", cx - hb, cx + hb, 0.0, BLOCK_L + 0.4, b + MF_BODY_Z0_B, b + MF_BODY_Z1_B),
-                (f"LatchRoom_{tag}", cx - hl, cx + hl, -0.2, HOOD_L + 0.4, b + MF_BODY_Z1_B - 0.2, b + LATCH_TOP)]
+                (f"LatchRoom_{tag}", cx - hl, cx + hl, -0.2, HOOD_L, b + MF_BODY_Z1_B - 0.2, b + LATCH_TOP)]
     for label, x in PROBE:
         cut.append((f"Pocket_{label.replace(' ', '')}", bx(x) + JACK_BODY_X0 - POCKET_CLR,
                     bx(x) + JACK_BODY_X1 + POCKET_CLR, JACK_BODY_Y, BLOCK_L + 0.4, b + SLOT_Z1_B - 0.3,
@@ -233,7 +232,7 @@ def inner_steps(variant):
         cmds.append(box_y(f"{label.replace(' ', '')}RoomFoot", "cut", bx(x) - 2.5, bx(x) + 2.5, COLLAR_L + 0.05,
                           BLOCK_L + 0.4, BOARD_TOP + SLOT_Z1_B - 0.3, BOARD_TOP + PROBE_AXIS - 1.0))
     edges = [[s * BLOCK_X, BLOCK_L / 2, BLOCK_Z1] for s in (1, -1)]
-    edges += [[round(x, 4), (BLOCK_L + HOOD_L) / 2, round(v[5], 4)]
+    edges += [[round(x, 4), (BLOCK_L + HOOD_L + HOOD_BACK) / 2, round(v[5], 4)]
               for n, *v in add if n.startswith("Hood_") for x in v[:2]]
     cmds.append({"command": "solid.fillet", "params": {"name": "BlockR", "radius": 1.0, "edges": edges}})
     return cmds
@@ -498,6 +497,10 @@ def build(variant, export=False):
         for label, x in RCA:
             cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D,
                                 RCA_BODY_Y + 0.3))     # on into the pocket
+            cmds.append({"command": "solid.cylinder", "params": {
+                "name": "RCARelief_" + label.replace(" ", ""), "operation": "cut", "diameter": RCA_RELIEF_D,
+                "height": round(T - RCA_TIGHT + RCA_BODY_Y + 0.2, 4),
+                "base": [bx(x), round(-T + RCA_TIGHT, 4), round(BOARD_TOP + RCA_AXIS, 4)], "axis": [0, 1, 0]}})
             rims.append([bx(x), -T, round(BOARD_TOP + RCA_AXIS + RCA_D / 2, 4)])
     # The letter windows, 0.2 deeper than the face; the sketch plane's normal is -Y, so the text reads from the front.
     cmds.append({"command": "sketch.create", "params": {"name": "LabelSketch", "plane": {
@@ -528,70 +531,6 @@ def build(variant, export=False):
     if export:   # relative: the CLI runs in this folder, so the committed script names no path of this machine
         cmds.append({"command": "file.export", "params": {"path": f"{stem(variant)}.3mf"}})
     return {"commands": cmds}
-
-
-def build_lid():
-    """The latch hoods' lid, in the front's frame but centred on X = 0."""
-    b, y1, w = BOARD_TOP, HOOD_L + LID_T, LATCH_W / 2 + HOOD_WALL
-    top = b + LATCH_TOP + HOOD_WALL
-    return {"commands": [
-        {"command": "solid.box", "params": {
-            "name": "Plate", "body_name": "LatchLid", "length": round(2 * w, 4), "width": LID_T,
-            "height": round(top - b - LID_Z0_B, 4),
-            "center": [0, round(HOOD_L + LID_T / 2, 4), round((top + b + LID_Z0_B) / 2, 4)]}},
-        {"command": "solid.fillet", "params": {"name": "PlateR", "radius": 1.0, "edges": [
-            [round(s * w, 4), round(HOOD_L + LID_T / 2, 4), round(top, 4)] for s in (1, -1)]}},
-        box_y("Plug", "join", -LID_W / 2, LID_W / 2, LATCH_ROOM_L, HOOD_L + 0.2, b + LID_Z0_B + 0.1,
-              b + LATCH_TOP - LID_CLR),
-        # clears the hood's own R0.5 corners
-        {"command": "solid.fillet", "params": {"name": "PlugR", "radius": 0.7, "edges": [
-            [round(s * LID_W / 2, 4), round((LATCH_ROOM_L + HOOD_L) / 2, 4), round(b + LATCH_TOP - LID_CLR, 4)]
-            for s in (1, -1)]}},
-        {"command": "solid.chamfer", "params": {"name": "PlugLeadIn", "distance": 0.3, "edges": [
-            [round(s * LID_W / 2, 4), LATCH_ROOM_L, round(b + 9.7, 4)] for s in (1, -1)]}},
-        {"command": "solid.chamfer", "params": {"name": "BedRim", "distance": 0.3,
-                                                "edges": [[0, round(y1, 4), round(top, 4)]]}},
-        {"command": "appearance.assign", "params": {"bodies": ["LatchLid"], "color": BASE_COLOR}},
-        {"command": "file.export", "params": {"path": "latch_lid.3mf"}}]}
-
-
-def lid_3mf(path):
-    """LID_COPIES lids in a row, end plate on the bed, as one object."""
-    ns = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
-    q = lambda s: f"{{{ns}}}{s}"
-    with zipfile.ZipFile(path) as z:
-        model = next(n for n in z.namelist() if n.endswith(".model"))
-        mesh = next(ET.fromstring(z.read(model)).iter(q("mesh")))
-        other = [(i, z.read(i)) for i in z.namelist() if i.endswith((".rels", "[Content_Types].xml"))]
-    vs = [tuple(float(v.get(k)) for k in "xyz") for v in mesh.iter(q("vertex"))]
-    ts = [tuple(int(f.get(k)) for k in ("v1", "v2", "v3")) for f in mesh.iter(q("triangle"))]
-    out = ['<?xml version="1.0" encoding="UTF-8"?>', f'<model unit="millimeter" xml:lang="en-US" xmlns="{ns}"><resources>'
-           '<object id="1" type="model" name="latch_lid"><mesh><vertices>']
-    for i in range(LID_COPIES):
-        out += [f'<vertex x="{x + 12 * i:.6f}" y="{z:.6f}" z="{HOOD_L + LID_T - y:.6f}"/>' for x, y, z in vs]
-    out.append("</vertices><triangles>")
-    for i in range(LID_COPIES):
-        out += ['<triangle v1="%d" v2="%d" v3="%d"/>' % tuple(v + i * len(vs) for v in t) for t in ts]
-    out.append('</triangles></mesh></object></resources><build><item objectid="1"/></build></model>')
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for n, data in other:
-            z.writestr(n, data)
-        z.writestr(model, "\n".join(out))
-
-
-def main_lid(do_eval):
-    script, p = build_lid(), HERE / "latch_lid.json"
-    p.write_text(json.dumps(script, indent=1), encoding="utf-8")
-    args = [CLI, "run", str(p), "--save", str(HERE / "latch_lid.sc"), "--out", str(HERE / "latch_lid.step")]
-    if do_eval:
-        args = [CLI, "eval", "-"]
-        script["commands"].pop()
-    r = subprocess.run(args, input=json.dumps(script), capture_output=True, text=True, encoding="utf-8", cwd=HERE)
-    print(r.stdout[-3000:], r.stderr[-3000:])
-    if r.returncode:
-        sys.exit(r.returncode)
-    if not do_eval:
-        lid_3mf(HERE / "latch_lid.3mf")
 
 
 def jack_volume(floor):
@@ -673,10 +612,6 @@ def two_part_3mf(path):
 def main():
     do_eval = "--eval" in sys.argv
     every = ("rca", "molex", "back")
-    if "lid" in sys.argv[1:] or not any(v in sys.argv[1:] for v in every):
-        main_lid(do_eval)
-        if "lid" in sys.argv[1:] and not any(v in sys.argv[1:] for v in every):
-            return
     for variant in [v for v in every if v in sys.argv[1:]] or every:
         name = stem(variant)
         script = build(variant, export=not do_eval)
