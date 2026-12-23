@@ -117,8 +117,17 @@ public class LinkTests
 
         box.Dispose();
         Assert.Throws<LinkException>(() => channel.Exchange(":25#", 2000));
+    }
 
-        using ILink nobody = Link.To(address);
+    [Fact]
+    public void A_tcp_port_where_nobody_listens_is_not_found()
+    {
+        // Bound but never listening: refuses, and nobody else is given the port. A stopped listener is not enough:
+        // on .NET Framework a simulator that another test starts meanwhile inherits its socket and keeps it listening.
+        using var reserved = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        reserved.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        using ILink nobody = Link.To("tcp://127.0.0.1:" + ((IPEndPoint)reserved.LocalEndPoint!).Port);
+
         Assert.Equal(LinkFault.NotFound, Assert.Throws<LinkException>(nobody.Open).Fault);
     }
 }
