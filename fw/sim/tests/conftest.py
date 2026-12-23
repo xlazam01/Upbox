@@ -18,7 +18,7 @@ def pytest_addoption(parser):
 class Simulator:
     def __init__(self, program, *args):
         self.process = subprocess.Popen([program, "--port", "0", *args], stdin=subprocess.PIPE,
-                                        stdout=subprocess.PIPE, text=True)
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.greeting = self.process.stdout.readline()
         self.address = next((w for w in self.greeting.split() if w.startswith("socket://127.")), None)
         assert self.address, f"no address in {self.greeting!r}"
@@ -32,7 +32,10 @@ class Simulator:
     def kill(self):
         self.process.kill()  # no chance to tidy up: the same as pulling the plug
         self.process.wait()
+        self.errors = self.process.stderr.read()
+        print(self.errors, end="")
         self.process.stdout.close()
+        self.process.stderr.close()
         self.process.stdin.close()
 
 
