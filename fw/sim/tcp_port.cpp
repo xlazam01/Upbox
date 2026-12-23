@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "tcp_port.h"
 
+#include <cstdio>
 #include <cstring>
+#include <thread>
 
 #ifdef _WIN32
 #include <ws2tcpip.h>
@@ -141,6 +143,15 @@ bool TcpPort::listen(std::uint16_t port) {
 
 bool TcpPort::has_ipv6() const { return listeners_[1] != kNone; }
 
+bool TcpPort::add_pty(const std::string& link) {
+  pty_link_ = link;
+  return pty_.create(link, error_);
+}
+
+void TcpPort::open_pty() {
+  if (!pty_link_.empty() && !pty_.create(pty_link_, error_)) std::fprintf(stderr, "%s\n", error_.c_str());
+}
+
 void TcpPort::adopt(Socket s) {
   host_ = s;
   begun_ = true;
@@ -149,7 +160,8 @@ void TcpPort::adopt(Socket s) {
 }
 
 void TcpPort::drop() {
-  close_socket(host_);
+  if (!on_pty_) close_socket(host_);
+  on_pty_ = false;
   host_ = kNone;
   unsent_.clear();
   received_size_ = received_at_ = 0;
@@ -162,6 +174,7 @@ void TcpPort::drop() {
 void TcpPort::accept_from(Socket listener) {
   const Socket s = accept(listener, nullptr, nullptr);
   if (s == kNone) return;
+  if (!plugged_) return close_socket(s);
   set_non_blocking(s);
   set_option(s, IPPROTO_TCP, TCP_NODELAY, 1);
   if (host_ == kNone) {
@@ -172,9 +185,29 @@ void TcpPort::accept_from(Socket listener) {
   }
 }
 
+// A Host opened the terminal, or changed its settings: both lock the session. Called after the read: bytes of
+// that Host can be in it already, never without this event. If everything older was read before, they are kept.
+// If not, nobody can tell them apart, and all is dropped.
+void TcpPort::check_pty() {
+  const bool opened = pty_.opened();
+  const bool changed = pty_.settings_changed();
+  if (!opened && !(changed && on_pty_)) return;
+  const bool other = host_ != kNone && !on_pty_;
+  if (other) close_socket(host_);
+  const bool drop_input = on_pty_ && behind_;
+  pty_.drop_unread(drop_input);
+  host_ = static_cast<Socket>(pty_.master());
+  on_pty_ = true;
+  begun_ = true;
+  unsent_.clear();
+  if (other || drop_input) received_size_ = received_at_ = 0;
+  behind_ = false;
+}
+
 bool TcpPort::send_unsent() {
   while (!unsent_.empty()) {
-    const auto n = send(host_, unsent_.data(), static_cast<int>(unsent_.size()), kSendFlags);
+    const long n = on_pty_ ? pty_.write(unsent_.data(), unsent_.size())
+                           : static_cast<long>(send(host_, unsent_.data(), static_cast<int>(unsent_.size()), kSendFlags));
     if (n < 0) return would_block();
     unsent_.erase(0, static_cast<std::size_t>(n));
   }
@@ -182,7 +215,8 @@ bool TcpPort::send_unsent() {
 }
 
 void TcpPort::receive() {
-  const auto n = recv(host_, received_, sizeof received_, 0);
+  const long n = on_pty_ ? pty_.read(received_, sizeof received_)
+                         : static_cast<long>(recv(host_, received_, sizeof received_, 0));
   if (n > 0) {
     received_at_ = 0;
     received_size_ = static_cast<std::size_t>(n);
@@ -208,6 +242,7 @@ void TcpPort::exchange(int ms) {
   const bool wants_input = host_ != kNone && received_at_ == received_size_;
   if (wants_input) watch(host_, readable);
   if (!unsent_.empty()) watch(host_, writable);
+  if (pty_.exists()) watch(static_cast<Socket>(pty_.events()), readable);
   if (next_ == kNone) {
     for (Socket s : listeners_) {
       if (s != kNone) watch(s, readable);
@@ -215,7 +250,11 @@ void TcpPort::exchange(int ms) {
   }
   timeval timeout{ms / 1000, ms % 1000 * 1000};
   // Winsock refuses a select with nothing to watch; the listeners are left out only while `next_` waits.
-  if (select(static_cast<int>(highest) + 1, &readable, &writable, nullptr, &timeout) <= 0) return;
+  if (select(static_cast<int>(highest) + 1, &readable, &writable, nullptr, &timeout) <= 0) {
+    behind_ = !wants_input;
+    check_pty();
+    return;
+  }
 
   bool arrived[2];
   for (int i = 0; i < 2; ++i) arrived[i] = listeners_[i] != kNone && FD_ISSET(listeners_[i], &readable);
@@ -224,15 +263,40 @@ void TcpPort::exchange(int ms) {
   } else if (wants_input && FD_ISSET(host_, &readable)) {
     receive();
   }
+  behind_ = !wants_input || (received_at_ == 0 && received_size_ == sizeof received_);
+  check_pty();
   for (int i = 0; i < 2; ++i) {
     if (arrived[i] && next_ == kNone) accept_from(listeners_[i]);
   }
 }
 
+void TcpPort::unplug() {
+  if (next_ != kNone) close_socket(next_);
+  next_ = kNone;
+  if (host_ != kNone) drop();
+  pty_.remove();
+  plugged_ = false;
+}
+
+void TcpPort::replug() {
+  if (plugged_) return;
+  plugged_ = true;
+  open_pty();
+}
+
 void TcpPort::hang_up() {
-  if (host_ == kNone) return;
   const auto until = Clock::now() + std::chrono::milliseconds(100);
-  while (send_unsent() && !unsent_.empty() && Clock::now() < until) wait_readable(host_, 1);
+  if (host_ != kNone) {
+    while (send_unsent() && !unsent_.empty() && Clock::now() < until) wait_readable(host_, 1);
+  }
+  const bool on_pty = on_pty_;
+  if (pty_.exists()) {  // the port goes away and comes back, also for a Host that only has it open
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));  // as the box: the Host reads the answer first
+    if (on_pty) drop();
+    pty_.remove();
+    open_pty();
+  }
+  if (host_ == kNone || on_pty) return;
   // Unread input at close would reset the connection and could take the last answer with it.
   shutdown(host_, kEndOfSending);
   while (Clock::now() < until && wait_readable(host_, 20)) {

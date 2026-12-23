@@ -2,8 +2,10 @@
 """Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5 [--bin firmware.bin --dfu-util PATH]
 
 They write Box Name (put back at the end) and reboot the box. With --bin they also update the firmware.
-With --port socket://127.0.0.1:8732 they run against the simulator (fw/sim); tests marked `usb` are skipped then.
+With --port socket://127.0.0.1:8732, or the link of its --pty, they run against the simulator (fw/sim); tests marked
+`usb` are skipped then.
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -29,7 +31,8 @@ def pytest_configure(config):
 
 
 def is_address(port):
-    return "://" in port
+    """The simulator, over TCP or on its pseudo terminal."""
+    return "://" in port or os.path.realpath(port).startswith("/dev/pts/")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -45,10 +48,10 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(scope="session")
 def usb_serial(pytestconfig):
-    """The serial number in the USB descriptor. None over a network address, which has no descriptor."""
-    port = pytestconfig.getoption("--port").upper()
-    if is_address(port):
+    """The serial number in the USB descriptor. None for the simulator, which has no descriptor."""
+    if is_address(pytestconfig.getoption("--port")):
         return None
+    port = pytestconfig.getoption("--port").upper()
     found = [p.serial_number for p in find_ports() if p.device.upper() == port]
     assert found, f"no UpBox on {port}"
     return found[0]
