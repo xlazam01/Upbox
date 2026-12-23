@@ -592,10 +592,29 @@
   {
    "command": "solid.cylinder",
    "params": {
+    "name": "JackCollar",
+    "operation": "join",
+    "diameter": 11.4,
+    "height": 0.9,
+    "base": [
+     -23.4,
+     -0.2,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
     "name": "JackStep",
     "operation": "cut",
     "diameter": 9.4,
-    "height": 1.3,
+    "height": 1.6,
     "base": [
      -23.4,
      -1.7,

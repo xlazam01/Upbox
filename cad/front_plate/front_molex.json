@@ -283,10 +283,29 @@
   {
    "command": "solid.cylinder",
    "params": {
+    "name": "PROBE1Collar",
+    "operation": "join",
+    "diameter": 11.4,
+    "height": 0.9,
+    "base": [
+     -22.762,
+     -0.2,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
     "name": "PROBE1Step",
     "operation": "cut",
     "diameter": 9.4,
-    "height": 1.3,
+    "height": 1.8,
     "base": [
      -22.762,
      -1.7,
@@ -321,10 +340,29 @@
   {
    "command": "solid.cylinder",
    "params": {
+    "name": "PROBE2Collar",
+    "operation": "join",
+    "diameter": 11.4,
+    "height": 0.9,
+    "base": [
+     6.415,
+     -0.2,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
     "name": "PROBE2Step",
     "operation": "cut",
     "diameter": 9.4,
-    "height": 1.3,
+    "height": 1.8,
     "base": [
      6.415,
      -1.7,

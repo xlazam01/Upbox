@@ -73,10 +73,15 @@ RCA = [("DEW 1", 12.15), ("DEW 2", 41.327)]                  # J9 / J10 RCJ-04, 
 RCA_AXIS, RCA_D = 6.585, 8.7     # barrel Ø8.30 and its axis measured in a section of the STEP; 0.2 per side
 PROBE = [("PROBE 1", 26.738), ("PROBE 2", 55.915)]           # J4 / J5 MJ1-3510, axis 2.5, nose Ø5.0
 PROBE_AXIS = 2.585               # nose Ø5.01 centre in a section of the STEP (MJ1-3510 and SJ1-4253x alike)
-# Jacks: a tight hole round the nose in a thin skin, and a step from the outside for the plug body (Ø9.0 at the
-# shoulder on both the 3.5 and 2.5 mm plugs, MartinLaza), so the plug seats against the skin, not the outer face.
+# Jacks: a tight hole round the nose, and a step from the outside for the plug body (Ø9.0 at the shoulder on both the
+# 3.5 and 2.5 mm plugs, MartinLaza). The step's floor is flush with the nose's face, so the plug clicks in fully
+# (MartinLaza, test print 2026-12-23: a floor 0.45 in front of the nose kept it out). The nose ends 0.05 behind the
+# wall on the front and 0.2 inside it on the back (STEP), 1.55 and 1.3 from the outer face; the floor is on the next
+# 0.2 layer, so it never stands proud of the nose. A collar on the inner face carries it (board edge at 1.0).
 JACK_D, JACK_STEP_D = 5.3, 9.4
-SKIN = 0.4                       # 2 layers at 0.2; the step is T - SKIN deep
+JACK_FLOOR, JACK_FLOOR_BACK = 1.6, 1.4       # step depth from the outer face
+COLLAR_D, COLLAR_L = 11.4, 0.7               # floor 0.6 thick on the front, 0.8 on the back
+SKIN = 0.4                       # USB-C: 2 layers at 0.2; its step is T - SKIN deep
 
 # Edges, by direction in the print (outer face on the bed): edges through the plate are filleted, face rims
 # chamfered (print-check style). Fillet R0.5 in a window corner still clears a housing corner 0.3 inside it.
@@ -157,16 +162,19 @@ def step_box(name, cx, cz, lx, lz):
         "center": [round(cx, 4), round(-T - 0.2 + (T - SKIN + 0.2) / 2, 4), round(cz, 4)]}}
 
 
-def step_cyl(name, cx, cz, d):
+def step_cyl(name, cx, cz, d, depth):
     return {"command": "solid.cylinder", "params": {
-        "name": name, "operation": "cut", "diameter": d, "height": T - SKIN + 0.2,
+        "name": name, "operation": "cut", "diameter": d, "height": round(depth + 0.2, 4),
         "base": [round(cx, 4), -T - 0.2, round(cz, 4)], "axis": [0, 1, 0]}}
 
 
-def jack(name, cx):
-    """Tight nose hole in the skin plus the plug-body step; returns the cuts and the step's rim pick (its top)."""
+def jack(name, cx, floor):
+    """Collar inside, plug-body step down to the floor, tight nose hole; returns them and the step's rim pick (its top)."""
     zc = BOARD_TOP + PROBE_AXIS
-    return ([step_cyl(f"{name}Step", cx, zc, JACK_STEP_D), cyl_cut(name, cx, zc, JACK_D)],
+    collar = {"command": "solid.cylinder", "params": {     # joined from 0.2 inside the wall, as the ribs
+        "name": f"{name}Collar", "operation": "join", "diameter": COLLAR_D, "height": round(COLLAR_L + 0.2, 4),
+        "base": [round(cx, 4), -0.2, round(zc, 4)], "axis": [0, 1, 0]}}
+    return ([collar, step_cyl(f"{name}Step", cx, zc, JACK_STEP_D, floor), cyl_cut(name, cx, zc, JACK_D)],
             [cx, -T, round(zc + JACK_STEP_D / 2, 4)])
 
 
@@ -330,7 +338,7 @@ def build(variant, export=False):
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
     rims = []
     for label, x in (PROBE if variant in ("rca", "molex") else []):
-        cuts, rim = jack(label.replace(" ", ""), bx(x))
+        cuts, rim = jack(label.replace(" ", ""), bx(x), JACK_FLOOR)
         cmds += cuts
         rims.append(rim)
     mfs = [] if variant == "back" else MF_COMMON + (MF_DEW if variant == "molex" else [])
@@ -351,7 +359,7 @@ def build(variant, export=False):
         cmds += cuts
         rims.append(rim)
         label, cx = JACK
-        cuts, rim = jack("Jack", cx)
+        cuts, rim = jack("Jack", cx, JACK_FLOOR_BACK)
         cmds += cuts
         rims.append(rim)
         label, cx = USB
@@ -402,8 +410,8 @@ def build(variant, export=False):
     return {"commands": cmds}
 
 
-def jack_volume():
-    return math.pi / 4 * (JACK_STEP_D ** 2 * (T - SKIN) + JACK_D ** 2 * SKIN)
+def jack_volume(floor):
+    return math.pi / 4 * (JACK_STEP_D ** 2 * floor + JACK_D ** 2 * (T + COLLAR_L - floor) - COLLAR_D ** 2 * COLLAR_L)
 
 
 def expected(variant):
@@ -413,7 +421,7 @@ def expected(variant):
     v += 2 * RIB_W * RIB_L * (RIB_Z1 - RIB_Z0)
     v -= sum((b - a) * (LABEL_H + 2 * PATCH_M) for a, b, _ in patches(variant)) * PATCH_T
     if variant == "back":
-        v -= jack_volume()
+        v -= jack_volume(JACK_FLOOR_BACK)
         v -= (XT60[2] + 2 * XT60_CLR) * (XT60[4] - XT60[3] + 2 * XT60_CLR) * T
         v -= (USB_W * USB_H - (4 - math.pi) * USB_R ** 2) * (T - SKIN)
         v -= ((USB_SHELL_W + 2 * USB_SHELL_CLR) * (USB_SHELL_H + 2 * USB_SHELL_CLR)
@@ -421,7 +429,7 @@ def expected(variant):
         v -= len(LED_HOLES) * math.pi * (LED_D / 2) ** 2 * T
         mfs = BACK_MF
     else:
-        v -= len(PROBE) * jack_volume()
+        v -= len(PROBE) * jack_volume(JACK_FLOOR)
         mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
     for _, _, w in mfs:
         ww, z0, z1 = mf_window(w)
