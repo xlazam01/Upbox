@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Issues #319 and #322, Power Outputs. Tests marked `outputs` switch outputs 2 and 3, on a real box only with --switch-outputs.
+"""Issues #319, #322 and #326, Power Outputs. Tests marked `outputs` switch outputs 2 and 3, on a real box only with --switch-outputs.
 
 No test switches the Host Output off.
 """
@@ -46,8 +46,17 @@ def test_without_12_v(box, powered):  # FW-08
     if powered:
         pytest.skip("needs 12 V off")
     assert states(box) == [4, 4, 4]
-    for command in (":61,1,1#", ":61,2,1#", ":61,2,0#", ":61,3,1#"):
+    for command in (":61,1,1#", ":61,2,1#", ":61,3,1#"):
         assert box.ask(command) == "ERR,19"
+
+
+@pytest.mark.outputs
+def test_switching_off_without_12_v(box, powered):  # FW-08
+    if powered:
+        pytest.skip("needs 12 V off")
+    for n in (2, 3):
+        assert box.ask(f":61,{n},0,F#") == "OK"
+        assert box.ask(f":61,{n},1#") == "ERR,19"
 
 
 def test_currents(box, with_12_v):  # an output that is off has 0, one that is on has a value
@@ -61,6 +70,9 @@ def test_bad_commands(box):
     for command in (":61#", ":61,2#", ":61,2,2#", ":61,2,1,f#", ":61,0,1#", ":61,5,1#", ":60,1#"):
         assert box.ask(command) == "ERR,7"
     assert box.ask(":61,4,1#") == "ERR,19"  # no Extension Module
+    for command in (":62#", ":62,0#", ":62,5#", ":62,2,1#"):
+        assert box.ask(command) == "ERR,7"
+    assert box.ask(":62,4#") == "ERR,19"
 
 
 def test_protected_host_output(box, with_12_v):  # FW-02
@@ -69,6 +81,16 @@ def test_protected_host_output(box, with_12_v):  # FW-02
         pytest.skip("the Host Output is not protected")
     assert box.ask(":61,1,0#") == "ERR,18"
     assert states(box)[0] == 1
+
+
+def test_clear_without_a_fault_switches_nothing(box, with_12_v):  # FW-12
+    if int(box.do(":33#").split(",")[4], 16) & 7:
+        pytest.skip("an output is latched off")
+    before = states(box)
+    for n in (1, 2, 3):
+        box.do(f":62,{n}#")
+    time.sleep(0.2)
+    assert states(box) == before
 
 
 @pytest.mark.outputs

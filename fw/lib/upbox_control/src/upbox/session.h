@@ -34,6 +34,9 @@ class Board {
   ~Board() = default;
 };
 
+// Safe mode does not use the I2C bus, so it cannot tell whether 12 V is there. The outputs keep working (FW-05).
+inline bool outputs_powered(const Board& board) { return board.power_good() || board.safe_mode(); }
+
 class Session {
  public:
   Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, Motion& motion, Board& board)
@@ -65,7 +68,7 @@ class Session {
   Error clear_error(const char* params);
   void power_outputs();
   Error switch_output(const char* params);
-  bool outputs_powered() const;
+  Error clear_output(const char* params);
   std::uint32_t flags() const;
 
   Settings& settings_;

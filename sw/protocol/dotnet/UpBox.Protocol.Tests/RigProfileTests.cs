@@ -102,10 +102,10 @@ public sealed class RigProfileTests : IDisposable
     [InlineData("cs-CZ")]
     public void The_crc_matches_the_test_vector(string culture) => InCulture(culture, () =>
     {
-        Assert.Equal("31D9B1C2", VectorCrc("example"));
-        Assert.Equal("31D9B1C2", RigProfile.Parse(Example).Crc(Known));
-        Assert.Equal("D8ACC473", VectorCrc("defaults"));
-        Assert.Equal("D8ACC473", RigProfile.Create("A", Known, BoxValues()).Crc(Known));
+        Assert.Equal("5B372822", VectorCrc("example"));
+        Assert.Equal("5B372822", RigProfile.Parse(Example).Crc(Known));
+        Assert.Equal("4CFA4671", VectorCrc("defaults"));
+        Assert.Equal("4CFA4671", RigProfile.Create("A", Known, BoxValues()).Crc(Known));
     });
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class RigProfileTests : IDisposable
 
         RigProfile partial = Parse(Small("\"po.2.boot\": 1"));
         RigProfile filled = partial.WithSettings(Known, BoxValues(("po.2.boot", "1")));
-        Assert.Equal((3, 113), (filled.Revision, filled.Settings.Count)); // the missing ones had the same values as defaults
+        Assert.Equal((3, 117), (filled.Revision, filled.Settings.Count)); // the missing ones had the same values as defaults
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class RigProfileTests : IDisposable
     [InlineData("\"Esprit 100\"", "\"\\ud83d\"", 4)]
     [InlineData("\"Esprit 100\"", "\"\0\0\0\"", 4)]
     [InlineData("\"dew.1.fallback\": 30", "\"dew.1.boot\": 30", 9)] // twice
-    [InlineData("\"host\": {}\n}", "\"host\": {}\n}\n}", 124)]
+    [InlineData("\"host\": {}\n}", "\"host\": {}\n}\n}", 128)]
     public void A_damaged_file_is_refused_with_the_line(string good, string bad, int line)
     {
         string file = Text(Example);

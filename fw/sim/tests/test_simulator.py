@@ -67,6 +67,78 @@ def test_the_current_follows_its_gain(start):
         assert box.do(":60#") == "P,3,1,1500,1,840,0,0"
 
 
+def until(box, wanted, timeout=5):
+    """The answer to `:60#` becomes `wanted`; returns how many seconds that took."""
+    since = time.monotonic()
+    while (answer := box.do(":60#")) != wanted:
+        assert time.monotonic() - since < timeout, answer
+        time.sleep(0.005)
+    return time.monotonic() - since
+
+
+def test_an_overload_latches_only_its_output_until_it_is_cleared(start):  # FW-10, FW-12
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":61,2,1#")
+        box.do(":61,3,1#")
+        time.sleep(0.2)  # the inrush time
+        sim.line("load 2 3200")
+        until(box, "P,3,1,1500,1,3200,1,300")
+        time.sleep(0.5)
+        sim.line("load 2 3500")  # above 1.1 times
+        assert 1.5 < until(box, "P,3,1,1500,2,0,1,300") < 2.5
+        assert box.do(":33#") == "S,1,0,1,2"
+        assert box.ask(":61,2,1#") == "ERR,21"
+        box.do(":62,2#")
+        assert box.do(":60#") == "P,3,1,1500,0,0,1,300"
+        assert box.do(":33#") == "S,1,0,1,0"
+        box.do(":61,2,1#")
+        assert until(box, "P,3,1,1500,2,0,1,300") > 1.5  # it is still there
+        box.do(":62,2#")
+        sim.line("load 2 5000")  # above 1.5 times
+        time.sleep(0.2)
+        box.do(":61,2,1#")
+        assert until(box, "P,3,1,1500,2,0,1,300") < 0.5
+        sim.line("load 2 900")
+        box.do(":62,2#")
+        box.do(":61,2,1#")
+        time.sleep(0.3)
+        assert box.do(":60#") == "P,3,1,1500,1,900,1,300"
+
+
+def test_a_short_latches_only_its_output_and_survives_a_restart(start):  # FW-11, FW-03
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":61,2,1#")
+        box.do(":61,3,1#")
+        sim.line("short 3")
+        assert until(box, "P,3,1,1500,1,800,3,0") < 0.5
+        assert box.do(":33#") == "S,1,0,1,4"
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        assert box.do(":60#") == "P,3,1,1500,1,800,3,0"
+        assert box.ask(":61,3,1#") == "ERR,21"
+        box.do(":62,3#")
+        assert box.do(":60#") == "P,3,1,1500,1,800,0,0"
+        box.do(":61,3,1#")
+        assert until(box, "P,3,1,1500,1,800,3,0") < 1  # a lasting short
+        sim.line("load 3 300")
+        box.do(":62,3#")
+        box.do(":61,3,1#")  # without waiting: the box itself gives the switch its 100 ms
+        time.sleep(0.4)
+        assert box.do(":60#") == "P,3,1,1500,1,800,1,300"
+
+
+def test_wrong_lines_change_nothing(start):
+    sim = start()
+    with UpBox(sim.address) as box:
+        for line in ("", "load", "load 1", "load 0 100", "load 4 100", "load 1 -1", "load 1 50001", "load 1 100 2",
+                     "short", "short 0", "short 4", "short 1 2", "shorted 1"):
+            sim.line(line)
+        sim.line("load 1 1600")
+        until(box, "P,3,1,1600,0,0,0,0")
+
+
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):
     with UpBox(start("--eeprom", tmp_path / "new.bin").address) as box:
         assert box.do(":33#") == "S,1,0,1,0"  # 12 V present, nothing else

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Every setting of the box (FW-50), in ascending key order, which `:53` promises.
 // docs/PROFILES.md describes them; fw/tools/check_settings.py keeps the two equal.
-// The number identifies the setting in the EEPROM: never change or reuse one. Next free: 133.
+// The number identifies the setting in the EEPROM: never change or reuse one. Next free: 137.
 // 65280 is taken by the loaded profile's name, revision and CRC (settings_store.cpp).
 //
 // UPBOX_SETTING(id, key, number, scope, type, min, max, default)
@@ -121,19 +121,23 @@ UPBOX_SETTING(mot_3_usteps, "mot.3.usteps", 90, kProfile, kInt, 1, 256, 16)
 UPBOX_SETTING(po_1_inrush_ms, "po.1.inrush_ms", 98, kProfile, kInt, 0, 500, 100)
 UPBOX_SETTING(po_1_name, "po.1.name", 102, kProfile, kText, 0, 15, 0)
 UPBOX_SETTING(po_1_protect, "po.1.protect", 106, kProfile, kBool, 0, 1, 1)
+UPBOX_SETTING(po_1_retry, "po.1.retry", 133, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_1_trip_ma, "po.1.trip_ma", 110, kProfile, kInt, 200, 5000, 5000)
 UPBOX_SETTING(po_2_boot, "po.2.boot", 95, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_2_inrush_ms, "po.2.inrush_ms", 99, kProfile, kInt, 0, 500, 100)
 UPBOX_SETTING(po_2_name, "po.2.name", 103, kProfile, kText, 0, 15, 0)
 UPBOX_SETTING(po_2_protect, "po.2.protect", 107, kProfile, kBool, 0, 1, 0)
+UPBOX_SETTING(po_2_retry, "po.2.retry", 134, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_2_trip_ma, "po.2.trip_ma", 111, kProfile, kInt, 200, 3000, 3000)
 UPBOX_SETTING(po_3_boot, "po.3.boot", 96, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_3_inrush_ms, "po.3.inrush_ms", 100, kProfile, kInt, 0, 500, 100)
 UPBOX_SETTING(po_3_name, "po.3.name", 104, kProfile, kText, 0, 15, 0)
 UPBOX_SETTING(po_3_protect, "po.3.protect", 108, kProfile, kBool, 0, 1, 0)
+UPBOX_SETTING(po_3_retry, "po.3.retry", 135, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_3_trip_ma, "po.3.trip_ma", 112, kProfile, kInt, 200, 3000, 3000)
 UPBOX_SETTING(po_4_boot, "po.4.boot", 97, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_4_inrush_ms, "po.4.inrush_ms", 101, kProfile, kInt, 0, 500, 100)
 UPBOX_SETTING(po_4_name, "po.4.name", 105, kProfile, kText, 0, 15, 0)
 UPBOX_SETTING(po_4_protect, "po.4.protect", 109, kProfile, kBool, 0, 1, 0)
+UPBOX_SETTING(po_4_retry, "po.4.retry", 136, kProfile, kBool, 0, 1, 0)
 UPBOX_SETTING(po_4_trip_ma, "po.4.trip_ma", 113, kProfile, kInt, 200, 6000, 6000)

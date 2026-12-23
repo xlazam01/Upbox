@@ -221,15 +221,15 @@ public class SettingsTests
     public async Task A_setting_the_app_does_not_know_can_be_edited()
     {
         using var box = new ScriptedBox();
-        Script(box, ("po.2.retry,P,i,0,5,1", "1"), ("warp.9.drive,X,q,,,engage", "engage"), ("warp.on,P,b,0,1,0", "0"));
-        box.Answers[":52,warp.9.drive,full stop#"] = box.Answers[":52,po.2.retry,3#"] = box.Answers[":52,warp.on,1#"] = "OK";
+        Script(box, ("po.2.spare,P,i,0,5,1", "1"), ("warp.9.drive,X,q,,,engage", "engage"), ("warp.on,P,b,0,1,0", "0"));
+        box.Answers[":52,warp.9.drive,full stop#"] = box.Answers[":52,po.2.spare,3#"] = box.Answers[":52,warp.on,1#"] = "OK";
         (Rig rig, SettingsViewModel page) = await Open(box.Address);
         await using (rig)
         {
             Assert.Contains("warp.9.drive", TextsAt(rig, page, "warp.9.drive")); // shown by its key
             Assert.Equal(["Power Output 2", "Other settings"], page.Groups.Select(g => g.Title));
 
-            Type(rig, page, "po.2.retry", "3");
+            Type(rig, page, "po.2.spare", "3");
             Type(rig, page, "warp.9.drive", "full stop");
             ComboBox on = Field<ComboBox>(rig, page, "warp.on");
             rig.Click(on);

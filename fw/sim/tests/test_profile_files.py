@@ -96,7 +96,7 @@ def test_a_value_out_of_range_is_a_problem_and_other_keys_are_listed():
     problems, missing, unknown = profile.check(KNOWN)
     assert [p.split(":")[0] for p in problems] == ["mot.1.run_ma", "po.2.boot", "po.2.name"]
     assert "1101 is not possible, only 50 to 1100" in problems[0]
-    assert unknown == ["zz.new"] and len(missing) == 110
+    assert unknown == ["zz.new"] and len(missing) == 114
 
 
 def test_a_file_that_only_has_other_line_ends_is_left_alone(tmp_path):
@@ -176,7 +176,7 @@ def test_load_shows_the_changes_and_writes_nothing_without_a_yes(sim, monkeypatc
     with pytest.raises(UpBoxError, match="not loaded"):
         upbox.main()
     [(_, shown)] = asked
-    assert "po.3.name" in shown and "Mount" in shown and "20 settings differ" in shown
+    assert "po.3.name" in shown and "Mount" in shown and "21 settings differ" in shown
     assert {c[:3] for c in sent} == {":32", ":50", ":51", ":53", ":57"}  # only questions
     monkeypatch.undo()
     assert active(sim) == before

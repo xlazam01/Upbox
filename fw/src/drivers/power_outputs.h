@@ -19,15 +19,21 @@ class PowerOutputPins final : public PowerOutputPort {
   }
 
   void write(std::uint8_t on) override { boot::set_outputs(on); }
-  bool remembered(std::uint8_t& on) const override { return boot::outputs_before_reset(on); }
-  bool sense_uv(int output, std::int32_t& uv) const override {
-    constexpr std::uint8_t kChannel[kCount] = {pins::kIsPo6BaseAdcChannel, pins::kIsPo31AdcChannel,
-                                               pins::kIsPo32AdcChannel};
-    return adc_scan::read_uv(kChannel[output - 1], uv);
+  void remember(std::uint16_t state) override { boot::remember_outputs(state); }
+  bool remembered(std::uint16_t& state) const override { return boot::outputs_before_reset(state); }
+  bool sense_uv(int output, std::int32_t& uv) const override { return adc_scan::read_uv(kChannel[output - 1], uv); }
+  bool sense_now_uv(int output, std::int32_t& uv) const override {
+    return adc_scan::read_now_uv(kChannel[output - 1], uv);
   }
+  bool sense_peak_uv(int output, std::int32_t& uv) const override {
+    return adc_scan::read_peak_uv(kChannel[output - 1], uv);
+  }
+  void lock() override { __disable_irq(); }
+  void unlock() override { __enable_irq(); }
 
  private:
-  static constexpr int kCount = PowerOutputs::kCount;
+  static constexpr std::uint8_t kChannel[PowerOutputs::kCount] = {
+      pins::kIsPo6BaseAdcChannel, pins::kIsPo31AdcChannel, pins::kIsPo32AdcChannel};
 };
 
 }  // namespace upbox

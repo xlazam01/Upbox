@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "drivers/adc_scan.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
 
@@ -30,6 +31,8 @@ constexpr bool ascending() {
 static_assert(ascending());
 
 constexpr std::size_t kScans = 256;
+constexpr std::size_t kNewest = 6;  // 1.04 ms at 5780 scans/s, so a reader every millisecond misses none.
+// With the scan in progress the oldest sample is 1.21 ms old. More channels need fewer scans: 1.5 ms is the limit.
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
 
 ADC_HandleTypeDef hadc;
@@ -47,10 +50,27 @@ bool slot_of(std::uint8_t channel, std::size_t& slot) {
   return false;
 }
 
-std::uint32_t sum(std::size_t slot) {
+// Of `count` scans in the ring from `first` on. All 256 sum to at most 256 * 4 * 4095 = 4.2e6.
+std::uint32_t sum(std::size_t slot, std::size_t first, std::size_t count) {
   std::uint32_t s = 0;
-  for (const auto& scan : ring) s += scan[slot];
+  for (std::size_t i = 0; i < count; ++i) s += ring[(first + i) % kScans][slot];
   return s;
+}
+
+bool read(std::uint8_t channel, std::size_t first, std::size_t count, std::int32_t& uv) {
+  std::size_t slot, reference;
+  if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
+  const std::uint32_t reference_sum = sum(reference, first, count);
+  if (reference_sum == 0) return false;  // the first scan is not complete
+  static_assert(VREFINT_CAL_VREF == 3000);  // adc_uv() counts on it
+  uv = adc_uv(sum(slot, first, count), reference_sum, *VREFINT_CAL_ADDR);
+  return true;
+}
+
+std::size_t first_of_newest() {
+  // CNDTR counts the values still to write in this lap, so this is the scan that is being written.
+  const std::size_t current = (sizeof ring / sizeof ring[0][0] - hdma.Instance->CNDTR) / std::size(kChannels);
+  return current + kScans - kNewest;
 }
 
 }  // namespace
@@ -109,13 +129,21 @@ bool start() {
   return started;
 }
 
-bool read_uv(std::uint8_t channel, std::int32_t& uv) {
+bool read_uv(std::uint8_t channel, std::int32_t& uv) { return read(channel, 0, kScans, uv); }
+
+bool read_now_uv(std::uint8_t channel, std::int32_t& uv) {
+  return running() && read(channel, first_of_newest(), kNewest, uv);
+}
+
+bool read_peak_uv(std::uint8_t channel, std::int32_t& uv) {
   std::size_t slot, reference;
   if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
-  const std::uint32_t reference_sum = sum(reference);
-  if (reference_sum == 0) return false;  // the first scan is not complete
-  static_assert(VREFINT_CAL_VREF == 3000);  // adc_uv() counts on it
-  uv = adc_uv(sum(slot), reference_sum, *VREFINT_CAL_ADDR);
+  const std::size_t first = first_of_newest();
+  const std::uint32_t reference_sum = sum(reference, first, kNewest);
+  if (reference_sum == 0) return false;
+  std::uint32_t peak = 0;
+  for (std::size_t i = 0; i < kNewest; ++i) peak = std::max<std::uint32_t>(peak, ring[(first + i) % kScans][slot]);
+  uv = adc_uv(peak * kNewest, reference_sum, *VREFINT_CAL_ADDR);
   return true;
 }
 

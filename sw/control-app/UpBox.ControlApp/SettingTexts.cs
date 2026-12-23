@@ -25,6 +25,7 @@ public static partial class SettingTexts
         ("po.n.name", new("Name", "What is connected to this output.")),
         ("po.n.boot", new("At power-up", "State of the output when the box gets power.", Choices: OffOn)),
         ("po.n.protect", new("Protected", "Refuses to switch the output off by accident.", Choices: NoYes)),
+        ("po.n.retry", new("Retry after overcurrent", "Switches the output on again up to three times, 30 s apart. Then it stays off until the fault is cleared.", Choices: NoYes)),
         ("po.n.trip_ma", new("Overcurrent limit", "Rating used by the overcurrent trip. A lower value protects a smaller load.", "mA", Advanced: true)),
         ("po.n.inrush_ms", new("Inrush time", "Overcurrent is ignored for this long after switching on.", "ms", Advanced: true)),
 

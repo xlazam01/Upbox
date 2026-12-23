@@ -43,6 +43,9 @@ class Control {
   // The main loop calls this all the time. `bus_free`: nobody else uses the I2C bus, so a command may start.
   void poll(std::uint32_t now_ms, bool bus_free);
 
+  // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
+  void tick(std::uint32_t now_ms) { outputs_.tick(now_ms, outputs_powered(board_)); }
+
   // True while no save runs, so another user may take the I2C bus.
   bool bus_idle() const { return session_.ready(); }
 

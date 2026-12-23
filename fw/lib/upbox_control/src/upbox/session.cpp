@@ -141,7 +141,8 @@ void Session::run(int number, const char* params) {
       return answer(Reply().text(protocol::kPrefix).comma().text(board_.model()).text(",FW").text(board_.firmware())
                         .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
-      return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).text(",0"));
+      return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
+                        .hex(outputs_.latched()));
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
       return answer(clear_error(params));
@@ -174,6 +175,8 @@ void Session::run(int number, const char* params) {
       return power_outputs();
     case 61:
       return answer(switch_output(params));
+    case 62:
+      return answer(clear_output(params));
     default:
       return answer(Error::kUnknownCommand);
   }
@@ -185,16 +188,14 @@ protocol::Error Session::clear_error(const char* params) {
   return Error::kNone;
 }
 
-// Safe mode does not use the I2C bus, so it cannot tell whether 12 V is there. The outputs keep working (FW-05).
-bool Session::outputs_powered() const { return board_.power_good() || board_.safe_mode(); }
-
 void Session::power_outputs() {
+  const bool powered = outputs_powered(board_);
   Reply r;
   r.text("P,").number(PowerOutputs::kCount);
   for (int n = 1; n <= PowerOutputs::kCount; ++n) {
-    r.comma().number(static_cast<int>(outputs_.state(n, outputs_powered()))).comma();
+    r.comma().number(static_cast<int>(outputs_.state(n, powered))).comma();
     std::int32_t ma;
-    if (outputs_.current_ma(n, outputs_powered(), ma)) r.number(ma);
+    if (outputs_.current_ma(n, powered, ma)) r.number(ma);
   }
   answer(r);
 }
@@ -205,7 +206,12 @@ protocol::Error Session::switch_output(const char* params) {
   if (!one_digit || (params[2] != '0' && params[2] != '1')) return Error::kBadParameter;
   const bool force = std::strcmp(params + 3, ",F") == 0;
   if (!force && params[3] != '\0') return Error::kBadParameter;
-  return outputs_.set(params[0] - '0', params[2] == '1', force, outputs_powered());
+  return outputs_.set(params[0] - '0', params[2] == '1', force, outputs_powered(board_));
+}
+
+protocol::Error Session::clear_output(const char* params) {
+  if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
+  return outputs_.clear(params[0] - '0');
 }
 
 void Session::get(const char* name) {

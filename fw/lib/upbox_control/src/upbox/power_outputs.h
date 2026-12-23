@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Power Outputs of the Base Unit: which are on, at power-up and by command (FW-02, FW-03, FW-08), and their
-// currents.
+// The Power Outputs of the Base Unit: which are on, at power-up and by command (FW-02, FW-03, FW-08), their currents,
+// and what switches them off by itself: overcurrent and the fault signal of the switch (FW-10 to FW-12).
 #pragma once
 
 #include <cstdint>
@@ -14,10 +14,19 @@ namespace upbox {
 // Power Output 1.
 class PowerOutputPort {
  public:
-  virtual void write(std::uint8_t on) = 0;              // sets the switches and remembers them
-  virtual bool remembered(std::uint8_t& on) const = 0;  // the last write() before the reset; false after a power-on
-  // Voltage on the switch's current-sense resistor, averaged. False if it is not measured.
+  virtual void write(std::uint8_t on) = 0;  // sets the switches
+  // The low bits of `state` are the outputs to switch on right after a reset, before remembered() is asked.
+  virtual void remember(std::uint16_t state) = 0;
+  virtual bool remembered(std::uint16_t& state) const = 0;  // of the last remember(); false after a power-on
+  // Voltage on the switch's current-sense resistor: the mean over some 40 ms, to show, and over the last
+  // millisecond, to act on: no sample may be older than 1.5 ms. False if it is not measured.
   virtual bool sense_uv(int output, std::int32_t& uv) const = 0;
+  virtual bool sense_now_uv(int output, std::int32_t& uv) const = 0;
+  // The highest single sample of those sense_now_uv() takes the mean of.
+  virtual bool sense_peak_uv(int output, std::int32_t& uv) const = 0;
+  // Keeps PowerOutputs::tick() out while the main loop changes something. Not nested.
+  virtual void lock() = 0;
+  virtual void unlock() = 0;
 
  protected:
   ~PowerOutputPort() = default;
@@ -29,33 +38,147 @@ constexpr std::int32_t load_ma(std::int32_t uv, std::int32_t gain) {
   return static_cast<std::int32_t>((std::int64_t{uv} * 148 * gain + 7500000) / 15000000);
 }
 
+// The load is above `tenths` / 10 of `trip_ma`. Without a division, for the interrupt. The products reach 5.9e12 and
+// 1.35e12, so both need 64 bits.
+constexpr bool overload(std::int32_t uv, std::int32_t gain, std::int32_t trip_ma, std::int32_t tenths) {
+  return std::int64_t{uv} * 148 * gain * 10 > std::int64_t{trip_ma} * tenths * 15000000;
+}
+
 class PowerOutputs {
  public:
   static constexpr int kCount = 3;  // 1 is the Host Output; 4 is on the Extension Module
 
-  enum class State : std::uint8_t { kOff = 0, kOn = 1, kNotAvailable = 4 };  // as in `:60#`
+  enum class State : std::uint8_t { kOff = 0, kOn = 1, kOvercurrent = 2, kSwitchFault = 3, kNotAvailable = 4 };  // `:60#`
 
   PowerOutputs(PowerOutputPort& port, const Settings& settings) : port_(port), settings_(settings) {}
 
   void start();  // once, after the settings were read
 
-  // `powered`: 12 V reaches the switches.
+  // Every millisecond, on the box from an interrupt; does nothing before start(). A trip acts here, so a main loop
+  // that is busy does not delay it. `powered`: 12 V reaches the switches.
+  void tick(std::uint32_t now_ms, bool powered);
+
   State state(int output, bool powered) const;
+  std::uint8_t latched() const;  // bit 0: Power Output 1 is latched off, also while it waits for a retry
   // 0 while the output is off. False if there is no value: no 12 V, not measured, or the switch signals a fault.
   bool current_ma(int output, bool powered, std::int32_t& ma) const;
-  // `force` switches a protected output off.
+  // `force` switches a protected output off. Switching a latched output off only ends its retries.
   protocol::Error set(int output, bool on, bool force, bool powered);
+  protocol::Error clear(int output);  // the output stays off, and has all its retries again
 
  private:
+  static constexpr std::uint32_t kFastMs = 10;    // above 1.5 times `trip_ma`
+  static constexpr std::uint32_t kSlowMs = 2000;  // the mean of the last readings above 1.1 times
+  static constexpr int kMean = 44;                // readings, one per tick, so gaps do not hide a pulsed overload
+  static constexpr std::uint32_t kClearMs = 100;  // IN low, for the switch to forget its own latch (FW-12)
+  static constexpr std::uint32_t kRetryMs = 30000;
+  static constexpr std::uint8_t kRetries = 3;
+  // After a switch-on, until sense_now_uv() has only samples from after it. now_ms_ can be 1 ms old then, so this is
+  // at least 2 ms: 1.5 ms of samples and 0.5 ms for the switch to settle.
+  static constexpr std::uint32_t kBlankMs = 3;
+
+  // A short can take 12 V down before a stage sees it: the switch opens, 12 V returns, the switch closes, some 200
+  // times a second (#326, bench 5.6). So the losses of 12 V that came with a high sample of an output are counted.
+  static constexpr int kLosses = 5;
+  static constexpr std::uint32_t kLossesMs = 100;   // from the first of them to the last
+  static constexpr std::uint32_t kBesideMs = 1;     // between a loss and the sample
+  static constexpr std::uint32_t kSteadyMs = 1000;  // 12 V before the first one, so no start on a weak supply counts
+  static constexpr int kLongMs = 2;                 // a high mean for this long is a device that charges
+
   // From here on the sense voltage is the switch's fault signal, not a load. PO-05 puts it above 2.9 V, and 9 A, the
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
 
+  // The mean of the last kMean readings, or of all since clear(). A reading that is judged is below kFaultUv, so the
+  // sum stays below 8.8e7.
+  class Mean {
+   public:
+    void clear() { sum_ = count_ = next_ = 0; }
+    std::int32_t add(std::int32_t uv) {
+      if (count_ < kMean) {
+        ++count_;
+      } else {
+        sum_ -= readings_[next_];
+      }
+      readings_[next_] = uv;
+      sum_ += uv;
+      next_ = next_ + 1 == kMean ? 0 : next_ + 1;
+      return sum_ / count_;
+    }
+
+   private:
+    std::int32_t readings_[kMean];
+    std::int32_t sum_ = 0;
+    int count_ = 0;
+    int next_ = 0;
+  };
+
+  // The times of the last kLosses losses since clear().
+  class Losses {
+   public:
+    void clear() { count_ = 0; }
+    void add(std::uint32_t ms) {
+      times_[next_] = ms;
+      next_ = (next_ + 1) % kLosses;
+      if (count_ < kLosses) ++count_;
+    }
+    int recent(std::uint32_t now_ms) const {
+      int n = 0;
+      for (int i = 1; i <= count_; ++i) {
+        if (now_ms - times_[(next_ + kLosses - i) % kLosses] <= kLossesMs) ++n;
+      }
+      return n;
+    }
+    bool enough() const {  // to latch, and close enough together
+      return count_ == kLosses && times_[(next_ + kLosses - 1) % kLosses] - times_[next_] <= kLossesMs;
+    }
+
+   private:
+    std::uint32_t times_[kLosses];
+    int count_ = 0;
+    int next_ = 0;
+  };
+
+  struct Channel {
+    std::uint8_t retries = 0;      // used since the last clear; kRetries when there is none to wait for
+    bool clearing = false;         // IN stays low, whatever was commanded
+    std::uint32_t since_ms = 0;    // on: start of the inrush time. Latched: the trip. Clearing: the clear
+    std::uint32_t on_ms = 0;       // the switch-on
+    std::uint32_t below_fast = 0;  // the last time the current was not above the stage
+    std::uint32_t below_slow = 0;
+    Mean mean;
+    std::uint32_t high_ms = 0;  // the last high sample, if `high`
+    bool high = false;
+    bool counted = false;  // the last loss of 12 V, for this output
+    int long_ms = 0;       // the mean has been high for so long, up to kLongMs
+    Losses losses;
+  };
+
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }
+
+  void judge_losses(std::uint32_t now_ms, bool powered);
+  void count_loss(int output, std::uint32_t now_ms);
+  void judge(int output, std::uint32_t now_ms, bool powered);
+  void switch_on(int output, std::uint32_t now_ms);
+  static void forget_losses(Channel& c);
+  void latch(int output, std::uint8_t& kind, std::uint32_t now_ms);
+  void write();
+  void remember();
 
   PowerOutputPort& port_;
   const Settings& settings_;
-  std::uint8_t on_ = 0;
+  bool started_ = false;
+  bool ticked_ = false;
+  std::uint32_t now_ms_ = 0;  // of the last tick
+  bool powered_ = false;      // at the last tick
+  bool steady_ = false;       // 12 V was there for kSteadyMs once
+  bool lost_ = false;         // 12 V was lost at lost_ms_, and outputs can still count it
+  std::uint32_t powered_ms_ = 0;  // since when it is there
+  std::uint32_t lost_ms_ = 0;
+  std::uint8_t on_ = 0;       // as commanded, without the latched ones
+  std::uint8_t overcurrent_ = 0;
+  std::uint8_t switch_fault_ = 0;
+  Channel channels_[kCount];
 };
 
 }  // namespace upbox

@@ -21,9 +21,11 @@ std::uint8_t reset_flags();  // RCC_CSR >> 24 at start-up
 std::uint8_t last_marker();  // of the run before
 bool safe_mode();            // the watchdog ended the run before
 
-// Power Outputs 1 to 3, bit 0 = 1: sets the pins and remembers them through a reset, not through a power-on (FW-03).
+// Power Outputs 1 to 3, bit 0 = 1.
 void set_outputs(std::uint8_t on);
-bool outputs_before_reset(std::uint8_t& on);  // false after a power-on
+// Kept through a reset, not through a power-on (FW-03). safe_start() switches on the outputs in the low three bits.
+void remember_outputs(std::uint16_t state);
+bool outputs_before_reset(std::uint16_t& state);  // false after a power-on
 
 [[noreturn]] void restart(bool into_bootloader);
 
