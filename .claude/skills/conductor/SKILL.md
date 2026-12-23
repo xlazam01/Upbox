@@ -41,7 +41,7 @@ The brief:
 | CI red, conflicts | leave it to the builder's Auto-fix. No builder left: start one for this branch |
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `fail` | send the findings to the builder. The second `fail` of the same kind: stop, and put it on the list with both reports |
-| verdict `needs-bench` | put the bench steps on the list, once both verdicts are for the newest commit: a run on 00dac8a was void because the review failed after it (#455) |
+| verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455) |
 | MartinLaza merges | both verdicts first, then put it on the list |
 | behind main | when nothing else is open: `gh pr update-branch <n>`, then wait for CI |
 | READY TO MERGE | `conductor.py merge <n>` |
