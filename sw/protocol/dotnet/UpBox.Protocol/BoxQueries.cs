@@ -8,6 +8,8 @@ public static class Polls
     public static readonly Poll<BoxStatus> Status = new(":33#", BoxStatus.Parse);
 
     public static readonly Poll<Housekeeping> Housekeeping = new(":40#", Protocol.Housekeeping.Parse);
+
+    public static readonly Poll<PowerOutputs> PowerOutputs = new(":60#", Protocol.PowerOutputs.Parse);
 }
 
 /// <summary>What came back for a question. <see cref="Value"/> is null exactly if <see cref="Result"/> is not done.</summary>

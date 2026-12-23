@@ -161,6 +161,7 @@ public sealed class BoxSession : IDisposable
         var session = new BoxSession(address, serial, listPorts, Link.To, new());
         session.Add(Polls.Status);
         session.Add(Polls.Housekeeping);
+        session.Add(Polls.PowerOutputs);
         return session;
     }
 

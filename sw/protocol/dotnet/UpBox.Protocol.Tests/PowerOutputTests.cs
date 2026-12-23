@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: MIT
+
+using System.Text.RegularExpressions;
+
+namespace UpBox.Protocol.Tests;
+
+public sealed class PowerOutputTests : IDisposable
+{
+    private readonly FakeBox box = new();
+    private BoxSession? session;
+
+    public PowerOutputTests() => box.Answers[":60#"] = "P,3,1,,0,,0,";
+
+    public void Dispose() => session?.Dispose();
+
+    private BoxSession Connected(int pollMs = 50)
+    {
+        UsbPort port = new("COM5", 0x1209, 0x0001, FakeBox.Serial);
+        session = new BoxSession(null, null, () => [port], box.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs));
+        session.Add(Polls.PowerOutputs);
+        session.Connect();
+        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        return session;
+    }
+
+    private string[] Switching => [.. box.Sent.Where(c => c.StartsWith(":61", StringComparison.Ordinal))];
+
+    private static PowerOutputs Three(PowerOutput first, PowerOutput second, PowerOutput third) => new([first, second, third]);
+
+    // ---------------------------------------------------------------- :60
+
+    [Theory]
+    [InlineData(0, PowerOutputState.Off)]
+    [InlineData(1, PowerOutputState.On)]
+    [InlineData(2, PowerOutputState.Overcurrent)]
+    [InlineData(3, PowerOutputState.SwitchFault)]
+    [InlineData(4, PowerOutputState.NotAvailable)]
+    [InlineData(9, (PowerOutputState)9)] // of newer firmware
+    public void Every_state_is_in_the_snapshot(int sent, PowerOutputState state)
+    {
+        box.Answers[":60#"] = "P,3,1,1250," + sent + ",,0,0";
+
+        Assert.Equal(Three(new(PowerOutputState.On, 1250), new(state, null), new(PowerOutputState.Off, 0)),
+            Connected().Snapshot.Get(Polls.PowerOutputs)!.Value);
+    }
+
+    [Fact]
+    public void The_states_are_those_of_the_protocol()
+    {
+        string line = Assert.Single(ProtocolDocument.Section("5. Power and dew (60–69)").Split('\n'),
+            l => l.StartsWith("- `state` of an output", StringComparison.Ordinal));
+        int[] documented = [.. Regex.Matches(line.Split('.')[0], @"[:,] (\d+) ").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value))];
+
+        Assert.Equal(documented.Select(n => (PowerOutputState)n), Enum.GetValues(typeof(PowerOutputState)).Cast<PowerOutputState>());
+    }
+
+    [Fact]
+    public void Extra_fields_at_the_end_are_ignored()
+    {
+        PowerOutputs expected = Three(new(PowerOutputState.On, null), new(PowerOutputState.Off, null), new(PowerOutputState.On, 300));
+
+        Assert.Equal(expected, PowerOutputs.Parse("P,3,1,,0,,1,300"));
+        Assert.Equal(expected, PowerOutputs.Parse("P,3,1,,0,,1,300,7"));
+        Assert.Equal(expected, PowerOutputs.Parse("P,3,1,,0,,1,300,new,,fields"));
+    }
+
+    [Fact]
+    public void An_extension_module_adds_an_output() => Assert.Equal(4, PowerOutputs.Parse("P,4,1,,0,,0,,1,")!.Outputs.Count);
+
+    [Theory]
+    [InlineData("P,3,1,,0,,0")] // cut off
+    [InlineData("P,3,1,,,,0,")] // a state is never empty
+    [InlineData("P,3,1,,0,x,0,")]
+    [InlineData("P,,1,")]
+    [InlineData("P,0")]
+    [InlineData("P,-1,1,")]
+    [InlineData("P,2147483647,1,")]
+    [InlineData("S,1,0,1,0")]
+    [InlineData("")]
+    public void What_is_not_a_list_of_outputs_is_not_read(string answer) => Assert.Null(PowerOutputs.Parse(answer));
+
+    [Fact]
+    public void The_same_outputs_are_not_a_change()
+    {
+        PowerOutputs a = PowerOutputs.Parse("P,3,1,,0,,0,")!, b = PowerOutputs.Parse("P,3,1,,0,,0,")!;
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a, PowerOutputs.Parse("P,3,1,,0,,1,"));
+        Assert.NotEqual(a, PowerOutputs.Parse("P,2,1,,0,"));
+    }
+
+    // ---------------------------------------------------------------- :61
+
+    [Theory]
+    [InlineData(2, true, ":61,2,1#")]
+    [InlineData(3, false, ":61,3,0#")]
+    public async Task Switching_brings_the_new_state(int output, bool on, string command)
+    {
+        BoxSession s = Connected(pollMs: 60000);
+        box.Answers[command] = "OK";
+        box.OnCommand = c => { if (c == command) box.Answers[":60#"] = "P,3,1,,1,,1,"; };
+
+        Assert.True((await s.SwitchPowerOutputAsync(output, on)).IsDone);
+
+        Assert.Equal([command], Switching);
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Get(Polls.PowerOutputs)!.Value!.Outputs[2].State == PowerOutputState.On, 3000));
+    }
+
+    [Fact]
+    public async Task Every_error_of_the_protocol_is_returned_and_nothing_is_repeated_or_forced()
+    {
+        string row = Assert.Single(ProtocolDocument.Section("5. Power and dew (60–69)").Split('\n'), l => l.StartsWith("| 61 |", StringComparison.Ordinal));
+        int[] codes = [.. Regex.Matches(row, @"ERR,(\d+)").Cast<Match>().Select(m => int.Parse(m.Groups[1].Value))];
+        Assert.Equal([18, 19, 21], codes);
+        BoxSession s = Connected();
+        var expected = new List<string>();
+
+        foreach (int code in codes)
+        {
+            var refused = new CommandResult(CommandOutcome.Refused, "ERR," + code, code, BoxError.Describe(code));
+            foreach (string command in new[] { ":61,1,0#", ":61,1,1#", ":61,1,0,F#" }) box.Answers[command] = "ERR," + code;
+
+            Assert.Equal(refused, await s.SwitchPowerOutputAsync(1, false));
+            Assert.Equal(refused, await s.SwitchPowerOutputAsync(1, true));
+            Assert.Equal(refused, await s.ForceProtectedPowerOutputOffAsync(1));
+            expected.AddRange([":61,1,0#", ":61,1,1#", ":61,1,0,F#"]);
+        }
+
+        Thread.Sleep(200);
+        Assert.Equal(expected, Switching);
+    }
+
+    [Theory]
+    [InlineData("OK")]
+    [InlineData("ERR,18")]
+    [InlineData(null)] // silence
+    public async Task Switching_off_never_forces(string? answer)
+    {
+        BoxSession s = Connected();
+        for (int n = 1; n <= 4; n++)
+        {
+            box.Answers[":61," + n + ",0#"] = answer;
+            await s.SwitchPowerOutputAsync(n, false);
+        }
+
+        Thread.Sleep(200);
+        Assert.Equal([":61,1,0#", ":61,2,0#", ":61,3,0#", ":61,4,0#"], Switching);
+    }
+
+    [Fact]
+    public async Task Only_the_method_named_so_forces()
+    {
+        BoxSession s = Connected();
+        box.Answers[":61,1,0,F#"] = "OK";
+
+        Assert.True((await s.ForceProtectedPowerOutputOffAsync(1)).IsDone);
+        Assert.Equal([":61,1,0,F#"], Switching);
+    }
+}

@@ -55,6 +55,33 @@ public class SimulatorTests
     }
 
     [SimulatorFact]
+    public async Task Power_outputs_are_switched_and_their_states_come_back()
+    {
+        using var simulator = new Simulator();
+        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
+        session.Connect();
+        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        Expect(PowerOutputState.On, PowerOutputState.Off, PowerOutputState.Off);
+
+        Assert.True((await session.SwitchPowerOutputAsync(3, true)).IsDone);
+        Expect(PowerOutputState.On, PowerOutputState.Off, PowerOutputState.On);
+        Assert.True((await session.SwitchPowerOutputAsync(3, false)).IsDone);
+        Expect(PowerOutputState.On, PowerOutputState.Off, PowerOutputState.Off);
+
+        Assert.Equal(BoxError.Protected, (await session.SwitchPowerOutputAsync(1, false)).ErrorCode);
+        Assert.Equal(19, (await session.SwitchPowerOutputAsync(4, true)).ErrorCode); // no Extension Module
+        Assert.True((await session.SwitchPowerOutputAsync(2, true)).IsDone); // brings a new reading
+        Expect(PowerOutputState.On, PowerOutputState.On, PowerOutputState.Off);
+
+        Assert.True((await session.ForceProtectedPowerOutputOffAsync(1)).IsDone);
+        Expect(PowerOutputState.Off, PowerOutputState.On, PowerOutputState.Off);
+
+        void Expect(params PowerOutputState[] states) => Assert.True(SpinWait.SpinUntil(
+            () => session.Snapshot.Get(Polls.PowerOutputs)?.Value?.Outputs.Select(o => o.State).SequenceEqual(states) == true, 3000),
+            string.Join(",", states) + " expected, got " + session.Snapshot.Get(Polls.PowerOutputs));
+    }
+
+    [SimulatorFact]
     public async Task Status_reset_information_and_every_setting_are_read_from_the_firmware()
     {
         using var simulator = new Simulator();
