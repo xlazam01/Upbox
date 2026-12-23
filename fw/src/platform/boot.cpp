@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "platform/boot.h"
 
+#include <cstddef>
 #include <initializer_list>
+#include <iterator>
 
 #include "platform/gpio.h"
 
@@ -19,9 +21,22 @@ volatile std::uint32_t& bootloader_request() { return TAMP->BKP0R; }
 volatile std::uint32_t& bootloader_request_check() { return TAMP->BKP1R; }
 volatile std::uint32_t& marker_register() { return TAMP->BKP2R; }
 volatile std::uint32_t& input_latch() { return TAMP->BKP3R; }  // set by the input guard (#23)
+volatile std::uint32_t& outputs_register() { return TAMP->BKP4R; }  // the last one: low half the mask, high half ~mask
 
 std::uint8_t reset_flags_ = 0;
 std::uint8_t last_marker_ = 0;
+std::uint8_t outputs_before_ = 0;
+bool outputs_known_ = false;
+
+constexpr pins::Pin kOutputPins[] = {pins::kInPo6Base, pins::kInPo31, pins::kInPo32};
+
+// Read before anything writes the register. A power-on counts even if the register survived it.
+void read_outputs_before_reset() {
+  const std::uint32_t r = outputs_register();
+  const std::uint16_t mask = static_cast<std::uint16_t>(r);
+  outputs_known_ = (RCC->CSR & RCC_CSR_PWRRSTF) == 0 && (r >> 16) == static_cast<std::uint16_t>(~mask);
+  outputs_before_ = static_cast<std::uint8_t>(mask);
+}
 
 void open_backup_registers() {
   RCC->APBENR1 |= RCC_APBENR1_PWREN | RCC_APBENR1_RTCAPBEN;
@@ -80,9 +95,12 @@ void safe_start() {
   __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOF_CLK_ENABLE();
 
-  // 2: an input that was latched off stays off. 3: the Host Output stays on (FW-02).
+  // 2: an input that was latched off stays off. 3: the Power Outputs return to their state
+  // before a reset, so they drop as briefly as possible. Otherwise only the Host Output is on (FW-02, FW-03).
   gpio::make_output(pins::kHswapUvloLatch, input_latch() == kInputLatched);
-  gpio::make_output(pins::kInPo6Base, true);
+  read_outputs_before_reset();
+  const std::uint8_t on = outputs_known_ ? outputs_before_ : 1;
+  for (std::size_t i = 0; i < std::size(kOutputPins); ++i) gpio::make_output(kOutputPins[i], (on >> i & 1) != 0);
 
   // 4: the watchdog.
   reset_flags_ = static_cast<std::uint8_t>(RCC->CSR >> 24);
@@ -93,7 +111,7 @@ void safe_start() {
 
   // Everything else off, until its module takes the pin over. SWD (PA13, PA14) is never touched (MC-06).
   for (const pins::Pin& p :
-       {pins::kInPo31, pins::kInPo32, pins::kInDew1, pins::kInDew2, pins::kInDew3, pins::kInDew4, pins::kInPo6Ext,
+       {pins::kInDew1, pins::kInDew2, pins::kInDew3, pins::kInDew4, pins::kInPo6Ext,
         pins::kDenBase, pins::kDenExt, pins::kStepEfuseEnExt, pins::kDir1, pins::kDir2, pins::kDir3, pins::kStep1,
         pins::kStep2, pins::kStep3, pins::kServoDe, pins::kFanPwm}) {
     gpio::make_output(p, false);
@@ -110,6 +128,16 @@ void feed_watchdog() { IWDG->KR = 0xAAAA; }
 std::uint8_t reset_flags() { return reset_flags_; }
 std::uint8_t last_marker() { return last_marker_; }
 bool safe_mode() { return (reset_flags_ & (RCC_CSR_IWDGRSTF >> 24)) != 0; }
+
+void set_outputs(std::uint8_t on) {
+  outputs_register() = on | static_cast<std::uint32_t>(static_cast<std::uint16_t>(~on)) << 16;
+  for (std::size_t i = 0; i < std::size(kOutputPins); ++i) gpio::write(kOutputPins[i], (on >> i & 1) != 0);
+}
+
+bool outputs_before_reset(std::uint8_t& on) {
+  if (outputs_known_) on = outputs_before_;
+  return outputs_known_;
+}
 
 void restart(bool into_bootloader) {
   if (into_bootloader) {

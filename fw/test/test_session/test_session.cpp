@@ -7,6 +7,7 @@
 
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_outputs.h"
 #include "upbox/session.h"
 
 using namespace upbox;
@@ -19,11 +20,14 @@ struct Rig {
   Settings settings;
   SettingsStore store{eeprom};
   FakeBoard board;
-  Session session{settings, store, board};
+  FakeOutputs switches;
+  PowerOutputs outputs{switches, settings};
+  Session session{settings, store, outputs, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
     store.load(settings);
+    outputs.start();
     if (identify) ask(":32#");
   }
   std::string ask(const std::string& s) {

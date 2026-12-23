@@ -153,8 +153,10 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 | 66 | set a Dew Channel | `n,<mode>[,<duty>]` | `OK#` / `ERR,7` / `ERR,14` / `ERR,19` / `ERR,21` |
 | 67 | clear the latched fault of a Dew Channel | `n` | `OK#` (the channel stays off) |
 
-- `state` of an output or channel: 0 off, 1 on, 2 latched off by overcurrent, 3 latched off by the switch (short or overtemperature), 4 not available.
-- `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it.
+- `state` of an output or channel: 0 off, 1 on, 2 latched off by overcurrent, 3 latched off by the switch (short or overtemperature), 4 not available (no 12 V). An output keeps its setting while 12 V is away and returns to it with 12 V.
+- In safe mode the box cannot check for 12 V: `:60#` then shows the switch positions and `:61` is accepted.
+- `mA` of a Power Output is empty while the firmware does not measure it.
+- `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it. An output switched off by force stays off through a reboot, the Host Output too, until the next power-on.
 - Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty.
 - Dew `mode`: 0 off, 1 manual, 2 automatic. `duty` in the reply is the duty now applied. Dew current is the current during the on-time.
 

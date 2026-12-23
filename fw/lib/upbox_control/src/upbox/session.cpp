@@ -100,6 +100,7 @@ void Session::run(int number, const char* params) {
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
     case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 58:
+    case 60:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -146,6 +147,10 @@ void Session::run(int number, const char* params) {
       return describe(params);
     case 58:
       return answer(Reply().text(refused_));
+    case 60:
+      return power_outputs();
+    case 61:
+      return answer(switch_output(params));
     default:
       return answer(Error::kUnknownCommand);
   }
@@ -155,6 +160,27 @@ protocol::Error Session::clear_error(const char* params) {
   if (std::strcmp(params, "0") != 0) return Error::kBadParameter;
   sticky_ = Error::kNone;
   return Error::kNone;
+}
+
+// Safe mode does not use the I2C bus, so it cannot tell whether 12 V is there. The outputs keep working (FW-05).
+bool Session::outputs_powered() const { return board_.power_good() || board_.safe_mode(); }
+
+void Session::power_outputs() {
+  Reply r;
+  r.text("P,").number(PowerOutputs::kCount);
+  for (int n = 1; n <= PowerOutputs::kCount; ++n) {
+    r.comma().number(static_cast<int>(outputs_.state(n, outputs_powered()))).comma();  // no current yet (#322)
+  }
+  answer(r);
+}
+
+// `n,0/1[,F]`
+protocol::Error Session::switch_output(const char* params) {
+  const bool one_digit = params[0] >= '0' && params[0] <= '9' && params[1] == ',';
+  if (!one_digit || (params[2] != '0' && params[2] != '1')) return Error::kBadParameter;
+  const bool force = std::strcmp(params + 3, ",F") == 0;
+  if (!force && params[3] != '\0') return Error::kBadParameter;
+  return outputs_.set(params[0] - '0', params[2] == '1', force, outputs_powered());
 }
 
 void Session::get(const char* name) {

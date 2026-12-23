@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "upbox/frame.h"
+#include "upbox/power_outputs.h"
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
 
@@ -48,8 +49,8 @@ class Reply {
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, Board& board)
-      : settings_(settings), store_(store), board_(board) {}
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, Board& board)
+      : settings_(settings), store_(store), outputs_(outputs), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
   void port_opened();
@@ -69,10 +70,14 @@ class Session {
   void get(const char* key);
   Error set(const char* params);
   Error clear_error(const char* params);
+  void power_outputs();
+  Error switch_output(const char* params);
+  bool outputs_powered() const;
   std::uint32_t flags() const;
 
   Settings& settings_;
   SettingsStore& store_;
+  PowerOutputs& outputs_;
   Board& board_;
   protocol::FrameParser parser_;
   bool identified_ = false;
