@@ -125,6 +125,17 @@ public class CommandInfoTests
     [InlineData("nonsense", CommandRisk.None)]
     public void Commands_that_a_user_should_confirm(string command, CommandRisk risk) => Assert.Equal(risk, CommandInfo.RiskOf(command));
 
+    /// <summary>By what PROTOCOL says the answer is: a question gives a value, everything else OK.</summary>
+    [Fact]
+    public void Only_questions_count_as_questions()
+    {
+        int[] questions = [25, 32, 33, 34, 40, 41, 46, 50, 51, 53, 57, 58, 60, 63, 65, 70, 80, 88, 90];
+        Assert.Equal(questions, CommandInfo.All.Where(c => CommandInfo.IsQuestion(":" + c.Number + "#")).Select(c => c.Number));
+        Assert.False(CommandInfo.IsQuestion(":34,0#"));
+        Assert.False(CommandInfo.IsQuestion(":99#"));
+        Assert.False(CommandInfo.IsQuestion("33"));
+    }
+
     [Theory]
     [InlineData(":61,2,1#", "2,1")]
     [InlineData(":612,1#", "2,1")]

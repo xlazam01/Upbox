@@ -14,7 +14,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     private readonly object gate = new();
     private volatile BoxSession? session;
     private volatile int users; // connected devices
-    private int watchers; // open setup dialogs
+    private volatile int watchers; // open setup dialogs
 
     public int ConnectTimeoutMs => connectTimeoutMs;
 
@@ -23,6 +23,18 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
 
     /// <summary>Whether a device of a program is connected or connecting.</summary>
     public bool IsUsed => users > 0;
+
+    /// <summary>How many devices of all programs are connected or connecting.</summary>
+    public int Users => users;
+
+    /// <summary>Whether a setup dialog is open, which keeps the port too.</summary>
+    public bool IsWatched => watchers > 0;
+
+    /// <summary>What went to the box and came back, also over earlier connections of this process.</summary>
+    public TrafficLog Traffic { get; } = new();
+
+    /// <summary>Held while the commands of one program must not mix with those of another.</summary>
+    public SemaphoreSlim Turn { get; } = new(1);
 
     /// <summary>The state of the box, or null while nobody uses or watches it. Reading it never waits.</summary>
     public BoxSnapshot? Snapshot => session?.Snapshot;
@@ -72,6 +84,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
         if (opened == null)
         {
             opened = open(chosen.Serial);
+            opened.Exchanged += Traffic.Add;
             foreach (Poll poll in OutputSettings.Polls) opened.Add(poll);
             session = opened;
         }

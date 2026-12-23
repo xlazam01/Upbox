@@ -47,9 +47,8 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `CancelAsync`, `SetSwitchName`, writing a protected output | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
-| `Action`, `CommandString`, `CommandBlind`, `CommandBool` | not implemented yet (#417) |
 
-A changed name or protection shows up within about a second, also while connected. The driver has no way to force a protected output off.
+A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
 
 ## Several programs at once
 
@@ -66,6 +65,90 @@ Windows starts one driver process for all programs, 32-bit and 64-bit, and all t
 | It is back | `Connected` is true again in all programs, without connecting again |
 | A command was interrupted by the loss | It is reported as an error. No command is ever sent again by the driver, so read the state before you repeat it |
 | A program connects again during the loss | It waits for the box, and fails after 10 s if the box stays away |
+
+## Actions and raw commands
+
+Every UpBox device has them, whichever one a program is connected to. They are the contract with the Control App ([#418](https://github.com/xlazam01/Upbox/issues/418)), and a sequence in NINA can use them too. Names and fields are only added, never changed.
+
+### CommandString
+
+`CommandString(":61,2,1#", raw)` sends one command of the [protocol](../../docs/PROTOCOL.md) and returns the answer without its `#`. `raw` makes no difference. `CommandBlind` and `CommandBool` are not implemented.
+
+| Error | When |
+|---|---|
+| `InvalidValueException` | not one complete command, or `ERR,7` |
+| `InvalidOperationException` | refused by the driver (below), or `ERR,8`, `9`, `12`, `17`, `18`, `19`, `21`, `23` |
+| `ValueNotSetException` | `ERR,14` |
+| `NotConnectedException` | not connected, or the connection was lost |
+| `DriverException` | any other error of the box, or no answer |
+
+**Two raw commands are refused and never reach the box**, in `CommandString` and in the actions:
+
+| Command | Instead |
+|---|---|
+| `:31#`, firmware update | Disconnect all programs. The Control App then updates over USB |
+| `:61,n,0,F#`, force an output off, also if it is not protected | The Control App, which asks first and uses `UpBox:ForceOutputOff`. For an output that is not protected: `:61,n,0#` |
+
+`:61,n,0#` without `F` goes to the box, which itself refuses it for a protected output (`ERR,18`).
+
+A setting changed with `:52` works for all programs. The names and the protection of the outputs show up in them within about a second. A changed setting is not saved until `:23#`.
+
+### Actions
+
+| Action | Parameter | Returns |
+|---|---|---|
+| `UpBox:Snapshot` | - | The state of the connection and the last readings, see below |
+| `UpBox:Log` | the last `seq` you have, or empty | What went to the box after that, from all programs, see below |
+| `UpBox:HaltAll` | - | A result. `:30#`; it does not wait for a sequence of another program |
+| `UpBox:ClearFaults` | - | A result. Clears the sticky error and the latched Power Outputs and Dew Channels, which stay off. Clear any other fault with its own raw command, because that can put power back on |
+| `UpBox:SetSetting` | `key,value` | A result with `keyAtFault` instead of `answer`: the setting to correct, or null |
+| `UpBox:Raw` | one command | A result |
+| `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done. If the driver refuses one of them, it sends none and returns only that result |
+| `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected. **Ask the user first**: output 1 can be the supply of this computer |
+
+- `UpBox:Snapshot` and `UpBox:Log` also work without connecting, and then open no port. The others throw `NotConnectedException` while the device or the box is not connected.
+- A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
+- **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If it stops, send `:56#`.
+- Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
+
+A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):
+
+```json
+{ "outcome": "Refused", "answer": "ERR,19", "errorCode": 19, "message": "Not available now. Check the 12 V supply, ..." }
+```
+
+`outcome` is `Done`, `Refused` by the box, `NotSent` (refused by the driver, or the connection was lost before) or `Unknown` (sent, but no answer: read the state before you repeat it). `message` is for the user and empty for `Done`.
+
+The **snapshot**:
+
+```json
+{
+  "connection": "Connected",
+  "address": "COM5",
+  "problem": null,
+  "identity": { "model": "BASE1", "firmware": "FW0.1.0", "serial": "206B35645830", "capabilities": 16 },
+  "readings": {
+    ":33#": { "answer": "S,1,0,1,0", "time": "2026-12-23T20:15:01.1234567Z" },
+    ":51,po.2.name#": { "answer": "Camera", "time": "2026-12-23T20:15:01.2345678Z" }
+  },
+  "devices": 2,
+  "setupOpen": false,
+  "driverVersion": "0.1"
+}
+```
+
+- `connection` is `Disconnected`, `Connecting`, `Connected` or `Reconnecting`. `problem` says why there is none.
+- `readings` has the last answer to each command that the driver repeats, as the box sent it (also `ERR,...`): `:33#`, `:40#`, `:60#`, and name and protection of the outputs. Ask for the others with `UpBox:Raw`. After a loss they are old: look at `time`.
+- `devices` counts the connected devices of all programs, with your own. More than your own means that another program uses the box.
+- The port is free when `devices` is 0 and `setupOpen` is false.
+
+The **log** is a list, oldest first, of the last 1000 polls and the last 1000 other commands:
+
+```json
+[{ "seq": 812, "time": "2026-12-23T20:15:01.1234567Z", "source": "Command", "command": ":52,po.2.name,Camera#", "kind": "Ok", "answer": "OK", "milliseconds": 3 }]
+```
+
+`source` is `Command`, `Poll` or `Connection`; `kind` is `Value`, `Ok`, `Error`, `NoAnswer` or `Garbage`. A `:52`, `:24` or `:55` of another program in it means: read the settings again. `seq` starts again with a new driver process. The log file has the commands that change something, not the questions.
 
 ## Setup dialog
 

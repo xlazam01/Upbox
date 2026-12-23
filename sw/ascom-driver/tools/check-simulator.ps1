@@ -72,7 +72,24 @@ try {
     Check 'the protected switch 0 cannot be written' (-not $device.CanWrite(0))
     Check 'SetSwitch(0, false) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitch(0, $false) }) -eq $notImplemented)
     Check 'SetSwitchValue(0, 0) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitchValue(0, 0) }) -eq $notImplemented)
-    Check 'CommandString throws NotImplemented' ((Get-ErrorCode { $device.CommandString(':61,1,0,F#', $true) }) -eq $notImplemented)
+    Check 'CommandString returns the answer of the box' ($device.CommandString(':32#', $true) -like 'UPBOX,*')
+    foreach ($refused in ':61,1,0,F#', ':31#') {
+        Check "CommandString($refused) throws InvalidOperation" ((Get-ErrorCode { $device.CommandString($refused, $true) }) -eq $invalidOperation)
+        Check "UpBox:Raw $refused is not sent" (($device.Action('UpBox:Raw', $refused) | ConvertFrom-Json).outcome -eq 'NotSent')
+    }
+    $actions = @($device.SupportedActions)
+    Check "SupportedActions: $($actions -join ', ')" ($actions.Count -eq 8 -and $actions -contains 'UpBox:Snapshot')
+    $second = New-Object -ComObject $progId
+    $second.Connected = $true
+    $null = $second.CommandString(':52,po.2.name,Mount#', $true)
+    Check 'a setting changed by one program shows up in the other' (Wait-Until { $device.GetSwitchName(1) -eq 'Mount' })
+    $snapshot = $device.Action('UpBox:Snapshot', '') | ConvertFrom-Json
+    Check "UpBox:Snapshot: $($snapshot.connection), $($snapshot.devices) devices" ($snapshot.connection -eq 'Connected' -and $snapshot.devices -eq 2)
+    $log = $device.Action('UpBox:Log', '') | ConvertFrom-Json
+    Check 'UpBox:Log has the command of the other program' ($log.command -contains ':52,po.2.name,Mount#')
+    Check 'UpBox:Log has none of the refused commands' (-not ($log.command | Where-Object { $_ -in ':61,1,0,F#', ':31#' }))
+    $second.Connected = $false
+    Remove-Device $second
     Check 'the protected switch 0 is still on' $device.GetSwitch(0)
     Check 'GetSwitch(3) throws InvalidValue' ((Get-ErrorCode { $device.GetSwitch(3) }) -eq $invalidValue)
     $state = @($device.DeviceState | ForEach-Object { $_.Name })

@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Globalization;
+using ASCOM;
+using UpBox.Protocol;
+
+namespace UpBox.Ascom;
+
+/// <summary>
+/// The actions of all devices, and the way of raw commands to the box. The README describes them as a contract: the
+/// Control App and the box can be of another version, so change nothing in it, only add.
+/// </summary>
+internal static class Actions
+{
+    private const string Snapshot = "UpBox:Snapshot", Traffic = "UpBox:Log", HaltAll = "UpBox:HaltAll", ClearFaults = "UpBox:ClearFaults",
+        SetSetting = "UpBox:SetSetting", RawCommand = "UpBox:Raw", RawSequence = "UpBox:RawSequence", ForceOutputOff = "UpBox:ForceOutputOff";
+
+    private const int MaxOutputs = 4;
+
+    private static readonly JsonToken Null = new("null");
+
+    public static readonly string[] Names = [Snapshot, Traffic, HaltAll, ClearFaults, SetSetting, RawCommand, RawSequence, ForceOutputOff];
+
+    /// <param name="connected">The session of the device, or its NotConnectedException.</param>
+    public static string Run(SharedBox box, Func<BoxSession> connected, string driverVersion, string name, string parameters)
+    {
+        string? action = Names.FirstOrDefault(n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return Json.Write(action switch
+        {
+            Snapshot => Describe(box, driverVersion),
+            Traffic => Describe(box.Traffic.After(LastSeen(parameters))),
+            HaltAll => Describe(Logged("Halt all", connected().HaltAllAsync())), // never waits for its turn
+            ClearFaults => Describe(Logged("Clear faults", connected().ClearFaultsAsync())),
+            SetSetting => Set(box, connected(), parameters),
+            RawCommand => Describe(Raw(box, connected(), parameters)),
+            RawSequence => Sequence(box, connected(), parameters),
+            ForceOutputOff => ForceOff(connected(), parameters),
+            _ => throw new ActionNotImplementedException(name ?? ""),
+        });
+    }
+
+    // ---------------------------------------------------------------- raw commands
+
+    /// <summary>Why the driver does not send a command that the box would take, or null.</summary>
+    public static string? WhyRefused(string command) => CommandInfo.RiskOf(command) switch
+    {
+        CommandRisk.Bootloader => "The driver does not start a firmware update. Disconnect all programs and update in the Control App.",
+        CommandRisk.ForcedOff => "The driver does not force an output off with a raw command, because it can be protected. " +
+            "Switch a protected output off in the Control App, and another one without F.",
+        _ => null,
+    };
+
+    /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way.</summary>
+    public static CommandResult Raw(SharedBox box, BoxSession session, string command) => InTurn(box, () => Send(session, command));
+
+    private static CommandResult Send(BoxSession session, string command)
+    {
+        if (WhyRefused(command) is { } why)
+        {
+            Log.Write("Raw command " + command + ": " + why);
+            return new(CommandOutcome.NotSent, "", 0, why);
+        }
+
+        Task<CommandResult> sending = session.ExecuteAsync(command);
+        return CommandInfo.IsQuestion(command) ? sending.GetAwaiter().GetResult() : Logged("Raw command " + command, sending);
+    }
+
+    /// <summary>One command per line. If one of them is refused by the driver, none is sent.</summary>
+    private static List<object> Sequence(SharedBox box, BoxSession session, string lines)
+    {
+        string[] commands = [.. lines.Split('\n').Select(l => l.Trim()).Where(l => l != "")];
+        if (commands.Length == 0) throw new InvalidValueException(RawSequence + " needs commands, one per line.");
+        foreach (string command in commands)
+        {
+            if ((Channel.WhyNotACommand(command) ?? WhyRefused(command)) is { } why)
+                return [Describe(new CommandResult(CommandOutcome.NotSent, "", 0, command + " " + why + " Nothing was sent."))];
+        }
+
+        return InTurn(box, () =>
+        {
+            var results = new List<object>();
+            foreach (string command in commands)
+            {
+                CommandResult result = Send(session, command);
+                results.Add(Describe(result));
+                if (!result.IsDone) break;
+            }
+
+            return results;
+        });
+    }
+
+    private static T InTurn<T>(SharedBox box, Func<T> act)
+    {
+        box.Turn.Wait();
+        try { return act(); }
+        finally { box.Turn.Release(); }
+    }
+
+    private static CommandResult Logged(string what, Task<CommandResult> sending)
+    {
+        CommandResult result = sending.GetAwaiter().GetResult();
+        Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
+        return result;
+    }
+
+    // ---------------------------------------------------------------- the others
+
+    private static JsonObject Set(SharedBox box, BoxSession session, string parameters)
+    {
+        int comma = parameters.IndexOf(',');
+        if (comma < 1) throw new InvalidValueException(SetSetting + " needs key,value.");
+        string key = parameters.Substring(0, comma), value = parameters.Substring(comma + 1);
+        SettingResult result = InTurn(box, () => session.Settings.SetAsync(key, value).GetAwaiter().GetResult());
+        Log.Write("Setting " + key + " = " + value + ": " + (result.IsDone ? "OK" : result.Message));
+        return new()
+        {
+            new("outcome", result.Outcome.ToString()),
+            new("errorCode", Number(result.ErrorCode)),
+            new("keyAtFault", Text(result.KeyAtFault)),
+            new("message", result.Message),
+        };
+    }
+
+    private static JsonObject ForceOff(BoxSession session, string output)
+    {
+        if (output.Length != 1 || output[0] < '1' || output[0] > '0' + MaxOutputs)
+            throw new InvalidValueException(ForceOutputOff, output, "1 to " + MaxOutputs);
+        int n = output[0] - '0';
+        return Describe(Logged("Power Output " + n + " forced off", session.ForceProtectedPowerOutputOffAsync(n)));
+    }
+
+    private static long LastSeen(string number) => number == "" ? 0
+        : long.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out long n) ? n
+        : throw new InvalidValueException(Traffic, number, "the last seq, or nothing");
+
+    // ---------------------------------------------------------------- JSON
+
+    private static JsonObject Describe(CommandResult result) => new()
+    {
+        new("outcome", result.Outcome.ToString()),
+        new("answer", result.Answer),
+        new("errorCode", Number(result.ErrorCode)),
+        new("message", result.Message),
+    };
+
+    private static JsonObject Describe(SharedBox box, string driverVersion)
+    {
+        BoxSnapshot? now = box.Snapshot;
+        var readings = new JsonObject();
+        foreach (KeyValuePair<string, Reading> r in now?.Readings ?? BoxSnapshot.NoReadings)
+            readings.Add(new(r.Key, new JsonObject { new("answer", r.Value.Answer), new("time", Time(r.Value.Time)) }));
+        return new()
+        {
+            new("connection", (now?.Connection ?? ConnectionState.Disconnected).ToString()),
+            new("address", Text(now?.Address)),
+            new("problem", Text(now?.Problem)),
+            new("identity", now?.Identity is not { } identity ? Null : new JsonObject
+            {
+                new("model", identity.Model),
+                new("firmware", identity.Firmware),
+                new("serial", identity.Serial),
+                new("capabilities", Number((uint)identity.Capabilities)),
+            }),
+            new("readings", readings),
+            new("devices", Number(box.Users)),
+            new("setupOpen", new JsonToken(box.IsWatched ? "true" : "false")),
+            new("driverVersion", driverVersion),
+        };
+    }
+
+    private static List<object> Describe(IReadOnlyList<(long Number, Traffic Traffic)> log) =>
+    [
+        .. log.Select(e => new JsonObject
+        {
+            new("seq", Number(e.Number)),
+            new("time", Time(e.Traffic.Time)),
+            new("source", e.Traffic.Source.ToString()),
+            new("command", e.Traffic.Command),
+            new("kind", e.Traffic.Reply.Kind.ToString()),
+            new("answer", e.Traffic.Reply.Text),
+            new("milliseconds", Number(e.Traffic.Milliseconds)),
+        }),
+    ];
+
+    private static object Text(string? text) => text ?? (object)Null;
+
+    private static JsonToken Number(long number) => new(number.ToString(CultureInfo.InvariantCulture));
+
+    private static string Time(DateTimeOffset time) => time.UtcDateTime.ToString("o", CultureInfo.InvariantCulture);
+}
