@@ -76,10 +76,11 @@ internal sealed class SerialLink(string port) : ILink
 
     private SerialPort Opened() => serial ?? throw new LinkException(LinkFault.Broken, port + " is not open.");
 
-    private LinkException Broken(Exception e) =>
-        new(LinkFault.Broken, "The connection on " + port + " is lost: " + e.Message, e);
+    // No text of the system in the messages: .NET Framework has it in the language of Windows. It is in the inner exception.
+    internal LinkException Broken(Exception e) =>
+        new(LinkFault.Broken, "The connection on " + port + " is lost.", e);
 
-    private LinkException CannotOpen(Exception e)
+    internal LinkException CannotOpen(Exception e)
     {
         bool windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         return FaultOf(e, windows) switch
@@ -90,7 +91,7 @@ internal sealed class SerialLink(string port) : ILink
             LinkFault.NoPermission => new(LinkFault.NoPermission, "No permission to open " + port +
                 ". Add your user to the group that owns it, usually \"dialout\", and log in again.", e),
             LinkFault.NotFound => new(LinkFault.NotFound, port + " does not exist. Is the box plugged in?", e),
-            _ => new(LinkFault.Broken, port + " cannot be opened: " + e.Message, e),
+            _ => new(LinkFault.Broken, port + " cannot be opened (error 0x" + e.HResult.ToString("X8") + ").", e),
         };
     }
 

@@ -73,6 +73,20 @@ public class LinkTests
             SerialLink.FaultOf(new UnauthorizedAccessException("", new IOException("", errno)), windows: false);
     }
 
+    [Fact]
+    public void Messages_do_not_contain_the_text_of_the_system()
+    {
+        var system = new InvalidOperationException("Port je zavřen.");
+        var link = new SerialLink("COM5");
+
+        LinkException lost = link.Broken(system), closed = link.CannotOpen(system);
+
+        Assert.Equal("The connection on COM5 is lost.", lost.Message);
+        Assert.Equal("COM5 cannot be opened (error 0x80131509).", closed.Message);
+        Assert.Same(system, lost.InnerException);
+        Assert.Same(system, closed.InnerException);
+    }
+
     [Theory]
     [InlineData("tcp://")]
     [InlineData("tcp://127.0.0.1")]
