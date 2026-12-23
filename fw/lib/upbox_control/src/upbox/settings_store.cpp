@@ -181,7 +181,7 @@ std::size_t SettingsStore::encode(const Settings& settings, Scope scope, std::ui
 void SettingsStore::begin_scope(int scope) {
   scope_ = scope;
   size_ = encode(*source_, static_cast<Scope>(scope), sequence_[scope] + 1);
-  offset_ = 0;
+  offset_ = size_ > kPage ? kPage : 0;  // page 0 last
   attempts_ = 0;
   step_ = Step::kWrite;
 }
@@ -265,8 +265,9 @@ SettingsStore::Result SettingsStore::poll(std::uint32_t now_ms) {
   }
 
   attempts_ = 0;
-  offset_ += chunk;
-  if (offset_ < size_) {
+  if (offset_ != 0) {
+    offset_ += chunk;
+    if (offset_ >= size_) offset_ = 0;
     step_ = Step::kWrite;
     return Result::kBusy;
   }

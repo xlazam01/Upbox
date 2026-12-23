@@ -421,11 +421,14 @@ void test_power_cut_or_disconnect_after_every_byte() {
 
 // Power cut at every step of the state machine and at every page: the old profile, or after the last page the new one.
 void test_power_cut_during_the_eeprom_write() {
-  for (bool two_copies : {false, true}) {
+  // What the older copy holds: another profile, the running one, or the one that is loaded now.
+  for (int older = 0; older < 3; ++older) {
     FakeEeprom before = old_box();
-    if (two_copies) {
+    if (older > 0) {
       Rig r(before);
-      r.ask(":23#");
+      if (older == 2) r.ask(load_commands());
+      send(r, ":54,Old rig,1#", kOld);
+      ASK(r, ":55," + crc_of(kOld) + "#", "OK#");
     }
     int polls = 0, kept = 0, taken = 0;
     for (int cut = 0;; ++cut) {
@@ -447,8 +450,7 @@ void test_power_cut_during_the_eeprom_write() {
       TEST_ASSERT_EQUAL_STRING("Old camera", r.settings.text(Key::po_2_name));  // applied only once all is stored
     }
     TEST_ASSERT_GREATER_THAN_INT(100, kept);
-    // The read-back of the last page, and of pages before it that hold the same bytes in the older copy already.
-    TEST_ASSERT_LESS_THAN_INT(kept / 5, taken);
+    TEST_ASSERT_LESS_THAN_INT(20, taken);  // only the read-back of the last page
   }
 }
 
@@ -470,14 +472,14 @@ void test_power_cut_inside_every_page() {
       r.feed(load_commands());
       for (int i = 0; i < 2000 && !r.session.ready(); ++i) r.session.poll(r.now++);
     }
-    // the first half of the next page
+    // the first half of the next page; page 0 is written last
     for (std::uint16_t base : {SettingsStore::kAddress[0][0], SettingsStore::kAddress[0][1]}) {
-      const std::size_t at = base + page * SettingsStore::kPage;
+      const std::size_t at = base + (page + 1) % pages * SettingsStore::kPage;
       for (std::size_t i = at; i < at + SettingsStore::kPage / 2; ++i) e.memory[i] = full.memory[i];
     }
     e.cut_after_writes = -1;
     Rig next(e);
-    const bool whole = next.ask(":57#") == new_active();  // the last page may end in its first half
+    const bool whole = next.ask(":57#") == new_active();  // half of the last page is the whole header
     TEST_ASSERT_TRUE(!whole || page == pages - 1);
     if (!whole) check_old(next);
   }

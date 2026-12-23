@@ -4,7 +4,8 @@
 // Record, little endian: magic u32, format u8, scope u8, length u16, sequence u32, crc u32, then `length`
 // bytes of entries: setting number u16, size u8, value (integers 4 bytes, text its characters).
 // The CRC-32 covers the record without the crc field.
-// A save writes the older copy and leaves the newest alone, so a power cut keeps the old set (FW-51).
+// A save writes the older copy and leaves the newest alone, so a power cut keeps the old set (FW-51). The page
+// with the header goes last: before it, the copy cannot pass for a newer one, whatever it held.
 #pragma once
 
 #include <cstddef>
