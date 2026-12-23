@@ -123,7 +123,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `po.n.inrush_ms` (1–4) | 0–500 | 100 | Overcurrent ignored this long after switch-on |
 | `po.n.name` | 0–15 characters | empty | |
 | `po.n.protect` | 0/1 | 0 (1 for output 1) | Refuse an accidental switch-off |
-| `po.n.retry` (1–4) | 0/1 | 0 | After an overcurrent trip, switch the output on again: up to three times, 30 s apart. Then it stays latched off. Never after a fault of the switch itself |
+| `po.n.retry` (1–4) | 0/1 | 0 | After an overcurrent trip, switch the output on again: up to three times, 30 s apart. Then it stays latched off. Only a clear or a power-on gives three new retries (MartinLaza, 2026-12-23, #326: "Only clear or power-on"). Never after a fault of the switch itself |
 | `po.n.trip_ma` | 200 to the rating | the rating | Rating used by the overcurrent trip. A lower value protects a smaller load |
 
 ### Box Settings (`B`)
