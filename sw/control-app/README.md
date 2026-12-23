@@ -1,0 +1,46 @@
+# UpBox Control App
+
+The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
+
+So far it has the window, the list of boxes and the connection. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Light theme](docs/light.png) | ![Dark theme](docs/dark.png) | ![Red theme](docs/red.png) |
+
+- **Boxes** lists every UpBox that is plugged in, by serial number. One click connects. The name is the one stored in the box; the app knows it after the first connection.
+- **Always visible:** Box Name, connection, 12 V, theme and *Stop all motion* (`:30#`). Firmware FW0.1.0 does not have that command yet. The app then says that nothing was stopped.
+- A box that is unplugged is waited for. The app stays on the same page.
+- Connecting, disconnecting and closing change nothing in the box.
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--box <serial>` | Connect to this box at the start |
+| `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
+| `--page <name>` | Open with this page. So far there is `boxes` |
+
+## Files on this computer
+
+In `%LOCALAPPDATA%\UpBox` on Windows and `~/.local/share/UpBox` on Linux:
+
+- `control-app.json`: the theme and the names of the boxes
+- `control-app.log`, `control-app.log.1`: connections, errors and commands of the user
+
+## Build and test
+
+```
+dotnet run --project sw/control-app/UpBox.ControlApp -- --address tcp://127.0.0.1:8732
+dotnet test sw/control-app/UpBox.ControlApp.Tests
+```
+
+On Linux the window needs `libx11-6`, `libice6`, `libsm6` and `libfontconfig1`, and your user must be in the group that owns the port, usually `dialout`.
+
+The tests run the real window without a screen. Those against the simulator are skipped unless `UPBOX_SIM` holds the path of the program. The one that looks at the pixels of the red theme runs on Windows only.
+
+## Add a page
+
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. Texts go into `Texts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+
+GPL-3.0-or-later.
