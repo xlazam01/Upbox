@@ -14,6 +14,7 @@ void cdc_stop(void);         /* leaves the bus */
 void cdc_poll(void);         /* from the main loop: sends what is queued */
 int cdc_session_begun(void); /* 1 once after a Host opened the port, changed its settings or the bus was reset.
                                 Drops everything received before that and every unsent answer. */
+int cdc_connected(void);     /* 0 while the bus is idle: cable out, or the PC asleep */
 int cdc_read(void);          /* next byte or -1 */
 uint32_t cdc_tx_free(void);
 void cdc_write(const char *data, uint32_t size); /* what does not fit is dropped: check cdc_tx_free first */

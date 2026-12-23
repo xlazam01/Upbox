@@ -58,6 +58,15 @@ bool find_setting(std::uint16_t number, Key& out) {
   return false;
 }
 
+bool valid_text(const char* text, std::size_t min, std::size_t max) {
+  const std::size_t length = std::strlen(text);
+  if (length < min || length > max) return false;
+  for (const char* c = text; *c != '\0'; ++c) {
+    if (*c < 0x20 || *c > 0x7E || std::strchr(",#:|", *c) != nullptr) return false;
+  }
+  return true;
+}
+
 Settings::Settings() {
   std::int32_t slot = 0;
   for (std::size_t i = 0; i < kSettingCount; ++i) {
@@ -78,6 +87,18 @@ void Settings::reset(Scope scope) {
   }
 }
 
+void Settings::take_profile(const Settings& from) {
+  for (std::size_t i = 0; i < kSettingCount; ++i) {
+    if (kTable[i].scope != Scope::kProfile) continue;
+    if (kTable[i].type == Type::kText) {
+      std::memcpy(texts_[values_[i]], from.texts_[from.values_[i]], sizeof texts_[0]);
+    } else {
+      values_[i] = from.values_[i];
+    }
+  }
+  profile = from.profile;
+}
+
 const char* Settings::text(Key key) const {
   return setting_def(key).type == Type::kText ? texts_[values_[index(key)]] : "";
 }
@@ -91,12 +112,8 @@ bool Settings::set_value(Key key, std::int32_t value) {
 bool Settings::set_text(Key key, const char* text) {
   const SettingDef& d = setting_def(key);
   if (d.type != Type::kText) return false;
-  const std::size_t length = std::strlen(text);
-  if (length < static_cast<std::size_t>(d.min) || length > static_cast<std::size_t>(d.max)) return false;
-  for (const char* c = text; *c != '\0'; ++c) {
-    if (*c < 0x20 || *c > 0x7E || std::strchr(",#:|", *c) != nullptr) return false;
-  }
-  std::memcpy(texts_[values_[index(key)]], text, length + 1);
+  if (!valid_text(text, static_cast<std::size_t>(d.min), static_cast<std::size_t>(d.max))) return false;
+  std::memcpy(texts_[values_[index(key)]], text, std::strlen(text) + 1);
   return true;
 }
 

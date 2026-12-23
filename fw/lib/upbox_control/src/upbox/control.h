@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "upbox/motion.h"
 #include "upbox/power_outputs.h"
 #include "upbox/session.h"
 #include "upbox/settings.h"
@@ -19,6 +20,7 @@ class HostPort {
   // True once after a Host opened the port or changed its settings. Drops everything received before that and
   // every unsent answer.
   virtual bool session_begun() = 0;
+  virtual bool connected() const = 0;  // false once the cable is out
   virtual std::size_t room() = 0;  // free space for answers
   virtual int read() = 0;          // next byte or -1
 
@@ -33,7 +35,7 @@ class Control {
         board_(board),
         store_(eeprom),
         outputs_(outputs, settings_),
-        session_(settings_, store_, outputs_, board) {}
+        session_(settings_, store_, outputs_, motion_, board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs.
   void start();
@@ -50,6 +52,7 @@ class Control {
   Settings settings_;
   SettingsStore store_;
   PowerOutputs outputs_;
+  NoMotion motion_;
   Session session_;
 };
 

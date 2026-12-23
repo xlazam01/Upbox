@@ -58,7 +58,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 
 **Missing and unknown keys.** A missing key gets the firmware's default, never the value the box had before, so one file gives the same result on every box. The app lists missing keys. An unknown key (from newer firmware) is listed too, and the user decides whether to load without it. A value out of range stops the load; nothing is clamped silently.
 
-**CRC.** The CRC identifies the content: CRC-32 (the zlib one), eight upper-case hex digits, over `key=value` plus LF for every `P` key the firmware has, in ascending order. The Host fills in missing keys with the defaults from `:53` before it computes the CRC. Name, revision and notes are not part of it.
+**CRC.** The CRC identifies the content: CRC-32 (the zlib one), eight upper-case hex digits, over `key=value` plus LF for every `P` key the firmware has, in ascending order. The Host fills in missing keys with the defaults from `:53` before it computes the CRC. Name, revision and notes are not part of it. The test vector for every program that computes it is in [`sw/protocol/testdata`](../sw/protocol/testdata/README.md).
 
 ## 3. The library folder
 

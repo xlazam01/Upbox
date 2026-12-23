@@ -2,6 +2,7 @@
 // Every setting of the box (FW-50), in ascending key order, which `:53` promises.
 // docs/PROFILES.md describes them; fw/tools/check_settings.py keeps the two equal.
 // The number identifies the setting in the EEPROM: never change or reuse one. Next free: 133.
+// 65280 is taken by the loaded profile's name, revision and CRC (settings_store.cpp).
 //
 // UPBOX_SETTING(id, key, number, scope, type, min, max, default)
 UPBOX_SETTING(box_name, "box.name", 114, kBox, kText, 0, 15, 0)
