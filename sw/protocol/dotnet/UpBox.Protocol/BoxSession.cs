@@ -200,8 +200,9 @@ public sealed class BoxSession : IDisposable
             catch (Exception e) when (e is not EndedException)
             {
                 // A mistake in this library or in a poll of the client. It must not end the program, and trying again
-                // may help, but ever more rarely.
-                string problem = "Internal error, please report it: " + e.Message;
+                // may help, but ever more rarely. The text of the exception can be in the language of Windows, so it only
+                // goes to the trace.
+                string problem = "Internal error, please report it: " + e.GetType().Name + ".";
                 Trace.TraceError("UpBox: " + e);
                 Close(problem);
                 nextAttempt = clock.ElapsedMilliseconds + pause;
