@@ -115,14 +115,13 @@ public sealed class BoxSession : IDisposable
         wake.Set();
     }
 
-    /// <summary>Starts looking for the box and returns at once. It goes on until <see cref="Disconnect"/>.</summary>
+    /// <summary>
+    /// Starts looking for the box and returns at once. It goes on until <see cref="Disconnect"/>. While it already looks,
+    /// it starts over: at once instead of after the pause, and without the box that it has found before.
+    /// </summary>
     public void Connect()
     {
-        lock (gate)
-        {
-            if (wanted) return;
-            wanted = startOver = true;
-        }
+        lock (gate) wanted = startOver = true;
 
         wake.Set();
     }
