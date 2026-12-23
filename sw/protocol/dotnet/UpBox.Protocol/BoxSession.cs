@@ -200,9 +200,9 @@ public sealed class BoxSession : IDisposable
             }
             catch (Exception e) when (e is LostException or LinkException)
             {
+                Publish(ConnectionState.Reconnecting, e.Message); // before the waiting commands end, see RunJob
                 Close(e.Message);
                 nextAttempt = clock.ElapsedMilliseconds + timing.RetryMs;
-                Publish(ConnectionState.Reconnecting, e.Message);
             }
             catch (Exception e) when (e is not EndedException)
             {
@@ -438,6 +438,9 @@ public sealed class BoxSession : IDisposable
         catch (Exception e)
         {
             result ??= inFlight ? Unanswered() : NotSent(e.Message);
+
+            // Whoever waits for the result looks at the snapshot next, and must not find a connected box there.
+            if (e is LostException or LinkException) Publish(ConnectionState.Reconnecting, e.Message);
             throw;
         }
         finally

@@ -148,7 +148,14 @@ public abstract class DeviceBase : IDisposable
         lock (gate)
         {
             if (disposed) throw new DriverException("This object was disposed.");
-            if (use != null) return use.Ready;
+            if (use is { } current)
+            {
+                // During a loss the program waits for the box again, and still counts as one user of it.
+                if (!current.Ready.IsCompleted || current.Session.Snapshot.IsConnected) return current.Ready;
+                current.Session.Connect(); // if it had given up
+                return current.Ready = Task.Run(() => Connect(current));
+            }
+
             connectError = null;
             Use mine;
             try { mine = new Use(box.Acquire()); }

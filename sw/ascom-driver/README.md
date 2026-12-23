@@ -51,6 +51,22 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 
 A changed name or protection shows up within about a second, also while connected. The driver has no way to force a protected output off.
 
+## Several programs at once
+
+Windows starts one driver process for all programs, 32-bit and 64-bit, and all their devices share one connection to the box.
+
+| When | What happens |
+|---|---|
+| The first device connects | The port is opened. `Connect()` returns at once and `Connecting` tells when it is done, `Connected = true` waits |
+| One program disconnects | Nothing changes for the others |
+| The last device disconnects | The port is free when `Disconnect()` returns, within 5 s even if the box has stopped answering |
+| A program ends or crashes without disconnecting | COM releases its devices, and they count as disconnected |
+| No program has a device any more | The process ends after about 5 s |
+| The box is unplugged or stops answering | `Connected` is false in all programs, and everything else throws `NotConnectedException` |
+| It is back | `Connected` is true again in all programs, without connecting again |
+| A command was interrupted by the loss | It is reported as an error. No command is ever sent again by the driver, so read the state before you repeat it |
+| A program connects again during the loss | It waits for the box, and fails after 10 s if the box stays away |
+
 ## Which box
 
 The first UpBox that a device connects to is remembered by its serial number, and from then on the driver uses only that one, on any USB port and with any Rig Profile. If it is not there, connecting fails after 10 s with its serial number and those of the devices with the same USB ID that are plugged in instead. They are not opened.
@@ -86,5 +102,6 @@ dotnet test sw/ascom-driver/UpBox.Ascom.Tests
 With the driver registered:
 
 - `tools/check-simulator.ps1 -Simulator <program>` uses all devices through COM against the simulator. Run it with the 32-bit PowerShell (`C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe`) too.
+- `tools/check-sharing.ps1 -Simulator <program>` runs a 32-bit and a 64-bit program at the same time, with a loss of the box and a program that crashes. With `-Box` it asks you to unplug a real box instead and switches nothing.
 - `tools/check-box.ps1` checks with a real box that it is remembered and found again, and that no other one is used. It switches nothing.
 - `tools/registry-snapshot.ps1 <file>` before `/regserver` and after `/unregserver` shows whether anything stays behind.
