@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+
+namespace UpBox.Protocol;
+
+/// <summary>The readings every session keeps in its snapshot, for <see cref="BoxSnapshot.Get{T}"/>.</summary>
+public static class Polls
+{
+    public static readonly Poll<BoxStatus> Status = new(":33#", BoxStatus.Parse);
+
+    public static readonly Poll<Housekeeping> Housekeeping = new(":40#", Protocol.Housekeeping.Parse);
+}
+
+/// <summary>What came back for a question. <see cref="Value"/> is null exactly if <see cref="Result"/> is not done.</summary>
+public sealed record Answer<T>(T? Value, CommandResult Result)
+    where T : class
+{
+    internal static Answer<T> Of(CommandResult result, Func<string, T?> parse)
+    {
+        if (!result.IsDone) return new(null, result);
+        return parse(result.Answer) is { } value ? new(value, result) : new(null, result with
+        {
+            Outcome = CommandOutcome.Unknown, Message = "The box gave an answer that this program does not understand: " + result.Answer,
+        });
+    }
+}
+
+/// <summary>The sticky error of the box, which stays until it is cleared. 0 is none.</summary>
+public sealed record StickyError(int Code)
+{
+    public string Text => Code == 0 ? "" : BoxError.Describe(Code);
+
+    internal static StickyError? Parse(string answer)
+    {
+        var f = new Fields(answer, "E", 1);
+        var error = new StickyError(f.Required(1));
+        return f.IsValid ? error : null;
+    }
+}
+
+/// <summary>Questions that are asked when needed instead of polled.</summary>
+public static class BoxQueries
+{
+    public static async Task<Answer<StickyError>> ReadStickyErrorAsync(this BoxSession session) =>
+        Answer<StickyError>.Of(await session.ExecuteAsync(":34#").ConfigureAwait(false), StickyError.Parse);
+
+    public static Task<CommandResult> ClearStickyErrorAsync(this BoxSession session) => session.ExecuteAsync(":34,0#");
+
+    public static async Task<Answer<ResetInfo>> ReadResetInfoAsync(this BoxSession session) =>
+        Answer<ResetInfo>.Of(await session.ExecuteAsync(":46#").ConfigureAwait(false), ResetInfo.Parse);
+}

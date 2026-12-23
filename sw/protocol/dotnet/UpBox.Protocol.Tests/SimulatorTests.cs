@@ -45,7 +45,6 @@ public class SimulatorTests
             session = BoxSession.ForSimulator(simulator.Address);
             session.Connect();
             Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
-            session.Add(new Poll<string>(":33#", a => a));
         }
 
         using (session)
@@ -53,5 +52,41 @@ public class SimulatorTests
             Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Connection == ConnectionState.Reconnecting, 5000));
             Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Problem?.Contains("Nothing answers") == true, 10000), session.Snapshot.Problem);
         }
+    }
+
+    [SimulatorFact]
+    public async Task Status_reset_information_and_every_setting_are_read_from_the_firmware()
+    {
+        using var simulator = new Simulator();
+        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
+        session.Connect();
+        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+
+        Assert.Equal(new BoxStatus(BoxState.Idle, 0, BoxFlags.PowerPresent, BoxFaults.None), session.Snapshot.Get(Polls.Status)!.Value);
+        Assert.Equal(new ResetInfo(ResetCauses.PowerOn | ResetCauses.ResetPin, FirmwareStage.None, false), (await session.ReadResetInfoAsync()).Value);
+        Assert.Equal(new StickyError(0), (await session.ReadStickyErrorAsync()).Value);
+        Assert.True((await session.ClearStickyErrorAsync()).IsDone);
+
+        IReadOnlyList<SettingInfo> list = (await session.Settings.ListAsync()).Value!;
+        Assert.True(list.Count > 50);
+        Assert.DoesNotContain(list, s => s.Scope == SettingScope.Unknown || s.Type == SettingType.Unknown || s.Min == null || s.Max == null);
+        Assert.Contains(new SettingInfo("box.name", SettingScope.Box, SettingType.Text, 0, 15, ""), list);
+        foreach (SettingInfo s in list) // every one can be read, and written back
+        {
+            string value = (await session.Settings.GetAsync(s.Key)).Value!;
+            Assert.Equal(s.Default, value);
+            Assert.Equal(new SettingResult(CommandOutcome.Done, 0, null, ""), await session.Settings.SetAsync(s.Key, value));
+        }
+
+        SettingResult refused = await session.Settings.SetAsync("in.trip_ma", "99999");
+        Assert.Equal((7, "in.trip_ma"), (refused.ErrorCode, refused.KeyAtFault));
+        refused = await session.Settings.SetAsync("mot.1.hold_ma", "330");
+        Assert.True(refused.IsDone);
+        refused = await session.Settings.SetAsync("mot.1.run_ma", "100");
+        Assert.Equal((22, "mot.1.hold_ma"), (refused.ErrorCode, refused.KeyAtFault));
+        refused = await session.Settings.SetAsync("no.such.key", "1");
+        Assert.Equal((7, "no.such.key"), (refused.ErrorCode, refused.KeyAtFault));
+
+        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SettingsNotSaved), 3000));
     }
 }
