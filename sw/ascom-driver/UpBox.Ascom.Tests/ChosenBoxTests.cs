@@ -143,11 +143,11 @@ public sealed class ChosenBoxTests : IDisposable
         SharedBox shared = NewProcess();
         Switch device = NewSwitch(shared);
         device.Connected = true;
-        Assert.False(shared.Forget()); // in use
+        Assert.False(shared.Choose("")); // in use
         Assert.Equal(FakeBox.Serial, chosen.Serial);
 
         device.Connected = false;
-        Assert.True(shared.Forget());
+        Assert.True(shared.Choose(""));
         Assert.Equal("", shared.ChosenSerial);
         OtherBoxOnly();
         device.Connected = true;

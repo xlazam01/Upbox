@@ -70,7 +70,7 @@ public abstract class DeviceBase : IDisposable
 
     public string DriverVersion => typeof(DeviceBase).Assembly.GetName().Version.ToString(2);
 
-    public void SetupDialog() => Server.ShowSetup(DriverInfo, box);
+    public void SetupDialog() => SetupForm.ShowFor("UpBox ASCOM Driver " + DriverVersion, box, DriverSettings.SimulatorAddress);
 
     // ---------------------------------------------------------------- connection
 

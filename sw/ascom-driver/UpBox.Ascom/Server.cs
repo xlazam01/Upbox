@@ -34,6 +34,8 @@ internal static class Server
     private static int Main(string[] args)
     {
         IsRunning = true;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
         string command = args.Length > 0 ? args[0].TrimStart('-', '/').ToLowerInvariant() : "";
         bool silent = args.Contains("/silent");
         try
@@ -57,27 +59,10 @@ internal static class Server
         }
     }
 
-    /// <summary>All there is until the setup dialog (#364): which box is used, and the way to another one.</summary>
-    public static void ShowSetup(string driverInfo, SharedBox box)
+    private static void Show(string text)
     {
-        string about = driverInfo + "\n\n", serial = box.ChosenSerial;
-        if (serial == "")
-        {
-            Show(about + "The driver uses the first UpBox that it finds on USB, and from then on only that one.");
-            return;
-        }
-
-        about += "The driver only uses the UpBox with serial number " + serial + ".\n\n";
-        if (Show(about + "Use another box from now on? The next UpBox found on USB is remembered then, so plug in only that one.",
-                MessageBoxButtons.YesNo) == DialogResult.Yes && !box.Forget())
-            Show("The box is in use. Disconnect all UpBox devices in all programs first. Nothing was changed.");
-    }
-
-    private static DialogResult Show(string text, MessageBoxButtons buttons = MessageBoxButtons.OK)
-    {
-        const MessageBoxOptions topmost = (MessageBoxOptions)0x40000; // or it opens behind the program that waits for it
-        return MessageBox.Show(text, "UpBox ASCOM Driver", buttons, MessageBoxIcon.Information,
-            buttons == MessageBoxButtons.YesNo ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1, topmost);
+        const MessageBoxOptions topmost = (MessageBoxOptions)0x40000; // or it can open behind another window
+        MessageBox.Show(text, "UpBox ASCOM Driver", MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, topmost);
     }
 
     // ---------------------------------------------------------------- serving
