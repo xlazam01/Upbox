@@ -110,6 +110,8 @@ jobs:
         run: python -m pytest -q hw/calc/tests hw/tools/parts/tests
       - name: Order gate tools (#261)
         run: python -m pytest -q hw/tools/fab/tests
+      - name: Merge gate of the conductor (#264)
+        run: python -m pytest -q .claude/skills/conductor/tests
       - name: Test the design ledger tool (#260)
         run: python -m pytest -q hw/tools/ledger/tests
       - name: Check generated schematics (REQ-SCH)
