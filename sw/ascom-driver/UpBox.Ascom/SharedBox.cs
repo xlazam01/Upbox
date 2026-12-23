@@ -12,29 +12,48 @@ namespace UpBox.Ascom;
 internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen, int connectTimeoutMs = 10000)
 {
     private readonly object gate = new();
-    private BoxSession? session;
-    private int users;
+    private volatile BoxSession? session;
+    private volatile int users; // connected devices
+    private int watchers; // open setup dialogs
 
     public int ConnectTimeoutMs => connectTimeoutMs;
 
     /// <summary>The serial number of the remembered box, or empty.</summary>
     public string ChosenSerial => chosen.Serial;
 
+    /// <summary>Whether a device of a program is connected or connecting.</summary>
+    public bool IsUsed => users > 0;
+
+    /// <summary>The state of the box, or null while nobody uses or watches it. Reading it never waits.</summary>
+    public BoxSnapshot? Snapshot => session?.Snapshot;
+
     /// <summary>Starts connecting and returns at once.</summary>
     public BoxSession Acquire()
     {
         lock (gate)
         {
-            if (session == null)
-            {
-                BoxSession opened = open(chosen.Serial);
-                foreach (Poll poll in OutputSettings.Polls) opened.Add(poll);
-                session = opened;
-            }
-
+            BoxSession opened = Open();
             users++;
-            session.Connect(); // again, if it had given up
-            return session;
+            return opened;
+        }
+    }
+
+    /// <summary>Connects for the setup dialog, which only looks and is not a program that uses the box.</summary>
+    public void Watch()
+    {
+        lock (gate)
+        {
+            Open();
+            watchers++;
+        }
+    }
+
+    public void EndWatch()
+    {
+        lock (gate)
+        {
+            watchers--;
+            CloseIfUnused();
         }
     }
 
@@ -42,10 +61,30 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     {
         lock (gate)
         {
-            if (--users > 0) return;
-            session?.Dispose();
-            session = null;
+            users--;
+            CloseIfUnused();
         }
+    }
+
+    private BoxSession Open()
+    {
+        BoxSession? opened = session;
+        if (opened == null)
+        {
+            opened = open(chosen.Serial);
+            foreach (Poll poll in OutputSettings.Polls) opened.Add(poll);
+            session = opened;
+        }
+
+        opened.Connect(); // again, if it had given up, and at once if it waits to try again
+        return opened;
+    }
+
+    private void CloseIfUnused()
+    {
+        if (users > 0 || watchers > 0) return;
+        session?.Dispose();
+        session = null;
     }
 
     /// <summary>Remembers the box of a session if there is none yet. A simulator is never remembered.</summary>
@@ -66,14 +105,20 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
         }
     }
 
-    /// <summary>The next box that is found becomes the remembered one. False, and no change, while the box is in use.</summary>
-    public bool Forget()
+    /// <summary>
+    /// Remembers another box, or with an empty serial number the next one that a device connects to. False, and no
+    /// change, while a program uses the box.
+    /// </summary>
+    public bool Choose(string serial)
     {
         lock (gate)
         {
             if (users > 0) return false;
-            Log.Write("Forgot the box " + chosen.Serial);
-            chosen.Serial = "";
+            chosen.Serial = serial;
+            Log.Write(serial == "" ? "Setup: use the first box found" : "Setup: use the box " + serial);
+            session?.Dispose();
+            session = null;
+            if (watchers > 0) Open();
             return true;
         }
     }

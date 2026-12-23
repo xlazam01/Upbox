@@ -17,6 +17,7 @@
     <!-- the assemblies of ASCOM Platform 7 with the same identity as in its GAC, so building needs no Platform -->
     <PackageReference Include="ASCOM.DeviceInterfaces" Version="7.1.2" />
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <!-- an implicit using that .NET Framework does not reference by itself -->
     <Using Remove="System.Net.Http" />
