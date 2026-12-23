@@ -30,7 +30,7 @@ public sealed class Channel(ILink link) : IDisposable
     /// Answers have no number. Only the one to <c>:32#</c> is unmistakable, so <see cref="Exchange"/> it, with
     /// <c>expect</c>, before anything else.
     /// </summary>
-    public bool OutOfStep { get; private set; }
+    public bool OutOfStep { get; internal set; }
 
     /// <exception cref="LinkException">It cannot be opened.</exception>
     public void Open()
