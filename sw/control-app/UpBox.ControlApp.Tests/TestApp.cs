@@ -27,7 +27,7 @@ public static class TestApp
 }
 
 /// <summary>A test on the UI thread of the headless app that needs the simulator (UPBOX_SIM).</summary>
-[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
+[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaUIFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
 public sealed class SimulatorWindowFactAttribute : FactAttribute
 {
     public SimulatorWindowFactAttribute()
@@ -37,7 +37,7 @@ public sealed class SimulatorWindowFactAttribute : FactAttribute
 }
 
 /// <summary>A test on the UI thread of the headless app that looks at pixels.</summary>
-[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
+[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaUIFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
 public sealed class DrawingFactAttribute : FactAttribute
 {
     public DrawingFactAttribute()
@@ -102,5 +102,19 @@ public sealed class Rig : IAsyncDisposable
     {
         Window.Close();
         await Link.Disconnect();
+    }
+}
+
+public class TestAppTests
+{
+    /// <summary>xunit leaves a test out without a word when it does not find the class that the attribute names.</summary>
+    [Theory]
+    [InlineData(typeof(SimulatorWindowFactAttribute))]
+    [InlineData(typeof(DrawingFactAttribute))]
+    public void The_tests_with_an_attribute_of_ours_are_found(Type attribute)
+    {
+        IList<object?> named = [.. attribute.GetCustomAttributesData().Single(a => a.AttributeType == typeof(XunitTestCaseDiscovererAttribute))
+            .ConstructorArguments.Select(a => a.Value)];
+        Assert.NotNull(Type.GetType(named[0] + ", " + named[1]));
     }
 }
