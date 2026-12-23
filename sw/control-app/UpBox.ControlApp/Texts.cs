@@ -26,7 +26,7 @@ public static class Texts
 
     // settings pages
     public const string Advanced = "Advanced";
-    public const string AdvancedTip = "Shows also settings that most users never need.";
+    public const string AdvancedTip = "Shows also the console, and settings that most users never need.";
     public const string SettingsPage = "Settings";
     public const string BoxSettingsPage = "Box Settings";
     public const string SettingsIntroduction = "These settings describe your rig. They belong to its Rig Profile.";
@@ -48,6 +48,22 @@ public static class Texts
     public const string LostAtPowerOff = "The box has changed settings that are not saved. They work now, but they are lost at power-off until you save.";
     public const string NotANumber = "This is not a number.";
 
+    // console page
+    public const string ConsolePage = "Console";
+    public const string ConsoleHint = "Type a command such as :33# or only 33. The arrow keys up and down bring back earlier ones.";
+    public const string Command = "Command";
+    public const string Send = "Send";
+    public const string SendAnyway = "Send anyway";
+    public const string Cancel = "Cancel";
+    public const string ShowPolling = "Show polling";
+    public const string ShowPollingTip = "Shows also what the app asks the box again and again.";
+    public const string TrafficList = "Commands and answers";
+    public const string NoTraffic = "Nothing was sent yet.";
+    public const string NoLineSelected = "Select a line to see its answer in words.";
+    public const string UnknownCommand = "Unknown command";
+    public const string NoAnswer = "no answer";
+    public const string NotUnderstood = "Not understood";
+
     // connection
     public const string NoBoxChosen = "Not connected";
     public const string Connecting = "Connecting.";
@@ -67,6 +83,22 @@ public static class Texts
     private const string OptionList = "The options are --box <serial>, --address tcp://<host>:<port> and --page <name>.";
 
     public static string ConnectedOn(string? address) => "Connected on " + address;
+
+    public static string CommandHint(CommandInfo command) =>
+        ":" + command.Number + "  " + command.Name + ". " + (command.Parameters == "" ? "No parameters." : "Parameters: " + command.Parameters);
+
+    public static string AnsweredIn(int milliseconds, bool isAnswer) => (isAnswer ? "Answered in " : "Waited ") + milliseconds + " ms";
+
+    public static string Risk(CommandRisk risk) => risk switch
+    {
+        CommandRisk.Reboot => "The box restarts and the connection is lost for a moment. Settings that are not saved are lost.",
+        CommandRisk.Bootloader => "The box stops working and waits for a firmware update. The Host Output stays on, every other output goes off. " +
+            "Settings that are not saved are lost.",
+        _ => "This switches a Power Output off even if it is protected. It stays off through a restart, until it is switched on or the next power-on. " +
+            "If this computer or its USB hub is powered by that output, the connection to the box is lost.",
+    };
+
+    public static string PageNeedsAdvanced(string page) => "The page " + page + " is shown only with " + Advanced + ".";
 
     public static string Serial(string serial) => "Serial number " + serial;
 

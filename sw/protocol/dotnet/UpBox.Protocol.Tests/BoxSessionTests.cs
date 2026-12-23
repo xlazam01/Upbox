@@ -44,6 +44,47 @@ public sealed class BoxSessionTests : IDisposable
 
     private int Count(string command) => box.Sent.Count(c => c == command);
 
+    // ---------------------------------------------------------------- traffic
+
+    [Fact]
+    public async Task All_traffic_is_reported_with_its_origin()
+    {
+        var traffic = new System.Collections.Concurrent.ConcurrentQueue<Traffic>();
+        session = new BoxSession(null, null, () => Volatile.Read(ref ports), box.Open, Fast);
+        session.Add(Status);
+        session.Exchanged += _ => throw new InvalidOperationException("a handler that fails does no harm");
+        session.Exchanged += traffic.Enqueue;
+        session.Connect();
+        Until(s => s.IsConnected);
+        box.Answers[Switch] = "ERR,19";
+        await session.ExecuteAsync(Switch);
+        box.Answers[Switch] = null;
+        await session.ExecuteAsync(Switch);
+        await session.ExecuteAsync("not a command");
+
+        Traffic[] seen = [.. traffic];
+        Assert.Equal([(TrafficSource.Connection, ":25#", "OK"), (TrafficSource.Connection, ":32#", box.Identity), (TrafficSource.Poll, ":33#", "S,1,0,1,0")],
+            seen.Take(3).Select(t => (t.Source, t.Command, t.Reply.Text)));
+        Assert.Equal([(ReplyKind.Error, "ERR,19"), (ReplyKind.NoAnswer, "")],
+            seen.Where(t => t.Source == TrafficSource.Command).Select(t => (t.Reply.Kind, t.Reply.Text)));
+        Assert.InRange(seen.Last(t => t.Source == TrafficSource.Command).Milliseconds, 250, 5000);
+        Assert.All(seen, t => Assert.InRange(DateTimeOffset.UtcNow - t.Time, TimeSpan.Zero, TimeSpan.FromSeconds(30)));
+        session.Dispose();
+        Assert.Equal(box.Sent, traffic.Select(t => t.Command)); // nothing is missing
+    }
+
+    [Theory]
+    [InlineData(":22 #")]
+    [InlineData(":31,#")]
+    public async Task A_restart_is_noticed_in_every_form_of_the_command(string command)
+    {
+        Connected();
+        box.Answers[command] = "OK";
+        ports = [];
+        Assert.True((await session!.ExecuteAsync(command)).IsDone);
+        Assert.False(session.Snapshot.IsConnected);
+    }
+
     // ---------------------------------------------------------------- connecting
 
     [Fact]
@@ -132,6 +173,23 @@ public sealed class BoxSessionTests : IDisposable
 
         Until(s => stays ? s.Problem?.Contains("not on USB") == true : s.IsConnected);
         Assert.Equal(stays ? 1 : 2, box.Openings);
+    }
+
+    [Fact]
+    public void Connecting_again_does_not_wait_for_the_next_attempt()
+    {
+        box.OpenError = new LinkException(LinkFault.InUse, "COM5 is used by another program.");
+        Start(timing: Fast with { RetryMs = 60000 });
+        Until(s => s.Problem == "COM5 is used by another program.");
+        box.OpenError = null;
+
+        session!.Connect();
+
+        Until(s => s.IsConnected);
+        session.Connect(); // changes nothing now
+        Thread.Sleep(100);
+        Assert.True(session.Snapshot.IsConnected);
+        Assert.Equal(2, box.Openings);
     }
 
     [Fact]

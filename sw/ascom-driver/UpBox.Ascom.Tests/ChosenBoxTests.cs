@@ -9,7 +9,16 @@ namespace UpBox.Ascom.Tests;
 
 internal sealed class FakeChosenBox : IChosenBox
 {
-    public string Serial { get; set; } = "";
+    private string serial = "";
+
+    /// <summary>What the ASCOM Profile fails with.</summary>
+    public Exception? Error { get; set; }
+
+    public string Serial
+    {
+        get => Error == null ? serial : throw Error;
+        set => serial = value;
+    }
 }
 
 /// <summary>The driver stays with one box, on whatever port and with whatever Rig Profile, and never takes another one.</summary>
@@ -143,11 +152,11 @@ public sealed class ChosenBoxTests : IDisposable
         SharedBox shared = NewProcess();
         Switch device = NewSwitch(shared);
         device.Connected = true;
-        Assert.False(shared.Forget()); // in use
+        Assert.False(shared.Choose("")); // in use
         Assert.Equal(FakeBox.Serial, chosen.Serial);
 
         device.Connected = false;
-        Assert.True(shared.Forget());
+        Assert.True(shared.Choose(""));
         Assert.Equal("", shared.ChosenSerial);
         OtherBoxOnly();
         device.Connected = true;

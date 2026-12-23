@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UpBox.Protocol;
@@ -15,6 +16,8 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly Preferences preferences;
     private readonly Action<Theme> applyTheme;
     private readonly SettingsViewModel[] settings;
+    private readonly ConsoleViewModel console;
+    private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
 
     public ShellViewModel(BoxConnection connection, Preferences preferences, Action<Theme> applyTheme)
@@ -24,7 +27,8 @@ public sealed partial class ShellViewModel : ObservableObject
         this.applyTheme = applyTheme;
         Boxes = new(connection, preferences);
         settings = [SettingsViewModel.ForRigProfile(connection), SettingsViewModel.ForBox(connection)];
-        Pages = [Boxes, .. settings];
+        console = new(connection);
+        pages = [Boxes, .. settings];
         IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;
@@ -39,7 +43,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public BoxesViewModel Boxes { get; }
 
-    public IReadOnlyList<Page> Pages { get; }
+    /// <summary>Those for everyone, and with <see cref="IsAdvanced"/> also the console (#314).</summary>
+    public IReadOnlyList<Page> Pages => pages;
 
     public IReadOnlyList<Theme> AllThemes { get; } = Enum.GetValues<Theme>();
 
@@ -91,6 +96,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (options.Problem != null) Tell(options.Problem, bad: true);
         if (options.Page == null) return;
         if (Pages.FirstOrDefault(p => p.Key.Equals(options.Page, StringComparison.OrdinalIgnoreCase)) is { } page) SelectedPage = page;
+        else if (console.Key.Equals(options.Page, StringComparison.OrdinalIgnoreCase)) Tell(Texts.PageNeedsAdvanced(console.Title), bad: true);
         else Tell(Texts.UnknownPage(options.Page, Pages.Select(p => p.Key)), bad: true);
     }
 
@@ -103,6 +109,13 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnIsAdvancedChanged(bool value)
     {
         foreach (SettingsViewModel page in settings) page.IsAdvanced = value;
+        if (value) pages.Add(console);
+        else
+        {
+            if (SelectedPage == console) SelectedPage = Boxes;
+            pages.Remove(console);
+        }
+
         if (preferences.Advanced == value) return;
         preferences.Advanced = value;
         preferences.Save();

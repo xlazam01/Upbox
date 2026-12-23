@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection and the settings editor. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+So far it has the window, the list of boxes, the connection, the settings editor and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
 
 | Light | Dark | Red |
 |---|---|---|
@@ -27,13 +27,25 @@ The box itself tells which settings it has, with their limits. **Settings** has 
 
 *Advanced* also shows the overcurrent limits, inrush times, dew switching frequency, acceleration, driver mode, microsteps, StallGuard threshold and servo ID. A setting that this version of the app does not know is shown by its key and can be edited too.
 
+## Console
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Console, light theme](docs/console-light.png) | ![Console, dark theme](docs/console-dark.png) | ![Console, red theme](docs/console-red.png) |
+
+Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/PROTOCOL.md) and shows the answer in words. A field or an error that this version of the app does not know is shown as it came.
+
+- Type `:33#`, or only `33`. The arrow keys up and down bring back earlier commands.
+- The list has all traffic of the app with the box, also from before the page was opened: the last 1000 commands. *Show polling* adds what the app asks again and again, and its last 1000 answers. Select a line to see its answer in full.
+- `:22#` (restart), `:31#` (bootloader) and `:61,n,0,F#` (switch off a protected output) ask first.
+
 ## Options
 
 | Option | Meaning |
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings` and `box-settings` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings` and, with *Advanced* on, `console` |
 
 ## Files on this computer
 
