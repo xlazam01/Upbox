@@ -401,11 +401,11 @@ public sealed class BoxSessionTests : IDisposable
         BoxSession s = Connected();
         bool broken = true;
         box.Answers[":60#"] = "P,0";
-        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("bad parser") : new Text(a)));
+        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("chybný parser") : new Text(a)));
 
-        Until(x => x.Connection == ConnectionState.Reconnecting && x.Problem == "Internal error, please report it: bad parser");
+        Until(x => x.Connection == ConnectionState.Reconnecting && x.Problem == "Internal error, please report it: InvalidOperationException.");
         CommandResult result = await s.ExecuteAsync(Switch);
-        Assert.Equal((CommandOutcome.NotSent, true), (result.Outcome, result.Message.Contains("bad parser")));
+        Assert.Equal((CommandOutcome.NotSent, true), (result.Outcome, result.Message.Contains("InvalidOperationException")));
 
         Volatile.Write(ref broken, false);
         Until(x => x.IsConnected);
