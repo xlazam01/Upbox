@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The ADC converts its channels in an endless scan, and DMA writes every scan into a ring. No interrupt and no work
+// for the main loop: a reader takes the mean of the ring. A fast check can look at the newest scans in it (#326).
+#pragma once
+
+#include <cstdint>
+
+namespace upbox::adc_scan {
+
+// After the clock. False if the ADC or the DMA refused; read_uv() then has no value.
+bool start();
+
+// Mean voltage on a channel over the last 44 ms, in µV, measured against the internal reference. False if the scan
+// does not run or does not include the channel.
+bool read_uv(std::uint8_t channel, std::int32_t& uv);
+
+#ifdef UPBOX_SCAN_RATE  // env g0b1_scanrate
+// Scans per second, counted over at least 5 s; 0 before that. Call it at least every 40 ms.
+std::uint32_t rate(std::uint32_t now_ms);
+#endif
+
+}  // namespace upbox::adc_scan

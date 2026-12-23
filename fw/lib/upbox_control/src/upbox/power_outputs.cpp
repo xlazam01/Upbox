@@ -5,6 +5,7 @@ namespace upbox {
 
 namespace {
 constexpr Key kProtect[PowerOutputs::kCount] = {Key::po_1_protect, Key::po_2_protect, Key::po_3_protect};
+constexpr Key kGain[PowerOutputs::kCount] = {Key::cal_po_1, Key::cal_po_2, Key::cal_po_3};
 }  // namespace
 
 void PowerOutputs::start() {
@@ -19,6 +20,22 @@ void PowerOutputs::start() {
 PowerOutputs::State PowerOutputs::state(int output, bool powered) const {
   if (!powered) return State::kNotAvailable;
   return (on_ & bit(output)) != 0 ? State::kOn : State::kOff;
+}
+
+bool PowerOutputs::current_ma(int output, bool powered, std::int32_t& ma) const {
+  switch (state(output, powered)) {
+    case State::kNotAvailable:
+      return false;
+    case State::kOff:
+      ma = 0;  // the sense pin of an output that is off carries only fault signals
+      return true;
+    case State::kOn:
+      break;
+  }
+  std::int32_t uv;
+  if (!port_.sense_uv(output, uv) || uv >= kFaultUv) return false;
+  ma = load_ma(uv, settings_.value(kGain[output - 1]));
+  return true;
 }
 
 protocol::Error PowerOutputs::set(int output, bool on, bool force, bool powered) {

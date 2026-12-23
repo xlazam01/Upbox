@@ -8,6 +8,7 @@ struct FakeOutputs : upbox::PowerOutputPort {
   std::uint8_t on = 0;
   bool valid = false;
   bool host_dropped = false;  // the Host Output was switched off at some moment
+  std::int32_t uv[3] = {-1, -1, -1};  // sense voltages, -1: not measured
   void power_on() { on = 0, valid = false; }
   void write(std::uint8_t mask) override {
     on = mask, valid = true;
@@ -16,5 +17,9 @@ struct FakeOutputs : upbox::PowerOutputPort {
   bool remembered(std::uint8_t& mask) const override {
     if (valid) mask = on;
     return valid;
+  }
+  bool sense_uv(int output, std::int32_t& value) const override {
+    value = uv[output - 1];
+    return value >= 0;
   }
 };
