@@ -5,7 +5,7 @@
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Security.Principal;
+using System.Security;
 using System.Windows.Forms;
 using ASCOM.DeviceInterface;
 using UpBox.Protocol;
@@ -152,17 +152,18 @@ internal static class Server
     /// <summary>Does it, or starts this program once more with administrator rights, which asks the user.</summary>
     private static int AsAdministrator(string[] args, bool silent, Action action)
     {
-        using (WindowsIdentity user = WindowsIdentity.GetCurrent())
+        bool elevated = args.Contains("/elevated");
+        try
         {
-            if (new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator))
-            {
-                action();
-                if (!silent) Show("Done.");
-                return 0;
-            }
+            action();
+            if (!silent) Show("Done.");
+            return 0;
+        }
+        catch (Exception e) when (!elevated && (e is UnauthorizedAccessException or SecurityException))
+        {
+            // Only trying tells: a process can be in the administrators role and still not be allowed to write.
         }
 
-        if (args.Contains("/elevated")) throw new UnauthorizedAccessException("Administrator rights are needed.");
         var again = new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args) + " /elevated") { UseShellExecute = true, Verb = "runas" };
         using Process process = Process.Start(again);
         process.WaitForExit();
