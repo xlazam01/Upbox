@@ -15,6 +15,7 @@ public sealed class ActionsTests : IDisposable
     private readonly FakeBox fake = new();
     private readonly List<Switch> devices = [];
     private readonly SharedBox shared;
+    private int pollMs = 50;
 
     public ActionsTests()
     {
@@ -31,7 +32,7 @@ public sealed class ActionsTests : IDisposable
 
         shared = new SharedBox(_ =>
         {
-            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
+            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs));
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
@@ -224,8 +225,10 @@ public sealed class ActionsTests : IDisposable
 
         Assert.Equal("S,1,0,1,0", device.CommandString(":33#", true));
         Assert.Equal("OK", device.CommandString(":61,2,1#", false));
-        Assert.Throws<MethodNotImplementedException>(() => device.CommandBlind(":30#", true));
-        Assert.Throws<MethodNotImplementedException>(() => device.CommandBool(":30#", true));
+        Assert.Equal(new MethodNotImplementedException("CommandBlind").Message,
+            Assert.Throws<MethodNotImplementedException>(() => device.CommandBlind(":30#", true)).Message);
+        Assert.Equal(new MethodNotImplementedException("CommandBool").Message,
+            Assert.Throws<MethodNotImplementedException>(() => device.CommandBool(":30#", true)).Message);
         Assert.DoesNotContain(":30#", fake.Sent);
     }
 
@@ -404,6 +407,84 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal(6, sent.Count);
     }
 
+    /// <summary>Otherwise the box answers OK to the other program, and its setting is lost with the load.</summary>
+    [Fact]
+    public async Task A_load_that_fails_is_closed_before_another_program_gets_its_turn()
+    {
+        using var failing = new ManualResetEventSlim();
+        fake.OnCommand = command =>
+        {
+            if (command != ":52,po.9.name,x#") return;
+            failing.Set();
+            Thread.Sleep(200); // time for the other one to wait for its turn
+        };
+        fake.Answers[":54,Esprit,1#"] = fake.Answers[":56#"] = fake.Answers[":52,po.2.name,Nina#"] = "OK";
+        fake.Answers[":52,po.9.name,x#"] = "ERR,7";
+        ISwitchV3 app = Connected(), nina = Connected();
+
+        Task<string> load = Task.Run(() => app.Action("UpBox:RawSequence", ":54,Esprit,1#\n:52,po.9.name,x#\n:55,00000000#"));
+        Assert.True(failing.Wait(5000));
+        Task<string> raw = Task.Run(() => nina.CommandString(":52,po.2.name,Nina#", true));
+
+        var results = (List<object>)Json.Parse(await load);
+        Assert.Equal("OK", await raw);
+        Assert.Equal([":54,Esprit,1#", ":52,po.9.name,x#", ":56#", ":52,po.2.name,Nina#"], SentByPrograms);
+        Assert.Equal(2, results.Count);
+        AssertResult(results[1], "Refused", "ERR,7", "7", BoxError.Describe(7));
+    }
+
+    [Theory]
+    [InlineData(":54,A,1#|:55,00000000#", "OK", "OK", false)]
+    [InlineData(":54,A,1#|:55,00000000#", "OK", "ERR,20", true)]
+    [InlineData(":54,A,1#|:55,00000000#", "ERR,19", "OK", false)] // the box has dropped it itself
+    [InlineData(":54,A,1#|:55,00000000#", null, "OK", true)] // it may be open
+    [InlineData(":54,A,1#|:30#", "OK", "OK", true)]
+    [InlineData(":54,A,1#|:56#", "OK", "OK", false)]
+    [InlineData(":30#|:61,2,1#", "OK", "OK", false)]
+    public void A_sequence_leaves_no_load_open(string commands, string? begin, string commit, bool closed)
+    {
+        fake.Answers[":54,A,1#"] = begin;
+        fake.Answers[":55,00000000#"] = commit;
+        fake.Answers[":56#"] = "OK";
+
+        Connected().Action("UpBox:RawSequence", commands.Replace('|', '\n'));
+
+        string[] expected = [.. commands.Split('|').Take(begin == "OK" ? 2 : 1)];
+        Assert.Equal(closed ? [.. expected, ":56#"] : expected, SentByPrograms);
+    }
+
+    [Fact]
+    public void A_connection_lost_during_a_load_is_reported_as_such()
+    {
+        fake.Answers[":54,A,1#"] = fake.Answers[":56#"] = "OK";
+        fake.OnCommand = command =>
+        {
+            if (command != ":52,po.2.name,B#") return;
+            fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
+            fake.Unplug();
+        };
+
+        var results = (List<object>)Json.Parse(Connected().Action("UpBox:RawSequence", ":54,A,1#\n:52,po.2.name,B#\n:55,00000000#"));
+
+        Assert.Equal(2, results.Count);
+        AssertResult(results[1], "Unknown", message: "may or may not");
+        Assert.DoesNotContain("load", (string)Get(results[1], "message")!);
+        Assert.DoesNotContain(":56#", fake.Sent); // closing the port drops the load
+    }
+
+    [Fact]
+    public void A_load_that_may_still_be_open_is_added_to_the_error()
+    {
+        fake.Answers[":54,A,1#"] = "OK";
+        fake.Answers[":52,po.2.name,B#"] = "ERR,7";
+        fake.Answers[":56#"] = null;
+
+        var results = (List<object>)Json.Parse(Connected().Action("UpBox:RawSequence", ":54,A,1#\n:52,po.2.name,B#"));
+
+        AssertResult(results[1], "Refused", "ERR,7", "7", BoxError.Describe(7));
+        Assert.Contains(":56#", (string)Get(results[1], "message")!);
+    }
+
     // ---------------------------------------------------------------- faults
 
     [Fact]
@@ -425,6 +506,30 @@ public sealed class ActionsTests : IDisposable
         ISwitchV3 device = Connected();
 
         AssertResult(Run(device, "UpBox:ClearFaults"), "Refused", "ERR,19", "19", BoxError.Describe(19));
+    }
+
+    [Fact]
+    public void ClearFaults_knows_a_fault_that_is_newer_than_the_last_poll()
+    {
+        pollMs = 60000;
+        ISwitchV3 device = Connected();
+        fake.Answers[":33#"] = "S,1,0,1,4";
+        fake.Answers[":62,3#"] = "OK";
+
+        AssertResult(Run(device, "UpBox:ClearFaults"), "Done", "OK");
+
+        Assert.Equal([":34,0#", ":62,3#"], SentByPrograms);
+    }
+
+    [Fact]
+    public void ClearFaults_is_not_done_when_the_box_does_not_tell_its_faults()
+    {
+        pollMs = 60000;
+        ISwitchV3 device = Connected();
+        fake.Answers[":33#"] = null;
+
+        AssertResult(Run(device, "UpBox:ClearFaults"), "Unknown", message: "did not answer");
+        Assert.Empty(SentByPrograms);
     }
 
     // ---------------------------------------------------------------- the real protocol code of the firmware

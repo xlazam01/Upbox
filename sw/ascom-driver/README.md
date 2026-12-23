@@ -100,15 +100,15 @@ A setting changed with `:52` works for all programs. The names and the protectio
 | `UpBox:Snapshot` | - | The state of the connection and the last readings, see below |
 | `UpBox:Log` | the last `seq` you have, or empty | What went to the box after that, from all programs, see below |
 | `UpBox:HaltAll` | - | A result. `:30#`; it does not wait for a sequence of another program |
-| `UpBox:ClearFaults` | - | A result. Clears the sticky error and the latched Power Outputs and Dew Channels, which stay off. Clear any other fault with its own raw command, because that can put power back on |
+| `UpBox:ClearFaults` | - | A result. Reads `:33#`, then clears the sticky error and the latched Power Outputs and Dew Channels, which stay off. Clear any other fault with its own raw command, because that can put power back on |
 | `UpBox:SetSetting` | `key,value` | A result with `keyAtFault` instead of `answer`: the setting to correct, or null |
 | `UpBox:Raw` | one command | A result |
-| `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done. If the driver refuses one of them, it sends none and returns only that result |
+| `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done, and leaves no Rig Profile load open. If the driver refuses one of them, it sends none and returns only that result |
 | `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected. **Ask the user first**: output 1 can be the supply of this computer |
 
 - `UpBox:Snapshot` and `UpBox:Log` also work without connecting, and then open no port. The others throw `NotConnectedException` while the device or the box is not connected.
 - A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
-- **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If it stops, send `:56#`.
+- **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If a sequence with `:54` ends without a successful `:55`, the driver drops the load with `:56#` before it lets them go on, and the settings that run now stay. This `:56#` is in the log, but not in the results. If it fails while the box is connected, the `message` of the last result says so, or its own result follows if all commands were done. So put the whole load into one sequence, and start again from `:54` after an error. `:58#` then still names the setting at fault, until the next `:52`.
 - Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
 
 A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):

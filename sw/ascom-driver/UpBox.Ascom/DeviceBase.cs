@@ -258,9 +258,9 @@ public abstract class DeviceBase : IDisposable
     public string Action(string actionName, string actionParameters) =>
         Actions.Run(box, () => ConnectedBox().Session, DriverVersion, actionName, actionParameters ?? "");
 
-    public void CommandBlind(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBlind) + ", use CommandString");
+    public void CommandBlind(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBlind));
 
-    public bool CommandBool(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBool) + ", use CommandString");
+    public bool CommandBool(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBool));
 
     /// <summary>Sends one command, for example <c>:33#</c>, and returns the answer of the box without its <c>#</c>.</summary>
     /// <param name="raw">Makes no difference: a command is always complete.</param>

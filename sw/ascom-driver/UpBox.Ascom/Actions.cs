@@ -17,6 +17,8 @@ internal static class Actions
 
     private const int MaxOutputs = 4;
 
+    private const int BeginLoad = 54, CommitLoad = 55, DropLoad = 56;
+
     private static readonly JsonToken Null = new("null");
 
     public static readonly string[] Names = [Snapshot, Traffic, HaltAll, ClearFaults, SetSetting, RawCommand, RawSequence, ForceOutputOff];
@@ -65,7 +67,10 @@ internal static class Actions
         return CommandInfo.IsQuestion(command) ? sending.GetAwaiter().GetResult() : Logged("Raw command " + command, sending);
     }
 
-    /// <summary>One command per line. If one of them is refused by the driver, none is sent.</summary>
+    /// <summary>
+    /// One command per line. If one of them is refused by the driver, none is sent. It leaves no load of a Rig Profile
+    /// open: the box would put the next setting of another program into it, answer OK and lose it.
+    /// </summary>
     private static List<object> Sequence(SharedBox box, BoxSession session, string lines)
     {
         string[] commands = [.. lines.Split('\n').Select(l => l.Trim()).Where(l => l != "")];
@@ -78,16 +83,35 @@ internal static class Actions
 
         return InTurn(box, () =>
         {
-            var results = new List<object>();
+            var results = new List<CommandResult>();
+            bool loadOpen = false;
             foreach (string command in commands)
             {
                 CommandResult result = Send(session, command);
-                results.Add(Describe(result));
+                results.Add(result);
+                loadOpen = CommandInfo.Find(command)?.Number switch
+                {
+                    BeginLoad => result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown, // a refused one drops the load before it
+                    CommitLoad or DropLoad => loadOpen && !result.IsDone,
+                    _ => loadOpen,
+                };
                 if (!result.IsDone) break;
             }
 
-            return results;
+            if (loadOpen) CloseLoad(session, results);
+            return results.Select(Describe).ToList<object>();
         });
+    }
+
+    /// <summary>What went wrong before stays the result. A lost connection has closed the load already.</summary>
+    private static void CloseLoad(BoxSession session, List<CommandResult> results)
+    {
+        CommandResult closed = Logged("Drop the unfinished Rig Profile load", session.DropProfileLoadAsync());
+        if (closed.IsDone || !session.Snapshot.IsConnected) return;
+
+        CommandResult last = results[results.Count - 1];
+        if (last.IsDone) results.Add(closed);
+        else results[results.Count - 1] = last with { Message = last.Message + " The load of the Rig Profile may still be open: send :56#." };
     }
 
     private static T InTurn<T>(SharedBox box, Func<T> act)
