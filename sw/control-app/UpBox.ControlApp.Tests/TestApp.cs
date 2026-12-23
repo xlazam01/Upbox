@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using UpBox.ControlApp.Tests;
+using UpBox.Protocol;
+using Xunit.Sdk;
+
+[assembly: AvaloniaTestApplication(typeof(TestApp))]
+
+namespace UpBox.ControlApp.Tests;
+
+public static class TestApp
+{
+    /// <summary>Drawing for real needs system libraries that a Linux test runner may not have.</summary>
+    public static bool Draws { get; } = OperatingSystem.IsWindows();
+
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        AppBuilder builder = AppBuilder.Configure<App>().UseHeadless(new() { UseHeadlessDrawing = !Draws });
+        return Draws ? builder.UseSkia().WithInterFont() : builder;
+    }
+}
+
+/// <summary>A test on the UI thread of the headless app that needs the simulator (UPBOX_SIM).</summary>
+[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
+public sealed class SimulatorWindowFactAttribute : FactAttribute
+{
+    public SimulatorWindowFactAttribute()
+    {
+        if (string.IsNullOrEmpty(UpBox.Protocol.Tests.Simulator.Program)) Skip = "UPBOX_SIM is not set to the simulator program";
+    }
+}
+
+/// <summary>A test on the UI thread of the headless app that looks at pixels.</summary>
+[XunitTestCaseDiscoverer("Avalonia.Headless.XUnit.AvaloniaFactDiscoverer", "Avalonia.Headless.XUnit")] // AvaloniaFact is sealed
+public sealed class DrawingFactAttribute : FactAttribute
+{
+    public DrawingFactAttribute()
+    {
+        if (!TestApp.Draws) Skip = "draws on Windows only";
+    }
+}
+
+/// <summary>The real window with the real connection. Nothing is kept on disk unless a folder is given.</summary>
+public sealed class Rig : IAsyncDisposable
+{
+    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, BoxSession>? open = null)
+    {
+        Link = new(open ?? (target => target.Open()), new Log(folder));
+        Preferences = Preferences.Load(folder);
+        Shell = new(Link, Preferences, theme => Themes.Apply(Application.Current!, theme));
+        Window = new() { DataContext = Shell };
+        Window.Show();
+        Shell.Start(options ?? new());
+    }
+
+    public BoxConnection Link { get; }
+
+    public Preferences Preferences { get; }
+
+    public ShellViewModel Shell { get; }
+
+    public MainWindow Window { get; }
+
+    /// <summary>Waits without blocking the UI thread.</summary>
+    public static async Task Until(Func<bool> condition, string what, int withinMs = 10000)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!condition())
+        {
+            Assert.True(waited.ElapsedMilliseconds < withinMs, "not within " + withinMs + " ms: " + what);
+            await Task.Delay(10);
+        }
+    }
+
+    public Task UntilConnected() => Until(() => Shell.IsConnected, "connected");
+
+    /// <summary>A click with the mouse on a button that is there and enabled.</summary>
+    public void Click(string text)
+    {
+        Window.UpdateLayout();
+        Button button = Window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == text);
+        Assert.True(button.IsEffectivelyEnabled, text + " is disabled");
+        Click(button);
+    }
+
+    public void Click(Control control)
+    {
+        // a drop-down list is a window of its own, except where the platform draws it in the same one
+        var top = TopLevel.GetTopLevel(control)!;
+        Point middle = control.TranslatePoint(new(control.Bounds.Width / 2, control.Bounds.Height / 2), top)!.Value;
+        top.MouseDown(middle, MouseButton.Left);
+        top.MouseUp(middle, MouseButton.Left);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Window.Close();
+        await Link.Disconnect();
+    }
+}
