@@ -61,7 +61,7 @@ class SimBoard final : public upbox::Board {
 };
 
 // The switches of the Power Outputs. They remember their state until the program ends, like the box until it loses
-// power.
+// power. Each has a fixed load.
 class SimOutputs final : public upbox::PowerOutputPort {
  public:
   void write(std::uint8_t on) override { on_ = on; }
@@ -69,8 +69,13 @@ class SimOutputs final : public upbox::PowerOutputPort {
     if (on_) on = *on_;
     return on_.has_value();
   }
+  bool sense_uv(int output, std::int32_t& uv) const override {
+    uv = kLoadMa[output - 1] * 15000 / 148;  // the inverse of upbox::load_ma
+    return true;
+  }
 
  private:
+  static constexpr std::int32_t kLoadMa[upbox::PowerOutputs::kCount] = {1500, 800, 300};
   std::optional<std::uint8_t> on_;
 };
 

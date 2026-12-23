@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Issue #319, Power Outputs. Tests marked `outputs` switch outputs 2 and 3, on a real box only with --switch-outputs.
+"""Issues #319 and #322, Power Outputs. Tests marked `outputs` switch outputs 2 and 3, on a real box only with --switch-outputs.
 
 No test switches the Host Output off.
 """
@@ -48,6 +48,13 @@ def test_without_12_v(box, powered):  # FW-08
     assert states(box) == [4, 4, 4]
     for command in (":61,1,1#", ":61,2,1#", ":61,2,0#", ":61,3,1#"):
         assert box.ask(command) == "ERR,19"
+
+
+def test_currents(box, with_12_v):  # an output that is off has 0, one that is on has a value
+    fields = box.do(":60#").split(",")[2:]
+    for state, ma in zip(fields[::2], fields[1::2]):
+        assert state in "01"
+        assert ma == "0" if state == "0" else 0 <= int(ma) < 10000
 
 
 def test_bad_commands(box):

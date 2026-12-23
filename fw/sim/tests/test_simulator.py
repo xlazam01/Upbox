@@ -43,17 +43,24 @@ def test_outputs_follow_boot_after_a_start_and_keep_their_state_after_a_restart(
     file = tmp_path / "eeprom.bin"
     sim = start("--eeprom", file)
     with UpBox(sim.address) as box:
-        assert box.do(":60#") == "P,3,1,,0,,0,"
+        assert box.do(":60#") == "P,3,1,1500,0,0,0,0"
         assert box.ask(":61,1,0#") == "ERR,18"
         box.do(":52,po.2.boot,1#")
         box.do(":23#", 3)
         box.do(":61,3,1#")
         box.do(":22#")
     with UpBox(sim.address) as box:
-        assert box.do(":60#") == "P,3,1,,0,,1,"
+        assert box.do(":60#") == "P,3,1,1500,0,0,1,300"
     sim.kill()
     with UpBox(start("--eeprom", file).address) as box:
-        assert box.do(":60#") == "P,3,1,,1,,0,"
+        assert box.do(":60#") == "P,3,1,1500,1,800,0,0"
+
+
+def test_the_current_follows_its_gain(start):
+    with UpBox(start().address) as box:
+        box.do(":61,2,1#")
+        box.do(":52,cal.po.2,1050#")
+        assert box.do(":60#") == "P,3,1,1500,1,840,0,0"
 
 
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):

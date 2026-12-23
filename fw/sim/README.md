@@ -32,6 +32,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - One Host at a time, like a serial port. A second connection is closed after half a second.
 - `:22#` answers, hangs up and starts again at once. `:31#` does the same: there is no bootloader, so it looks like an update to the same firmware.
 - The Power Outputs keep their state through `:22#` and `:31#`. A start of the program is a power-on, so they follow `po.n.boot`.
+- Each Power Output has a fixed load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`.
 - It always has 12 V and a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.
 

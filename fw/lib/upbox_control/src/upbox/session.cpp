@@ -169,7 +169,9 @@ void Session::power_outputs() {
   Reply r;
   r.text("P,").number(PowerOutputs::kCount);
   for (int n = 1; n <= PowerOutputs::kCount; ++n) {
-    r.comma().number(static_cast<int>(outputs_.state(n, outputs_powered()))).comma();  // no current yet (#322)
+    r.comma().number(static_cast<int>(outputs_.state(n, outputs_powered()))).comma();
+    std::int32_t ma;
+    if (outputs_.current_ma(n, outputs_powered(), ma)) r.number(ma);
   }
   answer(r);
 }
