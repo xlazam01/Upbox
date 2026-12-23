@@ -6,20 +6,26 @@
 
 struct FakeOutputs : upbox::PowerOutputPort {
   std::uint8_t on = 0;
+  std::uint16_t memory = 0;
   bool valid = false;
   bool host_dropped = false;  // the Host Output was switched off at some moment
   std::int32_t uv[3] = {-1, -1, -1};  // sense voltages, -1: not measured
+  int locks = 0;
   void power_on() { on = 0, valid = false; }
   void write(std::uint8_t mask) override {
-    on = mask, valid = true;
+    on = mask;
     if ((mask & 1) == 0) host_dropped = true;
   }
-  bool remembered(std::uint8_t& mask) const override {
-    if (valid) mask = on;
+  void remember(std::uint16_t state) override { memory = state, valid = true; }
+  bool remembered(std::uint16_t& state) const override {
+    if (valid) state = memory;
     return valid;
   }
   bool sense_uv(int output, std::int32_t& value) const override {
     value = uv[output - 1];
     return value >= 0;
   }
+  bool sense_now_uv(int output, std::int32_t& value) const override { return sense_uv(output, value); }
+  void lock() override { ++locks; }
+  void unlock() override { --locks; }
 };

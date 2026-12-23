@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Power Outputs of the Base Unit: which are on, at power-up and by command (FW-02, FW-03, FW-08), and their
-// currents.
+// The Power Outputs of the Base Unit: which are on, at power-up and by command (FW-02, FW-03, FW-08), their currents,
+// and what switches them off by itself: overcurrent and the fault signal of the switch (FW-10 to FW-12).
 #pragma once
 
 #include <cstdint>
@@ -14,10 +14,17 @@ namespace upbox {
 // Power Output 1.
 class PowerOutputPort {
  public:
-  virtual void write(std::uint8_t on) = 0;              // sets the switches and remembers them
-  virtual bool remembered(std::uint8_t& on) const = 0;  // the last write() before the reset; false after a power-on
-  // Voltage on the switch's current-sense resistor, averaged. False if it is not measured.
+  virtual void write(std::uint8_t on) = 0;  // sets the switches
+  // The low bits of `state` are the outputs to switch on right after a reset, before remembered() is asked.
+  virtual void remember(std::uint16_t state) = 0;
+  virtual bool remembered(std::uint16_t& state) const = 0;  // of the last remember(); false after a power-on
+  // Voltage on the switch's current-sense resistor: the mean over some 40 ms, to show, and over the last
+  // millisecond or two, to act on. False if it is not measured.
   virtual bool sense_uv(int output, std::int32_t& uv) const = 0;
+  virtual bool sense_now_uv(int output, std::int32_t& uv) const = 0;
+  // Keeps PowerOutputs::tick() out while the main loop changes something. Not nested.
+  virtual void lock() = 0;
+  virtual void unlock() = 0;
 
  protected:
   ~PowerOutputPort() = default;
@@ -29,33 +36,70 @@ constexpr std::int32_t load_ma(std::int32_t uv, std::int32_t gain) {
   return static_cast<std::int32_t>((std::int64_t{uv} * 148 * gain + 7500000) / 15000000);
 }
 
+// The load is above `tenths` / 10 of `trip_ma`. Without a division, for the interrupt. The products reach 5.9e12 and
+// 1.35e12, so both need 64 bits.
+constexpr bool overload(std::int32_t uv, std::int32_t gain, std::int32_t trip_ma, std::int32_t tenths) {
+  return std::int64_t{uv} * 148 * gain * 10 > std::int64_t{trip_ma} * tenths * 15000000;
+}
+
 class PowerOutputs {
  public:
   static constexpr int kCount = 3;  // 1 is the Host Output; 4 is on the Extension Module
 
-  enum class State : std::uint8_t { kOff = 0, kOn = 1, kNotAvailable = 4 };  // as in `:60#`
+  enum class State : std::uint8_t { kOff = 0, kOn = 1, kOvercurrent = 2, kSwitchFault = 3, kNotAvailable = 4 };  // `:60#`
 
   PowerOutputs(PowerOutputPort& port, const Settings& settings) : port_(port), settings_(settings) {}
 
   void start();  // once, after the settings were read
 
-  // `powered`: 12 V reaches the switches.
+  // Every millisecond, on the box from an interrupt; does nothing before start(). A trip acts here, so a main loop
+  // that is busy does not delay it. `powered`: 12 V reaches the switches.
+  void tick(std::uint32_t now_ms, bool powered);
+
   State state(int output, bool powered) const;
+  std::uint8_t latched() const;  // bit 0: Power Output 1 is latched off, also while it waits for a retry
   // 0 while the output is off. False if there is no value: no 12 V, not measured, or the switch signals a fault.
   bool current_ma(int output, bool powered, std::int32_t& ma) const;
-  // `force` switches a protected output off.
+  // `force` switches a protected output off. Switching a latched output off only ends its retries.
   protocol::Error set(int output, bool on, bool force, bool powered);
+  protocol::Error clear(int output);  // the output stays off, and has all its retries again
 
  private:
+  static constexpr std::uint32_t kFastMs = 10;    // above 1.5 times `trip_ma`
+  static constexpr std::uint32_t kSlowMs = 2000;  // above 1.1 times
+  static constexpr std::uint32_t kClearMs = 100;  // IN low, for the switch to forget its own latch (FW-12)
+  static constexpr std::uint32_t kRetryMs = 30000;
+  static constexpr std::uint8_t kRetries = 3;
+
   // From here on the sense voltage is the switch's fault signal, not a load. PO-05 puts it above 2.9 V, and 9 A, the
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
 
+  struct Channel {
+    std::uint8_t retries = 0;      // used since the last clear
+    bool clearing = false;         // IN stays low, whatever was commanded
+    std::uint32_t since_ms = 0;    // on: the switch-on. Latched: the trip. Clearing: the clear
+    std::uint32_t below_fast = 0;  // the last time the current was not above the stage
+    std::uint32_t below_slow = 0;
+  };
+
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }
+
+  void judge(int output, std::uint32_t now_ms, bool powered);
+  void switch_on(int output, std::uint32_t now_ms);
+  void latch(int output, std::uint8_t& kind, std::uint32_t now_ms);
+  void write();
+  void remember();
 
   PowerOutputPort& port_;
   const Settings& settings_;
-  std::uint8_t on_ = 0;
+  bool started_ = false;
+  bool ticked_ = false;
+  std::uint32_t now_ms_ = 0;  // of the last tick
+  std::uint8_t on_ = 0;       // as commanded, without the latched ones
+  std::uint8_t overcurrent_ = 0;
+  std::uint8_t switch_fault_ = 0;
+  Channel channels_[kCount];
 };
 
 }  // namespace upbox

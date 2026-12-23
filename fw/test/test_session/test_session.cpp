@@ -113,12 +113,12 @@ void test_get_set_errors() {
 void test_describe_lists_every_setting() {
   FakeEeprom e;
   Rig r(e);
-  ASK(r, ":50#", "N,132,1#");
+  ASK(r, ":50#", "N,136,1#");
   ASK(r, ":53,0#", "box.name,B,t,0,15,#");
-  ASK(r, ":53,132#", "ERR,7#");
+  ASK(r, ":53,136#", "ERR,7#");
   ASK(r, ":53,-1#", "ERR,7#");
   ASK(r, ":53#", "ERR,7#");
-  for (int i = 0; i < 132; ++i) {
+  for (int i = 0; i < 136; ++i) {
     const std::string line = r.ask(":53," + std::to_string(i) + "#");
     TEST_ASSERT_EQUAL_INT(5, std::count(line.begin(), line.end(), ','));
   }

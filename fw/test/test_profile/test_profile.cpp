@@ -130,8 +130,8 @@ void test_crc_matches_the_stored_vector() {
 
 // The values the .NET library tests against (#381): the defaults, and the example of PROFILES section 2.
 void test_crc_matches_the_net_library() {
-  TEST_ASSERT_EQUAL_STRING("D8ACC473", crc_of({}).c_str());
-  TEST_ASSERT_EQUAL_STRING("31D9B1C2", crc_of({{"dew.1.name", "Main scope"}, {"dew.1.offset", "30"},
+  TEST_ASSERT_EQUAL_STRING("4CFA4671", crc_of({}).c_str());
+  TEST_ASSERT_EQUAL_STRING("5B372822", crc_of({{"dew.1.name", "Main scope"}, {"dew.1.offset", "30"},
                                                {"mot.1.max", "60000"}, {"mot.1.name", "Esprit focuser"},
                                                {"mot.1.run_ma", "800"}, {"po.2.boot", "1"},
                                                {"po.2.name", "Camera"}, {"po.2.protect", "1"}}).c_str());

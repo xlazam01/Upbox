@@ -17,16 +17,23 @@ def pytest_addoption(parser):
 
 class Simulator:
     def __init__(self, program, *args):
-        self.process = subprocess.Popen([program, "--port", "0", *args], stdout=subprocess.PIPE, text=True)
+        self.process = subprocess.Popen([program, "--port", "0", *args], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, text=True)
         self.greeting = self.process.stdout.readline()
         self.address = next((w for w in self.greeting.split() if w.startswith("socket://127.")), None)
         assert self.address, f"no address in {self.greeting!r}"
         self.port = int(self.address.rpartition(":")[2])
 
+    def line(self, text):
+        """A load or a fault (sim/README.md)."""
+        self.process.stdin.write(text + "\n")
+        self.process.stdin.flush()
+
     def kill(self):
         self.process.kill()  # no chance to tidy up: the same as pulling the plug
         self.process.wait()
         self.process.stdout.close()
+        self.process.stdin.close()
 
 
 @pytest.fixture(scope="session")

@@ -15,7 +15,7 @@ What the UpBox v1 firmware does and how it is built. The Host's view is [PROTOCO
 | OpenWheel family protocol, settings by key | ADR 0014 |
 | One Rig Profile in the box, library in files on the Host, device IDs stay with the hardware | ADR 0015 |
 | Outputs keep their state when the Host disconnects; no Host watchdog | [#9](https://github.com/xlazam01/Upbox/issues/9) |
-| Faults latch off and wait for the Host; no automatic retry (the fan has three) | [#10](https://github.com/xlazam01/Upbox/issues/10), FN-08 |
+| Faults latch off and wait for the Host; no automatic retry (the fan has three). Exception, off by default: a Power Output can retry after an overcurrent trip (FW-12) | [#10](https://github.com/xlazam01/Upbox/issues/10), FN-08; exception: [#311](https://github.com/xlazam01/Upbox/issues/311) Q20, MartinLaza, 2026-12-22 |
 | Temperature compensation of focusers stays in the client | [#5](https://github.com/xlazam01/Upbox/issues/5) |
 | Dew heating is reduced before the input latch acts (FW-14) | MartinLaza, 2026-12-22 |
 | Motor heat limit from the measured inside air, in place of the fixed rest of ST-14, which allows such a model (FW-33) | MartinLaza, 2026-12-22 |
@@ -44,9 +44,9 @@ What the UpBox v1 firmware does and how it is built. The Host's view is [PROTOCO
 
 | ID | Summary | Requirement | Check |
 |---|---|---|---|
-| FW-10 | Two-stage overcurrent trip per output. | A channel SHALL latch off above 1.5 × `trip_ma` for 10 ms, or above 1.1 × `trip_ma` for 2 s, ignoring `inrush_ms` after switch-on. Every channel SHALL be sampled at 1 kHz or faster. | UNIT + HIL |
+| FW-10 | Two-stage overcurrent trip per output. | A channel SHALL latch off above 1.5 × `trip_ma` for 10 ms, or above 1.1 × `trip_ma` for 2 s, ignoring `inrush_ms` after switch-on, or after 12 V came to an output that is on. Every channel SHALL be sampled at 1 kHz or faster. | UNIT + HIL |
 | FW-11 | A switch fault is told apart from a load. | A sense voltage above the load range (PO-05) SHALL latch the channel off as a switch fault, at once. | UNIT + HIL |
-| FW-12 | Faults wait for the user. | A latched channel SHALL stay off until cleared; clearing holds the input low for at least 100 ms and leaves the channel off. | UNIT |
+| FW-12 | Faults wait for the user. | A latched channel SHALL stay off until cleared; clearing holds the input low for at least 100 ms and leaves the channel off. With `po.n.retry` on, a Power Output latched by overcurrent SHALL come on again by itself, 30 s after the trip and at most three times, then stay latched. A clear or a power-on gives three new retries. A switch fault (FW-11) SHALL never be retried. | UNIT |
 | FW-13 | Input warning and latch. | The firmware SHALL warn above `in.warn_ma` and switch the input stage off above `in.trip_ma` for 2 s. It SHALL also hold it off outside 10.0–15.5 V, with the recovery levels 10.8 V and 15.0 V. | UNIT + HIL |
 | FW-14 | Dew heating gives way first. | When the input passes `in.warn_ma`, the firmware SHALL reduce the total dew duty until the current is below it, before the latch can act, and report it. | UNIT + SIM |
 | FW-15 | Input current corrected for calibration and temperature. | The input current SHALL use the board's gain and the −0.0122 %/K copper correction (IP-10). | UNIT + HIL |

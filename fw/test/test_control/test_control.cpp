@@ -53,10 +53,23 @@ struct Rig {
     board.sent.clear();
     host.bytes += s;
     do {
-      control.poll(now++, true);
+      control.poll(now, true);
+      control.tick(now++);
     } while (!control.bus_idle() || !host.bytes.empty());
     return board.sent;
   }
+  void run(std::uint32_t ms) {
+    for (; ms > 0; --ms) control.tick(now++);
+  }
+  // Milliseconds until the switch of `output` is off, or on, or `limit`.
+  std::uint32_t off_after(int output, std::uint32_t limit) { return changes_after(output, 0, limit); }
+  std::uint32_t on_after(int output, std::uint32_t limit) { return changes_after(output, 1, limit); }
+  std::uint32_t changes_after(int output, int to, std::uint32_t limit) {
+    std::uint32_t ms = 0;
+    for (; ms < limit && (switches.on >> (output - 1) & 1) != to; ++ms) run(1);
+    return ms;
+  }
+  void load(int output, std::int32_t ma) { switches.uv[output - 1] = static_cast<std::int32_t>(std::int64_t{ma} * 15000 / 148) + 1; }
 };
 
 void test_settings_survive_a_restart() {
@@ -183,10 +196,11 @@ void test_output_currents() {
   r.switches.uv[2] = 3100000;  // a fault signal on an output that is off
   ASK(r, ":60#", "P,3,1,5000,1,0,0,0#");
   ASK(r, ":61,3,1#:60#", "OK#P,3,1,5000,1,0,1,#");  // on: the switch signals a fault, so the current is not known
+  ASK(r, ":60#", "P,3,1,5000,1,0,3,0#");            // a moment later it is latched off
   r.switches.uv[2] = 1999999;
-  ASK(r, ":60#", "P,3,1,5000,1,0,1,19733#");
-  r.switches.uv[2] = 2000000;
-  ASK(r, ":60#", "P,3,1,5000,1,0,1,#");
+  r.ask(":62,3#");
+  r.run(100);
+  ASK(r, ":61,3,1#:60#", "OK#P,3,1,5000,1,0,1,19733#");
   r.board.power = false;
   ASK(r, ":60#", "P,3,4,,4,,4,#");
 }
@@ -288,6 +302,362 @@ void test_safe_mode_keeps_the_outputs_working() {
   TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
 }
 
+// --- overcurrent trip, switch fault and clearing (FW-10 to FW-12)
+
+constexpr std::uint32_t kWait = 30000;  // between a trip and the retry
+
+// 12 V, no load, everything on and past its inrush time.
+struct Loaded : Rig {
+  explicit Loaded(FakeEeprom& e) : Rig(e) { begin(); }
+  Loaded(FakeEeprom& e, FakeOutputs& s) : Rig(e, s) { begin(); }
+  void begin() {
+    for (int n = 1; n <= 3; ++n) load(n, 0);
+    ask(":32#:61,2,1#:61,3,1#");
+    run(200);
+  }
+};
+
+void test_overload_is_judged_without_rounding_or_overflow() {
+  TEST_ASSERT_FALSE(overload(0, 1200, 200, 11));
+  // 3 A: 1.1 times is 334459.4 uV, 1.5 times is 456081.1 uV
+  TEST_ASSERT_FALSE(overload(334459, 1000, 3000, 11));
+  TEST_ASSERT_TRUE(overload(334460, 1000, 3000, 11));
+  TEST_ASSERT_FALSE(overload(456081, 1000, 3000, 15));
+  TEST_ASSERT_TRUE(overload(456082, 1000, 3000, 15));
+  TEST_ASSERT_TRUE(overload(380068, 1200, 3000, 15));  // a gain moves the limit
+  TEST_ASSERT_FALSE(overload(380067, 1200, 3000, 15));
+  // the largest values: 3.3 V * 148 * 1200 * 10 = 5.9e12, and 6 A * 15 * 15e6 = 1.35e12
+  TEST_ASSERT_TRUE(overload(3300000, 1200, 6000, 15));
+  TEST_ASSERT_FALSE(overload(912162, 1000, 6000, 15));
+  TEST_ASSERT_TRUE(overload(912163, 1000, 6000, 15));
+}
+
+void test_both_stages_trip_in_time() {
+  const std::int32_t rating[] = {5000, 3000, 3000};
+  for (int n = 1; n <= 3; ++n) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(n, rating[n - 1] * 110 / 100 - 5);  // below both
+    TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(n, 20000));
+    r.load(n, rating[n - 1] * 110 / 100 + 5);
+    TEST_ASSERT_UINT32_WITHIN(5, 2000, r.off_after(n, 20000));
+    TEST_ASSERT_EQUAL_HEX8(7 & ~(1 << (n - 1)), r.switches.on);  // only this one
+
+    FakeEeprom other;
+    Loaded s(other);
+    s.load(n, rating[n - 1] * 150 / 100 - 5);
+    TEST_ASSERT_EQUAL_UINT32(1000, s.off_after(n, 1000));
+    s.load(n, rating[n - 1] * 150 / 100 + 5);
+    TEST_ASSERT_UINT32_WITHIN(1, 10, s.off_after(n, 1000));
+    TEST_ASSERT_EQUAL_HEX8(7 & ~(1 << (n - 1)), s.switches.on);
+  }
+}
+
+void test_short_peaks_do_not_add_up() {
+  FakeEeprom e;
+  Loaded r(e);
+  for (int i = 0; i < 100; ++i) {
+    r.load(2, 9000);
+    r.run(9);
+    r.load(2, 1000);
+    r.run(1);
+  }
+  for (int i = 0; i < 3; ++i) {
+    r.load(2, 3600);
+    r.run(1900);
+    r.load(2, 3000);
+    r.run(1);
+  }
+  ASK(r, ":60#", "P,3,1,0,1,3000,1,0#");
+}
+
+void test_the_trip_follows_its_settings() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(2, 1200);
+  r.run(3000);
+  ASK(r, ":52,po.2.trip_ma,1000#", "OK#");
+  TEST_ASSERT_UINT32_WITHIN(5, 2000, r.off_after(2, 9000));
+}
+
+void test_inrush_is_ignored_after_switch_on() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":61,2,0#");
+  r.load(2, 15000);
+  r.ask(":61,2,1#");
+  TEST_ASSERT_UINT32_WITHIN(3, 110, r.off_after(2, 9000));
+  r.ask(":62,2#:52,po.2.inrush_ms,0#");
+  r.run(200);
+  r.ask(":61,2,1#");
+  TEST_ASSERT_UINT32_WITHIN(3, 10, r.off_after(2, 9000));
+  // Switching on an output that is on gives no new inrush time.
+  r.ask(":52,po.3.inrush_ms,500#");
+  r.load(3, 15000);
+  for (int i = 0; i < 10; ++i) {
+    r.ask(":61,3,1#");
+    r.run(2);
+  }
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+}
+
+// The Host Output is on before 12 V comes, so its load starts with the supply.
+void test_inrush_is_ignored_when_12_v_comes() {
+  FakeEeprom e;
+  Rig r(e);
+  r.board.power = false;
+  r.load(1, 0);
+  r.run(5000);
+  r.load(1, 15000);  // 12 V is here, but the box has not read it yet
+  r.run(60);
+  r.board.power = true;
+  r.run(35);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  TEST_ASSERT_UINT32_WITHIN(3, 15, r.off_after(1, 9000));
+}
+
+// An overload that pulls 12 V down is still an overload.
+void test_trips_while_12_v_is_down() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(2, 9000);
+  r.run(3);
+  r.board.power = false;
+  TEST_ASSERT_UINT32_WITHIN(1, 7, r.off_after(2, 9000));
+}
+
+void test_a_switch_fault_latches_at_once_and_only_its_output() {
+  FakeEeprom e;
+  Loaded r(e);
+  ASK(r, ":61,2,0#:61,2,1#", "OK#OK#");  // also in the inrush time
+  r.switches.uv[1] = 3100000;
+  r.run(1);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  ASK(r, ":60#", "P,3,1,0,3,0,1,0#");
+  ASK(r, ":33#", "S,1,0,1,2#");
+}
+
+void test_a_latched_output_waits_for_a_clear() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(2, 9000);
+  r.run(20);
+  r.load(2, 500);
+  ASK(r, ":60#", "P,3,1,0,2,0,1,0#");
+  ASK(r, ":33#", "S,1,0,1,2#");
+  ASK(r, ":61,2,1#", "ERR,21#");
+  ASK(r, ":61,2,0#", "OK#");
+  ASK(r, ":60#", "P,3,1,0,2,0,1,0#");  // off is no clear
+  r.run(200000);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  ASK(r, ":62,2#", "OK#");
+  r.run(1000);
+  ASK(r, ":60#", "P,3,1,0,0,0,1,0#");
+  ASK(r, ":33#", "S,1,0,1,0#");
+  ASK(r, ":61,2,1#", "OK#");
+  r.run(200);
+  ASK(r, ":60#", "P,3,1,0,1,500,1,0#");
+  r.load(2, 9000);  // the overload is back
+  r.run(20);
+  ASK(r, ":60#", "P,3,1,0,2,0,1,0#");
+}
+
+void test_clear_holds_the_switch_off_for_100_ms() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.switches.uv[1] = 3100000;
+  r.run(5);
+  ASK(r, ":62,2#:61,2,1#", "OK#OK#");  // a Host that does not wait
+  r.switches.uv[1] = 0;
+  std::uint32_t ms = 0;
+  for (; ms < 1000 && (r.switches.on & 2) == 0; ++ms) r.run(1);
+  TEST_ASSERT_UINT32_WITHIN(3, 101, ms);
+  TEST_ASSERT_GREATER_OR_EQUAL_UINT32(99, ms);  // ask() has used one
+  ASK(r, ":60#", "P,3,1,0,1,0,1,0#");
+}
+
+void test_bad_clear_commands() {
+  FakeEeprom e;
+  Loaded r(e);
+  for (const char* c : {":62#", ":62,0#", ":62,5#", ":62,x#", ":62,2,1#", ":62,-1#", ":62,22#"}) ASK(r, c, "ERR,7#");
+  ASK(r, ":62,4#", "ERR,19#");
+  ASK(r, ":62,2#", "OK#");  // nothing to clear: the output stays on
+  r.run(200);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+}
+
+void test_a_latched_host_output() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.switches.uv[0] = 3100000;
+  r.run(1);
+  ASK(r, ":60#", "P,3,3,0,1,0,1,0#");
+  ASK(r, ":33#", "S,1,0,1,1#");
+  ASK(r, ":61,1,1#:61,1,0#:62,1#", "ERR,21#ERR,18#OK#");
+  TEST_ASSERT_EQUAL_HEX8(6, r.switches.on);
+}
+
+void test_latched_faults_survive_a_reset_but_not_a_power_on() {
+  FakeEeprom e;
+  FakeOutputs s;
+  {
+    Loaded r(e, s);
+    r.load(2, 9000);
+    s.uv[2] = 3100000;
+    r.run(20);
+  }
+  for (bool safe : {false, true}) {  // `:22#`, then the watchdog
+    Rig r(e, s, safe);
+    r.run(100000);
+    r.ask(":32#");
+    TEST_ASSERT_EQUAL_HEX8(1, s.on);
+    ASK(r, ":60#", "P,3,1,0,2,0,3,0#");
+    ASK(r, ":61,2,1#:61,3,1#", "ERR,21#ERR,21#");
+  }
+  s.power_on();
+  Rig r(e, s);
+  r.ask(":32#");
+  ASK(r, ":60#", "P,3,1,0,0,0,0,0#");
+}
+
+void test_retry_three_times_then_stay_off() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.load(2, 9000);
+  r.load(3, 9000);  // its retry is off
+  r.run(20);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  for (int i = 0; i < 3; ++i) {
+    ASK(r, ":60#", "P,3,1,0,2,0,2,0#");  // waiting is latched
+    ASK(r, ":61,2,1#", "ERR,21#");
+    TEST_ASSERT_UINT32_WITHIN(20, kWait, r.on_after(2, 2 * kWait));
+    TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
+    TEST_ASSERT_UINT32_WITHIN(1, 110, r.off_after(2, 9000));  // with a new inrush time
+  }
+  r.run(10 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  // A clear gives three new ones.
+  r.ask(":62,2#");
+  r.run(10 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  r.ask(":61,2,1#");
+  for (int i = 0; i < 3; ++i) {
+    TEST_ASSERT_LESS_THAN_UINT32(9000, r.off_after(2, 9000));
+    TEST_ASSERT_LESS_THAN_UINT32(2 * kWait, r.on_after(2, 2 * kWait));
+  }
+  r.off_after(2, 9000);
+  TEST_ASSERT_EQUAL_UINT32(2 * kWait, r.on_after(2, 2 * kWait));
+}
+
+void test_a_retry_that_holds_leaves_the_output_on() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.load(2, 9000);
+  r.run(20);
+  r.load(2, 500);
+  r.run(2 * kWait);
+  ASK(r, ":60#", "P,3,1,0,1,500,1,0#");
+  ASK(r, ":33#", "S,1,0,41,0#");
+  // Hours later the count goes on: two are left.
+  for (int left = 2; left >= 0; --left) {
+    r.run(3600000);
+    TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+    r.load(2, 9000);
+    r.run(20);
+    TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+    r.load(2, 500);
+    r.run(2 * kWait);
+    TEST_ASSERT_EQUAL_HEX8(left > 0 ? 7 : 5, r.switches.on);
+  }
+}
+
+void test_a_switch_fault_is_never_retried() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.switches.uv[1] = 3100000;
+  r.run(10 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  ASK(r, ":60#", "P,3,1,0,3,0,1,0#");
+  // also when it comes with a retry
+  r.ask(":62,2#");
+  r.load(2, 9000);
+  r.run(200);
+  r.ask(":61,2,1#");
+  r.run(200);
+  ASK(r, ":60#", "P,3,1,0,2,0,1,0#");
+  r.switches.uv[1] = 3100000;
+  r.run(kWait);
+  ASK(r, ":60#", "P,3,1,0,3,0,1,0#");
+  r.load(2, 0);
+  r.run(10 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+}
+
+void test_what_stops_a_retry() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#:52,po.3.retry,1#");
+  r.load(2, 9000);
+  r.load(3, 9000);
+  r.run(20);
+  ASK(r, ":61,2,0#", "OK#");               // the user wants it off
+  ASK(r, ":52,po.3.retry,0#", "OK#");      // or no longer wants retries
+  r.run(2 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  ASK(r, ":60#", "P,3,1,0,2,0,2,0#");
+  // without 12 V it waits for it
+  ASK(r, ":52,po.3.retry,1#", "OK#");
+  FakeEeprom f;
+  Loaded s(f);
+  s.ask(":52,po.2.retry,1#");
+  s.load(2, 9000);
+  s.run(20);
+  s.board.power = false;
+  s.run(2 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(5, s.switches.on);
+  s.board.power = true;
+  s.run(1);
+  TEST_ASSERT_EQUAL_HEX8(7, s.switches.on);
+}
+
+void test_a_reset_keeps_the_retries_that_are_left() {
+  FakeEeprom e;
+  FakeOutputs s;
+  {
+    Loaded r(e, s);
+    r.ask(":52,po.2.retry,1#:23#");
+    r.load(2, 9000);
+    r.run(kWait + 500);  // one is used
+    TEST_ASSERT_EQUAL_HEX8(5, s.on);
+  }
+  for (int i = 0; i < 2; ++i) {
+    Rig r(e, s);
+    TEST_ASSERT_UINT32_WITHIN(2, kWait, r.on_after(2, 2 * kWait));  // the wait starts again
+    r.run(500);
+    TEST_ASSERT_EQUAL_HEX8(5, s.on);
+  }
+  Rig r(e, s);
+  TEST_ASSERT_EQUAL_UINT32(10 * kWait, r.on_after(2, 10 * kWait));
+}
+
+void test_outputs_without_a_measurement_do_not_trip() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:61,2,1#");
+  r.run(10000);
+  TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
+}
+
+void test_every_lock_is_released() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":60#:33#:61,2,1#:61,1,0#:61,9,0#:62,2#:62,9#:61,4,1#");
+  TEST_ASSERT_EQUAL_INT(0, r.switches.locks);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_settings_survive_a_restart);
@@ -306,5 +676,25 @@ int main() {
   RUN_TEST(test_boot_state_after_a_power_on);
   RUN_TEST(test_last_state_after_a_reset);
   RUN_TEST(test_safe_mode_keeps_the_outputs_working);
+  RUN_TEST(test_overload_is_judged_without_rounding_or_overflow);
+  RUN_TEST(test_both_stages_trip_in_time);
+  RUN_TEST(test_short_peaks_do_not_add_up);
+  RUN_TEST(test_the_trip_follows_its_settings);
+  RUN_TEST(test_inrush_is_ignored_after_switch_on);
+  RUN_TEST(test_inrush_is_ignored_when_12_v_comes);
+  RUN_TEST(test_trips_while_12_v_is_down);
+  RUN_TEST(test_a_switch_fault_latches_at_once_and_only_its_output);
+  RUN_TEST(test_a_latched_output_waits_for_a_clear);
+  RUN_TEST(test_clear_holds_the_switch_off_for_100_ms);
+  RUN_TEST(test_bad_clear_commands);
+  RUN_TEST(test_a_latched_host_output);
+  RUN_TEST(test_latched_faults_survive_a_reset_but_not_a_power_on);
+  RUN_TEST(test_retry_three_times_then_stay_off);
+  RUN_TEST(test_a_retry_that_holds_leaves_the_output_on);
+  RUN_TEST(test_a_switch_fault_is_never_retried);
+  RUN_TEST(test_what_stops_a_retry);
+  RUN_TEST(test_a_reset_keeps_the_retries_that_are_left);
+  RUN_TEST(test_outputs_without_a_measurement_do_not_trip);
+  RUN_TEST(test_every_lock_is_released);
   return UNITY_END();
 }

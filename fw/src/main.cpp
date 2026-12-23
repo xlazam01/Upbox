@@ -20,8 +20,6 @@
 #include "upbox/control.h"
 #include "upbox_version.h"
 
-extern "C" void SysTick_Handler(void) { HAL_IncTick(); }
-
 namespace {
 
 using upbox::boot::Marker;
@@ -90,6 +88,12 @@ upbox::PowerOutputPins outputs;
 upbox::Control control(eeprom, outputs, board, board);
 
 }  // namespace
+
+// 1 kHz, at the lowest interrupt priority. The tick of the control layer does nothing before control.start().
+extern "C" void SysTick_Handler(void) {
+  HAL_IncTick();
+  control.tick(HAL_GetTick());
+}
 
 int main() {
   upbox::boot::enter_bootloader_if_requested();

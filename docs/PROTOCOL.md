@@ -155,7 +155,7 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 |---|---|---|---|
 | 60 | Power Outputs | | `P,<count>,{<state>,<mA>}…#` |
 | 61 | switch a Power Output | `n,0/1[,F]` | `OK#` / `ERR,18` / `ERR,19` / `ERR,21` |
-| 62 | clear the latched fault of a Power Output | `n` | `OK#` (the output stays off) |
+| 62 | clear the latched fault of a Power Output | `n` | `OK#` (the output stays off) / `ERR,19` |
 | 63 | input | | `I,<state>,<mV>,<mA>,<last_trip>#` |
 | 64 | release the input latch | | `OK#` / `ERR,7` (voltage outside the window) |
 | 65 | Dew Channels | | `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…#` |
@@ -165,6 +165,8 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 - `state` of an output or channel: 0 off, 1 on, 2 latched off by overcurrent, 3 latched off by the switch (short or overtemperature), 4 not available (no 12 V). An output keeps its setting while 12 V is away and returns to it with 12 V.
 - In safe mode the box cannot check for 12 V: `:60#` then shows the switch positions and `:61` is accepted.
 - `mA` of a Power Output is the mean over the last 44 ms, and 0 while the output is off. It is empty when it is not known: without 12 V, when the measurement does not work, or while the switch signals a fault.
+- **Latched Power Outputs.** `:61,n,1` answers `ERR,21` until `:62,n#`. The clear leaves the output off; switched on within 100 ms after it, the output comes on when the 100 ms are over. `:62` on an output that is not latched switches nothing. A latched fault survives a reboot by command and a watchdog reset, not a power-on.
+- **Retry.** With `po.n.retry` = 1, an output latched by overcurrent (state 2) comes on again by itself 30 s after the trip, at most three times, then it stays latched. While it waits it is in state 2, has its bit in `faults`, and answers `ERR,21` to `:61,n,1`. `:61,n,0` ends the retries: the output stays latched. Only `:62` or a power-on gives three new ones; a reset keeps the count and starts the 30 s again. State 3 is never retried. In safe mode there are no retries, because the settings are not read.
 - `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it. An output switched off by force stays off through a reboot, the Host Output too, until the next power-on.
 - Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty.
 - Dew `mode`: 0 off, 1 manual, 2 automatic. `duty` in the reply is the duty now applied. Dew current is the current during the on-time.
