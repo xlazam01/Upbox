@@ -21,4 +21,4 @@ MartinLaza decided this on 2026-12-22 in [#315](https://github.com/xlazam01/Upbo
 - The driver accepts settings and raw commands, because only programs on the same PC reach it. It refuses a raw command that switches a protected output off, and the start of a firmware update. Alpaca will offer no maintenance, because it has no login.
 - The driver works with one box per PC. Several boxes on one PC come with Alpaca.
 - ConformU needs Windows with the ASCOM Platform, so it does not run in the Linux CI.
-- `sw/server` holds an empty skeleton of the old design until #321 replaces it.
+- The driver is in `sw/ascom-driver`. It replaced the empty skeleton of the old design in `sw/server` (#321).

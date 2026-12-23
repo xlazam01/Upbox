@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="UpBox.Protocol.Tests" />
+    <InternalsVisibleTo Include="UpBox.Ascom.Tests" />
   </ItemGroup>
 
 </Project>

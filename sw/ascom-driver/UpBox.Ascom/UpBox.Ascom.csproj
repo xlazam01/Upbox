@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- the COM LocalServer of ADR 0016. x86 like the ASCOM template; out-of-process COM serves 32- and 64-bit programs -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <AssemblyName>UpBox.Ascom.Server</AssemblyName>
+    <Version>0.1.0</Version>
+    <LangVersion>12</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the assemblies of ASCOM Platform 7 with the same identity as in its GAC, so building needs no Platform -->
+    <PackageReference Include="ASCOM.DeviceInterfaces" Version="7.1.2" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Windows.Forms" />
+    <!-- an implicit using that .NET Framework does not reference by itself -->
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\protocol\dotnet\UpBox.Protocol\UpBox.Protocol.csproj" />
+    <InternalsVisibleTo Include="UpBox.Ascom.Tests" />
+  </ItemGroup>
+
+</Project>

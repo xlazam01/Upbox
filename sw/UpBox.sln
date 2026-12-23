@@ -11,21 +11,20 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.Protocol", "protocol\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.Protocol.Tests", "protocol\dotnet\UpBox.Protocol.Tests\UpBox.Protocol.Tests.csproj", "{BE47BA7A-F7E0-407E-BCA1-164F1DE58EF6}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "server", "server", "{DF1B596C-6A35-4F99-8F3E-4C86B9F6DC46}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.Server", "server\UpBox.Server\UpBox.Server.csproj", "{6469A22A-825C-4708-B53A-04761E409D7F}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "control-app", "control-app", "{3CCD6551-B88A-404C-A3D9-A6FB9FD9FBE1}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.ControlApp", "control-app\UpBox.ControlApp\UpBox.ControlApp.csproj", "{47EB6E78-E87B-4A12-85EF-1F502BA97CC1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ascom-driver", "ascom-driver", "{8A8B0457-65D9-0E84-A125-D3E915FD53F1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.Ascom", "ascom-driver\UpBox.Ascom\UpBox.Ascom.csproj", "{85819870-FF9E-42C8-9BF8-9E11316BF377}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UpBox.Ascom.Tests", "ascom-driver\UpBox.Ascom.Tests\UpBox.Ascom.Tests.csproj", "{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
-	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{90F389D6-23ED-411A-B091-77C3DBB01440}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -36,20 +35,28 @@ Global
 		{BE47BA7A-F7E0-407E-BCA1-164F1DE58EF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BE47BA7A-F7E0-407E-BCA1-164F1DE58EF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BE47BA7A-F7E0-407E-BCA1-164F1DE58EF6}.Release|Any CPU.Build.0 = Release|Any CPU
-		{6469A22A-825C-4708-B53A-04761E409D7F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{6469A22A-825C-4708-B53A-04761E409D7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{6469A22A-825C-4708-B53A-04761E409D7F}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{6469A22A-825C-4708-B53A-04761E409D7F}.Release|Any CPU.Build.0 = Release|Any CPU
 		{47EB6E78-E87B-4A12-85EF-1F502BA97CC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{47EB6E78-E87B-4A12-85EF-1F502BA97CC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{47EB6E78-E87B-4A12-85EF-1F502BA97CC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{47EB6E78-E87B-4A12-85EF-1F502BA97CC1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{85819870-FF9E-42C8-9BF8-9E11316BF377}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{85819870-FF9E-42C8-9BF8-9E11316BF377}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{85819870-FF9E-42C8-9BF8-9E11316BF377}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{85819870-FF9E-42C8-9BF8-9E11316BF377}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{99F5EB7C-587F-47D2-A04D-802286FAE1F5} = {FB218AB7-D29C-4BD2-9025-F07E5AFD0CF9}
 		{90F389D6-23ED-411A-B091-77C3DBB01440} = {99F5EB7C-587F-47D2-A04D-802286FAE1F5}
 		{BE47BA7A-F7E0-407E-BCA1-164F1DE58EF6} = {99F5EB7C-587F-47D2-A04D-802286FAE1F5}
-		{6469A22A-825C-4708-B53A-04761E409D7F} = {DF1B596C-6A35-4F99-8F3E-4C86B9F6DC46}
 		{47EB6E78-E87B-4A12-85EF-1F502BA97CC1} = {3CCD6551-B88A-404C-A3D9-A6FB9FD9FBE1}
+		{85819870-FF9E-42C8-9BF8-9E11316BF377} = {8A8B0457-65D9-0E84-A125-D3E915FD53F1}
+		{4F672BF9-6C83-4E42-BCC5-75FF48B9CCC1} = {8A8B0457-65D9-0E84-A125-D3E915FD53F1}
 	EndGlobalSection
 EndGlobal
