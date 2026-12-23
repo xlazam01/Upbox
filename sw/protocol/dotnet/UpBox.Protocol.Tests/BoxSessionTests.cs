@@ -308,6 +308,19 @@ public sealed class BoxSessionTests : IDisposable
         Assert.Equal((identified + 1, 1, 1), (Count(":32#"), Count(Switch), box.Openings));
     }
 
+    /// <summary>Behind a USB hub the port can stay open while the box restarts, even with another firmware.</summary>
+    [Fact]
+    public void A_poll_that_finds_a_restarted_box_brings_its_new_identity()
+    {
+        Connected();
+        box.Identity = "UPBOX,BASE1,FW0.2.0,1," + FakeBox.Serial + ",1F";
+        box.Restart();
+        Until(s => Count(":32#") == 2 && s.Identity!.Firmware == "FW0.2.0");
+        int polls = Count(":33#");
+        Until(s => Count(":33#") > polls + 2);
+        Assert.Equal("FW0.2.0", session!.Snapshot.Identity!.Firmware);
+    }
+
     [Fact]
     public void Another_serial_in_mid_session_ends_the_session()
     {

@@ -12,13 +12,14 @@ public class StatusTests
 {
     private const BoxFlags AllFlags = (BoxFlags)0x3FF;
     private const BoxFaults AllFaults = (BoxFaults)0x3FFFF;
+    private const string Housekeeping = "H,412,3301,,,0,0,200,455,0,0,0";
 
     private static async Task<(Rig Rig, StatusViewModel Page)> Open(string address)
     {
         var rig = new Rig(new(BoxTarget.Simulator(address), "status"));
         await rig.UntilConnected();
         var page = Assert.IsType<StatusViewModel>(rig.Shell.SelectedPage);
-        await Rig.Until(() => page.HasValues && (page.Reset.Count > 0 || page.ResetProblem != ""), "the status and the reset information");
+        await Rig.Until(() => page.HasValues && (page.Reset.Count > 0 || page.ResetProblem is not ("" or StatusTexts.Waiting)), "the status and the reset information");
         return (rig, page);
     }
 
@@ -189,7 +190,7 @@ public class StatusTests
         (Rig rig, StatusViewModel page) = await Open(box.Address);
         await using (rig)
         {
-            await Rig.Until(() => page.HousekeepingProblem.EndsWith(": H,abc") && page.ResetProblem.EndsWith(": R,xyz"), "both answers are named");
+            await Rig.Until(() => page.HousekeepingProblem.EndsWith(": H,abc.") && page.ResetProblem.EndsWith(": R,xyz"), "both answers are named");
             Assert.Contains(page.HousekeepingProblem, Visible(rig));
 
             box.Answers[":40#"] = "H,412,3301,,,0,0,200,455,0,0,0";
@@ -197,11 +198,113 @@ public class StatusTests
             await Rig.Until(() => page.Housekeeping.Count > 0 && page.Reset.Count > 0, "the good answers");
             Assert.Equal(("", ""), (page.HousekeepingProblem, page.ResetProblem));
 
-            // one that is spoiled later does not take the values away
-            box.Answers[":40#"] = "H,abc";
-            await Rig.Until(() => rig.Link.Snapshot!.NotUnderstood(Polls.Housekeeping) != null, "the spoiled answer");
-            Assert.NotEmpty(page.Housekeeping);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Values_from_before_an_answer_that_cannot_be_read_stay_and_are_marked_as_old()
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,1,0,1,2", [":60#"] = "P,3,1,1500,2,0,1,10", [":40#"] = Housekeeping, [":46#"] = "R,C,0,0" } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.DoesNotContain(Visible(rig), t => t.Contains("last values"));
+            box.Answers[":40#"] = "H,abc";
+            await Rig.Until(() => Visible(rig).Any(t => t.Contains("H,abc") && t.Contains("These are the last values, from ")), "the old temperatures are marked");
+            Assert.Contains("41.2 °C", Visible(rig));
+            Assert.Equal("", page.Message); // the rest is current
+
+            box.Answers[":33#"] = "S,abc";
+            await Rig.Until(() => Visible(rig).Any(t => t.Contains("S,abc") && t.Contains("These are the last values, from ")), "the old status is marked");
+            Assert.Single(page.Faults);
+
+            // an old state of the output is no reason for a fault of now
+            Assert.Equal(StatusTexts.Explain(BoxFaults.PowerOutput2, PowerOutputState.Overcurrent), page.Faults[0].Explanation);
+            box.Answers[":60#"] = "P,abc";
+            await Rig.Until(() => page.Faults[0].Explanation == StatusTexts.Explain(BoxFaults.PowerOutput2, null), "the general reason");
+
+            (box.Answers[":33#"], box.Answers[":40#"]) = ("S,1,0,1,0", Housekeeping);
+            await Rig.Until(() => page.Message == "" && page.HousekeepingProblem == "" && page.Faults.Count == 0, "current again");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Values_that_the_box_no_longer_gives_are_marked_as_old()
+    {
+        bool silent = false;
+        using var box = new ScriptedBox { Answers = { [":40#"] = Housekeeping, [":46#"] = "R,C,0,0" }, Swallows = c => c == ":40#" && Volatile.Read(ref silent) };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.Equal("", page.HousekeepingProblem);
+            Volatile.Write(ref silent, true);
+            await Rig.Until(() => Visible(rig).Any(t => t.StartsWith(StatusTexts.NoLongerAnswered) && t.Contains("These are the last values, from ")), "the mark", 30000);
+            Assert.True(rig.Shell.IsConnected);
+            Assert.Contains("41.2 °C", Visible(rig));
+            Volatile.Write(ref silent, false);
+            await Rig.Until(() => page.HousekeepingProblem == "", "current again");
+        }
+    }
+
+    /// <summary>The session has identified again then, but that changes nothing that it tells.</summary>
+    [AvaloniaFact]
+    public async Task Reset_information_is_asked_for_again_after_the_box_had_forgotten_us()
+    {
+        using var box = new ScriptedBox { Answers = { [":46#"] = "ERR,16" } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            await Rig.Until(() => page.ResetProblem == StatusTexts.AsksAgain, "the text");
+            box.Answers[":46#"] = "R,14,6,0";
+            await Rig.Until(() => page.Reset.Count > 0, "the answer");
+            Assert.Equal("", page.ResetProblem);
+        }
+    }
+
+    /// <summary>A restart behind a USB hub: the port stays, and all other answers are the same.</summary>
+    [AvaloniaFact]
+    public async Task A_restart_that_keeps_the_connection_brings_new_reset_information()
+    {
+        int forgets = 0;
+        using var box = new ScriptedBox { Answers = { [":46#"] = "R,C,0,0" } };
+        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            box.Answers[":46#"] = "R,14,6,0";
+            Interlocked.Exchange(ref forgets, 1);
+            await Rig.Until(() => page.Reset.Count > 0 && Row(page.Reset, StatusTexts.Cause).Value == "reset pin; software", "the new start");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_page_opened_after_the_loss_says_what_was_not_read()
+    {
+        using var box = new ScriptedBox { Swallows = c => c == ":40#" };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await rig.UntilConnected();
+        box.Silent = true;
+        await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
+        rig.Shell.SelectedPage = rig.Shell.Pages.Single(p => p.Key == "status");
+        var page = (StatusViewModel)rig.Shell.SelectedPage;
+        Assert.True(page.HasValues);
+        Assert.Equal((StatusTexts.NotRead, StatusTexts.NotRead), (page.HousekeepingProblem, page.ResetProblem));
+        Assert.Equal(2, Visible(rig).Count(t => t == StatusTexts.NotRead));
+
+        box.Answers[":46#"] = "R,C,0,0";
+        box.Silent = false;
+        await Rig.Until(() => page.Reset.Count > 0 && page.ResetProblem == "", "read after the reconnect");
+    }
+
+    [AvaloniaFact]
+    public async Task A_box_that_was_lost_before_it_told_its_status_is_waited_for()
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,abc" } };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "status"));
+        await rig.UntilConnected();
+        box.Silent = true;
+        await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
+        await Rig.Until(() => Visible(rig).Contains(StatusTexts.Waiting), "not told to connect to a box that is chosen already");
     }
 
     [AvaloniaFact]
@@ -210,7 +313,7 @@ public class StatusTests
         using var box = new ScriptedBox { Answers = { [":33#"] = "S,abc" } };
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "status"));
         await rig.UntilConnected();
-        await Rig.Until(() => Visible(rig).Any(t => t.EndsWith(": S,abc")), "the answer");
+        await Rig.Until(() => Visible(rig).Any(t => t.EndsWith(": S,abc.")), "the answer");
     }
 
     // ---------------------------------------------------------------- the connection
@@ -220,6 +323,7 @@ public class StatusTests
     {
         await using var rig = new Rig(new(Page: "status"));
         Assert.Contains(StatusTexts.NeedsABox, Visible(rig));
+        Assert.DoesNotContain(StatusTexts.Waiting, Visible(rig));
         Assert.DoesNotContain(StatusTexts.NoFaults, Visible(rig)); // nobody knows
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Globalization;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using UpBox.Protocol;
 
@@ -28,10 +29,16 @@ public sealed partial class StatusViewModel : Page
 {
     private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(2);
 
+    /// <summary>The session asks once a second, so several answers are missing then.</summary>
+    private static readonly TimeSpan OldAfter = TimeSpan.FromSeconds(5);
+
     private readonly BoxConnection connection;
+    private readonly DispatcherTimer clock; // no event tells that an answer is missing, or of a restart that changed no value
     private bool isOpen;
     private BoxTarget? shown;
     private BoxIdentity? asked; // a new one after each identification, so also after a restart of the box
+    private bool isResetOld; // from before a loss of the connection or before the page was opened
+    private bool isResetRefused;
     private int question; // counts those for the reset information; only the latest one goes on
 
     public StatusViewModel(BoxConnection connection)
@@ -39,9 +46,11 @@ public sealed partial class StatusViewModel : Page
     {
         this.connection = connection;
         connection.Changed += Refresh;
+        clock = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh());
+        clock.Stop(); // that constructor starts it
     }
 
-    /// <summary>Why there are no values, or only old ones. Empty while the box is connected.</summary>
+    /// <summary>Why there are no values, or only old ones. Empty while they are current.</summary>
     [ObservableProperty]
     public partial string Message { get; private set; } = StatusTexts.NeedsABox;
 
@@ -66,7 +75,7 @@ public sealed partial class StatusViewModel : Page
     [ObservableProperty]
     public partial IReadOnlyList<StatusRow> Housekeeping { get; private set; } = [];
 
-    /// <summary>Why <see cref="Housekeeping"/> is empty.</summary>
+    /// <summary>Why <see cref="Housekeeping"/> is empty or old.</summary>
     [ObservableProperty]
     public partial string HousekeepingProblem { get; private set; } = "";
 
@@ -80,13 +89,16 @@ public sealed partial class StatusViewModel : Page
     public override void Opened()
     {
         isOpen = true;
+        clock.Start();
         asked = null;
+        isResetOld = true;
         Refresh();
     }
 
     public override void Closed()
     {
         isOpen = false;
+        clock.Stop();
         question++;
     }
 
@@ -98,51 +110,68 @@ public sealed partial class StatusViewModel : Page
             shown = connection.Target;
             asked = null;
             question++;
-            (Reset, ResetProblem) = ([], "");
+            (Reset, ResetProblem, isResetRefused) = ([], "", false);
         }
 
         BoxSnapshot? now = connection.Snapshot;
         Reading<BoxStatus>? reading = now?.Get(Polls.Status);
         HasValues = reading?.Value != null;
-        Message = now is not { IsConnected: true }
-            ? HasValues ? StatusTexts.LastValues(reading!.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture)) : StatusTexts.NeedsABox
-            : HasValues ? "" : WhyNoValue(now, Polls.Status, reading);
+        Message = now is { IsConnected: true } ? ProblemOf(now, Polls.Status, DateTimeOffset.UtcNow)
+            : HasValues ? StatusTexts.LastValues(StatusTexts.ConnectionLost, TimeOf(reading!))
+            : now != null && connection.IsWanted ? StatusTexts.Waiting : StatusTexts.NeedsABox;
         if (reading?.Value is { } status)
         {
+            // after a loss the values are as old as the status, and Message tells its time
+            DateTimeOffset at = now!.IsConnected ? DateTimeOffset.UtcNow : reading.Time;
             IsSafeMode = status.Flags.HasFlag(BoxFlags.SafeMode);
-            State = Changed(State, StateRows(status, now!.Identity));
-            Faults = Changed(Faults, FaultRows(status.Faults, now.Get(Polls.PowerOutputs)?.Value));
+            State = Changed(State, StateRows(status, now.Identity));
+            Faults = Changed(Faults, FaultRows(status.Faults,
+                ProblemOf(now, Polls.PowerOutputs, at) == "" ? now.Get(Polls.PowerOutputs)!.Value : null)); // an old state is no reason
             Flags = Changed(Flags, FlagRows(status.Flags));
 
             Reading<Housekeeping>? values = now.Get(Polls.Housekeeping);
             Housekeeping = Changed(Housekeeping, values?.Value is { } h ? HousekeepingRows(h) : []);
-            HousekeepingProblem = values switch
-            {
-                { Value: not null } => "",
-                { ErrorCode: BoxError.UnknownCommand } => StatusTexts.NoHousekeeping,
-                _ => WhyNoValue(now, Polls.Housekeeping, values),
-            };
+            HousekeepingProblem = values is { ErrorCode: BoxError.UnknownCommand } ? StatusTexts.NoHousekeeping : ProblemOf(now, Polls.Housekeeping, at);
         }
 
-        if (now is { IsConnected: true } && !ReferenceEquals(asked, now.Identity)) _ = ReadResetInfoAsync(now.Identity);
+        if (now is not { IsConnected: true })
+        {
+            isResetOld = true;
+            if (Reset.Count == 0 && !isResetRefused) ResetProblem = StatusTexts.NotRead;
+        }
+        else if (!ReferenceEquals(asked, now.Identity)) _ = ReadResetInfoAsync(now.Identity);
     }
 
-    private static string WhyNoValue(BoxSnapshot now, Poll poll, Reading? reading) =>
-        now.NotUnderstood(poll) is { } answer ? BoxError.NotUnderstood(answer) : reading == null ? StatusTexts.Waiting : BoxError.Describe(reading.ErrorCode);
+    /// <summary>Why the last answer to a poll has no value, or a value that is not current. Empty if it is.</summary>
+    /// <param name="at">When it should be current.</param>
+    private static string ProblemOf<T>(BoxSnapshot now, Poll<T> poll, DateTimeOffset at)
+        where T : class
+    {
+        Reading<T>? reading = now.Get(poll);
+        string why = now.NotUnderstood(poll) is { } answer ? BoxError.NotUnderstood(answer) + "."
+            : reading == null ? now.IsConnected ? StatusTexts.Waiting : StatusTexts.NotRead
+            : at - reading.Time > OldAfter && reading.ErrorCode != BoxError.UnknownCommand ? StatusTexts.NoLongerAnswered // that one is not asked again
+            : reading.Value == null ? BoxError.Describe(reading.ErrorCode) : "";
+        return why != "" && reading?.Value != null ? StatusTexts.LastValues(why, TimeOf(reading)) : why;
+    }
+
+    private static string TimeOf(Reading reading) => reading.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
     /// <summary>Asks until the box has answered or refused. After a loss of the connection <see cref="Refresh"/> starts anew.</summary>
     private async Task ReadResetInfoAsync(BoxIdentity? identity)
     {
         asked = identity;
         int mine = ++question;
+        if (isResetOld) (Reset, ResetProblem, isResetOld) = ([], StatusTexts.Waiting, false);
         while (connection.Session is { Snapshot.IsConnected: true } session)
         {
             Answer<ResetInfo> answer = await session.ReadResetInfoAsync();
             if (mine != question) return; // the page was closed, or another box or start is asked about
             Reset = answer.Value == null ? [] : ResetRows(answer.Value);
-            bool isLost = answer.Value == null && answer.Result.Outcome != CommandOutcome.Refused;
-            ResetProblem = answer.Value != null ? "" : isLost && answer.Result.Answer == "" ? StatusTexts.AsksAgain : answer.Result.Message;
-            if (!isLost) return;
+            isResetRefused = answer.Result.Outcome == CommandOutcome.Refused && answer.Result.ErrorCode != BoxError.NotIdentified;
+            bool isSpoiled = answer.Value == null && answer.Result is { Outcome: CommandOutcome.Unknown, Answer: not "" };
+            ResetProblem = answer.Value != null ? "" : isResetRefused || isSpoiled ? answer.Result.Message : StatusTexts.AsksAgain;
+            if (answer.Value != null || isResetRefused) return;
             await Task.Delay(AskAgainAfter);
             if (mine != question) return;
         }

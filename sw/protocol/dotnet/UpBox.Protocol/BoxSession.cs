@@ -463,10 +463,10 @@ public sealed class BoxSession : IDisposable
         Reply reply = Ask(poll.Command, poll.Understands);
         long now = clock.ElapsedMilliseconds;
         due[poll] = now + timing.PollMs;
-        if (reply.Kind == ReplyKind.NoAnswer || reply.ErrorCode == BoxError.NotIdentified) return before;
+        BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity; // Ask may have identified the box again
+        if (reply.Kind == ReplyKind.NoAnswer || reply.ErrorCode == BoxError.NotIdentified)
+            return new(before.Connection, before.Address, identity, before.Problem, before.Readings, before.Spoiled);
 
-        // Ask may have identified the box again.
-        BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity;
         var spoiled = before.Spoiled.Where(s => s.Key != poll.Command).ToDictionary(s => s.Key, s => s.Value);
         if (!reply.IsAnswer)
         {

@@ -16,6 +16,10 @@ public static class StatusTexts
 
     public const string AsksAgain = "The box has not answered this question yet. The app asks again.";
 
+    public const string ConnectionLost = "Connection lost.";
+    public const string NoLongerAnswered = "The box no longer answers this question.";
+    public const string NotRead = "This was not read before the connection was lost.";
+
     public const string StateSection = "Box";
     public const string FaultSection = "Faults";
     public const string FlagSection = "Conditions";
@@ -104,7 +108,8 @@ public static class StatusTexts
         [BoxFaults.Servo] = "Check the servo and its cable, and that nothing blocks the cover.",
     };
 
-    public static string LastValues(string time) => "Connection lost. These are the last values, from " + time + ".";
+    /// <param name="why">A sentence.</param>
+    public static string LastValues(string why, string time) => why + " These are the last values, from " + time + ".";
 
     public static string Driver(int channel) => "Motor driver " + channel;
 

@@ -83,7 +83,7 @@
             <Border Classes="box">
               <StackPanel>
                 <TextBlock Text="{x:Static local:StatusTexts.HousekeepingSection}" Classes="section" />
-                <TextBlock Text="{Binding HousekeepingProblem}" Classes="dim" TextWrapping="Wrap"
+                <TextBlock Text="{Binding HousekeepingProblem}" Classes="dim" Classes.warn="{Binding Housekeeping.Count}" TextWrapping="Wrap"
                            IsVisible="{Binding HousekeepingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <ItemsControl x:Name="HousekeepingList" ItemsSource="{Binding Housekeeping}" />
               </StackPanel>
