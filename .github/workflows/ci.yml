@@ -233,11 +233,28 @@ jobs:
           fi
 
   host-software:
-    runs-on: [self-hosted, linux, x64]
+    # the .NET library runs on both systems and, for the ASCOM driver, on .NET Framework 4.8 (ADR 0016)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: [self-hosted, linux, x64]
+          - os: windows
+            runner: windows-latest   # hosted by GitHub: our own runners are Linux
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: sw/global.json
-      - run: dotnet build sw/UpBox.sln
-      - run: dotnet test sw/UpBox.sln --no-build
+      - name: Build everything (the .NET Framework 4.8 tests too)
+        run: dotnet build UpBox.sln
+        working-directory: sw
+      - name: Test on .NET 10
+        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0
+        working-directory: sw
+      - name: Test on .NET Framework 4.8
+        if: matrix.os == 'windows'
+        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48
+        working-directory: sw
