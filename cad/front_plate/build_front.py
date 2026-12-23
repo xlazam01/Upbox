@@ -74,13 +74,13 @@ RCA_AXIS, RCA_D = 6.585, 8.7     # barrel Ø8.30 and its axis measured in a sect
 PROBE = [("PROBE 1", 26.738), ("PROBE 2", 55.915)]           # J4 / J5 MJ1-3510, axis 2.5, nose Ø5.0
 PROBE_AXIS = 2.585               # nose Ø5.01 centre in a section of the STEP (MJ1-3510 and SJ1-4253x alike)
 # Jacks: a tight hole round the nose, and a step from the outside for the plug body (Ø9.0 at the shoulder on both the
-# 3.5 and 2.5 mm plugs, MartinLaza). The step's floor is flush with the nose's face, so the plug clicks in fully
+# 3.5 and 2.5 mm plugs, MartinLaza; Ø10.5 at their request, so it goes in easily). The step's floor is flush with the nose's face, so the plug clicks in fully
 # (MartinLaza, test print 2026-12-23: a floor 0.45 in front of the nose kept it out). The nose ends 0.05 behind the
 # wall on the front and 0.2 inside it on the back (STEP), 1.55 and 1.3 from the outer face; the floor is on the next
 # 0.2 layer, so it never stands proud of the nose. A collar on the inner face carries it (board edge at 1.0).
-JACK_D, JACK_STEP_D = 5.3, 9.4
+JACK_D, JACK_STEP_D = 5.3, 10.5
 JACK_FLOOR, JACK_FLOOR_BACK = 1.6, 1.4       # step depth from the outer face
-COLLAR_D, COLLAR_L = 11.4, 0.7               # floor 0.6 thick on the front, 0.8 on the back
+COLLAR_D, COLLAR_L = 12.5, 0.7               # floor 0.6 thick on the front, 0.8 on the back
 SKIN = 0.4                       # USB-C: 2 layers at 0.2; its step is T - SKIN deep
 
 # Edges, by direction in the print (outer face on the bed): edges through the plate are filleted, face rims

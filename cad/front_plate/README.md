@@ -44,11 +44,11 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 | Port | Opening | Centre above the board top |
 |---|---|---|
 | Dew Channel RCA | Ø8.7 (barrel Ø8.30) | 6.585 |
-| Dew Probe | Ø5.3 round the nose (Ø5.01), in the floor of a Ø9.4 step 1.6 deep | 2.585 |
+| Dew Probe | Ø5.3 round the nose (Ø5.01), in the floor of a Ø10.5 step 1.6 deep | 2.585 |
 | Micro-Fit (2×1 / 2×2 / 2×3) | the 43025 plug body + 0.25 per side: 4.3 / 7.4 / 10.4 wide, 7.4 tall, centred 3.77 above the board top (the terminal rows) | — |
 | Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top. The 2×1 window is narrower than the notch, so it is one straight 4.3 wide slot up to there | — |
 
-- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø9.4 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder (MartinLaza). Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. A Ø11.4 collar, 0.7 mm tall on the inner face, carries the floor (0.6 mm thick on the front, 0.8 on the back) and stays 0.3 mm clear of the board's edge. Printed face down, the floor is a ring about 2 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
+- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø10.5 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder, and MartinLaza asked for 10.5 so that they go in easily. Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. A Ø12.5 collar, 0.7 mm tall on the inner face, carries the floor (0.6 mm thick on the front, 0.8 on the back) and stays 0.3 mm clear of the board's edge. Printed face down, the floor is a ring 2.6 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
 
   ![Section through a Dew Probe jack: the step's floor is level with the nose](jack_section.png)
 
@@ -143,7 +143,7 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 | 12 V input (`12V`) | J1 XT60PW-M | 15.9 × 8.51 window, R1.0: the rectangular 15.50 × 8.11 shell (0.08 to 8.19 above the board top) + 0.2. Its D shape is only the cavity; the XT60H-F body is no bigger than the shell | — |
 | Host Output (`H`), Power Outputs 1-2 (`O1`, `O2`) | J6, J7, J8 43045-0200 | Micro-Fit 2×1 slot 4.3 wide, as on the front, and a 0.3 mm pocket inside round the header face | — |
 | Stepper Channel 1 (`M1`) | J11 43045-0600 | Micro-Fit 2×3 window 10.4 wide (as the front's J12), latch notch | — |
-| Ambient Sensor (`A`) | J3 SJ1-4253x | stepped as the Dew Probes: Ø5.3 hole, Ø9.4 step, here 1.4 deep | 2.585 |
+| Ambient Sensor (`A`) | J3 SJ1-4253x | stepped as the Dew Probes: Ø5.3 hole, Ø10.5 step, here 1.4 deep | 2.585 |
 | USB-C (`USB`) | J2 TYPE-C-31-M-12 | 9.34 × 3.59, R1.5 round the 8.94 × 3.19 shell in the 0.4 skin, behind a 12.3 × 6.5 R2 overmold step 1.1 deep | 1.735 |
 | Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
 
@@ -163,7 +163,7 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 1. The skirt fit on a real tube (103.30 × 30.81 pocket, R4.15 corners): snug, not loose.
 2. The tube wall thickness, and so the board-top height (top and bottom walls taken as equal).
 3. The Micro-Fit receptacle latch height and width: 11.8 mm and 4.4 mm were estimated from the counterpart envelope, not a Molex drawing.
-4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the 3.5 and 2.5 mm plugs must click in, seated on the jack's nose in the Ø9.4 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
+4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the 3.5 and 2.5 mm plugs must click in, seated on the jack's nose in the Ø10.5 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
 5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
 6. #6 screw length through the 1.5 mm wall into the corner bosses.
 7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).

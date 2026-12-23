@@ -285,7 +285,7 @@
    "params": {
     "name": "PROBE1Collar",
     "operation": "join",
-    "diameter": 11.4,
+    "diameter": 12.5,
     "height": 0.9,
     "base": [
      -22.762,
@@ -304,7 +304,7 @@
    "params": {
     "name": "PROBE1Step",
     "operation": "cut",
-    "diameter": 9.4,
+    "diameter": 10.5,
     "height": 1.8,
     "base": [
      -22.762,
@@ -342,7 +342,7 @@
    "params": {
     "name": "PROBE2Collar",
     "operation": "join",
-    "diameter": 11.4,
+    "diameter": 12.5,
     "height": 0.9,
     "base": [
      6.415,
@@ -361,7 +361,7 @@
    "params": {
     "name": "PROBE2Step",
     "operation": "cut",
-    "diameter": 9.4,
+    "diameter": 10.5,
     "height": 1.8,
     "base": [
      6.415,
@@ -786,12 +786,12 @@
      [
       -22.762,
       -1.5,
-      0.845
+      1.395
      ],
      [
       6.415,
       -1.5,
-      0.845
+      1.395
      ],
      [
       21.875,
