@@ -2,6 +2,7 @@
 // The part of the main loop that the box and the simulator share.
 #include <unity.h>
 
+#include <memory>
 #include <string>
 
 #include "../support/fake_board.h"
@@ -724,13 +725,184 @@ void test_one_output_at_a_time_and_the_host_output_last() {
   TEST_ASSERT_EQUAL_HEX8(0, r.switches.on);
 }
 
-void test_the_host_output_waits_for_an_output_with_fewer_losses() {
+// Five losses qualify an output, and two do not (FW-10).
+void test_only_an_output_with_five_losses_goes_before_the_host_output() {
   FakeEeprom e;
   Loaded r(e);
   r.run(1000);
   flicker(r, 1, 20000, 3, 5);
   flicker(r, 3, 20000, 2, 5);  // the Host Output has five, output 2 has two
-  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  TEST_ASSERT_EQUAL_HEX8(6, r.switches.on);
+}
+
+// Output 2 takes 12 V down, then something happens to it, and later output 1 has a short. Only output 1 may latch, and
+// output 2 stays as it is, also with a retry set (#455, spec review of 00dac8a).
+void test_old_losses_do_not_touch_an_output() {
+  enum Way { kStaysOn, kOff, kOffAndOn, kSwitchFault, kOvercurrent, kCleared, kReset, kWays };
+  for (int way = 0; way < kWays; ++way) {
+    for (int losses : {1, 4}) {
+      for (std::uint32_t wait : {0U, 150U, 3600000U}) {
+        const std::string what = "way " + std::to_string(way) + ", losses " + std::to_string(losses) + ", wait " + std::to_string(wait);
+        FakeEeprom e;
+        FakeOutputs s;
+        std::unique_ptr<Rig> r = std::make_unique<Loaded>(e, s);
+        r->ask(":52,po.2.inrush_ms,0#:52,po.2.retry,1#:23#");
+        r->run(1000);
+        flicker(*r, 2, 20000, losses, 5);
+        if (way == kOff || way == kOffAndOn) r->ask(":61,2,0#");
+        if (way == kOffAndOn) r->ask(":61,2,1#");
+        if (way == kSwitchFault || way == kCleared) {
+          s.uv[1] = 3100000;
+          r->run(1);
+          s.uv[1] = 0;
+        }
+        if (way == kOvercurrent) {
+          r->ask(":52,po.2.retry,0#");  // it stays latched for the whole test
+          r->load(2, 9000);
+          r->run(12);
+          r->load(2, 0);
+          r->ask(":52,po.2.retry,1#");
+        }
+        if (way == kCleared) r->ask(":62,2#");
+        if (way == kReset) {
+          r.reset();
+          r = std::make_unique<Rig>(e, s);
+          r->ask(":32#");
+          r->run(1100);
+        }
+        r->run(wait);
+        constexpr unsigned kOutput2 = 0b010'010'010;  // on, overcurrent and switch fault, in what a reset keeps
+        const unsigned before = s.memory & kOutput2;
+        const int on = s.on & 2;
+        flicker(*r, 1, 20000, 5, 5);
+        TEST_ASSERT_EQUAL_HEX8_MESSAGE(4 | on, s.on, what.c_str());
+        TEST_ASSERT_EQUAL_HEX16_MESSAGE(before, s.memory & kOutput2, what.c_str());
+        r->run(2 * kWait);
+        TEST_ASSERT_EQUAL_HEX8_MESSAGE(4 | on, s.on, what.c_str());
+      }
+    }
+  }
+}
+
+// Whatever happens in whatever order: an output comes on only by command, or by a retry it has after an overcurrent.
+void test_an_output_never_comes_on_by_itself() {
+  std::uint32_t seed = 1;
+  const auto random = [&seed](std::uint32_t below) {  // the same everywhere
+    seed = seed * 1664525 + 1013904223;
+    return (seed >> 8) % below;
+  };
+  int retries_seen = 0, latches_seen = 0;
+  for (int round = 0; round < 60; ++round) {
+    FakeEeprom e;
+    FakeOutputs s;
+    std::unique_ptr<Rig> r = std::make_unique<Loaded>(e, s);
+    bool wanted[3] = {true, true, true};  // on by command, and not latched since
+    bool retry[3] = {false, false, false};     // the setting
+    bool may_retry[3] = {false, false, false};  // it was on at the trip and ever since, and no safe mode
+    std::uint32_t since[3] = {0, 0, 0};  // the latch
+    std::uint8_t pins = s.on;
+    unsigned memory = s.memory;
+    const auto check = [&](const char* what) {
+      for (int i = 0; i < 3; ++i) {
+        const bool overcurrent = (s.memory >> (3 + i) & 1) != 0, fault = (s.memory >> (6 + i) & 1) != 0;
+        const bool was_overcurrent = (memory >> (3 + i) & 1) != 0;
+        TEST_ASSERT_FALSE_MESSAGE(overcurrent && fault, what);
+        TEST_ASSERT_FALSE_MESSAGE((overcurrent || fault) && (s.on >> i & 1) != 0, what);
+        if ((overcurrent || fault) && ((memory >> (3 + i) | memory >> (6 + i)) & 1) == 0) {
+          TEST_ASSERT_TRUE_MESSAGE((pins >> i & 1) != 0, "an output that was off has latched");
+          wanted[i] = false;
+          since[i] = r->now;
+          may_retry[i] = overcurrent && retry[i];
+          ++latches_seen;
+        }
+        if ((s.on >> i & 1) != 0 && (pins >> i & 1) == 0 && !wanted[i]) {
+          TEST_ASSERT_TRUE_MESSAGE(was_overcurrent && may_retry[i] && r->now - since[i] >= kWait - 2, what);
+          wanted[i] = true;
+          ++retries_seen;
+        }
+      }
+      pins = s.on;
+      memory = s.memory;
+    };
+    for (int step = 0; step < 300; ++step) {
+      const int n = static_cast<int>(random(3)) + 1;
+      const std::string name = std::to_string(n);
+      switch (random(12)) {
+        case 0: case 1:
+          if (r->ask(":61," + name + ",1#") == "OK#") wanted[n - 1] = true;
+          break;
+        case 2:
+          if (r->ask(":61," + name + ",0,F#") == "OK#") wanted[n - 1] = false;
+          break;
+        case 3: case 4:
+          r->ask(":62," + name + "#");
+          break;
+        case 5:
+          r->ask(":52,po." + name + ".retry," + (random(2) != 0 ? "1#" : "0#"));
+          retry[n - 1] = r->ask(":51,po." + name + ".retry#") == "1#";
+          if (!retry[n - 1]) {
+            r->run(1);  // seen at the next tick
+            check("setting");
+            may_retry[n - 1] = false;
+          }
+          break;
+        case 6:
+          s.uv[n - 1] = 3100000;
+          break;
+        case 7:
+          r->load(n, 9000);
+          break;
+        case 8: case 9: {
+          const int outputs = static_cast<int>(random(8));
+          const int count = static_cast<int>(random(7));
+          for (int i = 0; i < count; ++i) {
+            for (int ms = 0; ms < 5; ++ms) {
+              r->board.power = ms >= 2;
+              for (int k = 1; k <= 3; ++k) sample(*r, k, ms == 0 && (outputs >> (k - 1) & 1) != 0 ? 20000 : 0);
+              r->run(1);
+              check("flicker");
+            }
+          }
+          break;
+        }
+        case 10:
+          for (int ms = static_cast<int>(random(4)) * 11000; ms > 0; --ms) {
+            r->run(1);
+            check("wait");
+          }
+          break;
+        default:
+          if (random(4) == 0) {
+            r->ask(":23#");
+            check("save");
+            const std::uint32_t now = r->now;
+            const bool safe = random(3) == 0;
+            r.reset();
+            r = std::make_unique<Rig>(e, s, safe);
+            r->now = now;
+            r->ask(":32#");
+            for (int k = 0; k < 3; ++k) {
+              retry[k] = r->ask(":51,po." + std::to_string(k + 1) + ".retry#") == "1#";
+              if (safe || !retry[k]) may_retry[k] = false;
+              since[k] = now;  // the 30 s start again
+            }
+          }
+      }
+      check("command");
+      for (int ms = static_cast<int>(random(150)); ms > 0; --ms) {
+        r->run(1);
+        check("run");
+      }
+      for (int k = 1; k <= 3; ++k) {
+        r->load(k, 0);
+        s.peak_uv[k - 1] = -1;
+      }
+      r->run(1);
+      check("run");
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(100, latches_seen);
+  TEST_ASSERT_GREATER_THAN(10, retries_seen);
 }
 
 void test_an_output_switched_on_into_a_short() {
@@ -1131,7 +1303,9 @@ int main() {
   RUN_TEST(test_the_rule_waits_for_one_second_of_12_v);
   RUN_TEST(test_a_long_high_current_is_no_short);
   RUN_TEST(test_one_output_at_a_time_and_the_host_output_last);
-  RUN_TEST(test_the_host_output_waits_for_an_output_with_fewer_losses);
+  RUN_TEST(test_only_an_output_with_five_losses_goes_before_the_host_output);
+  RUN_TEST(test_old_losses_do_not_touch_an_output);
+  RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);
   RUN_TEST(test_such_a_short_can_be_retried);
   RUN_TEST(test_safe_mode_does_not_judge_losses_of_12_v);

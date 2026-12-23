@@ -66,7 +66,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
       }
     } else if ((on_ & bit(output)) != 0) {
       judge(output, now_ms, powered);
-    } else if ((overcurrent_ & bit(output)) == 0 || c.retries >= kRetries) {
+    } else if ((overcurrent_ & bit(output)) == 0 || (switch_fault_ & bit(output)) != 0 || c.retries >= kRetries) {
       continue;
     } else if (settings_.value(kRetry[output - 1]) == 0) {  // switched off while it waits: that ends it
       c.retries = kRetries;
@@ -83,31 +83,32 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
 
 // Latches at most one output: 12 V may come back for the others then.
 void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered) {
+  if (lost_ && now_ms - lost_ms_ > kBesideMs) {  // every output has had its time to count this loss
+    lost_ = false;
+    int guilty = 0;
+    for (int output = 1; output <= kCount; ++output) {  // the Host Output only if there is no other
+      if (channels_[output - 1].losses.enough()) guilty = output;
+    }
+    if (guilty != 0) {
+      latch(guilty, overcurrent_, now_ms);
+      for (Channel& c : channels_) c.losses.clear();
+    }
+  }
+
   if (powered && !powered_) powered_ms_ = now_ms;
   if (powered && now_ms - powered_ms_ >= kSteadyMs) steady_ = true;
-  if (!powered && powered_) {
+  if (!powered && powered_ && steady_) {
     lost_ = true;
     lost_ms_ = now_ms;
     for (Channel& c : channels_) c.counted = false;
   }
   powered_ = powered;
-
-  int guilty = 0;
-  for (int output = 1; output <= kCount; ++output) {
-    if (took_12_v_down(output, now_ms)) guilty = output;
-  }
-  if (guilty == 0) return;
-  // The Host Output last: a healthy Host that restarts together with a short can look the same.
-  for (int output = 2; guilty == 1 && output <= kCount; ++output) {
-    if (channels_[output - 1].losses.any()) guilty = output;
-  }
-  latch(guilty, overcurrent_, now_ms);
-  for (Channel& c : channels_) c.losses.clear();
+  for (int output = 1; output <= kCount; ++output) count_loss(output, now_ms);
 }
 
-bool PowerOutputs::took_12_v_down(int output, std::uint32_t now_ms) {
+void PowerOutputs::count_loss(int output, std::uint32_t now_ms) {
   Channel& c = channels_[output - 1];
-  if ((on_ & bit(output)) == 0 || c.clearing || now_ms - c.on_ms < kBlankMs) return false;
+  if ((on_ & bit(output)) == 0 || c.clearing || now_ms - c.on_ms < kBlankMs) return;
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
   std::int32_t uv;
@@ -119,17 +120,16 @@ bool PowerOutputs::took_12_v_down(int output, std::uint32_t now_ms) {
   if (c.long_ms == kLongMs) {
     c.high = false;
     c.losses.clear();
-    return false;
+    return;
   }
   if (port_.sense_peak_uv(output, uv) && overload(uv, gain, trip_ma, 20)) {
     c.high = true;
     c.high_ms = now_ms;
   }
   // The sample can come before the loss or after it.
-  if (!steady_ || !lost_ || c.counted || now_ms - lost_ms_ > kBesideMs) return false;
-  if (!c.high || now_ms - c.high_ms > kBesideMs) return false;
+  if (!lost_ || c.counted || !c.high || now_ms - c.high_ms > kBesideMs) return;
   c.counted = true;
-  return c.losses.add(lost_ms_);
+  c.losses.add(lost_ms_);
 }
 
 void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
@@ -156,6 +156,11 @@ void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   Channel& c = channels_[output - 1];
   c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
   c.mean.clear();
+  forget_losses(c);
+}
+
+// An output that leaves "on" takes no losses with it.
+void PowerOutputs::forget_losses(Channel& c) {
   c.high = false;
   c.long_ms = 0;
   c.losses.clear();
@@ -166,6 +171,7 @@ void PowerOutputs::latch(int output, std::uint8_t& kind, std::uint32_t now_ms) {
   write();
   kind |= bit(output);
   Channel& c = channels_[output - 1];
+  forget_losses(c);
   c.since_ms = now_ms;
   // Settled now: a setting that changes later must not switch a latched output on (FW-53).
   if (settings_.value(kRetry[output - 1]) == 0) c.retries = kRetries;
@@ -239,6 +245,7 @@ protocol::Error PowerOutputs::set(int output, bool on, bool force, bool powered)
     channels_[output - 1].retries = kRetries;
   } else {
     on_ &= static_cast<std::uint8_t>(~bit(output));
+    forget_losses(channels_[output - 1]);
   }
   write();
   remember();

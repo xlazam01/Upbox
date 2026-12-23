@@ -117,13 +117,13 @@ class PowerOutputs {
   class Losses {
    public:
     void clear() { count_ = 0; }
-    bool any() const { return count_ != 0; }
-    bool add(std::uint32_t ms) {  // true if they are enough and close enough to latch
-      const std::uint32_t oldest = times_[(next_ + 1) % kLosses];
+    void add(std::uint32_t ms) {
       times_[next_] = ms;
       next_ = (next_ + 1) % kLosses;
       if (count_ < kLosses) ++count_;
-      return count_ == kLosses && ms - oldest <= kLossesMs;
+    }
+    bool enough() const {  // to latch, and close enough together
+      return count_ == kLosses && times_[(next_ + kLosses - 1) % kLosses] - times_[next_] <= kLossesMs;
     }
 
    private:
@@ -150,9 +150,10 @@ class PowerOutputs {
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }
 
   void judge_losses(std::uint32_t now_ms, bool powered);
-  bool took_12_v_down(int output, std::uint32_t now_ms);
+  void count_loss(int output, std::uint32_t now_ms);
   void judge(int output, std::uint32_t now_ms, bool powered);
   void switch_on(int output, std::uint32_t now_ms);
+  static void forget_losses(Channel& c);
   void latch(int output, std::uint8_t& kind, std::uint32_t now_ms);
   void write();
   void remember();
@@ -164,7 +165,7 @@ class PowerOutputs {
   std::uint32_t now_ms_ = 0;  // of the last tick
   bool powered_ = false;      // at the last tick
   bool steady_ = false;       // 12 V was there for kSteadyMs once
-  bool lost_ = false;         // 12 V was lost at lost_ms_
+  bool lost_ = false;         // 12 V was lost at lost_ms_, and outputs can still count it
   std::uint32_t powered_ms_ = 0;  // since when it is there
   std::uint32_t lost_ms_ = 0;
   std::uint8_t on_ = 0;       // as commanded, without the latched ones
