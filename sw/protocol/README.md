@@ -3,6 +3,6 @@
 Libraries that speak the UpBox host protocol (line-based ASCII over USB CDC). They are MIT-licensed so they can sit inside both the GPL-3 firmware and the GPL-2 UpBox INDI Driver, and so third parties can talk to an UpBox without licence friction (ADR 0003).
 
 - `cpp/`: the C++ library shared by the firmware and the UpBox INDI Driver. So far the command framing and the error codes; a PlatformIO library (`library.json`).
-- `dotnet/`: the .NET library shared by the UpBox ASCOM Driver and the Control App (`netstandard2.0`, ADR 0016). `RigProfile` reads, checks, compares and writes the [Rig Profile files](../../docs/PROFILES.md).
+- `dotnet/`: the .NET library shared by the UpBox ASCOM Driver and the Control App (`netstandard2.0`, ADR 0016). `RigProfile` reads, checks, compares and writes the [Rig Profile files](../../docs/PROFILES.md). `FirmwareFile` checks a firmware `.bin` before an update.
 
-Run the .NET tests with `dotnet test` in `sw/`. The ones against the [simulator](../../fw/sim/README.md) are skipped unless the environment variable `UPBOX_SIM` holds the path of the program.
+Run the .NET tests with `dotnet test` in `sw/`. The ones against the [simulator](../../fw/sim/README.md) are skipped unless the environment variable `UPBOX_SIM` holds the path of the program, and the ones on the built firmware files unless `UPBOX_FIRMWARE` holds the path of `fw/.pio/build`.
