@@ -28,7 +28,7 @@ public sealed class BoxSession : IDisposable
     private const int MaxFailures = 3;
 
     private readonly string? address;
-    private readonly string? serial;
+    private volatile string? serial;
     private readonly Func<IReadOnlyList<UsbPort>> listPorts;
     private readonly Func<string, ILink> openLink;
     private readonly Timing timing;
@@ -120,6 +120,12 @@ public sealed class BoxSession : IDisposable
 
         wake.Set();
     }
+
+    /// <summary>
+    /// Makes a session of <see cref="ForAnyBox"/> one of <see cref="ForSerial"/>, usually for the box it has found. From
+    /// then on <see cref="Connect"/> looks for no other box.
+    /// </summary>
+    public void StayWith(string serial) => this.serial = serial;
 
     /// <summary>Lets go of the box and returns at once. Commands that still wait are not sent.</summary>
     public void Disconnect()
@@ -286,9 +292,17 @@ public sealed class BoxSession : IDisposable
         // A device that turned out not to be a usable UpBox is left alone until it is unplugged.
         foreach (UsbPort gone in rejected.Keys.Except(ports).ToList()) rejected.Remove(gone);
 
-        if (boundSerial != null) ports.RemoveAll(p => !SameSerial(p.Serial, boundSerial));
-        if (ports.Count == 0)
-            return boundSerial == null ? "No UpBox found on USB." : "The UpBox with serial number " + boundSerial + " is not on USB.";
+        if (boundSerial != null)
+        {
+            // Not opened, so it may also be another device with the test PID.
+            string others = string.Join(", ", ports.Select(p => (p.Serial ?? "none") + " (" + p.Name + ")"));
+            ports.RemoveAll(p => !SameSerial(p.Serial, boundSerial));
+            if (ports.Count == 0)
+                return "The UpBox with serial number " + boundSerial + " is not on USB." +
+                       (others == "" ? "" : " Found with the same USB ID, but another serial number: " + others + ".");
+        }
+
+        if (ports.Count == 0) return "No UpBox found on USB.";
 
         var problems = new List<string>();
         foreach (UsbPort port in ports)
@@ -360,7 +374,8 @@ public sealed class BoxSession : IDisposable
     private void RefuseAnotherBox(BoxIdentity identity)
     {
         if (boundSerial != null && !SameSerial(identity.Serial, boundSerial))
-            throw new EndedException("Another UpBox answers (serial number " + identity.Serial + " instead of " + boundSerial + "). Connect again to use it.");
+            throw new EndedException("Another UpBox answers (serial number " + identity.Serial + " instead of " + boundSerial + ")." +
+                (serial == null ? " Connect again to use it." : ""));
     }
 
     private static bool SameSerial(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
