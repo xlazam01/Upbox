@@ -63,26 +63,49 @@ public class SilentBoxTests
         watch.AssertNoPause();
     }
 
-    /// <summary>Asks the UI thread for a sign of life every 20 ms, from another thread, and keeps the longest wait.</summary>
+    /// <summary>
+    /// Asks the UI thread for a sign of life every 20 ms and keeps the longest wait. It has a thread of its own and the
+    /// time is taken on the UI thread, so that a thread pool without a free thread does not look like a frozen window.
+    /// </summary>
     private sealed class Responsiveness : IDisposable
     {
-        private readonly CancellationTokenSource stop = new();
-        private readonly Task task;
-        private long longest;
+        private readonly Dispatcher ui = Dispatcher.UIThread;
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private readonly ManualResetEventSlim stop = new();
+        private readonly Thread thread;
+        private long longest, longestAt;
 
-        public Responsiveness() => task = Task.Run(async () =>
+        public Responsiveness()
         {
-            while (!stop.IsCancellationRequested)
+            thread = new Thread(Ask) { IsBackground = true };
+            thread.Start();
+        }
+
+        public void AssertNoPause()
+        {
+            long ms = Interlocked.Read(ref longest);
+            Assert.True(ms <= LongestPauseMs, "the UI thread did not answer for " + ms + " ms, " + Interlocked.Read(ref longestAt) + " ms after the start");
+        }
+
+        public void Dispose()
+        {
+            stop.Set();
+            thread.Join();
+        }
+
+        private void Ask()
+        {
+            while (!stop.Wait(20))
             {
-                var asked = Stopwatch.StartNew();
-                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Input);
-                Interlocked.Exchange(ref longest, Math.Max(longest, asked.ElapsedMilliseconds));
-                await Task.Delay(20);
+                long asked = clock.ElapsedMilliseconds;
+                ui.Post(() =>
+                {
+                    long waited = clock.ElapsedMilliseconds - asked;
+                    if (waited <= Interlocked.Read(ref longest)) return;
+                    Interlocked.Exchange(ref longest, waited);
+                    Interlocked.Exchange(ref longestAt, asked);
+                }, DispatcherPriority.Input);
             }
-        });
-
-        public void AssertNoPause() => Assert.InRange(Interlocked.Read(ref longest), 0, LongestPauseMs);
-
-        public void Dispose() => stop.Cancel();
+        }
     }
 }

@@ -29,6 +29,7 @@ public sealed record BoxTarget
 /// </summary>
 public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
 {
+    private readonly Dispatcher ui = Dispatcher.UIThread; // of the thread that made this, also for a late call from a session
     private Task closing = Task.CompletedTask;
     private string logged = "";
 
@@ -50,7 +51,7 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
         BoxSession next = open(target);
         LetGo();
         (Target, Session) = (target, next);
-        next.Changed += _ => Dispatcher.UIThread.Post(() =>
+        next.Changed += _ => ui.Post(() =>
         {
             if (Session == next) Tell();
         });
