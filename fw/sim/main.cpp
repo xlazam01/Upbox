@@ -7,14 +7,17 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <iostream>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "file_eeprom.h"
+#include "link_faults.h"
 #include "tcp_port.h"
 #include "upbox/control.h"
 #include "upbox_version.h"
@@ -28,9 +31,54 @@ constexpr std::uint8_t kPowerOnReset = 0x0C;
 constexpr std::uint8_t kSoftwareReset = 0x14;
 constexpr std::uint8_t kMarkerCommands = 6;
 
+constexpr int kMaxSpeed = 1000;
+
+// The time of the box, which runs `speed` times as fast as real time. It goes in steps of 1 ms, and the main loop
+// calls the tick of the control layer in each, so no time factor makes the box less exact.
+class SimClock {
+ public:
+  void set_speed(int speed) { speed_ = speed; }
+  std::uint32_t now_ms() const { return static_cast<std::uint32_t>(ms_); }
+  // Goes 1 ms on, if that is due.
+  bool step() {
+    const auto passed = std::chrono::steady_clock::now() - start_;
+    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(passed).count();
+    if (ms_ >= static_cast<std::uint64_t>(us) * static_cast<std::uint64_t>(speed_) / 1000) return false;
+    ++ms_;
+    return true;
+  }
+
+ private:
+  const std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
+  int speed_ = 1;
+  std::uint64_t ms_ = 0;
+};
+
+// 12 V at the input, and the input stage with its nominal thresholds (REQ-IP, UV / OV thresholds).
+class Input {
+ public:
+  static constexpr int kMaxMv = 30000;
+
+  void set_mv(int mv) {
+    mv_ = mv;
+    if (mv < 10000 || mv > 15500) good_ = false;
+    if (mv >= 10800 && mv <= 15000) good_ = true;
+  }
+  void power_on() {
+    good_ = false;
+    set_mv(mv_);
+  }
+  bool present() const { return mv_ > 0; }
+  bool good() const { return good_; }
+
+ private:
+  int mv_ = 12000;
+  bool good_ = true;
+};
+
 class SimBoard final : public upbox::Board {
  public:
-  explicit SimBoard(sim::TcpPort& port) : port_(port) {}
+  SimBoard(sim::LinkFaults& port, const Input& input) : port_(port), input_(input) {}
 
   void send(const char* text, std::size_t size) override { port_.write(text, size); }
 
@@ -39,37 +87,35 @@ class SimBoard final : public upbox::Board {
     port_.hang_up();
     reset_flags_ = kSoftwareReset;
     last_marker_ = kMarkerCommands;
-    restarted_ = true;
+    restarting_ = true;
   }
 
-  // True once after restart(), which returns here but never on the box.
-  bool restarted() {
-    const bool r = restarted_;
-    restarted_ = false;
-    return r;
+  void power_on() {
+    reset_flags_ = kPowerOnReset;
+    last_marker_ = 0;
+    restarting_ = true;
   }
+
+  // True from restart(), which returns here but never on the box, until started().
+  bool restarting() const { return restarting_; }
+  void started() { restarting_ = false; }
 
   const char* model() const override { return "BASE1"; }
   const char* firmware() const override { return upbox::kFirmwareVersion; }
   const char* serial() const override { return "51AB00000001"; }
-  bool power_good() const override { return true; }
+  bool power_good() const override { return input_.good(); }
   bool crystal_ok() const override { return true; }
   bool safe_mode() const override { return false; }
   std::uint8_t reset_flags() const override { return reset_flags_; }
   std::uint8_t last_marker() const override { return last_marker_; }
 
  private:
-  sim::TcpPort& port_;
+  sim::LinkFaults& port_;
+  const Input& input_;
   std::uint8_t reset_flags_ = kPowerOnReset;
   std::uint8_t last_marker_ = 0;
-  bool restarted_ = false;
+  bool restarting_ = false;
 };
-
-std::uint32_t now_ms() {
-  static const auto start = std::chrono::steady_clock::now();
-  const auto passed = std::chrono::steady_clock::now() - start;
-  return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(passed).count());
-}
 
 // The switches of the Power Outputs, with a load on each. What they remember lasts until the program ends, like in
 // the box until it loses power. A shorted switch latches itself off and signals a fault, as a BTS7008 does, until its
@@ -79,12 +125,14 @@ class SimOutputs final : public upbox::PowerOutputPort {
   static constexpr int kCount = upbox::PowerOutputs::kCount;
   static constexpr std::int32_t kMaxMa = 50000;  // below the 57 A where the switch may protect itself
 
+  SimOutputs(const SimClock& clock, const Input& input) : clock_(clock), input_(input) {}
+
   void write(std::uint8_t on) override {
     for (int i = 0; i < kCount; ++i) {
       Switch& s = switches_[i];
       const bool now_on = (on >> i & 1) != 0;
-      if (s.on && !now_on) s.off_since_ms = now_ms();
-      if (!s.on && now_on && now_ms() - s.off_since_ms >= 100) s.latched = false;
+      if (s.on && !now_on) s.off_since_ms = clock_.now_ms();
+      if (!s.on && now_on && clock_.now_ms() - s.off_since_ms >= 100) s.latched = false;
       s.on = now_on;
       if (s.on && s.shorted) s.latched = true;
     }
@@ -96,13 +144,19 @@ class SimOutputs final : public upbox::PowerOutputPort {
   }
   bool sense_uv(int output, std::int32_t& uv) const override {
     const Switch& s = switches_[output - 1];
-    uv = s.latched ? kClampUv : std::min(s.load_ma * 15000 / 148, kClampUv);  // the inverse of upbox::load_ma
+    uv = !input_.good() ? 0 : s.latched ? kClampUv : std::min(s.load_ma * 15000 / 148, kClampUv);  // the inverse of upbox::load_ma
     return true;
   }
   bool sense_now_uv(int output, std::int32_t& uv) const override { return sense_uv(output, uv); }
   bool sense_peak_uv(int output, std::int32_t& uv) const override { return sense_uv(output, uv); }  // steady loads
   void lock() override {}  // tick() runs in the same loop
   void unlock() override {}
+
+  // The loads and shorts stay: they are outside the box.
+  void power_on() {
+    memory_.reset();
+    for (Switch& s : switches_) s.on = s.latched = false;
+  }
 
   void load(int output, std::int32_t ma) {
     switches_[output - 1].load_ma = ma;
@@ -123,86 +177,215 @@ class SimOutputs final : public upbox::PowerOutputPort {
     bool latched = false;
     std::uint32_t off_since_ms = 0;
   };
+  const SimClock& clock_;
+  const Input& input_;
   Switch switches_[kCount] = {{1500}, {800}, {300}};
   std::optional<std::uint16_t> memory_;
 };
 
-// Lines on standard input. A thread waits for them, and the main loop takes them.
+// Lines on standard input. A thread waits for them, and the main loop takes one in each millisecond of the box.
 class Console {
  public:
   void start() {
     std::thread([this] {
       for (std::string line; std::getline(std::cin, line);) {
         const std::lock_guard<std::mutex> guard(mutex_);
-        lines_.push_back(line);
+        lines_.push_back(std::move(line));
       }
     }).detach();
   }
-  std::vector<std::string> take() {
+  std::optional<std::string> take() {
     const std::lock_guard<std::mutex> guard(mutex_);
-    return std::move(lines_);
+    if (lines_.empty()) return std::nullopt;
+    std::string line = std::move(lines_.front());
+    lines_.pop_front();
+    return line;
   }
 
  private:
   std::mutex mutex_;
-  std::vector<std::string> lines_;
+  std::deque<std::string> lines_;
 };
 
-// `load <output> <mA>` or `short <output>`.
-bool run_line(const std::string& line, SimOutputs& outputs) {
-  int output, ma, used = 0;
-  const auto complete = [&] { return used > 0 && line.find_first_not_of(" \r", used) == std::string::npos; };
-  const auto exists = [&] { return output >= 1 && output <= SimOutputs::kCount; };
-  if (std::sscanf(line.c_str(), "load %d %d%n", &output, &ma, &used) == 2 && complete()) {
-    if (!exists() || ma < 0 || ma > SimOutputs::kMaxMa) return false;
-    outputs.load(output, ma);
+// What the sensors measure. Nothing reads it yet: the readings come with #285.
+struct Sensors {
+  static constexpr int kProbes = 4;  // 3 and 4 are on the Extension Module
+  struct Air {
+    double celsius, humidity;
+  };
+  std::optional<Air> ambient;
+  std::optional<double> probes[kProbes];
+};
+
+// The simulated box: its parts, and what happens to them from outside.
+class Box {
+ public:
+  SimClock clock;
+  Input input;
+  sim::FileEeprom eeprom;
+  sim::TcpPort port;
+  sim::LinkFaults link{port};
+  SimOutputs outputs{clock, input};
+  SimBoard board{link, input};
+  Sensors sensors;
+
+  // USB and 12 V both supply the logic. Without either the box is off.
+  bool supplied() const { return port.plugged() || input.present(); }
+
+  // One line of standard input (README.md). False if it is not understood; then it changes nothing.
+  bool run(const std::string& line) {
+    std::istringstream words(line);
+    std::vector<std::string> w;
+    for (std::string word; words >> word;) w.push_back(word);
+    if (w.empty()) return false;
+    const std::string& name = w[0];
+    const std::size_t given = w.size() - 1;
+
+    if (name == "load" && given == 2) {
+      int output, ma;
+      if (!number(w[1], 1, SimOutputs::kCount, output) || !number(w[2], 0, SimOutputs::kMaxMa, ma)) return false;
+      outputs.load(output, ma);
+    } else if (name == "short" && given == 1) {
+      int output;
+      if (!number(w[1], 1, SimOutputs::kCount, output)) return false;
+      outputs.short_circuit(output);
+    } else if (name == "12v" && given == 1) {
+      int mv;
+      if (!number(w[1], 0, Input::kMaxMv, mv)) return false;
+      const bool was_on = supplied();
+      input.set_mv(mv);
+      if (supplied() != was_on) power_on();
+    } else if (name == "unplug" && given == 0) {
+      port.unplug();
+      if (!supplied()) power_on();
+    } else if (name == "replug" && given == 0) {
+      const bool was_on = supplied();
+      port.replug();
+      if (!was_on) power_on();
+    } else if (name == "powercut" && given == 0) {
+      const bool plugged = port.plugged();
+      port.unplug();
+      if (plugged) port.replug();
+      power_on();
+    } else if (name == "silent") {
+      return set_flag(w, link.silent);
+    } else if (name == "garbage") {
+      return set_flag(w, link.garbage);
+    } else if (name == "nohash") {
+      return set_flag(w, link.nohash);
+    } else if (name == "delay" && given == 1) {
+      int ms;
+      if (!number(w[1], 0, 60000, ms)) return false;
+      link.delay = std::chrono::milliseconds(ms);
+    } else if (name == "eeprom" && given == 2 && w[2] == "bad") {
+      const bool both = w[1] == "both";
+      if (!both && w[1] != "a" && w[1] != "b") return false;
+      bool kept = true;
+      if (both || w[1] == "a") kept = eeprom.damage(0);
+      if (both || w[1] == "b") kept = eeprom.damage(1) && kept;
+      if (!kept) std::fputs("the EEPROM file cannot be written\n", stderr);
+    } else if (name == "ambient" && given == 1 && w[1] == "none") {
+      sensors.ambient.reset();
+    } else if (name == "ambient" && given == 2) {
+      Sensors::Air air;
+      if (!number(w[1], -40.0, 125.0, air.celsius) || !number(w[2], 0.0, 100.0, air.humidity)) return false;
+      sensors.ambient = air;
+    } else if (name == "probe" && given == 2) {
+      int probe;
+      double celsius;
+      if (!number(w[1], 1, Sensors::kProbes, probe)) return false;
+      if (w[2] == "none") {
+        sensors.probes[probe - 1].reset();
+      } else if (number(w[2], -40.0, 125.0, celsius)) {
+        sensors.probes[probe - 1] = celsius;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
     return true;
   }
-  used = 0;
-  if (std::sscanf(line.c_str(), "short %d%n", &output, &used) == 1 && complete()) {
-    if (!exists()) return false;
-    outputs.short_circuit(output);
+
+ private:
+  // Also when it goes off: what it forgets, it has forgotten when it comes back.
+  void power_on() {
+    input.power_on();
+    outputs.power_on();
+    board.power_on();
+  }
+
+  static bool number(const std::string& text, double low, double high, double& value) {
+    char* end;
+    value = std::strtod(text.c_str(), &end);
+    return *end == '\0' && value >= low && value <= high;
+  }
+  static bool number(const std::string& text, int low, int high, int& value) {
+    char* end;
+    const long v = std::strtol(text.c_str(), &end, 10);
+    value = static_cast<int>(v);
+    return *end == '\0' && v >= low && v <= high;
+  }
+  // The word alone, or with `off`.
+  static bool set_flag(const std::vector<std::string>& w, bool& flag) {
+    if (w.size() > 2 || (w.size() == 2 && w[1] != "off")) return false;
+    flag = w.size() == 1;
     return true;
   }
-  return false;
-}
+};
 
 int usage(const char* program) {
   std::fprintf(stderr,
-               "usage: %s [--port N] [--eeprom FILE]\n"
+               "usage: %s [--port N] [--eeprom FILE] [--speed N] [--pty LINK]\n"
                "  --port N       TCP port on 127.0.0.1 and ::1, 0 picks a free one (default %u)\n"
                "  --eeprom FILE  keep the stored settings in FILE; without it they are lost at the end\n"
-               "Lines on standard input: load <output> <mA>, short <output>\n",
-               program, static_cast<unsigned>(kDefaultPort));
+               "  --speed N      the time of the box runs N times as fast, 1 to %d\n"
+               "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
+               "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
+               "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
+               "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none\n",
+               program, static_cast<unsigned>(kDefaultPort), kMaxSpeed);
   return 2;
+}
+
+bool whole_number(const char* text, long low, long high, long& value) {
+  char* end;
+  value = std::strtol(text, &end, 10);
+  return *text != '\0' && *end == '\0' && value >= low && value <= high;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
   long port_number = kDefaultPort;
+  long speed = 1;
   const char* eeprom_file = nullptr;
+  const char* pty_link = nullptr;
   for (int i = 1; i < argc; i += 2) {
     if (i + 1 == argc) return usage(argv[0]);
+    const char* const value = argv[i + 1];
     if (std::strcmp(argv[i], "--port") == 0) {
-      char* end;
-      port_number = std::strtol(argv[i + 1], &end, 10);
-      if (*argv[i + 1] == '\0' || *end != '\0' || port_number < 0 || port_number > 65535) return usage(argv[0]);
+      if (!whole_number(value, 0, 65535, port_number)) return usage(argv[0]);
     } else if (std::strcmp(argv[i], "--eeprom") == 0) {
-      eeprom_file = argv[i + 1];
+      eeprom_file = value;
+    } else if (std::strcmp(argv[i], "--speed") == 0) {
+      if (!whole_number(value, 1, kMaxSpeed, speed)) return usage(argv[0]);
+    } else if (std::strcmp(argv[i], "--pty") == 0 && *value != '\0') {
+      pty_link = value;
     } else {
       return usage(argv[0]);
     }
   }
 
-  sim::FileEeprom eeprom;
+  static Box box;
+  box.clock.set_speed(static_cast<int>(speed));
   std::string error;
-  if (eeprom_file != nullptr && !eeprom.open(eeprom_file, error)) {
+  if (eeprom_file != nullptr && !box.eeprom.open(eeprom_file, error)) {
     std::fprintf(stderr, "%s\n", error.c_str());
     return 1;
   }
-  sim::TcpPort port;
-  if (!port.listen(static_cast<std::uint16_t>(port_number))) {
+  sim::TcpPort& port = box.port;
+  if (!port.listen(static_cast<std::uint16_t>(port_number)) || (pty_link != nullptr && !port.add_pty(pty_link))) {
     std::fprintf(stderr, "%s\n", port.error().c_str());
     return 1;
   }
@@ -210,24 +393,32 @@ int main(int argc, char** argv) {
   // Tests read this line to learn the port.
   std::printf("UpBox simulator on socket://127.0.0.1:%u", static_cast<unsigned>(port.port()));
   if (port.has_ipv6()) std::printf(" and socket://[::1]:%u", static_cast<unsigned>(port.port()));
+  if (pty_link != nullptr) std::printf(" and %s", pty_link);
   std::puts("");
   std::fflush(stdout);
 
-  SimBoard board(port);
-  SimOutputs outputs;
   static Console console;  // its thread runs until the program ends
   console.start();
+  const auto run_line = [] {
+    const std::optional<std::string> line = console.take();
+    if (line && !box.run(*line)) std::fprintf(stderr, "not understood: %s\n", line->c_str());
+  };
   std::optional<upbox::Control> control;
   while (true) {
-    control.emplace(eeprom, outputs, port, board);  // a restart keeps only the EEPROM and the outputs
+    while (!box.supplied()) {
+      box.link.exchange(1);
+      while (!box.supplied() && box.clock.step()) run_line();
+    }
+    box.board.started();
+    control.emplace(box.eeprom, box.outputs, box.link, box.board);  // a restart keeps only what the box keeps
     control->start();
-    while (!board.restarted()) {
-      port.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
-      for (const std::string& line : console.take()) {
-        if (!run_line(line, outputs)) std::fprintf(stderr, "not understood: %s\n", line.c_str());
+    while (!box.board.restarting()) {
+      box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
+      while (!box.board.restarting() && box.clock.step()) {
+        run_line();
+        if (!box.board.restarting()) control->tick(box.clock.now_ms());
       }
-      control->tick(now_ms());
-      control->poll(now_ms(), true);
+      if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }
     std::fflush(stdout);
   }

@@ -2,6 +2,7 @@
 // The AT24C256C of the box as a file: a plain image of its 32 KB.
 #pragma once
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -49,16 +50,27 @@ class FileEeprom final : public upbox::EepromPort {
     for (std::size_t i = 0; i < size; ++i) {
       memory_[page + (address + i) % kPage] = data[i];  // the chip wraps inside the page
     }
-    state_ = State::kDone;
-    if (file_ != nullptr && (std::fseek(file_, static_cast<long>(page), SEEK_SET) != 0 ||
-                             std::fwrite(&memory_[page], 1, kPage, file_) != kPage || std::fflush(file_) != 0)) {
-      state_ = State::kFailed;
+    state_ = keep(page) ? State::kDone : State::kFailed;
+  }
+
+  // Copy 0 or 1 of all settings is damaged: a header of zeros is neither valid nor blank. The next start sees it.
+  bool damage(int copy) {
+    bool kept = true;
+    for (const auto& scope : upbox::SettingsStore::kAddress) {
+      std::fill_n(memory_.begin() + scope[copy], upbox::SettingsStore::kHeader, std::uint8_t{0});
+      kept = keep(scope[copy]) && kept;
     }
+    return kept;
   }
 
   State state() override { return state_; }
 
  private:
+  bool keep(std::size_t page) {
+    return file_ == nullptr || (std::fseek(file_, static_cast<long>(page), SEEK_SET) == 0 &&
+                                std::fwrite(&memory_[page], 1, kPage, file_) == kPage && std::fflush(file_) == 0);
+  }
+
   std::vector<std::uint8_t> memory_ = std::vector<std::uint8_t>(kSize, 0xFF);
   std::FILE* file_ = nullptr;
   State state_ = State::kDone;

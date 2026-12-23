@@ -1,6 +1,6 @@
 # UpBox simulator
 
-A PC program that behaves like an UpBox, for building and testing Host programs without the hardware. It runs the firmware's own protocol and control code (`fw/lib/upbox_control`, `sw/protocol/cpp`) and answers over TCP, on this PC only (`127.0.0.1` and `::1`).
+A PC program that behaves like an UpBox, for building and testing Host programs without the hardware. It runs the firmware's own protocol and control code (`fw/lib/upbox_control`, `sw/protocol/cpp`) and answers over TCP, on this PC only (`127.0.0.1` and `::1`), and on Linux also on a pseudo terminal, which looks like a serial port.
 
 ## Run it
 
@@ -15,6 +15,8 @@ This needs a C++17 compiler as `g++` on the PATH: the one of the distribution on
 |---|---|
 | `--port N` | TCP port, 8732 by default. `0` picks a free one; the first line of output tells which |
 | `--eeprom FILE` | Keeps the stored settings in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
+| `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay` |
+| `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox` |
 
 Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with the same file is the next power-on.
 
@@ -24,27 +26,43 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 |---|---|
 | `upbox.py` | `python fw/tools/upbox.py --port socket://127.0.0.1:8732 identify` |
 | Hardware tests | `python -m pytest fw/tools/hwtest --port socket://127.0.0.1:8732`. Those marked `usb` are skipped |
+| A program that needs a serial port, on Linux | Start the simulator with `--pty /tmp/upbox` and use `/tmp/upbox` as the port. `upbox.py` and the hardware tests take it too |
 | Anything else | Open a TCP connection and speak [PROTOCOL](../../docs/PROTOCOL.md) |
 
 ## What differs from the box
 
-- Opening a connection counts as opening the port, so it locks the session until `:32#`. There are no port settings to change.
-- One Host at a time, like a serial port. A second connection is closed after half a second.
+- Opening a connection counts as opening the port, so it locks the session until `:32#`. On the pseudo terminal, new port settings lock it too; DTR and RTS do not exist there, and TCP has no settings at all.
+- One Host at a time, like a serial port. A second connection is closed after half a second. A program that opens the pseudo terminal takes the port from one on TCP.
+- The pseudo terminal has no USB numbers, so a program that searches for the box by VID and PID does not find it.
 - `:22#` answers, hangs up and starts again at once. `:31#` does the same: there is no bootloader, so it looks like an update to the same firmware.
 - The Power Outputs keep their state through `:22#` and `:31#`. A start of the program is a power-on, so they follow `po.n.boot`.
 - Each Power Output has a load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`. A line on standard input changes it, see below.
-- The loop runs about once a millisecond on Linux and every 1 to 16 ms on Windows, so a trip can come that much later than on the box. The slow stage judges the mean of 44 rounds of the loop: 44 ms on Linux, up to 0.7 s on Windows, and the trip can come later by as much. 12 V is always there, so a short that takes 12 V down is not simulated.
-- It always has 12 V and a running crystal, and never starts in safe mode.
+- The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
+- A `short` does not take 12 V down by itself. Lines can do that, see below.
+- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
+- It always has a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.
 
 ## Loads and faults
 
-Write a line to the program's standard input. A line it does not understand is reported on standard error. The end of the input does not end the program.
+Write a line to the program's standard input. A line it does not understand is reported on standard error. The end of the input does not end the program. In each millisecond of the box one line acts, in their order.
 
 | Line | Effect |
 |---|---|
 | `load <output> <mA>` | The load on Power Output 1 to 3, 0 to 50000 mA. It also ends a short |
 | `short <output>` | A short circuit. A switch that is on, or is switched on, latches itself off and signals a fault, as the BTS7008 does |
+| `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB |
+| `silent` | Commands still run, but no answer comes. `silent off` ends it |
+| `garbage` | Every byte of an answer except the `#` has its top bit set. `garbage off` ends it |
+| `nohash` | Answers come without the `#`. `nohash off` ends it |
+| `delay <ms>` | Every answer comes so much later, 0 to 60000 ms. `delay 0` ends it |
+| `unplug`, `replug` | The USB cable. While it is out, a TCP connection is closed at once and the pseudo terminal is gone. With 12 V the box goes on; with neither it is off, and starts again with the first of them |
+| `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
+| `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
+| `ambient <t> <rh>`, `ambient none` | Ambient Sensor in °C and %. Accepted and stored, until the firmware reads it (#285) |
+| `probe <n> <t>`, `probe <n> none` | Dew Probe 1 to 4 in °C, likewise |
+
+A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
 ## Add a function
 
