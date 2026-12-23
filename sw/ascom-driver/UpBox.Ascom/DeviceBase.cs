@@ -268,7 +268,7 @@ public abstract class DeviceBase : IDisposable
     {
         BoxSession session = ConnectedBox().Session;
         command ??= "";
-        if (Channel.WhyNotACommand(command) is { } malformed) throw new InvalidValueException(malformed);
+        if (Actions.WhyNotACommand(command) is { } malformed) throw new InvalidValueException(malformed);
         if (Actions.WhyRefused(command) is { } why) throw new ASCOM.InvalidOperationException(why);
         CommandResult result = Actions.Raw(box, session, command);
         return result.IsDone ? result.Answer : throw Errors.Of(session, result, command + " " + result.Message);

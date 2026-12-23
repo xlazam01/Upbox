@@ -109,6 +109,8 @@ A setting changed with `:52` works for all programs. The names and the protectio
 - `UpBox:Snapshot` and `UpBox:Log` also work without connecting, and then open no port. The others throw `NotConnectedException` while the device or the box is not connected.
 - A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
 - **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If a sequence with `:54` ends without a successful `:55`, the driver drops the load with `:56#` before it lets them go on, and the settings that run now stay. This `:56#` is in the log, but not in the results. If it fails while the box is connected, the `message` of the last result says so, or its own result follows if all commands were done. So put the whole load into one sequence, and start again from `:54` after an error. `:58#` then still names the setting at fault, until the next `:52`.
+- A sequence also ends, with `NotSent`, when the box may have restarted after its `:54`. The load is gone then, and the next `:52` would change the settings that run now.
+- **Do not send `:54` alone**, with `CommandString` or `UpBox:Raw`. The driver passes it on, and the load stays open for all programs until `:55`, `:56#`, a restart of the box, or until the last program disconnects. It stays open when only the program that sent it disconnects. Until then `:52` and `UpBox:SetSetting` of every program go into the load: they answer `OK` but change nothing, and are lost when the load is dropped.
 - Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
 
 A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):
@@ -148,7 +150,7 @@ The **log** is a list, oldest first, of the last 1000 polls and the last 1000 ot
 [{ "seq": 812, "time": "2026-12-23T20:15:01.1234567Z", "source": "Command", "command": ":52,po.2.name,Camera#", "kind": "Ok", "answer": "OK", "milliseconds": 3 }]
 ```
 
-`source` is `Command`, `Poll` or `Connection`; `kind` is `Value`, `Ok`, `Error`, `NoAnswer` or `Garbage`. A `:52`, `:24` or `:55` of another program in it means: read the settings again. `seq` starts again with a new driver process. The log file has the commands that change something, not the questions.
+`source` is `Command`, `Poll` or `Connection`; `kind` is `Value`, `Ok`, `Error`, `NoAnswer` or `Garbage`. A `:52`, `:24` or `:55` of another program in it means: read the settings again. `seq` starts again with a new driver process. The log file has the commands that change something, those that the driver did not send, and a question without a value. A question that fails again in the same way is not repeated there.
 
 ## Setup dialog
 

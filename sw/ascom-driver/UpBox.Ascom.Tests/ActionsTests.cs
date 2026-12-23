@@ -319,6 +319,60 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal([":61,1,0,F#"], SentByPrograms);
     }
 
+    // ---------------------------------------------------------------- the log file
+
+    /// <summary>What goes to the log file about a command. The other tests write at the same time.</summary>
+    private static string[] Logged(string about, Action act)
+    {
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        void Add(string line)
+        {
+            if (line.Contains(about)) lines.Enqueue(line);
+        }
+
+        Log.Written += Add;
+        try { act(); }
+        finally { Log.Written -= Add; }
+        return [.. lines];
+    }
+
+    [Theory]
+    [InlineData(":31,417#", "firmware update")]
+    [InlineData(":61,417,0,F#", "protected")]
+    [InlineData(":417", "looks like")]
+    public void A_command_that_the_driver_does_not_send_is_in_the_log_file_once(string command, string reason)
+    {
+        ISwitchV3 device = Connected();
+        Action[] ways =
+        [
+            () => Assert.ThrowsAny<Exception>(() => device.CommandString(command, true)),
+            () => device.Action("UpBox:Raw", command),
+            () => device.Action("UpBox:RawSequence", ":25#\n" + command),
+        ];
+
+        Assert.All(ways, way => Assert.Contains(reason, Assert.Single(Logged(command, way))));
+    }
+
+    [Fact]
+    public void A_question_is_in_the_log_file_when_it_is_refused_but_not_every_second()
+    {
+        const string question = ":51,log.417#";
+        ISwitchV3 device = Connected();
+        void Ask(string? answer, int times = 1)
+        {
+            fake.Answers[question] = answer;
+            for (int i = 0; i < times; i++) device.Action("UpBox:Raw", question);
+        }
+
+        Assert.Empty(Logged(question, () => Ask("1", 2)));
+        Assert.Contains(BoxError.Describe(7), Assert.Single(Logged(question, () => Ask("ERR,7", 3)))); // a program can repeat it like a poll
+        Assert.Contains(BoxError.Describe(19), Assert.Single(Logged(question, () => Ask("ERR,19"))));
+        Assert.Contains("did not answer", Assert.Single(Logged(question, () => Ask(null))));
+        Assert.Empty(Logged(question, () => Ask("1")));
+        Assert.Single(Logged(question, () => Ask("ERR,7")));
+        Assert.Single(Logged(question, () => Assert.ThrowsAny<Exception>(() => { Ask("ERR,14", 0); device.CommandString(question, true); })));
+    }
+
     // ---------------------------------------------------------------- settings and Rig Profiles
 
     [Fact]
@@ -451,6 +505,36 @@ public sealed class ActionsTests : IDisposable
 
         string[] expected = [.. commands.Split('|').Take(begin == "OK" ? 2 : 1)];
         Assert.Equal(closed ? [.. expected, ":56#"] : expected, SentByPrograms);
+    }
+
+    /// <summary>The restart has closed the load, so what follows would change the settings that run now.</summary>
+    [Theory]
+    [InlineData(true)] // the next poll is refused, and the box is identified again
+    [InlineData(false)] // the answer to the poll is missing: the box is identified again before the next command
+    public void A_load_ends_when_the_box_may_have_restarted_behind_an_open_port(bool refused)
+    {
+        fake.Answers[":54,A,1#"] = fake.Answers[":52,po.2.name,B#"] = fake.Answers[":52,po.3.name,C#"] = fake.Answers[":55,00000000#"] = fake.Answers[":56#"] = "OK";
+        bool armed = false;
+        fake.OnCommand = command =>
+        {
+            if (command == ":52,po.2.name,B#") armed = true;
+            else if (command == ":32#") fake.Answers[":33#"] = "S,1,0,1,0";
+            else if (command == ":33#" && armed)
+            {
+                armed = false;
+                if (!refused) fake.Answers[":33#"] = null;
+                fake.Restart();
+            }
+        };
+        ISwitchV3 device = Connected();
+
+        var results = (List<object>)Json.Parse(device.Action("UpBox:RawSequence", ":54,A,1#\n:52,po.2.name,B#\n:52,po.3.name,C#\n:55,00000000#"));
+
+        Assert.Equal(3, results.Count);
+        AssertResult(results[2], "NotSent", message: "restarted");
+        Assert.Equal([":54,A,1#", ":52,po.2.name,B#", ":56#"], SentByPrograms);
+        Assert.Equal(1, fake.Openings);
+        Assert.Equal("OK", device.CommandString(":52,po.3.name,C#", true)); // only the load has ended
     }
 
     [Fact]

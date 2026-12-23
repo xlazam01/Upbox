@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Collections.Concurrent;
 using UpBox.Protocol;
 
 namespace UpBox.Ascom;
@@ -35,6 +36,9 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
 
     /// <summary>Held while the commands of one program must not mix with those of another.</summary>
     public SemaphoreSlim Turn { get; } = new(1);
+
+    /// <summary>What went wrong last with each question of a program that has got no value, for the log file.</summary>
+    public ConcurrentDictionary<string, string> FailedQuestions { get; } = new();
 
     /// <summary>The state of the box, or null while nobody uses or watches it. Reading it never waits.</summary>
     public BoxSnapshot? Snapshot => session?.Snapshot;

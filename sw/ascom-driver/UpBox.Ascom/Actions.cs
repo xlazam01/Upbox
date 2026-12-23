@@ -43,28 +43,45 @@ internal static class Actions
 
     // ---------------------------------------------------------------- raw commands
 
-    /// <summary>Why the driver does not send a command that the box would take, or null.</summary>
-    public static string? WhyRefused(string command) => CommandInfo.RiskOf(command) switch
+    /// <summary>What is wrong with a text that is not one command, or null. It goes to the log file too.</summary>
+    public static string? WhyNotACommand(string command) => LoggedRefusal(command, Channel.WhyNotACommand(command));
+
+    /// <summary>Why the driver does not send a command that the box would take, or null. It goes to the log file too.</summary>
+    public static string? WhyRefused(string command) => LoggedRefusal(command, CommandInfo.RiskOf(command) switch
     {
         CommandRisk.Bootloader => "The driver does not start a firmware update. Disconnect all programs and update in the Control App.",
         CommandRisk.ForcedOff => "The driver does not force an output off with a raw command, because it can be protected. " +
             "Switch a protected output off in the Control App, and another one without F.",
         _ => null,
-    };
+    });
+
+    private static string? LoggedRefusal(string command, string? why)
+    {
+        if (why != null) Log.Write("Raw command " + command + " not sent: " + why);
+        return why;
+    }
 
     /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way.</summary>
-    public static CommandResult Raw(SharedBox box, BoxSession session, string command) => InTurn(box, () => Send(session, command));
+    public static CommandResult Raw(SharedBox box, BoxSession session, string command) => 
+        (WhyNotACommand(command) ?? WhyRefused(command)) is { } why ? new(CommandOutcome.NotSent, "", 0, why) : InTurn(box, () => Send(box, session, command));
 
-    private static CommandResult Send(BoxSession session, string command)
+    /// <param name="command">One that the driver does not refuse.</param>
+    /// <param name="identification">See <see cref="BoxSession.Identification"/>.</param>
+    private static CommandResult Send(SharedBox box, BoxSession session, string command, int? identification = null)
     {
-        if (WhyRefused(command) is { } why)
+        Task<CommandResult> sending = session.ExecuteAsync(command, null, identification);
+        if (!CommandInfo.IsQuestion(command)) return Logged("Raw command " + command, sending);
+
+        // A program can ask the same every second, so only news goes to the log file.
+        CommandResult result = sending.GetAwaiter().GetResult();
+        if (result.IsDone) box.FailedQuestions.TryRemove(command, out _);
+        else if (!box.FailedQuestions.TryGetValue(command, out string before) || before != result.Message)
         {
-            Log.Write("Raw command " + command + ": " + why);
-            return new(CommandOutcome.NotSent, "", 0, why);
+            box.FailedQuestions[command] = result.Message;
+            Log.Write("Raw command " + command + ": " + result.Message);
         }
 
-        Task<CommandResult> sending = session.ExecuteAsync(command);
-        return CommandInfo.IsQuestion(command) ? sending.GetAwaiter().GetResult() : Logged("Raw command " + command, sending);
+        return result;
     }
 
     /// <summary>
@@ -77,7 +94,7 @@ internal static class Actions
         if (commands.Length == 0) throw new InvalidValueException(RawSequence + " needs commands, one per line.");
         foreach (string command in commands)
         {
-            if ((Channel.WhyNotACommand(command) ?? WhyRefused(command)) is { } why)
+            if ((WhyNotACommand(command) ?? WhyRefused(command)) is { } why)
                 return [Describe(new CommandResult(CommandOutcome.NotSent, "", 0, command + " " + why + " Nothing was sent."))];
         }
 
@@ -85,11 +102,15 @@ internal static class Actions
         {
             var results = new List<CommandResult>();
             bool loadOpen = false;
+            int? loadedInto = null; // after a restart the settings would go to the running ones instead of the load
             foreach (string command in commands)
             {
-                CommandResult result = Send(session, command);
+                int? number = CommandInfo.Find(command)?.Number;
+                if (number == BeginLoad) loadedInto = session.Identification;
+                else if (!loadOpen) loadedInto = null;
+                CommandResult result = Send(box, session, command, loadedInto);
                 results.Add(result);
-                loadOpen = CommandInfo.Find(command)?.Number switch
+                loadOpen = number switch
                 {
                     BeginLoad => result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown, // a refused one drops the load before it
                     CommitLoad or DropLoad => loadOpen && !result.IsDone,
