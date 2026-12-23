@@ -39,6 +39,9 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// <summary>Raised on the UI thread with the key of a setting that this app has changed in the box.</summary>
     public event Action<string>? SettingChanged;
 
+    /// <summary>Every command that went to a box, with its answer. Raised on the thread of the session: return at once.</summary>
+    public event Action<Traffic>? Exchanged;
+
     public BoxTarget? Target { get; private set; }
 
     /// <summary>For the pages. Null if no box is chosen.</summary>
@@ -58,6 +61,7 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
         {
             if (Session == next) Tell();
         });
+        next.Exchanged += traffic => Exchanged?.Invoke(traffic);
         closing = Then(closing, next.Connect);
         Tell();
     }
@@ -73,10 +77,12 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// <summary>A command of the user, for the log too (HS-14).</summary>
     public async Task<CommandResult> ExecuteAsync(string command)
     {
-        CommandResult result = Session is { } session
+        BoxSession? session = Session;
+        CommandResult result = session != null
             ? await session.ExecuteAsync(command)
             : new(CommandOutcome.NotSent, "", 0, Texts.NoBoxChosen + ".");
         log.Write(command + " " + result.Outcome + " " + result.Answer + " " + result.Message);
+        if (result.IsDone && Session == session && CommandInfo.Find(command)?.Number == 52) SettingChanged?.Invoke(CommandInfo.ParametersOf(command).Split(',')[0]);
         return result;
     }
 
