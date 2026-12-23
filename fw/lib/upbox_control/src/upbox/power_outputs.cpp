@@ -86,8 +86,19 @@ void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered) {
   if (lost_ && now_ms - lost_ms_ > kBesideMs) {  // every output has had its time to count this loss
     lost_ = false;
     int guilty = 0;
-    for (int output = 1; output <= kCount; ++output) {  // the Host Output only if there is no other
+    for (int output = 1; output <= kCount; ++output) {
       if (channels_[output - 1].losses.enough()) guilty = output;
+    }
+    // A healthy Host that charges its capacitors at every restart is seen more often than the short on another output.
+    // So the Host Output is latched only if no other output has a loss from the same time.
+    if (guilty == 1) {
+      int most = 0;
+      for (int output = 2; output <= kCount; ++output) {
+        const int losses = channels_[output - 1].losses.recent(lost_ms_);
+        if (losses <= most) continue;
+        most = losses;
+        guilty = output;
+      }
     }
     if (guilty != 0) {
       latch(guilty, overcurrent_, now_ms);

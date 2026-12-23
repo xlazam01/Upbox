@@ -122,6 +122,13 @@ class PowerOutputs {
       next_ = (next_ + 1) % kLosses;
       if (count_ < kLosses) ++count_;
     }
+    int recent(std::uint32_t now_ms) const {
+      int n = 0;
+      for (int i = 1; i <= count_; ++i) {
+        if (now_ms - times_[(next_ + kLosses - i) % kLosses] <= kLossesMs) ++n;
+      }
+      return n;
+    }
     bool enough() const {  // to latch, and close enough together
       return count_ == kLosses && times_[(next_ + kLosses - 1) % kLosses] - times_[next_] <= kLossesMs;
     }

@@ -792,14 +792,25 @@ void test_switching_off_without_12_v_forgets_the_losses() {
   TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
 }
 
-// Five losses qualify an output, and two do not (FW-10).
-void test_only_an_output_with_five_losses_goes_before_the_host_output() {
-  FakeEeprom e;
-  Loaded r(e);
-  r.run(1000);
-  flicker(r, 1, 20000, 3, 5);
-  flicker(r, 3, 20000, 2, 5);  // the Host Output has five, output 2 has two
-  TEST_ASSERT_EQUAL_HEX8(6, r.switches.on);
+// The Host Output has five losses. An output with a loss in the last 100 ms is latched instead, the one with the most
+// (FW-10): a healthy Host that charges its capacitors at every restart is seen more often than the short.
+void test_an_output_with_a_recent_loss_goes_before_the_host_output() {
+  const struct { int two, three, pause; std::uint8_t on; } cases[] = {
+      {1, 0, 0, 5}, {0, 1, 0, 3}, {2, 1, 0, 5}, {1, 2, 0, 3}, {4, 3, 0, 5}, {0, 0, 0, 6},
+      {1, 0, 70, 5}, {1, 0, 80, 6}, {4, 1, 80, 6}};  // the loss is 25 ms and `pause` old, at 5 ms per loss
+  for (const auto& c : cases) {
+    const std::string what = std::to_string(c.two) + " " + std::to_string(c.three) + " " + std::to_string(c.pause);
+    FakeEeprom e;
+    Loaded r(e);
+    r.run(1000);
+    for (int i = 4; i > 0; --i) flicker(r, (i <= c.two ? 2 : 0) | (i <= c.three ? 4 : 0), 20000, 1, 5);
+    r.run(c.pause);
+    flicker(r, 1, 20000, 5, 5);
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(c.on, r.switches.on, what.c_str());
+    // The short is on the Host Output after all: it is next.
+    flicker(r, 1, 20000, 5, 5);
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(c.on & 6, r.switches.on, what.c_str());
+  }
 }
 
 // Output 2 takes 12 V down, then something happens to it, and later output 1 has a short. Only output 1 may latch, and
@@ -831,6 +842,7 @@ void test_old_losses_do_not_touch_an_output() {
           r->ask(":52,po.2.retry,1#");
         }
         if (way == kCleared) r->ask(":62,2#");
+        if (way == kStaysOn && wait == 0) continue;  // a recent loss: output 2 goes first
         if (way == kReset) {
           r.reset();
           r = std::make_unique<Rig>(e, s);
@@ -1370,7 +1382,7 @@ int main() {
   RUN_TEST(test_the_rule_waits_for_one_second_of_12_v);
   RUN_TEST(test_a_long_high_current_is_no_short);
   RUN_TEST(test_one_output_at_a_time_and_the_host_output_last);
-  RUN_TEST(test_only_an_output_with_five_losses_goes_before_the_host_output);
+  RUN_TEST(test_an_output_with_a_recent_loss_goes_before_the_host_output);
   RUN_TEST(test_switching_off_without_12_v);
   RUN_TEST(test_switching_a_latched_output_off_without_12_v);
   RUN_TEST(test_switching_off_without_12_v_forgets_the_losses);
