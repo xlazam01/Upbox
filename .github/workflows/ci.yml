@@ -27,8 +27,10 @@ jobs:
           echo "software_only=$only" | tee -a "$GITHUB_OUTPUT"
           echo "changes outside the software:"; echo "${other:-none}"
 
+  # The software jobs run on GitHub's runners, free for a public repository. Our two own runners are for the
+  # hardware jobs with KiCad.
   firmware:
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,14 +53,18 @@ jobs:
 
   simulator:
     # #334: the control layer as a PC program, for the Host programs and their tests
+    # the ruleset of main requires these exact names, from when Linux ran on our own runners: rename both together
+    name: simulator (${{ matrix.check }})
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: linux
-            runner: [self-hosted, linux, x64]
+            runner: ubuntu-latest
+            check: linux, self-hosted, linux, x64
           - os: windows
-            runner: windows-latest   # hosted by GitHub: it has MinGW-w64, and our own runners are Linux
+            runner: windows-latest   # it has MinGW-w64
+            check: windows, windows-latest
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -268,14 +274,18 @@ jobs:
 
   host-software:
     # the .NET library runs on both systems and, for the ASCOM driver, on .NET Framework 4.8 (ADR 0016)
+    # the ruleset of main requires these exact names, from when Linux ran on our own runners: rename both together
+    name: host-software (${{ matrix.check }})
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: linux
-            runner: [self-hosted, linux, x64]
+            runner: ubuntu-latest
+            check: linux, self-hosted, linux, x64
           - os: windows
-            runner: windows-latest   # hosted by GitHub: our own runners are Linux
+            runner: windows-latest
+            check: windows, windows-latest
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
