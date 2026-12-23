@@ -428,7 +428,7 @@ public sealed class BoxSessionTests : IDisposable
         bool broken = true;
         session = new BoxSession(null, null, () => Volatile.Read(ref broken) ? throw new InvalidOperationException("no list") : [Port], box.Open, Fast);
         session.Connect();
-        Until(s => s.Connection == ConnectionState.Connecting && s.Problem?.Contains("no list") == true);
+        Until(s => s.Connection == ConnectionState.Connecting && s.Problem == "Internal error, please report it: InvalidOperationException.");
 
         Volatile.Write(ref broken, false);
         Until(s => s.IsConnected);
