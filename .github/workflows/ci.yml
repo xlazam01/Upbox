@@ -6,6 +6,27 @@ on:
   pull_request:
 
 jobs:
+  changes:
+    # A pull request that changes only software skips the jobs that check the hardware. A path that is not listed
+    # here, or a failure of this job, runs them all, and so does every push to main.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest   # hosted by GitHub: it must not wait for our own runners
+    outputs:
+      software_only: ${{ steps.paths.outputs.software_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the merge commit and its first parent, the base branch
+      - id: paths
+        # not listed on purpose: docs/requirements, docs/prototype, fw/pinmap and fw/include, which the hardware jobs read
+        run: |
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          software='^(sw/|fw/(bringup|lib|sim|src|test|tools)/|fw/platformio\.ini$|docs/(PROTOCOL|PROFILES)\.md$)'
+          other=$(grep -vE "$software" <<< "$files" || true)
+          if [ -n "$files" ] && [ -z "$other" ]; then only=true; else only=false; fi
+          echo "software_only=$only" | tee -a "$GITHUB_OUTPUT"
+          echo "changes outside the software:"; echo "${other:-none}"
+
   firmware:
     runs-on: [self-hosted, linux, x64]
     steps:
@@ -57,6 +78,8 @@ jobs:
           path: fw/.pio/build/sim/program.exe
 
   pin-map:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.software_only != 'true' }}
     runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +93,8 @@ jobs:
         run: python fw/pinmap/pinmap.py --check
 
   schematic-rules:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.software_only != 'true' }}
     runs-on: [self-hosted, linux, x64]
     steps:
       - uses: actions/checkout@v4
@@ -98,6 +123,8 @@ jobs:
           python -m schcheck $projects
 
   schematic-generator:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.software_only != 'true' }}
     runs-on: [self-hosted, linux, x64]
     # same KiCad as the designers' install: the generator embeds its stock symbols in every sheet (ADR 0008)
     container:
@@ -136,6 +163,8 @@ jobs:
           done
 
   board-checks:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.software_only != 'true' }}
     runs-on: [self-hosted, linux, x64]
     # #110: pcbgen --check on every committed board (DRC with schematic parity and the project checks), and the
     # committed summaries must be what the check gives now. No routing: Freerouting isn't deterministic (ADR 0012).
@@ -182,7 +211,8 @@ jobs:
 
   ledger-diff:
     # #260: posts what the PR changes in the design ledger as one comment, updated on every push
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.software_only != 'true' }}
     runs-on: [self-hosted, linux, x64]
     permissions:
       contents: read
@@ -212,6 +242,8 @@ jobs:
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
   hand-board-history:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.software_only != 'true' }}
     # #262: every change to the hand board has an entry in hw/base_unit_hand/patches/applied.toml
     runs-on: [self-hosted, linux, x64]
     steps:
