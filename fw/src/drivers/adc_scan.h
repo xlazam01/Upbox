@@ -17,6 +17,9 @@ bool read_uv(std::uint8_t channel, std::int32_t& uv);
 // The same over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent.
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv);
 
+// The highest single sample of those scans: the current pulse of a short can be shorter than one scan.
+bool read_peak_uv(std::uint8_t channel, std::int32_t& uv);
+
 #ifdef UPBOX_SCAN_RATE  // env g0b1_scanrate
 // Scans per second, counted over at least 5 s; 0 before that. Call it at least every 40 ms.
 std::uint32_t rate(std::uint32_t now_ms);

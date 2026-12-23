@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "drivers/adc_scan.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
 
@@ -66,6 +67,12 @@ bool read(std::uint8_t channel, std::size_t first, std::size_t count, std::int32
   return true;
 }
 
+std::size_t first_of_newest() {
+  // CNDTR counts the values still to write in this lap, so this is the scan that is being written.
+  const std::size_t current = (sizeof ring / sizeof ring[0][0] - hdma.Instance->CNDTR) / std::size(kChannels);
+  return current + kScans - kNewest;
+}
+
 }  // namespace
 
 bool start() {
@@ -125,10 +132,19 @@ bool start() {
 bool read_uv(std::uint8_t channel, std::int32_t& uv) { return read(channel, 0, kScans, uv); }
 
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv) {
-  if (!running()) return false;
-  // CNDTR counts the values still to write in this lap, so this is the scan that is being written.
-  const std::size_t current = (sizeof ring / sizeof ring[0][0] - hdma.Instance->CNDTR) / std::size(kChannels);
-  return read(channel, current + kScans - kNewest, kNewest, uv);
+  return running() && read(channel, first_of_newest(), kNewest, uv);
+}
+
+bool read_peak_uv(std::uint8_t channel, std::int32_t& uv) {
+  std::size_t slot, reference;
+  if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
+  const std::size_t first = first_of_newest();
+  const std::uint32_t reference_sum = sum(reference, first, kNewest);
+  if (reference_sum == 0) return false;
+  std::uint32_t peak = 0;
+  for (std::size_t i = 0; i < kNewest; ++i) peak = std::max<std::uint32_t>(peak, ring[(first + i) % kScans][slot]);
+  uv = adc_uv(peak * kNewest, reference_sum, *VREFINT_CAL_ADDR);
+  return true;
 }
 
 #ifdef UPBOX_SCAN_RATE

@@ -563,6 +563,258 @@ void test_a_switch_fault_latches_at_once_without_12_v() {
   TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
 }
 
+// --- a short that takes 12 V down (FW-10, #326 bench 5.6)
+
+void sample(Rig& r, int output, std::int32_t ma) {
+  r.switches.peak_uv[output - 1] = static_cast<std::int32_t>(std::int64_t{ma} * 15000 / 148) + 1;
+}
+
+// `count` losses of 12 V, one every `period` ms, each with one sample of `ma` on every output in `outputs`.
+void flicker(Rig& r, int outputs, std::int32_t ma, int count, int period) {
+  for (int i = 0; i < count; ++i) {
+    for (int ms = 0; ms < period; ++ms) {
+      r.board.power = ms >= 2;
+      for (int n = 1; n <= 3; ++n) sample(r, n, ms == 0 && (outputs >> (n - 1) & 1) != 0 && (r.switches.on >> (n - 1) & 1) != 0 ? ma : 0);
+      r.run(1);
+    }
+  }
+}
+
+void test_a_short_that_takes_12_v_down_latches_its_output() {
+  const struct { int output, mask; std::int32_t trip_ma; } cases[] = {{1, 6, 5000}, {2, 5, 3000}, {3, 3, 3000}};
+  for (const auto& c : cases) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.run(1000);
+    flicker(r, 1 << (c.output - 1), 2 * c.trip_ma - 10, 100, 5);  // not above twice trip_ma
+    TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+    flicker(r, 1 << (c.output - 1), 2 * c.trip_ma + 10, 4, 5);
+    TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+    flicker(r, 1 << (c.output - 1), 2 * c.trip_ma + 10, 1, 5);
+    TEST_ASSERT_EQUAL_HEX8(c.mask, r.switches.on);
+    const std::string state = r.ask(":60#");
+    TEST_ASSERT_EQUAL_STRING(c.output == 1 ? "P,3,2,0,1,0,1,0#" : c.output == 2 ? "P,3,1,0,2,0,1,0#" : "P,3,1,0,1,0,2,0#", state.c_str());
+  }
+}
+
+// The third short on the prototype, 2026-12-23: per ms the highest sample of Power Outputs 2 and 3 in 0.1 A, and 12 V.
+// From 2 ms before the first loss, at which no sample caught the pulse of output 2.
+void test_the_short_recorded_on_the_prototype() {
+  constexpr std::uint8_t kRecord[][3] = {
+    {0, 10, 1}, {0, 10, 1}, {0, 10, 0}, {0, 10, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1},
+    {198, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1},
+    {0, 0, 1}, {192, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 0}, {0, 9, 0}, {0, 0, 1}, {0, 0, 1},
+    {0, 0, 1}, {0, 0, 0}, {184, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 0}, {0, 9, 1}, {0, 0, 1},
+    {0, 0, 1}, {0, 0, 1}, {0, 9, 0}, {98, 3, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 9, 0}, {47, 1, 0},
+    {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 9, 0}, {6, 0, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 0}, {151, 8, 0},
+    {0, 0, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 0}, {0, 9, 0}, {0, 0, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 0},
+    {190, 6, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1},
+    {0, 0, 1}, {90, 9, 0}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {0, 0, 1}, {64, 9, 0}, {0, 0, 1}, {0, 0, 1},
+    {0, 0, 1}, {0, 0, 1}};
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  int ms = 0;
+  for (const auto& now : kRecord) {
+    if (r.switches.on != 7) break;
+    r.load(2, now[0] * 100 / 6);  // the mean of six samples of which one has the pulse
+    sample(r, 2, now[0] * 100);
+    sample(r, 3, now[1] * 100);
+    r.board.power = now[2] != 0;
+    r.run(1);
+    ++ms;
+  }
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  TEST_ASSERT_LESS_THAN(80, ms);
+}
+
+void test_five_losses_have_to_come_within_100_ms() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  flicker(r, 2, 20000, 40, 26);  // the fifth 104 ms after the first
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  FakeEeprom f;
+  Loaded s(f);
+  s.run(1000);
+  flicker(s, 2, 20000, 5, 25);
+  TEST_ASSERT_EQUAL_HEX8(5, s.switches.on);
+}
+
+void test_a_loss_counts_only_with_a_high_sample_beside_it() {
+  for (int gap = -4; gap <= 4; ++gap) {  // the sample comes `gap` ms after the loss
+    FakeEeprom e;
+    Loaded r(e);
+    r.run(1000);
+    for (int ms = 0; ms < 200; ++ms) {
+      r.board.power = ms % 12 < 4 || ms % 12 >= 6;
+      sample(r, 2, ms % 12 == 4 + gap ? 20000 : 0);
+      r.run(1);
+    }
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(gap >= -1 && gap <= 1 ? 5 : 7, r.switches.on, std::to_string(gap).c_str());
+  }
+}
+
+void test_losses_of_12_v_alone_latch_nothing() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(1, 4900);  // healthy loads near their rating
+  r.load(2, 2900);
+  r.load(3, 2900);
+  r.run(1000);
+  for (int i = 0; i < 1000; ++i) {
+    r.board.power = i % 5 >= 2;
+    r.run(1);
+  }
+  r.board.power = false;  // gone for good
+  r.run(5000);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+}
+
+// A weak supply restarts again and again at plug-in, into the capacitors of the Host. No output may latch.
+void test_the_rule_waits_for_one_second_of_12_v() {
+  for (int steady : {990, 1005}) {
+    FakeEeprom e;
+    Rig r(e);
+    r.board.power = false;
+    r.load(1, 0);
+    r.run(100);
+    flicker(r, 1, 20000, 100, 5);
+    TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+    r.board.power = false;
+    r.run(1);
+    r.board.power = true;
+    r.run(steady);
+    flicker(r, 1, 20000, 5, 5);
+    TEST_ASSERT_EQUAL_HEX8(steady > 1000 ? 0 : 1, r.switches.on);
+  }
+}
+
+// A device whose capacitors charge draws a high current for milliseconds. A short is over in 0.1 ms.
+void test_a_long_high_current_is_no_short() {
+  for (int high_ms : {1, 2, 3}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.run(1000);
+    for (int ms = 0; ms < 500; ++ms) {
+      r.board.power = ms % 9 >= 3;
+      r.load(1, ms % 9 < high_ms ? 13000 : 1000);
+      r.run(1);
+    }
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(high_ms == 1 ? 6 : 7, r.switches.on, std::to_string(high_ms).c_str());
+  }
+}
+
+// The current pulse of a healthy device that restarts together with the short looks the same.
+void test_one_output_at_a_time_and_the_host_output_last() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  flicker(r, 7, 20000, 5, 5);
+  TEST_ASSERT_EQUAL_INT(1, (r.switches.on & 1) != 0);
+  TEST_ASSERT_TRUE(r.switches.on == 3 || r.switches.on == 5);
+  const std::uint8_t first = r.switches.on;
+  flicker(r, 7, 20000, 4, 5);  // the count starts again
+  TEST_ASSERT_EQUAL_HEX8(first, r.switches.on);
+  flicker(r, 7, 20000, 1, 5);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  flicker(r, 7, 20000, 4, 5);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  flicker(r, 7, 20000, 1, 5);
+  TEST_ASSERT_EQUAL_HEX8(0, r.switches.on);
+}
+
+void test_the_host_output_waits_for_an_output_with_fewer_losses() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  flicker(r, 1, 20000, 3, 5);
+  flicker(r, 3, 20000, 2, 5);  // the Host Output has five, output 2 has two
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+}
+
+void test_an_output_switched_on_into_a_short() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.inrush_ms,500#:61,2,0#");
+  r.run(1000);
+  r.ask(":61,2,1#");
+  flicker(r, 2, 20000, 7, 5);  // the first 3 ms are not judged, the inrush time is
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  // After a clear the losses from before it do not count.
+  r.ask(":62,2#");
+  r.run(1200);
+  r.ask(":61,2,1#");
+  r.run(10);
+  flicker(r, 2, 20000, 4, 5);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  r.ask(":61,2,0#:61,2,1#");
+  r.run(10);
+  flicker(r, 2, 20000, 4, 5);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+}
+
+void test_such_a_short_can_be_retried() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.run(1000);
+  flicker(r, 2, 20000, 5, 5);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  TEST_ASSERT_UINT32_WITHIN(30, kWait, r.on_after(2, 2 * kWait));
+}
+
+void test_safe_mode_does_not_judge_losses_of_12_v() {
+  FakeEeprom e;
+  Rig r(e, true);
+  for (int n = 1; n <= 3; ++n) r.load(n, 0);
+  r.ask(":32#:61,2,1#:61,3,1#");
+  r.run(1200);
+  flicker(r, 7, 20000, 100, 5);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+}
+
+// A reset in the 100 ms of a clear: the switch must not come on at once (FW-12).
+void test_a_reset_during_a_clear_leaves_the_output_off() {
+  FakeEeprom e;
+  FakeOutputs s;
+  {
+    Loaded r(e, s);
+    s.uv[1] = 3100000;
+    r.run(5);
+    s.uv[1] = 0;
+    r.ask(":62,2#:61,2,1#");
+    r.run(20);
+  }
+  TEST_ASSERT_EQUAL_HEX8(5, s.memory & 7);
+  {
+    Rig r(e, s);
+    TEST_ASSERT_EQUAL_HEX8(5, s.on);
+    r.ask(":32#:61,2,1#");
+    r.run(5);
+    TEST_ASSERT_EQUAL_HEX8(7, s.on);
+    // Once the clear is over, the output is remembered as on.
+    s.uv[1] = 3100000;
+    r.run(5);
+    s.uv[1] = 0;
+    r.ask(":62,2#:61,2,1#");
+    r.run(150);
+  }
+  Rig r(e, s);
+  TEST_ASSERT_EQUAL_HEX8(7, s.on);
+}
+
+void test_hex_digits() {
+  const struct { std::uint32_t v; int digits; const char* text; } cases[] = {
+      {0, 1, "0"}, {0, 4, "0000"}, {0x178, 4, "0178"}, {0x5, 2, "05"}, {0x1780, 4, "1780"}, {0x12345, 4, "12345"},
+      {0x10, 1, "10"}, {0xAB, 8, "000000AB"}, {0xFFFFFFFF, 8, "FFFFFFFF"}, {0xFFFFFFFF, 1, "FFFFFFFF"}, {1, 9, "00000001"}};
+  for (const auto& c : cases) {
+    Reply r;
+    r.hex(c.v, c.digits);
+    TEST_ASSERT_EQUAL_STRING(c.text, std::string(r.data(), r.size()).c_str());
+  }
+}
+
 void test_a_latched_output_waits_for_a_clear() {
   FakeEeprom e;
   Loaded r(e);
@@ -871,6 +1123,20 @@ int main() {
   RUN_TEST(test_samples_from_before_a_retry_are_no_fault);
   RUN_TEST(test_a_switch_fault_latches_at_once_without_12_v);
   RUN_TEST(test_the_setting_does_not_switch_a_latched_output_on);
+  RUN_TEST(test_a_short_that_takes_12_v_down_latches_its_output);
+  RUN_TEST(test_the_short_recorded_on_the_prototype);
+  RUN_TEST(test_five_losses_have_to_come_within_100_ms);
+  RUN_TEST(test_a_loss_counts_only_with_a_high_sample_beside_it);
+  RUN_TEST(test_losses_of_12_v_alone_latch_nothing);
+  RUN_TEST(test_the_rule_waits_for_one_second_of_12_v);
+  RUN_TEST(test_a_long_high_current_is_no_short);
+  RUN_TEST(test_one_output_at_a_time_and_the_host_output_last);
+  RUN_TEST(test_the_host_output_waits_for_an_output_with_fewer_losses);
+  RUN_TEST(test_an_output_switched_on_into_a_short);
+  RUN_TEST(test_such_a_short_can_be_retried);
+  RUN_TEST(test_safe_mode_does_not_judge_losses_of_12_v);
+  RUN_TEST(test_a_reset_during_a_clear_leaves_the_output_off);
+  RUN_TEST(test_hex_digits);
   RUN_TEST(test_a_latched_output_waits_for_a_clear);
   RUN_TEST(test_clear_holds_the_switch_off_for_100_ms);
   RUN_TEST(test_bad_clear_commands);

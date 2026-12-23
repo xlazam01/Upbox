@@ -100,6 +100,7 @@ class SimOutputs final : public upbox::PowerOutputPort {
     return true;
   }
   bool sense_now_uv(int output, std::int32_t& uv) const override { return sense_uv(output, uv); }
+  bool sense_peak_uv(int output, std::int32_t& uv) const override { return sense_uv(output, uv); }  // steady loads
   void lock() override {}  // tick() runs in the same loop
   void unlock() override {}
 

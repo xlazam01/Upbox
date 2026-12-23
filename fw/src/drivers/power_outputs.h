@@ -25,6 +25,9 @@ class PowerOutputPins final : public PowerOutputPort {
   bool sense_now_uv(int output, std::int32_t& uv) const override {
     return adc_scan::read_now_uv(kChannel[output - 1], uv);
   }
+  bool sense_peak_uv(int output, std::int32_t& uv) const override {
+    return adc_scan::read_peak_uv(kChannel[output - 1], uv);
+  }
   void lock() override { __disable_irq(); }
   void unlock() override { __enable_irq(); }
 

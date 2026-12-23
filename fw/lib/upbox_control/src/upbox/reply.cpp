@@ -25,10 +25,12 @@ Reply& Reply::hex(std::uint32_t v, int min_digits) {
   char digits[9];
   std::size_t at = sizeof digits;
   digits[--at] = '\0';
+  int written = 0;
   do {
     digits[--at] = "0123456789ABCDEF"[v & 0xF];
     v >>= 4;
-  } while (at > 0 && (v != 0 || --min_digits > 0));
+    ++written;
+  } while (at > 0 && (v != 0 || written < min_digits));
   return text(digits + at);
 }
 

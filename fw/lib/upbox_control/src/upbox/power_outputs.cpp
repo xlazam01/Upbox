@@ -53,6 +53,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
     for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
     ticked_ = true;
   }
+  judge_losses(now_ms, powered);
   for (int output = 1; output <= kCount; ++output) {
     Channel& c = channels_[output - 1];
     if (c.clearing) {
@@ -61,6 +62,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
       if ((on_ & bit(output)) != 0) {
         switch_on(output, now_ms);
         write();
+        remember();
       }
     } else if ((on_ & bit(output)) != 0) {
       judge(output, now_ms, powered);
@@ -77,6 +79,57 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
       remember();
     }
   }
+}
+
+// Latches at most one output: 12 V may come back for the others then.
+void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered) {
+  if (powered && !powered_) powered_ms_ = now_ms;
+  if (powered && now_ms - powered_ms_ >= kSteadyMs) steady_ = true;
+  if (!powered && powered_) {
+    lost_ = true;
+    lost_ms_ = now_ms;
+    for (Channel& c : channels_) c.counted = false;
+  }
+  powered_ = powered;
+
+  int guilty = 0;
+  for (int output = 1; output <= kCount; ++output) {
+    if (took_12_v_down(output, now_ms)) guilty = output;
+  }
+  if (guilty == 0) return;
+  // The Host Output last: a healthy Host that restarts together with a short can look the same.
+  for (int output = 2; guilty == 1 && output <= kCount; ++output) {
+    if (channels_[output - 1].losses.any()) guilty = output;
+  }
+  latch(guilty, overcurrent_, now_ms);
+  for (Channel& c : channels_) c.losses.clear();
+}
+
+bool PowerOutputs::took_12_v_down(int output, std::uint32_t now_ms) {
+  Channel& c = channels_[output - 1];
+  if ((on_ & bit(output)) == 0 || c.clearing || now_ms - c.on_ms < kBlankMs) return false;
+  const std::int32_t gain = settings_.value(kGain[output - 1]);
+  const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
+  std::int32_t uv;
+  if (!port_.sense_now_uv(output, uv) || !overload(uv, gain, trip_ma, 15)) {
+    c.long_ms = 0;
+  } else if (c.long_ms < kLongMs) {
+    ++c.long_ms;
+  }
+  if (c.long_ms == kLongMs) {
+    c.high = false;
+    c.losses.clear();
+    return false;
+  }
+  if (port_.sense_peak_uv(output, uv) && overload(uv, gain, trip_ma, 20)) {
+    c.high = true;
+    c.high_ms = now_ms;
+  }
+  // The sample can come before the loss or after it.
+  if (!steady_ || !lost_ || c.counted || now_ms - lost_ms_ > kBesideMs) return false;
+  if (!c.high || now_ms - c.high_ms > kBesideMs) return false;
+  c.counted = true;
+  return c.losses.add(lost_ms_);
 }
 
 void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
@@ -103,6 +156,9 @@ void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   Channel& c = channels_[output - 1];
   c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
   c.mean.clear();
+  c.high = false;
+  c.long_ms = 0;
+  c.losses.clear();
 }
 
 void PowerOutputs::latch(int output, std::uint8_t& kind, std::uint32_t now_ms) {
@@ -125,7 +181,11 @@ void PowerOutputs::write() {
 }
 
 void PowerOutputs::remember() {
-  unsigned state = on_ | static_cast<unsigned>(overcurrent_) << kOvercurrentAt |
+  unsigned on = on_;  // without those that are being cleared: a reset would switch them on at once (FW-12)
+  for (int i = 0; i < kCount; ++i) {
+    if (channels_[i].clearing) on &= ~(1U << i);
+  }
+  unsigned state = on | static_cast<unsigned>(overcurrent_) << kOvercurrentAt |
                    static_cast<unsigned>(switch_fault_) << kSwitchFaultAt;
   for (int i = 0; i < kCount; ++i) state |= static_cast<unsigned>(channels_[i].retries) << (kRetriesAt + 2 * i);
   port_.remember(static_cast<std::uint16_t>(state));

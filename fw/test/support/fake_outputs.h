@@ -10,6 +10,7 @@ struct FakeOutputs : upbox::PowerOutputPort {
   bool valid = false;
   bool host_dropped = false;  // the Host Output was switched off at some moment
   std::int32_t uv[3] = {-1, -1, -1};  // sense voltages, -1: not measured
+  std::int32_t peak_uv[3] = {-1, -1, -1};  // the highest sample, -1: the same as `uv`
   int locks = 0;
   void power_on() { on = 0, valid = false; }
   void write(std::uint8_t mask) override {
@@ -26,6 +27,11 @@ struct FakeOutputs : upbox::PowerOutputPort {
     return value >= 0;
   }
   bool sense_now_uv(int output, std::int32_t& value) const override { return sense_uv(output, value); }
+  bool sense_peak_uv(int output, std::int32_t& value) const override {
+    if (peak_uv[output - 1] < 0) return sense_uv(output, value);
+    value = peak_uv[output - 1];
+    return true;
+  }
   void lock() override { ++locks; }
   void unlock() override { --locks; }
 };

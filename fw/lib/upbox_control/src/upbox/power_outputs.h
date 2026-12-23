@@ -22,6 +22,8 @@ class PowerOutputPort {
   // millisecond, to act on: no sample may be older than 1.5 ms. False if it is not measured.
   virtual bool sense_uv(int output, std::int32_t& uv) const = 0;
   virtual bool sense_now_uv(int output, std::int32_t& uv) const = 0;
+  // The highest single sample of those sense_now_uv() takes the mean of.
+  virtual bool sense_peak_uv(int output, std::int32_t& uv) const = 0;
   // Keeps PowerOutputs::tick() out while the main loop changes something. Not nested.
   virtual void lock() = 0;
   virtual void unlock() = 0;
@@ -75,6 +77,14 @@ class PowerOutputs {
   // at least 2 ms: 1.5 ms of samples and 0.5 ms for the switch to settle.
   static constexpr std::uint32_t kBlankMs = 3;
 
+  // A short can take 12 V down before a stage sees it: the switch opens, 12 V returns, the switch closes, some 200
+  // times a second (#326, bench 5.6). So the losses of 12 V that came with a high sample of an output are counted.
+  static constexpr int kLosses = 5;
+  static constexpr std::uint32_t kLossesMs = 100;   // from the first of them to the last
+  static constexpr std::uint32_t kBesideMs = 1;     // between a loss and the sample
+  static constexpr std::uint32_t kSteadyMs = 1000;  // 12 V before the first one, so no start on a weak supply counts
+  static constexpr int kLongMs = 2;                 // a high mean for this long is a device that charges
+
   // From here on the sense voltage is the switch's fault signal, not a load. PO-05 puts it above 2.9 V, and 9 A, the
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
@@ -103,6 +113,25 @@ class PowerOutputs {
     int next_ = 0;
   };
 
+  // The times of the last kLosses losses since clear().
+  class Losses {
+   public:
+    void clear() { count_ = 0; }
+    bool any() const { return count_ != 0; }
+    bool add(std::uint32_t ms) {  // true if they are enough and close enough to latch
+      const std::uint32_t oldest = times_[(next_ + 1) % kLosses];
+      times_[next_] = ms;
+      next_ = (next_ + 1) % kLosses;
+      if (count_ < kLosses) ++count_;
+      return count_ == kLosses && ms - oldest <= kLossesMs;
+    }
+
+   private:
+    std::uint32_t times_[kLosses];
+    int count_ = 0;
+    int next_ = 0;
+  };
+
   struct Channel {
     std::uint8_t retries = 0;      // used since the last clear; kRetries when there is none to wait for
     bool clearing = false;         // IN stays low, whatever was commanded
@@ -111,10 +140,17 @@ class PowerOutputs {
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
     std::uint32_t below_slow = 0;
     Mean mean;
+    std::uint32_t high_ms = 0;  // the last high sample, if `high`
+    bool high = false;
+    bool counted = false;  // the last loss of 12 V, for this output
+    int long_ms = 0;       // the mean has been high for so long, up to kLongMs
+    Losses losses;
   };
 
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }
 
+  void judge_losses(std::uint32_t now_ms, bool powered);
+  bool took_12_v_down(int output, std::uint32_t now_ms);
   void judge(int output, std::uint32_t now_ms, bool powered);
   void switch_on(int output, std::uint32_t now_ms);
   void latch(int output, std::uint8_t& kind, std::uint32_t now_ms);
@@ -126,6 +162,11 @@ class PowerOutputs {
   bool started_ = false;
   bool ticked_ = false;
   std::uint32_t now_ms_ = 0;  // of the last tick
+  bool powered_ = false;      // at the last tick
+  bool steady_ = false;       // 12 V was there for kSteadyMs once
+  bool lost_ = false;         // 12 V was lost at lost_ms_
+  std::uint32_t powered_ms_ = 0;  // since when it is there
+  std::uint32_t lost_ms_ = 0;
   std::uint8_t on_ = 0;       // as commanded, without the latched ones
   std::uint8_t overcurrent_ = 0;
   std::uint8_t switch_fault_ = 0;
