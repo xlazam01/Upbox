@@ -66,7 +66,8 @@ class PowerOutputs {
 
  private:
   static constexpr std::uint32_t kFastMs = 10;    // above 1.5 times `trip_ma`
-  static constexpr std::uint32_t kSlowMs = 2000;  // above 1.1 times
+  static constexpr std::uint32_t kSlowMs = 2000;  // the mean of the last readings above 1.1 times
+  static constexpr int kMean = 44;                // readings, one per tick, so gaps do not hide a pulsed overload
   static constexpr std::uint32_t kClearMs = 100;  // IN low, for the switch to forget its own latch (FW-12)
   static constexpr std::uint32_t kRetryMs = 30000;
   static constexpr std::uint8_t kRetries = 3;
@@ -78,6 +79,30 @@ class PowerOutputs {
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
 
+  // The mean of the last kMean readings, or of all since clear(). A reading that is judged is below kFaultUv, so the
+  // sum stays below 8.8e7.
+  class Mean {
+   public:
+    void clear() { sum_ = count_ = next_ = 0; }
+    std::int32_t add(std::int32_t uv) {
+      if (count_ < kMean) {
+        ++count_;
+      } else {
+        sum_ -= readings_[next_];
+      }
+      readings_[next_] = uv;
+      sum_ += uv;
+      next_ = next_ + 1 == kMean ? 0 : next_ + 1;
+      return sum_ / count_;
+    }
+
+   private:
+    std::int32_t readings_[kMean];
+    std::int32_t sum_ = 0;
+    int count_ = 0;
+    int next_ = 0;
+  };
+
   struct Channel {
     std::uint8_t retries = 0;      // used since the last clear; kRetries when there is none to wait for
     bool clearing = false;         // IN stays low, whatever was commanded
@@ -85,6 +110,7 @@ class PowerOutputs {
     std::uint32_t on_ms = 0;       // the switch-on
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
     std::uint32_t below_slow = 0;
+    Mean mean;
   };
 
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }

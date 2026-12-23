@@ -88,9 +88,10 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
 
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
-  const bool slow = overload(uv, gain, trip_ma, 11);
+  // The mean also takes the readings of the inrush time. They are gone from it long before the stage could trip.
+  const bool slow = overload(c.mean.add(uv), gain, trip_ma, 11);
   // A load that is on already starts when 12 V comes, which the box notices only later.
-  if (!powered && !slow) c.since_ms = now_ms;
+  if (!powered && !slow && !overload(uv, gain, trip_ma, 11)) c.since_ms = now_ms;
   const bool inrush = now_ms - c.since_ms < static_cast<std::uint32_t>(settings_.value(kInrush[output - 1]));
   if (inrush || !slow) c.below_slow = now_ms;
   if (inrush || !overload(uv, gain, trip_ma, 15)) c.below_fast = now_ms;
@@ -101,6 +102,7 @@ void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   on_ |= bit(output);
   Channel& c = channels_[output - 1];
   c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
+  c.mean.clear();
 }
 
 void PowerOutputs::latch(int output, std::uint8_t& kind, std::uint32_t now_ms) {
