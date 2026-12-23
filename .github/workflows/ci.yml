@@ -286,13 +286,16 @@ jobs:
       - run: pip install platformio
       - name: Build the simulator that the tests talk to (#334)
         run: pio run -d fw -e sim
+      - name: Build the firmware files that the tests check (#390)
+        run: pio run -d fw -e g0b1 -e g0b0
       - name: Build everything (the .NET Framework 4.8 tests too)
         run: dotnet build UpBox.sln
         working-directory: sw
-      # A path that does not exist fails the simulator tests; only a missing variable skips them.
+      # A path that does not exist fails the simulator and firmware file tests; only a missing variable skips them.
       - name: Test on .NET 10
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/${{ matrix.os == 'windows' && 'program.exe' || 'program' }}
+          UPBOX_FIRMWARE: ${{ github.workspace }}/fw/.pio/build
         run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0
         working-directory: sw
       - name: Test the Control App (#374)
@@ -304,6 +307,7 @@ jobs:
         if: matrix.os == 'windows'
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/program.exe
+          UPBOX_FIRMWARE: ${{ github.workspace }}/fw/.pio/build
         run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48
         working-directory: sw
       # without the ASCOM Platform: the devices are tested without COM and without a registration
