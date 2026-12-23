@@ -196,6 +196,7 @@ void test_output_currents() {
   r.switches.uv[2] = 3100000;  // a fault signal on an output that is off
   ASK(r, ":60#", "P,3,1,5000,1,0,0,0#");
   ASK(r, ":61,3,1#:60#", "OK#P,3,1,5000,1,0,1,#");  // on: the switch signals a fault, so the current is not known
+  r.run(3);
   ASK(r, ":60#", "P,3,1,5000,1,0,3,0#");            // a moment later it is latched off
   r.switches.uv[2] = 1999999;
   r.ask(":62,3#");
@@ -429,12 +430,57 @@ void test_trips_while_12_v_is_down() {
 void test_a_switch_fault_latches_at_once_and_only_its_output() {
   FakeEeprom e;
   Loaded r(e);
-  ASK(r, ":61,2,0#:61,2,1#", "OK#OK#");  // also in the inrush time
   r.switches.uv[1] = 3100000;
   r.run(1);
   TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
   ASK(r, ":60#", "P,3,1,0,3,0,1,0#");
   ASK(r, ":33#", "S,1,0,1,2#");
+}
+
+// Right after a switch-on the newest samples are partly from before it, when the sense pin may signal anything.
+void test_samples_from_before_the_switch_on_are_no_fault() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.inrush_ms,0#:61,2,0#");
+  r.switches.uv[1] = 3100000;
+  r.run(50);
+  r.ask(":61,2,1#");  // one tick
+  r.run(1);
+  r.load(2, 500);
+  r.run(3000);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  // A real one latches as soon as every sample is new, also in the inrush time.
+  r.ask(":52,po.2.inrush_ms,500#:61,2,0#");
+  r.switches.uv[1] = 3100000;
+  r.ask(":61,2,1#");
+  TEST_ASSERT_UINT32_WITHIN(1, 2, r.off_after(2, 1000));
+  ASK(r, ":60#", "P,3,1,0,3,0,1,0#");
+}
+
+// The same after a clear and for a retry, which switch on from the tick.
+void test_samples_from_before_a_retry_are_no_fault() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.load(2, 9000);
+  r.run(20);
+  r.switches.uv[1] = 3100000;
+  TEST_ASSERT_LESS_THAN_UINT32(2 * kWait, r.on_after(2, 2 * kWait));
+  r.run(2);
+  r.load(2, 500);
+  r.run(1000);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+}
+
+// Without 12 V the inrush time starts again and again, the first samples do not.
+void test_a_switch_fault_latches_at_once_without_12_v() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.board.power = false;
+  r.run(100);
+  r.switches.uv[1] = 3100000;
+  r.run(1);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
 }
 
 void test_a_latched_output_waits_for_a_clear() {
@@ -608,8 +654,19 @@ void test_what_stops_a_retry() {
   r.run(2 * kWait);
   TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
   ASK(r, ":60#", "P,3,1,0,2,0,2,0#");
-  // without 12 V it waits for it
+  // Setting it again brings nothing back, only a clear does.
+  r.load(2, 500);
+  r.load(3, 500);
   ASK(r, ":52,po.3.retry,1#", "OK#");
+  r.run(5 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
+  r.load(3, 9000);
+  r.ask(":62,3#");
+  r.run(200);
+  r.ask(":61,3,1#");
+  r.off_after(3, 9000);
+  TEST_ASSERT_UINT32_WITHIN(1, kWait, r.on_after(3, 5 * kWait));
+  // without 12 V it waits for it
   FakeEeprom f;
   Loaded s(f);
   s.ask(":52,po.2.retry,1#");
@@ -621,6 +678,46 @@ void test_what_stops_a_retry() {
   s.board.power = true;
   s.run(1);
   TEST_ASSERT_EQUAL_HEX8(7, s.switches.on);
+}
+
+// FW-53: whether an output retries is settled at its trip.
+void test_the_setting_does_not_switch_a_latched_output_on() {
+  FakeEeprom other;  // the CRC of the profile, from a second box
+  Rig second(other);
+  second.ask(":32#:52,po.2.retry,1#:52,po.3.retry,1#");
+  const std::string crc = second.ask(":57#").substr(4, 8);
+  for (bool profile : {false, true}) {
+    FakeEeprom e;
+    FakeOutputs s;
+    {
+      Loaded r(e, s);
+      r.load(2, 9000);
+      r.load(3, 9000);
+      r.run(2 * kWait);
+      r.load(2, 500);  // healthy, so an output that comes on stays on and is seen
+      r.load(3, 500);
+      if (profile) {
+        ASK(r, ":54,Rig,1#:52,po.2.retry,1#:52,po.3.retry,1#:55," + crc + "#", "OK#OK#OK#OK#");
+      } else {
+        ASK(r, ":52,po.2.retry,1#:52,po.3.retry,1#:23#", "OK#OK#OK#");
+      }
+      ASK(r, ":51,po.2.retry#", "1#");
+      r.run(5 * kWait);
+      TEST_ASSERT_EQUAL_HEX8(1, s.on);
+      ASK(r, ":60#", "P,3,1,0,2,0,2,0#");
+    }
+    Rig r(e, s);  // nor after a reset
+    TEST_ASSERT_EQUAL_HEX8(1, s.on);
+    r.run(5 * kWait);
+    TEST_ASSERT_EQUAL_HEX8(1, s.on);
+    // The next trip after a clear has its retries.
+    r.ask(":32#:62,2#");
+    r.run(200);
+    r.load(2, 9000);
+    r.ask(":61,2,1#");
+    r.off_after(2, 9000);
+    TEST_ASSERT_UINT32_WITHIN(1, kWait, r.on_after(2, 5 * kWait));
+  }
 }
 
 void test_a_reset_keeps_the_retries_that_are_left() {
@@ -684,6 +781,10 @@ int main() {
   RUN_TEST(test_inrush_is_ignored_when_12_v_comes);
   RUN_TEST(test_trips_while_12_v_is_down);
   RUN_TEST(test_a_switch_fault_latches_at_once_and_only_its_output);
+  RUN_TEST(test_samples_from_before_the_switch_on_are_no_fault);
+  RUN_TEST(test_samples_from_before_a_retry_are_no_fault);
+  RUN_TEST(test_a_switch_fault_latches_at_once_without_12_v);
+  RUN_TEST(test_the_setting_does_not_switch_a_latched_output_on);
   RUN_TEST(test_a_latched_output_waits_for_a_clear);
   RUN_TEST(test_clear_holds_the_switch_off_for_100_ms);
   RUN_TEST(test_bad_clear_commands);

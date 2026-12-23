@@ -30,7 +30,8 @@ constexpr bool ascending() {
 static_assert(ascending());
 
 constexpr std::size_t kScans = 256;
-constexpr std::size_t kNewest = 6;  // 1.04 ms at 5780 scans/s, so a reader every millisecond misses none
+constexpr std::size_t kNewest = 6;  // 1.04 ms at 5780 scans/s, so a reader every millisecond misses none.
+// With the scan in progress the oldest sample is 1.21 ms old. More channels need fewer scans: 1.5 ms is the limit.
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
 
 ADC_HandleTypeDef hadc;

@@ -50,7 +50,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
   if (!started_) return;
   now_ms_ = now_ms;
   if (!ticked_) {  // every time from before the start counts from here
-    for (Channel& c : channels_) c.since_ms = c.below_fast = c.below_slow = now_ms;
+    for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
     ticked_ = true;
   }
   for (int output = 1; output <= kCount; ++output) {
@@ -64,8 +64,12 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
       }
     } else if ((on_ & bit(output)) != 0) {
       judge(output, now_ms, powered);
-    } else if ((overcurrent_ & bit(output)) != 0 && c.retries < kRetries && powered &&
-               settings_.value(kRetry[output - 1]) != 0 && now_ms - c.since_ms >= kRetryMs) {
+    } else if ((overcurrent_ & bit(output)) == 0 || c.retries >= kRetries) {
+      continue;
+    } else if (settings_.value(kRetry[output - 1]) == 0) {  // switched off while it waits: that ends it
+      c.retries = kRetries;
+      remember();
+    } else if (powered && now_ms - c.since_ms >= kRetryMs) {
       ++c.retries;
       overcurrent_ &= static_cast<std::uint8_t>(~bit(output));
       switch_on(output, now_ms);
@@ -77,6 +81,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
 
 void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   Channel& c = channels_[output - 1];
+  if (now_ms - c.on_ms < kBlankMs) return;
   std::int32_t uv;
   if (!port_.sense_now_uv(output, uv)) uv = 0;  // not measured: only the switch itself protects
   if (uv >= kFaultUv) return latch(output, switch_fault_, now_ms);
@@ -95,14 +100,17 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
 void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   on_ |= bit(output);
   Channel& c = channels_[output - 1];
-  c.since_ms = c.below_fast = c.below_slow = now_ms;
+  c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
 }
 
 void PowerOutputs::latch(int output, std::uint8_t& kind, std::uint32_t now_ms) {
   on_ &= static_cast<std::uint8_t>(~bit(output));
   write();
   kind |= bit(output);
-  channels_[output - 1].since_ms = now_ms;
+  Channel& c = channels_[output - 1];
+  c.since_ms = now_ms;
+  // Settled now: a setting that changes later must not switch a latched output on (FW-53).
+  if (settings_.value(kRetry[output - 1]) == 0) c.retries = kRetries;
   remember();
 }
 

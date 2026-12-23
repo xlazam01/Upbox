@@ -19,7 +19,7 @@ class PowerOutputPort {
   virtual void remember(std::uint16_t state) = 0;
   virtual bool remembered(std::uint16_t& state) const = 0;  // of the last remember(); false after a power-on
   // Voltage on the switch's current-sense resistor: the mean over some 40 ms, to show, and over the last
-  // millisecond or two, to act on. False if it is not measured.
+  // millisecond, to act on: no sample may be older than 1.5 ms. False if it is not measured.
   virtual bool sense_uv(int output, std::int32_t& uv) const = 0;
   virtual bool sense_now_uv(int output, std::int32_t& uv) const = 0;
   // Keeps PowerOutputs::tick() out while the main loop changes something. Not nested.
@@ -70,15 +70,19 @@ class PowerOutputs {
   static constexpr std::uint32_t kClearMs = 100;  // IN low, for the switch to forget its own latch (FW-12)
   static constexpr std::uint32_t kRetryMs = 30000;
   static constexpr std::uint8_t kRetries = 3;
+  // After a switch-on, until sense_now_uv() has only samples from after it. now_ms_ can be 1 ms old then, so this is
+  // at least 2 ms: 1.5 ms of samples and 0.5 ms for the switch to settle.
+  static constexpr std::uint32_t kBlankMs = 3;
 
   // From here on the sense voltage is the switch's fault signal, not a load. PO-05 puts it above 2.9 V, and 9 A, the
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
 
   struct Channel {
-    std::uint8_t retries = 0;      // used since the last clear
+    std::uint8_t retries = 0;      // used since the last clear; kRetries when there is none to wait for
     bool clearing = false;         // IN stays low, whatever was commanded
-    std::uint32_t since_ms = 0;    // on: the switch-on. Latched: the trip. Clearing: the clear
+    std::uint32_t since_ms = 0;    // on: start of the inrush time. Latched: the trip. Clearing: the clear
+    std::uint32_t on_ms = 0;       // the switch-on
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
     std::uint32_t below_slow = 0;
   };
