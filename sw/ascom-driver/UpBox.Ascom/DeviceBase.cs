@@ -21,6 +21,7 @@ public abstract class DeviceBase : IDisposable
     {
         public readonly BoxSession Session = session;
         public Task Ready = Task.CompletedTask;
+        public IDisposable? Client; // watches the program that connected
     }
 
     private readonly SharedBox box;
@@ -107,6 +108,7 @@ public abstract class DeviceBase : IDisposable
         {
             connectError = null;
             if (use == null) return;
+            use.Client?.Dispose();
             use = null;
             box.Release();
         }
@@ -148,14 +150,49 @@ public abstract class DeviceBase : IDisposable
         lock (gate)
         {
             if (disposed) throw new DriverException("This object was disposed.");
-            if (use != null) return use.Ready;
+            if (use is { } current)
+            {
+                // During a loss the program waits for the box again, and still counts as one user of it.
+                if (!current.Ready.IsCompleted || current.Session.Snapshot.IsConnected) return current.Ready;
+                current.Session.Connect(); // if it had given up
+                return current.Ready = Task.Run(() => Connect(current));
+            }
+
             connectError = null;
             Use mine;
             try { mine = new Use(box.Acquire()); }
             catch (Exception e) when (e is not DriverException) { throw new DriverException("Cannot connect to the UpBox: " + e.Message, e); }
 
             use = mine;
+            WatchClient(ClientProcess.OfThisCall());
             return mine.Ready = Task.Run(() => Connect(mine));
+        }
+    }
+
+    /// <summary>Disposes the device when the program that has connected it ends without disconnecting.</summary>
+    internal void WatchClient(int processId)
+    {
+        lock (gate)
+        {
+            if (processId == 0 || use is not { } watched) return;
+
+            // Weak, because an object that its program has released must still be finalized.
+            var self = new WeakReference<DeviceBase>(this);
+            watched.Client?.Dispose();
+            watched.Client = ClientProcess.WhenEnded(processId, () =>
+            {
+                if (self.TryGetTarget(out DeviceBase device)) device.ClientEnded(watched);
+            });
+        }
+    }
+
+    private void ClientEnded(Use watched)
+    {
+        lock (gate)
+        {
+            if (use != watched) return;
+            Log.Write("The program that used the " + Name + " ended without disconnecting");
+            Dispose(); // nobody else has this object, and it must not keep the driver process either
         }
     }
 

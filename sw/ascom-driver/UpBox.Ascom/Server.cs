@@ -97,7 +97,24 @@ internal static class Server
 
         Marshal.ThrowExceptionForHR(CoResumeClassObjects());
 
-        // Objects that the clients have released count down when they are finalized.
+        while (true)
+        {
+            WaitUntilIdle();
+
+            // From here on Windows starts a new process for a new program, so none gets an object of this one as it ends.
+            Marshal.ThrowExceptionForHR(CoSuspendClassObjects());
+            if (Volatile.Read(ref uses) == 0) break;
+            Marshal.ThrowExceptionForHR(CoResumeClassObjects()); // one came at the last moment
+        }
+
+        foreach (uint cookie in cookies) Marshal.ThrowExceptionForHR(CoRevokeClassObject(cookie));
+        Log.Write("Stopped");
+        return 0;
+    }
+
+    /// <summary>Objects that the clients have released count down when they are finalized.</summary>
+    private static void WaitUntilIdle()
+    {
         var idle = Stopwatch.StartNew();
         while (idle.ElapsedMilliseconds < IdleMs)
         {
@@ -106,10 +123,6 @@ internal static class Server
             GC.WaitForPendingFinalizers();
             if (Volatile.Read(ref uses) > 0) idle.Restart();
         }
-
-        foreach (uint cookie in cookies) Marshal.ThrowExceptionForHR(CoRevokeClassObject(cookie));
-        Log.Write("Stopped");
-        return 0;
     }
 
     private static BoxSession OpenBox(string serial)
@@ -167,6 +180,9 @@ internal static class Server
 
     [DllImport("ole32.dll")]
     private static extern int CoResumeClassObjects();
+
+    [DllImport("ole32.dll")]
+    private static extern int CoSuspendClassObjects();
 
     // ---------------------------------------------------------------- registering
 
