@@ -297,6 +297,39 @@ public class StatusTests
     }
 
     [AvaloniaFact]
+    public async Task Reset_information_from_before_a_restart_is_not_among_the_last_values()
+    {
+        int forgets = 0;
+        using var box = new ScriptedBox { Answers = { [":46#"] = "R,C,0,0" } };
+        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.NotEmpty(page.Reset);
+            rig.Shell.SelectedPage = rig.Shell.Boxes;
+            (box.Answers[":33#"], box.Answers[":46#"]) = ("S,1,0,30,0", "R,24,6,1");
+            Interlocked.Exchange(ref forgets, 1);
+            await Rig.Until(() => Volatile.Read(ref forgets) == 0 && rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode), "the restart into safe mode");
+            box.Silent = true;
+            await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
+
+            rig.Shell.SelectedPage = page;
+            Assert.True(page.IsSafeMode);
+            Assert.Empty(page.Reset);
+            Assert.Contains(StatusTexts.NotRead, Visible(rig));
+
+            box.Silent = false;
+            await Rig.Until(() => page.Reset.Count > 0, "read after the reconnect");
+            Assert.Equal("reset pin; watchdog", Row(page.Reset, StatusTexts.Cause).Value);
+            box.Silent = true;
+            await Rig.Until(() => !rig.Shell.IsConnected, "the second loss");
+            rig.Shell.SelectedPage = rig.Shell.Boxes;
+            rig.Shell.SelectedPage = page;
+            Assert.Equal("reset pin; watchdog", Row(page.Reset, StatusTexts.Cause).Value); // these do belong to it
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_box_that_was_lost_before_it_told_its_status_is_waited_for()
     {
         using var box = new ScriptedBox { Answers = { [":33#"] = "S,abc" } };
@@ -404,8 +437,8 @@ public class StatusTests
     // ---------------------------------------------------------------- the firmware in the simulator
 
     /// <summary>
-    /// All flags and faults that the simulator can produce today. It always has 12 V and a crystal, never starts in safe
-    /// mode, and its firmware does not have the other functions yet.
+    /// All flags and faults that the simulator can produce today, with the damaged memory below. It always has a crystal,
+    /// never starts in safe mode, and its firmware does not have the other functions yet.
     /// </summary>
     [SimulatorWindowFact]
     public async Task Flags_and_faults_of_the_simulator_come_and_go()
@@ -417,6 +450,13 @@ public class StatusTests
             Assert.Equal(StatusTexts.Yes, Row(page.Flags, BoxFlags.PowerPresent).Value);
             Assert.Empty(page.Faults);
             Assert.Equal("reset pin; power-on", Row(page.Reset, StatusTexts.Cause).Value);
+
+            // only USB
+            simulator.Tell("12v 0");
+            await Rig.Until(() => Row(page.Flags, BoxFlags.PowerPresent).Value == StatusTexts.No, "no 12 V");
+            Assert.Contains(StatusTexts.NoPower(false), Visible(rig));
+            simulator.Tell("12v 12000");
+            await Rig.Until(() => IsSet(BoxFlags.PowerPresent), "12 V again");
 
             // a load that is too high, and short circuits
             Assert.True((await rig.Link.ExecuteAsync(":61,2,1#")).IsDone);

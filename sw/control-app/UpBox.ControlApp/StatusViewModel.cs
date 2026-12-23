@@ -37,6 +37,7 @@ public sealed partial class StatusViewModel : Page
     private bool isOpen;
     private BoxTarget? shown;
     private BoxIdentity? asked; // a new one after each identification, so also after a restart of the box
+    private BoxIdentity? answered; // the identification that Reset or its refusal belongs to
     private bool isResetOld; // from before a loss of the connection or before the page was opened
     private bool isResetRefused;
     private int question; // counts those for the reset information; only the latest one goes on
@@ -137,6 +138,7 @@ public sealed partial class StatusViewModel : Page
         if (now is not { IsConnected: true })
         {
             isResetOld = true;
+            if (!ReferenceEquals(answered, now?.Identity)) (Reset, isResetRefused) = ([], false); // the box has restarted since
             if (Reset.Count == 0 && !isResetRefused) ResetProblem = StatusTexts.NotRead;
         }
         else if (!ReferenceEquals(asked, now.Identity)) _ = ReadResetInfoAsync(now.Identity);
@@ -165,8 +167,10 @@ public sealed partial class StatusViewModel : Page
         if (isResetOld) (Reset, ResetProblem, isResetOld) = ([], StatusTexts.Waiting, false);
         while (connection.Session is { Snapshot.IsConnected: true } session)
         {
+            BoxIdentity? of = session.Snapshot.Identity; // before the question: a later one would claim an answer from before a restart
             Answer<ResetInfo> answer = await session.ReadResetInfoAsync();
             if (mine != question) return; // the page was closed, or another box or start is asked about
+            answered = of;
             Reset = answer.Value == null ? [] : ResetRows(answer.Value);
             isResetRefused = answer.Result.Outcome == CommandOutcome.Refused && answer.Result.ErrorCode != BoxError.NotIdentified;
             bool isSpoiled = answer.Value == null && answer.Result is { Outcome: CommandOutcome.Unknown, Answer: not "" };
