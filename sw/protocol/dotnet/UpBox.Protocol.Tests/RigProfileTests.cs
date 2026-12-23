@@ -9,6 +9,7 @@ namespace UpBox.Protocol.Tests;
 
 /// <summary>
 /// Rig Profile files (docs/PROFILES.md section 2) against files made by Python, see RigProfiles/make_profiles.py.
+/// fw/sim/tests/test_profile_files.py compares those of upbox.py with the same files.
 /// </summary>
 public sealed class RigProfileTests : IDisposable
 {
@@ -75,8 +76,11 @@ public sealed class RigProfileTests : IDisposable
     public void Files_are_byte_for_byte_those_of_Python(string culture) => InCulture(culture, () =>
     {
         Assert.Equal(Example, RigProfile.Parse(Example).ToBytes());
-        byte[] texts = File.ReadAllBytes(TestPath("texts.upbox.json"));
-        Assert.Equal(texts, RigProfile.Parse(texts).ToBytes());
+        foreach (string name in new[] { "texts", "numbers" })
+        {
+            byte[] file = File.ReadAllBytes(TestPath(name + ".upbox.json"));
+            Assert.Equal(file, RigProfile.Parse(file).ToBytes());
+        }
 
         RigProfile made = RigProfile.Create("Esprit 100", Known, BoxValues()).WithSettings(Known, BoxValues(("po.2.boot", "1")))
             .WithSettings(Known, ExampleValues()).WithNotes("Camera on output 2, mount on output 3.");

@@ -4,10 +4,24 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 
 | Tool | Use |
 |---|---|
-| `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw` |
+| `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw`, `profile` |
+| `rig_profile.py` | The [Rig Profile](../../docs/PROFILES.md) files of `upbox.py profile`. Needs no box |
 | `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. They restart the box, write Box Name, and load Rig Profiles; the settings are put back at the end, and a box without a profile then names "Before hwtest". With the address of the simulator as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3 on run on a real box only with `--switch-outputs`: check first what is connected. |
 | `check_settings.py` | Compares the settings table with `docs/PROFILES.md` and checks the CRC test vector in `sw/protocol/testdata` (CI) |
 | `cxx_flags.py` | Build script for PlatformIO: C++ flags and the RAM limit |
+
+## Rig Profile files
+
+```
+python fw/tools/upbox.py profile save "Esprit 100.upbox.json"
+python fw/tools/upbox.py profile diff "Esprit 100.upbox.json"
+python fw/tools/upbox.py profile load "Esprit 100.upbox.json"
+```
+
+- `save` writes the running settings, saved to the box or not. If the file exists, it shows the changes and asks. It keeps the file's name, notes, `host` and unknown settings, and adds 1 to `revision` if a setting changed. A new file takes name and revision from the profile in the box (plus 1 if that was changed since), otherwise the file name and revision 1. `--name` sets another name.
+- `diff` shows what a load would change. It ends with exit code 0 only if the settings are the same.
+- `load` shows the same, asks, and then loads everything or nothing. The settings running before are lost: save them first if you need them.
+- `--yes` answers the question, for scripts. It also accepts leaving out settings that the firmware does not know.
 
 ## Update a box over USB
 
