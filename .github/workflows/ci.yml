@@ -18,10 +18,10 @@ jobs:
         with:
           fetch-depth: 2   # the merge commit and its first parent, the base branch
       - id: paths
-        # not listed on purpose: docs/requirements, docs/prototype, fw/pinmap and fw/include, which the hardware jobs read
+        # not listed on purpose: docs/requirements, the rest of docs/prototype, fw/pinmap and fw/include, which the hardware jobs read
         run: |
           files=$(git diff --no-renames --name-only HEAD^1 HEAD)
-          software='^(sw/|fw/(bringup|lib|sim|src|test|tools)/|fw/platformio\.ini$|docs/(PROTOCOL|PROFILES)\.md$)'
+          software='^(sw/|fw/(bringup|lib|sim|src|test|tools)/|fw/platformio\.ini$|docs/(PROTOCOL|PROFILES|prototype/test-plan)\.md$)'
           other=$(grep -vE "$software" <<< "$files" || true)
           if [ -n "$files" ] && [ -z "$other" ]; then only=true; else only=false; fi
           echo "software_only=$only" | tee -a "$GITHUB_OUTPUT"
