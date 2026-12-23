@@ -269,3 +269,10 @@ jobs:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/program.exe
         run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48
         working-directory: sw
+      # without the ASCOM Platform: the devices are tested without COM and without a registration
+      - name: Test the UpBox ASCOM Driver (#321)
+        if: matrix.os == 'windows'
+        env:
+          UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/program.exe
+        run: dotnet test ascom-driver/UpBox.Ascom.Tests --no-build
+        working-directory: sw

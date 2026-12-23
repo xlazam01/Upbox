@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- builds everywhere and runs on Windows, without the ASCOM Platform and without COM -->
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <LangVersion>12</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <!-- an implicit using that .NET Framework does not reference by itself -->
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\FakeBox.cs" />
+    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\FakeLink.cs" />
+    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\Simulator.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UpBox.Ascom\UpBox.Ascom.csproj" />
+  </ItemGroup>
+
+</Project>
