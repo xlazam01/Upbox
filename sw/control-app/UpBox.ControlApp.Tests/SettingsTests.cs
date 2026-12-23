@@ -79,9 +79,9 @@ public class SettingsTests
 
     private static string[] TextsAt(Rig rig, SettingsViewModel page, string key)
     {
-        ItemsControl list = rig.Window.GetVisualDescendants().OfType<ItemsControl>().Single(c => c.Name == "SettingList");
         page.SelectedGroup = page.Groups.Single(g => g.Shown.Any(e => e.Key == key));
-        rig.Window.UpdateLayout();
+        rig.Window.UpdateLayout(); // the list is in the window only after the first layout with the settings
+        ItemsControl list = rig.Window.GetVisualDescendants().OfType<ItemsControl>().Single(c => c.Name == "SettingList");
         return [.. list.ContainerFromItem(Entry(page, key))!.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "")];
     }
 
