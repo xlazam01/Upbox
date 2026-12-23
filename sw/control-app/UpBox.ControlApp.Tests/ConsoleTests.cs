@@ -86,6 +86,7 @@ public class ConsoleTests
             rig.Window.UpdateLayout();
             Assert.Contains(Named<ItemsControl>(rig, "FieldList").GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "13050 mV");
             Assert.Equal("", page.Input);
+            Assert.StartsWith(":63# I,1,13050,4120,# State: on", page.Selected.ToString()); // what a screen reader says
 
             Assert.Equal(["Error 19=" + BoxError.Describe(19)], await Decoded(rig, page, ":61,2,1#"));
             Assert.True(page.Selected.IsBad);
@@ -297,6 +298,39 @@ public class ConsoleTests
             Assert.True(question.TranslatePoint(new(0, question.Bounds.Height), rig.Window)!.Value.Y <= rig.Window.Height, "the question is cut off");
             await AtEnd("above the question");
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(PhysicalKey.Escape)]
+    [InlineData(PhysicalKey.Enter)] // on Cancel
+    public async Task After_a_question_the_user_can_type_on(PhysicalKey key)
+    {
+        using var box = new ScriptedBox();
+        (Rig rig, ConsoleViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Enter(rig, "22");
+            rig.Window.UpdateLayout();
+            Press(rig, key);
+            Assert.Equal("", page.Question);
+            await Rig.Until(() => Named<TextBox>(rig, "InputBox").IsFocused, "the focus in the field");
+            rig.Window.KeyTextInput("57"); // without a click
+            Press(rig, PhysicalKey.Enter);
+            await Rig.Until(() => page.Selected?.Command == ":57#", "the answer");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_message_about_a_missing_box_goes_when_the_box_is_back()
+    {
+        using var box = new ScriptedBox { Silent = true };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        ConsoleViewModel page = Show(rig);
+        Enter(rig, "33");
+        await Rig.Until(() => page.Problem != "", "the reason");
+        box.Silent = false;
+        await rig.UntilConnected();
+        await Rig.Until(() => page.Problem == "", "no old message");
     }
 
     [AvaloniaFact]

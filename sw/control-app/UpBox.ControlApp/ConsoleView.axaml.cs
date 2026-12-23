@@ -25,7 +25,7 @@ public partial class ConsoleView : UserControl
         {
             if (e.Property != IsVisibleProperty) return;
             if (QuestionPanel.IsVisible) CancelButton.Focus(); // Enter must not send it by accident
-            else InputBox.Focus();
+            else Dispatcher.UIThread.Post(() => InputBox.Focus()); // it is enabled again only after this
         };
     }
 

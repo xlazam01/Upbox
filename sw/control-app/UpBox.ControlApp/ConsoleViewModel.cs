@@ -37,6 +37,9 @@ public sealed class TrafficLine(Traffic traffic)
 
     /// <summary>The answer in words, in one line.</summary>
     public string Summary => string.Join(", ", Fields.Select(f => f.Name + ": " + f.Value));
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public override string ToString() => Command + " " + Answer + " " + Summary;
 }
 
 /// <summary>Sends any command and shows all traffic with the box. It records also while the page is not open.</summary>
@@ -54,6 +57,7 @@ public sealed partial class ConsoleViewModel : Page
     private string typed = "";
     private int takePosted;
     private BoxTarget? asked;
+    private bool wasAway; // Problem is only that the box was not there
 
     public ConsoleViewModel(BoxConnection connection)
         : base("console", Texts.ConsolePage)
@@ -67,6 +71,7 @@ public sealed partial class ConsoleViewModel : Page
         connection.Changed += () =>
         {
             if (Question != "" && connection.Target != asked) Cancel(); // the question was about another box
+            if (wasAway && connection.Snapshot is { IsConnected: true }) (Problem, wasAway) = ("", false);
         };
     }
 
@@ -142,7 +147,7 @@ public sealed partial class ConsoleViewModel : Page
         string command = Complete(Input);
         if (Channel.WhyNotACommand(command) is { } why)
         {
-            Problem = why; // the text stays, to correct it
+            (Problem, wasAway) = (why, false); // the text stays, to correct it
             return;
         }
 
@@ -170,6 +175,7 @@ public sealed partial class ConsoleViewModel : Page
     {
         CommandResult result = await connection.ExecuteAsync(command);
         Problem = result.Outcome is CommandOutcome.NotSent or CommandOutcome.Unknown ? command + ": " + result.Message : "";
+        wasAway = result.Outcome == CommandOutcome.NotSent && connection.Snapshot is not { IsConnected: true };
         if (result.Outcome == CommandOutcome.NotSent) return;
         Take(); // the exchange has arrived before the result
         Selected = Lines.LastOrDefault(l => !l.IsPolling && l.Command == command) ?? Selected;
