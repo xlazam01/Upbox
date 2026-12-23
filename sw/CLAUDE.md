@@ -1,0 +1,30 @@
+# Host software
+
+Read the README of the part you change first: [protocol](protocol/README.md), [ascom-driver](ascom-driver/README.md), [control-app](control-app/README.md). The wire format is [docs/PROTOCOL.md](../docs/PROTOCOL.md), the settings are [docs/PROFILES.md](../docs/PROFILES.md).
+
+## Build and test
+
+From `sw/`:
+
+```
+dotnet build UpBox.sln
+dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0
+dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48
+dotnet test control-app/UpBox.ControlApp.Tests --no-build
+dotnet test ascom-driver/UpBox.Ascom.Tests --no-build
+```
+
+The simulator tests are **skipped, not failed**, while `UPBOX_SIM` does not hold the path of the simulator program. Set it, and look at the skipped count before you call a run green. This PC has no Windows C++ compiler: take `program.exe` from a CI run of a commit with the same `fw/` and `sw/protocol/cpp/`:
+
+```
+gh run download <run-id> -n upbox-simulator-windows -D <folder>
+```
+
+## Rules
+
+- Test both net10.0 and net48. The library is `netstandard2.0` because the ASCOM driver needs it, and sockets and processes behave differently on net48.
+- All access to the box goes through `UpBox.Protocol`. The driver and the app hold no command strings of their own.
+- Test servers listen on `127.0.0.1` and `::1` only.
+- ProgIDs, CLSIDs and switch numbers never change: programs store them.
+- Do not register the ASCOM driver (`/regserver`). It needs administrator rights and changes this PC; MartinLaza does it.
+- `BoxSession.cs`, `Server.cs` and the READMEs change in most pull requests. Merge `main` into your branch before you open yours.
