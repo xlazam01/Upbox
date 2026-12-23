@@ -2,6 +2,7 @@
 //
 // Adapted from Server.cs of the AstroUniBoard ASCOM driver (GPL-3.0), https://github.com/xlazam01/AstroUniBoard
 
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -87,6 +88,6 @@ internal static class Registration
             Store.DeviceType = DeviceType;
         }
 
-        public void Dispose() => Store.Dispose();
+        public void Dispose() => Marshal.FinalReleaseComObject((object)Store); // through COM it has no Dispose
     }
 }

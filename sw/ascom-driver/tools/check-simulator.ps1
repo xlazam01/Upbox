@@ -55,7 +55,9 @@ try {
 
     $device = New-Object -ComObject $progId
     Check "$(8 * [IntPtr]::Size)-bit client: InterfaceVersion is 3" ($device.InterfaceVersion -eq 3)
-    Check 'not connected: MaxSwitch throws NotConnected' ((Get-ErrorCode { $device.MaxSwitch }) -eq $notConnected)
+    # PowerShell itself turns an error of a COM property into $null
+    $maxSwitch = { [__ComObject].InvokeMember('MaxSwitch', 'GetProperty', $null, $device, $null) }
+    Check 'not connected: MaxSwitch throws NotConnected' ((Get-ErrorCode $maxSwitch) -eq $notConnected)
 
     $device.Connect()
     Check 'Connect() ends with Connecting = false and Connected = true' ((Wait-Until { -not $device.Connecting }) -and $device.Connected)

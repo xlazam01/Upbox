@@ -5,6 +5,7 @@ A classic ASCOM driver (COM LocalServer) that gives ASCOM programs such as NINA 
 - `UpBox.Ascom/`: the driver, `UpBox.Ascom.Server.exe`. It talks to the box only through [`UpBox.Protocol`](../protocol/).
 - `UpBox.Ascom.Tests/`: tests of the devices without COM. They run on any Windows PC, also without the ASCOM Platform.
 - `tools/`: checks of the registered driver.
+- `conformance/`: ConformU reports.
 
 GPL-3.0-or-later. The LocalServer is adapted from the [AstroUniBoard](https://github.com/xlazam01/AstroUniBoard) driver, also GPL-3.0.
 
