@@ -69,7 +69,7 @@ FW-14 matters because the input latch takes the Host down too when the Host runs
 | ID | Summary | Requirement | Check |
 |---|---|---|---|
 | FW-30 | Exact step counting. | A finished or halted move SHALL leave the position equal to the steps sent. Step pulses come from timer interrupts with a trapezoid ramp. | UNIT + HIL |
-| FW-31 | Current caps. | Run current SHALL never exceed 1.1 A RMS (CS ≤ 17) and hold current 0.33 A RMS. A setting between two driver steps SHALL be rounded down. | UNIT |
+| FW-31 | Current caps. | Run current SHALL never exceed 1.1 A RMS (CS ≤ 17) and hold current 0.33 A RMS (IHOLD ≤ 4). A setting between two driver steps SHALL be rounded down. | UNIT |
 | FW-32 | One motor at a time. | A move or homing SHALL be refused while any motor moves. | UNIT + SIM |
 | FW-33 | Moves stay inside the heat limit. | Before a move, the firmware SHALL predict the inside air at its end from the measured inside air and the PB-08 model, and refuse the move above 50.5 °C. No move SHALL last over 3 minutes at 1.1 A. | UNIT + HIL |
 | FW-34 | Positions survive power loss, or say so. | A "moving" marker SHALL be stored before the first step and the position after the move (IO-02). A move cut by a power loss leaves the position not trusted. | UNIT + HIL |
@@ -169,7 +169,7 @@ Issues #22–#26 were rewritten for the prototype and ADR 0014 on 2026-12-22.
 
 ## Findings to settle in the hardware documents
 
-- **Hold current step.** The test plan allows IHOLD 5. With the nominal 100 mΩ that is 0.36 A RMS, over the 0.33 A cap; IHOLD 4 gives 0.30 A. IHOLD 5 fits only if the measured extra 13 mΩ of track resistance is counted (0.32 A). FW-31 rounds down, so firmware will use 4 until the current is measured.
+- **Hold current step (settled 2026-12-23).** The hold setting is limited to IHOLD 4 (MartinLaza: "Pass, hold 4"). Measured on the prototype, one coil of channel 1 (test 6.6): IHOLD 5 gives 0.35 A RMS, over the 0.33 A cap, and IHOLD 4 gives 0.30 A. The extra track resistance does not bring IHOLD 5 under the cap.
 - **Holding draws more than assumed.** Bring-up measured about 0.29 A input per holding motor at IHOLD 5; REQ-PB assumes 0.15 A. PB-08 should be recalculated before FW-33 uses its limit, and `power_budget.py` needs a check of the FW-33 model itself.
 - **`HSWAP_PGD` is high without 12 V.** It is an open drain pulled up to `+3V3`, and the hot-swap controller has no supply then (seen on the prototype on USB power). The "12 V present" flag therefore also needs the INA226 to read at least 9 V.
 - **The ROM bootloader starts new firmware with a jump, not a reset.** The vector table still points to the ROM and its interrupts stay enabled, which hung the first start after an update. The firmware now resets once more when it finds itself in that state.
