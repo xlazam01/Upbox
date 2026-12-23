@@ -15,7 +15,7 @@ What the UpBox v1 firmware does and how it is built. The Host's view is [PROTOCO
 | OpenWheel family protocol, settings by key | ADR 0014 |
 | One Rig Profile in the box, library in files on the Host, device IDs stay with the hardware | ADR 0015 |
 | Outputs keep their state when the Host disconnects; no Host watchdog | [#9](https://github.com/xlazam01/Upbox/issues/9) |
-| Faults latch off and wait for the Host; no automatic retry (the fan has three). Exception, off by default: a Power Output can retry after an overcurrent trip (FW-12) | [#10](https://github.com/xlazam01/Upbox/issues/10), FN-08; exception: [#311](https://github.com/xlazam01/Upbox/issues/311) Q20, MartinLaza, 2026-12-22 |
+| Faults latch off and wait for the Host; no automatic retry (the fan has three). Exception, off by default: a Power Output can retry after an overcurrent trip (FW-12) | [#10](https://github.com/xlazam01/Upbox/issues/10), FN-08; exception: [#311](https://github.com/xlazam01/Upbox/issues/311) Q20, MartinLaza, 2026-12-22; new retries only after a clear or a power-on: [#326](https://github.com/xlazam01/Upbox/issues/326), MartinLaza, 2026-12-23 |
 | Temperature compensation of focusers stays in the client | [#5](https://github.com/xlazam01/Upbox/issues/5) |
 | Dew heating is reduced before the input latch acts (FW-14) | MartinLaza, 2026-12-22 |
 | Motor heat limit from the measured inside air, in place of the fixed rest of ST-14, which allows such a model (FW-33) | MartinLaza, 2026-12-22 |
