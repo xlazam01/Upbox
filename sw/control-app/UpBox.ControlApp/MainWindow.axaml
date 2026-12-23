@@ -1,0 +1,111 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:UpBox.ControlApp"
+        x:Class="UpBox.ControlApp.MainWindow"
+        x:DataType="local:ShellViewModel"
+        Title="{x:Static local:Texts.AppName}"
+        Width="1180" Height="680" MinWidth="640" MinHeight="400"
+        Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="{DynamicResource Dim}" /></Style>
+    <Style Selector="TextBlock.good"><Setter Property="Foreground" Value="{DynamicResource Good}" /></Style>
+    <Style Selector="TextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="TextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+
+    <Style Selector="ListBox.pages ListBoxItem">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="ListBox.pages ListBoxItem:selected"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="ListBox.pages ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Selected}" /></Style>
+
+    <!-- the same colour in every state: this button must never look like something else -->
+    <Style Selector="Button.stop">
+      <Setter Property="Padding" Value="20,10" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.stop /template/ ContentPresenter, Button.stop:pointerover /template/ ContentPresenter, Button.stop:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Bad}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnBad}" />
+    </Style>
+    <Style Selector="Button.stop:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+
+    <Style Selector="Border.notice"><Setter Property="Background" Value="{DynamicResource Selected}" /></Style>
+    <Style Selector="Border.notice.bad"><Setter Property="Background" Value="{DynamicResource BadPanel}" /></Style>
+    <Style Selector="Border.box">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="Border.box.chosen"><Setter Property="BorderBrush" Value="{DynamicResource Good}" /></Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="local:BoxesViewModel">
+      <ScrollViewer Padding="16,14">
+        <!-- as wide as there is room: with a width that follows the text the buttons would move under the mouse -->
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="760" /></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,14" />
+          <TextBlock Text="{x:Static local:Texts.NoBoxes}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Boxes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="local:BoxEntry">
+                <Border Classes="box" Classes.chosen="{Binding IsChosen}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Classes="dim" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{Binding Action}" Command="{Binding ToggleCommand}" VerticalAlignment="Center" MinWidth="110"
+                            HorizontalContentAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="16,9">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="18">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding BoxName}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="ConnectionText" Text="{Binding Connection}" TextWrapping="Wrap" Classes.bad="{Binding IsConnectionBad}"
+                     Classes.good="{Binding IsConnected}" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding Power}" Classes.warn="{Binding IsPowerMissing}" VerticalAlignment="Center" FontWeight="SemiBold" />
+        <ComboBox x:Name="ThemeBox" Grid.Column="2" ItemsSource="{Binding AllThemes}" SelectedItem="{Binding Theme}" VerticalAlignment="Center" MinWidth="90"
+                  AutomationProperties.Name="{x:Static local:Texts.Theme}" ToolTip.Tip="{x:Static local:Texts.Theme}" />
+        <Button x:Name="StopButton" Grid.Column="3" Classes="stop" Content="{x:Static local:Texts.StopAll}" Command="{Binding StopAllCommand}" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Classes="notice" Classes.bad="{Binding IsNoticeBad}" Padding="16,8"
+            IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+        <TextBlock Text="{Binding Notice}" Classes.bad="{Binding IsNoticeBad}" TextWrapping="Wrap" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Assertive" />
+        <Button Grid.Column="1" Content="{x:Static local:Texts.Dismiss}" Command="{Binding DismissCommand}" />
+      </Grid>
+    </Border>
+
+    <ListBox Classes="pages" DockPanel.Dock="Left" Width="150" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionMode="AlwaysSelected"
+             Background="Transparent" Padding="8,10">
+      <ListBox.ItemTemplate>
+        <DataTemplate DataType="local:Page"><TextBlock Text="{Binding Title}" /></DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <ContentControl Content="{Binding SelectedPage}" />
+  </DockPanel>
+</Window>

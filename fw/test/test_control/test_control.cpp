@@ -17,12 +17,14 @@ void tearDown() {}
 struct FakeHost : HostPort {
   std::string bytes;
   bool begun = false;
+  bool present = true;
   std::size_t space = 1024;
   bool session_begun() override {
     const bool b = begun;
     begun = false;
     return b;
   }
+  bool connected() const override { return present; }
   std::size_t room() override { return space; }
   int read() override {
     if (bytes.empty()) return -1;
@@ -101,6 +103,35 @@ void test_a_new_host_is_seen_while_the_bus_is_taken() {
   TEST_ASSERT_EQUAL_STRING("ERR,16#", r.ask(":33#").c_str());
 }
 
+// With 12 V the box runs on without its cable, and no Host opens the port to tell.
+void test_a_pulled_cable_ends_a_profile_load() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.board.sent.clear();
+  r.host.bytes = ":54,Rig,1#:52,po.2.name,Camera#:55,00000000#:57#";
+  while (!r.host.bytes.empty()) r.control.poll(r.now++, true);
+  const std::string crc_before = r.board.sent.substr(r.board.sent.find("F,,,") + 4, 8);
+  // the CRC of this load, from a second box
+  FakeEeprom other;
+  Rig s(other);
+  s.ask(":32#:52,po.2.name,Camera#");
+  const std::string crc = s.ask(":57#").substr(4, 8);
+  TEST_ASSERT_TRUE(crc != crc_before);
+
+  r.host.bytes = ":55," + crc + "#";
+  while (r.control.bus_idle()) r.control.poll(r.now++, true);
+  for (int i = 0; i < 20; ++i) r.control.poll(r.now++, true);
+  TEST_ASSERT_FALSE(r.control.bus_idle());
+  r.host.present = false;
+  while (!r.control.bus_idle()) r.control.poll(r.now++, true);
+  r.host.present = true;
+  TEST_ASSERT_EQUAL_STRING(("F,,," + crc_before + ",0,1#").c_str(), r.ask(":57#").c_str());
+  Rig next(e);
+  next.ask(":32#");
+  TEST_ASSERT_EQUAL_STRING(("F,,," + crc_before + ",0,1#").c_str(), next.ask(":57#").c_str());
+}
+
 #define ASK(rig, command, expected) \
   TEST_ASSERT_EQUAL_STRING_MESSAGE(expected, (rig).ask(command).c_str(), std::string(command).c_str())
 
@@ -165,7 +196,7 @@ void test_boot_state_after_a_power_on() {
   FakeOutputs s;
   {
     Rig r(e, s);
-    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#OK#OK#");
+    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#OK#OK#");
     TEST_ASSERT_EQUAL_HEX8(1, s.on);  // a setting switches nothing
     ASK(r, ":61,3,1#:61,1,0,F#", "OK#OK#");
   }
@@ -212,6 +243,7 @@ int main() {
   RUN_TEST(test_safe_mode_does_not_read_the_eeprom);
   RUN_TEST(test_commands_wait_for_the_bus_and_for_room);
   RUN_TEST(test_a_new_host_is_seen_while_the_bus_is_taken);
+  RUN_TEST(test_a_pulled_cable_ends_a_profile_load);
   RUN_TEST(test_outputs_switch);
   RUN_TEST(test_bad_switch_commands_change_nothing);
   RUN_TEST(test_protected_output_needs_force);

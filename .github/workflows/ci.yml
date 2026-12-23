@@ -263,6 +263,11 @@ jobs:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/${{ matrix.os == 'windows' && 'program.exe' || 'program' }}
         run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0
         working-directory: sw
+      - name: Test the Control App (#374)
+        env:
+          UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/${{ matrix.os == 'windows' && 'program.exe' || 'program' }}
+        run: dotnet test control-app/UpBox.ControlApp.Tests --no-build
+        working-directory: sw
       - name: Test on .NET Framework 4.8
         if: matrix.os == 'windows'
         env:

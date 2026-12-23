@@ -6,3 +6,4 @@ fp-lib-table text eol=lf
 *.kicad_sym text eol=lf
 *.kicad_mod text eol=lf
 *.sh text eol=lf
+sw/protocol/testdata/* text eol=lf

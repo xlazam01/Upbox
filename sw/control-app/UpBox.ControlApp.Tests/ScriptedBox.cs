@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace UpBox.ControlApp.Tests;
+
+/// <summary>A box on 127.0.0.1 that says what the test wants, or nothing at all.</summary>
+public sealed class ScriptedBox : IDisposable
+{
+    private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    private readonly ConcurrentQueue<string> received = new();
+
+    public ScriptedBox()
+    {
+        listener.Start();
+        Address = "tcp://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port;
+        _ = Serve();
+    }
+
+    public string Address { get; }
+
+    /// <summary>The connection stays open but nothing is answered.</summary>
+    public volatile bool Silent;
+
+    public string[] Received => [.. received];
+
+    /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>.</summary>
+    public ConcurrentDictionary<string, string> Answers { get; } = new()
+    {
+        [":25#"] = "OK", [":32#"] = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,0", [":33#"] = "S,1,0,1,0", [":51,box.name#"] = "Garden rig",
+    };
+
+    public void Dispose() => listener.Dispose();
+
+    private async Task Serve()
+    {
+        try
+        {
+            while (true)
+            {
+                using TcpClient client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                try { await Answer(client.GetStream()).ConfigureAwait(false); }
+                catch (IOException) { } // the app hung up
+            }
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException) { } // the end of the test
+    }
+
+    private async Task Answer(NetworkStream stream)
+    {
+        var command = new StringBuilder();
+        var one = new byte[1];
+        while (await stream.ReadAsync(one).ConfigureAwait(false) == 1)
+        {
+            command.Append((char)one[0]);
+            if (one[0] != '#') continue;
+            string text = command.ToString();
+            command.Clear();
+            received.Enqueue(text);
+            if (!Silent) await stream.WriteAsync(Encoding.ASCII.GetBytes(Answers.GetValueOrDefault(text, "ERR,10") + "#")).ConfigureAwait(false);
+        }
+    }
+}

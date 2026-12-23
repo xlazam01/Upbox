@@ -117,6 +117,9 @@ int cdc_session_begun(void) {
   return 1;
 }
 
+/* A cable that goes shows as a suspend after 3 ms without bus activity. */
+int cdc_connected(void) { return usb_dev.dev_state == USBD_STATE_CONFIGURED; }
+
 int cdc_read(void) {
   if (rx_tail == rx_head) return -1;
   const uint8_t c = rx_ring[rx_tail];

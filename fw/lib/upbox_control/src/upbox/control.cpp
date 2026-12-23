@@ -17,6 +17,7 @@ void Control::poll(std::uint32_t now_ms, bool bus_free) {
     if (byte < 0) break;
     session_.feed(static_cast<std::uint8_t>(byte));
   }
+  if (!host_.connected()) session_.host_gone();
   session_.poll(now_ms);
 }
 

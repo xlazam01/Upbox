@@ -254,6 +254,8 @@ bool TcpPort::session_begun() {
   return begun;
 }
 
+bool TcpPort::connected() const { return host_ != kNone; }
+
 int TcpPort::read() {
   if (received_at_ == received_size_) return -1;
   return static_cast<unsigned char>(received_[received_at_++]);

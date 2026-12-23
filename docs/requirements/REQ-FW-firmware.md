@@ -142,7 +142,7 @@ No I²C transfer blocks the loop. The drivers of a dead device give up and retry
 | 0x2400 | 2 × 1 KB | Box Settings, copies A and B |
 | 0x4000 | 16 KB | Ring of motor positions and moving markers |
 
-Settings are stored as key number, length and value, not as a memory image, so new firmware can read old records (FW-57). Key numbers are never reused.
+Settings are stored as key number, length and value, not as a memory image, so new firmware can read old records (FW-57). Key numbers are never reused. The Rig Profile record also holds the name, revision and CRC of the loaded profile, so they change together with its settings.
 
 ## Tests
 
