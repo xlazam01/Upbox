@@ -46,8 +46,17 @@ def test_without_12_v(box, powered):  # FW-08
     if powered:
         pytest.skip("needs 12 V off")
     assert states(box) == [4, 4, 4]
-    for command in (":61,1,1#", ":61,2,1#", ":61,2,0#", ":61,3,1#"):
+    for command in (":61,1,1#", ":61,2,1#", ":61,3,1#"):
         assert box.ask(command) == "ERR,19"
+
+
+@pytest.mark.outputs
+def test_switching_off_without_12_v(box, powered):  # FW-08
+    if powered:
+        pytest.skip("needs 12 V off")
+    for n in (2, 3):
+        assert box.ask(f":61,{n},0,F#") == "OK"
+        assert box.ask(f":61,{n},1#") == "ERR,19"
 
 
 def test_currents(box, with_12_v):  # an output that is off has 0, one that is on has a value

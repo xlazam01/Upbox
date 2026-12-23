@@ -228,7 +228,7 @@ bool PowerOutputs::current_ma(int output, bool powered, std::int32_t& ma) const 
 
 protocol::Error PowerOutputs::set(int output, bool on, bool force, bool powered) {
   if (output < 1 || output > kCount + 1) return protocol::Error::kBadParameter;
-  if (output > kCount || !powered) return protocol::Error::kNotAvailable;
+  if (output > kCount || (on && !powered)) return protocol::Error::kNotAvailable;  // FW-08: off works without 12 V
   if (!on && !force && settings_.value(kProtect[output - 1]) != 0) return protocol::Error::kProtected;
 
   const Lock lock(port_);

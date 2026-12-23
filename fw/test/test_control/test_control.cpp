@@ -251,7 +251,8 @@ void test_without_12_v() {
   r.ask(":32#:61,2,1#");
   r.board.power = false;
   ASK(r, ":60#", "P,3,4,,4,,4,#");
-  for (const char* c : {":61,2,0#", ":61,3,1#", ":61,1,0#", ":61,1,0,F#"}) ASK(r, c, "ERR,19#");
+  for (const char* c : {":61,2,1#", ":61,3,1#", ":61,1,1#", ":61,4,1#", ":61,4,0#", ":61,4,0,F#"}) ASK(r, c, "ERR,19#");
+  ASK(r, ":61,1,0#", "ERR,18#");  // protected
   ASK(r, ":61,2,2#", "ERR,7#");
   TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
   r.board.power = true;
@@ -723,6 +724,72 @@ void test_one_output_at_a_time_and_the_host_output_last() {
   TEST_ASSERT_EQUAL_HEX8(1, r.switches.on);
   flicker(r, 7, 20000, 1, 5);
   TEST_ASSERT_EQUAL_HEX8(0, r.switches.on);
+}
+
+// FW-08: the output stays off when 12 V returns, also after a reset by command.
+void test_switching_off_without_12_v() {
+  for (bool reset : {false, true}) {
+    FakeEeprom e;
+    FakeOutputs s;
+    std::unique_ptr<Rig> r = std::make_unique<Loaded>(e, s);
+    r->board.power = false;
+    r->run(10);
+    ASK(*r, ":61,2,0#:61,1,0#:61,1,0,F#", "OK#ERR,18#OK#");
+    TEST_ASSERT_EQUAL_HEX8(4, s.on);
+    ASK(*r, ":60#", "P,3,4,,4,,4,#");
+    ASK(*r, ":61,2,1#", "ERR,19#");
+    if (reset) {
+      r.reset();
+      r = std::make_unique<Rig>(e, s);
+      r->ask(":32#");
+    }
+    r->run(10);
+    r->board.power = true;
+    r->run(2 * kWait);
+    TEST_ASSERT_EQUAL_HEX8(4, s.on);
+    ASK(*r, ":60#", "P,3,0,0,0,0,1,0#");
+    ASK(*r, ":61,2,1#", "OK#");
+    TEST_ASSERT_EQUAL_HEX8(6, s.on);
+  }
+}
+
+// A latched output stays latched. Only its retries end.
+void test_switching_a_latched_output_off_without_12_v() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.ask(":52,po.2.retry,1#");
+  r.load(2, 9000);
+  r.off_after(2, 9000);
+  r.load(2, 500);
+  r.board.power = false;
+  r.run(10);
+  ASK(r, ":61,2,0#", "OK#");
+  ASK(r, ":61,2,1#", "ERR,19#");
+  r.board.power = true;
+  r.run(3 * kWait);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
+  ASK(r, ":60#", "P,3,1,0,2,0,1,0#");
+  ASK(r, ":61,2,1#", "ERR,21#");
+}
+
+// In the middle of a flicker: the losses so far do not count when the output is on again.
+void test_switching_off_without_12_v_forgets_the_losses() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  flicker(r, 2, 20000, 4, 5);
+  r.board.power = false;
+  r.run(1);
+  ASK(r, ":61,2,0#", "OK#");
+  r.board.power = true;
+  r.run(1);
+  ASK(r, ":61,2,1#", "OK#");
+  r.run(4);
+  flicker(r, 2, 20000, 4, 5);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  flicker(r, 2, 20000, 1, 5);
+  r.run(2);
+  TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
 }
 
 // Five losses qualify an output, and two do not (FW-10).
@@ -1304,6 +1371,9 @@ int main() {
   RUN_TEST(test_a_long_high_current_is_no_short);
   RUN_TEST(test_one_output_at_a_time_and_the_host_output_last);
   RUN_TEST(test_only_an_output_with_five_losses_goes_before_the_host_output);
+  RUN_TEST(test_switching_off_without_12_v);
+  RUN_TEST(test_switching_a_latched_output_off_without_12_v);
+  RUN_TEST(test_switching_off_without_12_v_forgets_the_losses);
   RUN_TEST(test_old_losses_do_not_touch_an_output);
   RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);

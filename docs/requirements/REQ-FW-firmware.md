@@ -39,7 +39,7 @@ What the UpBox v1 firmware does and how it is built. The Host's view is [PROTOCO
 | FW-05 | Safe mode after a crash. | After a watchdog reset the firmware SHALL start without I²C devices: power and dew outputs on MCU pins keep working, motors, cover and light answer `ERR,19`. A reboot by command leaves safe mode. | HIL |
 | FW-06 | Works without the crystal. | If the crystal does not start, the firmware SHALL run from the internal oscillator and set the flag. USB then works on the G0B1 only. | HIL |
 | FW-07 | Update without a button. | `:31#` SHALL stop the light, motors and dew, return the expander to inputs (IO-05), and enter the ROM bootloader through a reset. SWD pins SHALL never be reconfigured (MC-06). | HIL |
-| FW-08 | Runs from USB alone. | With no 12 V the box SHALL enumerate, answer, and accept settings and profiles. 12 V functions answer `ERR,19`. | HIL |
+| FW-08 | Runs from USB alone. | With no 12 V the box SHALL enumerate, answer, and accept settings and profiles. 12 V functions answer `ERR,19`, except switching an output off (MartinLaza, 2026-12-23, #455: "Allow switching off while 12 V is away"). | HIL |
 
 ### Power
 
