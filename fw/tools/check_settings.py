@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""docs/PROFILES.md and the firmware's settings table must agree (FW-50).
+"""docs/PROFILES.md, the firmware's settings table and the CRC test vector must agree (FW-50, FW-52).
 
   python fw/tools/check_settings.py
 """
+import json
 import re
 import sys
+import zlib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 DOC = REPO / "docs/PROFILES.md"
 TABLE = REPO / "fw/lib/upbox_control/src/upbox/settings_table.inc"
+VECTOR = REPO / "sw/protocol/testdata/example.upbox.json"
 CHANNELS = {"dew": 4, "mot": 3, "po": 4}
 RATING_MA = {"1": 5000, "2": 3000, "3": 3000, "4": 6000}  # Power Outputs, PROTOCOL section 2
 ROW = re.compile(r'^UPBOX_SETTING\((\w+), "([^"]+)", (\d+), k(\w+), k(\w+), (-?\d+), (-?\d+), (-?\d+)\)$')
@@ -75,9 +78,20 @@ def differences(doc, table):
     return sorted(out)
 
 
+def vector_problems(table):
+    """The shared profile has every key of the firmware, and its CRC is right."""
+    settings = json.loads(VECTOR.read_text(encoding="utf-8"))["settings"]
+    keys = sorted(k for k, row in table.items() if row[0] == "Profile")
+    out = [] if list(settings) == keys else [f"{VECTOR.name}: other keys, or another order, than the firmware: "
+                                             f"{sorted(set(settings) ^ set(keys))}"]
+    crc = f"{zlib.crc32(''.join(f'{k}={v}' + chr(10) for k, v in settings.items()).encode('ascii')):08X}"
+    stored = VECTOR.with_name("example.crc").read_text(encoding="ascii").strip()
+    return out if crc == stored else out + [f"example.crc: {stored}, but the CRC is {crc}"]
+
+
 def main():
     doc, table = doc_rows(DOC.read_text(encoding="utf-8")), table_rows(TABLE.read_text(encoding="utf-8"))
-    problems = differences(doc, table)
+    problems = differences(doc, table) + vector_problems(table)
     for p in problems:
         print(p)
     print(f"{len(table)} settings in the firmware, {len(doc)} in the document, {len(problems)} differences")

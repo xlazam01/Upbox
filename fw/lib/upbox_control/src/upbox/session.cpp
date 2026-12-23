@@ -3,41 +3,38 @@
 
 #include <cstring>
 
+#include "upbox/profile.h"
+
 namespace upbox {
 
-Reply& Reply::text(const char* s) {
-  while (*s != '\0' && size_ < sizeof buffer_) buffer_[size_++] = *s++;
-  return *this;
+namespace {
+
+constexpr std::uint32_t kCapabilities = 1U << 4;  // profiles (PROTOCOL, `:32#`)
+
+// Exactly eight upper-case hex digits.
+bool parse_crc(const char* text, std::uint32_t& crc) {
+  crc = 0;
+  for (int i = 0; i < 8; ++i) {
+    const char c = text[i];
+    const bool digit = c >= '0' && c <= '9';
+    if (!digit && (c < 'A' || c > 'F')) return false;
+    crc = (crc << 4) | static_cast<std::uint32_t>(digit ? c - '0' : c - 'A' + 10);
+  }
+  return text[8] == '\0';
 }
 
-Reply& Reply::number(std::int32_t v) {
-  char digits[12];
-  std::size_t at = sizeof digits;
-  digits[--at] = '\0';
-  std::uint32_t u = v < 0 ? 0U - static_cast<std::uint32_t>(v) : static_cast<std::uint32_t>(v);
-  do {
-    digits[--at] = static_cast<char>('0' + u % 10);
-    u /= 10;
-  } while (u != 0);
-  if (v < 0) digits[--at] = '-';
-  return text(digits + at);
-}
-
-Reply& Reply::hex(std::uint32_t v) {
-  char digits[9];
-  std::size_t at = sizeof digits;
-  digits[--at] = '\0';
-  do {
-    digits[--at] = "0123456789ABCDEF"[v & 0xF];
-    v >>= 4;
-  } while (v != 0);
-  return text(digits + at);
-}
+}  // namespace
 
 void Session::port_opened() {
   parser_.reset();
   identified_ = false;
   answer_save_ = false;  // a save in progress completes, but its Host is gone
+  load_open_ = false;
+  host_gone();
+}
+
+void Session::host_gone() {
+  if (saving_ && saving_load_) store_.cancel_profile();
 }
 
 void Session::feed(std::uint8_t byte) {
@@ -58,13 +55,25 @@ void Session::poll(std::uint32_t now_ms) {
   const SettingsStore::Result r = store_.poll(now_ms);
   if (r == SettingsStore::Result::kBusy) return;
   saving_ = false;
-  const bool saved = r == SettingsStore::Result::kSaved;
-  if (saved) {
-    unsaved_ = false;
+  Error error = Error::kNone;
+  if (r == SettingsStore::Result::kSaved) {
+    if (saving_load_) {
+      for (int channel = 1; channel <= 3; ++channel) {
+        if (axis_changed(settings_, loading_, channel)) motion_.distrust_position(channel);
+      }
+      settings_.take_profile(loading_);
+      load_open_ = false;
+    } else {
+      unsaved_[static_cast<int>(Scope::kBox)] = false;
+    }
+    unsaved_[static_cast<int>(Scope::kProfile)] = false;
+  } else if (r == SettingsStore::Result::kCancelled) {
+    error = Error::kProfileRefused;
+    load_open_ = false;
   } else {
-    sticky_ = Error::kEeprom;
+    error = sticky_ = Error::kEeprom;
   }
-  if (answer_save_) answer(saved ? Error::kNone : Error::kEeprom);
+  if (answer_save_) answer(error);
   answer_save_ = false;
 }
 
@@ -89,7 +98,8 @@ std::uint32_t Session::flags() const {
   if (board_.power_good()) f |= 1U << 0;
   if (store_.fault() || board_.safe_mode()) f |= 1U << 4;
   if (board_.safe_mode()) f |= 1U << 5;
-  if (unsaved_) f |= 1U << 6;
+  if (unsaved_[0] || unsaved_[1]) f |= 1U << 6;
+  if (profile_modified(settings_)) f |= 1U << 7;
   if (!board_.crystal_ok()) f |= 1U << 9;
   return f;
 }
@@ -99,8 +109,8 @@ void Session::run(int number, const char* params) {
 
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
-    case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 58:
-    case 60:
+    case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 56:
+    case 57: case 58: case 60:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -116,19 +126,20 @@ void Session::run(int number, const char* params) {
     case 23:
       if (board_.safe_mode()) return answer(Error::kNotAvailable);  // the stored settings were not read
       store_.start_save(settings_);
+      saving_load_ = false;
       saving_ = true;
       answer_save_ = true;
       return;
     case 24:
       settings_.reset(Scope::kProfile);
-      unsaved_ = true;
+      unsaved_[static_cast<int>(Scope::kProfile)] = true;
       return answer(Error::kNone);
     case 25:
       return answer(Error::kNone);
     case 32:
       identified_ = true;
       return answer(Reply().text(protocol::kPrefix).comma().text(board_.model()).text(",FW").text(board_.firmware())
-                        .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(0));
+                        .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
       return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).text(",0"));
     case 34:
@@ -145,6 +156,18 @@ void Session::run(int number, const char* params) {
       return answer(set(params));
     case 53:
       return describe(params);
+    case 54:
+      return answer(begin_load(params));
+    case 55: {
+      const Error error = commit_load(params);
+      if (error != Error::kNone) answer(error);  // else when it is stored
+      return;
+    }
+    case 56:
+      load_open_ = false;
+      return answer(Error::kNone);
+    case 57:
+      return active_profile();
     case 58:
       return answer(Reply().text(refused_));
     case 60:
@@ -203,25 +226,78 @@ protocol::Error Session::set(const char* params) {
   const char* const text = comma + 1;
 
   Key key;
-  if (!find_setting(name, key)) return Error::kBadParameter;
+  if (!find_setting(name, key)) {
+    if (load_open_) refused_ = std::strcpy(unknown_key_, name);
+    return Error::kBadParameter;
+  }
   const SettingDef& def = setting_def(key);
   refused_ = def.key;
+  if (load_open_ && def.scope != Scope::kProfile) return Error::kBadParameter;
+  Settings& target = load_open_ ? loading_ : settings_;
   if (def.type == Type::kText) {
-    if (!settings_.set_text(key, text)) return Error::kBadParameter;
+    if (!target.set_text(key, text)) return Error::kBadParameter;
   } else {
     std::int32_t value;
-    const std::int32_t before = settings_.value(key);
-    if (!protocol::parse_int(text, value) || !settings_.set_value(key, value)) return Error::kBadParameter;
-    const Key other = settings_.conflict_with(key);
+    const std::int32_t before = target.value(key);
+    if (!protocol::parse_int(text, value) || !target.set_value(key, value)) return Error::kBadParameter;
+    const Key other = load_open_ ? Key::kCount : target.conflict_with(key);  // a load: all at once in `:55`
     if (other != Key::kCount) {
-      settings_.set_value(key, before);
+      target.set_value(key, before);
       refused_ = setting_def(other).key;
       return Error::kSettingConflict;
     }
   }
   refused_ = "";
-  unsaved_ = true;
+  if (!load_open_) unsaved_[static_cast<int>(def.scope)] = true;
   return Error::kNone;
+}
+
+// `name,revision`
+protocol::Error Session::begin_load(const char* params) {
+  load_open_ = false;  // also when this one is refused: its settings must not go to the load before
+  if (board_.safe_mode()) return Error::kNotAvailable;  // like `:23#`: the stored settings were not read
+  if (motion_.moving()) return Error::kBusy;
+  const char* const comma = std::strchr(params, ',');
+  if (comma == nullptr) return Error::kBadParameter;
+  const std::size_t length = static_cast<std::size_t>(comma - params);
+  ProfileInfo info;
+  if (length > kMaxProfileName) return Error::kBadParameter;
+  std::memcpy(info.name, params, length);
+  if (!valid_text(info.name, 1, kMaxProfileName) || !protocol::parse_int(comma + 1, info.revision) ||
+      info.revision < 1) {
+    return Error::kBadParameter;
+  }
+  loading_.reset(Scope::kProfile);
+  loading_.profile = info;
+  load_open_ = true;
+  return Error::kNone;
+}
+
+protocol::Error Session::commit_load(const char* params) {
+  refused_ = "";
+  std::uint32_t crc;
+  if (!parse_crc(params, crc)) return Error::kBadParameter;
+  if (!load_open_) return Error::kProfileRefused;
+  if (motion_.moving()) return Error::kBusy;
+  if (crc != profile_crc(loading_)) return Error::kProfileRefused;
+  const Key conflict = profile_conflict(loading_);
+  if (conflict != Key::kCount) {
+    refused_ = setting_def(conflict).key;
+    return Error::kProfileRefused;
+  }
+  loading_.profile.crc = crc;
+  store_.start_save_profile(loading_);
+  saving_load_ = saving_ = answer_save_ = true;
+  return Error::kNone;
+}
+
+void Session::active_profile() {
+  const ProfileInfo& p = settings_.profile;
+  Reply r;
+  r.text("F,").text(p.name).comma();
+  if (p.revision != 0) r.number(p.revision);
+  r.comma().hex(profile_crc(settings_), 8).comma().number(profile_modified(settings_) ? 1 : 0);
+  answer(r.comma().number(unsaved_[static_cast<int>(Scope::kProfile)] ? 0 : 1));
 }
 
 void Session::describe(const char* params) {

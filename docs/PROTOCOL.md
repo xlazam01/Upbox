@@ -121,8 +121,8 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 | 51 | get a setting | `key` | value |
 | 52 | set a setting | `key,value` | `OK#` / `ERR,7` / `ERR,8` / `ERR,22` |
 | 53 | describe setting number *i* (0…count−1) | `i` | `<key>,<scope>,<type>,<min>,<max>,<default>#` |
-| 54 | begin loading a profile | `name,revision` | `OK#` / `ERR,8` |
-| 55 | check, save and apply the loaded profile | `crc` | `OK#` / `ERR,4` / `ERR,8` / `ERR,20` |
+| 54 | begin loading a profile | `name,revision` | `OK#` / `ERR,7` / `ERR,8` / `ERR,19` |
+| 55 | check, save and apply the loaded profile | `crc` | `OK#` / `ERR,4` / `ERR,7` / `ERR,8` / `ERR,20` |
 | 56 | drop the loaded profile | | `OK#` |
 | 57 | active profile | | `F,<name>,<revision>,<crc>,<modified>,<saved>#` |
 | 58 | why the last `:52` or `:55` was refused | | the key at fault, or empty |
@@ -130,6 +130,15 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 - `scope` is `P` (Rig Profile) or `B` (Box Setting). `type` is `i` integer, `b` 0/1 or `t` text; for text, `min` and `max` are lengths. Keys come in ascending ASCII order.
 - Outside a profile load, `:52` changes the running value at once and `:23#` saves it.
 - **Loading a profile.** `:54` starts from the defaults, not from the current values. Each `:52` then fills the copy being loaded, and only `P` keys are accepted. `:55` checks the whole set and its CRC, writes the EEPROM and applies everything in one step. If anything fails, the old profile keeps running.
+  - `name` is 1–24 characters, `revision` a whole number from 1, `crc` eight upper-case hex digits ([PROFILES](PROFILES.md) section 2). A malformed one is `ERR,7`.
+  - A `:52` with a `B` key, an unknown key or a bad value answers `ERR,7`, and `:58#` names the key. The load stays open without that setting.
+  - `:55` answers `ERR,20` without `:54` before it, when the CRC is wrong (`:58#` is then empty), when two settings contradict each other (`:58#` names one of them), or when the Host went away while it was storing. `ERR,8` means something moves.
+  - After a refused `:55` the load stays open: correct it and send `:55` again, or drop it with `:56#`. While it is open, every `:52` goes to the load. `:23#`, `:24#`, `:51` and `:57#` still act on the running settings.
+  - A new `:54`, also a refused one, drops the load before it. So do a restart and the lock.
+  - In safe mode `:54` answers `ERR,19`, as `:23#` does.
+  - If the connection ends before the answer to `:55`, read `:57#` after reconnecting. It names the old profile, or the new one if storing had just finished.
+  - Box Settings that are not saved stay so: `:55` stores only the profile.
+- **Active profile (`:57#`).** `name` and `revision` are those of the last loaded profile, both empty if none was loaded. `crc` is that of the settings running now, so a Host can compare it with a file. `modified` is 1 when they differ from the profile as loaded (also status flag 7), `saved` is 1 when the running `P` settings are stored.
 
 ```
 :54,Esprit 100,3#        → OK#

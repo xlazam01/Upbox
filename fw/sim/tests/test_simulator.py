@@ -1,14 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Issue #334: the simulator as a Host sees it."""
+import json
 import socket
 import subprocess
 import sys
 import time
+import zlib
 
 import pytest
 import serial
 from conftest import FW
 from upbox import UpBox, UpBoxError
+
+TESTDATA = FW.parent / "sw" / "protocol" / "testdata"
 
 
 def tool(sim, *args):
@@ -147,3 +151,100 @@ def test_a_port_in_use_and_a_wrong_file_are_refused(start, program, tmp_path):
     r = subprocess.run([program, "--port", "0", "--eeprom", str(other)], capture_output=True, text=True, timeout=10)
     assert r.returncode == 1 and "not an EEPROM image" in r.stderr
     assert other.read_text() == "not an EEPROM"
+
+
+def example():
+    """The shared profile (sw/protocol/testdata): commands up to `:55`, and what `:57#` answers then."""
+    profile = json.loads((TESTDATA / "example.upbox.json").read_text(encoding="utf-8"))
+    crc = (TESTDATA / "example.crc").read_text().strip()
+    commands = [f":54,{profile['name']},{profile['revision']}#"]
+    commands += [f":52,{k},{v}#" for k, v in profile["settings"].items()]
+    return commands, f":55,{crc}#", f"F,{profile['name']},{profile['revision']},{crc},0,1", profile["settings"]
+
+
+def begin_example(box):
+    commands, commit, *_ = example()
+    for c in commands:
+        assert box.ask(c) == "OK", c
+    return commit
+
+
+def values(box):
+    return {s["key"]: box.do(f":51,{s['key']}#") for s in box.settings() if s["scope"] == "P"}
+
+
+@pytest.fixture
+def old_profile(start, tmp_path):
+    """An EEPROM file whose box runs a small profile, and what `:57#` answers there."""
+    file = tmp_path / "old.bin"
+    sim = start("--eeprom", file)
+    with UpBox(sim.address) as box:
+        box.do(":54,Old rig,1#")
+        box.do(":52,po.2.name,Old camera#")
+        crc = zlib.crc32("".join(f"{k}={v}\n" for k, v in {
+            **{s["key"]: s["default"] for s in box.settings() if s["scope"] == "P"}, "po.2.name": "Old camera"
+        }.items()).encode())
+        box.do(f":55,{crc:08X}#", 3)
+        active = box.do(":57#")
+        assert active == f"F,Old rig,1,{crc:08X},0,1"
+    sim.kill()
+    return file, active
+
+
+def test_a_profile_loads_and_survives_a_power_cut(start, old_profile):
+    file, _ = old_profile
+    *_, active, settings = example()
+    sim = start("--eeprom", file)
+    with UpBox(sim.address) as box:
+        assert box.do(begin_example(box), 3) == "OK"
+        assert box.do(":57#") == active
+    sim.kill()
+    with UpBox(start("--eeprom", file).address) as box:
+        assert box.do(":57#") == active
+        assert values(box) == {k: str(v) for k, v in settings.items()}
+        assert box.do(":60#") == "P,3,1,,1,,0,"  # `boot` applies at this power-on
+
+
+def test_a_disconnect_in_a_load_keeps_the_old_profile(start, old_profile):
+    file, old = old_profile
+    commands, commit, *_ = example()
+    sim = start("--eeprom", file)
+    for n in (1, 2, 50, len(commands)):
+        with UpBox(sim.address) as box:
+            for c in commands[:n]:
+                box.do(c)
+        with UpBox(sim.address) as box:
+            assert box.ask(commit) == "ERR,20"
+            assert box.do(":57#") == old
+    for ms in (0, 5, 15, 30, 45):  # while the EEPROM is written, which takes at least 70 ms
+        with UpBox(sim.address) as box:
+            begin_example(box)
+            box.serial.write(commit.encode())
+            time.sleep(ms / 1000)
+            if box.serial.in_waiting:  # a slow PC: it is stored already, too late for this test
+                pytest.skip(f"answered within {ms} ms")
+        with UpBox(sim.address) as box:
+            assert box.do(":57#") == old
+            assert box.do(":33#") == "S,1,0,1,0"
+    sim.kill()
+    with UpBox(start("--eeprom", file).address) as box:
+        assert box.do(":57#") == old
+
+
+@pytest.mark.parametrize("ms", [0, 10, 20, 35, 50, 65, 80, 95, 110, 150])
+def test_a_power_cut_while_a_profile_is_stored(start, old_profile, ms):
+    """The old profile or the whole new one: the write takes at least 70 ms."""
+    file, old = old_profile
+    *_, new, settings = example()
+    sim = start("--eeprom", file)
+    with UpBox(sim.address) as box:
+        commit = begin_example(box)
+        box.serial.write(commit.encode())
+        time.sleep(ms / 1000)
+        sim.kill()
+    with UpBox(start("--eeprom", file).address) as box:
+        active = box.do(":57#")
+        print(f"{ms} ms: {active}")
+        assert active in (old, new)
+        assert box.do(":51,po.2.name#") == ("Old camera" if active == old else settings["po.2.name"])
+        assert box.do(":33#") == "S,1,0,1,0"

@@ -43,6 +43,7 @@ class TcpPort final : public upbox::HostPort {
   void write(const char* text, std::size_t size);
 
   bool session_begun() override;
+  bool connected() const override;
   std::size_t room() override { return kSendSize - unsent_.size(); }
   int read() override;
 
