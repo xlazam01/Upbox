@@ -14,7 +14,7 @@ dotnet test control-app/UpBox.ControlApp.Tests --no-build
 dotnet test ascom-driver/UpBox.Ascom.Tests --no-build
 ```
 
-The simulator tests are **skipped, not failed**, while `UPBOX_SIM` does not hold the path of the simulator program. Set it, and look at the skipped count before you call a run green. This PC has no Windows C++ compiler: take `program.exe` from a CI run of a commit with the same `fw/`:
+The simulator tests are **skipped, not failed**, while `UPBOX_SIM` does not hold the path of the simulator program. Set it, and look at the skipped count before you call a run green. This PC has no Windows C++ compiler: take `program.exe` from a CI run of a commit with the same `fw/` and `sw/protocol/cpp/`:
 
 ```
 gh run download <run-id> -n upbox-simulator-windows -D <folder>

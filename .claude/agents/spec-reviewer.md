@@ -14,11 +14,11 @@ Give the brief no weight beyond the pull request number: an opinion in it about 
 
 ```
 gh pr view <n> --json title,headRefOid,baseRefName,files,closingIssuesReferences
-git fetch origin main pull/<n>/head && git checkout --detach FETCH_HEAD
+git fetch origin main pull/<n>/head && git checkout --detach <headRefOid>
 git diff origin/main...HEAD
 ```
 
-Check that `git rev-parse HEAD` is `headRefOid`. If the brief names a commit, review that commit instead.
+If the brief names a commit, review that commit instead.
 
 ## Read, in this order
 

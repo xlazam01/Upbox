@@ -11,9 +11,9 @@ You prove or disprove each acceptance criterion by running the software. Reading
 ## Prepare
 
 1. `gh pr view <n> --json title,body,headRefOid`, then the issue it names and its parent issue.
-2. `git fetch origin main pull/<n>/head && git checkout --detach FETCH_HEAD`. Check that HEAD is `headRefOid`. If the brief names a commit, test that commit instead.
+2. `git fetch origin main pull/<n>/head && git checkout --detach <headRefOid>`. Not `FETCH_HEAD`: that is `main` here. If the brief names a commit, test that commit instead.
 3. Read `fw/CLAUDE.md` and `sw/CLAUDE.md` for the build and test commands.
-4. Get the simulator of exactly this commit: find the CI run with `gh run list --commit <hash>`, then `gh run download <run-id> -n upbox-simulator-windows -D <temp folder>`.
+4. Get the simulator of exactly this commit: find the CI run with `gh run list --commit <hash>`, then `gh run download <run-id> -n upbox-simulator-windows -D <temp folder>`. While that run is queued, the build of another commit will do if `fw/` and `sw/protocol/cpp/` are the same in both; say so in the report.
 
 ## Test
 
