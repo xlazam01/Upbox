@@ -144,27 +144,30 @@ LABEL_Z_OWN = {"USB": round(BOARD_TOP + USB_AXIS + USB_H / 2 + OPEN_C + LABEL_GA
 RIB_X, RIB_W, RIB_L = 46.2, 1.2, 1.1         # centre, width, length from the inner face (board edge at 1.0)
 RIB_Z0, RIB_Z1 = -7.69, -5.9                 # 0.15 over the ledge, 0.54 over the board top
 
-# Fronts only: a block on the inner face, inside the tube end, 2.0 thick (3.5 with the wall). The board's front edge
-# (at 1.0) sits 1.0 deep in a slot in it, and each connector body in a pocket, so no light passes round them
+# Fronts only: a block on the inner face, inside the tube end, 4.0 thick above the board (5.5 with the wall) and 3.0
+# below it, where the connectors' pegs start at 3.25. The board's front edge (at 1.0) sits in a slot between the two, and each connector body in a pocket, so no light passes round them
 # (MartinLaza, 2026-12-23). The outside does not move, so the plugs seat as tested. Heights ending in _B are above the
-# board top. The first small parts on the board start at 3.35, the tube's screw bosses at x 43.58 below the board, its
+# board top. Only connectors stand within 5 of the board's front edge. The tube's screw bosses are at x 43.58 below the board, its
 # side rails at x 47.1 beside it.
-BLOCK_L = 2.0
+BLOCK_L, LIP_L = 4.0, 3.0                    # 2.0 at first; "make it even thicker" (MartinLaza, 2026-12-23)
 BLOCK_X, BLOCK_Z1 = 46.6, 7.0                # above the board: half width, top
 LIP_X, LIP_Z0 = 43.0, -10.25                 # the lip below the board: half width, bottom
 SLOT_Z0_B, SLOT_Z1_B = -1.51 - 0.30, 0.40    # board 1.51 thick, 0.3 under it and 0.4 over it: the tube's slot holds it
 SLOT_FLOOR = 0.7                             # slot bottom, 0.3 short of the board edge: only the crush ribs touch it
 # Pockets, clearance round the bodies' silhouettes in the board STEP. The Micro-Fit bodies differ (2x1 / 2x2 / 2x3).
 POCKET_CLR = 0.25
-MF_BODY_W = {3.8: 7.16, 6.9: 9.65, 9.9: 12.65}
+MF_BODY_W = {3.8: 7.16, 6.9: 10.15, 9.9: 12.65}
 MF_BODY_Z0_B, MF_BODY_Z1_B = -1.0, 7.46 + 0.34     # down into the slot; the housing's top
 RCA_BODY_W, RCA_BODY_Z0_B, RCA_BODY_Z1_B, RCA_BODY_Y = 10.0, -1.7, 11.59, 1.1    # RCJ-04 block, from 1.4 behind the wall
+# The Dew Probe jack's body behind its nose, from 3.2: 6.0 left and 4.5 right of the axis, up to 5.09.
+JACK_BODY_X0, JACK_BODY_X1, JACK_BODY_Z1_B, JACK_BODY_Y = -6.0, 4.5, 5.09, 2.9
 JACK_ROOM_D = 5.8                            # round the nose behind the 0.7 of the tested tight hole
 # A hood over each Micro-Fit header closes the latch hole from inside. The header's latch ramp (2.0 wide, up to 8.86)
 # has its catch at 2.9 to 3.4; the hood leaves the plug's latch arm room to HOOD_L (VERIFY on a plug). Its back wall is
 # notched to slide over the ramp when the panel goes on.
 HOOD_L, HOOD_WALL, HOOD_BACK = 7.0, 1.2, 1.0
-RAMP_W, RAMP_TOP_B = 2.7, 9.2                # the notch: ramp + 0.35 per side and above
+RAMP_W, RAMP_TOP_B = 2.4, 9.06               # the notch: ramp + 0.2 per side and above. It cannot be closed: the
+# wall must pass the ramp, which stands 1.4 above the housing
 
 
 def bx(x):
@@ -193,8 +196,9 @@ def inner_boxes(variant):
     The jack rooms are the only round cuts and come from inner_steps()."""
     b = BOARD_TOP
     add = [("BlockTop", -BLOCK_X, BLOCK_X, -0.2, BLOCK_L, b + SLOT_Z1_B, BLOCK_Z1),
-           ("BlockLip", -LIP_X, LIP_X, -0.2, BLOCK_L, LIP_Z0, b + SLOT_Z0_B),
-           ("SlotFloor", -LIP_X + 0.1, LIP_X - 0.1, -0.2, SLOT_FLOOR, b + SLOT_Z0_B - 0.4, b + SLOT_Z1_B + 0.4)]
+           ("BlockLip", -LIP_X, LIP_X, -0.2, LIP_L, LIP_Z0, b + SLOT_Z0_B),
+           ("SlotFloor", -LIP_X + 0.7, LIP_X - 0.7,     # ends inside FLAT's pocket: no fin beside it
+            -0.2, SLOT_FLOOR, b + SLOT_Z0_B - 0.4, b + SLOT_Z1_B + 0.4)]
     cut = []
     for label, x, w in MF_COMMON + (MF_DEW if variant == "molex" else []):
         tag, cx, hl = label.replace(" ", ""), bx(x), latch_w(w) / 2
@@ -205,6 +209,10 @@ def inner_boxes(variant):
                 (f"LatchRoom_{tag}", cx - hl, cx + hl, -0.2, HOOD_L, b + MF_BODY_Z1_B - 0.2, b + LATCH_TOP),
                 (f"RampRoom_{tag}", cx - RAMP_W / 2, cx + RAMP_W / 2, HOOD_L - 0.2, HOOD_L + HOOD_BACK + 0.4,
                  b + MF_BODY_Z1_B - 0.2, b + RAMP_TOP_B)]
+    for label, x in PROBE:
+        cut.append((f"Pocket_{label.replace(' ', '')}", bx(x) + JACK_BODY_X0 - POCKET_CLR,
+                    bx(x) + JACK_BODY_X1 + POCKET_CLR, JACK_BODY_Y, BLOCK_L + 0.4, b + SLOT_Z1_B - 0.3,
+                    b + JACK_BODY_Z1_B + POCKET_CLR))
     if variant == "rca":
         for label, x in RCA:
             hb = RCA_BODY_W / 2 + POCKET_CLR

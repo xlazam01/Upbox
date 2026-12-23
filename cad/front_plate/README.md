@@ -1,6 +1,6 @@
 # Base Unit fronts, v1 draft
 
-Two printed fronts for the Hammond 1455L1201. Each is one part that replaces both the original aluminium end plate and its polycarbonate bezel. A 1.5 mm front wall carries the connector openings. A 6 mm skirt slips over the tube end, as the bezel's does, so the front works as a bumper and covers the aluminium's sharp end edges. Behind the wall, a 2 mm block inside the tube holds the board's edge in a slot and closes round the connectors (see [Board slot, pockets and latch hoods](#board-slot-pockets-and-latch-hoods)).
+Two printed fronts for the Hammond 1455L1201. Each is one part that replaces both the original aluminium end plate and its polycarbonate bezel. A 1.5 mm front wall carries the connector openings. A 6 mm skirt slips over the tube end, as the bezel's does, so the front works as a bumper and covers the aluminium's sharp end edges. Behind the wall, a 4 mm block inside the tube holds the board's edge in a slot and closes round the connectors (see [Board slot, pockets and latch hoods](#board-slot-pockets-and-latch-hoods)).
 
 The two fronts differ only in the Dew Channel option (#188):
 
@@ -61,10 +61,10 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 
 On both fronts (MartinLaza, 2026-12-23), to hold the board's edge, stop light leaking out round the connectors, and cover the latch holes. The back does not have them.
 
-- **Block.** 2.0 mm thick on the inner face, inside the tube end: 3.5 mm with the wall. It is as wide as the connectors need (93.2 mm above the board, 86 below) and clears the tube's rails and screw bosses by 0.5 mm or more. The outer face did not move, so the plugs seat as before. Making the wall itself thicker would push every plug further out.
-- **Slot.** The board's front edge sits 1.0 mm deep in it. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. The first small parts on the board are 1.35 mm behind the block.
-- **Pockets.** Each Micro-Fit and RCA body sits in a pocket with 0.25 per side (0.34 over the Micro-Fit housings). The jack noses sit in their round holes.
-- **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), 7 mm deep from the tube end, up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. The back wall has a 2.7 mm notch, which slides over the latch ramp when the panel goes on; a little light can still pass there. VERIFY with a plug: it must latch and release.
+- **Block.** 4.0 mm thick on the inner face, inside the tube end: 5.5 mm with the wall (2.0 at first; MartinLaza asked for more). Below the board it is 3.0, because the connectors' pegs start at 3.25. It is as wide as the connectors need (93.2 mm above the board, 86 below) and clears the tube's rails and screw bosses by 0.5 mm or more. The outer face did not move, so the plugs seat as before. Making the wall itself thicker would push every plug further out.
+- **Slot.** The board's front edge sits 3.0 mm deep under the upper part and 2.0 over the lip. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. Only connectors stand within 5 mm of the board's front edge, so nothing else meets the block.
+- **Pockets.** Each Micro-Fit and RCA body sits in a pocket with 0.25 per side (0.34 over the Micro-Fit housings). The Dew Probe jacks' noses sit in round holes, their wider bodies in a pocket behind them.
+- **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), 7 mm deep from the tube end, up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. The back wall has a notch 2.4 wide and 1.6 high, the latch ramp + 0.2 (MartinLaza asked for no gap, 2026-12-23): the wall must slide over the ramp when the panel goes on, so it cannot be solid. The ramp stands in front of it; a little light can still pass. VERIFY with a plug: it must latch and release.
 
 ![Section through Stepper Channel 2: board in the slot, hood over the latch](latch_section.png)
 
