@@ -31,6 +31,7 @@ The last three need `g++`, which Windows on this PC does not have. Use WSL, or p
 - C++17 without exceptions, no allocation after the start, and none in an interrupt.
 - Integer arithmetic: write the largest intermediate value of every product as a comment or a test. Raw ADC times microvolts passed 32 bits once, and only the load test showed it (#322).
 - Every conversion and state change has a unit test in `test/`, with zero, full range and the fault value.
+- An output comes on only by command, at a start that finds it on (`boot`, or kept over a reset), or by a retry it still has. Clear every counter, latch and timer you add for an output when it leaves "on", and add it to `test_an_output_never_comes_on_by_itself`. Two reviews of #455 found an output that switched itself on.
 - Flash limit 230 KB, static RAM 100 KB; put both numbers in the pull request.
 - A setting is changed in `settings_table.inc` and `docs/PROFILES.md` together.
 - The prototype is one box shared by all sessions. Ask MartinLaza before you open its COM port or flash it.

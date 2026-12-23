@@ -24,6 +24,7 @@ gh run download <run-id> -n upbox-simulator-windows -D <folder>
 
 - Test both net10.0 and net48. The library is `netstandard2.0` because the ASCOM driver needs it, and sockets and processes behave differently on net48.
 - All access to the box goes through `UpBox.Protocol`. The driver and the app hold no command strings of their own.
+- Control App tests: a control is in the window only after a layout. Call `UpdateLayout()` before you search for it, and wait with `Rig.Until`, never for a fixed time. One search before the layout was green on the pull request and broke main (#453).
 - Test servers listen on `127.0.0.1` and `::1` only.
 - ProgIDs, CLSIDs and switch numbers never change: programs store them.
 - Do not register the ASCOM driver (`/regserver`). It needs administrator rights and changes this PC; MartinLaza does it.
