@@ -47,6 +47,7 @@
 
   <Window.DataTemplates>
     <DataTemplate DataType="local:SettingsViewModel"><local:SettingsView /></DataTemplate>
+    <DataTemplate DataType="local:StatusViewModel"><local:StatusView /></DataTemplate>
     <DataTemplate DataType="local:ConsoleViewModel"><local:ConsoleView /></DataTemplate>
     <DataTemplate DataType="local:BoxesViewModel">
       <ScrollViewer Padding="16,14">
