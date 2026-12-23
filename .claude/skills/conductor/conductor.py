@@ -6,12 +6,14 @@
   conductor.py verdict N spec|acceptance pass|fail|needs-bench --commit HASH --report FILE
                                          posts a reviewer's report, tied to the change it looked at
   conductor.py merge N                   the gate again, then the merge of exactly that commit
+  conductor.py retro --since YYYY-MM-DD  what went wrong on the way of each merged pull request (conductor-retro)
 """
 import argparse
 import json
 import re
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 REPO = "xlazam01/Upbox"
@@ -50,17 +52,11 @@ def area_of(title):
     return next((a for a, pattern in AREAS if re.search(pattern, title)), "other")
 
 
-def area_of_files(files):
-    """The area a pull request occupies, judged by what it changes."""
-    if any(not OURS.search(f) and not f.startswith("docs/") for f in files):
-        return "other"
-    if any(f.startswith("fw/") for f in files):
-        return "firmware"
-    if any(f.startswith(("sw/protocol/dotnet/", "sw/ascom-driver/")) for f in files):
-        return "host"
-    if any(f.startswith("sw/control-app/") for f in files):
-        return "app"
-    return "other"
+def areas_of_files(files):
+    """Every area a pull request occupies: a second builder there would edit the same files."""
+    places = (("firmware", ("fw/",)), ("host", ("sw/protocol/dotnet/", "sw/ascom-driver/")),
+              ("app", ("sw/control-app/",)), ("indi", ("sw/indi-driver/",)))
+    return [area for area, starts in places if any(f.startswith(starts) for f in files)] or ["other"]
 
 
 def fetch(number):
@@ -83,6 +79,16 @@ def verdicts(comments):
         m = MARK.match(c["body"])
         if m:
             found[m[1]] = {"result": m[2], "commit": m[3], "change": m[4]}
+    return found
+
+
+def verdict_history(comments):
+    """All verdicts of each kind in order, such as {'spec': ['fail', 'pass']}."""
+    found = {}
+    for c in comments:
+        m = MARK.match(c["body"])
+        if m and (c.get("author") or {}).get("login") == OWNER:
+            found.setdefault(m[1], []).append(m[2])
     return found
 
 
@@ -176,10 +182,11 @@ def status():
     print(f"## Open pull requests: {len(numbers)} (start nothing new at {MAX_OPEN} or more)\n")
     for n in sorted(numbers):
         pr, why = examine(n)
-        area = area_of_files([f["path"] for f in pr["files"]])
-        busy.setdefault(area, []).append(n)
+        areas = areas_of_files([f["path"] for f in pr["files"]])
+        for area in areas:
+            busy.setdefault(area, []).append(n)
         claimed |= named_issues(pr)
-        print(f"- #{n} [{area}] {pr['title']}\n    " + ("READY TO MERGE" if not why else "; ".join(why)))
+        print(f"- #{n} [{', '.join(areas)}] {pr['title']}\n    " + ("READY TO MERGE" if not why else "; ".join(why)))
     print("\n## Next issues, first three of each area\n")
     todo = frontier(ready_issues(), claimed)
     for area in [a for a, _ in AREAS] + ["other"]:
@@ -197,6 +204,33 @@ def status():
             print(f"- {r['workflowName']}: {r['conclusion']} {r['createdAt'][:10]} {r['url']}")
     if not seen:
         print("- none found")
+
+
+def hours(start, end):
+    a, b = (datetime.fromisoformat(t.replace("Z", "+00:00")) for t in (start, end))
+    return (b - a).total_seconds() / 3600
+
+
+def retro(since):
+    prs = gh("pr", "list", "-R", REPO, "--state", "merged", "--search", f"merged:>={since}", "--limit", "200", "--json",
+             "number,title,headRefName,createdAt,mergedAt,files,comments")
+    runs = gh("run", "list", "-R", REPO, "--workflow", "CI", "--created", f">={since}", "--limit", "1000", "--json",
+              "headBranch,conclusion,event,createdAt,url")
+    print(f"## {len(prs)} pull requests merged since {since}\n")
+    for p in sorted(prs, key=lambda p: p["mergedAt"]):
+        red = sum(r["headBranch"] == p["headRefName"] and r["conclusion"] == "failure" for r in runs)
+        seen = verdict_history(p["comments"])
+        reviews = ", ".join(f"{k}: {' > '.join(v)}" for k, v in seen.items()) or "no verdicts"
+        area = ", ".join(areas_of_files([f["path"] for f in p["files"]]))
+        print(f"- #{p['number']} [{area}] {p['title']}\n    open {hours(p['createdAt'], p['mergedAt']):.1f} h, "
+              f"red CI runs {red}, {reviews}")
+    print("\n## Fixes, look for the change that introduced each bug\n")
+    print("\n".join(f"- #{p['number']} {p['title']}" for p in prs if re.match(r"fix\b", p["title"])) or "- none")
+    print("\n## Red CI on main\n")
+    print("\n".join(f"- {r['createdAt'][:16]} {r['url']}" for r in runs
+                    if r["headBranch"] == "main" and r["event"] == "push" and r["conclusion"] == "failure") or "- none")
+    if len(prs) == 200 or len(runs) == 1000:
+        print("\nIncomplete: the list was cut off. Use a later date.")
 
 
 def verdict(a):
@@ -230,11 +264,14 @@ def main():
     v.add_argument("result", choices=RESULTS)
     v.add_argument("--commit", required=True)
     v.add_argument("--report", required=True)
+    sub.add_parser("retro").add_argument("--since", required=True, type=lambda s: datetime.strptime(s, "%Y-%m-%d").strftime("%Y-%m-%d"))
     a = parser.parse_args()
     if a.cmd == "status":
         return status()
     if a.cmd == "verdict":
         return verdict(a)
+    if a.cmd == "retro":
+        return retro(a.since)
     pr, why = examine(a.number)
     if why:
         print(f"#{a.number} not mergeable by the conductor:\n- " + "\n- ".join(why))

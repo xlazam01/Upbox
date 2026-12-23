@@ -75,6 +75,15 @@ def test_a_mark_quoted_inside_a_comment_does_not_count():
     assert c.verdicts([quoted]) == {}
 
 
+def test_history_keeps_every_verdict_of_the_owner():
+    comments = [mark("spec", "fail"), mark("spec", "fail", login="someone"), mark("acceptance"), mark("spec")]
+    assert c.verdict_history(comments) == {"spec": ["fail", "pass"], "acceptance": ["pass"]}
+
+
+def test_hours():
+    assert c.hours("2026-12-23T22:00:00Z", "2026-12-24T01:30:00Z") == 3.5
+
+
 def issue(number, title="Firmware: x", milestone="Software 1", blocked=(), **changed):
     return {"number": number, "title": title, "author": {"login": c.OWNER},
             "milestone": {"title": milestone} if milestone else None, "assignees": {"totalCount": 0},
@@ -93,10 +102,13 @@ def test_areas():
     assert c.area_of("NINA: Rotator") == "host"
     assert c.area_of("Control App: motor page") == "app"
     assert c.area_of("User guide") == "other"
-    assert c.area_of_files(["fw/src/main.cpp", "docs/PROTOCOL.md", "sw/protocol/README.md"]) == "firmware"
-    assert c.area_of_files(["sw/ascom-driver/README.md"]) == "host"
-    assert c.area_of_files(["sw/control-app/a.cs"]) == "app"
-    assert c.area_of_files(["sw/control-app/a.cs", "hw/parts.toml"]) == "other"
+
+
+def test_a_pull_request_occupies_every_area_it_touches():
+    assert c.areas_of_files(["fw/src/main.cpp", "docs/PROTOCOL.md"]) == ["firmware"]
+    assert c.areas_of_files(["sw/protocol/dotnet/a.cs", ".github/workflows/ci.yml"]) == ["host"]
+    assert c.areas_of_files(["sw/control-app/a.cs", "sw/ascom-driver/b.cs"]) == ["host", "app"]
+    assert c.areas_of_files(["hw/parts.toml"]) == ["other"]
 
 
 def test_named_issues():

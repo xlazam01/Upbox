@@ -20,7 +20,8 @@ python .claude/skills/conductor/conductor.py status
 1. **Look.** Run `status`. List the linked sessions, and any other session that works on UpBox without a pull request yet. If the main checkout is on `main` with no changed tracked files, `git pull --ff-only` there. A red workflow on main comes before new work.
 2. **Finish.** Take every open pull request one step further, oldest first (see below).
 3. **Start.** With fewer than 3 open pull requests, start one builder in each free area: `firmware`, `host`, `app`. Take the first issue `status` lists there. Issues of the area `other`, hardware issues, and any issue with an open question are not yours to start.
-4. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions report when they stop. Do not poll.
+4. **Learn.** When 5 pull requests were merged since the last retro in `.claude/skills/conductor-retro/LESSONS.md`, when a milestone is done, or when the user ends the work: run the `conductor-retro` skill. A bug on main or a wrong verdict does not wait for the count.
+5. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions report when they stop. Do not poll.
 
 With "status" or "what can run now", do step 1 only and report.
 
