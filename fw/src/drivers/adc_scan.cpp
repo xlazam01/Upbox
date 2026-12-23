@@ -6,6 +6,7 @@
 
 #include "platform/gpio.h"
 #include "stm32g0xx_ll_adc.h"
+#include "upbox/adc.h"
 
 namespace upbox::adc_scan {
 
@@ -113,9 +114,8 @@ bool read_uv(std::uint8_t channel, std::int32_t& uv) {
   if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
   const std::uint32_t reference_sum = sum(reference);
   if (reference_sum == 0) return false;  // the first scan is not complete
-  // The factory measured the reference at VDDA = 3.0 V: its true voltage in µV.
-  const std::uint32_t reference_uv = *VREFINT_CAL_ADDR * (VREFINT_CAL_VREF * 1000U) / 4095U;
-  uv = static_cast<std::int32_t>(static_cast<std::uint64_t>(sum(slot)) * reference_uv / reference_sum);
+  static_assert(VREFINT_CAL_VREF == 3000);  // adc_uv() counts on it
+  uv = adc_uv(sum(slot), reference_sum, *VREFINT_CAL_ADDR);
   return true;
 }
 

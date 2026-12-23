@@ -7,6 +7,7 @@
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_outputs.h"
+#include "upbox/adc.h"
 #include "upbox/control.h"
 
 using namespace upbox;
@@ -117,6 +118,16 @@ void test_outputs_switch() {
   ASK(r, ":61,2,0#", "OK#");  // already off
   TEST_ASSERT_EQUAL_HEX8(5, r.switches.on);
   ASK(r, ":60#", "P,3,1,,0,0,1,#");
+}
+
+void test_adc_sums_to_voltage() {
+  // 256 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
+  constexpr std::uint32_t n = 1024;
+  TEST_ASSERT_EQUAL_INT32(0, upbox::adc_uv(0, 1489 * n, 1638));
+  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(620 * n, 1489 * n, 1638));
+  TEST_ASSERT_INT32_WITHIN(2000, 3300000, upbox::adc_uv(4095 * n, 1489 * n, 1638));
+  // The same voltage at another VDDA, 3.0 V
+  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(682 * n, 1638 * n, 1638));
 }
 
 void test_sense_voltage_to_current() {
@@ -253,6 +264,7 @@ int main() {
   RUN_TEST(test_commands_wait_for_the_bus_and_for_room);
   RUN_TEST(test_a_new_host_is_seen_while_the_bus_is_taken);
   RUN_TEST(test_outputs_switch);
+  RUN_TEST(test_adc_sums_to_voltage);
   RUN_TEST(test_sense_voltage_to_current);
   RUN_TEST(test_output_currents);
   RUN_TEST(test_each_output_has_its_own_gain);
