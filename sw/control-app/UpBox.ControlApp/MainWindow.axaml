@@ -46,6 +46,7 @@
   </Window.Styles>
 
   <Window.DataTemplates>
+    <DataTemplate DataType="local:SettingsViewModel"><local:SettingsView /></DataTemplate>
     <DataTemplate DataType="local:BoxesViewModel">
       <ScrollViewer Padding="16,14">
         <!-- as wide as there is room: with a width that follows the text the buttons would move under the mouse -->
@@ -83,7 +84,10 @@
           <TextBlock x:Name="ConnectionText" Text="{Binding Connection}" TextWrapping="Wrap" Classes.bad="{Binding IsConnectionBad}"
                      Classes.good="{Binding IsConnected}" />
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding Power}" Classes.warn="{Binding IsPowerMissing}" VerticalAlignment="Center" FontWeight="SemiBold" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Power}" Classes.warn="{Binding IsPowerMissing}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <TextBlock x:Name="UnsavedText" Text="{x:Static local:Texts.SettingsNotSaved}" Classes="warn" IsVisible="{Binding IsUnsaved}" />
+        </StackPanel>
         <ComboBox x:Name="ThemeBox" Grid.Column="2" ItemsSource="{Binding AllThemes}" SelectedItem="{Binding Theme}" VerticalAlignment="Center" MinWidth="90"
                   AutomationProperties.Name="{x:Static local:Texts.Theme}" ToolTip.Tip="{x:Static local:Texts.Theme}" />
         <Button x:Name="StopButton" Grid.Column="3" Classes="stop" Content="{x:Static local:Texts.StopAll}" Command="{Binding StopAllCommand}" />
@@ -99,12 +103,16 @@
       </Grid>
     </Border>
 
-    <ListBox Classes="pages" DockPanel.Dock="Left" Width="150" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionMode="AlwaysSelected"
-             Background="Transparent" Padding="8,10">
-      <ListBox.ItemTemplate>
-        <DataTemplate DataType="local:Page"><TextBlock Text="{Binding Title}" /></DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+    <DockPanel DockPanel.Dock="Left" Width="150">
+      <CheckBox x:Name="AdvancedBox" DockPanel.Dock="Bottom" Content="{x:Static local:Texts.Advanced}" IsChecked="{Binding IsAdvanced}" Margin="20,8"
+                ToolTip.Tip="{x:Static local:Texts.AdvancedTip}" />
+      <ListBox Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionMode="AlwaysSelected"
+               Background="Transparent" Padding="8,10">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="local:Page"><TextBlock Text="{Binding Title}" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
 
     <ContentControl Content="{Binding SelectedPage}" />
   </DockPanel>

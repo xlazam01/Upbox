@@ -14,6 +14,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly BoxConnection connection;
     private readonly Preferences preferences;
     private readonly Action<Theme> applyTheme;
+    private readonly SettingsViewModel[] settings;
     private BoxTarget? shown;
 
     public ShellViewModel(BoxConnection connection, Preferences preferences, Action<Theme> applyTheme)
@@ -22,11 +23,17 @@ public sealed partial class ShellViewModel : ObservableObject
         this.preferences = preferences;
         this.applyTheme = applyTheme;
         Boxes = new(connection, preferences);
-        Pages = [Boxes];
+        settings = [SettingsViewModel.ForRigProfile(connection), SettingsViewModel.ForBox(connection)];
+        Pages = [Boxes, .. settings];
+        IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;
         applyTheme(Theme);
         connection.Changed += Refresh;
+        connection.SettingChanged += key =>
+        {
+            if (key == BoxNameKey) _ = ReadNameAsync();
+        };
         Refresh();
     }
 
@@ -41,6 +48,10 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [ObservableProperty]
     public partial Theme Theme { get; set; }
+
+    /// <summary>Shows also what most users never need (#317, Q67).</summary>
+    [ObservableProperty]
+    public partial bool IsAdvanced { get; set; }
 
     [ObservableProperty]
     public partial string BoxName { get; private set; } = Texts.UnnamedBox;
@@ -63,6 +74,10 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsPowerMissing { get; private set; }
 
+    /// <summary>The box would lose settings at power-off (#317, Q65).</summary>
+    [ObservableProperty]
+    public partial bool IsUnsaved { get; private set; }
+
     /// <summary>A message until it is dismissed or another box is chosen. Empty for none.</summary>
     [ObservableProperty]
     public partial string Notice { get; private set; } = "";
@@ -77,6 +92,20 @@ public sealed partial class ShellViewModel : ObservableObject
         if (options.Page == null) return;
         if (Pages.FirstOrDefault(p => p.Key.Equals(options.Page, StringComparison.OrdinalIgnoreCase)) is { } page) SelectedPage = page;
         else Tell(Texts.UnknownPage(options.Page, Pages.Select(p => p.Key)), bad: true);
+    }
+
+    partial void OnSelectedPageChanged(Page oldValue, Page newValue)
+    {
+        oldValue?.Closed(); // null at the start
+        newValue?.Opened(); // a list without a choice passes null
+    }
+
+    partial void OnIsAdvancedChanged(bool value)
+    {
+        foreach (SettingsViewModel page in settings) page.IsAdvanced = value;
+        if (preferences.Advanced == value) return;
+        preferences.Advanced = value;
+        preferences.Save();
     }
 
     partial void OnThemeChanged(Theme value)
@@ -106,6 +135,7 @@ public sealed partial class ShellViewModel : ObservableObject
         bool power = status != null && status.Flags.HasFlag(BoxFlags.PowerPresent);
         Power = status == null ? "" : power ? Texts.PowerOn : safeMode ? Texts.PowerUnknown : Texts.PowerOff;
         IsPowerMissing = status != null && !power;
+        IsUnsaved = status != null && status.Flags.HasFlag(BoxFlags.SettingsNotSaved);
 
         if (IsConnected && !wasConnected) _ = ReadNameAsync();
     }

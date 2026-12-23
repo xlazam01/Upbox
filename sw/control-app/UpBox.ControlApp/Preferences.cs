@@ -15,6 +15,9 @@ public sealed class Preferences
 
     public Theme Theme { get; set; } = Theme.Dark;
 
+    /// <summary>Shows what most users never need.</summary>
+    public bool Advanced { get; set; }
+
     /// <summary>The last known Box Name by serial number, because an unopened port does not tell it.</summary>
     public Dictionary<string, string> BoxNames { get; set; } = [];
 

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using UpBox.Protocol;
 
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// Every text of the app, in one place (#314). Sentences about a connection or a refused command come from
+/// Every text of the app, in one place (#314); those of the settings are in <see cref="SettingTexts"/>. Sentences about a connection or a refused command come from
 /// UpBox.Protocol, so that all Host programs say the same.
 /// </summary>
 public static class Texts
@@ -22,6 +23,30 @@ public static class Texts
     public const string Connect = "Connect";
     public const string Disconnect = "Disconnect";
     public const string NotPluggedIn = "not plugged in";
+
+    // settings pages
+    public const string Advanced = "Advanced";
+    public const string AdvancedTip = "Shows also settings that most users never need.";
+    public const string SettingsPage = "Settings";
+    public const string BoxSettingsPage = "Box Settings";
+    public const string SettingsIntroduction = "These settings describe your rig. They belong to its Rig Profile.";
+    public const string BoxSettingsIntroduction = "These settings describe this box. They stay with it when you load a Rig Profile.";
+    public const string SettingsNeedABox = "The settings are in the box. Connect to it on the page Boxes.";
+    public const string ReadingSettings = "Reading the settings from the box.";
+    public const string ReadAgain = "Read again";
+    public const string SettingColumn = "Setting";
+    public const string InBoxColumn = "In the box";
+    public const string NewValueColumn = "New value";
+    public const string RangeColumn = "Unit and range";
+    public const string UnknownSetting = "This version of the app does not know this setting.";
+    public const string Discard = "Discard";
+    public const string SaveToBox = "Save to box";
+    public const string Saved = "Saved in the box.";
+    public const string NotSaved = "not saved";
+    public const string NotAccepted = "not accepted";
+    public const string SettingsNotSaved = "Settings not saved";
+    public const string LostAtPowerOff = "The box has changed settings that are not saved. They work now, but they are lost at power-off until you save.";
+    public const string NotANumber = "This is not a number.";
 
     // connection
     public const string NoBoxChosen = "Not connected";
@@ -46,6 +71,53 @@ public static class Texts
     public static string Serial(string serial) => "Serial number " + serial;
 
     public static string Firmware(BoxIdentity box) => "Firmware " + box.Firmware + ", model " + box.Model;
+
+    public static string CannotRead(string why) => "The settings could not be read. " + why;
+
+    public static string Changed(int count) => count.ToString(CultureInfo.InvariantCulture) + " changed";
+
+    public static string Apply(int count) => count switch { 0 => "Apply", 1 => "Apply 1 change", _ => "Apply " + count + " changes" };
+
+    /// <param name="hidden">Those among them that only <see cref="Advanced"/> shows.</param>
+    public static string Pending(int count, int hidden) => count == 0 ? "" :
+        (count == 1 ? "1 change is not applied yet." : count + " changes are not applied yet.") +
+        (hidden == 0 ? "" : " " + hidden + " of them can be seen only with " + Advanced + ".");
+
+    public static string Applied(int applied, int refused, string problem) => string.Join(" ", new[]
+    {
+        applied switch { 0 => "", 1 => "1 change works now.", _ => applied + " changes work now." },
+        problem != "" ? "The rest was not sent. " + problem
+            : refused switch { 0 => "", 1 => "1 value was not accepted. The reason is at its field.", _ => refused + " values were not accepted. The reasons are at their fields." },
+    }.Where(s => s != ""));
+
+    public static string SaveFailed(string why) => "The settings are not saved. " + why;
+
+    public static string SettingRange(string unit, string min, string max, bool isText, string standard, bool isChoice)
+    {
+        if (isText) return max == "" ? "" : "up to " + max + " characters";
+        string range = isChoice || (min == "" && max == "") ? "" : min == "" ? "up to " + max : max == "" ? "from " + min : min + " to " + max;
+        return string.Join(", ", new[] { unit, range, standard == "" ? "" : "default " + standard }.Where(s => s != ""));
+    }
+
+    public static string WrongLength(int? min, int? max) =>
+        min is > 0 ? "Use " + min + " to " + max + " characters." : "Too long. Use at most " + max + " characters.";
+
+    public static string OutOfRange(string min, string max) =>
+        max == "" ? "The value must be at least " + min + "." : min == "" ? "The value must be at most " + max + "." : "The value must be from " + min + " to " + max + ".";
+
+    public static string TooManyDecimals(int decimals) => decimals switch
+    {
+        0 => "Use a whole number.",
+        1 => "Use at most 1 decimal.",
+        _ => "Use at most " + decimals + " decimals.",
+    };
+
+    /// <param name="group">Where the other setting is, null if it is in the same place.</param>
+    public static string ConflictWith(string other, string value, string? group, bool isHidden) =>
+        "This does not fit \"" + other + "\"" + (group == null ? "" : " of " + group) + ", which is " + value + " in the box. Change that one first." +
+        (isHidden ? " It can be seen only with " + Advanced + "." : "");
+
+    public static string InTheWayOf(string other) => "This does not fit the new value of \"" + other + "\".";
 
     public static string StopFailed(string why) =>
         "The stop is not confirmed. " + why + " If something still moves, switch off the 12 V supply.";

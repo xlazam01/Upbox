@@ -66,6 +66,7 @@ public class ThemeTests
                      {
                          ("Ink", "Page"), ("Ink", "Panel"), ("Ink", "Selected"), ("Dim", "Panel"), ("Good", "Panel"), ("Warn", "Panel"),
                          ("Bad", "Panel"), ("Bad", "BadPanel"), ("OnBad", "Bad"),
+                         ("Dim", "Page"), ("Warn", "Page"), ("Bad", "Page"), ("Warn", "Selected"), ("Bad", "Selected"),
                      })
             {
                 double contrast = Contrast(Themes.Colour(theme, ink), Themes.Colour(theme, paper));
@@ -101,7 +102,7 @@ public class ThemeTests
         static double Linear(byte v) => v / 255.0 <= 0.04045 ? v / 255.0 / 12.92 : Math.Pow((v / 255.0 + 0.055) / 1.055, 2.4);
     }
 
-    private static (byte Red, byte Other) Brightest(WriteableBitmap frame)
+    internal static (byte Red, byte Other) Brightest(WriteableBitmap frame)
     {
         using ILockedFramebuffer pixels = frame.Lock();
         var bytes = new byte[pixels.RowBytes * pixels.Size.Height];
