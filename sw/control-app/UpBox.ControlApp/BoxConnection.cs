@@ -36,6 +36,9 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// <summary>Raised on the UI thread after a change of the target or of the snapshot.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised on the UI thread with the key of a setting that this app has changed in the box.</summary>
+    public event Action<string>? SettingChanged;
+
     public BoxTarget? Target { get; private set; }
 
     /// <summary>For the pages. Null if no box is chosen.</summary>
@@ -74,6 +77,18 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
             ? await session.ExecuteAsync(command)
             : new(CommandOutcome.NotSent, "", 0, Texts.NoBoxChosen + ".");
         log.Write(command + " " + result.Outcome + " " + result.Answer + " " + result.Message);
+        return result;
+    }
+
+    /// <summary>A setting changed by the user, for the log too (HS-14). It works at once and is not saved.</summary>
+    public async Task<SettingResult> SetAsync(string key, string value)
+    {
+        BoxSession? session = Session;
+        SettingResult result = session != null
+            ? await session.Settings.SetAsync(key, value)
+            : new(CommandOutcome.NotSent, 0, null, Texts.NoBoxChosen + ".");
+        log.Write(":52," + key + "," + value + "# " + result.Outcome + " " + result.Message);
+        if (result.IsDone && Session == session) SettingChanged?.Invoke(key);
         return result;
     }
 

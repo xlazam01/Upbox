@@ -1,0 +1,122 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.SettingsView"
+             x:DataType="local:SettingsViewModel">
+
+  <UserControl.Styles>
+    <!-- in a small window (see the code behind) unit and range go below the field -->
+    <Style Selector="ListBox.groups"><Setter Property="Width" Value="210" /></Style>
+    <Style Selector="TextBlock.range"><Setter Property="Width" Value="190" /></Style>
+    <Style Selector="TextBlock.rangeBelow"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="local|SettingsView.narrow ListBox.groups"><Setter Property="Width" Value="150" /></Style>
+    <Style Selector="local|SettingsView.narrow TextBlock.range"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="local|SettingsView.narrow TextBlock.rangeBelow"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Border.setting">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,8" />
+    </Style>
+    <Style Selector="Border.field">
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="Border.field.changed"><Setter Property="BorderBrush" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="Border.field.wrong"><Setter Property="BorderBrush" Value="{DynamicResource Bad}" /></Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="16,14,16,0">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding Introduction}" Classes="dim" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Top" IsVisible="{Binding !IsReady}" Spacing="10">
+      <TextBlock x:Name="WaitingText" Text="{Binding Waiting}" TextWrapping="Wrap" />
+      <Button Content="{x:Static local:Texts.ReadAgain}" Command="{Binding ReadAgainCommand}" IsVisible="{Binding IsResultBad}" />
+    </StackPanel>
+
+    <Border DockPanel.Dock="Bottom" IsVisible="{Binding IsReady}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10,0,12">
+      <StackPanel Spacing="8">
+        <TextBlock x:Name="ResultText" Text="{Binding Result}" Classes.bad="{Binding IsResultBad}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                   IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock x:Name="PendingText" Text="{Binding Pending}" TextWrapping="Wrap"
+                   IsVisible="{Binding Pending, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock x:Name="LostText" Text="{x:Static local:Texts.LostAtPowerOff}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding IsUnsaved}" />
+        <WrapPanel>
+          <Button x:Name="ApplyButton" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" Margin="0,0,8,0" />
+          <Button Content="{x:Static local:Texts.Discard}" Command="{Binding DiscardCommand}" Margin="0,0,8,0" />
+          <Button Content="{x:Static local:Texts.SaveToBox}" Command="{Binding SaveCommand}" Margin="0,0,8,0" />
+          <Button Content="{x:Static local:Texts.ReadAgain}" Command="{Binding ReadAgainCommand}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding IsReady}">
+      <ListBox x:Name="GroupList" Classes="pages groups" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" SelectionMode="AlwaysSelected" Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="local:SettingGroup">
+            <StackPanel>
+              <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Mark}" FontSize="12" Classes="warn" Classes.bad="{Binding IsBad}"
+                         IsVisible="{Binding Mark, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <DockPanel Grid.Column="1">
+        <!-- the same columns as every setting below -->
+        <Border DockPanel.Dock="Top" Classes="setting" Margin="0,0,14,0">
+          <Grid ColumnDefinitions="3*,1.4*,2*,Auto" ColumnSpacing="14">
+            <TextBlock Text="{x:Static local:Texts.SettingColumn}" Classes="dim" />
+            <TextBlock Grid.Column="1" Text="{x:Static local:Texts.InBoxColumn}" Classes="dim" />
+            <TextBlock Grid.Column="2" Text="{x:Static local:Texts.NewValueColumn}" Classes="dim" />
+            <TextBlock Grid.Column="3" Text="{x:Static local:Texts.RangeColumn}" Classes="dim range" />
+          </Grid>
+        </Border>
+        <ScrollViewer>
+          <ItemsControl x:Name="SettingList" ItemsSource="{Binding SelectedGroup.Shown, FallbackValue={x:Null}}" Margin="0,0,14,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="local:SettingEntry">
+                <Border Classes="setting">
+                  <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="3*,1.4*,2*,Auto" ColumnSpacing="14">
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip.Tip="{Binding Key}" />
+                        <TextBlock Text="{Binding Explanation}" Classes="dim" FontSize="13" TextWrapping="Wrap"
+                                   IsVisible="{Binding Explanation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding InBox}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Mark}" Classes="warn" FontSize="12" IsVisible="{Binding IsUnsaved}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Border Classes="field" Classes.changed="{Binding IsChanged}"
+                                Classes.wrong="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <Panel>
+                            <TextBox Text="{Binding Text}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Error}"
+                                     IsVisible="{Binding Choices, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" AutomationProperties.Name="{Binding Name}"
+                                      AutomationProperties.HelpText="{Binding Error}" HorizontalAlignment="Stretch"
+                                      IsVisible="{Binding Choices, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          </Panel>
+                        </Border>
+                        <TextBlock Text="{Binding Range}" Classes="dim rangeBelow" FontSize="12" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="3" Text="{Binding Range}" Classes="dim range" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Text="{Binding Error}" Classes="bad" TextWrapping="Wrap"
+                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

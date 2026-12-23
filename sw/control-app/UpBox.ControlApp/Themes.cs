@@ -28,7 +28,7 @@ public static class Themes
         [Theme.Light] =
         [
             ("Page", "#eceeea"), ("Panel", "#ffffff"), ("Ink", "#17201c"), ("Dim", "#5b6761"), ("Line", "#cdd3ce"), ("Selected", "#dfe8e2"),
-            ("Good", "#0b7a4b"), ("Warn", "#9a5b00"), ("Bad", "#b3201c"), ("BadPanel", "#fbe3e0"), ("OnBad", "#ffffff"),
+            ("Good", "#0b7a4b"), ("Warn", "#915500"), ("Bad", "#b3201c"), ("BadPanel", "#fbe3e0"), ("OnBad", "#ffffff"),
         ],
         [Theme.Dark] =
         [

@@ -14,4 +14,14 @@ public abstract class Page(string key, string title) : ObservableObject
     public string Key { get; } = key;
 
     public string Title { get; } = title;
+
+    /// <summary>The user goes to this page.</summary>
+    public virtual void Opened()
+    {
+    }
+
+    /// <summary>The user goes to another page.</summary>
+    public virtual void Closed()
+    {
+    }
 }
