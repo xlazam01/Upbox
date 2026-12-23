@@ -1,0 +1,450 @@
+// SPDX-License-Identifier: MIT
+
+using System.Diagnostics;
+
+namespace UpBox.Protocol.Tests;
+
+public sealed class BoxSessionTests : IDisposable
+{
+    private sealed record Text(string Value);
+
+    private const string Switch = ":61,2,1#";
+
+    private static readonly Poll<Text> Status = new(":33#", a => a.StartsWith("S,", StringComparison.Ordinal) ? new Text(a) : null,
+        s => s.Value.StartsWith("S,2", StringComparison.Ordinal));
+
+    private static readonly UsbPort Port = new("COM5", 0x1209, 0x0001, FakeBox.Serial);
+    private static readonly BoxSession.Timing Fast = new(CommandMs: 300, SlowCommandMs: 900, RetryMs: 50, MaxRetryMs: 200, PollMs: 50, MovingPollMs: 10);
+
+    private readonly FakeBox box = new();
+    private UsbPort[] ports = [Port];
+    private BoxSession? session;
+
+    public void Dispose() => session?.Dispose();
+
+    private BoxSession Start(string? serial = null, BoxSession.Timing? timing = null, Action<BoxSnapshot>? changed = null)
+    {
+        session = new BoxSession(null, serial, () => Volatile.Read(ref ports), box.Open, timing ?? Fast);
+        session.Add(Status);
+        session.Changed += changed;
+        session.Connect();
+        return session;
+    }
+
+    private BoxSession Connected(string? serial = null, BoxSession.Timing? timing = null)
+    {
+        Start(serial, timing);
+        Until(s => s.IsConnected);
+        return session!;
+    }
+
+    private void Until(Func<BoxSnapshot, bool> condition) =>
+        Assert.True(SpinWait.SpinUntil(() => condition(session!.Snapshot), 5000),
+            "still " + session!.Snapshot.Connection + ": " + session.Snapshot.Problem);
+
+    private int Count(string command) => box.Sent.Count(c => c == command);
+
+    // ---------------------------------------------------------------- connecting
+
+    [Fact]
+    public void Connecting_identifies_first_and_brings_the_readings()
+    {
+        BoxSnapshot s = Connected().Snapshot;
+
+        Assert.Equal([":25#", ":32#", ":33#"], box.Sent.Take(3));
+        Assert.Equal(new BoxIdentity("BASE1", "FW0.1.0", FakeBox.Serial, (Capabilities)0x1F), s.Identity);
+        Assert.Equal(("COM5", null), (s.Address, s.Problem));
+        Assert.Equal("S,1,0,1,0", s.Get(Status)!.Value!.Value);
+        Assert.InRange(DateTimeOffset.UtcNow - s.Get(Status)!.Time, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Nothing_is_opened_on_another_vid_or_pid()
+    {
+        ports = [Port with { ProductId = 0x2180 }, Port with { Name = "COM7", VendorId = 0x1A86 }];
+        Start();
+        Until(s => s.Problem != null);
+
+        Thread.Sleep(200);
+        Assert.Equal(0, box.Openings);
+        Assert.Equal("No UpBox found on USB.", session!.Snapshot.Problem);
+    }
+
+    [Theory]
+    [InlineData("OPENWHEEL,OW1,1.2.0,1,1122334455FF", "not an UpBox")]
+    [InlineData("ASTROUNIBOARD,REV2,FW0.2.1,1,1122334455FF", "not an UpBox")]
+    [InlineData("UPBOX,BRINGUP,FW0.0.1,1,51AB00000001,0", "bring-up firmware")]
+    [InlineData("UPBOX,BASE1,FW9.0.0,2,51AB00000001,0", "Update the program")]
+    public void An_unusable_device_is_identified_once_and_then_left_alone(string identity, string problem)
+    {
+        box.Identity = identity;
+        Start();
+        Until(s => s.Problem?.Contains(problem) == true);
+
+        Thread.Sleep(300);
+        Assert.Equal([":25#", ":32#"], box.Sent);
+        Assert.Equal(1, box.Openings);
+        Assert.Contains(problem, session!.Snapshot.Problem);
+
+        // plugged in again, it gets another chance
+        box.Identity = new FakeBox().Identity;
+        Volatile.Write(ref ports, []);
+        Thread.Sleep(200);
+        Volatile.Write(ref ports, [Port]);
+        Until(s => s.IsConnected);
+    }
+
+    [Fact]
+    public void A_box_is_chosen_by_serial_and_not_by_port()
+    {
+        ports = [Port with { Name = "COM3", Serial = "FFFFFFFFFFFF" }, Port with { Name = "COM9" }];
+
+        Assert.Equal("COM9", Connected(FakeBox.Serial.ToLowerInvariant()).Snapshot.Address);
+        Assert.Equal(1, box.Openings);
+    }
+
+    [Fact]
+    public void A_port_in_use_is_named_with_its_likely_users()
+    {
+        box.OpenError = new LinkException(LinkFault.InUse, "COM5 is used by another program.");
+        Start();
+        Until(s => s.Problem == "COM5 is used by another program.");
+        Assert.Equal(ConnectionState.Connecting, session!.Snapshot.Connection);
+
+        box.OpenError = null;
+        Until(s => s.IsConnected);
+    }
+
+    [Fact]
+    public void A_silent_device_does_not_connect()
+    {
+        box.Answers[":25#"] = null;
+        Start(timing: Fast with { CommandMs = 50 });
+
+        Until(s => s.Problem == "COM5: the device does not answer.");
+        Assert.DoesNotContain(":32#", box.Sent);
+    }
+
+    [Fact]
+    public void Disconnecting_sends_nothing()
+    {
+        Connected();
+        session!.Disconnect();
+        Until(s => s.Connection == ConnectionState.Disconnected);
+        int before = box.Sent.Length;
+
+        Thread.Sleep(200);
+        Assert.Equal(before, box.Sent.Length);
+        Assert.All(box.Sent, c => Assert.Contains(c, new[] { ":25#", ":32#", ":33#" }));
+        Assert.Null(session.Snapshot.Problem);
+
+        session.Connect();
+        Until(s => s.IsConnected);
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    [Fact]
+    public async Task A_command_is_done_or_refused()
+    {
+        BoxSession s = Connected();
+        box.Answers[Switch] = "OK";
+        box.Answers[":51,box.name#"] = "Shed 1";
+        box.Answers[":71,1,500#"] = "ERR,17";
+
+        Assert.Equal(new CommandResult(CommandOutcome.Done, "OK", 0, ""), await s.ExecuteAsync(Switch));
+        Assert.Equal("Shed 1", (await s.ExecuteAsync(":51,box.name#")).Answer);
+        Assert.Equal(new CommandResult(CommandOutcome.Refused, "ERR,17", 17, "Position not trusted. Home the motor or set its position."),
+            await s.ExecuteAsync(":71,1,500#"));
+        Assert.Equal(CommandOutcome.NotSent, (await s.ExecuteAsync("61")).Outcome);
+    }
+
+    [Fact]
+    public async Task A_switching_command_without_an_answer_is_not_repeated_and_the_state_is_read_again()
+    {
+        BoxSession s = Connected(timing: Fast with { PollMs = 60000 });
+        box.Answers[Switch] = null;
+        int polls = Count(":33#");
+
+        CommandResult result = await s.ExecuteAsync(Switch);
+
+        Assert.Equal(CommandOutcome.Unknown, result.Outcome);
+        Assert.True(SpinWait.SpinUntil(() => Count(":33#") > polls, 2000));
+        Thread.Sleep(200);
+        Assert.Equal(1, Count(Switch));
+        Assert.True(s.Snapshot.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_late_answer_is_not_taken_for_the_next_one()
+    {
+        BoxSession s = Connected();
+        box.Answers[Switch] = null;
+        await s.ExecuteAsync(Switch);
+
+        // the lost OK comes only now, right before the answer to identify
+        box.OnCommand = c => { if (c == ":32#") box.Late("OK#"); };
+        box.Answers[":71,1,500#"] = "ERR,17";
+
+        Assert.Equal(17, (await s.ExecuteAsync(":71,1,500#")).ErrorCode);
+    }
+
+    [Fact]
+    public async Task A_command_lost_with_the_connection_is_not_repeated_after_the_reconnect()
+    {
+        BoxSession s = Connected();
+        box.OnCommand = c => { if (c == Switch) box.Unplug(); };
+
+        Task<CommandResult> first = s.ExecuteAsync(Switch), second = s.ExecuteAsync(":61,3,1#");
+        Assert.Equal(CommandOutcome.Unknown, (await first).Outcome);
+        Assert.Equal(CommandOutcome.NotSent, (await second).Outcome);
+
+        Until(x => x.IsConnected && box.Openings == 2);
+        Thread.Sleep(200);
+        Assert.Equal((1, 0), (Count(Switch), Count(":61,3,1#")));
+    }
+
+    [Fact]
+    public async Task A_box_that_restarted_in_mid_session_is_identified_once_and_the_command_is_not_repeated()
+    {
+        BoxSession s = Connected(timing: Fast with { PollMs = 60000 });
+        int identified = Count(":32#");
+        box.Answers[Switch] = "OK";
+        box.Restart();
+
+        CommandResult result = await s.ExecuteAsync(Switch);
+
+        Assert.Equal((CommandOutcome.Refused, 16), (result.Outcome, result.ErrorCode));
+        Assert.Equal(CommandOutcome.Done, (await s.ExecuteAsync(":25#")).Outcome);
+        Assert.Equal((identified + 1, 1, 1), (Count(":32#"), Count(Switch), box.Openings));
+    }
+
+    [Fact]
+    public void Another_serial_in_mid_session_ends_the_session()
+    {
+        Connected();
+        box.Identity = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,1F";
+        box.Restart();
+
+        Until(s => s.Connection == ConnectionState.Disconnected);
+        Assert.Contains("51AB00000002", session!.Snapshot.Problem);
+        Thread.Sleep(200);
+        Assert.Equal(1, box.Openings);
+    }
+
+    [Fact]
+    public void A_box_that_always_forgets_us_is_lost()
+    {
+        Connected();
+        box.Answers[":33#"] = "ERR,16";
+
+        Until(s => s.Connection == ConnectionState.Reconnecting && s.Problem == "The box keeps restarting.");
+    }
+
+    [Theory]
+    [InlineData(":22#")]
+    [InlineData(":31#")]
+    public async Task After_a_restart_command_the_session_waits_for_the_same_box(string command)
+    {
+        BoxSession s = Connected();
+        box.Answers[command] = "OK";
+
+        Assert.True((await s.ExecuteAsync(command)).IsDone);
+        Until(x => x.IsConnected && box.Openings == 2);
+        Assert.Equal(1, Count(command));
+    }
+
+    // ---------------------------------------------------------------- losing the box
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("\u00ff\u00fe")]
+    public void Three_failed_answers_lose_the_connection(string? answer)
+    {
+        Connected(timing: Fast with { CommandMs = 60 });
+        var failed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        box.OnCommand = failed.Enqueue;
+        box.Answers[":32#"] = answer;
+        box.Answers[":33#"] = answer;
+
+        Until(s => s.Connection == ConnectionState.Reconnecting);
+        Assert.Equal("The box stopped answering.", session!.Snapshot.Problem);
+        Assert.Equal(FakeBox.Serial, session.Snapshot.Identity!.Serial);
+        Assert.Equal([":33#", ":32#", ":32#"], failed.Take(3));
+
+        box.Answers[":33#"] = "S,1,0,1,0";
+        box.Answers.TryRemove(":32#", out _);
+        Until(s => s.IsConnected);
+    }
+
+    [Fact]
+    public void An_unplugged_box_is_found_again_on_another_port()
+    {
+        Connected();
+        Volatile.Write(ref ports, []);
+        box.Unplug();
+        Until(s => s.Connection == ConnectionState.Reconnecting && s.Problem!.Contains("not on USB"));
+        Assert.NotNull(session!.Snapshot.Get(Status)); // the last known state, with its time
+
+        // another box does not take its place
+        Volatile.Write(ref ports, [Port with { Name = "COM8", Serial = "51AB00000002" }]);
+        Thread.Sleep(200);
+        Assert.Equal(1, box.Openings);
+
+        Volatile.Write(ref ports, [Port with { Name = "COM8", Serial = "51AB00000002" }, Port with { Name = "COM6" }]);
+        Until(s => s.IsConnected);
+        Assert.Equal("COM6", session.Snapshot.Address);
+    }
+
+    [Fact]
+    public void Another_serial_after_a_reconnect_ends_the_session()
+    {
+        Connected();
+        box.Identity = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,1F";
+        box.Unplug();
+
+        Until(s => s.Connection == ConnectionState.Disconnected);
+        Assert.Contains("Another UpBox answers", session!.Snapshot.Problem);
+        Assert.Equal(2, box.Openings);
+    }
+
+    [Fact]
+    public void Attempts_get_rarer()
+    {
+        box.OpenError = new LinkException(LinkFault.InUse, "in use");
+        Start(timing: Fast with { RetryMs = 100, MaxRetryMs = 10000 });
+
+        Thread.Sleep(1000); // at 0, 100, 300, 700, 1500 ms
+        Assert.InRange(box.Openings, 2, 4);
+    }
+
+    // ---------------------------------------------------------------- polling and the snapshot
+
+    [Fact]
+    public async Task Polling_is_faster_while_something_moves()
+    {
+        Connected(timing: Fast with { PollMs = 60000, MovingPollMs = 20 });
+        Thread.Sleep(200);
+        Assert.Equal(1, Count(":33#"));
+
+        box.Answers[":33#"] = "S,2,0,1,0";
+        box.Answers[":71,1,500#"] = "OK";
+        await session!.ExecuteAsync(":71,1,500#");
+        Assert.True(SpinWait.SpinUntil(() => Count(":33#") > 5, 3000));
+    }
+
+    [Fact]
+    public void A_refused_poll_is_a_reading_without_a_value()
+    {
+        var ambient = new Poll<Text>(":90#", a => new Text(a));
+        var unknown = new Poll<Text>(":99#", a => new Text(a));
+        box.Answers[":90#"] = "ERR,14";
+        Connected();
+        session!.Add(ambient);
+        session.Add(unknown);
+
+        Until(s => s.Get(ambient) is { Value: null, ErrorCode: 14 } && s.Get(unknown) is { Value: null, ErrorCode: 10 });
+        Thread.Sleep(200);
+        Assert.Equal(1, Count(":99#")); // this firmware does not have it, so it is not asked again
+        Assert.True(Count(":90#") > 1);
+    }
+
+    [Fact]
+    public void Reading_the_snapshot_and_asking_for_things_never_wait_for_the_port()
+    {
+        Connected();
+        using var blocked = new ManualResetEventSlim();
+        using var reached = new ManualResetEventSlim();
+        box.OnCommand = _ => { reached.Set(); blocked.Wait(); };
+        Assert.True(reached.Wait(2000));
+
+        try
+        {
+            var waited = Stopwatch.StartNew();
+            for (int i = 0; i < 1000; i++) Assert.True(session!.Snapshot.IsConnected);
+            Task<CommandResult> command = session!.ExecuteAsync(Switch);
+            session.Disconnect();
+            session.Connect();
+            Assert.True(waited.ElapsedMilliseconds < 200, waited.Elapsed.ToString());
+            Assert.False(command.IsCompleted);
+        }
+        finally
+        {
+            blocked.Set();
+            session!.Dispose(); // the worker must be gone before the events it waits for are
+        }
+    }
+
+    [Fact]
+    public void Changed_tells_about_changes_and_not_about_polls()
+    {
+        int calls = 0;
+        BoxSnapshot? last = null;
+        Start(changed: s => { Interlocked.Increment(ref calls); Volatile.Write(ref last, s); });
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        int before = Volatile.Read(ref calls);
+
+        Thread.Sleep(300);
+        Assert.Equal(before, Volatile.Read(ref calls));
+
+        box.Answers[":33#"] = "S,1,4,1,0";
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Get(Status)!.Value!.Value == "S,1,4,1,0", 2000));
+        Thread.Sleep(100);
+        Assert.Equal(before + 1, Volatile.Read(ref calls));
+    }
+
+    // ---------------------------------------------------------------- mistakes of others
+
+    [Fact]
+    public async Task A_poll_that_throws_is_a_connection_problem_and_not_the_end_of_the_program()
+    {
+        BoxSession s = Connected();
+        bool broken = true;
+        box.Answers[":60#"] = "P,0";
+        s.Add(new Poll<Text>(":60#", a => Volatile.Read(ref broken) ? throw new InvalidOperationException("chybný parser") : new Text(a)));
+
+        Until(x => x.Connection == ConnectionState.Reconnecting && x.Problem == "Internal error, please report it: InvalidOperationException.");
+        CommandResult result = await s.ExecuteAsync(Switch);
+        Assert.Equal((CommandOutcome.NotSent, true), (result.Outcome, result.Message.Contains("InvalidOperationException")));
+
+        Volatile.Write(ref broken, false);
+        Until(x => x.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_link_that_throws_something_unexpected_answers_the_waiting_command()
+    {
+        BoxSession s = Connected();
+        box.OnCommand = c => { if (c == Switch) throw new InvalidOperationException("driver"); };
+
+        Assert.Equal(CommandOutcome.Unknown, (await s.ExecuteAsync(Switch)).Outcome);
+        Until(x => x.IsConnected && box.Openings == 2);
+        Assert.Equal(1, Count(Switch));
+    }
+
+    [Fact]
+    public void A_port_list_that_throws_is_reported_and_asked_again()
+    {
+        bool broken = true;
+        session = new BoxSession(null, null, () => Volatile.Read(ref broken) ? throw new InvalidOperationException("no list") : [Port], box.Open, Fast);
+        session.Connect();
+        Until(s => s.Connection == ConnectionState.Connecting && s.Problem == "Internal error, please report it: InvalidOperationException.");
+
+        Volatile.Write(ref broken, false);
+        Until(s => s.IsConnected);
+    }
+
+    [Fact]
+    public void A_handler_that_throws_does_not_keep_the_others_from_hearing()
+    {
+        BoxSnapshot? last = null;
+        Action<BoxSnapshot> handlers = _ => throw new InvalidOperationException("handler");
+        handlers += s => Volatile.Write(ref last, s);
+        Start(changed: handlers);
+
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        box.Unplug();
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Connection == ConnectionState.Reconnecting || box.Openings == 2, 5000));
+        Until(s => s.IsConnected);
+    }
+}
