@@ -128,6 +128,15 @@ void test_crc_matches_the_stored_vector() {
   TEST_ASSERT_EQUAL_size_t(keys, p.settings.size());
 }
 
+// The values the .NET library tests against (#381): the defaults, and the example of PROFILES section 2.
+void test_crc_matches_the_net_library() {
+  TEST_ASSERT_EQUAL_STRING("D8ACC473", crc_of({}).c_str());
+  TEST_ASSERT_EQUAL_STRING("31D9B1C2", crc_of({{"dew.1.name", "Main scope"}, {"dew.1.offset", "30"},
+                                               {"mot.1.max", "60000"}, {"mot.1.name", "Esprit focuser"},
+                                               {"mot.1.run_ma", "800"}, {"po.2.boot", "1"},
+                                               {"po.2.name", "Camera"}, {"po.2.protect", "1"}}).c_str());
+}
+
 void test_the_example_loads_and_survives_a_restart() {
   const ExampleProfile p = example_profile();
   FakeEeprom e = old_box();
@@ -593,6 +602,7 @@ void test_the_largest_profile_fits() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc_matches_the_stored_vector);
+  RUN_TEST(test_crc_matches_the_net_library);
   RUN_TEST(test_the_example_loads_and_survives_a_restart);
   RUN_TEST(test_a_missing_key_gets_the_default);
   RUN_TEST(test_the_same_profile_gives_the_same_crc_on_another_box);
