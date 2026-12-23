@@ -14,6 +14,8 @@ public static class StatusTexts
     public const string NeedsABox = "The status comes from the box. Connect to it on the page Boxes.";
     public const string Waiting = "Waiting for the status of the box.";
 
+    public const string AsksAgain = "The box has not answered this question yet. The app asks again.";
+
     public const string StateSection = "Box";
     public const string FaultSection = "Faults";
     public const string FlagSection = "Conditions";

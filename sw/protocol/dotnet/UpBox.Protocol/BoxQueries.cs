@@ -21,7 +21,7 @@ public sealed record Answer<T>(T? Value, CommandResult Result)
         if (!result.IsDone) return new(null, result);
         return parse(result.Answer) is { } value ? new(value, result) : new(null, result with
         {
-            Outcome = CommandOutcome.Unknown, Message = "The box gave an answer that this program does not understand: " + result.Answer,
+            Outcome = CommandOutcome.Unknown, Message = BoxError.NotUnderstood(result.Answer),
         });
     }
 }

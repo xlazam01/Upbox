@@ -25,6 +25,9 @@ public sealed class ScriptedBox : IDisposable
     /// <summary>The connection stays open but nothing is answered.</summary>
     public volatile bool Silent;
 
+    /// <summary>True for a command that gets no answer.</summary>
+    public volatile Func<string, bool> Swallows = _ => false;
+
     public string[] Received => [.. received];
 
     /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>.</summary>
@@ -60,7 +63,7 @@ public sealed class ScriptedBox : IDisposable
             string text = command.ToString();
             command.Clear();
             received.Enqueue(text);
-            if (!Silent) await stream.WriteAsync(Encoding.ASCII.GetBytes(Answers.GetValueOrDefault(text, "ERR,10") + "#")).ConfigureAwait(false);
+            if (!Silent && !Swallows(text)) await stream.WriteAsync(Encoding.ASCII.GetBytes(Answers.GetValueOrDefault(text, "ERR,10") + "#")).ConfigureAwait(false);
         }
     }
 }

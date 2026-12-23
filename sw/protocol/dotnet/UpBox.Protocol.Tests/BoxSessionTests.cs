@@ -439,6 +439,23 @@ public sealed class BoxSessionTests : IDisposable
     }
 
     [Fact]
+    public void A_poll_that_cannot_be_read_tells_its_answer_and_keeps_the_last_reading()
+    {
+        box.Answers[":40#"] = "H,abc";
+        Connected();
+        session!.Add(Polls.Housekeeping);
+        Until(s => s.NotUnderstood(Polls.Housekeeping) == "H,abc");
+        Assert.Null(session.Snapshot.Get(Polls.Housekeeping)); // as for an answer that is still missing
+
+        box.Answers[":40#"] = "H,412,3301,,,0,0,200,455,0,0,0";
+        Until(s => s.Get(Polls.Housekeeping)?.Value != null && s.NotUnderstood(Polls.Housekeeping) == null);
+
+        box.Answers[":40#"] = "H,abc";
+        Until(s => s.NotUnderstood(Polls.Housekeeping) != null);
+        Assert.Equal(41.2, session.Snapshot.Get(Polls.Housekeeping)!.Value!.McuTemperature);
+    }
+
+    [Fact]
     public void Reading_the_snapshot_and_asking_for_things_never_wait_for_the_port()
     {
         Connected();

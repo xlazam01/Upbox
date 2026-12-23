@@ -165,6 +165,54 @@ public class StatusTests
         }
     }
 
+    /// <summary>All other answers stay the same, so nothing but the page itself can bring up the question again.</summary>
+    [AvaloniaFact]
+    public async Task Reset_information_that_got_lost_is_asked_for_again()
+    {
+        int asked = 0;
+        using var box = new ScriptedBox { Answers = { [":46#"] = "R,C,0,0" }, Swallows = c => c == ":46#" && Interlocked.Increment(ref asked) == 1 };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.Empty(page.Reset);
+            Assert.Contains(StatusTexts.AsksAgain, Visible(rig));
+            await Rig.Until(() => page.Reset.Count > 0, "the second answer");
+            Assert.Equal((2, ""), (Volatile.Read(ref asked), page.ResetProblem));
+            Assert.True(rig.Shell.IsConnected);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Answers_that_cannot_be_read_are_named_until_a_good_one_comes()
+    {
+        using var box = new ScriptedBox { Answers = { [":40#"] = "H,abc", [":46#"] = "R,xyz" } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            await Rig.Until(() => page.HousekeepingProblem.EndsWith(": H,abc") && page.ResetProblem.EndsWith(": R,xyz"), "both answers are named");
+            Assert.Contains(page.HousekeepingProblem, Visible(rig));
+
+            box.Answers[":40#"] = "H,412,3301,,,0,0,200,455,0,0,0";
+            box.Answers[":46#"] = "R,C,0,0";
+            await Rig.Until(() => page.Housekeeping.Count > 0 && page.Reset.Count > 0, "the good answers");
+            Assert.Equal(("", ""), (page.HousekeepingProblem, page.ResetProblem));
+
+            // one that is spoiled later does not take the values away
+            box.Answers[":40#"] = "H,abc";
+            await Rig.Until(() => rig.Link.Snapshot!.NotUnderstood(Polls.Housekeeping) != null, "the spoiled answer");
+            Assert.NotEmpty(page.Housekeeping);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_status_that_cannot_be_read_is_named()
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,abc" } };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "status"));
+        await rig.UntilConnected();
+        await Rig.Until(() => Visible(rig).Any(t => t.EndsWith(": S,abc")), "the answer");
+    }
+
     // ---------------------------------------------------------------- the connection
 
     [AvaloniaFact]

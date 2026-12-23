@@ -26,10 +26,13 @@ public sealed record StatusRow(string Name, string Value, string Explanation = "
 /// <summary>Everything the box says about itself, in words. It changes nothing in the box.</summary>
 public sealed partial class StatusViewModel : Page
 {
+    private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(2);
+
     private readonly BoxConnection connection;
     private bool isOpen;
     private BoxTarget? shown;
     private BoxIdentity? asked; // a new one after each identification, so also after a restart of the box
+    private int question; // counts those for the reset information; only the latest one goes on
 
     public StatusViewModel(BoxConnection connection)
         : base("status", StatusTexts.Page)
@@ -81,7 +84,11 @@ public sealed partial class StatusViewModel : Page
         Refresh();
     }
 
-    public override void Closed() => isOpen = false;
+    public override void Closed()
+    {
+        isOpen = false;
+        question++;
+    }
 
     private void Refresh()
     {
@@ -90,6 +97,7 @@ public sealed partial class StatusViewModel : Page
         {
             shown = connection.Target;
             asked = null;
+            question++;
             (Reset, ResetProblem) = ([], "");
         }
 
@@ -98,7 +106,7 @@ public sealed partial class StatusViewModel : Page
         HasValues = reading?.Value != null;
         Message = now is not { IsConnected: true }
             ? HasValues ? StatusTexts.LastValues(reading!.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture)) : StatusTexts.NeedsABox
-            : HasValues ? "" : reading == null ? StatusTexts.Waiting : BoxError.Describe(reading.ErrorCode);
+            : HasValues ? "" : WhyNoValue(now, Polls.Status, reading);
         if (reading?.Value is { } status)
         {
             IsSafeMode = status.Flags.HasFlag(BoxFlags.SafeMode);
@@ -110,23 +118,34 @@ public sealed partial class StatusViewModel : Page
             Housekeeping = Changed(Housekeeping, values?.Value is { } h ? HousekeepingRows(h) : []);
             HousekeepingProblem = values switch
             {
-                null => StatusTexts.Waiting,
                 { Value: not null } => "",
                 { ErrorCode: BoxError.UnknownCommand } => StatusTexts.NoHousekeeping,
-                _ => BoxError.Describe(values.ErrorCode),
+                _ => WhyNoValue(now, Polls.Housekeeping, values),
             };
         }
 
         if (now is { IsConnected: true } && !ReferenceEquals(asked, now.Identity)) _ = ReadResetInfoAsync(now.Identity);
     }
 
+    private static string WhyNoValue(BoxSnapshot now, Poll poll, Reading? reading) =>
+        now.NotUnderstood(poll) is { } answer ? BoxError.NotUnderstood(answer) : reading == null ? StatusTexts.Waiting : BoxError.Describe(reading.ErrorCode);
+
+    /// <summary>Asks until the box has answered or refused. After a loss of the connection <see cref="Refresh"/> starts anew.</summary>
     private async Task ReadResetInfoAsync(BoxIdentity? identity)
     {
         asked = identity;
-        Answer<ResetInfo> answer = await connection.Session!.ReadResetInfoAsync();
-        if (!ReferenceEquals(asked, identity)) return; // another box, or it has restarted: that answer is on its way
-        Reset = answer.Value == null ? [] : ResetRows(answer.Value);
-        ResetProblem = answer.Value == null ? answer.Result.Message : "";
+        int mine = ++question;
+        while (connection.Session is { Snapshot.IsConnected: true } session)
+        {
+            Answer<ResetInfo> answer = await session.ReadResetInfoAsync();
+            if (mine != question) return; // the page was closed, or another box or start is asked about
+            Reset = answer.Value == null ? [] : ResetRows(answer.Value);
+            bool isLost = answer.Value == null && answer.Result.Outcome != CommandOutcome.Refused;
+            ResetProblem = answer.Value != null ? "" : isLost && answer.Result.Answer == "" ? StatusTexts.AsksAgain : answer.Result.Message;
+            if (!isLost) return;
+            await Task.Delay(AskAgainAfter);
+            if (mine != question) return;
+        }
     }
 
     /// <summary>The list that is there if nothing changed, because a new one is drawn from scratch.</summary>
