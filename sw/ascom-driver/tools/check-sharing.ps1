@@ -14,7 +14,7 @@ if ($Client) {
     [Console]::Out.WriteLine("OK $(8 * [IntPtr]::Size)")
     while ($null -ne ($line = [Console]::In.ReadLine())) {
         $script:value = $null
-        $code = [scriptblock]::Create($line)
+        $code = [scriptblock]::Create($line -replace '^[^ -~]+') # a byte order mark, if the console is set to UTF-8
         $e = Get-Failure { $script:value = & $code }
         [Console]::Out.WriteLine($(if ($e) { "ERR $($e.HResult) $($e.Message -replace '\s+', ' ')" } else { "OK $script:value" }))
     }
@@ -96,12 +96,12 @@ function Stop-Program($program) {
 
 function Test-Unplugging {
     $states = 0..2 | ForEach-Object { Invoke-Program $p32 "`$device.GetSwitch($_)" }
-    Write-Output '>>>   Unplug the USB cable of the box now (within 2 minutes)'
-    Check 'unplugged: both programs report it' (Wait-Until { Test-Both $false } 120)
+    Write-Output '>>>   Unplug the USB cable of the box now (within 15 minutes)'
+    Check 'unplugged: both programs report it' (Wait-Until { Test-Both $false } 900)
     $answer = Invoke-Program $p64 '$device.GetSwitch(1)'
     Check "reading fails: $answer" ($answer.StartsWith("ERR $([int] $notConnected) "))
-    Write-Output '>>>   Plug it in again now (within 2 minutes)'
-    Check 'plugged in: both programs are connected again' (Wait-Until { Test-Both $true } 120)
+    Write-Output '>>>   Plug it in again now (within 15 minutes)'
+    Check 'plugged in: both programs are connected again' (Wait-Until { Test-Both $true } 900)
     $after = 0..2 | ForEach-Object { Invoke-Program $p64 "`$device.GetSwitch($_)" }
     Check "the outputs are as before: $($after -join ', ')" (($after -join ',') -eq ($states -join ','))
 }
@@ -147,14 +147,14 @@ function Test-WithSimulator {
     $null = Invoke-Program $p32 '$device.Disconnect()'
     Check 'one disconnected: the port is still held' (-not (Test-PortFree))
     $null = Invoke-Program $p64 '$device.Disconnect()'
-    Check "both disconnected: the port is free (limit 5 s)" (Measure-PortFree 5)
+    Check 'both disconnected: the port is free (limit 5 s)' (Measure-PortFree 5)
     Write-Output "      after $script:freeAfter"
 
     # A program that crashes, as the last one that is connected.
     $null = Invoke-Program $p64 "Set-Property `$device 'Connected' `$true"
     Check 'the 64-bit program is connected again' (Test-Connected $p64)
     $p64.Kill(); $p64.WaitForExit()
-    Check 'it crashes: the port is free (limit 30 s)' (Measure-PortFree 30)
+    Check 'it crashes: the port is free (limit 5 s)' (Measure-PortFree 5)
     Write-Output "      after $script:freeAfter"
     Check 'the driver process stays for the other program' (@(Get-Server).Count -eq 1 -and -not (Test-Connected $p32))
 }

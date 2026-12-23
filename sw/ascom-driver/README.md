@@ -60,7 +60,7 @@ Windows starts one driver process for all programs, 32-bit and 64-bit, and all t
 | The first device connects | The port is opened. `Connect()` returns at once and `Connecting` tells when it is done, `Connected = true` waits |
 | One program disconnects | Nothing changes for the others |
 | The last device disconnects | The port is free when `Disconnect()` returns, within 5 s even if the box has stopped answering |
-| A program ends or crashes without disconnecting | COM releases its devices, and they count as disconnected |
+| A program ends or crashes without disconnecting | The driver watches the process that connected a device, and drops the device when it ends |
 | No program has a device any more | The process ends after about 5 s |
 | The box is unplugged or stops answering | `Connected` is false in all programs, and everything else throws `NotConnectedException` |
 | It is back | `Connected` is true again in all programs, without connecting again |

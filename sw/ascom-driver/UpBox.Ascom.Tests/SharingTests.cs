@@ -149,6 +149,38 @@ public sealed class SharingTests : IDisposable
         });
     }
 
+    [Fact]
+    public void A_program_that_crashes_is_disconnected_and_the_others_are_not()
+    {
+        ISwitchV3[] programs = TwoConnected(NewProcess());
+        using Process crashing = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true });
+        devices[0].WatchClient(crashing.Id);
+
+        crashing.Kill();
+        Eventually(() => !programs[0].Connected);
+        Assert.True(programs[1].Connected);
+        Assert.True(link!.IsOpen);
+
+        programs[1].Disconnect();
+        Assert.False(link.IsOpen);
+    }
+
+    [Fact]
+    public void A_program_that_ends_after_disconnecting_changes_nothing()
+    {
+        ISwitchV3 device = Program(NewProcess());
+        device.Connected = true;
+        using Process ending = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true });
+        devices[0].WatchClient(ending.Id);
+        device.Connected = false;
+        device.Connected = true; // by another program, say
+
+        ending.Kill();
+        ending.WaitForExit();
+        Thread.Sleep(200);
+        Assert.True(device.Connected);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ConnectAndForget(SharedBox shared) => new Switch(shared).Connected = true;
 

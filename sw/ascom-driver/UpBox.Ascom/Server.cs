@@ -112,7 +112,7 @@ internal static class Server
         return 0;
     }
 
-    /// <summary>Objects that the clients have released, or that COM released for a client that crashed, count down when they are finalized.</summary>
+    /// <summary>Objects that the clients have released count down when they are finalized.</summary>
     private static void WaitUntilIdle()
     {
         var idle = Stopwatch.StartNew();
