@@ -1,6 +1,6 @@
 # Base Unit fronts, v1 draft
 
-Two printed fronts for the Hammond 1455L1201. Each is one part that replaces both the original aluminium end plate and its polycarbonate bezel. A 1.5 mm front wall carries the connector openings. A 6 mm skirt slips over the tube end, as the bezel's does, so the front works as a bumper and covers the aluminium's sharp end edges.
+Two printed fronts for the Hammond 1455L1201. Each is one part that replaces both the original aluminium end plate and its polycarbonate bezel. A 1.5 mm front wall carries the connector openings. A 6 mm skirt slips over the tube end, as the bezel's does, so the front works as a bumper and covers the aluminium's sharp end edges. Behind the wall, a 2 mm block inside the tube holds the board's edge in a slot and closes round the connectors (see [Board slot, pockets and latch hoods](#board-slot-pockets-and-latch-hoods)).
 
 The two fronts differ only in the Dew Channel option (#188):
 
@@ -23,7 +23,7 @@ Rebuild with `python -I cad/front_plate/build_front.py`.
 
 ![RCA](front_rca.png)
 ![Micro-Fit](front_molex.png)
-![Back, skirt](front_back.png)
+![Inside: RCA above, Micro-Fit below](front_back.png)
 
 ## Taken from the original Hammond front (#92)
 
@@ -48,7 +48,7 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 | Micro-Fit (2×1 / 2×2 / 2×3) | the 43025 plug body + 0.25 per side: 4.3 / 7.4 / 10.4 wide, 7.4 tall, centred 3.77 above the board top (the terminal rows) | — |
 | Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top. The 2×1 window is narrower than the notch, so it is one straight 4.3 wide slot up to there | — |
 
-- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø10.5 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder, and MartinLaza asked for 10.5 so that they go in easily. Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. A Ø12.5 collar, 0.7 mm tall on the inner face, carries the floor (0.6 mm thick on the front, 0.8 on the back) and stays 0.3 mm clear of the board's edge. Printed face down, the floor is a ring 2.6 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
+- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø10.5 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder, and MartinLaza asked for 10.5 so that they go in easily. Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. On the front the block behind the wall carries the floor; the hole stays tight for 0.6 mm and then opens to Ø5.8. On the back a Ø12.5 collar, 0.7 mm tall on the inner face, carries it (0.8 thick) and stays 0.3 mm clear of the board's edge. Printed face down, the floor is a ring 2.6 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
 
   ![Section through a Dew Probe jack: the step's floor is level with the nose](jack_section.png)
 
@@ -56,6 +56,17 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 - **Micro-Fit latch.** The 43025 receptacle's latch arm runs on top of the housing, and its press tab sits just outside the front. The notch above each window leaves room for the arm to pass through the wall and for the tab to be pressed down. The header face is 0.55 mm behind the wall, so the latch catches inside the box. The front never carries plug force: it only locates.
 - **Micro-Fit windows fit the plug.** The plug body must pass the wall to reach the header's face, so the window is sized from the plug: 3.8 / 6.9 / 9.9 wide (2×1 / 2×2 / 2×3) and 6.9 tall without the latch, measured by MartinLaza. On the back the 2×1 headers stand 0.18 mm into the wall: a 0.3 mm deep pocket in the inner face, 5.12 wide and 0.38 to 7.80 above the board top, clears their face.
 - **RCA engagement.** The barrel sticks out 6.4 mm past the outer face, for a plug shell that grips the barrel.
+
+## Board slot, pockets and latch hoods
+
+On both fronts (MartinLaza, 2026-12-23), to hold the board's edge, stop light leaking out round the connectors, and cover the latch holes. The back does not have them.
+
+- **Block.** 2.0 mm thick on the inner face, inside the tube end: 3.5 mm with the wall. It is as wide as the connectors need (93.2 mm above the board, 86 below) and clears the tube's rails and screw bosses by 0.5 mm or more. The outer face did not move, so the plugs seat as before. Making the wall itself thicker would push every plug further out.
+- **Slot.** The board's front edge sits 1.0 mm deep in it. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. The first small parts on the board are 1.35 mm behind the block.
+- **Pockets.** Each Micro-Fit and RCA body sits in a pocket with 0.25 per side (0.34 over the Micro-Fit housings). The jack noses sit in their round holes.
+- **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), 7 mm deep from the tube end, up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. The back wall has a 2.7 mm notch, which slides over the latch ramp when the panel goes on; a little light can still pass there. VERIFY with a plug: it must latch and release.
+
+![Section through Stepper Channel 2: board in the slot, hood over the latch](latch_section.png)
 
 ## White labels
 
@@ -94,7 +105,7 @@ To print (OrcaSlicer):
 5. The preview must show two changes, at 0.6 and 0.8. Purge the white until it is clean.
 6. Look at the first layer before going on: the centre of A is the smallest. If a centre is missing, stop there, clean the bed and start again.
 
-Sliced in OrcaSlicer 1.9.3 with the Voron 0.2R2 profile (back with either front): two changes, at 0.6 and 0.8, letters open. All 9 letter centres of a back and front plate are in both face layers of the G-code, with first layer lines of 0.4 and of 0.5. With the recess floors painted (normal manual, snug), support is on every layer from 0.2 to 1.4, still two changes. The back and RCA front were test printed on 2026-12-23; the deeper jack recesses came out of that and are not printed yet.
+Sliced in OrcaSlicer 1.9.3 with the Voron 0.2R2 profile (back with either front): two changes, at 0.6 and 0.8, letters open. All 9 letter centres of a back and front plate are in both face layers of the G-code, with first layer lines of 0.4 and of 0.5. With the recess floors painted (normal manual, snug), support is on every layer from 0.2 to 1.4, still two changes. The back and RCA front were test printed on 2026-12-23; the deeper jack recesses came out of that. The fronts with the board slot are not printed yet.
 
 - **Font:** Franklin Gothic Demi Cond, 6.0 mm caps (`LABEL_FONT`; it comes with Microsoft Office). Strokes are about 1.3 wide. The smallest centre, in A, is a 1.2 × 2.4 mm triangle. Letters of one code stand 0.85 apart or more, codes at least 2.4, so they do not run together.
 - **Place:** 1.5 mm above the opening's rim. USB and 12V sit right above their own lower openings (MartinLaza); the rest share one row above the latch notches.
@@ -128,8 +139,8 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 
 ## Print
 
-- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up, 7.5 mm tall. Supports only in the connector recesses (White labels, step 3). The STEP stays in the box frame.
-- printcheck reports the 0.4 mm face over the patches and the 0.4 floor of the USB-C step as "too thin": two layers, intended. It also reports the sharp corners of M, V, A and 2, which taper to zero by their shape. Accepted. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
+- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up 7.5 mm, the latch hoods 9.5. The hoods' back walls print as 4.4 mm bridges. Supports only in the connector recesses (White labels, step 3). The STEP stays in the box frame.
+- printcheck reports the 0.4 mm face over the patches and the 0.4 floor of the USB-C step as "too thin": two layers, intended. It also reports the sharp corners of M, V, A and 2, which taper to zero by their shape. Accepted. The feather edges it finds where a jack's round room meets the slot are 0.05 mm deep, less than a layer. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
 - cad-check: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` opens from its saved model.
 
 ## Back
@@ -166,7 +177,9 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 4. The RCA, 3.5 and 2.5 mm plug fit, with the largest plugs a builder is likely to use: the 3.5 and 2.5 mm plugs must click in, seated on the jack's nose in the Ø10.5 step. The Ø8.7 RCA hole has 0.2 per side: printed holes come out small, so ream if tight.
 5. USB-C cables seat fully through the 0.4 skin (the overmold stops 0.7 mm short of the receptacle).
 6. #6 screw length through the 1.5 mm wall into the corner bosses.
-7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).
+7. The crush ribs: the board must not rattle with both panels screwed on, and the panels must still seat flat on the tube ends. The fronts must slide on without force: the board's edge enters the slot and each connector its pocket. If a panel stands off, sand the ribs; if the board still moves, a 0.2 mm shim or longer ribs (`RIB_L`).
 8. The labels: the letter centres stay on the bed for two layers (A is the smallest), the strokes stay open, and the white is clean and opaque.
+
+9. The latch hoods: every Micro-Fit plug latches, and its tab still releases it. If the arm hits the hood, lengthen `HOOD_L` or raise `LATCH_TOP`.
 
 Print one front and fit it before a batch.

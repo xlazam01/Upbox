@@ -144,6 +144,28 @@ LABEL_Z_OWN = {"USB": round(BOARD_TOP + USB_AXIS + USB_H / 2 + OPEN_C + LABEL_GA
 RIB_X, RIB_W, RIB_L = 46.2, 1.2, 1.1         # centre, width, length from the inner face (board edge at 1.0)
 RIB_Z0, RIB_Z1 = -7.69, -5.9                 # 0.15 over the ledge, 0.54 over the board top
 
+# Fronts only: a block on the inner face, inside the tube end, 2.0 thick (3.5 with the wall). The board's front edge
+# (at 1.0) sits 1.0 deep in a slot in it, and each connector body in a pocket, so no light passes round them
+# (MartinLaza, 2026-12-23). The outside does not move, so the plugs seat as tested. Heights ending in _B are above the
+# board top. The first small parts on the board start at 3.35, the tube's screw bosses at x 43.58 below the board, its
+# side rails at x 47.1 beside it.
+BLOCK_L = 2.0
+BLOCK_X, BLOCK_Z1 = 46.6, 7.0                # above the board: half width, top
+LIP_X, LIP_Z0 = 43.0, -10.25                 # the lip below the board: half width, bottom
+SLOT_Z0_B, SLOT_Z1_B = -1.51 - 0.30, 0.40    # board 1.51 thick, 0.3 under it and 0.4 over it: the tube's slot holds it
+SLOT_FLOOR = 0.7                             # slot bottom, 0.3 short of the board edge: only the crush ribs touch it
+# Pockets, clearance round the bodies' silhouettes in the board STEP. The Micro-Fit bodies differ (2x1 / 2x2 / 2x3).
+POCKET_CLR = 0.25
+MF_BODY_W = {3.8: 7.16, 6.9: 9.65, 9.9: 12.65}
+MF_BODY_Z0_B, MF_BODY_Z1_B = -1.0, 7.46 + 0.34     # down into the slot; the housing's top
+RCA_BODY_W, RCA_BODY_Z0_B, RCA_BODY_Z1_B, RCA_BODY_Y = 10.0, -1.7, 11.59, 1.1    # RCJ-04 block, from 1.4 behind the wall
+JACK_ROOM_D = 5.8                            # round the nose behind the 0.7 of the tested tight hole
+# A hood over each Micro-Fit header closes the latch hole from inside. The header's latch ramp (2.0 wide, up to 8.86)
+# has its catch at 2.9 to 3.4; the hood leaves the plug's latch arm room to HOOD_L (VERIFY on a plug). Its back wall is
+# notched to slide over the ramp when the panel goes on.
+HOOD_L, HOOD_WALL, HOOD_BACK = 7.0, 1.2, 1.0
+RAMP_W, RAMP_TOP_B = 2.7, 9.2                # the notch: ramp + 0.35 per side and above
+
 
 def bx(x):
     return round(x - BOARD_CX, 4)
@@ -153,6 +175,93 @@ def box_cut(name, cx, cz, lx, lz):
     return {"command": "solid.box", "params": {
         "name": name, "operation": "cut", "length": lx, "width": T + 2, "height": lz,
         "center": [round(cx, 4), -T / 2, round(cz, 4)]}}
+
+
+def box_y(name, operation, x0, x1, y0, y1, z0, z1):
+    return {"command": "solid.box", "params": {
+        "name": name, "operation": operation, "length": round(x1 - x0, 4), "width": round(y1 - y0, 4),
+        "height": round(z1 - z0, 4),
+        "center": [round((x0 + x1) / 2, 4), round((y0 + y1) / 2, 4), round((z0 + z1) / 2, 4)]}}
+
+
+def latch_w(w):
+    return min(LATCH_W, w + 2 * MF_CLR)
+
+
+def inner_boxes(variant):
+    """The fronts' block as boxes (name, x0, x1, y0, y1, z0, z1): what is joined to the wall, then what is cut from it.
+    The jack rooms are the only round cuts and come from inner_steps()."""
+    b = BOARD_TOP
+    add = [("BlockTop", -BLOCK_X, BLOCK_X, -0.2, BLOCK_L, b + SLOT_Z1_B, BLOCK_Z1),
+           ("BlockLip", -LIP_X, LIP_X, -0.2, BLOCK_L, LIP_Z0, b + SLOT_Z0_B),
+           ("SlotFloor", -LIP_X + 0.1, LIP_X - 0.1, -0.2, SLOT_FLOOR, b + SLOT_Z0_B - 0.4, b + SLOT_Z1_B + 0.4)]
+    cut = []
+    for label, x, w in MF_COMMON + (MF_DEW if variant == "molex" else []):
+        tag, cx, hl = label.replace(" ", ""), bx(x), latch_w(w) / 2
+        hb = MF_BODY_W[w] / 2 + POCKET_CLR
+        add.append((f"Hood_{tag}", cx - hl - HOOD_WALL, cx + hl + HOOD_WALL, BLOCK_L - 0.2, HOOD_L + HOOD_BACK,
+                    b + MF_BODY_Z1_B + 0.05, b + LATCH_TOP + HOOD_WALL))
+        cut += [(f"Pocket_{tag}", cx - hb, cx + hb, 0.0, BLOCK_L + 0.4, b + MF_BODY_Z0_B, b + MF_BODY_Z1_B),
+                (f"LatchRoom_{tag}", cx - hl, cx + hl, -0.2, HOOD_L, b + MF_BODY_Z1_B - 0.2, b + LATCH_TOP),
+                (f"RampRoom_{tag}", cx - RAMP_W / 2, cx + RAMP_W / 2, HOOD_L - 0.2, HOOD_L + HOOD_BACK + 0.4,
+                 b + MF_BODY_Z1_B - 0.2, b + RAMP_TOP_B)]
+    if variant == "rca":
+        for label, x in RCA:
+            hb = RCA_BODY_W / 2 + POCKET_CLR
+            cut.append((f"Pocket_RCA_{label.replace(' ', '')}", bx(x) - hb, bx(x) + hb, RCA_BODY_Y, BLOCK_L + 0.4,
+                        b + RCA_BODY_Z0_B, b + RCA_BODY_Z1_B + POCKET_CLR))
+    return add, cut
+
+
+def inner_steps(variant):
+    add, cut = inner_boxes(variant)
+    cmds = [box_y(n, "join", *v) for n, *v in add] + [box_y(n, "cut", *v) for n, *v in cut]
+    for label, x in PROBE:
+        cmds.append({"command": "solid.cylinder", "params": {
+            "name": f"{label.replace(' ', '')}Room", "operation": "cut", "diameter": JACK_ROOM_D,
+            "height": round(BLOCK_L + 0.4 - COLLAR_L, 4),
+            "base": [round(bx(x), 4), COLLAR_L, round(BOARD_TOP + PROBE_AXIS, 4)], "axis": [0, 1, 0]}})
+        # the round room breaks into the slot: straight sides there, or it leaves knife edges
+        cmds.append(box_y(f"{label.replace(' ', '')}RoomFoot", "cut", bx(x) - 2.5, bx(x) + 2.5, COLLAR_L + 0.05,
+                          BLOCK_L + 0.4, BOARD_TOP + SLOT_Z1_B - 0.3, BOARD_TOP + PROBE_AXIS - 1.0))
+    edges = [[s * BLOCK_X, BLOCK_L / 2, BLOCK_Z1] for s in (1, -1)]
+    edges += [[round(x, 4), (BLOCK_L + HOOD_L + HOOD_BACK) / 2, round(v[5], 4)]
+              for n, *v in add if n.startswith("Hood_") for x in v[:2]]
+    cmds.append({"command": "solid.fillet", "params": {"name": "BlockR", "radius": 1.0, "edges": edges}})
+    return cmds
+
+
+def inner_volume(variant, step=0.1):
+    """Volume added behind the wall (Y > 0), by counting cells between the boxes' Y limits: the rough check's share."""
+    add, cut = inner_boxes(variant)
+    ribs = [("", s * RIB_X - RIB_W / 2, s * RIB_X + RIB_W / 2, 0, RIB_L, RIB_Z0, RIB_Z1) for s in (1, -1)]
+    zc, total = BOARD_TOP + PROBE_AXIS, 0
+    jacks = [bx(x) for _, x in PROBE]
+    rnd = [(cx, y0, y1, d) for cx in jacks for y0, y1, d in ((0, JACK_FLOOR - T, JACK_STEP_D),
+                                                             (0, COLLAR_L, JACK_D), (COLLAR_L, 9, JACK_ROOM_D))]
+    barrels = [(bx(x), 0, RCA_BODY_Y, RCA_D) for _, x in RCA] if variant == "rca" else []
+    ys = sorted({0.0} | {round(v, 4) for r in add + cut + ribs for v in r[3:5] if v > 0}
+                | {round(v, 4) for r in rnd for v in r[1:3] if 0 < v < 9})
+    for y0, y1 in zip(ys, ys[1:]):
+        y = (y0 + y1) / 2
+        A = [r for r in add + ribs if r[3] < y < r[4]]
+        C = [r for r in cut if r[3] < y < r[4]]
+        R = [(cx, zc, d) for cx, a, b, d in rnd if a < y < b] + \
+            [(cx, BOARD_TOP + RCA_AXIS, d) for cx, a, b, d in barrels if a < y < b]
+        n = 0
+        for i in range(int(96 / step)):
+            x = -48 + (i + 0.5) * step
+            ax = [r for r in A if r[1] < x < r[2]]
+            if not ax:
+                continue
+            cx_ = [r for r in C if r[1] < x < r[2]]
+            rx = [r for r in R if abs(x - r[0]) < r[2] / 2]
+            for k in range(int(18 / step)):
+                z = -11 + (k + 0.5) * step
+                n += any(r[5] < z < r[6] for r in ax) and not any(r[5] < z < r[6] for r in cx_) and \
+                    not any((x - c) ** 2 + (z - h) ** 2 < d * d / 4 for c, h, d in rx)
+        total += n * step * step * (y1 - y0)
+    return total
 
 
 def step_box(name, cx, cz, lx, lz):
@@ -178,9 +287,9 @@ def jack(name, cx, floor):
             [cx, -T, round(zc + JACK_STEP_D / 2, 4)])
 
 
-def cyl_cut(name, cx, cz, d):
+def cyl_cut(name, cx, cz, d, y1=1.0):
     return {"command": "solid.cylinder", "params": {
-        "name": name, "operation": "cut", "diameter": d, "height": T + 2,
+        "name": name, "operation": "cut", "diameter": d, "height": round(T + 1 + y1, 4),
         "base": [round(cx, 4), -T - 1, round(cz, 4)], "axis": [0, 1, 0]}}
 
 
@@ -335,11 +444,13 @@ def build(variant, export=False):
                 "name": f"Csk_{tag}", "operation": "cut", "height": round(csk_h + 0.2, 4),
                 "radius": round(CSK_D / 2 + 0.2 * math.tan(math.radians(CSK_HALF)), 4), "top_radius": HOLE_D / 2,
                 "base": [x, -T - 0.2, z], "axis": [0, 1, 0]}})
+    if variant != "back":
+        cmds += inner_steps(variant)
     # Opening rims on the outer face, for the chamfer: a circle is picked at its top (+Z), away from its seam.
     rims = []
     for label, x in (PROBE if variant in ("rca", "molex") else []):
         cuts, rim = jack(label.replace(" ", ""), bx(x), JACK_FLOOR)
-        cmds += cuts
+        cmds += cuts[1:]                   # no collar: the block carries the floor
         rims.append(rim)
     mfs = [] if variant == "back" else MF_COMMON + (MF_DEW if variant == "molex" else [])
     for label, x, w in mfs:
@@ -377,7 +488,8 @@ def build(variant, export=False):
             cmds.append(cyl_cut(name, cx, BOARD_TOP + LED_AXIS, LED_D))
     if variant == "rca":
         for label, x in RCA:
-            cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D))
+            cmds.append(cyl_cut("RCA_" + label.replace(" ", ""), bx(x), BOARD_TOP + RCA_AXIS, RCA_D,
+                                RCA_BODY_Y + 0.3))     # on into the pocket
             rims.append([bx(x), -T, round(BOARD_TOP + RCA_AXIS + RCA_D / 2, 4)])
     # The letter windows, 0.2 deeper than the face; the sketch plane's normal is -Y, so the text reads from the front.
     cmds.append({"command": "sketch.create", "params": {"name": "LabelSketch", "plane": {
@@ -429,7 +541,8 @@ def expected(variant):
         v -= len(LED_HOLES) * math.pi * (LED_D / 2) ** 2 * T
         mfs = BACK_MF
     else:
-        v -= len(PROBE) * jack_volume(JACK_FLOOR)
+        v -= len(PROBE) * math.pi / 4 * JACK_STEP_D ** 2 * T
+        v += inner_volume(variant) - 2 * RIB_W * RIB_L * (RIB_Z1 - RIB_Z0)     # the ribs are in it
         mfs = MF_COMMON + (MF_DEW if variant == "molex" else [])
     for _, _, w in mfs:
         ww, z0, z1 = mf_window(w)
