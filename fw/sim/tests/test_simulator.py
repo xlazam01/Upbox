@@ -202,7 +202,7 @@ def test_a_profile_loads_and_survives_a_power_cut(start, old_profile):
     with UpBox(start("--eeprom", file).address) as box:
         assert box.do(":57#") == active
         assert values(box) == {k: str(v) for k, v in settings.items()}
-        assert box.do(":60#") == "P,3,1,,1,,0,"  # `boot` applies at this power-on
+        assert box.do(":60#") == "P,3,1,1500,1,800,0,0"  # `boot` applies at this power-on
 
 
 def test_a_disconnect_in_a_load_keeps_the_old_profile(start, old_profile):
