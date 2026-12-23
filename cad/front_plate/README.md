@@ -17,6 +17,7 @@ Both also carry Dew Probes 1-2 (J4 / J5), Stepper Channel 2 (J12) and the Flat P
 - the CLI scripts `front_*.json` and `back.json`;
 - the designs `front_*.sc`;
 - `front_*.step` in the box frame;
+- `latch_lid.*`, the lids for the latch hoods;
 - `front_*.3mf`, laid flat and ready to slice, one object with two parts: Base and White.
 
 Rebuild with `python -I cad/front_plate/build_front.py`.
@@ -64,9 +65,12 @@ On both fronts (MartinLaza, 2026-12-23), to hold the board's edge, stop light le
 - **Block.** 4.0 mm thick on the inner face, inside the tube end: 5.5 mm with the wall (2.0 at first; MartinLaza asked for more). Below the board it is 3.0, because the connectors' pegs start at 3.25. It is as wide as the connectors need (93.2 mm above the board, 86 below) and clears the tube's rails and screw bosses by 0.5 mm or more. The outer face did not move, so the plugs seat as before. Making the wall itself thicker would push every plug further out.
 - **Slot.** The board's front edge sits 3.0 mm deep under the upper part and 2.0 over the lip. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. Only connectors stand within 5 mm of the board's front edge, so nothing else meets the block.
 - **Pockets.** Each Micro-Fit and RCA body sits in a pocket with 0.25 per side (0.34 over the Micro-Fit housings). The Dew Probe jacks' noses sit in round holes, their wider bodies in a pocket behind them.
-- **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), 7 mm deep from the tube end, up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. The back wall has a notch 2.4 wide and 1.6 high, the latch ramp + 0.2 (MartinLaza asked for no gap, 2026-12-23): the wall must slide over the ramp when the panel goes on, so it cannot be solid. The ramp stands in front of it; a little light can still pass. VERIFY with a plug: it must latch and release.
+- **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. The hood is open at the back, because a wall there could not pass the latch ramp when the panel goes on; a separate lid closes it without a gap (MartinLaza, 2026-12-23). VERIFY with a plug: it must latch and release.
 
-![Section through Stepper Channel 2: board in the slot, hood over the latch](latch_section.png)
+- **Latch lids** (`latch_lid.*`). One lid fits every hood: two for the RCA front, four for the Micro-Fit front; the 3MF holds four, end plate on the bed, no support. Put the front on the board, push the lids in from behind, then slide the board into the tube. To take the front off the board again, pull the lids out first: they sit behind the latch ramps. So do not glue them; hold a loose one with a bit of tape. The Flat Panel Port's header model sits 0.8 mm lower than the other two, so the model shows a gap under that lid. VERIFY on the board.
+
+![Section through Stepper Channel 2: board in the slot, hood and lid over the latch](latch_section.png)
+![Lids from behind](latch_lids.png)
 
 ## White labels
 
@@ -139,7 +143,7 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 
 ## Print
 
-- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up 7.5 mm, the latch hoods 9.5. The hoods' back walls print as 4.4 mm bridges. Supports only in the connector recesses (White labels, step 3). The STEP stays in the box frame.
+- The 3MFs come laid flat, with the outer face on the bed at Z = 0. The skirt stands up 7.5 mm, the latch hoods 10. The hoods are open at the top as printed, so they need no bridges. Supports only in the connector recesses (White labels, step 3). The STEP stays in the box frame.
 - printcheck reports the 0.4 mm face over the patches and the 0.4 floor of the USB-C step as "too thin": two layers, intended. It also reports the sharp corners of M, V, A and 2, which taper to zero by their shape. Accepted. The feather edges it finds where a jack's round room meets the slot are 0.05 mm deep, less than a layer. Its small "ledges" are the 45° bed-side chamfer facets, which the mesh makes read as 42-43°.
 - cad-check: no feature warnings, 0 open mesh edges, STEP BRepCheck valid, `.sc` opens from its saved model.
 

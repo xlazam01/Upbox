@@ -331,11 +331,11 @@
     "name": "Hood_MOTOR2",
     "operation": "join",
     "length": 6.8,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      21.875,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -346,11 +346,11 @@
     "name": "Hood_FLAT",
     "operation": "join",
     "length": 6.8,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      37.275,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -361,11 +361,11 @@
     "name": "Hood_DEW1",
     "operation": "join",
     "length": 6.7,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      -33.85,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -376,11 +376,11 @@
     "name": "Hood_DEW2",
     "operation": "join",
     "length": 6.7,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      -4.673,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -406,27 +406,12 @@
     "name": "LatchRoom_MOTOR2",
     "operation": "cut",
     "length": 4.4,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      21.875,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_MOTOR2",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     21.875,
-     7.6,
-     1.89
     ]
    }
   },
@@ -451,27 +436,12 @@
     "name": "LatchRoom_FLAT",
     "operation": "cut",
     "length": 4.4,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      37.275,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_FLAT",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     37.275,
-     7.6,
-     1.89
     ]
    }
   },
@@ -496,27 +466,12 @@
     "name": "LatchRoom_DEW1",
     "operation": "cut",
     "length": 4.3,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      -33.85,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_DEW1",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     -33.85,
-     7.6,
-     1.89
     ]
    }
   },
@@ -541,27 +496,12 @@
     "name": "LatchRoom_DEW2",
     "operation": "cut",
     "length": 4.3,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      -4.673,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_DEW2",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     -4.673,
-     7.6,
-     1.89
     ]
    }
   },
@@ -681,42 +621,42 @@
      ],
      [
       18.475,
-      6.0,
+      6.25,
       6.56
      ],
      [
       25.275,
-      6.0,
+      6.25,
       6.56
      ],
      [
       33.875,
-      6.0,
+      6.25,
       6.56
      ],
      [
       40.675,
-      6.0,
+      6.25,
       6.56
      ],
      [
       -37.2,
-      6.0,
+      6.25,
       6.56
      ],
      [
       -30.5,
-      6.0,
+      6.25,
       6.56
      ],
      [
       -8.023,
-      6.0,
+      6.25,
       6.56
      ],
      [
       -1.323,
-      6.0,
+      6.25,
       6.56
      ]
     ]

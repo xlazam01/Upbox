@@ -331,11 +331,11 @@
     "name": "Hood_MOTOR2",
     "operation": "join",
     "length": 6.8,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      21.875,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -346,11 +346,11 @@
     "name": "Hood_FLAT",
     "operation": "join",
     "length": 6.8,
-    "width": 4.2,
+    "width": 4.7,
     "height": 5.15,
     "center": [
      37.275,
-     5.9,
+     6.15,
      3.985
     ]
    }
@@ -376,27 +376,12 @@
     "name": "LatchRoom_MOTOR2",
     "operation": "cut",
     "length": 4.4,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      21.875,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_MOTOR2",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     21.875,
-     7.6,
-     1.89
     ]
    }
   },
@@ -421,27 +406,12 @@
     "name": "LatchRoom_FLAT",
     "operation": "cut",
     "length": 4.4,
-    "width": 7.2,
+    "width": 9.1,
     "height": 4.2,
     "center": [
      37.275,
-     3.4,
+     4.35,
      3.26
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "name": "RampRoom_FLAT",
-    "operation": "cut",
-    "length": 2.4,
-    "width": 1.6,
-    "height": 1.46,
-    "center": [
-     37.275,
-     7.6,
-     1.89
     ]
    }
   },
@@ -591,22 +561,22 @@
      ],
      [
       18.475,
-      6.0,
+      6.25,
       6.56
      ],
      [
       25.275,
-      6.0,
+      6.25,
       6.56
      ],
      [
       33.875,
-      6.0,
+      6.25,
       6.56
      ],
      [
       40.675,
-      6.0,
+      6.25,
       6.56
      ]
     ]
