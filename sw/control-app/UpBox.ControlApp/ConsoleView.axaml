@@ -1,0 +1,103 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             xmlns:protocol="using:UpBox.Protocol"
+             x:Class="UpBox.ControlApp.ConsoleView"
+             x:DataType="local:ConsoleViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.mono, TextBox.mono, SelectableTextBlock.mono"><Setter Property="TextElement.FontFamily" Value="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,monospace" /></Style>
+    <Style Selector="ListBox.traffic ListBoxItem"><Setter Property="Padding" Value="10,3" /></Style>
+    <Style Selector="ListBox.traffic ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Selected}" /></Style>
+
+    <!-- in a small window (see the code behind) the decoded answer goes below the list -->
+    <Style Selector="Border.detail">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Width" Value="360" />
+      <Setter Property="Margin" Value="14,0,0,0" />
+    </Style>
+    <Style Selector="local|ConsoleView.narrow Border.detail">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Height" Value="150" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <!-- a question needs the room -->
+    <Style Selector="local|ConsoleView.narrow Border.detail.asking"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="16,14,16,12">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
+      <CheckBox x:Name="PollingBox" Grid.Column="1" Content="{x:Static local:Texts.ShowPolling}" IsChecked="{Binding ShowPolling}"
+                ToolTip.Tip="{x:Static local:Texts.ShowPollingTip}" />
+    </Grid>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" Spacing="6">
+      <TextBlock x:Name="ProblemText" Text="{Binding Problem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border x:Name="QuestionPanel" Classes="notice bad" CornerRadius="6" Padding="14,10"
+              IsVisible="{Binding Question, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding Pending}" Classes="bad mono" FontWeight="SemiBold" />
+          <TextBlock x:Name="QuestionText" Text="{Binding Question}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="CancelButton" Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Content="{x:Static local:Texts.SendAnyway}" Command="{Binding ConfirmCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding Question, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+        <TextBox x:Name="InputBox" Classes="mono" Text="{Binding Input}" Watermark=":33#" AutomationProperties.Name="{x:Static local:Texts.Command}" />
+        <Button Grid.Column="1" Content="{x:Static local:Texts.Send}" Command="{Binding SendCommand}" VerticalAlignment="Stretch" />
+      </Grid>
+      <TextBlock x:Name="HintText" Text="{Binding Hint}" Classes="dim" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Border Classes="detail" Classes.asking="{Binding Question, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+      <Panel>
+        <TextBlock Text="{x:Static local:Texts.NoLineSelected}" Classes="dim" TextWrapping="Wrap" Margin="14,10"
+                   IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}" />
+        <ScrollViewer Padding="14,10" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Selected.Title, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding Selected.Command, FallbackValue=''}" Classes="mono" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding Selected.Answer, FallbackValue=''}" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Selected.Duration, FallbackValue=''}" Classes="dim" FontSize="12" />
+            <ItemsControl x:Name="FieldList" ItemsSource="{Binding Selected.Fields, FallbackValue={x:Null}}" Margin="0,6,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="protocol:DecodedField">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,3">
+                    <TextBlock Text="{Binding Name}" Classes="dim" TextWrapping="Wrap" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Panel>
+    </Border>
+
+    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+      <Panel>
+        <TextBlock Text="{x:Static local:Texts.NoTraffic}" Classes="dim" TextWrapping="Wrap" Margin="14,10" IsVisible="{Binding !Lines.Count}" />
+        <ListBox x:Name="TrafficList" Classes="traffic" ItemsSource="{Binding Lines}" SelectedItem="{Binding Selected}" Background="Transparent"
+                 AutomationProperties.Name="{x:Static local:Texts.TrafficList}">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="local:TrafficLine">
+              <Grid ColumnDefinitions="100,3*,4*,5*" ColumnSpacing="10">
+                <TextBlock Text="{Binding Time}" Classes="dim mono" FontSize="13" />
+                <TextBlock Grid.Column="1" Text="{Binding Command}" Classes="mono" FontSize="13" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Answer}" Classes="mono" Classes.bad="{Binding IsBad}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Text="{Binding Summary}" Classes="dim" FontSize="13" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Border>
+  </DockPanel>
+</UserControl>

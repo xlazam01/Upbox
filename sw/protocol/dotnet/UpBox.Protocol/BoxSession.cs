@@ -93,6 +93,12 @@ public sealed class BoxSession : IDisposable
     /// </summary>
     public event Action<BoxSnapshot>? Changed;
 
+    /// <summary>
+    /// Every command that was sent, with its answer. Raised on the thread that talks to the box, so a handler must
+    /// return at once. An exception in it goes to the trace.
+    /// </summary>
+    public event Action<Traffic>? Exchanged;
+
     public BoxSettings Settings { get; }
 
     /// <summary>The state now. Reading it never waits.</summary>
@@ -329,12 +335,12 @@ public sealed class BoxSession : IDisposable
 
             // The port can be there before the firmware listens.
             int pings = 0;
-            while (c.Exchange(":25#", timing.CommandMs).Kind != ReplyKind.Ok)
+            while (Exchange(c, ":25#", timing.CommandMs, TrafficSource.Connection).Kind != ReplyKind.Ok)
             {
                 if (++pings == MaxFailures) return name + ": the device does not answer.";
             }
 
-            Reply answer = c.Exchange(":32#", timing.CommandMs, text => text != "OK"); // late answers to the pings
+            Reply answer = Exchange(c, ":32#", timing.CommandMs, TrafficSource.Connection, text => text != "OK"); // late answers to the pings
             if (!answer.IsAnswer) return name + ": the device does not say what it is.";
             BoxIdentity? identity = BoxIdentity.Parse(answer.Text, out string problem);
             if (identity == null)
@@ -431,8 +437,9 @@ public sealed class BoxSession : IDisposable
                 result = result with { Answer = more.Kind == ReplyKind.Value ? more.Text : "" };
             }
 
-            if (reply.Kind == ReplyKind.Ok && job.Command is ":22#" or ":31#")
-                throw new LostException(job.Command == ":22#" ? "The box restarts." : "The box waits for a firmware update.");
+            CommandRisk risk = reply.Kind == ReplyKind.Ok ? CommandInfo.RiskOf(job.Command) : CommandRisk.None;
+            if (risk == CommandRisk.Reboot) throw new LostException("The box restarts.");
+            if (risk == CommandRisk.Bootloader) throw new LostException("The box waits for a firmware update.");
         }
         catch (Exception e)
         {
@@ -470,17 +477,29 @@ public sealed class BoxSession : IDisposable
         return new(before.Connection, before.Address, identity, before.Problem, readings);
     }
 
+    /// <summary>The only way to the box, so that <see cref="Exchanged"/> misses nothing.</summary>
+    private Reply Exchange(Channel to, string command, int timeoutMs, TrafficSource source, Func<string, bool>? expect = null)
+    {
+        DateTimeOffset time = DateTimeOffset.UtcNow;
+        long start = clock.ElapsedMilliseconds;
+        Reply reply = new(ReplyKind.NoAnswer, ""); // also when the link breaks
+        try { return reply = to.Exchange(command, timeoutMs, expect); }
+        finally { Handlers.Raise(Exchanged, new(time, source, command, reply, (int)(clock.ElapsedMilliseconds - start))); }
+    }
+
     /// <summary>
     /// Sends a command once. Counts failed answers (HS-06) and identifies again when the box has forgotten us
     /// (HS-08) or when an answer went missing and the next one could be taken for it.
     /// </summary>
+    /// <param name="understands">For a poll. A command of the client takes any answer.</param>
     private Reply Ask(string command, Func<string, bool>? understands = null)
     {
         if (channel!.OutOfStep) IdentifyAgain();
 
         inFlight = true;
-        Reply reply = channel.Exchange(command, command.StartsWith(":23", StringComparison.Ordinal) ||
-            command.StartsWith(":55", StringComparison.Ordinal) ? timing.SlowCommandMs : timing.CommandMs);
+        Reply reply = Exchange(channel, command, command.StartsWith(":23", StringComparison.Ordinal) ||
+            command.StartsWith(":55", StringComparison.Ordinal) ? timing.SlowCommandMs : timing.CommandMs,
+            understands == null ? TrafficSource.Command : TrafficSource.Poll);
         if (understands != null && reply.Kind is ReplyKind.Value or ReplyKind.Ok && !understands(reply.Text))
         {
             channel.OutOfStep = true;
@@ -510,7 +529,7 @@ public sealed class BoxSession : IDisposable
     private void IdentifyAgain()
     {
         Reply answer;
-        while (!(answer = channel!.Exchange(":32#", timing.CommandMs, text => text.StartsWith("UPBOX,", StringComparison.Ordinal))).IsAnswer)
+        while (!(answer = Exchange(channel!, ":32#", timing.CommandMs, TrafficSource.Connection, text => text.StartsWith("UPBOX,", StringComparison.Ordinal))).IsAnswer)
             CountFailure();
 
         failures = 0;
