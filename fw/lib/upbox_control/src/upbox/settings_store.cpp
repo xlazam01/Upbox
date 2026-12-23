@@ -3,6 +3,8 @@
 
 #include <cstring>
 
+#include "upbox/profile.h"
+
 namespace upbox {
 
 namespace {
@@ -11,6 +13,10 @@ constexpr std::uint32_t kMagic = 0x53585055;  // "UPXS"
 constexpr std::uint8_t kFormat = 1;
 constexpr std::size_t kCrcAt = 12;
 constexpr int kAttempts = 3;
+
+// Entry of the loaded profile: revision u32, crc u32, modified u8, then the name.
+constexpr std::uint16_t kProfileEntry = 0xFF00;
+constexpr std::size_t kProfileFixed = 9;
 
 void put16(std::uint8_t* p, std::uint16_t v) {
   p[0] = static_cast<std::uint8_t>(v);
@@ -70,13 +76,13 @@ SettingsStore::Copy SettingsStore::read_copy(int scope, int copy, std::uint32_t&
 }
 
 void SettingsStore::load(Settings& settings) {
-  fault_ = false;
   for (int scope = 0; scope < 2; ++scope) {
+    fault_[scope] = false;
     std::uint32_t sequence[2] = {0, 0};
     const Copy a = read_copy(scope, 0, sequence[0]);
     const Copy b = read_copy(scope, 1, sequence[1]);
     if (a != Copy::kValid && b != Copy::kValid) {
-      if (a != Copy::kBlank || b != Copy::kBlank) fault_ = true;
+      if (a != Copy::kBlank || b != Copy::kBlank) fault_[scope] = true;
       continue;
     }
     int best = (a == Copy::kValid) ? 0 : 1;
@@ -87,7 +93,7 @@ void SettingsStore::load(Settings& settings) {
     sequence_[scope] = sequence[best];
     // record_ holds copy 1 now; read copy 0 again if that is the one.
     if (best == 0 && read_copy(scope, 0, sequence[0]) != Copy::kValid) {
-      fault_ = true;
+      fault_[scope] = true;
       continue;
     }
     decode(settings, static_cast<Scope>(scope));
@@ -97,30 +103,55 @@ void SettingsStore::load(Settings& settings) {
 void SettingsStore::decode(Settings& settings, Scope scope) const {
   const std::uint8_t* p = record_ + kHeader;
   const std::uint8_t* const end = p + get16(record_ + 6);
+  bool as_loaded = false;
   while (end - p >= 3) {
     const std::uint16_t number = get16(p);
     const std::size_t size = p[2];
     p += 3;
-    if (static_cast<std::size_t>(end - p) < size) return;
+    if (static_cast<std::size_t>(end - p) < size) break;
     Key key;
-    if (find_setting(number, key) && setting_def(key).scope == scope) {
+    if (number == kProfileEntry && scope == Scope::kProfile) {
+      ProfileInfo info;
+      if (size > kProfileFixed && size <= kProfileFixed + kMaxProfileName) {
+        info.revision = static_cast<std::int32_t>(get32(p));
+        info.crc = get32(p + 4);
+        std::memcpy(info.name, p + kProfileFixed, size - kProfileFixed);
+        if (info.revision > 0 && valid_text(info.name, 1, kMaxProfileName)) {
+          settings.profile = info;
+          as_loaded = p[8] == 0;
+        }
+      }
+    } else if (find_setting(number, key) && setting_def(key).scope == scope) {
       if (setting_def(key).type == Type::kText) {
         char text[kMaxText + 1];
         if (size <= kMaxText) {
           std::memcpy(text, p, size);
           text[size] = '\0';
-          settings.set_text(key, text);
+          as_loaded = settings.set_text(key, text) && as_loaded;
         }
       } else if (size == 4) {
-        settings.set_value(key, static_cast<std::int32_t>(get32(p)));
+        as_loaded = settings.set_value(key, static_cast<std::int32_t>(get32(p))) && as_loaded;
       }
     }
     p += size;
   }
+  // Firmware with more settings than the one that saved gets another CRC for the same profile.
+  if (as_loaded) settings.profile.crc = profile_crc(settings);
 }
 
 std::size_t SettingsStore::encode(const Settings& settings, Scope scope, std::uint32_t sequence) {
   std::uint8_t* p = record_ + kHeader;
+  const ProfileInfo& info = settings.profile;
+  if (scope == Scope::kProfile && info.revision != 0) {
+    const std::size_t length = std::strlen(info.name);
+    put16(p, kProfileEntry);
+    p[2] = static_cast<std::uint8_t>(kProfileFixed + length);
+    put32(p + 3, static_cast<std::uint32_t>(info.revision));
+    put32(p + 7, info.crc);
+    p[11] = profile_modified(settings) ? 1 : 0;
+    std::memcpy(p + 12, info.name, length);
+    p += 12 + length;
+  }
   for (std::size_t i = 0; i < kSettingCount; ++i) {
     const Key key = static_cast<Key>(i);
     const SettingDef& d = setting_def(key);
@@ -155,10 +186,29 @@ void SettingsStore::begin_scope(int scope) {
   step_ = Step::kWrite;
 }
 
+// Overwrites the header of the copy that was being written, which makes it a blank one.
+void SettingsStore::begin_erase(Result then) {
+  std::memset(record_, 0xFF, kPage);
+  size_ = kPage;
+  offset_ = 0;
+  attempts_ = 0;
+  erasing_ = true;
+  after_erase_ = then;
+  step_ = Step::kWrite;
+}
+
 void SettingsStore::start_save(const Settings& settings) {
   source_ = &settings;
+  profile_only_ = cancel_ = erasing_ = false;
   begin_scope(0);
 }
+
+void SettingsStore::start_save_profile(const Settings& settings) {
+  start_save(settings);
+  profile_only_ = true;
+}
+
+void SettingsStore::cancel_profile() { cancel_ = profile_only_ && step_ != Step::kIdle; }
 
 SettingsStore::Result SettingsStore::poll(std::uint32_t now_ms) {
   const int target = 1 - newest_[scope_];
@@ -171,6 +221,10 @@ SettingsStore::Result SettingsStore::poll(std::uint32_t now_ms) {
       return Result::kIdle;
     case Step::kWrite:
       if (failed) break;
+      if (cancel_ && !erasing_) {
+        begin_erase(Result::kCancelled);
+        return Result::kBusy;
+      }
       port_.start_write(address, record_ + offset_, chunk);
       step_ = Step::kWriting;
       return Result::kBusy;
@@ -201,8 +255,12 @@ SettingsStore::Result SettingsStore::poll(std::uint32_t now_ms) {
       step_ = Step::kWrite;
       return Result::kBusy;
     }
+    fault_[scope_] = true;
+    if (profile_only_ && !erasing_) {
+      begin_erase(Result::kFailed);
+      return Result::kBusy;
+    }
     step_ = Step::kIdle;
-    fault_ = true;
     return Result::kFailed;
   }
 
@@ -212,14 +270,22 @@ SettingsStore::Result SettingsStore::poll(std::uint32_t now_ms) {
     step_ = Step::kWrite;
     return Result::kBusy;
   }
+  if (erasing_) {
+    step_ = Step::kIdle;
+    return after_erase_;
+  }
+  if (cancel_) {
+    begin_erase(Result::kCancelled);
+    return Result::kBusy;
+  }
   newest_[scope_] = static_cast<std::uint8_t>(target);
   ++sequence_[scope_];
-  if (scope_ == 0) {
+  fault_[scope_] = false;
+  if (scope_ == 0 && !profile_only_) {
     begin_scope(1);
     return Result::kBusy;
   }
   step_ = Step::kIdle;
-  fault_ = false;
   return Result::kSaved;
 }
 

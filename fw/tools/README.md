@@ -5,8 +5,8 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 | Tool | Use |
 |---|---|
 | `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw` |
-| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. They restart the box and write Box Name. With the address of the simulator as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3 on run on a real box only with `--switch-outputs`: check first what is connected. |
-| `check_settings.py` | Compares the settings table with `docs/PROFILES.md` (CI) |
+| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. They restart the box, write Box Name, and load Rig Profiles; the settings are put back at the end, and a box without a profile then names "Before hwtest". With the address of the simulator as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3 on run on a real box only with `--switch-outputs`: check first what is connected. |
+| `check_settings.py` | Compares the settings table with `docs/PROFILES.md` and checks the CRC test vector in `sw/protocol/testdata` (CI) |
 | `cxx_flags.py` | Build script for PlatformIO: C++ flags and the RAM limit |
 
 ## Update a box over USB

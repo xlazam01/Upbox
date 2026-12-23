@@ -22,7 +22,8 @@ struct Rig {
   FakeBoard board;
   FakeOutputs switches;
   PowerOutputs outputs{switches, settings};
-  Session session{settings, store, outputs, board};
+  NoMotion motion;
+  Session session{settings, store, outputs, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -47,7 +48,7 @@ struct Rig {
 void test_identify() {
   FakeEeprom e;
   Rig r(e, false);
-  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#");
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");
 }
 
 void test_locked_until_identified() {
@@ -61,7 +62,7 @@ void test_locked_until_identified() {
   }
   ASK(r, ":zz#", "ERR,16#");
   TEST_ASSERT_EQUAL_INT(0, r.board.restarts);
-  ASK(r, ":32#:33#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#S,1,0,1,0#");
+  ASK(r, ":32#:33#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#S,1,0,1,0#");
   r.session.port_opened();
   ASK(r, ":33#", "ERR,16#");
 }
@@ -154,7 +155,7 @@ void test_host_leaves_during_a_save() {
   for (char c : std::string(":23#")) r.session.feed(static_cast<std::uint8_t>(c));
   TEST_ASSERT_FALSE(r.session.ready());
   r.session.port_opened();
-  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,0#");  // no stray OK#
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");  // no stray OK#
   TEST_ASSERT_EQUAL_STRING("Shed", Rig(e).settings.text(Key::box_name));
 }
 

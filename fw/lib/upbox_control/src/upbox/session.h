@@ -6,7 +6,9 @@
 #include <cstdint>
 
 #include "upbox/frame.h"
+#include "upbox/motion.h"
 #include "upbox/power_outputs.h"
+#include "upbox/reply.h"
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
 
@@ -32,28 +34,16 @@ class Board {
   ~Board() = default;
 };
 
-// One answer line, built without heap or printf.
-class Reply {
- public:
-  Reply& text(const char* s);
-  Reply& number(std::int32_t v);
-  Reply& hex(std::uint32_t v);
-  Reply& comma() { return text(","); }
-  const char* data() const { return buffer_; }
-  std::size_t size() const { return size_; }
-
- private:
-  char buffer_[160];
-  std::size_t size_ = 0;
-};
-
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), board_(board) {}
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, Motion& motion, Board& board)
+      : settings_(settings), store_(store), outputs_(outputs), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
   void port_opened();
+
+  // Nobody is at the other end now: a profile that is being stored is given up. May be called all the time.
+  void host_gone();
 
   // Feed bytes only while ready(): a command that is still working has not been answered yet.
   bool ready() const { return !saving_; }
@@ -69,6 +59,9 @@ class Session {
   void describe(const char* params);
   void get(const char* key);
   Error set(const char* params);
+  Error begin_load(const char* params);
+  Error commit_load(const char* params);  // kNone: the save has started
+  void active_profile();
   Error clear_error(const char* params);
   void power_outputs();
   Error switch_output(const char* params);
@@ -78,14 +71,19 @@ class Session {
   Settings& settings_;
   SettingsStore& store_;
   PowerOutputs& outputs_;
+  Motion& motion_;
   Board& board_;
   protocol::FrameParser parser_;
   bool identified_ = false;
   bool saving_ = false;
   bool answer_save_ = false;
-  bool unsaved_ = false;
+  bool unsaved_[2] = {false, false};  // [scope]
+  Settings loading_;                  // the profile that `:54` began
+  bool load_open_ = false;            // `:52` goes to loading_
+  bool saving_load_ = false;          // the save is that of `:55`
   Error sticky_ = Error::kNone;
   const char* refused_ = "";  // `:58#`
+  char unknown_key_[protocol::kMaxCommand + 1];
 };
 
 }  // namespace upbox

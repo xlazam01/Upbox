@@ -60,6 +60,7 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
   std::uint8_t last_marker() const override { return upbox::boot::last_marker(); }
 
   bool session_begun() override { return cdc_session_begun(); }
+  bool connected() const override { return cdc_connected() != 0; }
   std::size_t room() override { return cdc_tx_free(); }
   int read() override { return cdc_read(); }
 
