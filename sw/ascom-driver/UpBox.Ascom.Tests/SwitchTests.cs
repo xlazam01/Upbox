@@ -33,13 +33,13 @@ public sealed class SwitchTests : IDisposable
         };
         fake.Answers[":61,2,1#"] = fake.Answers[":61,2,0#"] = "OK";
 
-        shared = new SharedBox(() =>
+        shared = new SharedBox(_ =>
         {
             opened++;
             var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
             session.Add(Polls.PowerOutputs);
             return session;
-        });
+        }, new FakeChosenBox());
     }
 
     private string[] Switching => [.. fake.Sent.Where(c => c.StartsWith(":61", StringComparison.Ordinal))];
@@ -384,7 +384,7 @@ public sealed class SwitchTests : IDisposable
     public void The_simulator_switches_its_outputs()
     {
         using var simulator = new Simulator();
-        ISwitchV3 device = Device(new SharedBox(() => BoxSession.ForSimulator(simulator.Address)));
+        ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
         device.Connected = true;
 
         Assert.Equal(3, device.MaxSwitch);

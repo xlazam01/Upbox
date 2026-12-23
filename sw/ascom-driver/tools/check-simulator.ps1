@@ -3,61 +3,51 @@
 # Uses the registered driver through COM, as NINA does, against the UpBox simulator (fw/sim). No box is needed or used.
 #   powershell -ExecutionPolicy Bypass -File check-simulator.ps1 -Simulator <path of the simulator program>
 param([Parameter(Mandatory)] [string] $Simulator)
-$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\common.ps1"
 
-$progId = 'ASCOM.UpBox.Switch'
-$notImplemented = 0x80040400; $invalidValue = 0x80040401; $notConnected = 0x80040407
-$script:failed = 0
+$progId = $switchId
 
-function Check([string] $what, [bool] $ok) {
-    Write-Output "$(if ($ok) { 'PASS' } else { 'FAIL' })  $what"
-    if (-not $ok) { $script:failed++ }
+# Sends commands as the Control App would. The simulator takes one program at a time, so only while the driver is not connected.
+function Send-Box([int] $port, [string] $commands) {
+    $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
+    $bytes = [Text.Encoding]::ASCII.GetBytes(":32#$commands")
+    $tcp.GetStream().Write($bytes, 0, $bytes.Length)
+    Start-Sleep -Milliseconds 300
+    $tcp.Close()
 }
 
-function Get-ErrorCode([scriptblock] $call) {
-    try { $null = & $call; return 0 }
-    catch {
-        $e = $_.Exception
-        while ($e.InnerException) { $e = $e.InnerException }
-        return $e.HResult
+# A device that cannot be used must refuse both ways of connecting, with the reason.
+function Test-Refusal([string] $id, [string] $case, [string] $reason) {
+    $d = New-Object -ComObject $id
+    try {
+        $e = Get-Failure { Set-Property $d 'Connected' $true }
+        Check "$id, ${case}: $($e.Message)" ($e -and $e.Message.Contains($reason))
+        Check "$id, ${case}: Connected is false" (-not (Get-Property $d 'Connected'))
+        $d.Connect()
+        $script:late = $null
+        $null = Wait-Until { $script:late = Get-Failure { Get-Property $d 'Connecting' }; $script:late }
+        Check "$id, ${case}: Connect() ends with the same reason" ($script:late -and $script:late.Message -eq $e.Message)
     }
+    finally { Remove-Device $d }
 }
 
-function Wait-Until([scriptblock] $condition, [int] $seconds = 10) {
-    $end = (Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $end) { if (& $condition) { return $true }; Start-Sleep -Milliseconds 50 }
-    return $false
-}
-
-function Get-Server { Get-Process UpBox.Ascom.Server -ErrorAction SilentlyContinue }
-
+$profileStore = Open-Profile
 $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $Simulator).Path, '--port 0')
 $start.UseShellExecute = $false
 $start.RedirectStandardOutput = $true
 $sim = [Diagnostics.Process]::Start($start)
-$profileStore = New-Object -ComObject ASCOM.Utilities.Profile
-$profileStore.DeviceType = 'Switch'
 $device = $null
 try {
-    if (-not $profileStore.IsRegistered($progId)) { throw "$progId is not registered" }
-    if (Get-Server) { throw 'The driver is in use. Disconnect the other programs first.' }
     if ($sim.StandardOutput.ReadLine() -notmatch 'socket://127\.0\.0\.1:(\d+)') { throw 'The simulator does not start' }
     $port = [int] $Matches[1]
 
-    # Give output 2 a name, as the Control App would.
-    $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
-    $bytes = [Text.Encoding]::ASCII.GetBytes(':32#:52,po.2.name,Camera#')
-    $tcp.GetStream().Write($bytes, 0, $bytes.Length)
-    Start-Sleep -Milliseconds 300
-    $tcp.Close()
-
+    Send-Box $port ':52,po.2.name,Camera#'
+    $chosen = $profileStore.GetValue($progId, 'BoxSerial', '', '')
     $profileStore.WriteValue($progId, 'SimulatorAddress', "tcp://127.0.0.1:$port", '')
 
     $device = New-Object -ComObject $progId
     Check "$(8 * [IntPtr]::Size)-bit client: InterfaceVersion is 3" ($device.InterfaceVersion -eq 3)
-    # PowerShell itself turns an error of a COM property into $null
-    $maxSwitch = { [__ComObject].InvokeMember('MaxSwitch', 'GetProperty', $null, $device, $null) }
-    Check 'not connected: MaxSwitch throws NotConnected' ((Get-ErrorCode $maxSwitch) -eq $notConnected)
+    Check 'not connected: MaxSwitch throws NotConnected' ((Get-ErrorCode { Get-Property $device 'MaxSwitch' }) -eq $notConnected)
 
     $device.Connect()
     Check 'Connect() ends with Connecting = false and Connected = true' ((Wait-Until { -not $device.Connecting }) -and $device.Connected)
@@ -95,13 +85,42 @@ try {
     Check 'Connected = true connects again' $device.Connected
     $device.Connected = $false
     Check 'Connected = false disconnects' (-not $device.Connected)
+
+    # The other devices: each says at once what is missing.
+    $all = 'ObservingConditions', 'Focuser', 'Focuser2', 'Rotator', 'CoverCalibrator' | ForEach-Object { "ASCOM.UpBox.$_" }
+    $version = @{ 'ASCOM.UpBox.Focuser' = 4; 'ASCOM.UpBox.Focuser2' = 4; 'ASCOM.UpBox.Rotator' = 4 }
+    foreach ($id in $all) {
+        $other = New-Object -ComObject $id
+        $wanted = if ($version[$id]) { $version[$id] } else { 2 }
+        Check "$id is '$($other.Name)', InterfaceVersion $wanted" ((Get-Property $other 'InterfaceVersion') -eq $wanted)
+        Remove-Device $other
+    }
+
+    Test-Refusal $all[0] 'always' 'cannot read the Ambient Sensor yet'
+    Test-Refusal $all[1] 'not fitted' 'mot.1.fitted = 0'
+    Test-Refusal $all[2] 'not fitted' 'mot.2.fitted = 0'
+    Test-Refusal $all[3] 'not fitted' 'mot.2.fitted = 0'
+    Test-Refusal $all[4] 'not fitted' 'fp.fitted = 0'
+
+    Send-Box $port ':52,fp.fitted,1#:52,mot.1.fitted,1#:52,mot.2.fitted,1#'
+    Test-Refusal $all[1] 'fitted' 'cannot move a focuser yet'
+    Test-Refusal $all[2] 'fitted' 'cannot move a focuser yet'
+    Test-Refusal $all[3] 'role of a focuser' 'mot.2.role = 0'
+    Test-Refusal $all[4] 'fitted' 'cannot use a Flat Panel Cover yet'
+
+    Send-Box $port ':52,mot.2.role,1#'
+    Test-Refusal $all[2] 'role of a rotator' 'mot.2.role = 1'
+    Test-Refusal $all[3] 'fitted' 'cannot move a rotator yet'
+
+    Send-Box $port ':52,mot.2.role,0#:52,mot.3.fitted,1#'
+    Test-Refusal $all[3] 'on channel 3' 'no Extension Module'
+
+    Check 'the simulator did not become the remembered box' ($profileStore.GetValue($progId, 'BoxSerial', '', '') -eq $chosen)
 }
 finally {
-    if ($device) { $null = [Runtime.InteropServices.Marshal]::FinalReleaseComObject($device) }
-    if ($profileStore.IsRegistered($progId)) { $profileStore.DeleteValue($progId, 'SimulatorAddress', '') }
+    Remove-Device $device
+    $profileStore.DeleteValue($progId, 'SimulatorAddress', '')
     if (-not $sim.HasExited) { $sim.Kill() }
 }
 
-Check 'the driver process ends by itself' (Wait-Until { -not (Get-Server) } 15)
-if ($script:failed) { Write-Output "$script:failed failed"; exit 1 }
-Write-Output 'All passed'
+Complete-Check

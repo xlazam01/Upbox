@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// The connection handling is adapted from DeviceBase.cs of the AstroUniBoard ASCOM driver (GPL-3.0),
-// https://github.com/xlazam01/AstroUniBoard
 
-using System.Collections;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ASCOM;
@@ -17,187 +13,39 @@ namespace UpBox.Ascom;
 /// change, because NINA sequences store a switch by its number. A protected output is read-only.
 /// </summary>
 [ComVisible(true)]
-[Guid(Clsid)]
-[ProgId(ProgId)]
+[Guid(Devices.SwitchClsid)]
+[ProgId(Devices.SwitchProgId)]
 [ClassInterface(ClassInterfaceType.None)]
 [ComDefaultInterface(typeof(ISwitchV3))]
-public sealed class Switch : ISwitchV3, IDisposable
+public sealed class Switch : DeviceBase, ISwitchV3
 {
-    // Programs store these. They never change.
-    internal const string ProgId = "ASCOM.UpBox.Switch";
-    internal const string Clsid = "b50afeb6-22f0-4f5d-a148-e8c30afaddc1";
-
-    private const int ConnectTimeoutMs = 10000;
     private const int ReadBackTimeoutMs = 3000;
-
-    /// <summary>One use of the shared box, from connecting to disconnecting.</summary>
-    private sealed class Use(BoxSession session)
-    {
-        public readonly BoxSession Session = session;
-        public Task Ready = Task.CompletedTask;
-    }
-
-    private readonly SharedBox box;
-    private readonly object gate = new(); // use, connectError, disposed
-    private Use? use;
-    private DriverException? connectError;
-    private bool disposed;
 
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each output; also its lock
 
     internal Switch(SharedBox box)
+        : base(box)
     {
-        this.box = box;
-        Server.ObjectCreated();
     }
 
-    ~Switch() => LetGo();
+    public override string Name => "UpBox Switch";
 
-    public void Dispose()
-    {
-        LetGo();
-        GC.SuppressFinalize(this);
-    }
+    public override string Description => "UpBox Power Outputs";
 
-    private void LetGo()
-    {
-        lock (gate)
-        {
-            if (disposed) return;
-            disposed = true;
-        }
-
-        Disconnect();
-        Server.ObjectGone();
-    }
-
-    // ---------------------------------------------------------------- what it is
-
-    public string Name => "UpBox Switch";
-
-    public string Description => "UpBox Power Outputs";
-
-    public string DriverInfo => "UpBox ASCOM Driver " + DriverVersion + ". Open source, https://github.com/xlazam01/Upbox";
-
-    public string DriverVersion => typeof(Switch).Assembly.GetName().Version.ToString(2);
-
-    public short InterfaceVersion => 3;
-
-    public void SetupDialog() => Server.ShowAbout(DriverInfo);
+    public override short InterfaceVersion => 3;
 
     // ---------------------------------------------------------------- connection
 
-    public bool Connected
-    {
-        get
-        {
-            lock (gate) return use is { Ready.IsCompleted: true } && use.Session.Snapshot.IsConnected;
-        }
+    private protected override bool IsRead(BoxSnapshot now) => now.Get(Polls.PowerOutputs) != null && OutputSettings.AreRead(now);
 
-        set
-        {
-            if (!value) Disconnect();
-            else StartConnecting().GetAwaiter().GetResult();
-        }
-    }
-
-    public bool Connecting
-    {
-        get
-        {
-            lock (gate)
-            {
-                if (connectError != null) throw connectError;
-                return use is { Ready.IsCompleted: false };
-            }
-        }
-    }
-
-    public void Connect() => StartConnecting();
-
-    public void Disconnect()
-    {
-        lock (gate)
-        {
-            connectError = null;
-            if (use == null) return;
-            use = null;
-            box.Release();
-        }
-    }
-
-    private Task StartConnecting()
-    {
-        lock (gate)
-        {
-            if (disposed) throw new DriverException("This object was disposed.");
-            if (use != null) return use.Ready;
-            connectError = null;
-            Use mine;
-            try { mine = new Use(box.Acquire()); }
-            catch (Exception e) when (e is not DriverException) { throw new DriverException("Cannot connect to the UpBox: " + e.Message, e); }
-
-            use = mine;
-            return mine.Ready = Task.Run(() => WaitForBox(mine));
-        }
-    }
-
-    private void WaitForBox(Use mine)
-    {
-        var waited = Stopwatch.StartNew();
-        string? problem = null;
-        while (true)
-        {
-            lock (gate)
-            {
-                if (use != mine) throw new DriverException("Disconnected while connecting.");
-            }
-
-            BoxSnapshot now = mine.Session.Snapshot;
-            Reading<PowerOutputs>? outputs = now.Get(Polls.PowerOutputs);
-            if (now.IsConnected && outputs != null && OutputSettings.AreRead(now))
-            {
-                if (outputs.Value != null) return;
-                problem = BoxError.Describe(outputs.ErrorCode);
-                break;
-            }
-
-            if (waited.ElapsedMilliseconds > ConnectTimeoutMs)
-            {
-                problem = now.Problem ?? "The box does not answer.";
-                break;
-            }
-
-            Thread.Sleep(20);
-        }
-
-        var error = new DriverException("Cannot connect to the UpBox: " + problem);
-        lock (gate)
-        {
-            if (use == mine)
-            {
-                Disconnect();
-                connectError = error;
-            }
-        }
-
-        throw error;
-    }
+    private protected override string? WhyUnusable(BoxSession session, BoxSnapshot now) =>
+        now.Get(Polls.PowerOutputs) is { Value: null } refused ? BoxError.Describe(refused.ErrorCode) : null;
 
     /// <exception cref="NotConnectedException">Never connected, or the connection is lost at the moment.</exception>
     private (BoxSession Session, BoxSnapshot Now, IReadOnlyList<PowerOutput> Outputs) Box()
     {
-        BoxSession session;
-        lock (gate)
-        {
-            if (use is not { Ready.IsCompleted: true }) throw new NotConnectedException("The UpBox is not connected.");
-            session = use.Session;
-        }
-
-        BoxSnapshot now = session.Snapshot;
-        if (!now.IsConnected || now.Get(Polls.PowerOutputs)?.Value is not { } outputs)
-            throw new NotConnectedException("The connection to the UpBox is lost. " + now.Problem);
-        return (session, now, outputs.Outputs);
+        var (session, now) = ConnectedBox();
+        return now.Get(Polls.PowerOutputs)?.Value is { } outputs ? (session, now, outputs.Outputs) : throw Lost(now);
     }
 
     // ---------------------------------------------------------------- reading
@@ -222,7 +70,7 @@ public sealed class Switch : ISwitchV3, IDisposable
 
     public double SwitchStep(short id) => Constant(id, 1);
 
-    public IStateValueCollection DeviceState
+    public override IStateValueCollection DeviceState
     {
         get
         {
@@ -343,16 +191,4 @@ public sealed class Switch : ISwitchV3, IDisposable
                reading.Time <= done && reading.Value?.Outputs[output - 1].State == PowerOutputState.On != on)
             await Task.Delay(10).ConfigureAwait(false);
     }
-
-    // ---------------------------------------------------------------- actions and raw commands: #417
-
-    public ArrayList SupportedActions => [];
-
-    public string Action(string actionName, string actionParameters) => throw new ActionNotImplementedException(actionName);
-
-    public void CommandBlind(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBlind));
-
-    public bool CommandBool(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBool));
-
-    public string CommandString(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandString));
 }

@@ -122,6 +122,6 @@ public sealed class BoxSettings(BoxSession session)
         return new(result.Outcome, result.ErrorCode, fault, message);
     }
 
-    private static string? WhyNotText(string text) =>
+    internal static string? WhyNotText(string text) =>
         text.Any(c => c is < ' ' or > '~' or ',' or '#' or ':' or '|') ? "Only plain ASCII characters without , # : | are possible." : null;
 }

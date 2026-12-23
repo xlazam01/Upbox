@@ -104,6 +104,37 @@ public sealed class BoxSessionTests : IDisposable
     }
 
     [Fact]
+    public void Another_box_is_named_and_not_opened()
+    {
+        ports = [Port with { Name = "COM3", Serial = "51AB00000002" }];
+        Start(FakeBox.Serial);
+
+        Until(s => s.Problem != null);
+        Assert.Contains("serial number " + FakeBox.Serial + " is not on USB", session!.Snapshot.Problem);
+        Assert.Contains("51AB00000002 (COM3)", session.Snapshot.Problem);
+        Assert.Equal(0, box.Openings);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_session_that_stays_with_its_box_takes_no_other_one_when_it_connects_again(bool stays)
+    {
+        Connected();
+        if (stays) session!.StayWith(FakeBox.Serial);
+        box.Identity = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,1F";
+        Volatile.Write(ref ports, [Port with { Serial = "51AB00000002" }]);
+        box.Restart();
+        Until(s => s.Connection == ConnectionState.Disconnected);
+        Assert.Equal(!stays, session!.Snapshot.Problem!.Contains("Connect again"));
+
+        session.Connect();
+
+        Until(s => stays ? s.Problem?.Contains("not on USB") == true : s.IsConnected);
+        Assert.Equal(stays ? 1 : 2, box.Openings);
+    }
+
+    [Fact]
     public void A_port_in_use_is_named_with_its_likely_users()
     {
         box.OpenError = new LinkException(LinkFault.InUse, "COM5 is used by another program.");

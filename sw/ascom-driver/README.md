@@ -14,6 +14,25 @@ GPL-3.0-or-later. The LocalServer is adapted from the [AstroUniBoard](https://gi
 | ProgID | Interface | CLSID |
 |---|---|---|
 | `ASCOM.UpBox.Switch` | ISwitchV3 | `b50afeb6-22f0-4f5d-a148-e8c30afaddc1` |
+| `ASCOM.UpBox.ObservingConditions` | IObservingConditionsV2 | `3fe34c69-25d7-483f-9983-4c80cb294f32` |
+| `ASCOM.UpBox.Focuser` | IFocuserV4 | `c4966dc2-9878-485d-9c7c-5552b3c1cc5e` |
+| `ASCOM.UpBox.Focuser2` | IFocuserV4 | `af179f8a-3007-40dc-be7e-1edc2d52a640` |
+| `ASCOM.UpBox.Rotator` | IRotatorV4 | `8b911407-c1fa-4a93-88a0-646c81161773` |
+| `ASCOM.UpBox.CoverCalibrator` | ICoverCalibratorV2 | `cdf4110e-2f18-4364-bc49-b2a07d68b433` |
+
+They are in `Devices.cs` and never change, because programs store them.
+
+**Only the Switch works so far.** The others are registered, but connecting one always fails with the reason, so that none of them looks as if it worked:
+
+| Device | Not fitted when | Fitted: "This version of the driver cannot ... yet", until |
+|---|---|---|
+| ObservingConditions | - | #294 |
+| Focuser | `mot.1.fitted` = 0 | #370 |
+| Focuser2 | `mot.2.fitted` = 0, or `mot.2.role` = 1 | #370 |
+| Rotator | `mot.3.fitted` = 0, and `mot.2.fitted` = 0 or `mot.2.role` = 0. Also `mot.3.fitted` = 1 without an Extension Module | #372 |
+| CoverCalibrator | `fp.fitted` = 0 | #296 |
+
+The settings are read from the box at each connecting. All members other than the general ones throw `NotConnectedException`.
 
 ### Switch
 
@@ -34,9 +53,13 @@ A changed name or protection shows up within about a second, also while connecte
 
 ## Which box
 
-The first UpBox found on USB. There is no setup dialog yet (#360, #364).
+The first UpBox that a device connects to is remembered by its serial number, and from then on the driver uses only that one, on any USB port and with any Rig Profile. If it is not there, connecting fails after 10 s with its serial number and those of the devices with the same USB ID that are plugged in instead. They are not opened.
 
-For developers, the value `SimulatorAddress` of `ASCOM.UpBox.Switch` in the ASCOM Profile, for example `tcp://127.0.0.1:8732`, makes the driver use the [simulator](../../fw/sim/README.md) and no USB port. It is read when the first program connects.
+To change to another box, disconnect all UpBox devices, press the setup button of any of them and answer *Yes*. The next box found is remembered then, so plug in only that one. The full setup dialog is #364.
+
+The serial number is the value `BoxSerial` of `ASCOM.UpBox.Switch` in the ASCOM Profile, shared by all devices. `/unregserver` removes it.
+
+For developers, the value `SimulatorAddress` of `ASCOM.UpBox.Switch` in the ASCOM Profile, for example `tcp://127.0.0.1:8732`, makes the driver use the [simulator](../../fw/sim/README.md) and no USB port. It is read when the first program connects. A simulator is never remembered as the box.
 
 ## Register
 
@@ -49,8 +72,8 @@ UpBox.Ascom.Server.exe /unregserver
 
 Both ask for administrator rights. `/regserver` writes, and `/unregserver` removes:
 
-- in `HKLM\SOFTWARE\Classes`, for 32-bit and 64-bit programs: `ASCOM.UpBox.Switch`, `CLSID\{B50AFEB6-22F0-4F5D-A148-E8C30AFADDC1}`, `AppID\{F3850973-AC82-4C10-8359-AE3D4E8AF8FA}` and `AppID\UpBox.Ascom.Server.exe`
-- in the ASCOM Profile: `ASCOM.UpBox.Switch` under the Switch drivers
+- in `HKLM\SOFTWARE\Classes`, for 32-bit and 64-bit programs: the ProgID and `CLSID\{...}` of each device in the table above, `AppID\{F3850973-AC82-4C10-8359-AE3D4E8AF8FA}` and `AppID\UpBox.Ascom.Server.exe`
+- in the ASCOM Profile: each ProgID under the drivers of its type
 
 The registration holds the path of the program, so register again after moving it. The log is `%LOCALAPPDATA%\UpBox\ascom-driver.log`.
 
@@ -62,5 +85,6 @@ dotnet test sw/ascom-driver/UpBox.Ascom.Tests
 
 With the driver registered:
 
-- `tools/check-simulator.ps1 -Simulator <program>` uses it through COM against the simulator.
+- `tools/check-simulator.ps1 -Simulator <program>` uses all devices through COM against the simulator. Run it with the 32-bit PowerShell (`C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe`) too.
+- `tools/check-box.ps1` checks with a real box that it is remembered and found again, and that no other one is used. It switches nothing.
 - `tools/registry-snapshot.ps1 <file>` before `/regserver` and after `/unregserver` shows whether anything stays behind.
