@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Adapted from DeviceBase.cs of the AstroUniBoard ASCOM driver (GPL-3.0), https://github.com/xlazam01/AstroUniBoard
+
+using System.Collections;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using ASCOM;
+using ASCOM.DeviceInterface;
+using UpBox.Protocol;
+
+namespace UpBox.Ascom;
+
+/// <summary>What all ASCOM devices of the box share: what they are, and their use of the one connection.</summary>
+[ComVisible(true)]
+[ClassInterface(ClassInterfaceType.None)]
+public abstract class DeviceBase : IDisposable
+{
+    /// <summary>One use of the shared box, from connecting to disconnecting.</summary>
+    private sealed class Use(BoxSession session)
+    {
+        public readonly BoxSession Session = session;
+        public Task Ready = Task.CompletedTask;
+    }
+
+    private readonly SharedBox box;
+    private readonly object gate = new(); // use, connectError, disposed
+    private Use? use;
+    private DriverException? connectError;
+    private bool disposed;
+
+    private protected DeviceBase(SharedBox box)
+    {
+        this.box = box;
+        Server.ObjectCreated();
+    }
+
+    ~DeviceBase() => LetGo();
+
+    public void Dispose()
+    {
+        LetGo();
+        GC.SuppressFinalize(this);
+    }
+
+    private void LetGo()
+    {
+        lock (gate)
+        {
+            if (disposed) return;
+            disposed = true;
+        }
+
+        Disconnect();
+        Server.ObjectGone();
+    }
+
+    // ---------------------------------------------------------------- what it is
+
+    public abstract string Name { get; }
+
+    public abstract string Description { get; }
+
+    public abstract short InterfaceVersion { get; }
+
+    public abstract IStateValueCollection DeviceState { get; }
+
+    public string DriverInfo => "UpBox ASCOM Driver " + DriverVersion + ". Open source, https://github.com/xlazam01/Upbox";
+
+    public string DriverVersion => typeof(DeviceBase).Assembly.GetName().Version.ToString(2);
+
+    public void SetupDialog() => Server.ShowSetup(DriverInfo, box);
+
+    // ---------------------------------------------------------------- connection
+
+    public bool Connected
+    {
+        get
+        {
+            lock (gate) return use is { Ready.IsCompleted: true } && use.Session.Snapshot.IsConnected;
+        }
+
+        set
+        {
+            if (!value) Disconnect();
+            else StartConnecting().GetAwaiter().GetResult();
+        }
+    }
+
+    public bool Connecting
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (connectError != null) throw connectError;
+                return use is { Ready.IsCompleted: false };
+            }
+        }
+    }
+
+    public void Connect() => StartConnecting();
+
+    public void Disconnect()
+    {
+        lock (gate)
+        {
+            connectError = null;
+            if (use == null) return;
+            use = null;
+            box.Release();
+        }
+    }
+
+    /// <summary>Whether everything that the device needs from the snapshot of a connected box has been read.</summary>
+    private protected virtual bool IsRead(BoxSnapshot now) => true;
+
+    /// <summary>
+    /// Null if the device can be used with this box, otherwise why not. Then connecting fails with that reason, so that
+    /// a device never looks usable when it is not. It may wait for the box.
+    /// </summary>
+    private protected abstract string? WhyUnusable(BoxSession session, BoxSnapshot now);
+
+    /// <summary>The reason of a device whose function is not in this driver yet.</summary>
+    private protected static string NotBuilt(string what) => "This version of the driver cannot " + what + " yet.";
+
+    private protected static NotConnectedException NotConnected() => new("The UpBox is not connected.");
+
+    /// <exception cref="NotConnectedException">Never connected, or the connection is lost at the moment.</exception>
+    private protected (BoxSession Session, BoxSnapshot Now) ConnectedBox()
+    {
+        BoxSession session;
+        lock (gate)
+        {
+            if (use is not { Ready.IsCompleted: true }) throw NotConnected();
+            session = use.Session;
+        }
+
+        BoxSnapshot now = session.Snapshot;
+        if (!now.IsConnected) throw Lost(now);
+        return (session, now);
+    }
+
+    private protected static NotConnectedException Lost(BoxSnapshot now) => new("The connection to the UpBox is lost. " + now.Problem);
+
+    private Task StartConnecting()
+    {
+        lock (gate)
+        {
+            if (disposed) throw new DriverException("This object was disposed.");
+            if (use != null) return use.Ready;
+            connectError = null;
+            Use mine;
+            try { mine = new Use(box.Acquire()); }
+            catch (Exception e) when (e is not DriverException) { throw new DriverException("Cannot connect to the UpBox: " + e.Message, e); }
+
+            use = mine;
+            return mine.Ready = Task.Run(() => Connect(mine));
+        }
+    }
+
+    private void Connect(Use mine)
+    {
+        DriverException error;
+        try
+        {
+            BoxSnapshot now = WaitForBox(mine);
+            string? problem = WhyUnusable(mine.Session, now);
+            if (problem == null)
+            {
+                box.Remember(mine.Session, now);
+                return;
+            }
+
+            error = new DriverException("Cannot connect the " + Name + ": " + problem);
+        }
+        catch (DriverException e) { error = e; }
+        catch (Exception e) { error = new DriverException("Cannot connect to the UpBox: " + e.Message, e); }
+
+        Log.Write(error.Message);
+        lock (gate)
+        {
+            if (use == mine)
+            {
+                Disconnect();
+                connectError = error;
+            }
+        }
+
+        throw error;
+    }
+
+    private BoxSnapshot WaitForBox(Use mine)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            lock (gate)
+            {
+                if (use != mine) throw new DriverException("Disconnected while connecting.");
+            }
+
+            BoxSnapshot now = mine.Session.Snapshot;
+            if (now.IsConnected && IsRead(now)) return now;
+            if (waited.ElapsedMilliseconds > box.ConnectTimeoutMs)
+            {
+                string chosen = box.ChosenSerial;
+                throw new DriverException("Cannot connect to the UpBox: " + (now.Problem ?? "The box does not answer.") +
+                    (chosen == "" ? "" : " The driver only uses the box " + chosen + ". To use another one, open the setup of this device."));
+            }
+
+            Thread.Sleep(20);
+        }
+    }
+
+    // ---------------------------------------------------------------- actions and raw commands: #417
+
+    public ArrayList SupportedActions => [];
+
+    public string Action(string actionName, string actionParameters) => throw new ActionNotImplementedException(actionName);
+
+    public void CommandBlind(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBlind));
+
+    public bool CommandBool(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBool));
+
+    public string CommandString(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandString));
+}
