@@ -62,10 +62,15 @@ def test_leaves_other_paths_to_martinlaza(path):
     assert any("MartinLaza merges" in w for w in c.blockers(pull(paths=["sw/a.cs", path]), "abc", 0))
 
 
-def test_only_what_martinlaza_must_merge_is_not_counted():
+def test_only_what_waits_for_martinlaza_is_not_counted():
     def waits(**changed):
-        return c.waits_for_martinlaza(c.blockers(pull(**changed), "abc", 1))
-    assert waits(paths=["cad/a.step"])
+        pr = pull(**changed)
+        return c.waits_for_martinlaza(c.blockers(pr, "abc", 1), c.areas_of_files([f["path"] for f in pr["files"]]))
+    protocol = ["fw/src/main.cpp", "docs/PROTOCOL.md"]
+    assert waits(paths=protocol)
+    assert not waits(paths=protocol, comments=[mark("spec", "fail")])
+    assert not waits(paths=protocol, statusCheckRollup=[{"conclusion": "FAILURE"}])
+    assert waits(paths=["cad/a.step"], comments=[])
     assert not waits(comments=[mark("spec"), mark("acceptance", "needs-bench")])
     assert not waits(statusCheckRollup=[])
 
