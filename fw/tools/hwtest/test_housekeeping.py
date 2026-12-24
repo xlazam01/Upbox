@@ -15,8 +15,11 @@ def housekeeping(box):
 
 
 def test_housekeeping(box):
-    time.sleep(0.3)  # the inside air is read right after a start
+    until = time.monotonic() + 3  # after a start, the inside air takes 0.3 s and the MCU temperature 1.7 s
     fields = housekeeping(box)
+    while (fields[1] == "" or fields[7] == "") and time.monotonic() < until:
+        time.sleep(0.1)
+        fields = housekeeping(box)
     assert -100 <= int(fields[1]) <= 850
     assert 3200 <= int(fields[2]) <= 3440  # +3V3 is 3.22 to 3.42 V (REQ-LP)
     assert fields[3:6] == ["", "", ""] and fields[9:] == ["", "", ""]

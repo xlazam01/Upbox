@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace upbox {
+
+// The scan of the output currents, 92 us each: the ring holds 44 ms, and the fast check takes the newest 1.1 ms.
+constexpr std::size_t kAdcScans = 478, kAdcNewest = 12;
+constexpr std::size_t kAdcSamples = 4;  // summed in one value of a scan
 
 // The MCU's internal reference in µV. `reference_cal` is the factory's 12-bit reading of it at VDDA = 3.0 V. It never
 // changes, so the interrupt that reads the currents need not do this division.

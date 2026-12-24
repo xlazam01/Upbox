@@ -178,8 +178,8 @@ void test_outputs_switch() {
 }
 
 void test_adc_sums_to_voltage() {
-  // 312 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
-  constexpr std::uint32_t n = 1248;
+  // The whole ring at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
+  constexpr std::uint32_t n = upbox::kAdcScans * upbox::kAdcSamples;
   constexpr std::uint32_t reference = upbox::adc_reference_uv(1638);
   TEST_ASSERT_EQUAL_UINT32(1200000, reference);
   TEST_ASSERT_EQUAL_UINT32(3000000, upbox::adc_reference_uv(4095));  // the largest reading
@@ -634,7 +634,7 @@ void test_the_short_recorded_on_the_prototype() {
   int ms = 0;
   for (const auto& now : kRecord) {
     if (r.switches.on != 7) break;
-    r.load(2, now[0] * 100 / 8);  // the mean of the 8 newest scans, of which one has the pulse
+    r.load(2, now[0] * 100 / static_cast<int>(upbox::kAdcNewest));  // the mean: one of the newest scans has the pulse
     sample(r, 2, now[0] * 100);
     sample(r, 3, now[1] * 100);
     r.board.power = now[2] != 0;

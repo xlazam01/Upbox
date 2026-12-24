@@ -42,7 +42,7 @@ static_assert(ns(kProbeSampling) >= 1129);        // for a source of 15 kOhm (RE
 static_assert(ns(kSampling) >= 4000);             // for VREFINT, DS13560
 static_assert(ns(kTemperatureSampling) >= 5000);  // DS13560
 // One result is the sum of 4 samples, each with 12.5 more cycles for the conversion.
-constexpr std::size_t result_ns(std::size_t sampling) { return 4 * ns(sampling + 25); }
+constexpr std::size_t result_ns(std::size_t sampling) { return kAdcSamples * ns(sampling + 25); }
 constexpr std::size_t kScanNs = result_ns(kSampling) * std::size(kChannels);  // 92 us: 10870 scans per second
 // The current pulses of a short that takes 12 V down last only 60 us, and FW-10 has to see them: no scan may be longer
 // than the one its rule was tested with (#326).
@@ -54,10 +54,10 @@ constexpr std::uint32_t kPauseMs = 333;
 // be as long as a pulse of 60 us.
 constexpr std::size_t kSlowNs = std::max(kSlowReadings * result_ns(kProbeSampling), result_ns(kTemperatureSampling));
 static_assert(kSlowNs <= 45000);
-constexpr std::size_t kScans = 478;  // 44 ms, as FW-10 and PROTOCOL say
+constexpr std::size_t kScans = kAdcScans;  // 44 ms, as FW-10 and PROTOCOL say
 static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
-constexpr std::size_t kNewest = 11;
-static_assert(kNewest * kScanNs >= 1000000);  // a reader every millisecond misses none
+constexpr std::size_t kNewest = kAdcNewest;
+static_assert(kNewest * kScanNs >= 1060000);  // a reader every millisecond misses none, also if it is 60 us late
 // The oldest sample, with the scan in progress, a pause, and 50 us for the instructions of the pause.
 static_assert((kNewest + 1) * kScanNs + kSlowNs + 50000 <= 1500000);
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
@@ -320,7 +320,7 @@ bool filled() { return ring[kScans - 1][kReference] != 0; }
 
 bool read_supply_mv(std::int32_t& mv) {
   if (!running() || !filled()) return false;
-  mv = adc_supply_mv(sum(kReference, 0, kScans), kScans * 4, reference_uv);
+  mv = adc_supply_mv(sum(kReference, 0, kScans), kScans * kAdcSamples, reference_uv);
   return true;
 }
 

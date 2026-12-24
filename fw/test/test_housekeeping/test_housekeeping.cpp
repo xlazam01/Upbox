@@ -153,7 +153,7 @@ void test_mcu_temperature_without_a_factory_point() {
 
 void test_supply_from_the_reference() {
   constexpr std::uint32_t reference = adc_reference_uv(1638);  // 1.2 V
-  constexpr std::uint32_t samples = 312 * 4;                   // the ring of the ADC scan
+  constexpr std::uint32_t samples = kAdcScans * kAdcSamples;
   TEST_ASSERT_EQUAL_INT32(3000, adc_supply_mv(1638 * samples, samples, reference));
   TEST_ASSERT_INT32_WITHIN(1, 3300, adc_supply_mv(1489 * samples, samples, reference));
   TEST_ASSERT_INT32_WITHIN(1, 1200, adc_supply_mv(4095 * samples, samples, reference));  // full range
