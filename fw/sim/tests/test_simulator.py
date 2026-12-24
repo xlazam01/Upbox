@@ -127,6 +127,34 @@ def test_the_dew_probes_come_and_go(start):
         assert box.do(":65#") == "D,2,0,0,0,0,-400,0,0,0,0,1250"
 
 
+def test_the_inside_air_and_the_mcu(start):  # SN-15
+    sim = start("--speed", 10)
+    with UpBox(sim.address) as box:
+        until(box, "H,350,3300,,,,0,250,400,,,", command=":40#")
+        assert box.do(":33#") == "S,1,0,1,0"
+        sim.line("mcu 61.7")
+        sim.line("inside 50.3 12.5")
+        until(box, "H,617,3300,,,,10,503,125,,,", command=":40#")
+        assert box.do(":33#") == "S,1,0,101,0"
+        box.do(":52,box.warn_temp,510#")
+        assert box.do(":40#") == "H,617,3300,,,,0,503,125,,,"
+        assert box.do(":33#") == "S,1,0,41,0"  # the setting is not saved
+        assert box.do(":63#") == "I,1,12000,1520,"  # 25.3 K warmer copper: 0.31 % more than 1515.5 mA
+        box.do(":52,box.warn_temp,500#")
+        sim.line("inside none")
+        until(box, "H,617,3300,,,,0,,,,,", command=":40#")
+        assert box.do(":33#") == "S,1,0,41,0"
+        assert box.do(":63#") == "I,1,12000,1515,"
+        slowest = 0
+        for _ in range(100):
+            begin = time.perf_counter()
+            box.do(":40#")
+            slowest = max(slowest, time.perf_counter() - begin)
+        assert slowest < 0.02  # FW-61, with the sensor missing
+        sim.line("inside -12.5 0")
+        until(box, "H,617,3300,,,,0,-125,0,,,", command=":40#")
+
+
 def until(box, wanted, timeout=5, command=":60#"):
     """The answer to `command` becomes `wanted`; returns how many seconds that took."""
     since = time.monotonic()

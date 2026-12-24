@@ -9,7 +9,7 @@ namespace upbox {
 
 namespace {
 
-constexpr std::uint32_t kCapabilities = 1U << 4;  // profiles (PROTOCOL, `:32#`)
+constexpr std::uint32_t kCapabilities = 1U << 3 | 1U << 4;  // sensors and profiles (PROTOCOL, `:32#`)
 
 // Exactly eight upper-case hex digits.
 bool parse_crc(const char* text, std::uint32_t& crc) {
@@ -100,6 +100,7 @@ std::uint32_t Session::flags() const {
   if (board_.safe_mode()) f |= 1U << 5;
   if (unsaved_[0] || unsaved_[1]) f |= 1U << 6;
   if (profile_modified(settings_)) f |= 1U << 7;
+  if (inside_air_hot()) f |= 1U << 8;
   if (!board_.crystal_ok()) f |= 1U << 9;
   return f;
 }
@@ -109,7 +110,7 @@ void Session::run(int number, const char* params) {
 
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
-    case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 56:
+    case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 40: case 46: case 50: case 56:
     case 57: case 58: case 60: case 63: case 65: case 90:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
@@ -146,6 +147,8 @@ void Session::run(int number, const char* params) {
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
       return answer(clear_error(params));
+    case 40:
+      return housekeeping();
     case 46:
       return answer(Reply().text("R,").hex(board_.reset_flags()).comma().number(board_.last_marker())
                         .comma().number(board_.safe_mode() ? 1 : 0));
@@ -255,6 +258,31 @@ void Session::ambient() {
   AirReading air;
   if (!ambient_.read(air)) return answer(Error::kNoSensor);
   answer(Reply().text("W,2,").number(air.temperature).comma().number(air.humidity).comma().number(air.dew_point));
+}
+
+// Without a reading there is no warning.
+bool Session::inside_air_hot() const {
+  InsideAir air;
+  return inside_air_.read(air) && air.temperature > settings_.value(Key::box_warn_temp);
+}
+
+// `H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,<drv2>,<drv3>`. The motor drivers
+// are not read yet, so their fields are empty.
+void Session::housekeeping() {
+  Reply r;
+  std::int32_t value;
+  r.text("H,");
+  if (mcu_.temperature(value)) r.number(value);
+  r.comma();
+  if (mcu_.supply(value)) r.number(value);
+  r.text(",,,,").hex((board_.crystal_ok() ? 0U : 1U << 3) | (inside_air_hot() ? 1U << 4 : 0U)).comma();
+  InsideAir air;
+  if (inside_air_.read(air)) {
+    r.number(air.temperature).comma().number(air.humidity);
+  } else {
+    r.comma();
+  }
+  answer(r.text(",,,"));
 }
 
 void Session::get(const char* name) {

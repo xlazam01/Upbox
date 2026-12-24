@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace upbox {
+
+// The scan of the output currents, 92 us each: the ring holds 44 ms, and the fast check takes the newest 1.1 ms.
+constexpr std::size_t kAdcScans = 478, kAdcNewest = 12;
+constexpr std::size_t kAdcSamples = 4;  // summed in one value of a scan
 
 // The MCU's internal reference in µV. `reference_cal` is the factory's 12-bit reading of it at VDDA = 3.0 V. It never
 // changes, so the interrupt that reads the currents need not do this division.
@@ -15,6 +20,14 @@ constexpr std::uint32_t adc_reference_uv(std::uint16_t reference_cal) {
 // reference. `reference_sum` is not 0.
 constexpr std::int32_t adc_uv(std::uint32_t sum, std::uint32_t reference_sum, std::uint32_t reference_uv) {
   return static_cast<std::int32_t>(std::uint64_t{sum} * reference_uv / reference_sum);
+}
+
+// The supply of the ADC in mV, from the sum of `samples` 12-bit readings of the internal reference. `reference_sum` is
+// not 0.
+constexpr std::int32_t adc_supply_mv(std::uint32_t reference_sum, std::uint32_t samples, std::uint32_t reference_uv) {
+  const std::uint64_t part = std::uint64_t{reference_sum} * 1000;
+  // At most 3.0e6 * 4095 * 1912 = 2.3e13.
+  return static_cast<std::int32_t>((std::uint64_t{reference_uv} * 4095 * samples + part / 2) / part);
 }
 
 }  // namespace upbox

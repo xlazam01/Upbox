@@ -9,6 +9,8 @@
 #include "upbox/dew_probe.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
+#include "upbox/inside_air.h"
+#include "upbox/mcu.h"
 #include "upbox/motion.h"
 #include "upbox/power_outputs.h"
 #include "upbox/reply.h"
@@ -43,9 +45,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 class Session {
  public:
   Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, const InputMeter& input,
-          const AmbientReader& ambient, const ProbePort& probes, Motion& motion, Board& board)
+          const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          const McuPort& mcu, Motion& motion, Board& board)
       : settings_(settings), store_(store), outputs_(outputs), input_(input), ambient_(ambient), probes_(probes),
-        motion_(motion), board_(board) {}
+        inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
   void port_opened();
@@ -77,6 +80,8 @@ class Session {
   void input();
   void dew_channels();
   void ambient();
+  void housekeeping();
+  bool inside_air_hot() const;
   std::uint32_t flags() const;
 
   Settings& settings_;
@@ -85,6 +90,8 @@ class Session {
   const InputMeter& input_;
   const AmbientReader& ambient_;
   const ProbePort& probes_;
+  const InsideAirReader& inside_air_;
+  const McuPort& mcu_;
   Motion& motion_;
   Board& board_;
   protocol::FrameParser parser_;

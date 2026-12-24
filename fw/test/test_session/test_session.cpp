@@ -9,6 +9,8 @@
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
+#include "../support/fake_inside_air.h"
+#include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "upbox/session.h"
@@ -31,7 +33,10 @@ struct Rig {
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
   FakeProbes probes;
-  Session session{settings, store, outputs, input, ambient, probes, motion, board};
+  FakeInsideAir air_sensor;
+  InsideAirReader inside_air{air_sensor};
+  FakeMcu mcu;
+  Session session{settings, store, outputs, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -56,7 +61,7 @@ struct Rig {
 void test_identify() {
   FakeEeprom e;
   Rig r(e, false);
-  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");
 }
 
 void test_locked_until_identified() {
@@ -70,7 +75,7 @@ void test_locked_until_identified() {
   }
   ASK(r, ":zz#", "ERR,16#");
   TEST_ASSERT_EQUAL_INT(0, r.board.restarts);
-  ASK(r, ":32#:33#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#S,1,0,1,0#");
+  ASK(r, ":32#:33#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#S,1,0,1,0#");
   r.session.port_opened();
   ASK(r, ":33#", "ERR,16#");
 }
@@ -163,7 +168,7 @@ void test_host_leaves_during_a_save() {
   for (char c : std::string(":23#")) r.session.feed(static_cast<std::uint8_t>(c));
   TEST_ASSERT_FALSE(r.session.ready());
   r.session.port_opened();
-  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");  // no stray OK#
+  ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");  // no stray OK#
   TEST_ASSERT_EQUAL_STRING("Shed", Rig(e).settings.text(Key::box_name));
 }
 
@@ -261,6 +266,56 @@ void test_dew_probes() {
   ASK(r, ":33#", "S,1,0,0,0#");  // a missing probe is no fault
 }
 
+void test_housekeeping() {
+  FakeEeprom e;
+  Rig r(e);
+  const auto run = [&r](std::uint32_t ms) {
+    for (; ms > 0; --ms) r.inside_air.poll(r.now++, true);
+  };
+  ASK(r, ":40#", "H,412,3301,,,,0,,,,,#");  // the inside air is not read yet
+  r.air_sensor.set(-15, 455);
+  run(50);
+  ASK(r, ":40#", "H,412,3301,,,,0,-15,455,,,#");
+  ASK(r, ":40,1#", "ERR,7#");
+  r.mcu.tenths = -3;
+  ASK(r, ":40#", "H,-3,3301,,,,0,-15,455,,,#");
+  r.mcu.temperature_known = false;
+  ASK(r, ":40#", "H,,3301,,,,0,-15,455,,,#");
+  r.mcu.supply_known = false;
+  ASK(r, ":40#", "H,,,,,,0,-15,455,,,#");
+  r.board.crystal = false;
+  ASK(r, ":40#:33#", "H,,,,,,8,-15,455,,,#S,1,0,201,0#");
+  r.air_sensor.fitted = false;
+  run(5050);
+  ASK(r, ":40#", "H,,,,,,8,,,,,#");
+}
+
+void test_the_temperature_warning_follows_its_setting() {
+  FakeEeprom e;
+  Rig r(e);
+  const auto air = [&r](int temperature) {
+    r.air_sensor.set(temperature, 200);
+    for (int ms = 0; ms < 5050; ++ms) r.inside_air.poll(r.now++, true);
+  };
+  air(500);  // the default limit, not above it
+  ASK(r, ":40#:33#", "H,412,3301,,,,0,500,200,,,#S,1,0,1,0#");
+  air(501);
+  ASK(r, ":40#:33#", "H,412,3301,,,,10,501,200,,,#S,1,0,101,0#");
+  ASK(r, ":52,box.warn_temp,501#:23#:33#", "OK#OK#S,1,0,1,0#");  // at once
+  ASK(r, ":52,box.warn_temp,300#:23#:33#", "OK#OK#S,1,0,101,0#");
+  r.board.crystal = false;
+  ASK(r, ":40#:33#", "H,412,3301,,,,18,501,200,,,#S,1,0,301,0#");
+  r.board.crystal = true;
+  r.mcu.tenths = 1250;  // has no limit
+  air(300);
+  ASK(r, ":40#:33#", "H,1250,3301,,,,0,300,200,,,#S,1,0,1,0#");
+  air(700);
+  ASK(r, ":33#", "S,1,0,101,0#");
+  r.air_sensor.fitted = false;  // what is not measured is not warned about
+  air(700);
+  ASK(r, ":40#:33#", "H,1250,3301,,,,0,,,,,#S,1,0,1,0#");
+}
+
 void test_unknown_and_malformed_commands() {
   FakeEeprom e;
   Rig r(e);
@@ -320,6 +375,8 @@ int main() {
   RUN_TEST(test_input_that_is_not_measured);
   RUN_TEST(test_ambient);
   RUN_TEST(test_dew_probes);
+  RUN_TEST(test_housekeeping);
+  RUN_TEST(test_the_temperature_warning_follows_its_setting);
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);
   RUN_TEST(test_cut_commands_do_nothing);
