@@ -48,7 +48,7 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 | Micro-Fit (2×1 / 2×2 / 2×3) | the 43025 plug body + 0.25 per side: 4.3 / 7.4 / 10.4 wide, 7.4 tall, centred 3.77 above the board top (the terminal rows) | — |
 | Micro-Fit latch | 4.4 wide notch, centred, up to 11.8 above the board top. The 2×1 window is narrower than the notch, so it is one straight 4.3 wide slot up to there | — |
 
-- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø10.5 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder, and MartinLaza asked for 10.5 so that they go in easily. Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. On the front the block behind the wall carries the floor; the hole stays tight for 0.6 mm and then opens to Ø5.8. On the back a Ø12.5 collar, 0.7 mm tall on the inner face, carries it (0.8 thick) and stays 0.3 mm clear of the board's edge. Printed face down, the floor is a ring 2.6 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
+- **Jack holes are stepped, the floor flush with the jack's nose.** A Ø10.5 step from the outside takes the plug body: both the 3.5 and 2.5 mm plugs are 9.0 mm across at the shoulder, and MartinLaza asked for 10.5 so that they go in easily. Its floor sits level with the face of the nose, so the plug seats on the jack itself and clicks in. The first print had the floor 0.45 mm (Ambient Sensor: 0.2 mm) in front of the nose, and the plugs did not click in (MartinLaza, 2026-12-23). The nose ends 1.55 mm behind the outer face on the front and 1.3 mm on the back, so the floor is on the next 0.2 mm layer: 1.6 on the front (`JACK_FLOOR`), 1.4 on the back (`JACK_FLOOR_BACK`). It never stands in front of the nose. The block behind the wall carries the floor; the hole stays tight for 0.6 mm (0.8 on the back) and then opens to Ø5.8. Printed face down, the floor is a ring 2.6 mm wide, held only at its outer edge, so it needs support (see White labels, step 3).
 
   ![Section through a Dew Probe jack: the step's floor is level with the nose](jack_section.png)
 
@@ -59,19 +59,21 @@ The board top sits 6.44 mm below the tube's centre: 27.36 / 2 − 7.24 (board.to
 
 ## Board slot, pockets and latch hoods
 
-On both fronts (MartinLaza, 2026-12-23), to hold the board's edge, stop light leaking out round the connectors, and cover the latch holes. The back does not have them.
+On both fronts (MartinLaza, 2026-12-23) and the back (2026-12-24), to hold the board's edge, stop light leaking out round the connectors, and cover the latch holes. The back's own pockets are under [Back](#back).
 
 - **Block.** 4.0 mm thick on the inner face, inside the tube end: 5.5 mm with the wall (2.0 at first; MartinLaza asked for more). Below the board it is 3.0, because the connectors' pegs start at 3.25. It is as wide as the connectors need (93.2 mm above the board, 86 below) and clears the tube's rails and screw bosses by 0.5 mm or more. The outer face did not move, so the plugs seat as before. Making the wall itself thicker would push every plug further out.
-- **Slot.** The board's front edge sits 3.0 mm deep under the upper part and 2.0 over the lip. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. Only connectors stand within 5 mm of the board's front edge, so nothing else meets the block.
+- **Slot.** The board's front edge sits 3.0 mm deep under the upper part and 2.0 over the lip. The slot is 2.2 high for the 1.51 board (0.3 below, 0.4 above), because the tube's own slot sets the board's height. Its floor is 0.3 short of the edge, so only the crush ribs touch the board. Only connectors stand within 5 mm of the board's front edge, so nothing else meets the block; at the back edge the LEDs do, and have their own pocket.
 - **Pockets.** Each Micro-Fit and RCA body sits in a pocket with 0.25 per side (0.34 over the Micro-Fit housings). The Dew Probe jacks' noses sit in round holes, their wider bodies in a pocket behind them.
 - **Latch hoods.** A closed box over each Micro-Fit header, 4.4 wide inside (4.3 over a 2x1), up to 11.8 above the board top. The header's latch catch is 2.9 to 3.4 mm in, so the plug's latch arm has 3.6 mm or more behind it. It is closed at the back, 0.4 mm over the housing, and one part with the front (MartinLaza, 2026-12-23). VERIFY with a plug: it must latch and release.
 
-- **Putting it on.** The hoods' back walls stand 1.0 mm lower than the latch ramps, so a front does not go on straight. Do it before the board goes into the tube:
+- **Putting it on.** The hoods' back walls stand 1.0 mm lower than the latch ramps, so a panel does not go on straight. Front first, before the board goes into the tube:
   1. Micro-Fit front: hold it square, lift it 1.1 to 1.2 mm, and move it on until the hoods are past the ramps. RCA front: put it on the RCA barrels and tilt it 8 to 10°, so that its inside is up, and move it on past the ramps.
   2. About 3.7 mm before the end the ramps are passed: let it down level, then push it home. The board enters the slot only now.
-  3. Slide the board with its front into the tube. The front comes off the same way, so take it out of the tube together with the board.
+  3. Slide the board with its front into the tube.
+  4. **The back goes on last, and needs the board 3 mm towards it**, because its skirt must still be clear of the tube while it is lifted. Seat the front on the tube, then pull the board back by 3 mm (its edge then stands 2 mm out of the tube's back end). Hold the back square, lift it 1.1 to 1.2 mm, and move it on over the ramps. About 7 mm before the tube end let it down level, then push it home: it takes the board with it into the front's slot.
+  5. To open the box, take the back off first: pull it out with the board by 3 mm, lift it over the ramps, and then slide the front out with the board.
 
-  Both paths were stepped through in the model without contact. The RCA holes are Ø8.7 only for the first 0.9 mm and Ø9.3 behind, so that the barrels allow the tilt.
+  All three paths were stepped through in the model without contact, the back's also with the tube and the board 3 mm back. The RCA holes are Ø8.7 only for the first 0.9 mm and Ø9.3 behind, so that the barrels allow the tilt.
 
 ![Section through Stepper Channel 2: board in the slot, hood over the latch](latch_section.png)
 
@@ -112,7 +114,7 @@ To print (OrcaSlicer):
 5. The preview must show two changes, at 0.6 and 0.8. Purge the white until it is clean.
 6. Look at the first layer before going on: the centre of A is the smallest. If a centre is missing, stop there, clean the bed and start again.
 
-Sliced in OrcaSlicer 1.9.3 with the Voron 0.2R2 profile (back with either front): two changes, at 0.6 and 0.8, letters open. All 9 letter centres of a back and front plate are in both face layers of the G-code, with first layer lines of 0.4 and of 0.5. With the recess floors painted (normal manual, snug), support is on every layer from 0.2 to 1.4, still two changes. The back and RCA front were test printed on 2026-12-23; the deeper jack recesses came out of that. The fronts with the board slot are not printed yet.
+Sliced in OrcaSlicer 1.9.3 with the Voron 0.2R2 profile (back with either front): two changes, at 0.6 and 0.8, letters open. All 9 letter centres of a back and front plate are in both face layers of the G-code, with first layer lines of 0.4 and of 0.5. With the recess floors painted (normal manual, snug), support is on every layer from 0.2 to 1.4, still two changes. The back and RCA front were test printed on 2026-12-23; the deeper jack recesses came out of that. The panels with the board slot are not printed yet.
 
 - **Font:** Franklin Gothic Demi Cond, 6.0 mm caps (`LABEL_FONT`; it comes with Microsoft Office). Strokes are about 1.3 wide. The smallest centre, in A, is a 1.2 × 2.4 mm triangle. Letters of one code stand 0.85 apart or more, codes at least 2.4, so they do not run together.
 - **Place:** 1.5 mm above the opening's rim. USB and 12V sit right above their own lower openings (MartinLaza); the rest share one row above the latch notches.
@@ -165,6 +167,9 @@ Edges are chosen by the print orientation, as print-check advises: edges along t
 | USB-C (`USB`) | J2 TYPE-C-31-M-12 | 9.34 × 3.59, R1.5 round the 8.94 × 3.19 shell in the 0.4 skin, behind a 12.3 × 6.5 R2 overmold step 1.1 deep | 1.735 |
 | Power and status LEDs (no label) | D1903, D1901 (D1902 shows through the USB-C opening) | Ø1.2 pinholes | 0.64 |
 
+- **Pockets behind the wall**, as on the fronts: 0.3 round the XT60 and USB-C shells, 0.2 beside the Ambient Sensor jack's body. The LEDs stand 2.2 to 4.2 mm from the tube end, so they share a pocket of their own. It runs into the USB-C pocket, so the red LED still shows there; 0.8 mm of wall parts it from the jack.
+
+  ![The back from inside](back_inside.png)
 - **USB-C: shell-tight, with an overmold step.** The receptacle face sits 0.3 mm inside the tube end, so 1.8 mm behind the outer face. A shell-sized hole through the whole wall would hold the overmold out by that much and the plug would not seat. The 12.3 × 6.5 step (a typical overmold) lets the overmold within 0.7 mm of the receptacle face; the shell window fits round the shell in the skin. VERIFY with the cables in use: a plug whose overmold must touch the receptacle will not seat fully. Large overmolds (15 × 8) do not fit. The web between the step and the lower screw countersink is 1.2 mm (2.0 mm to the Ø4.2 hole).
 - **Labels.** Codes, see [White labels](#white-labels). O2 and O1 stand 0.7 mm off their windows, away from each other, and 12V 0.9 mm in from the screw; the others are centred.
 - **LED pinholes, not light pipes.** D1903 (power) and D1901 (green status) each get a Ø1.2 pinhole level with the LED, 0.64 above the board top, 2.2 mm in front of its side. D1902 (red status) sits at the USB-C opening's edge and shows through it. The LEDs are 2.0 mm apart, so Ø1.2 leaves 0.8 mm (two nozzle widths) between the holes and 1.1 mm to the USB-C opening. The holes get no rim chamfer: a C0.3 would cut those webs to 0.2. The glow is dim and sideways, which suits a dark observing site. ADR 0006 and REQ-IO planned light pipes in the upper row instead; those would need a light pipe part.
