@@ -9,6 +9,7 @@
 #include "../support/example_profile.h"
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
 #include "upbox/profile.h"
 #include "upbox/session.h"
@@ -33,7 +34,9 @@ struct Rig {
   FakeOutputs switches;
   PowerOutputs outputs{switches, settings};
   FakeMotion motion;
-  Session session{settings, store, outputs, motion, board};
+  FakeInput sensors;
+  InputMeter input{sensors, settings};
+  Session session{settings, store, outputs, input, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {

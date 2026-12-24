@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Reads the INA226 at the input again and again: is 12 V there, and how much current flows?
+#pragma once
+
+#include <cstdint>
+
+#include "upbox/input.h"
+
+namespace upbox {
+
+class Ina226Port {
+ public:
+  enum class State : std::uint8_t { kDone, kBusy, kFailed };
+  virtual void start_read(std::uint8_t reg, std::uint8_t data[2]) = 0;  // the data must stay until the end
+  virtual State state() = 0;
+
+ protected:
+  ~Ina226Port() = default;
+};
+
+class SupplyReader {
+ public:
+  explicit SupplyReader(Ina226Port& port) : port_(port) {}
+
+  bool input_seen() const { return input_seen_; }  // the last voltage read was good and showed 12 V
+
+  bool sample(InputSample& s) const {
+    if (measured_) s = sample_;
+    return measured_;
+  }
+
+  // True while it uses the bus. `may_start`: nobody else is using it. The INA226 measures by itself, in its state
+  // after a power-on: 1.1 ms for each of the two values, without a mean.
+  bool poll(std::uint32_t now_ms, bool may_start) {
+    if (step_ == Step::kIdle) {
+      if (may_start && now_ms - since_ms_ >= wait_ms_) read(Step::kBus, kBusVoltage);
+      return step_ != Step::kIdle;
+    }
+    const Ina226Port::State s = port_.state();
+    if (s == Ina226Port::State::kBusy) return true;
+    const auto value = static_cast<std::uint16_t>(data_[0] << 8 | data_[1]);
+    const bool ok = s == Ina226Port::State::kDone;
+    if (step_ == Step::kBus) {
+      input_seen_ = ok && input_mv(value) >= kPresentMv;
+      if (ok) {
+        bus_ = value;
+        read(Step::kShunt, kShuntVoltage);
+        return true;
+      }
+      wait_ms_ = kRetryMs;
+    } else {
+      // Also after a failure: input_seen() is true then, and must not get old. Clearing it instead would look like a
+      // loss of 12 V to PowerOutputs.
+      wait_ms_ = kPeriodMs;
+    }
+    measured_ = ok;
+    if (ok) sample_ = {static_cast<std::int16_t>(value), bus_};
+    since_ms_ = now_ms;
+    step_ = Step::kIdle;
+    return false;
+  }
+
+ private:
+  static constexpr std::uint8_t kShuntVoltage = 0x01;
+  static constexpr std::uint8_t kBusVoltage = 0x02;
+  static constexpr std::int32_t kPresentMv = 9000;  // below the lowest switch-off level of the input, 9.51 V
+  static constexpr std::uint32_t kPeriodMs = 100;
+  static constexpr std::uint32_t kRetryMs = 3000;  // while the INA226 does not answer
+
+  enum class Step : std::uint8_t { kIdle, kBus, kShunt };
+
+  void read(Step step, std::uint8_t reg) {
+    port_.start_read(reg, data_);
+    step_ = step;
+  }
+
+  Ina226Port& port_;
+  std::uint8_t data_[2] = {};
+  Step step_ = Step::kIdle;
+  std::uint16_t bus_ = 0;
+  InputSample sample_ = {};
+  bool measured_ = false;
+  bool input_seen_ = false;
+  std::uint32_t since_ms_ = 0;
+  std::uint32_t wait_ms_ = 0;
+};
+
+}  // namespace upbox

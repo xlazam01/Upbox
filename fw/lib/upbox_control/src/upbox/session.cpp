@@ -110,7 +110,7 @@ void Session::run(int number, const char* params) {
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
     case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 56:
-    case 57: case 58: case 60:
+    case 57: case 58: case 60: case 63:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -177,6 +177,8 @@ void Session::run(int number, const char* params) {
       return answer(switch_output(params));
     case 62:
       return answer(clear_output(params));
+    case 63:
+      return input();
     default:
       return answer(Error::kUnknownCommand);
   }
@@ -212,6 +214,22 @@ protocol::Error Session::switch_output(const char* params) {
 protocol::Error Session::clear_output(const char* params) {
   if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
   return outputs_.clear(params[0] - '0');
+}
+
+// `I,<state>,<mV>,<mA>,<last_trip>`. The box never latches its input yet, so there is no last trip. Safe mode leaves
+// the state empty too: it does not know whether 12 V is there.
+void Session::input() {
+  Reply r;
+  r.text("I,");
+  if (!board_.safe_mode()) r.number(board_.power_good() ? 1 : 0);
+  r.comma();
+  std::int32_t mv, ma;
+  if (input_.read(mv, ma)) {
+    r.number(mv).comma().number(ma);
+  } else {
+    r.comma();
+  }
+  answer(r.comma());
 }
 
 void Session::get(const char* name) {
