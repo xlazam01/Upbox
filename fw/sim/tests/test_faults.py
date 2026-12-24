@@ -281,11 +281,13 @@ def test_a_damaged_copy(saved_twice, copy, name, fault):  # FW-57, FW-58
 
 def test_lines_for_later_issues_are_accepted_and_wrong_ones_are_not(start):
     sim = start()
-    good = ["load 1 1600", "short 2", "load 2 100", "ambient -5.5 80", "ambient none", "probe 1 3.25", "probe 4 none"]
+    good = ["load 1 1600", "short 2", "load 2 100", "ambient -5.5 80", "ambient none", "probe 1 3.25", "probe 4 none", "inside 45 10",
+            "inside none", "mcu 60"]
     bad = ["silent on", "garbage off off", "nohash 1", "delay", "delay -1", "delay 60001", "delay 5x", "unplug now",
            "replug 1", "powercut 1", "12v", "12v -1", "12v 30001", "12v 12.0", "eeprom a", "eeprom c bad",
            "eeprom a good", "ambient 5", "ambient 5 101", "ambient nan 50", "ambient x 50", "probe 0 5", "probe 5 5",
-           "probe 1", "probe 1 126", "probe none"]
+           "probe 1", "probe 1 126", "probe none", "ambient", "ambient none 1", "inside", "inside 20", "inside 126 5",
+           "inside none 1", "mcu", "mcu none", "mcu 126"]
     with UpBox(sim.address) as box:
         lines(sim, box, *good, *bad)
         assert box.do(":60#").startswith("P,3,1,")

@@ -82,7 +82,7 @@ public static class StatusTexts
         [BoxFlags.SafeMode] = "It is explained at the top of this page.",
         [BoxFlags.SettingsNotSaved] = "They work now, but they are lost at power-off until you save them.",
         [BoxFlags.ProfileChanged] = "The settings in use differ from the Rig Profile as it was loaded.",
-        [BoxFlags.TemperatureWarning] = "The air in the box, its processor or a motor driver is too hot. The values are under \"" + HousekeepingSection + "\".",
+        [BoxFlags.TemperatureWarning] = "The air in the box or a motor driver is too hot. The values are under \"" + HousekeepingSection + "\".",
         [BoxFlags.CrystalStopped] = "The box runs from its internal clock, which is less exact. If this stays after a restart, the box needs repair.",
     };
 

@@ -129,7 +129,7 @@ The rule is one direction of dependency: **protocol → control → drivers → 
 |---|---|
 | Timer interrupt per motor | Step pulses (TIM3, TIM4, TIM1) |
 | 1 kHz interrupt | Current trips, light short, dew PWM edges |
-| ADC with DMA | Continuous scan. PC4 and PC5 are channels 17 and 18, which the configurable sequencer cannot reach, so the fixed one is used |
+| ADC with DMA | Continuous scan of the three output currents and VREFINT. Every 333 ms it pauses for about 50 µs to read one slow channel: Dew Probe 1, Dew Probe 2 or the MCU temperature. PC4 and PC5 are channels 17 and 18, which the configurable sequencer cannot reach, so the fixed one is used |
 | Main loop | USB, I²C state machines, control at 10 Hz, storage |
 
 No I²C transfer blocks the loop. The drivers of a dead device give up and retry every few seconds.
