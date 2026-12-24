@@ -18,9 +18,10 @@ constexpr std::uint8_t kVrefint = 13;
 // The fixed sequencer converts in ascending channel order, whatever the order of configuration. The configurable
 // one cannot reach channels 15 to 18. A new channel goes in here and its pin into kPins. A scan of 8 channels
 // still runs at 2.9 kHz.
-constexpr std::uint8_t kChannels[] = {pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kVrefint,
+constexpr std::uint8_t kChannels[] = {pins::kDewProbe2AdcChannel, pins::kDewProbe1AdcChannel,
+                                      pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kVrefint,
                                       pins::kIsPo32AdcChannel};
-constexpr pins::Pin kPins[] = {pins::kIsPo31, pins::kIsPo6Base, pins::kIsPo32};
+constexpr pins::Pin kPins[] = {pins::kDewProbe2, pins::kDewProbe1, pins::kIsPo31, pins::kIsPo6Base, pins::kIsPo32};
 
 constexpr bool ascending() {
   for (std::size_t i = 1; i < std::size(kChannels); ++i) {
@@ -30,9 +31,13 @@ constexpr bool ascending() {
 }
 static_assert(ascending());
 
-constexpr std::size_t kScans = 256;
-constexpr std::size_t kNewest = 6;  // 1.04 ms at 5780 scans/s, so a reader every millisecond misses none.
-// With the scan in progress the oldest sample is 1.21 ms old. More channels need fewer scans: 1.5 ms is the limit.
+// One result takes 43.25 µs, see start(), so there are 3850 scans per second. More channels need fewer scans.
+constexpr std::size_t kScanNs = 43250 * std::size(kChannels);
+constexpr std::size_t kScans = 170;  // 44 ms, as FW-10 and PROTOCOL say
+static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
+constexpr std::size_t kNewest = 4;
+static_assert(kNewest * kScanNs >= 1000000);        // a reader every millisecond misses none
+static_assert((kNewest + 1) * kScanNs <= 1500000);  // the oldest sample, with the scan in progress
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
 
 ADC_HandleTypeDef hadc;
@@ -50,7 +55,7 @@ bool slot_of(std::uint8_t channel, std::size_t& slot) {
   return false;
 }
 
-// Of `count` scans in the ring from `first` on. All 256 sum to at most 256 * 4 * 4095 = 4.2e6.
+// Of `count` scans in the ring from `first` on. All 170 sum to at most 170 * 4 * 4095 = 2.8e6.
 std::uint32_t sum(std::size_t slot, std::size_t first, std::size_t count) {
   std::uint32_t s = 0;
   for (std::size_t i = 0; i < count; ++i) s += ring[(first + i) % kScans][slot];
@@ -144,6 +149,22 @@ bool read_peak_uv(std::uint8_t channel, std::int32_t& uv) {
   std::uint32_t peak = 0;
   for (std::size_t i = 0; i < kNewest; ++i) peak = std::max<std::uint32_t>(peak, ring[(first + i) % kScans][slot]);
   uv = adc_uv(peak * kNewest, reference_sum, *VREFINT_CAL_ADDR);
+  return true;
+}
+
+bool read_raw(std::uint8_t channel, std::uint16_t& mean, std::uint16_t& lowest, std::uint16_t& highest) {
+  std::size_t slot;
+  if (!running() || !slot_of(channel, slot)) return false;
+  std::uint32_t total = 0;
+  lowest = 0xFFFF;
+  highest = 0;
+  for (const auto& scan : ring) {
+    const std::uint16_t v = scan[slot];
+    total += v;
+    lowest = std::min(lowest, v);
+    highest = std::max(highest, v);
+  }
+  mean = static_cast<std::uint16_t>((total + kScans / 2) / kScans);
   return true;
 }
 

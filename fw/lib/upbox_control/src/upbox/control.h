@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "upbox/ambient.h"
+#include "upbox/dew_probe.h"
 #include "upbox/input.h"
 #include "upbox/motion.h"
 #include "upbox/power_outputs.h"
@@ -33,13 +34,13 @@ class HostPort {
 class Control {
  public:
   Control(EepromPort& eeprom, PowerOutputPort& outputs, const InputPort& input, const AmbientReader& ambient,
-          HostPort& host, Board& board)
+          const ProbePort& probes, HostPort& host, Board& board)
       : host_(host),
         board_(board),
         store_(eeprom),
         outputs_(outputs, settings_),
         input_(input, settings_),
-        session_(settings_, store_, outputs_, input_, ambient, motion_, board) {}
+        session_(settings_, store_, outputs_, input_, ambient, probes, motion_, board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs.
   void start();

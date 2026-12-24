@@ -10,6 +10,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
+#include "../support/fake_probes.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
 
@@ -47,7 +48,8 @@ struct Rig {
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
-  Control control{eeprom, switches, input, ambient, host, board};
+  FakeProbes probes;
+  Control control{eeprom, switches, input, ambient, probes, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}

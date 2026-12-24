@@ -35,6 +35,6 @@ dfu-util -d 0483:df11 -S <serial> -a 0 -s 0x08000000:leave -D fw/.pio/build/g0b1
 
 To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b1_hang` the same way. Its main loop hangs 20 s after a start, once: the box then restarts in safe mode (`:46#` has bit 5 of `reset_flags`). Flash the normal image again afterwards.
 
-`pio run -d fw -e g0b1_scanrate` measures how often the ADC samples every channel: some seconds after a start, `:32#` has the scans per second behind the firmware version (`FW0.1.0+5780`). They are counted against the crystal.
+`pio run -d fw -e g0b1_scanrate` measures how often the ADC samples every channel: some seconds after a start, `:32#` has the scans per second behind the firmware version (`FW0.1.0+3853`). They are counted against the crystal.
 
 With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).
