@@ -48,6 +48,30 @@ function Open-Profile {
     return $store
 }
 
+# Starts a simulator of its own on a free port, and returns the process and the port.
+function Open-Simulator([string] $path) {
+    $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $path).Path, '--port 0')
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardInput = $true
+    $process = [Diagnostics.Process]::Start($start)
+    if ($process.StandardOutput.ReadLine() -notmatch 'socket://127\.0\.0\.1:(\d+)') {
+        if (-not $process.HasExited) { $process.Kill() }
+        throw 'The simulator does not start'
+    }
+    return $process, [int] $Matches[1]
+}
+
+# Sends commands as the Control App would. The simulator takes one program at a time, so only while the driver is not connected.
+function Send-Box([int] $port, [string] $commands) {
+    $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
+    $bytes = [Text.Encoding]::ASCII.GetBytes(":32#$commands")
+    $tcp.GetStream().Write($bytes, 0, $bytes.Length)
+    Start-Sleep -Milliseconds 300
+    $tcp.Close()
+}
+
 function Complete-Check {
     Check 'the driver process ends by itself' (Wait-Until { -not (Get-Server) } 15)
     if ($script:failed) { Write-Output "$script:failed failed"; exit 1 }
