@@ -5,6 +5,7 @@
 #include <random>
 #include <string>
 
+#include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
@@ -26,7 +27,9 @@ struct Rig {
   FakeInput sensors;
   InputMeter input{sensors, settings};
   NoMotion motion;
-  Session session{settings, store, outputs, input, motion, board};
+  FakeAmbient sensor;
+  AmbientReader ambient{sensor};
+  Session session{settings, store, outputs, input, ambient, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -217,6 +220,28 @@ void test_input_that_is_not_measured() {
   ASK(r, ":63#", "I,,,,#");
 }
 
+void test_ambient() {
+  FakeEeprom e;
+  Rig r(e);
+  const auto run = [&r](std::uint32_t ms) {
+    for (; ms > 0; --ms) r.ambient.poll(r.now++, true);
+  };
+  ASK(r, ":90#", "ERR,14#");  // not read yet
+  r.sensor.set(48, 870);
+  run(100);
+  ASK(r, ":90#", "W,2,48,870,28#");  // the example of sw/protocol
+  ASK(r, ":90,1#", "ERR,7#");
+  r.sensor.set(-200, 500);
+  run(5100);
+  ASK(r, ":90#", "W,2,-200,500,-278#");
+  r.sensor.plugged = false;
+  run(60000);
+  ASK(r, ":90#:33#", "ERR,14#S,1,0,1,0#");  // a rejection, so not in the status
+  r.sensor.plugged = true;
+  run(5100);
+  ASK(r, ":90#", "W,2,-200,500,-278#");
+}
+
 void test_unknown_and_malformed_commands() {
   FakeEeprom e;
   Rig r(e);
@@ -274,6 +299,7 @@ int main() {
   RUN_TEST(test_input);
   RUN_TEST(test_input_on_usb_power);
   RUN_TEST(test_input_that_is_not_measured);
+  RUN_TEST(test_ambient);
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);
   RUN_TEST(test_cut_commands_do_nothing);

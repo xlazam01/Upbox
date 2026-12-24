@@ -8,6 +8,7 @@
 #include "drivers/adc_scan.h"
 #endif
 
+#include "drivers/ambient_sensor.h"
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
 #include "drivers/inside_air.h"
@@ -33,6 +34,8 @@ constexpr std::size_t kMarkerPrefix = sizeof "UPBOX-IMG:" - 1;
 
 upbox::Supply supply;
 upbox::InsideAir inside_air;
+upbox::AmbientSensorPort ambient_port;
+upbox::AmbientReader ambient(ambient_port);
 
 class InputSensors final : public upbox::InputPort {
  public:
@@ -55,7 +58,7 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
     while (!cdc_tx_idle() && HAL_GetTick() - since < 100) cdc_poll();
     HAL_Delay(20);  // the Host reads the answer before the port goes away
     if (into == Restart::kBootloader) {
-      if (safe_mode()) upbox::i2c::start();
+      if (safe_mode()) upbox::i2c::internal.start();
       upbox::expander::release_outputs();
     }
     cdc_stop();
@@ -94,10 +97,12 @@ BaseUnit board;
 upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
 InputSensors input;
-upbox::Control control(eeprom, outputs, input, board, board);
+upbox::Control control(eeprom, outputs, input, ambient, board, board);
 
-// True while one of them uses the I2C bus. `may_start`: nobody else does.
+// True while one of them uses the internal I2C bus. `may_start`: nobody else does.
 bool poll_sensors(std::uint32_t now_ms, bool may_start) {
+  // Each time, because most of its work is on its own bus.
+  if (ambient.poll(now_ms, may_start && !supply.on_bus() && !inside_air.on_bus())) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
   return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start);
 }
@@ -122,7 +127,7 @@ int main() {
 
   upbox::boot::mark(Marker::kStorage);
   if (!upbox::boot::safe_mode()) {
-    upbox::i2c::start();
+    upbox::i2c::internal.start();
     upbox::expander::release_outputs();
   }
   control.start();
@@ -135,7 +140,8 @@ int main() {
     cdc_poll();
 
     upbox::boot::mark(Marker::kLoopSession);
-    // One user of the I2C bus at a time: the sensors are read while no save runs, and no command starts meanwhile.
+    // One user of the internal I2C bus at a time: the sensors are read while no save runs, and no command starts
+    // meanwhile.
     const bool bus_taken = !upbox::boot::safe_mode() && poll_sensors(HAL_GetTick(), control.bus_idle());
     control.poll(HAL_GetTick(), !bus_taken);
 

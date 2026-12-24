@@ -38,9 +38,6 @@ struct InputCalibration {
 // warm as the inside air plus the heating of the current itself. `air`: 0.1 °C.
 std::int32_t input_ma(std::int16_t shunt, const InputCalibration& calibration, std::int32_t air);
 
-// Temperature in 0.1 °C from the first three bytes of an SHT40 measurement. False if their checksum is wrong.
-bool sht40_temperature(const std::uint8_t data[3], std::int32_t& tenths);
-
 class InputMeter {
  public:
   InputMeter(const InputPort& port, const Settings& settings) : port_(port), settings_(settings) {}

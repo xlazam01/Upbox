@@ -3,7 +3,7 @@
 #pragma once
 
 #include "platform/i2c_bus.h"
-#include "upbox/input.h"
+#include "upbox/sht40.h"
 
 namespace upbox {
 
@@ -19,21 +19,21 @@ class InsideAir {
   // True while it uses the bus, which is free while the sensor measures. `may_start`: nobody else is using it.
   bool poll(std::uint32_t now_ms, bool may_start) {
     if (on_bus()) {
-      const i2c::State s = i2c::state();
+      const i2c::State s = i2c::internal.state();
       if (s == i2c::State::kBusy) return true;
       const bool ok = s == i2c::State::kDone;
       if (step_ == Step::kCommand && ok) {
-        wait(now_ms, Step::kMeasuring, kMeasureMs);
+        wait(now_ms, Step::kMeasuring, sht40::kMeasureMs);
       } else {
-        known_ = ok && sht40_temperature(data_, tenths_);
+        known_ = ok && sht40::temperature(data_, tenths_);
         wait(now_ms, Step::kIdle, kPeriodMs);
       }
     } else if (may_start && now_ms - since_ms_ >= wait_ms_) {
       if (step_ == Step::kIdle) {
-        i2c::send(kDevice, &kMeasure, 1);
+        i2c::internal.send(sht40::kDevice, &sht40::kMeasure, 1);
         step_ = Step::kCommand;
       } else {
-        i2c::receive(kDevice, data_, sizeof data_);
+        i2c::internal.receive(sht40::kDevice, data_, sizeof data_);
         step_ = Step::kResult;
       }
       return true;
@@ -42,10 +42,7 @@ class InsideAir {
   }
 
  private:
-  static constexpr std::uint8_t kDevice = 0x44;
-  static constexpr std::uint8_t kMeasure = 0xFD;       // temperature and humidity, high precision
-  static constexpr std::uint32_t kMeasureMs = 10;      // 8.3 ms at most, and a tick can be 1 ms short
-  static constexpr std::uint32_t kPeriodMs = 5000;     // the box warms up over minutes
+  static constexpr std::uint32_t kPeriodMs = 5000;  // the box warms up over minutes
 
   enum class Step : std::uint8_t { kIdle, kCommand, kMeasuring, kResult };
 
@@ -55,7 +52,7 @@ class InsideAir {
     wait_ms_ = ms;
   }
 
-  std::uint8_t data_[6] = {};  // temperature and humidity, each with its checksum
+  std::uint8_t data_[sht40::kResultSize] = {};
   Step step_ = Step::kIdle;
   bool known_ = false;
   std::int32_t tenths_ = 0;
