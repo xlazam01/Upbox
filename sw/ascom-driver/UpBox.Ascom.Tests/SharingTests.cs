@@ -236,9 +236,46 @@ public sealed class SharingTests : IDisposable
 
         Replug();
         Eventually(() => programs.All(p => p.Connected));
-        Assert.Throws<NotConnectedException>(() => programs[0].StateChangeComplete(1));
-        Assert.Throws<NotConnectedException>(() => programs[1].StateChangeComplete(2));
+        Assert.IsType<NotConnectedException>(EndOf(programs[0], 1));
+        Assert.IsType<NotConnectedException>(EndOf(programs[1], 2));
         Assert.Equal([":61,2,1#"], Switching);
+
+        // The box can be back before the commands have ended. Null if one ends well.
+        static Exception? EndOf(ISwitchV3 program, short id)
+        {
+            Exception? error = null;
+            bool done = false;
+            Eventually(() => (error = Record.Exception(() => done = program.StateChangeComplete(id))) != null || done);
+            return error;
+        }
+    }
+
+    /// <summary>Notes on what kind of thread it was asked last, which is the one that connects when that fails.</summary>
+    private sealed class ThreadProbe : IChosenBox
+    {
+        public volatile bool AskedOnPoolThread = true;
+
+        public string Serial
+        {
+            get
+            {
+                AskedOnPoolThread = Thread.CurrentThread.IsThreadPoolThread;
+                return "";
+            }
+            set { }
+        }
+    }
+
+    /// <summary>It would keep the thread for its whole time-out, and a small PC has few: others would get their error late.</summary>
+    [Fact]
+    public void Waiting_for_the_box_keeps_no_pool_thread()
+    {
+        fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 does not exist.");
+        var probe = new ThreadProbe();
+        ISwitchV3 program = Program(new SharedBox(_ => new BoxSession(null, null, () => [Port], fake.Open, timing), probe, 200));
+
+        Assert.Throws<DriverException>(() => program.Connected = true);
+        Assert.False(probe.AskedOnPoolThread);
     }
 
     [Fact]

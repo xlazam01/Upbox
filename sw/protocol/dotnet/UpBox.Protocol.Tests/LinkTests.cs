@@ -106,12 +106,13 @@ public class LinkTests
         TcpClient box = listener.AcceptTcpClient();
         listener.Stop();
 
-        Task answering = Task.Run(() =>
+        // On a thread of its own: on a busy PC a pool thread can come later than the time-out below.
+        Task answering = Task.Factory.StartNew(() =>
         {
             byte[] command = new byte[4];
             Assert.Equal(4, box.GetStream().Read(command, 0, 4));
             box.GetStream().Write(new[] { (byte)'O', (byte)'K', (byte)'#' }, 0, 3);
-        });
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         Assert.Equal(ReplyKind.Ok, channel.Exchange(":25#", 2000).Kind);
         await answering;
 

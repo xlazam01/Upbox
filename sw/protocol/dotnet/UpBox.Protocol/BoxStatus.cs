@@ -55,6 +55,9 @@ public enum BoxFaults : uint
 /// <param name="Error">The sticky error, 0 for none. <see cref="BoxError.Describe"/> has its text.</param>
 public sealed record BoxStatus(BoxState State, int Error, BoxFlags Flags, BoxFaults Faults)
 {
+    /// <param name="output">A Power Output, 1 to 4.</param>
+    internal static BoxFaults FaultOf(int output) => (BoxFaults)((uint)BoxFaults.PowerOutput1 << (output - 1));
+
     internal static BoxStatus? Parse(string answer)
     {
         var f = new Fields(answer, "S", 4);
@@ -137,6 +140,14 @@ public static class BoxText
 
     /// <summary>A temperature of <see cref="Housekeeping"/> that a motor driver gives. The drivers know only steps.</summary>
     public static string DescribeDriver(int temperature) => temperature == 0 ? "below 120 °C" : temperature + " °C or more";
+
+    /// <summary>Why a Power Output is latched off, to follow its name. Null if it is not latched.</summary>
+    public static string? DescribeFault(PowerOutputState state) => state switch
+    {
+        PowerOutputState.Overcurrent => "switched off by too much current, an overload or a short circuit",
+        PowerOutputState.SwitchFault => "switched off by a short circuit, or because its switch was too hot",
+        _ => null,
+    };
 
     private static List<string> Describe(uint bits, Dictionary<uint, string> names, string unknown)
     {
