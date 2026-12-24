@@ -53,7 +53,8 @@ def area_of(title):
 
 
 def areas_of_files(files):
-    """Every area a pull request occupies: a second builder there would edit the same files."""
+    """Every area a pull request occupies: a second builder there would edit the same files. Guides are not work there."""
+    files = [f for f in files if not NOT_OURS.search(f)]
     places = (("firmware", ("fw/",)), ("host", ("sw/protocol/dotnet/", "sw/ascom-driver/")),
               ("app", ("sw/control-app/",)), ("indi", ("sw/indi-driver/",)))
     return [area for area, starts in places if any(f.startswith(starts) for f in files)] or ["other"]
@@ -139,6 +140,13 @@ def blockers(pr, change, behind):
     return why
 
 
+def waits_for_martinlaza(why, areas):
+    """MartinLaza merges it and no builder or review is left, so it does not use up a place under MAX_OPEN.
+    One outside every area (hardware, CAD, the conductor's own rules) takes no builder and never uses up a place."""
+    left = [w for w in why if not w.startswith("MartinLaza merges") and not w.endswith("commits behind main")]
+    return any(w.startswith("MartinLaza merges") for w in why) and (not left or areas == ["other"])
+
+
 FIELDS = ("number,title,body,state,isDraft,author,isCrossRepository,baseRefName,headRefName,headRefOid,files,"
           "changedFiles,reviewDecision,statusCheckRollup,mergeable,comments")
 
@@ -179,9 +187,11 @@ def named_issues(pr):
 def status():
     numbers = [p["number"] for p in gh("pr", "list", "-R", REPO, "--state", "open", "--limit", "100", "--json", "number")]
     busy, claimed = {}, set()
-    print(f"## Open pull requests: {len(numbers)} (start nothing new at {MAX_OPEN} or more)\n")
-    for n in sorted(numbers):
-        pr, why = examine(n)
+    found = [(n, *examine(n)) for n in sorted(numbers)]
+    counted = sum(not waits_for_martinlaza(why, areas_of_files([f["path"] for f in pr["files"]])) for _, pr, why in found)
+    print(f"## Open pull requests: {counted} count (start nothing new at {MAX_OPEN} or more), "
+          f"{len(found) - counted} wait for MartinLaza\n")
+    for n, pr, why in found:
         areas = areas_of_files([f["path"] for f in pr["files"]])
         for area in areas:
             busy.setdefault(area, []).append(n)
