@@ -29,6 +29,8 @@ class SupplyReader {
     return measured_;
   }
 
+  bool on_bus() const { return step_ != Step::kIdle; }
+
   // True while it uses the bus. `may_start`: nobody else is using it. The INA226 measures by itself, in its state
   // after a power-on: 1.1 ms for each of the two values, without a mean.
   bool poll(std::uint32_t now_ms, bool may_start) {

@@ -21,18 +21,6 @@ std::int32_t input_ma(std::int16_t shunt, const InputCalibration& calibration, s
   return static_cast<std::int32_t>((ua + ua * warmer * 122 / 1000000000 + 500) / 1000);
 }
 
-bool sht40_temperature(const std::uint8_t data[3], std::int32_t& tenths) {
-  std::uint8_t crc = 0xFF;  // polynomial 0x31 (SHT4x datasheet, checksum calculation)
-  for (int i = 0; i < 2; ++i) {
-    crc ^= data[i];
-    for (int bit = 0; bit < 8; ++bit) crc = static_cast<std::uint8_t>((crc & 0x80) != 0 ? crc << 1 ^ 0x31 : crc << 1);
-  }
-  if (crc != data[2]) return false;
-  const std::int32_t raw = data[0] << 8 | data[1];
-  tenths = (raw * 1750 + 32767) / 65535 - 450;  // -45 °C to 130 °C; the product is at most 1.2e8
-  return true;
-}
-
 bool InputMeter::read(std::int32_t& mv, std::int32_t& ma) const {
   InputSample sample;
   if (!port_.input(sample)) return false;

@@ -76,25 +76,6 @@ void test_the_largest_values_do_not_overflow() {
   TEST_ASSERT_EQUAL_INT32(36599, input_ma(32767, {11000, 0, 1000}, -400));
 }
 
-void test_inside_air() {
-  std::int32_t t = 0;
-  const std::uint8_t low[] = {0x00, 0x00, 0x81};
-  TEST_ASSERT_TRUE(sht40_temperature(low, t));
-  TEST_ASSERT_EQUAL_INT32(-450, t);
-  const std::uint8_t datasheet[] = {0xBE, 0xEF, 0x92};  // the checksum example of the datasheet
-  TEST_ASSERT_TRUE(sht40_temperature(datasheet, t));
-  TEST_ASSERT_EQUAL_INT32(855, t);
-  const std::uint8_t high[] = {0xFF, 0xFF, 0xAC};
-  TEST_ASSERT_TRUE(sht40_temperature(high, t));
-  TEST_ASSERT_EQUAL_INT32(1300, t);
-  const std::uint8_t broken[] = {0xBE, 0xEE, 0x92};
-  t = 77;
-  TEST_ASSERT_FALSE(sht40_temperature(broken, t));
-  TEST_ASSERT_EQUAL_INT32(77, t);
-  const std::uint8_t no_answer[] = {0xFF, 0xFF, 0xFF};
-  TEST_ASSERT_FALSE(sht40_temperature(no_answer, t));
-}
-
 struct Meter {
   Settings settings;
   FakeInput port;
@@ -258,7 +239,6 @@ int main() {
   RUN_TEST(test_the_correction_cancels_the_drift);
   RUN_TEST(test_self_heating_follows_the_square_of_the_current);
   RUN_TEST(test_the_largest_values_do_not_overflow);
-  RUN_TEST(test_inside_air);
   RUN_TEST(test_meter_uses_the_settings);
   RUN_TEST(test_meter_without_the_inside_air);
   RUN_TEST(test_meter_without_a_measurement);
