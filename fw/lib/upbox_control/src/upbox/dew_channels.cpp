@@ -28,7 +28,7 @@ class Lock {
 };
 }  // namespace
 
-void DewChannels::start() {
+void DewChannels::start(bool safe) {
   const Lock lock(port_);
   std::uint32_t before;
   const bool reset = port_.remembered(before);
@@ -45,6 +45,7 @@ void DewChannels::start() {
       // Automatic control does not exist yet (#344), so such a channel stays off.
       c.on = settings_.value(kBoot[i]) == static_cast<std::int32_t>(Mode::kManual);
     }
+    if (safe) c.limit = reset ? c.duty : 0;
   }
   align(1);
   port_.write(0);
@@ -57,11 +58,12 @@ void DewChannels::tick(std::uint32_t now_ms, bool powered) {
   now_ms_ = now_ms;
   if (powered) judge();
   watch_supply(powered);
+  bool changed = false;
   for (Channel& c : channels_) {
-    if (!c.clearing || now_ms - c.clear_ms < kClearMs) continue;
-    c.clearing = false;
-    remember();
+    if (c.clearing && now_ms - c.clear_ms >= kClearMs) c.clearing = false, changed = true;
+    if (allowed(c) != c.kept) changed = true;  // `dew.n.max` was changed
   }
+  if (changed) remember();
   drive(powered);
 }
 
@@ -158,11 +160,11 @@ void DewChannels::drive(bool powered) {
   std::uint8_t pins = 0;
   for (int channel = 1; channel <= kCount; ++channel) {
     Channel& c = channels_[channel - 1];
-    const int now = duty(channel);
+    const int now = wanted(channel);
     c.phase += step;
     const bool begins = c.phase >= kPeriod;
     if (begins) c.phase -= kPeriod;
-    if (!powered || paused_ || c.clearing || now == 0 || (trial_ != 0 && trial_ != channel)) {
+    if (!powered || now == 0 || held(channel)) {
       c.credit = 0;
       continue;
     }
@@ -200,11 +202,13 @@ void DewChannels::latch(int channel, std::uint8_t& kind) {
   remember();
 }
 
+// Keeps the duty that is allowed now: after a watchdog reset nobody knows `dew.n.max`.
 void DewChannels::remember() {
   std::uint32_t state = 0;
   for (int i = 0; i < kCount; ++i) {
-    const Channel& c = channels_[i];
-    std::uint32_t s = c.duty;
+    Channel& c = channels_[i];
+    c.kept = static_cast<std::uint8_t>(allowed(c));
+    std::uint32_t s = c.kept;
     // Not one that is being cleared: a reset would switch it on at once (FW-12).
     if (c.on && !c.clearing) s |= static_cast<std::uint32_t>(Mode::kManual) << kModeAt;
     if ((overcurrent_ & bit(i + 1)) != 0) s |= 1U << kOvercurrentAt;
@@ -222,9 +226,13 @@ DewChannels::State DewChannels::state(int channel, bool powered) const {
   return channels_[channel - 1].on ? State::kOn : State::kOff;
 }
 
-int DewChannels::duty(int channel) const {
-  const Channel& c = channels_[channel - 1];
-  return c.on ? std::min<int>(c.duty, settings_.value(kMax[channel - 1])) : 0;
+int DewChannels::allowed(const Channel& c) const {
+  return std::min<int>({c.duty, c.limit, settings_.value(kMax[&c - channels_])});
+}
+
+int DewChannels::duty(int channel, bool powered) const {
+  const Lock lock(port_);
+  return powered && !held(channel) ? wanted(channel) : 0;
 }
 
 std::uint8_t DewChannels::latched() const { return overcurrent_ | switch_fault_; }
@@ -234,7 +242,7 @@ bool DewChannels::current_ma(int channel, bool powered, std::int32_t& ma) const 
   const Lock lock(port_);
   const Channel& c = channels_[channel - 1];
   ma = 0;
-  if (!heats(channel)) return true;
+  if (!heats(channel) || held(channel)) return true;
   if (!measured_ || c.count == 0) return false;
   ma = load_ma(c.sum / c.count, settings_.value(kGain[channel - 1]));
   return true;

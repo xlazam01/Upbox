@@ -274,9 +274,9 @@ void test_dew_channels() {
   FakeEeprom e;
   Rig r(e);
   const auto run = [&r](std::uint32_t ms) {
-    for (; ms > 0; --ms) r.dew.tick(r.now++, r.board.power);
+    for (; ms > 0; --ms) r.dew.tick(r.now++, outputs_powered(r.board));
   };
-  r.dew.start();
+  r.dew.start(false);
   r.dew_switches.load(1, 1000), r.dew_switches.load(2, 1500);
   ASK(r, ":66,1,1,10#", "OK#");
   ASK(r, ":66 2,1,100#", "OK#");
@@ -305,7 +305,9 @@ void test_dew_channels() {
   r.board.power = false;
   ASK(r, ":66,1,1,5#:66,1,0#", "ERR,19#OK#");
   r.board.safe = true;  // the channels work without the I2C devices (FW-05)
-  ASK(r, ":66,1,1,5#:65#", "OK#D,2,1,1,5,,,0,0,0,0,#");
+  ASK(r, ":66,1,1,5#:65#", "OK#D,2,1,1,0,0,,0,0,0,0,#");  // the clear takes 100 ms
+  run(200);
+  ASK(r, ":65#", "D,2,1,1,5,3000,,0,0,0,0,#");
 }
 
 void test_housekeeping() {

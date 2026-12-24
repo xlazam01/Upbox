@@ -40,14 +40,16 @@ class DewChannels {
 
   DewChannels(DewChannelPort& port, const Settings& settings) : port_(port), settings_(settings) {}
 
-  void start();  // once, after the settings were read
+  // Once, after the settings were read. `safe`: they were not (FW-05), so `dew.n.max` is not known. No channel then gets
+  // more than the duty that was kept, which was allowed before the reset.
+  void start(bool safe);
 
   // Every millisecond, on the box from an interrupt; does nothing before start(). `powered`: 12 V reaches the switches.
   void tick(std::uint32_t now_ms, bool powered);
 
   State state(int channel, bool powered) const;
   Mode mode(int channel) const { return channels_[channel - 1].on ? Mode::kManual : Mode::kOff; }
-  int duty(int channel) const;   // now applied, in %
+  int duty(int channel, bool powered) const;  // now applied, in %. 0 while the channel does not heat
   std::uint8_t latched() const;  // bit 0: Dew Channel 1 is latched off
   // The current in the on-time. 0 while the channel does not heat. False if there is no value: no 12 V, not measured
   // (yet).
@@ -79,6 +81,8 @@ class DewChannels {
     bool on = false;          // as commanded
     bool clearing = false;    // IN stays low, whatever was commanded
     std::uint8_t duty = 0;    // as commanded, also while off
+    std::uint8_t limit = 100;  // below 100 only in safe mode
+    std::uint8_t kept = 0;     // the duty in the last remember()
     std::uint32_t clear_ms = 0;
     int phase = 0;
     int credit = 0;  // on-time that is due, in the unit of the phase
@@ -91,7 +95,13 @@ class DewChannels {
   };
 
   static constexpr std::uint8_t bit(int channel) { return static_cast<std::uint8_t>(1U << (channel - 1)); }
-  bool heats(int channel) const { return duty(channel) > 0; }
+  int allowed(const Channel& c) const;  // its duty within the limits, also while off
+  int wanted(int channel) const { return channels_[channel - 1].on ? allowed(channels_[channel - 1]) : 0; }
+  bool heats(int channel) const { return wanted(channel) > 0; }
+  // Off for now, although it is on: after a loss of 12 V, or because it is being cleared.
+  bool held(int channel) const {
+    return paused_ || (trial_ != 0 && trial_ != channel) || channels_[channel - 1].clearing;
+  }
 
   void judge();
   void judge(int channel, std::int32_t uv);

@@ -177,7 +177,7 @@ def test_a_strap_that_takes_12_v_down(start):  # FW-10
             assert box.do(":33#").endswith(",0"), losses
             sim.line("12v 0\n12v 12000")
             time.sleep(0.1)
-            assert box.do(":65#").startswith("D,2,1,1,100,") or losses == 2
+            assert box.do(":65#").startswith("D,2,1,1,0,0,") or losses == 2  # it does not heat now
             time.sleep(0.15)  # on again 200 ms after the loss; clean only after 100 ms more
         until(box, "D,2,2,0,0,0,,0,0,0,0,", command=":65#")
         assert box.do(":60#").startswith("P,3,1,1500,")

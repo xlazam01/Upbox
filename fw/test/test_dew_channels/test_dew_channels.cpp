@@ -25,10 +25,10 @@ struct Rig {
   std::uint32_t now = 0xFFFFF000;  // the counter wraps 4 s later
   bool powered = true;
   explicit Rig(const std::function<void(Settings&)>& change = nullptr) : Rig(own, change) {}
-  explicit Rig(FakeDew& p, const std::function<void(Settings&)>& change = nullptr) : port(p) {
+  explicit Rig(FakeDew& p, const std::function<void(Settings&)>& change = nullptr, bool safe = false) : port(p) {
     port.on = 0;  // safe_start() of the box
     if (change) change(settings);
-    dew.start();
+    dew.start(safe);
   }
   ~Rig() {
     TEST_ASSERT_EQUAL(0, port.locks);
@@ -55,7 +55,7 @@ struct Rig {
   void check(int channel, State state, Mode mode, int duty) {
     TEST_ASSERT_EQUAL(state, dew.state(channel, powered));
     TEST_ASSERT_EQUAL(mode, dew.mode(channel));
-    TEST_ASSERT_EQUAL(duty, dew.duty(channel));
+    TEST_ASSERT_EQUAL(duty, dew.duty(channel, powered));
   }
 };
 
@@ -116,7 +116,7 @@ void test_max_limits_the_duty_at_once() {
   r.run(200);
   TEST_ASSERT_EQUAL(250, r.on_ms(1, 1000));
   r.settings.set_value(Key::dew_1_max, 100);
-  TEST_ASSERT_EQUAL(80, r.dew.duty(1));
+  TEST_ASSERT_EQUAL(80, r.dew.duty(1, true));
 }
 
 void test_the_current_is_that_of_the_on_time() {
@@ -245,12 +245,13 @@ void test_a_latched_channel_waits_for_a_clear() {
   r.dew.clear(1);
   r.port.load(1, 1000);
   r.on(1, 100);
-  r.check(1, State::kOn, Mode::kManual, 100);
+  r.check(1, State::kOn, Mode::kManual, 0);
   TEST_ASSERT_EQUAL(0, r.on_ms(1, 100));  // the switch forgets its latch only after 100 ms
   TEST_ASSERT_EQUAL(0, r.port.memory >> 7 & 3);  // a reset now would not wait for that
   r.run(5);
   TEST_ASSERT_EQUAL(1, r.port.memory >> 7 & 3);
   TEST_ASSERT_EQUAL(100, r.on_ms(1, 100));
+  r.check(1, State::kOn, Mode::kManual, 100);
 }
 
 void test_clear_without_a_fault_changes_nothing() {
@@ -286,7 +287,7 @@ void test_boot_settings_apply_after_a_power_on() {
   r.run(100);
   TEST_ASSERT_EQUAL(400, r.on_ms(1, 1000));
   r.dew.set(2, Mode::kManual, DewChannels::kSameDuty, true);
-  TEST_ASSERT_EQUAL(30, r.dew.duty(2));
+  TEST_ASSERT_EQUAL(30, r.dew.duty(2, true));
 }
 
 void test_a_reset_returns_to_the_last_mode_and_duty() {
@@ -311,7 +312,7 @@ void test_a_reset_returns_to_the_last_mode_and_duty() {
     r.check(2, State::kSwitchFault, Mode::kOff, 0);
     TEST_ASSERT_EQUAL(0, r.on_ms(2, 1000));
     r.dew.set(1, Mode::kManual, DewChannels::kSameDuty, true);
-    TEST_ASSERT_EQUAL(15, r.dew.duty(1));
+    TEST_ASSERT_EQUAL(15, r.dew.duty(1, true));
   }
   port.memory = 0;  // a reset after firmware that kept nothing
   {
@@ -334,12 +335,54 @@ void test_channels_return_with_12_v() {
   r.on(1, 50);
   r.run(2000);
   r.powered = false;
-  r.check(1, State::kNotAvailable, Mode::kManual, 50);
+  r.check(1, State::kNotAvailable, Mode::kManual, 0);
   r.tick();
   TEST_ASSERT_EQUAL(0, r.on_ms(1, 5000));
   r.powered = true;
   r.run(300);
   TEST_ASSERT_EQUAL(500, r.on_ms(1, 1000));
+}
+
+// The reply tells what the channel does now, also while it waits.
+void test_duty_and_current_while_a_channel_waits() {
+  Rig r;
+  r.port.load(1, 1000), r.port.load(2, 1000);
+  r.on(1, 100), r.on(2, 100);
+  r.run(2000);
+  const auto reads = [&r](int channel, int duty, int wanted_ma) {
+    std::int32_t ma = -1;
+    TEST_ASSERT_EQUAL(Mode::kManual, r.dew.mode(channel));
+    TEST_ASSERT_EQUAL(duty, r.dew.duty(channel, r.powered));
+    TEST_ASSERT_TRUE(r.dew.current_ma(channel, r.powered, ma));
+    TEST_ASSERT_INT_WITHIN(1, wanted_ma, ma);
+  };
+  reads(1, 100, 1000), reads(2, 100, 1000);
+  r.powered = false;
+  r.tick();
+  r.powered = true;
+  int waits = 0, alone = 0;
+  for (int ms = 0; ms < 1000; ++ms) {
+    r.tick();
+    for (int channel = 1; channel <= 2; ++channel) {
+      const bool on = (r.port.on >> (channel - 1) & 1) != 0;
+      reads(channel, on ? 100 : 0, on ? 1000 : 0);
+    }
+    waits += r.port.on == 0, alone += r.port.on == 1 || r.port.on == 2;
+  }
+  TEST_ASSERT_INT_WITHIN(1, 200, waits);
+  TEST_ASSERT_GREATER_THAN(0, alone);
+  reads(1, 100, 1000), reads(2, 100, 1000);
+
+  r.port.uv[0] = 2500000;  // a cleared channel waits too
+  r.run(5);
+  TEST_ASSERT_TRUE(r.latched(1));
+  r.port.load(1, 1000);
+  r.dew.clear(1);
+  r.on(1, 100);
+  r.run(50);
+  reads(1, 0, 0);
+  r.run(60);
+  reads(1, 100, 1000);
 }
 
 // A shorted strap: 12 V goes away in the first millisecond of every on-time, and comes back one later.
@@ -533,7 +576,7 @@ void test_a_channel_never_comes_on_by_itself() {
             r.reset();
             r = std::make_unique<Rig>(port);
             r->now = now, r->powered = powered;
-            for (int k = 0; k < 2; ++k) wanted[k] = wanted[k] && r->dew.duty(k + 1) > 0;
+            for (int k = 0; k < 2; ++k) wanted[k] = wanted[k] && r->dew.mode(k + 1) != Mode::kOff;
           } else {
             r->settings.set_value(Key::dew_pwm_hz, 1 + random(100));
           }
@@ -575,6 +618,7 @@ int main() {
   RUN_TEST(test_boot_settings_apply_after_a_power_on);
   RUN_TEST(test_a_reset_returns_to_the_last_mode_and_duty);
   RUN_TEST(test_channels_return_with_12_v);
+  RUN_TEST(test_duty_and_current_while_a_channel_waits);
   RUN_TEST(test_a_strap_that_takes_12_v_down_is_found);
   RUN_TEST(test_a_strap_is_found_when_12_v_stays_away_for_long);
   RUN_TEST(test_time_without_12_v_does_not_count_for_the_trip);

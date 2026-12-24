@@ -942,6 +942,68 @@ void test_a_short_on_an_output_latches_that_and_no_heater() {
   }
 }
 
+// After a watchdog reset `dew.n.max` is not known, so no channel gets more than it was allowed before.
+void test_safe_mode_heats_no_more_than_max_allowed() {
+  const auto on_ms = [](Rig& r, int channel) {
+    int n = 0;
+    for (int ms = 0; ms < 1000; ++ms) r.run(1), n += r.dew.on >> (channel - 1) & 1;
+    return n;
+  };
+  for (const bool late : {false, true}) {  // max is lowered while the channel is on
+    FakeEeprom e;
+    FakeOutputs s;
+    FakeDew d;
+    d.load(1, 1000), d.load(2, 1000);
+    {
+      Rig r(e, s, d);
+      r.ask(":32#");
+      if (late) r.ask(":66,1,1,100#:66,2,1,100#:66,2,0#"), r.run(100);
+      TEST_ASSERT_EQUAL_STRING("OK#OK#", r.ask(":52,dew.1.max,40#:52,dew.2.max,30#").c_str());
+      r.ask(":23#");
+      if (!late) r.ask(":66,1,1,100#:66,2,1,100#:66,2,0#");
+      r.run(1500);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+    }
+    for (int resets = 0; resets < 3; ++resets) {
+      Rig r(e, s, d, true);
+      r.ask(":32#");
+      r.run(1500);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+      TEST_ASSERT_EQUAL(0, on_ms(r, 2));
+      TEST_ASSERT_EQUAL_STRING("OK#OK#", r.ask(":66,1,1,100#:66,2,1,90#").c_str());
+      r.ask(":52,dew.1.max,100#");  // the limit that was stored is still not known
+      r.run(200);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+      TEST_ASSERT_EQUAL(300, on_ms(r, 2));
+      TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,1000,,1,1,30,1000,#", r.ask(":65#").c_str());
+      r.ask(":66,2,0#");
+    }
+    Rig r(e, s, d);  // `:22#`
+    r.run(1500);
+    TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+  }
+}
+
+void test_safe_mode_allows_less_and_lost_memory_nothing() {
+  FakeEeprom e;
+  FakeOutputs s;
+  FakeDew d;
+  d.load(1, 1000);
+  Rig(e, s, d).ask(":32#:66,1,1,60#");
+  {
+    Rig r(e, s, d, true);
+    r.ask(":32#:66,1,1,20#"), r.run(200);
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,20,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+    r.ask(":66,1,1,50#"), r.run(200);
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,50,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+  }
+  d.memory = 0;
+  Rig r(e, s, d, true);
+  r.ask(":32#:66,1,1,50#"), r.run(200);
+  TEST_ASSERT_EQUAL(0, d.on);
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,0,0,,0,0,0,0,#", r.ask(":65#").c_str());
+}
+
 // FW-53: a load changes limits at once, but switches nothing.
 void test_a_profile_load_switches_no_dew_channel() {
   FakeEeprom e;
@@ -1488,6 +1550,8 @@ int main() {
   RUN_TEST(test_old_losses_do_not_touch_an_output);
   RUN_TEST(test_a_shorted_strap_does_not_cost_the_host_output);
   RUN_TEST(test_a_short_on_an_output_latches_that_and_no_heater);
+  RUN_TEST(test_safe_mode_heats_no_more_than_max_allowed);
+  RUN_TEST(test_safe_mode_allows_less_and_lost_memory_nothing);
   RUN_TEST(test_a_profile_load_switches_no_dew_channel);
   RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);

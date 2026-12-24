@@ -250,7 +250,7 @@ void Session::dew_channels() {
   r.text("D,").number(DewChannels::kCount);
   for (int n = 1; n <= DewChannels::kCount; ++n) {
     r.comma().number(static_cast<int>(dew_.state(n, powered))).comma().number(static_cast<int>(dew_.mode(n)));
-    r.comma().number(dew_.duty(n)).comma();
+    r.comma().number(dew_.duty(n, powered)).comma();
     std::int32_t ma;
     if (dew_.current_ma(n, powered, ma)) r.number(ma);
     r.comma();
