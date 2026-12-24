@@ -1,6 +1,6 @@
 # Lessons
 
-Last retro: 2026-12-24, after #474 (the record started with #447)
+Last retro: 2026-12-24, after #485 (the record started with #447)
 
 `signal` is what the next retro counts. States: `watch`, `helped`, `failed`, `unproven`.
 
@@ -17,3 +17,6 @@ Last retro: 2026-12-24, after #474 (the record started with #447)
 | 2026-12-24 | #461 went through five review rounds and #462 through four, nearly all after a `pass`: each small fix was pushed alone and voided both verdicts | Builder brief: all fixes in one push, only for red CI or findings that were sent. Conductor: minor findings go to a follow-up issue | review rounds of one pull request after its first spec `pass` | watch |
 | 2026-12-24 | #462 failed the acceptance test three times because #376 asked for something the simulator could not do yet; it was open for ten hours | The conductor checks before a start that every criterion can be shown | acceptance `fail` for a criterion that nobody could meet | watch |
 | 2026-12-24 | An acceptance test opened the real Control App and took the keyboard while MartinLaza typed | `sw/tools/offscreen.py` and its rule in `sw/CLAUDE.md` (#475) | MartinLaza reports a window that took the focus | watch |
+| 2026-12-24 | #483 was built before MartinLaza saw its choices: eleven proposals, five questions and three pushes later the requirements matched | Builder brief: all choices in one message before the pull request, with the sentences for the documents | pushes to a pull request that only add a decision or its sentence | watch |
+| 2026-12-24 | Steps at the bench were reported as done, but the recording showed nothing: no `PROBE 1` unplugged in two recordings (#479), neither console command in the first run with NINA (#482). MartinLaza also asked why the same things are tested again | Conductor: record while it happens, with a sound for what was seen; give the reason for a repeated step | bench step repeated because nothing was recorded | watch |
+| 2026-12-24 | Two driver tests from before `repeat_tests.py` used the real clock and failed on a busy PC, once in 11 and once in 20 runs (#484 and `A_load_is_closed_when_the_next_one_in_the_sequence_was_not_sent`) | Rule in `sw/CLAUDE.md`: the test drives the clock, and proves it with a held reading | test of a time limit that fails on a busy PC | watch |

@@ -31,7 +31,7 @@ Read the issue with its comments and its parent first. If the work is merged alr
 
 The brief:
 
-> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix once. If the app blocks Auto-fix, do not ask the user about it: say so in your last message, and the conductor watches CI. After that, push only for red CI or for findings the conductor sent you, all fixes in one push: every push repeats both reviews. Do not merge.
+> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. Before you open the pull request, send the conductor in one message every choice of yours that a user or a program would notice, each with the sentence for the requirement or PROTOCOL it needs. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix once. If the app blocks Auto-fix, do not ask the user about it: say so in your last message, and the conductor watches CI. After that, push only for red CI or for findings the conductor sent you, all fixes in one push: every push repeats both reviews. Do not merge.
 
 ## Take a pull request further
 
@@ -42,7 +42,7 @@ The brief:
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `pass` with minor findings | no new round for them: propose a follow-up issue. If a finding is that the program says something false, send it to the builder before the merge |
 | verdict `fail` | when both reports are in, send all findings to the builder in one message. The second `fail` of the same kind: stop, and put it on the list with both reports |
-| verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455) |
+| verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455). For a step done before, say which changed code makes it necessary. A step done by hand counts only when a recording shows it: record while it happens, with a sound for what was seen (#479, #482) |
 | MartinLaza merges | both verdicts first, then put it on the list |
 | behind main | when nothing else is open: `gh pr update-branch <n>`, then wait for CI |
 | READY TO MERGE | `conductor.py merge <n>` |
