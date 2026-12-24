@@ -26,6 +26,7 @@ gh run download <run-id> -n upbox-simulator-windows -D <folder>
 - All access to the box goes through `UpBox.Protocol`. The driver and the app hold no command strings of their own.
 - Control App tests: a control is in the window only after a layout. Call `UpdateLayout()` before you search for it, and wait for a result with `Rig.Until`, not for a fixed time. One search before the layout was green on the pull request and broke main (#453).
 - Test servers listen on `127.0.0.1` and `::1` only.
+- Never open a window on the desktop of this PC: it takes the keyboard while MartinLaza types. Use the headless rig in `UpBox.ControlApp.Tests`. If it must be the real app, run it, or the whole script that drives it, through `python sw/tools/offscreen.py -- <command>`; `--shot FILE.png` takes a picture.
 - ProgIDs, CLSIDs and switch numbers never change: programs store them.
 - Do not register the ASCOM driver (`/regserver`). It needs administrator rights and changes this PC; MartinLaza does it.
 - `BoxSession.cs`, `Server.cs` and the READMEs change in most pull requests. Merge `main` into your branch before you open yours.
