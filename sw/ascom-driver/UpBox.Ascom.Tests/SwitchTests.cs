@@ -50,15 +50,15 @@ public sealed class SwitchTests : IDisposable
         foreach (Switch device in devices) device.Dispose();
     }
 
-    private ISwitchV3 Device(SharedBox? box = null)
+    private ISwitchV3 Device(SharedBox? box = null, Func<long>? clock = null)
     {
-        devices.Add(new Switch(box ?? shared));
+        devices.Add(new Switch(box ?? shared, clock));
         return devices.Last();
     }
 
-    private ISwitchV3 Connected()
+    private ISwitchV3 Connected(Func<long>? clock = null)
     {
-        ISwitchV3 device = Device();
+        ISwitchV3 device = Device(clock: clock);
         device.Connected = true;
         return device;
     }
@@ -486,15 +486,18 @@ public sealed class SwitchTests : IDisposable
     }
 
     /// <summary>What <c>:60#</c> tells of Power Output 2 at a time, in ms after it was switched on with an OK.</summary>
-    private void AfterSwitchingOn(Func<long, int> state)
+    /// <param name="clock">The time in ms, the real one if it is left out.</param>
+    private void AfterSwitchingOn(Func<long, int> state, Func<long>? clock = null)
     {
-        System.Diagnostics.Stopwatch? on = null;
+        var running = System.Diagnostics.Stopwatch.StartNew();
+        clock ??= () => running.ElapsedMilliseconds;
+        long? on = null;
         fake.OnCommand = command =>
         {
-            if (command == ":61,2,1#") on = System.Diagnostics.Stopwatch.StartNew();
+            if (command == ":61,2,1#") on = clock();
             else if (command == ":60#" && on != null)
             {
-                int now = state(on.ElapsedMilliseconds);
+                int now = state(clock() - on.Value);
                 fake.Answers[":60#"] = now == 4 ? "P,3,4,,4,,4," : "P,3,1,0," + now + ",0,0,0";
             }
         };
@@ -512,12 +515,18 @@ public sealed class SwitchTests : IDisposable
         { "seldom flickering", ms => ms < 424 ? 4 : ms < 2700 ? (ms % 600 < 30 ? 4 : 1) : 2 },
     };
 
+    /// <summary>
+    /// The time goes on by 5 ms whenever the driver looks at its clock, and not in between. So the driver reads the state
+    /// every 10 to 15 ms of it, however busy the PC is. By the real clock one late reading can miss a loss of 30 ms, and
+    /// "seldom flickering" is then on for longer than the driver asks for (#484).
+    /// </summary>
     [Theory]
     [MemberData(nameof(Shorts), DisableDiscoveryEnumeration = true)]
     public void Switching_on_into_a_short_fails_with_the_reason_whenever_it_latches(string what, Func<long, int> state)
     {
-        ISwitchV3 device = Connected();
-        AfterSwitchingOn(state);
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 5));
+        AfterSwitchingOn(state, () => Interlocked.Read(ref time));
 
         string message = Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true)).Message;
         Assert.True(message.Contains("too much current"), what + ": " + message);
