@@ -125,6 +125,17 @@ public class CommandInfoTests
     [InlineData("nonsense", CommandRisk.None)]
     public void Commands_that_a_user_should_confirm(string command, CommandRisk risk) => Assert.Equal(risk, CommandInfo.RiskOf(command));
 
+    [Theory]
+    [InlineData(":24#", true)]
+    [InlineData(":52,po.2.name,Camera#", true)]
+    [InlineData(":54,Esprit 100,1#", true)]
+    [InlineData(":55,1234ABCD#", true)]
+    [InlineData(":23#", false)] // keeps what runs already
+    [InlineData(":51,po.2.name#", false)]
+    [InlineData(":61,2,0#", false)]
+    [InlineData("nonsense", false)]
+    public void Commands_that_change_the_settings_of_all_programs(string command, bool changes) => Assert.Equal(changes, CommandInfo.ChangesSettings(command));
+
     /// <summary>By what PROTOCOL says the answer is: a question gives a value, everything else OK.</summary>
     [Fact]
     public void Only_questions_count_as_questions()

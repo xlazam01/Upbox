@@ -49,7 +49,7 @@ public sealed class DrawingFactAttribute : FactAttribute
 /// <summary>The real window with the real connection. Nothing is kept on disk unless a folder is given.</summary>
 public sealed class Rig : IAsyncDisposable
 {
-    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, BoxSession>? open = null)
+    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, IBoxSession>? open = null)
     {
         Log = new(folder);
         Link = new(open ?? (target => target.Open()), Log);

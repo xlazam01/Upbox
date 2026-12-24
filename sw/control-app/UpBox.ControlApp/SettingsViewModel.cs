@@ -55,6 +55,11 @@ public sealed partial class SettingsViewModel : Page
         this.connection = connection;
         this.boxSettings = boxSettings;
         connection.Changed += Refresh;
+        connection.SettingsChangedElsewhere += () =>
+        {
+            mustRead = true;
+            _ = ReadAsync();
+        };
         connection.ProfileLoaded += () =>
         {
             loadedOver = [.. entries.Where(e => e.IsUnsaved)];
@@ -109,6 +114,10 @@ public sealed partial class SettingsViewModel : Page
     [ObservableProperty]
     public partial string Pending { get; private set; } = "";
 
+    /// <summary>What to know before the changes are applied, because another program uses the box. Empty while nothing is asked.</summary>
+    [ObservableProperty]
+    public partial string Question { get; private set; } = "";
+
     [ObservableProperty]
     public partial string ApplyText { get; private set; } = Texts.Apply(0);
 
@@ -118,15 +127,15 @@ public sealed partial class SettingsViewModel : Page
     public partial bool IsUnsaved { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(DiscardCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(ApplyNowCommand), nameof(DiscardCommand))]
     private partial int ChangedCount { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(DiscardCommand), nameof(SaveCommand), nameof(ReadAgainCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(ApplyNowCommand), nameof(DiscardCommand), nameof(SaveCommand), nameof(ReadAgainCommand))]
     private partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(SaveCommand), nameof(ReadAgainCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(ApplyNowCommand), nameof(SaveCommand), nameof(ReadAgainCommand))]
     private partial bool IsConnected { get; set; }
 
     private bool CanApply => IsConnected && !IsBusy && ChangedCount > 0;
@@ -156,6 +165,8 @@ public sealed partial class SettingsViewModel : Page
             Show(null);
             (Result, IsResultBad, wasUnsaved) = ("", false, false);
         }
+
+        if (!connection.IsShared) Question = "";
 
         BoxSnapshot? snapshot = connection.Snapshot;
         IsConnected = snapshot is { IsConnected: true };
@@ -196,7 +207,7 @@ public sealed partial class SettingsViewModel : Page
     }
 
     /// <summary>One question after the other, so that a stop of the user never waits behind more than one of them.</summary>
-    private async Task ReadOnceAsync(BoxSession session)
+    private async Task ReadOnceAsync(IBoxSession session)
     {
         Answer<IReadOnlyList<SettingInfo>> answer = await session.Settings.ListAsync();
         if (connection.Session != session) return;
@@ -274,7 +285,18 @@ public sealed partial class SettingsViewModel : Page
     [RelayCommand(CanExecute = nameof(CanApply))]
     private async Task ApplyAsync()
     {
-        BoxSession session = connection.Session!;
+        if (connection.IsShared) Question = Texts.SharedChange;
+        else await ApplyNowAsync();
+    }
+
+    [RelayCommand]
+    private void CancelApply() => Question = "";
+
+    [RelayCommand(CanExecute = nameof(CanApply))]
+    private async Task ApplyNowAsync()
+    {
+        Question = "";
+        IBoxSession session = connection.Session!;
         IsBusy = true;
         int applied = 0;
         string problem = "";
@@ -353,6 +375,7 @@ public sealed partial class SettingsViewModel : Page
     [RelayCommand(CanExecute = nameof(CanDiscard))]
     private void Discard()
     {
+        Question = "";
         foreach (SettingEntry entry in entries) entry.Undo();
         (Result, IsResultBad) = ("", false);
     }
@@ -361,7 +384,7 @@ public sealed partial class SettingsViewModel : Page
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        BoxSession session = connection.Session!;
+        IBoxSession session = connection.Session!;
         IsBusy = true;
         try
         {

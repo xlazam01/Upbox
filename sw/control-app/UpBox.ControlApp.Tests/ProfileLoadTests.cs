@@ -395,6 +395,56 @@ public class ProfileLoadTests
         }
     }
 
+    /// <summary>"Read again" clears the text, but the doubt is still there (review of #480).</summary>
+    [AvaloniaFact]
+    public async Task The_doubt_about_a_load_comes_back_after_Read_again()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            await page.ReadAgainCommand.ExecuteAsync(null);
+            Assert.Equal((ProfileTexts.LoadNotTold, true), (page.Result, page.IsResultBad));
+        }
+    }
+
+    /// <summary>The answer comes after the user has let go of the box. It is asked again when the box is back.</summary>
+    [AvaloniaFact]
+    public async Task A_load_is_not_confirmed_for_a_box_that_is_not_chosen_any_more()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            BoxTarget target = rig.Link.Target!;
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            List<BoxTarget?> stored = [];
+            rig.Link.ProfileStored += () => stored.Add(rig.Link.Target);
+            using var gone = new ManualResetEventSlim();
+            box.Swallows = c =>
+            {
+                if (c == ":57#") gone.Wait(5000);
+                return false;
+            };
+            int before = box.Received.Count(c => c == ":57#");
+            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question");
+            Task closed = rig.Link.Disconnect();
+            gone.Set();
+            await closed;
+            await Task.Delay(300); // what the answer brings to the UI thread
+            Assert.Empty(stored);
+            Assert.Equal(ProfileTexts.LoadNotTold, page.Result);
+
+            rig.Link.Connect(target);
+            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer");
+            Assert.Equal([target], stored);
+        }
+    }
+
     /// <summary>The page has asked once which profile the box has, and the box did not tell.</summary>
     private static async Task LoadWithoutAnAnswer(Rig rig, ProfilesViewModel page, ScriptedBox box, string commit)
     {

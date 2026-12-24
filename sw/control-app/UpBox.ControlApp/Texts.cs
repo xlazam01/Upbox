@@ -72,6 +72,13 @@ public static class Texts
     public const string PowerOff = "No 12 V";
     public const string PowerUnknown = "12 V not known (safe mode)";
 
+    // other programs, through the ASCOM driver
+    public const string SharedChange = "Another program, for example NINA, is connected to the box too. Changed settings work for it at once as well.";
+    public const string SharedBox = "Another program, for example NINA, is connected to the box too.";
+    public const string ApplyAnyway = "Apply anyway";
+    public const string DisconnectOthers = "A firmware update needs the box for itself. Disconnect it in all other programs, for example in NINA, then try again.";
+    public const string CloseSetup = "A firmware update needs the box for itself. Close the setup dialog of the UpBox ASCOM Driver, then try again.";
+
     // Stop all motion
     public const string StopAll = "Stop all motion";
     public const string StopSending = "Stopping all motion.";
@@ -82,7 +89,13 @@ public static class Texts
     public const string BoxAndAddress = "Use either --box or --address, not both.";
     private const string OptionList = "The options are --box <serial>, --address tcp://<host>:<port> and --page <name>.";
 
-    public static string ConnectedOn(string? address) => "Connected on " + address;
+    public static string ConnectedOn(string? address, DriverUse? driver = null) => "Connected on " + address +
+        (driver == null ? "" : " through the ASCOM driver" + (driver.OtherDevices > 0 ? ", which another program uses too" : ""));
+
+    public static string DriverDoesNotStart(int error) =>
+        "The UpBox ASCOM Driver does not start (" + error.ToString("X8", CultureInfo.InvariantCulture) + "). Repair its installation, or remove it to use the box over USB directly.";
+
+    public static string NotDirectly(string why) => ("Nothing was sent, because the box could not be opened over USB. " + why).TrimEnd();
 
     public static string CommandHint(CommandInfo command) =>
         ":" + command.Number + "  " + command.Name + ". " + (command.Parameters == "" ? "No parameters." : "Parameters: " + command.Parameters);

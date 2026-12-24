@@ -9,7 +9,7 @@ namespace UpBox.Protocol;
 /// box after a loss. Nothing here waits for the port: <see cref="Snapshot"/> is a cached state, and a command is a
 /// task. Connecting, disconnecting and disposing change nothing in the box (HS-09).
 /// </summary>
-public sealed class BoxSession : IDisposable
+public sealed class BoxSession : IBoxSession
 {
     internal sealed record Timing(int CommandMs = 1000, int SlowCommandMs = 3000, int RetryMs = 1000, int MaxRetryMs = 15000,
         int PollMs = 1000, int MovingPollMs = 250, int QueueMs = 5000);
@@ -102,6 +102,9 @@ public sealed class BoxSession : IDisposable
     /// </summary>
     public event Action<Traffic>? Exchanged;
 
+    /// <summary>Nobody else can reach the box while this session has its port.</summary>
+    event Action? IBoxSession.SettingsChangedElsewhere { add { } remove { } }
+
     public BoxSettings Settings { get; }
 
     /// <summary>The state now. Reading it never waits.</summary>
@@ -147,6 +150,10 @@ public sealed class BoxSession : IDisposable
     /// seconds, and never fails: the result says what happened. No command is ever sent twice.
     /// </summary>
     public Task<CommandResult> ExecuteAsync(string command) => ExecuteAsync(command, null);
+
+    Task<SettingResult> IBoxSession.SetSettingAsync(string key, string value) => BoxSettings.SetAsync(this, key, value);
+
+    Task<RigProfileLoad> IBoxSession.LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known) => RigProfileLoading.LoadProfileAsync(this, profile, known);
 
     /// <summary>
     /// Goes up each time the box is identified. The box needs that after a restart, which also ends what was begun

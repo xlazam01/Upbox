@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: MIT
+
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Globalization;
+
+namespace UpBox.Protocol;
+
+/// <summary>
+/// The connection to the box through the UpBox ASCOM Driver, so that NINA and others can use the box at the same time.
+/// It speaks the contract in the README of the driver, "Actions and raw commands". One thread of its own looks at the
+/// state and the log of the driver twice a second, another one sends the commands. Connecting, disconnecting and
+/// disposing change nothing in the box (HS-09).
+/// </summary>
+public sealed class DriverSession : IBoxSession
+{
+    internal sealed record Timing(int PollMs = 500, int RetryMs = 1000);
+
+    private static readonly Poll[] Known = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
+
+    private readonly Func<IDriverDevice> open;
+    private readonly string? serial;
+    private readonly Timing timing;
+    private readonly AutoResetEvent wake = new(false);
+    private readonly BlockingCollection<Action> commands = [];
+    private readonly Thread watcher, sender;
+    private volatile bool wanted, stop;
+    private volatile BoxSnapshot snapshot = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
+
+    // Held for the short questions about state and log, never while a command is on its way.
+    private readonly object talking = new();
+    private readonly List<string> mine = []; // settings that this session is changing, as the log will show them
+    private volatile IDriverDevice? device;
+    private bool isReady;
+    private long seen; // of the log
+    private BoxIdentity? identity;
+
+    /// <param name="open">Makes a device of the driver. It may take long, and throw a <see cref="DriverCallException"/>.</param>
+    /// <param name="serial">The box to use, or null for whichever the driver has.</param>
+    public DriverSession(Func<IDriverDevice> open, string? serial)
+        : this(open, serial, new())
+    {
+    }
+
+    internal DriverSession(Func<IDriverDevice> open, string? serial, Timing timing)
+    {
+        this.open = open;
+        this.serial = serial;
+        this.timing = timing;
+        Settings = new BoxSettings(this);
+        watcher = new Thread(Watch) { IsBackground = true, Name = "UpBox driver watcher" };
+        sender = new Thread(SendAll) { IsBackground = true, Name = "UpBox driver sender" };
+        watcher.Start();
+        sender.Start();
+    }
+
+    public event Action<BoxSnapshot>? Changed;
+
+    public event Action<Traffic>? Exchanged;
+
+    public event Action? SettingsChangedElsewhere;
+
+    public BoxSettings Settings { get; }
+
+    public BoxSnapshot Snapshot => snapshot;
+
+    public void Connect()
+    {
+        wanted = true;
+        wake.Set();
+    }
+
+    public void Disconnect()
+    {
+        wanted = false;
+        wake.Set();
+    }
+
+    /// <summary>Lets go of the box. If no other program uses it, the port is free then.</summary>
+    public void Dispose()
+    {
+        stop = true;
+        commands.CompleteAdding();
+        wake.Set();
+        watcher.Join(7000); // the driver needs up to 5 s for a box that has stopped answering
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    /// <summary>A stop does not wait for the commands before it.</summary>
+    public Task<CommandResult> ExecuteAsync(string command)
+    {
+        if (Channel.WhyNotACommand(command) is { } why) return Task.FromResult(new CommandResult(CommandOutcome.NotSent, "", 0, why));
+        if (CommandInfo.NumberOf(command) == 30)
+            return Task.Factory.StartNew(() => Call("UpBox:HaltAll", "", [], ResultOf, r => r), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        (string action, string parameters) = CommandInfo.RiskOf(command) == CommandRisk.ForcedOff
+            ? ("UpBox:ForceOutputOff", CommandInfo.ParametersOf(command).Split(',')[0].Trim()) : ("UpBox:Raw", command);
+        return Enqueue(() => Call(action, parameters, [command], ResultOf, r => r));
+    }
+
+    Task<SettingResult> IBoxSession.SetSettingAsync(string key, string value) =>
+        Enqueue(() => Call("UpBox:SetSetting", key + "," + value, [":52," + key + "," + value + "#"],
+            json => new SettingResult(OutcomeOf(json), (int)Number(json, "errorCode"), Text(json, "keyAtFault"), Text(json, "message") ?? ""),
+            failed => new SettingResult(failed.Outcome, 0, null, key + ": " + failed.Message)));
+
+    /// <summary>In one sequence, so that no setting of another program gets into the load.</summary>
+    public async Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known)
+    {
+        if (RigProfileLoading.WhyNotLoadable(profile, known) is { } not) return not;
+        List<SettingInfo> settings = [.. RigProfileLoading.SettingsOf(profile, known)];
+        string[] lines = [RigProfileLoading.Begin(profile), .. settings.Select(s => RigProfileLoading.Set(profile, s)), RigProfileLoading.Commit(profile, known)];
+
+        CommandResult? broken = null; // the call itself
+        List<CommandResult> results = await Enqueue(() => Call("UpBox:RawSequence", string.Join("\n", lines), lines,
+            json => ((List<object>)json).Select(ResultOf).ToList(), failed =>
+            {
+                broken = failed;
+                return [];
+            })).ConfigureAwait(false);
+
+        if (broken != null) return new(broken.Outcome, 0, null, broken.Message);
+        if (results.Count == 0) return new(CommandOutcome.Unknown, 0, null, NotUnderstood().Message);
+        if (results.Count >= lines.Length && results[lines.Length - 1].IsDone) return new(CommandOutcome.Done, 0, null, "");
+
+        CommandResult last = results[results.Count - 1];
+        if (results.Count < lines.Length) return RigProfileLoading.NotLoaded(last, results.Count is 1 ? null : settings[results.Count - 2].Key);
+        string key = last.ErrorCode == RigProfileLoading.Refused ? (await ExecuteAsync(":58#").ConfigureAwait(false)) is { IsDone: true } at ? at.Answer : "" : "";
+        return RigProfileLoading.NotCommitted(last, key);
+    }
+
+    private Task<T> Enqueue<T>(Func<T> call)
+    {
+        var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Run() => result.SetResult(call());
+        try { commands.Add(Run); }
+        catch (InvalidOperationException) { Run(); } // disposed: the call says that there is no connection
+        return result.Task;
+    }
+
+    private void SendAll()
+    {
+        foreach (Action command in commands.GetConsumingEnumerable()) command();
+    }
+
+    /// <summary>
+    /// Runs one action. Its traffic was raised and the snapshot is a later one when it returns, because whoever waits
+    /// for the result looks at them next.
+    /// </summary>
+    /// <param name="lines">The commands that it sends.</param>
+    /// <param name="failed">Makes the result of a call that the driver did not answer.</param>
+    private T Call<T>(string action, string parameters, string[] lines, Func<object, T> read, Func<CommandResult, T> failed)
+    {
+        IDriverDevice? through = device;
+        if (!wanted || stop || through == null || !snapshot.IsConnected)
+            return failed(new(CommandOutcome.NotSent, "", 0, snapshot.Problem ?? "The box is not connected.") { IsConnectionLost = true });
+
+        string[] changes = [.. lines.Where(CommandInfo.ChangesSettings)];
+        lock (talking) mine.AddRange(changes);
+        T result;
+        try { result = Understand(() => read(Json.Parse(through.Action(action, parameters)))); }
+        catch (DriverCallException e)
+        {
+            result = failed(e.Failure switch
+            {
+                DriverFailure.Refused => new(CommandOutcome.NotSent, "", 0, e.Message),
+                DriverFailure.NotConnected => new(CommandOutcome.NotSent, "", 0, e.Message) { IsConnectionLost = true },
+                _ => new(CommandOutcome.Unknown, "", 0, e.Message + " The command may or may not have been carried out: check the state before you repeat it.") { IsConnectionLost = true },
+            });
+        }
+
+        lock (talking)
+        {
+            if (device == through) TryRead();
+            foreach (string change in changes) mine.Remove(change); // those that never came to the box
+        }
+
+        return result;
+    }
+
+    // ---------------------------------------------------------------- watching
+
+    private void Watch()
+    {
+        while (!stop)
+        {
+            if (!wanted)
+            {
+                LetGo(null);
+                wake.WaitOne();
+                continue;
+            }
+
+            bool isFine;
+            lock (talking) isFine = TryRead();
+            if (wanted) wake.WaitOne(isFine ? timing.PollMs : timing.RetryMs);
+        }
+
+        LetGo(null);
+    }
+
+    /// <summary>Nothing to do until someone calls. The problem that ended the session stays visible.</summary>
+    private void LetGo(string? problem)
+    {
+        lock (talking)
+        {
+            CloseDevice();
+            if (snapshot.Connection != ConnectionState.Disconnected) Publish(new(ConnectionState.Disconnected, null, null, problem, BoxSnapshot.NoReadings));
+        }
+    }
+
+    private void CloseDevice()
+    {
+        if (device is not { } old) return;
+        (device, isReady) = (null, false);
+        try { old.Disconnect(); }
+        catch (DriverCallException) { } // it has ended
+        old.Dispose();
+    }
+
+    /// <summary>False if the driver or its connection to the box has failed. Then it starts anew later.</summary>
+    private bool TryRead()
+    {
+        try
+        {
+            Read();
+            return true;
+        }
+        catch (DriverCallException e)
+        {
+            Publish(Waiting(e.Message, null));
+            CloseDevice();
+            return false;
+        }
+    }
+
+    private void Read()
+    {
+        if (device == null)
+        {
+            if (snapshot.Connection == ConnectionState.Disconnected) Publish(Waiting(null, null));
+            IDriverDevice opened = open();
+            device = opened; // first, so that it is let go of when something fails
+            seen = 0;
+            ReadLog(isBefore: true);
+            opened.Connect();
+        }
+
+        JsonObject state = Ask<JsonObject>("UpBox:Snapshot", "");
+        if (!isReady)
+        {
+            if (device.Connecting)
+            {
+                Publish(Waiting(Text(state, "problem") ?? snapshot.Problem, UseOf(state)));
+                return;
+            }
+
+            isReady = true;
+            state = Ask<JsonObject>("UpBox:Snapshot", ""); // the one before can be from before the connection
+        }
+
+        ReadLog(isBefore: false);
+        BoxSnapshot now = Understand(() => SnapshotOf(state));
+        if (now.Connection == ConnectionState.Disconnected) End(now.Problem ?? "The UpBox ASCOM Driver has disconnected the box.");
+        else if (now.IsConnected && serial != null && !string.Equals(serial, now.Identity!.Serial, StringComparison.OrdinalIgnoreCase))
+            End("The UpBox ASCOM Driver uses the UpBox " + now.Identity.Serial + ". To use another one, disconnect all programs and choose it in the setup of an UpBox device.");
+        else Publish(now);
+    }
+
+    /// <summary>Does not go on by itself, as <see cref="BoxSession"/> after the same.</summary>
+    private void End(string problem)
+    {
+        wanted = false;
+        LetGo(problem);
+    }
+
+    /// <summary>Not connected yet, or not any more. Then the last readings stay.</summary>
+    private BoxSnapshot Waiting(string? problem, DriverUse? use)
+    {
+        BoxSnapshot last = snapshot;
+        return last.Connection is ConnectionState.Connected or ConnectionState.Reconnecting
+            ? new(ConnectionState.Reconnecting, null, last.Identity, problem, last.Readings, last.Spoiled) { Driver = use }
+            : new(ConnectionState.Connecting, null, null, problem, BoxSnapshot.NoReadings) { Driver = use };
+    }
+
+    /// <param name="isBefore">What is in the log before this session has connected is not news.</param>
+    private void ReadLog(bool isBefore)
+    {
+        List<object> entries = Ask<List<object>>("UpBox:Log", seen.ToString(CultureInfo.InvariantCulture));
+        bool changed = false;
+        foreach (object entry in entries)
+        {
+            (long number, Traffic traffic) = Understand(() => (Number(entry, "seq"), TrafficOf(entry)));
+            seen = Math.Max(seen, number);
+            if (isBefore) continue;
+
+            Handlers.Raise(Exchanged, traffic);
+            if (traffic.Source == TrafficSource.Connection && traffic.Command == ":32#" && traffic.Reply.Kind == ReplyKind.Value)
+            {
+                changed |= identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
+                identity = null; // the next one is another object, which tells the pages about a restart
+            }
+
+            if (traffic.Source != TrafficSource.Command || !CommandInfo.ChangesSettings(traffic.Command)) continue;
+            if (!mine.Remove(traffic.Command) && traffic.Reply.Kind is ReplyKind.Ok or ReplyKind.NoAnswer) changed = true;
+        }
+
+        if (changed) Handlers.Raise(_ => SettingsChangedElsewhere?.Invoke(), true);
+    }
+
+    private void Publish(BoxSnapshot now)
+    {
+        bool same = now.SameAs(snapshot);
+        snapshot = now;
+        if (!same) Handlers.Raise(Changed, now);
+    }
+
+    // ---------------------------------------------------------------- JSON of the driver
+
+    private T Ask<T>(string action, string parameters)
+    {
+        string answer = device!.Action(action, parameters);
+        return Understand(() => (T)Json.Parse(answer));
+    }
+
+    private static T Understand<T>(Func<T> read)
+    {
+        try { return read(); }
+        catch (Exception e) when (e is RigProfileException or InvalidCastException or FormatException or OverflowException or ArgumentException or KeyNotFoundException)
+        {
+            Trace.TraceError("UpBox: " + e);
+            throw NotUnderstood();
+        }
+    }
+
+    private static DriverCallException NotUnderstood() =>
+        new("The UpBox ASCOM Driver answers in a way this program does not understand. Install the same version of both.", DriverFailure.Lost);
+
+    private BoxSnapshot SnapshotOf(JsonObject json)
+    {
+        ConnectionState state = Value<ConnectionState>(json, "connection");
+        if (state == ConnectionState.Disconnected) return new(state, null, null, Text(json, "problem"), BoxSnapshot.NoReadings);
+        if (state == ConnectionState.Connecting) return Waiting(Text(json, "problem"), UseOf(json)); // another program has made it start over
+
+        if (Member(json, "identity") is JsonObject box)
+        {
+            var now = new BoxIdentity(Text(box, "model")!, Text(box, "firmware")!, Text(box, "serial")!, (Capabilities)Number(box, "capabilities"));
+            if (now != identity) identity = now; // the same object as long as the box has not started again
+        }
+        else if (state == ConnectionState.Connected) throw new FormatException("no identity");
+
+        var answers = (JsonObject)Member(json, "readings");
+        var readings = new Dictionary<string, Reading>();
+        var spoiled = new Dictionary<string, string>();
+        foreach (Poll poll in Known)
+        {
+            if (answers.Find(a => a.Key == poll.Command).Value is not JsonObject answer) continue;
+            Reply reply = Reply.Parse(Text(answer, "answer")!);
+            if (reply.Kind == ReplyKind.Error || (reply.IsAnswer && poll.Understands(reply.Text))) readings[poll.Command] = poll.Read(reply, Time(answer));
+            else spoiled[poll.Command] = reply.Text;
+        }
+
+        return new(state, Text(json, "address"), identity, Text(json, "problem"), readings, spoiled) { Driver = UseOf(json) };
+    }
+
+    /// <summary>This session is one of the devices from its call of Connect on.</summary>
+    private static DriverUse UseOf(JsonObject json) =>
+        Understand(() => new DriverUse(Math.Max(0, (int)Number(json, "devices") - 1), Member(json, "setupOpen") is JsonToken { Text: "true" }));
+
+    private static Traffic TrafficOf(object json)
+    {
+        string answer = Text(json, "answer")!;
+        ReplyKind kind = Value<ReplyKind>(json, "kind");
+        return new(Time(json), Value<TrafficSource>(json, "source"), Text(json, "command")!,
+            kind == ReplyKind.Error ? Reply.Parse(answer) : new(kind, answer), (int)Number(json, "milliseconds"));
+    }
+
+    private static CommandResult ResultOf(object json) =>
+        new(OutcomeOf(json), Text(json, "answer") ?? "", (int)Number(json, "errorCode"), Text(json, "message") ?? "");
+
+    private static CommandOutcome OutcomeOf(object json) => Value<CommandOutcome>(json, "outcome");
+
+    private static object Member(object json, string name)
+    {
+        foreach (KeyValuePair<string, object> member in (JsonObject)json) if (member.Key == name) return member.Value;
+        throw new KeyNotFoundException(name);
+    }
+
+    private static string? Text(object json, string name) => Member(json, name) is JsonToken { Text: "null" } ? null : (string)Member(json, name);
+
+    private static long Number(object json, string name) => long.Parse(((JsonToken)Member(json, name)).Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+
+    private static T Value<T>(object json, string name)
+        where T : struct
+        => (T)Enum.Parse(typeof(T), (string)Member(json, name));
+
+    private static DateTimeOffset Time(object json) => DateTimeOffset.Parse(Text(json, "time")!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+}

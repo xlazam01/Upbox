@@ -45,6 +45,16 @@
         <TextBlock x:Name="PendingText" Text="{Binding Pending}" TextWrapping="Wrap"
                    IsVisible="{Binding Pending, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock x:Name="LostText" Text="{x:Static local:Texts.LostAtPowerOff}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding IsUnsaved}" />
+        <Border x:Name="QuestionPanel" Classes="notice" CornerRadius="6" Padding="14,10"
+                IsVisible="{Binding Question, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <TextBlock x:Name="QuestionText" Text="{Binding Question}" Classes="warn" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelApplyCommand}" IsCancel="True" />
+              <Button Content="{x:Static local:Texts.ApplyAnyway}" Command="{Binding ApplyNowCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
         <WrapPanel>
           <Button x:Name="ApplyButton" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" Margin="0,0,8,0" />
           <Button Content="{x:Static local:Texts.Discard}" Command="{Binding DiscardCommand}" Margin="0,0,8,0" />

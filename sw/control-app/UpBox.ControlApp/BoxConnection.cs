@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Diagnostics;
 using Avalonia.Threading;
 using UpBox.Protocol;
 
@@ -19,7 +20,8 @@ public sealed record BoxTarget
 
     public static BoxTarget Simulator(string address) => new(address, true);
 
-    public BoxSession Open() => IsSimulator ? BoxSession.ForSimulator(Key) : BoxSession.ForSerial(Key);
+    /// <summary>Without the ASCOM driver. See <see cref="Route"/> for the usual way.</summary>
+    public IBoxSession Open() => IsSimulator ? BoxSession.ForSimulator(Key) : BoxSession.ForSerial(Key);
 }
 
 /// <summary>
@@ -27,8 +29,13 @@ public sealed record BoxTarget
 /// session can take seconds when the box is silent, so that happens in the background, and the next session starts
 /// after it because both can need the same port.
 /// </summary>
-public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
+/// <param name="open">The usual way to a box.</param>
+/// <param name="openDirectly">The way without the ASCOM driver. Null for <see cref="BoxTarget.Open"/>.</param>
+public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Func<BoxTarget, IBoxSession>? openDirectly = null)
 {
+    /// <summary>For the port to get free, which can take 5 s, and for the box to answer.</summary>
+    private static readonly TimeSpan DirectWithin = TimeSpan.FromSeconds(15);
+
     private readonly Dispatcher ui = Dispatcher.UIThread; // of the thread that made this, also for a late call from a session
     private readonly SemaphoreSlim settingChanges = new(1, 1); // while a load is open, the box puts every changed setting into it
     private Task closing = Task.CompletedTask;
@@ -39,6 +46,9 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
 
     /// <summary>Raised on the UI thread with the key of a setting that this app has changed in the box.</summary>
     public event Action<string>? SettingChanged;
+
+    /// <summary>Raised on the UI thread when another program may have changed settings in the box.</summary>
+    public event Action? SettingsChangedElsewhere;
 
     /// <summary>Raised on the UI thread when the box may have taken a Rig Profile: every setting of it can be another one now.</summary>
     public event Action? ProfileLoaded;
@@ -52,16 +62,21 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     public BoxTarget? Target { get; private set; }
 
     /// <summary>For the pages. Null if no box is chosen.</summary>
-    public BoxSession? Session { get; private set; }
+    public IBoxSession? Session { get; private set; }
 
     public BoxSnapshot? Snapshot => Session?.Snapshot;
 
     /// <summary>False also after the session gave up, for example because another box answers.</summary>
     public bool IsWanted => Snapshot is { } s && (s.Connection != ConnectionState.Disconnected || s.Problem == null);
 
-    public void Connect(BoxTarget target)
+    /// <summary>Another program is connected to the box too, through the ASCOM driver: ask the user before a setting is changed.</summary>
+    public bool IsShared => Snapshot?.Driver is { OtherDevices: > 0 };
+
+    public void Connect(BoxTarget target) => Connect(target, open);
+
+    private void Connect(BoxTarget target, Func<BoxTarget, IBoxSession> way)
     {
-        BoxSession next = open(target);
+        IBoxSession next = way(target);
         LetGo();
         (Target, Session) = (target, next);
         next.Changed += _ => ui.Post(() =>
@@ -69,6 +84,10 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
             if (Session == next) Tell();
         });
         next.Exchanged += traffic => Exchanged?.Invoke(traffic);
+        next.SettingsChangedElsewhere += () => ui.Post(() =>
+        {
+            if (Session == next) SettingsChangedElsewhere?.Invoke();
+        });
         closing = Then(closing, next.Connect);
         Tell();
     }
@@ -81,10 +100,46 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
         return closing;
     }
 
-    /// <summary>A command of the user, for the log too (HS-14).</summary>
+    /// <summary>
+    /// A command of the user, for the log too (HS-14). The start of a firmware update needs the port, so the app lets go
+    /// of the ASCOM driver for it. After it the app stays on USB until the next <see cref="Connect(BoxTarget)"/>.
+    /// </summary>
     public async Task<CommandResult> ExecuteAsync(string command)
     {
-        BoxSession? session = Session;
+        if (CommandInfo.RiskOf(command) != CommandRisk.Bootloader || Snapshot?.Driver == null) return await SendAsync(command);
+        BoxTarget target = Target!;
+        if (await OpenDirectlyAsync() is { } why)
+        {
+            log.Write(command + " " + CommandOutcome.NotSent + " " + why);
+            return new(CommandOutcome.NotSent, "", 0, why);
+        }
+
+        IBoxSession direct = Session!;
+        CommandResult result = await SendAsync(command);
+        if (result.Outcome is CommandOutcome.Refused or CommandOutcome.NotSent && Session == direct) Connect(target); // no update, so back to the others
+        return result;
+    }
+
+    /// <summary>Takes the port from the ASCOM driver. Null, or why not; then the connection is as it was.</summary>
+    private async Task<string?> OpenDirectlyAsync()
+    {
+        if (Snapshot is not { Driver: { } use } || Target is not { } target) return null;
+        if (use.OtherDevices > 0) return Texts.DisconnectOthers;
+        if (use.IsSetupOpen) return Texts.CloseSetup;
+        Connect(target, openDirectly ?? (t => t.Open()));
+        IBoxSession direct = Session!;
+        var waited = Stopwatch.StartNew();
+        while (Session == direct && !direct.Snapshot.IsConnected && waited.Elapsed < DirectWithin) await Task.Delay(50);
+        if (Session != direct) return Texts.NoBoxChosen + ".";
+        if (direct.Snapshot.IsConnected) return null;
+        string problem = direct.Snapshot.Problem ?? "";
+        Connect(target);
+        return Texts.NotDirectly(problem);
+    }
+
+    private async Task<CommandResult> SendAsync(string command)
+    {
+        IBoxSession? session = Session;
         bool isForLoad = CommandInfo.Find(command)?.Number is 52 or 54 or 55 or 56;
         if (isForLoad) await settingChanges.WaitAsync();
         CommandResult result;
@@ -107,7 +162,7 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// <summary>A setting changed by the user, for the log too (HS-14). It works at once and is not saved.</summary>
     public async Task<SettingResult> SetAsync(string key, string value)
     {
-        BoxSession? session = Session;
+        IBoxSession? session = Session;
         SettingResult result;
         await settingChanges.WaitAsync();
         try
@@ -128,7 +183,7 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// </summary>
     public async Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known)
     {
-        BoxSession? session = Session;
+        IBoxSession? session = Session;
         RigProfileLoad load;
         await settingChanges.WaitAsync();
         try
@@ -168,7 +223,7 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// </summary>
     public void LogState()
     {
-        string state = Target == null ? "No box chosen" : Target.Key + ": " + Snapshot!.Connection + " " + Snapshot.Address + " " + Snapshot.Problem;
+        string state = Target == null ? "No box chosen" : Target.Key + ": " + Snapshot!.Connection + " " + Snapshot.Address + (Snapshot.Driver == null ? "" : " (ASCOM driver)") + " " + Snapshot.Problem;
         if (state != logged) log.Write(logged = state);
     }
 

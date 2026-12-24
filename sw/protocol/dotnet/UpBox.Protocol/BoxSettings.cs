@@ -56,7 +56,7 @@ public sealed record SettingResult(CommandOutcome Outcome, int ErrorCode, string
 /// The settings of a box (PROTOCOL section 4). Which ones there are, and their limits, comes from the box: this
 /// library knows no keys, so it also works with settings that are newer than itself.
 /// </summary>
-public sealed class BoxSettings(BoxSession session)
+public sealed class BoxSettings(IBoxSession session)
 {
     private sealed record Summary(int Count, int Schema)
     {
@@ -112,7 +112,11 @@ public sealed class BoxSettings(BoxSession session)
     public async Task<SettingResult> SetAsync(string key, string value)
     {
         if ((WhyNotText(key) ?? WhyNotText(value)) is { } why) return new(CommandOutcome.NotSent, 0, key, key + ": " + why);
+        return await session.SetSettingAsync(key, value).ConfigureAwait(false);
+    }
 
+    internal static async Task<SettingResult> SetAsync(BoxSession session, string key, string value)
+    {
         // The box remembers the key at fault only until the next change, so the question goes with the command.
         CommandResult result = await session.ExecuteAsync(":52," + key + "," + value + "#", ":58#").ConfigureAwait(false);
         if (result.IsDone) return new(result.Outcome, 0, null, "");
