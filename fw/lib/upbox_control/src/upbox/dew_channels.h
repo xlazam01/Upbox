@@ -70,7 +70,7 @@ class DewChannels {
   // of 12 V near an on-time puts all channels off, and the suspects then show one by one whether 12 V holds. The
   // Host Output, which charges its device after each loss, sees too few of them to be latched for it.
   static constexpr int kLosses = 3;                 // in a row, to latch
-  static constexpr std::uint32_t kPauseMs = 200;    // after a loss
+  static constexpr std::uint32_t kPauseMs = 200;    // of 12 V without a break, after a loss
   static constexpr std::uint32_t kSteadyMs = 1000;  // 12 V before the first loss that counts
 
   static constexpr int kPeriod = 1000;  // the phase in one period of the PWM. It grows by `dew.pwm_hz` per millisecond

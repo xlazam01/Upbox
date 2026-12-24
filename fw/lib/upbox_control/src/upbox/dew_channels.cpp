@@ -114,7 +114,8 @@ void DewChannels::watch_supply(bool powered) {
     return;
   }
   if (paused_) {
-    if (!powered || now_ms_ - pause_ms_ < kPauseMs) return;
+    if (!powered) pause_ms_ = now_ms_;  // a loss can last 0.42 s, and more can follow (#469)
+    if (now_ms_ - pause_ms_ < kPauseMs) return;
     paused_ = false;
     next_trial();
   } else if (trial_ != 0) {

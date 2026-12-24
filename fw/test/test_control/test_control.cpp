@@ -909,6 +909,39 @@ void test_a_shorted_strap_does_not_cost_the_host_output() {
   TEST_ASSERT_EQUAL_STRING("D,2,2,0,0,0,,1,1,30,1000,#", r.ask(":65#").c_str());
 }
 
+// A short on Power Output 2 while both heaters are on: 12 V goes away every 5 ms until that output is off. As in #469,
+// some of the first losses last 0.42 s.
+void test_a_short_on_an_output_latches_that_and_no_heater() {
+  for (int long_ones = 0; long_ones <= 6; ++long_ones) {
+    for (const int duty : {10, 100}) {
+      FakeEeprom e;
+      Rig r(e);
+      r.ask(":32#:61,2,1#");
+      r.ask(":66,1,1," + std::to_string(duty) + "#:66,2,1,50#");
+      r.load(1, 1000), r.load(2, 800);
+      r.dew.load(1, 1000), r.dew.load(2, 1000);
+      r.run(2000);
+      int losses = 0, away = 0, next = 0;
+      for (int ms = 0; ms < 5000; ++ms) {
+        if (away > 0) {
+          if (--away == 0) next = 4;
+        } else if ((r.switches.on & 2) != 0 && next-- == 0) {
+          away = losses++ < long_ones ? 420 : 1;
+        }
+        r.board.power = away == 0;
+        r.switches.peak_uv[0] = r.switches.peak_uv[1] = away != 0 ? 2000000 : -1;  // the Host recharges
+        r.run(1);
+      }
+      TEST_ASSERT_EQUAL(long_ones + 5, losses);
+      TEST_ASSERT_EQUAL_STRING("S,1,0,1,2#", r.ask(":33#").c_str());
+      TEST_ASSERT_EQUAL(1, r.switches.on);
+      int heated = 0;
+      for (int ms = 0; ms < 1000; ++ms) r.run(1), heated += (r.dew.on & 1) != 0;
+      TEST_ASSERT_EQUAL(10 * duty, heated);
+    }
+  }
+}
+
 // FW-53: a load changes limits at once, but switches nothing.
 void test_a_profile_load_switches_no_dew_channel() {
   FakeEeprom e;
@@ -1454,6 +1487,7 @@ int main() {
   RUN_TEST(test_switching_off_without_12_v_forgets_the_losses);
   RUN_TEST(test_old_losses_do_not_touch_an_output);
   RUN_TEST(test_a_shorted_strap_does_not_cost_the_host_output);
+  RUN_TEST(test_a_short_on_an_output_latches_that_and_no_heater);
   RUN_TEST(test_a_profile_load_switches_no_dew_channel);
   RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);

@@ -345,6 +345,8 @@ void test_channels_return_with_12_v() {
 // A shorted strap: 12 V goes away in the first millisecond of every on-time, and comes back one later.
 struct Short : Rig {
   int bad;
+  int away = 1;  // for so many milliseconds
+  int back = 0;
   int losses = 0, closest = 1 << 30;
   std::uint32_t last = 0;
   explicit Short(int channels, const std::function<void(Settings&)>& change = nullptr) : Rig(change), bad(channels) {
@@ -357,7 +359,9 @@ struct Short : Rig {
       last = now;
       ++losses;
     }
-    powered = !lost;
+    if (lost) back = away;
+    powered = back == 0;
+    if (back > 0) --back;
     tick();
   }
   void steps(int ms) {
@@ -383,6 +387,35 @@ void test_a_strap_that_takes_12_v_down_is_found() {
       }
     }
   }
+}
+
+// As measured in #469. The time without 12 V counts neither as on-time nor against the three losses.
+void test_a_strap_is_found_when_12_v_stays_away_for_long() {
+  for (const int away : {2, 199, 200, 420, 1500}) {
+    for (const int duty : {1, 10, 100}) {
+      Short r(0);
+      r.away = away;
+      r.on(1, duty), r.on(2, 60);
+      r.steps(2000);
+      r.bad = 1;
+      r.steps(3 * (away + 300) + 200);
+      TEST_ASSERT_EQUAL(1, r.dew.latched());
+      TEST_ASSERT_EQUAL(3, r.losses);
+      TEST_ASSERT_GREATER_OR_EQUAL(200 + away, r.closest);
+      TEST_ASSERT_EQUAL(600, r.on_ms(2, 1000));
+    }
+  }
+}
+
+void test_time_without_12_v_does_not_count_for_the_trip() {
+  Rig r;
+  r.port.load(1, 1660);  // 1.107 times the rating: 2 s of on-time
+  r.on(1, 100);
+  r.run(1500);
+  r.powered = false;
+  r.run(420);
+  r.powered = true;
+  TEST_ASSERT_INT_WITHIN(1, 200 + 502, r.ms_until_latched(1, 5000));
 }
 
 void test_two_such_straps_are_both_found() {
@@ -543,6 +576,8 @@ int main() {
   RUN_TEST(test_a_reset_returns_to_the_last_mode_and_duty);
   RUN_TEST(test_channels_return_with_12_v);
   RUN_TEST(test_a_strap_that_takes_12_v_down_is_found);
+  RUN_TEST(test_a_strap_is_found_when_12_v_stays_away_for_long);
+  RUN_TEST(test_time_without_12_v_does_not_count_for_the_trip);
   RUN_TEST(test_two_such_straps_are_both_found);
   RUN_TEST(test_losses_from_elsewhere_latch_no_channel);
   RUN_TEST(test_12_v_that_was_not_steady_counts_nothing);
