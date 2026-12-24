@@ -20,7 +20,7 @@ public sealed class BoxSession : IDisposable
     /// <summary>Another box or firmware answers; do not go on by ourselves.</summary>
     private sealed class EndedException(string message) : Exception(message);
 
-    private sealed record Job(string Command, string? AskIfRefused, long QueuedAt)
+    private sealed record Job(string Command, string? AskIfRefused, int? Identification, long QueuedAt)
     {
         public readonly TaskCompletionSource<CommandResult> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -42,6 +42,7 @@ public sealed class BoxSession : IDisposable
     private bool wanted;
     private bool startOver;
     private volatile bool stop;
+    private volatile int identification;
     private volatile Poll[] polls = [];
 
     private volatile BoxSnapshot snapshot = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
@@ -145,14 +146,21 @@ public sealed class BoxSession : IDisposable
     /// </summary>
     public Task<CommandResult> ExecuteAsync(string command) => ExecuteAsync(command, null);
 
+    /// <summary>
+    /// Goes up each time the box is identified. The box needs that after a restart, which also ends what was begun
+    /// before, such as the load of a Rig Profile.
+    /// </summary>
+    internal int Identification => identification;
+
     /// <param name="askIfRefused">A query to send right after a refusal. Its answer becomes the answer of the result.</param>
-    internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused)
+    /// <param name="identification">Sends the command only while <see cref="Identification"/> has still this value.</param>
+    internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused, int? identification = null)
     {
         if (Channel.WhyNotACommand(command) is { } why) return Task.FromResult(NotSent(why));
         lock (gate)
         {
             if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected."));
-            var job = new Job(command, askIfRefused, clock.ElapsedMilliseconds);
+            var job = new Job(command, askIfRefused, identification, clock.ElapsedMilliseconds);
             jobs.Enqueue(job);
             wake.Set();
             return job.Result.Task;
@@ -352,6 +360,7 @@ public sealed class BoxSession : IDisposable
 
             RefuseAnotherBox(identity);
             boundSerial = identity.Serial;
+            identification++;
             channel = c;
             failures = 0;
             lockedOut = false;
@@ -422,6 +431,16 @@ public sealed class BoxSession : IDisposable
         inFlight = false;
         try
         {
+            if (job.Identification is { } wantedOne)
+            {
+                if (channel!.OutOfStep) IdentifyAgain(); // Ask would do it, but then send the command
+                if (identification != wantedOne)
+                {
+                    result = NotSent("The box may have restarted, which ends what was begun before. Start again from the beginning.");
+                    return;
+                }
+            }
+
             Reply reply = Ask(job.Command);
             result = reply.Kind switch
             {
@@ -541,6 +560,7 @@ public sealed class BoxSession : IDisposable
         failures = 0;
         BoxIdentity identity = BoxIdentity.Parse(answer.Text, out string problem) ?? throw new EndedException(problem);
         RefuseAnotherBox(identity);
+        identification++;
         due.Clear();
         if (snapshot.IsConnected) Publish(new(ConnectionState.Connected, snapshot.Address, identity, null, snapshot.Readings, snapshot.Spoiled));
     }

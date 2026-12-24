@@ -186,6 +186,14 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         }
     }
 
+    /// <summary>Whether a command only asks and changes nothing. False for one that this library does not know.</summary>
+    public static bool IsQuestion(string command) => NumberOf(command) switch
+    {
+        25 or 32 or 33 or 40 or 41 or 46 or 50 or 51 or 53 or 57 or 58 or 60 or 63 or 65 or 70 or 80 or 88 or 90 => true,
+        34 => ParametersOf(command) == "", // with 0 it clears
+        _ => false,
+    };
+
     /// <summary>
     /// The answer to a command in words. What this library does not know is shown as it came, because a newer firmware
     /// may append fields.

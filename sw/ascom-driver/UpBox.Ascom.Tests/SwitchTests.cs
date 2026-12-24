@@ -78,7 +78,7 @@ public sealed class SwitchTests : IDisposable
         Assert.NotEmpty(device.Description);
         Assert.False(device.Connected);
         Assert.False(device.Connecting);
-        Assert.Empty(device.SupportedActions);
+        Assert.NotEmpty(device.SupportedActions);
         Assert.Throws<NotConnectedException>(() => device.MaxSwitch);
         Assert.Throws<NotConnectedException>(() => device.GetSwitch(0));
         Assert.Throws<NotConnectedException>(() => device.CanWrite(0));
@@ -363,19 +363,6 @@ public sealed class SwitchTests : IDisposable
         fake.Answers[":51,po.2.protect#"] = "ERR,7";
 
         Assert.False(Connected().CanWrite(1));
-    }
-
-    [Fact]
-    public void There_is_no_way_to_send_raw_commands()
-    {
-        ISwitchV3 device = Connected();
-
-        Assert.Throws<MethodNotImplementedException>(() => device.CommandString(":61,1,0,F#", true));
-        Assert.Throws<MethodNotImplementedException>(() => device.CommandBlind(":31#", true));
-        Assert.Throws<MethodNotImplementedException>(() => device.CommandBool(":31#", true));
-        Assert.Throws<ActionNotImplementedException>(() => device.Action("Raw", ":31#"));
-        Assert.Empty(Switching);
-        Assert.DoesNotContain(":31#", fake.Sent);
     }
 
     // ---------------------------------------------------------------- the real protocol code of the firmware

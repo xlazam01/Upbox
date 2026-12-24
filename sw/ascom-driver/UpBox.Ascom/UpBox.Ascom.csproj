@@ -24,11 +24,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- .NET Framework 4.8 needs it for records -->
-    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol\IsExternalInit.cs" Link="IsExternalInit.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\protocol\dotnet\UpBox.Protocol\UpBox.Protocol.csproj" />
     <InternalsVisibleTo Include="UpBox.Ascom.Tests" />
   </ItemGroup>

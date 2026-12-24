@@ -16,6 +16,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="UpBox.Protocol.Tests" />
     <InternalsVisibleTo Include="UpBox.Ascom.Tests" />
+    <!-- the ASCOM driver, which writes JSON on a .NET without a writer of its own -->
+    <InternalsVisibleTo Include="UpBox.Ascom.Server" />
   </ItemGroup>
 
 </Project>
