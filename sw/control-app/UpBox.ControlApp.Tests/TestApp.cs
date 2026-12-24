@@ -54,7 +54,8 @@ public sealed class Rig : IAsyncDisposable
         Log = new(folder);
         Link = new(open ?? (target => target.Open()), Log);
         Preferences = Preferences.Load(folder);
-        Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), name => AskForFile(name));
+        Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), new(name => AskForFile(name), start => AskForFolder(start), path => ShowFolder(path)),
+            ProfileFolder = Path.Combine(folder ?? Path.Combine(Path.GetTempPath(), "upbox-none-" + Guid.NewGuid().ToString("N")), "profiles"));
         Window = new() { DataContext = Shell };
         Window.Show();
         Shell.Start(options ?? new());
@@ -62,6 +63,15 @@ public sealed class Rig : IAsyncDisposable
 
     /// <summary>What the user answers to the question for a file name.</summary>
     public Func<string, Task<ChosenFile?>> AskForFile { get; set; } = _ => Task.FromResult<ChosenFile?>(null);
+
+    /// <summary>What the user answers to the question for a folder.</summary>
+    public Func<string, Task<string?>> AskForFolder { get; set; } = _ => Task.FromResult<string?>(null);
+
+    /// <summary>What the file manager does.</summary>
+    public Func<string, Task<bool>> ShowFolder { get; set; } = _ => Task.FromResult(true);
+
+    /// <summary>The usual folder of the Rig Profiles, never the one of this user. It does not exist at first.</summary>
+    public string ProfileFolder { get; }
 
     public Log Log { get; }
 

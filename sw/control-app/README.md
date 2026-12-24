@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor, the status page, the log with the report file, and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the log with the report file, and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
 
 | Light | Dark | Red |
 |---|---|---|
@@ -26,6 +26,27 @@ The box itself tells which settings it has, with their limits. **Settings** has 
 3. *Save to box* keeps them. Until then *Settings not saved* is at the top of every page, and a power-off brings the old values back.
 
 *Advanced* also shows the overcurrent limits, inrush times, dew switching frequency, acceleration, driver mode, microsteps, StallGuard threshold and servo ID. A setting that this version of the app does not know is shown by its key and can be edited too.
+
+## Rig Profiles
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Rig Profiles, light theme](docs/profiles-light.png) | ![Rig Profiles, dark theme](docs/profiles-dark.png) | ![Rig Profiles, red theme](docs/profiles-red.png) |
+
+One file per rig, all in one folder ([PROFILES](../../docs/PROFILES.md)). Only *Load into box* changes the box.
+
+- **Folder:** `UpBox/profiles` in your documents, until you choose another one. It can be a git repository; the app never runs git. *Read again* shows what git or an editor has changed.
+- ***Load into box*** shows first what would change: setting, value in the box, value in the file. It lists the settings that the file leaves out, which get their defaults, and those that the box does not know. Nothing is sent before *Load revision N*; *Cancel* sends nothing.
+  - The box takes the whole profile or keeps the one it had, also when it is unplugged meanwhile. The page says which. If the connection ends at the very last moment, it says so as soon as the box is back.
+  - A value that is out of range stops the load, with the setting and the reason. Nothing is corrected silently.
+  - After the load the page lists the motors that you must home or set to a position: those that are new to the box, and those whose travel, direction, scaling, role or home settings changed.
+- ***Save box as new profile*** writes the settings that the box runs with now, saved in the box or not. The file is named after the rig. It never replaces another file.
+- ***Update from box*** shows first what would change in the file, and writes only after *Save revision*. The revision goes up by 1 if a setting changed. Without a change the file stays byte for byte the same.
+- ***Compare*** shows the settings that differ from the box or from another profile.
+- ***Rename*** changes the name of the rig and of the file. ***Duplicate*** copies everything, also the revision and the notes.
+- A damaged file is in the list with its reason and line. The app never writes into it.
+- A file that another program has changed since you saw it is not overwritten. It is read again.
+- In safe mode the box runs with the defaults, so nothing is saved from it.
 
 ## Status
 
@@ -69,13 +90,13 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `status`, `log` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `profiles`, `status`, `log` and, with *Advanced* on, `console` |
 
 ## Files on this computer
 
 In `%LOCALAPPDATA%\UpBox` on Windows and `~/.local/share/UpBox` on Linux:
 
-- `control-app.json`: the theme, *Advanced* and the names of the boxes
+- `control-app.json`: the theme, *Advanced*, the folder of the Rig Profiles if you chose one, and the names of the boxes
 - `control-app.log`, `control-app.log.1`: connections, errors and commands of the user
 
 ## Build and test
@@ -91,6 +112,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace UpBox.ControlApp;
@@ -91,6 +92,24 @@ public static partial class SettingTexts
     /// <summary>Null for a setting this version of the app does not know.</summary>
     public static SettingText? Find(string key) => Entry(key) is { } e ? e.Text with { Name = string.Format(e.Text.Name, Channel(key)) } : null;
 
+    public static decimal Scale(int decimals) => (decimal)Math.Pow(10, decimals);
+
+    /// <summary>A value of the box as the user knows it, without the unit: 30 with 1 decimal is 3.0.</summary>
+    public static string WithDecimals(string value, int decimals) =>
+        decimals > 0 && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n)
+            ? (n / Scale(decimals)).ToString("F" + decimals, CultureInfo.InvariantCulture)
+            : value;
+
+    /// <summary>A value in full, with its unit or name, to read and not to edit.</summary>
+    public static string Show(string key, string value)
+    {
+        if (value == "") return ProfileTexts.EmptyValue;
+        if (Find(key) is not { } text) return value;
+        if (text.Choices is { } names)
+            return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n < names.Length ? names[n] : value;
+        return (WithDecimals(value, text.Decimals) + " " + text.Unit).TrimEnd();
+    }
+
     /// <summary>The place on the page. Unknown settings come last.</summary>
     public static int Order(string key) => Entry(key)?.Order ?? int.MaxValue;
 
@@ -117,6 +136,11 @@ public static partial class SettingTexts
 
         static string Extension(bool on) => on ? " (Extension Module)" : "";
     }
+
+    /// <summary>The names of settings, one line for each part of the box, in the order of the page.</summary>
+    public static IEnumerable<string> ByGroup(IEnumerable<string> keys) =>
+        keys.GroupBy(Group).OrderBy(g => g.Key.Order)
+            .Select(g => g.Key.Title + ": " + string.Join(", ", g.OrderBy(Order).ThenBy(k => k, StringComparer.Ordinal).Select(k => Find(k)?.Name ?? k)));
 
     private static (int Order, SettingText Text)? Entry(string key) =>
         ByKey.TryGetValue(ChannelNumber().Replace(key, "n"), out (int, SettingText) found) ? found : null;

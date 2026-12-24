@@ -45,6 +45,7 @@ public sealed partial class SettingsViewModel : Page
     private IReadOnlyList<SettingInfo>? list;
     private List<SettingEntry> entries = [];
     private List<SettingGroup> groups = [];
+    private List<SettingEntry> loadedOver = []; // not saved before the last load, and not changed since
     private BoxTarget? target;
     private bool isOpen, wasConnected, wasUnsaved, mustRead, cannotRead;
 
@@ -54,6 +55,19 @@ public sealed partial class SettingsViewModel : Page
         this.connection = connection;
         this.boxSettings = boxSettings;
         connection.Changed += Refresh;
+        connection.ProfileLoaded += () =>
+        {
+            loadedOver = [.. entries.Where(e => e.IsUnsaved)];
+            mustRead = true;
+            _ = ReadAsync();
+        };
+
+        // the load stores the Rig Profile only, and the one mark of the box stays while a Box Setting is not saved
+        if (!boxSettings) connection.ProfileStored += () =>
+        {
+            foreach (SettingEntry entry in loadedOver) entry.IsUnsaved = false;
+            loadedOver = [];
+        };
         Refresh();
     }
 
@@ -287,6 +301,7 @@ public sealed partial class SettingsViewModel : Page
                         applied++;
                         entry.Read(value);
                         entry.IsUnsaved = IsUnsaved = true;
+                        loadedOver.Remove(entry);
                         continue;
                     }
 
