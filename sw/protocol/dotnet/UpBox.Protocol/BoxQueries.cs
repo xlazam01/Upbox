@@ -49,4 +49,7 @@ public static class BoxQueries
 
     public static async Task<Answer<ResetInfo>> ReadResetInfoAsync(this BoxSession session) =>
         Answer<ResetInfo>.Of(await session.ExecuteAsync(":46#").ConfigureAwait(false), ResetInfo.Parse);
+
+    public static async Task<Answer<ActiveProfile>> ReadActiveProfileAsync(this BoxSession session) =>
+        Answer<ActiveProfile>.Of(await session.ExecuteAsync(":57#").ConfigureAwait(false), ActiveProfile.Parse);
 }

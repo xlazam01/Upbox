@@ -75,12 +75,13 @@ public sealed class RigProfile
     /// <summary>The values as the box writes them, also those this firmware does not know.</summary>
     public IReadOnlyDictionary<string, string> Settings { get; }
 
-    /// <summary>A new profile, revision 1.</summary>
+    /// <summary>A new profile.</summary>
     /// <param name="known">The settings of the box.</param>
     /// <param name="values">Their values. Box Settings among them are left out; no Rig Profile setting may be missing.</param>
+    /// <param name="revision">More than 1 for a copy of the profile in the box, see <see cref="ActiveProfile"/>.</param>
     /// <exception cref="RigProfileException">The name or a value is not possible, or one is missing.</exception>
-    public static RigProfile Create(string name, IReadOnlyList<SettingInfo> known, IReadOnlyDictionary<string, string> values) =>
-        new(name, 1, "", FromBox(known, values), []);
+    public static RigProfile Create(string name, IReadOnlyList<SettingInfo> known, IReadOnlyDictionary<string, string> values, int revision = 1) =>
+        new(name, revision, "", FromBox(known, values), []);
 
     /// <exception cref="RigProfileException">The name is not possible.</exception>
     public RigProfile WithName(string name) => new(name, Revision, Notes, settings, host);

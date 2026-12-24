@@ -1,0 +1,140 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.ProfilesView"
+             x:DataType="local:ProfilesViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="ListBox.profiles"><Setter Property="Width" Value="240" /></Style>
+    <Style Selector="local|ProfilesView.narrow ListBox.profiles"><Setter Property="Width" Value="160" /></Style>
+    <Style Selector="SelectableTextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+    <Style Selector="SelectableTextBlock.dim"><Setter Property="Foreground" Value="{DynamicResource Dim}" /></Style>
+    <Style Selector="Border.row">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,6" />
+    </Style>
+    <Style Selector="WrapPanel > Button"><Setter Property="Margin" Value="0,0,8,8" /></Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="16,14,16,12">
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
+      <TextBlock Text="{x:Static local:ProfileTexts.Introduction}" Classes="dim" TextWrapping="Wrap" />
+      <TextBlock x:Name="ActiveText" Text="{Binding ActiveText}" TextWrapping="Wrap" />
+      <SelectableTextBlock x:Name="FolderText" Text="{Binding Folder}" Classes="dim" TextWrapping="Wrap" AutomationProperties.Name="{x:Static local:ProfileTexts.Folder}" />
+      <WrapPanel Margin="0,4,0,0">
+        <Button Content="{x:Static local:ProfileTexts.SaveNew}" Command="{Binding SaveNewCommand}" />
+        <Button Content="{x:Static local:ProfileTexts.ChooseFolder}" Command="{Binding ChooseFolderCommand}" />
+        <Button Content="{x:Static local:ProfileTexts.ShowFolder}" Command="{Binding ShowFolderCommand}" />
+        <Button Content="{x:Static local:Texts.ReadAgain}" Command="{Binding ReadAgainCommand}" />
+      </WrapPanel>
+      <SelectableTextBlock x:Name="ResultText" Text="{Binding Result}" Classes.bad="{Binding IsResultBad}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                           IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Border x:Name="NamePanel" Classes="notice" CornerRadius="6" Padding="14,10"
+              IsVisible="{Binding NameTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding NameTitle}" TextWrapping="Wrap" />
+          <TextBox x:Name="NameBox" Text="{Binding NewName}" AutomationProperties.Name="{x:Static local:ProfileTexts.Name}" AutomationProperties.HelpText="{Binding NameProblem}" />
+          <TextBlock x:Name="NameProblemText" Text="{Binding NameProblem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
+                     IsVisible="{Binding NameProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{x:Static local:ProfileTexts.Ok}" Command="{Binding ConfirmNameCommand}" IsDefault="True" />
+            <Button Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelNameCommand}" IsCancel="True" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <TextBlock x:Name="EmptyText" DockPanel.Dock="Top" Text="{Binding EmptyText}" Classes.bad="{Binding IsFolderBad}" TextWrapping="Wrap" IsVisible="{Binding !Entries.Count}" />
+
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" IsVisible="{Binding !!Entries.Count}">
+      <ListBox x:Name="ProfileList" Classes="pages profiles" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" Background="Transparent"
+               AutomationProperties.Name="{x:Static local:ProfileTexts.List}">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="local:ProfileEntry">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Detail}" FontSize="12" Classes="dim" Classes.bad="{Binding IsDamaged}" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Grid.Column="1" Text="{x:Static local:ProfileTexts.NothingSelected}" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}" />
+      <ScrollViewer Grid.Column="1" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="10" Margin="0,0,14,0">
+          <StackPanel>
+            <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="{Binding Selected.FileName, FallbackValue=''}" Classes="dim" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <StackPanel Spacing="4" IsVisible="{Binding Selected.IsDamaged, FallbackValue=False}">
+            <SelectableTextBlock x:Name="DamagedText" Text="{Binding Selected.Problem, FallbackValue=''}" Classes="bad" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static local:ProfileTexts.DamagedHint}" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <StackPanel Spacing="10" IsVisible="{Binding !Selected.IsDamaged, FallbackValue=False}">
+            <WrapPanel>
+              <Button Content="{x:Static local:ProfileTexts.SaveOver}" Command="{Binding UpdateCommand}" ToolTip.Tip="{x:Static local:ProfileTexts.SaveOverTip}" />
+              <Button Content="{x:Static local:ProfileTexts.Rename}" Command="{Binding RenameCommand}" />
+              <Button Content="{x:Static local:ProfileTexts.Duplicate}" Command="{Binding DuplicateCommand}" />
+            </WrapPanel>
+            <WrapPanel>
+              <TextBlock Text="{x:Static local:ProfileTexts.CompareWith}" VerticalAlignment="Center" Margin="0,0,8,8" />
+              <ComboBox x:Name="OtherBox" ItemsSource="{Binding Others}" SelectedItem="{Binding Other}" MinWidth="160" Margin="0,0,8,8"
+                        AutomationProperties.Name="{x:Static local:ProfileTexts.CompareWith}" />
+              <Button Content="{x:Static local:ProfileTexts.Compare}" Command="{Binding CompareCommand}" />
+            </WrapPanel>
+
+            <Border x:Name="ComparisonPanel" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="14,10"
+                    IsVisible="{Binding Comparison, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Comparison.Title, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="SummaryText" Text="{Binding Comparison.Summary, FallbackValue=''}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <StackPanel IsVisible="{Binding Comparison.HasRows, FallbackValue=False}">
+                  <Border Classes="row">
+                    <Grid ColumnDefinitions="3*,2*,2*" ColumnSpacing="14">
+                      <TextBlock Text="{x:Static local:Texts.SettingColumn}" Classes="dim" />
+                      <TextBlock Grid.Column="1" Text="{Binding Comparison.LeftTitle, FallbackValue=''}" Classes="dim" TextWrapping="Wrap" />
+                      <TextBlock Grid.Column="2" Text="{Binding Comparison.RightTitle, FallbackValue=''}" Classes="dim" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                  <ItemsControl x:Name="RowList" ItemsSource="{Binding Comparison.Rows, FallbackValue={x:Null}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="local:ProfileRow">
+                        <Border Classes="row">
+                          <Grid ColumnDefinitions="3*,2*,2*" ColumnSpacing="14">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip.Tip="{Binding Key}" />
+                              <TextBlock Text="{Binding Group}" Classes="dim" FontSize="13" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding Left}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Text="{Binding Right}" TextWrapping="Wrap" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{Binding Comparison.SaveText, FallbackValue=''}" Command="{Binding SaveUpdateCommand}"
+                          IsVisible="{Binding Comparison.IsUpdate, FallbackValue=False}" />
+                  <Button Content="{Binding Comparison.CloseText, FallbackValue=''}" Command="{Binding CloseComparisonCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="{x:Static local:ProfileTexts.Notes}" FontWeight="SemiBold" />
+              <TextBox x:Name="NotesBox" Text="{Binding Selected.Notes, FallbackValue=''}" AcceptsReturn="True" NewLine="&#10;" TextWrapping="Wrap" MinHeight="70" MaxHeight="220"
+                       AutomationProperties.Name="{x:Static local:ProfileTexts.Notes}" />
+              <Button Content="{x:Static local:ProfileTexts.SaveNotes}" Command="{Binding SaveNotesCommand}" Margin="0,4,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>
