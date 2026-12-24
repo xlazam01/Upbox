@@ -281,21 +281,384 @@
    }
   },
   {
+   "command": "solid.box",
+   "params": {
+    "name": "BlockTop",
+    "operation": "join",
+    "length": 93.2,
+    "width": 4.2,
+    "height": 13.04,
+    "center": [
+     0.0,
+     1.9,
+     0.48
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "BlockLip",
+    "operation": "join",
+    "length": 86.0,
+    "width": 3.2,
+    "height": 2.0,
+    "center": [
+     0.0,
+     1.4,
+     -9.25
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "SlotFloor",
+    "operation": "join",
+    "length": 84.6,
+    "width": 0.9,
+    "height": 3.01,
+    "center": [
+     0.0,
+     0.25,
+     -7.145
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_MOTOR2",
+    "operation": "join",
+    "length": 6.8,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     21.875,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_FLAT",
+    "operation": "join",
+    "length": 6.8,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     37.275,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_DEW1",
+    "operation": "join",
+    "length": 6.7,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     -33.85,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_DEW2",
+    "operation": "join",
+    "length": 6.7,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     -4.673,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_MOTOR2",
+    "operation": "cut",
+    "length": 13.15,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     21.875,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_MOTOR2",
+    "operation": "cut",
+    "length": 4.4,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     21.875,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_FLAT",
+    "operation": "cut",
+    "length": 10.65,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     37.275,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_FLAT",
+    "operation": "cut",
+    "length": 4.4,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     37.275,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_DEW1",
+    "operation": "cut",
+    "length": 7.66,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     -33.85,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_DEW1",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     -33.85,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_DEW2",
+    "operation": "cut",
+    "length": 7.66,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     -4.673,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_DEW2",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     -4.673,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_PROBE1",
+    "operation": "cut",
+    "length": 11.0,
+    "width": 1.5,
+    "height": 5.24,
+    "center": [
+     -23.512,
+     3.65,
+     -3.72
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_PROBE2",
+    "operation": "cut",
+    "length": 11.0,
+    "width": 1.5,
+    "height": 5.24,
+    "center": [
+     5.665,
+     3.65,
+     -3.72
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
-    "name": "PROBE1Collar",
-    "operation": "join",
-    "diameter": 12.5,
-    "height": 0.9,
+    "name": "PROBE1Room",
+    "operation": "cut",
+    "diameter": 5.8,
+    "height": 3.7,
     "base": [
      -22.762,
-     -0.2,
+     0.7,
      -3.855
     ],
     "axis": [
      0,
      1,
      0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "PROBE1RoomFoot",
+    "operation": "cut",
+    "length": 5.0,
+    "width": 3.65,
+    "height": 1.485,
+    "center": [
+     -22.762,
+     2.575,
+     -5.5975
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "PROBE2Room",
+    "operation": "cut",
+    "diameter": 5.8,
+    "height": 3.7,
+    "base": [
+     6.415,
+     0.7,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "PROBE2RoomFoot",
+    "operation": "cut",
+    "length": 5.0,
+    "width": 3.65,
+    "height": 1.485,
+    "center": [
+     6.415,
+     2.575,
+     -5.5975
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "BlockR",
+    "radius": 1.0,
+    "edges": [
+     [
+      46.6,
+      2.0,
+      7.0
+     ],
+     [
+      -46.6,
+      2.0,
+      7.0
+     ],
+     [
+      18.475,
+      6.0,
+      6.56
+     ],
+     [
+      25.275,
+      6.0,
+      6.56
+     ],
+     [
+      33.875,
+      6.0,
+      6.56
+     ],
+     [
+      40.675,
+      6.0,
+      6.56
+     ],
+     [
+      -37.2,
+      6.0,
+      6.56
+     ],
+     [
+      -30.5,
+      6.0,
+      6.56
+     ],
+     [
+      -8.023,
+      6.0,
+      6.56
+     ],
+     [
+      -1.323,
+      6.0,
+      6.56
+     ]
     ]
    }
   },
@@ -328,25 +691,6 @@
     "base": [
      -22.762,
      -2.5,
-     -3.855
-    ],
-    "axis": [
-     0,
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "name": "PROBE2Collar",
-    "operation": "join",
-    "diameter": 12.5,
-    "height": 0.9,
-    "base": [
-     6.415,
-     -0.2,
      -3.855
     ],
     "axis": [
