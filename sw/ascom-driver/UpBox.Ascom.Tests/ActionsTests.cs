@@ -306,6 +306,37 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal([":61,2,1#"], SentByPrograms);
     }
 
+    /// <summary>The settings of all other programs would go into the open load and be lost.</summary>
+    [Theory]
+    [InlineData(":54,Esprit,1#")]
+    [InlineData(":54 Esprit,1#")]
+    [InlineData(":54Esprit,1#")]
+    [InlineData(":54#")]
+    public void A_profile_load_begins_only_in_a_sequence(string begin)
+    {
+        fake.Answers[begin] = fake.Answers[":56#"] = "OK";
+        ISwitchV3 device = Connected();
+
+        Assert.Contains("UpBox:RawSequence", Assert.Throws<ASCOM.InvalidOperationException>(() => device.CommandString(begin, true)).Message);
+        Assert.Contains("UpBox:RawSequence", Assert.Throws<ASCOM.InvalidOperationException>(() => device.CommandString(begin, false)).Message);
+        AssertResult(Run(device, "UpBox:Raw", begin), "NotSent", message: "UpBox:RawSequence");
+        Assert.Empty(SentByPrograms);
+
+        var sequence = (List<object>)Json.Parse(device.Action("UpBox:RawSequence", begin + "\n:56#"));
+        Assert.All(sequence, r => Assert.Equal("Done", Get(r, "outcome")));
+        Assert.Equal([begin, ":56#"], SentByPrograms);
+    }
+
+    [Fact]
+    public void A_single_begin_of_a_profile_load_is_in_the_log_file_once()
+    {
+        const string begin = ":54,Log417,1#";
+        ISwitchV3 device = Connected();
+
+        Assert.Contains("UpBox:RawSequence", Assert.Single(Logged(begin, () => Assert.ThrowsAny<Exception>(() => device.CommandString(begin, true)))));
+        Assert.Contains("UpBox:RawSequence", Assert.Single(Logged(begin, () => device.Action("UpBox:Raw", begin))));
+    }
+
     [Fact]
     public void A_protected_output_goes_off_only_with_the_action_for_it()
     {
@@ -628,6 +659,7 @@ public sealed class ActionsTests : IDisposable
         Assert.StartsWith("UPBOX,", nina.CommandString(":32#", true));
         Assert.Throws<ASCOM.InvalidOperationException>(() => nina.CommandString(":61,1,0,F#", true));
         Assert.Throws<ASCOM.InvalidOperationException>(() => nina.CommandString(":31#", true));
+        Assert.Throws<ASCOM.InvalidOperationException>(() => nina.CommandString(":54,Esprit,1#", true));
         Assert.True(nina.GetSwitch(0));
 
         nina.CommandString(":52,po.2.name,Camera#", true);

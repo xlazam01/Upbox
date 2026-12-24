@@ -73,7 +73,8 @@ try {
     Check 'SetSwitch(0, false) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitch(0, $false) }) -eq $notImplemented)
     Check 'SetSwitchValue(0, 0) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitchValue(0, 0) }) -eq $notImplemented)
     Check 'CommandString returns the answer of the box' ($device.CommandString(':32#', $true) -like 'UPBOX,*')
-    foreach ($refused in ':61,1,0,F#', ':31#') {
+    $refusals = ':61,1,0,F#', ':31#', ':54,Test,1#'
+    foreach ($refused in $refusals) {
         Check "CommandString($refused) throws InvalidOperation" ((Get-ErrorCode { $device.CommandString($refused, $true) }) -eq $invalidOperation)
         Check "UpBox:Raw $refused is not sent" (($device.Action('UpBox:Raw', $refused) | ConvertFrom-Json).outcome -eq 'NotSent')
     }
@@ -87,7 +88,7 @@ try {
     Check "UpBox:Snapshot: $($snapshot.connection), $($snapshot.devices) devices" ($snapshot.connection -eq 'Connected' -and $snapshot.devices -eq 2)
     $log = $device.Action('UpBox:Log', '') | ConvertFrom-Json
     Check 'UpBox:Log has the command of the other program' ($log.command -contains ':52,po.2.name,Mount#')
-    Check 'UpBox:Log has none of the refused commands' (-not ($log.command | Where-Object { $_ -in ':61,1,0,F#', ':31#' }))
+    Check 'UpBox:Log has none of the refused commands' (-not ($log.command | Where-Object { $_ -in $refusals }))
     $second.Connected = $false
     Remove-Device $second
     Check 'the protected switch 0 is still on' $device.GetSwitch(0)

@@ -82,12 +82,13 @@ Every UpBox device has them, whichever one a program is connected to. They are t
 | `NotConnectedException` | not connected, or the connection was lost |
 | `DriverException` | any other error of the box, or no answer |
 
-**Two raw commands are refused and never reach the box**, in `CommandString` and in the actions:
+**Three raw commands are refused and never reach the box**, in `CommandString` and in the actions:
 
 | Command | Instead |
 |---|---|
 | `:31#`, firmware update | Disconnect all programs. The Control App then updates over USB |
 | `:61,n,0,F#`, force an output off, also if it is not protected | The Control App, which asks first and uses `UpBox:ForceOutputOff`. For an output that is not protected: `:61,n,0#` |
+| `:54`, begin to load a Rig Profile, as a single command | The whole load, from `:54` to `:55`, in one `UpBox:RawSequence`. Only there `:54` is allowed |
 
 `:61,n,0#` without `F` goes to the box, which itself refuses it for a protected output (`ERR,18`).
 
@@ -110,7 +111,7 @@ A setting changed with `:52` works for all programs. The names and the protectio
 - A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
 - **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If a sequence with `:54` ends without a successful `:55`, the driver drops the load with `:56#` before it lets them go on, and the settings that run now stay. This `:56#` is in the log, but not in the results. If it fails while the box is connected, the `message` of the last result says so, or its own result follows if all commands were done. So put the whole load into one sequence, and start again from `:54` after an error. `:58#` then still names the setting at fault, until the next `:52`.
 - A sequence also ends, with `NotSent`, when the box may have restarted after its `:54`. The load is gone then, and the next `:52` would change the settings that run now.
-- **Do not send `:54` alone**, with `CommandString` or `UpBox:Raw`. The driver passes it on, and the load stays open for all programs until `:55`, `:56#`, a restart of the box, or until the last program disconnects. It stays open when only the program that sent it disconnects. Until then `:52` and `UpBox:SetSetting` of every program go into the load: they answer `OK` but change nothing, and are lost when the load is dropped.
+- A single `:54` is refused, because nobody would close its load: `:52` and `UpBox:SetSetting` of every program would go into it, answer `OK` and change nothing.
 - Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
 
 A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):
@@ -142,7 +143,7 @@ The **snapshot**:
 - `connection` is `Disconnected`, `Connecting`, `Connected` or `Reconnecting`. `problem` says why there is none.
 - `readings` has the last answer to each command that the driver repeats, as the box sent it (also `ERR,...`): `:33#`, `:40#`, `:60#`, and name and protection of the outputs. Ask for the others with `UpBox:Raw`. After a loss they are old: look at `time`.
 - `devices` counts the connected devices of all programs, with your own. More than your own means that another program uses the box.
-- The port is free when `devices` is 0 and `setupOpen` is false.
+- The port is free when `devices` is 0, `setupOpen` is false and `connection` is `Disconnected`. Until then the driver can still be closing it.
 
 The **log** is a list, oldest first, of the last 1000 polls and the last 1000 other commands:
 

@@ -55,6 +55,15 @@ internal static class Actions
         _ => null,
     });
 
+    /// <summary>
+    /// As <see cref="WhyRefused"/>, for a command that is not in a sequence. Nobody would close the load that it begins,
+    /// and the box would put the settings of all other programs into it, answer OK and lose them.
+    /// </summary>
+    public static string? WhyRefusedAlone(string command) => WhyRefused(command) ?? LoggedRefusal(command,
+        CommandInfo.Find(command)?.Number != BeginLoad ? null
+            : "The driver does not begin to load a Rig Profile with a single command, because settings of other programs would get lost in the load. " +
+              "Send all commands of the load, from :54 to :55, with one " + RawSequence + ".");
+
     private static string? LoggedRefusal(string command, string? why)
     {
         if (why != null) Log.Write("Raw command " + command + " not sent: " + why);
@@ -63,7 +72,7 @@ internal static class Actions
 
     /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way.</summary>
     public static CommandResult Raw(SharedBox box, BoxSession session, string command) => 
-        (WhyNotACommand(command) ?? WhyRefused(command)) is { } why ? new(CommandOutcome.NotSent, "", 0, why) : InTurn(box, () => Send(box, session, command));
+        (WhyNotACommand(command) ?? WhyRefusedAlone(command)) is { } why ? new(CommandOutcome.NotSent, "", 0, why) : InTurn(box, () => Send(box, session, command));
 
     /// <param name="command">One that the driver does not refuse.</param>
     /// <param name="identification">See <see cref="BoxSession.Identification"/>.</param>
