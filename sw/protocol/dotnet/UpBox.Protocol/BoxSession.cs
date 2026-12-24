@@ -166,7 +166,9 @@ public sealed class BoxSession : IDisposable
     /// Polls now instead of when it is due, after the commands that wait. The answer is in the result, and in
     /// <see cref="Snapshot"/> before the task ends. Traffic shows it as a poll.
     /// </summary>
-    internal Task<CommandResult> PollNowAsync(Poll poll) => Enqueue(new(poll.Command, null, null, clock.ElapsedMilliseconds) { Poll = poll });
+    /// <param name="identification">Polls only while <see cref="Identification"/> has still this value.</param>
+    internal Task<CommandResult> PollNowAsync(Poll poll, int? identification = null) =>
+        Enqueue(new(poll.Command, null, identification, clock.ElapsedMilliseconds) { Poll = poll });
 
     private Task<CommandResult> Enqueue(Job job)
     {
@@ -443,6 +445,16 @@ public sealed class BoxSession : IDisposable
         inFlight = false;
         try
         {
+            if (job.Identification is { } wantedOne)
+            {
+                if (channel!.OutOfStep) IdentifyAgain(); // Ask would do it, but then send the command
+                if (identification != wantedOne)
+                {
+                    result = NotSent("The box may have restarted, which ends what was begun before. Start again from the beginning.");
+                    return;
+                }
+            }
+
             if (job.Poll is { } poll)
             {
                 snapshot.Readings.TryGetValue(poll.Command, out Reading? before);
@@ -452,16 +464,6 @@ public sealed class BoxSession : IDisposable
                     : now.ErrorCode != 0 ? new(CommandOutcome.Refused, now.Answer, now.ErrorCode, BoxError.Describe(now.ErrorCode))
                     : new(CommandOutcome.Done, now.Answer, 0, "");
                 return;
-            }
-
-            if (job.Identification is { } wantedOne)
-            {
-                if (channel!.OutOfStep) IdentifyAgain(); // Ask would do it, but then send the command
-                if (identification != wantedOne)
-                {
-                    result = NotSent("The box may have restarted, which ends what was begun before. Start again from the beginning.");
-                    return;
-                }
             }
 
             Reply reply = Ask(job.Command);

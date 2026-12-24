@@ -63,6 +63,7 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 | Stays on for 0.25 s | is done |
 | Latches | fails with the reason |
 | Loses 12 V, then stays on for 1 s | is done |
+| The connection is lost or the box restarts meanwhile | fails with a `NotConnectedException`, also if the box is back at once |
 | Loses 12 V, and is neither latched nor steady after 5 s | fails and says that 12 V is not steady. The output stays switched on |
 
 `UpBox:Log` shows this as polls of `:60#`, one after the other.

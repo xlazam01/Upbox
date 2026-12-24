@@ -518,22 +518,42 @@ public sealed class SwitchTests : IDisposable
     }
 
     [Fact]
-    public void Switching_on_ends_when_another_program_switches_it_off_or_the_box_is_lost()
+    public void Switching_on_ends_when_another_program_switches_it_off()
     {
         ISwitchV3 device = Connected();
         AfterSwitchingOn(ms => ms < 50 ? 4 : 0);
         device.SetSwitch(1, true);
         Assert.False(device.GetSwitch(1));
+    }
 
-        AfterSwitchingOn(_ => 4);
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Switching_on_is_not_done_when_the_box_is_lost_or_restarts_meanwhile(bool lost)
+    {
+        ISwitchV3 device = Connected();
+        bool back = false;
+        AfterSwitchingOn(_ => Volatile.Read(ref back) ? 1 : 4);
         device.SetAsync(1, true);
         Thread.Sleep(100);
-        fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
-        fake.Unplug();
-        Eventually(() => !device.Connected);
+        if (lost)
+        {
+            fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
+            fake.Unplug();
+            Eventually(() => !device.Connected);
+        }
+
+        // From now on the output reads on: that is the state after the loss, and says nothing about this command.
+        Volatile.Write(ref back, true);
+        if (!lost) fake.Restart();
         fake.OpenError = null;
         Eventually(() => device.Connected);
-        Assert.Throws<NotConnectedException>(() => device.StateChangeComplete(1));
+
+        Exception? error = null;
+        bool done = false;
+        Eventually(() => (error = Record.Exception(() => done = device.StateChangeComplete(1))) != null || done);
+        Assert.IsType<NotConnectedException>(error);
+        Assert.Equal([":61,2,1#"], SwitchingAndClearing);
     }
 
     [Fact]

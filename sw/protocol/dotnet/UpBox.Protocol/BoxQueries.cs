@@ -47,8 +47,11 @@ public static class BoxQueries
         Answer<BoxStatus>.Of(await session.ExecuteAsync(Polls.Status.Command).ConfigureAwait(false), BoxStatus.Parse);
 
     /// <summary>The Power Outputs now. Those in the snapshot can be a second old, and are these ones afterwards.</summary>
-    public static async Task<Answer<PowerOutputs>> ReadPowerOutputsAsync(this BoxSession session) =>
-        Answer<PowerOutputs>.Of(await session.PollNowAsync(Polls.PowerOutputs).ConfigureAwait(false), PowerOutputs.Parse);
+    public static Task<Answer<PowerOutputs>> ReadPowerOutputsAsync(this BoxSession session) => session.ReadPowerOutputsAsync(null);
+
+    /// <param name="identification">Reads only while <see cref="BoxSession.Identification"/> has still this value.</param>
+    internal static async Task<Answer<PowerOutputs>> ReadPowerOutputsAsync(this BoxSession session, int? identification) =>
+        Answer<PowerOutputs>.Of(await session.PollNowAsync(Polls.PowerOutputs, identification).ConfigureAwait(false), PowerOutputs.Parse);
 
     public static async Task<Answer<StickyError>> ReadStickyErrorAsync(this BoxSession session) =>
         Answer<StickyError>.Of(await session.ExecuteAsync(":34#").ConfigureAwait(false), StickyError.Parse);

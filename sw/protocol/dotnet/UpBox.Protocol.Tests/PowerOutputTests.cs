@@ -113,6 +113,20 @@ public sealed class PowerOutputTests : IDisposable
         Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync()).Result.Outcome);
     }
 
+    [Fact]
+    public async Task A_reading_that_belongs_to_the_connection_before_is_not_made()
+    {
+        BoxSession s = Connected();
+        int before = s.Identification;
+        Assert.NotNull((await s.ReadPowerOutputsAsync(before)).Value);
+
+        box.Unplug();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected && s.Identification != before, 5000));
+
+        Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync(before)).Result.Outcome);
+        Assert.NotNull((await s.ReadPowerOutputsAsync(s.Identification)).Value);
+    }
+
     // ---------------------------------------------------------------- :61
 
     [Theory]

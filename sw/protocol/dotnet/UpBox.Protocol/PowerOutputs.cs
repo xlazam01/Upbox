@@ -53,7 +53,11 @@ public static class PowerOutputCommands
     /// </summary>
     /// <param name="output">1 is the Host Output.</param>
     public static Task<CommandResult> SwitchPowerOutputAsync(this BoxSession session, int output, bool on) =>
-        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"));
+        session.SwitchPowerOutputAsync(output, on, null);
+
+    /// <param name="identification">Switches only while <see cref="BoxSession.Identification"/> has still this value.</param>
+    internal static Task<CommandResult> SwitchPowerOutputAsync(this BoxSession session, int output, bool on, int? identification) =>
+        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"), null, identification);
 
     /// <summary>
     /// Switches one output off, and clears its fault if it is latched, so that it can be switched on again. It asks the

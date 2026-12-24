@@ -190,12 +190,22 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private static async Task SwitchAsync(BoxSession session, int output, bool on)
     {
-        CommandResult result = await (on ? session.SwitchPowerOutputAsync(output, true) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+        CommandResult result;
+        int identification;
+        do
+        {
+            // Read before, or a loss right after the command could be missed. If the box was identified again in between,
+            // the command was not sent.
+            identification = session.Identification;
+            result = await (on ? session.SwitchPowerOutputAsync(output, true, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+        }
+        while (on && result.Outcome == CommandOutcome.NotSent && session.Snapshot.IsConnected && session.Identification != identification);
+
         string what = "Power Output " + output + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
 
         // The snapshot still shows the state before the command. This reads the new one into it.
-        if (result.IsDone && on) await WatchSwitchedOn(session, output).ConfigureAwait(false);
+        if (result.IsDone && on) await WatchSwitchedOn(session, output, identification).ConfigureAwait(false);
         else if (result.IsDone || result.ErrorCode == BoxError.LatchedFault)
         {
             PowerOutputState? now = StateOf(output, await session.ReadPowerOutputsAsync().ConfigureAwait(false));
@@ -210,7 +220,9 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// before the box latches the output, so its state then changes between "no 12 V" and "on" (PROTOCOL section 5).
     /// Only the state is asked for, so other programs and commands get their turn in between.
     /// </summary>
-    private static async Task WatchSwitchedOn(BoxSession session, int output)
+    /// <param name="identification">The one that the command belongs to. After a loss or a restart the state says nothing
+    /// about it any more, also if the box is back before this method notices.</param>
+    private static async Task WatchSwitchedOn(BoxSession session, int output, int identification)
     {
         await Task.Yield(); // SetAsync returns now, also if the answers come at once
         var watched = Stopwatch.StartNew();
@@ -219,9 +231,15 @@ public sealed class Switch : DeviceBase, ISwitchV3
         while (watched.ElapsedMilliseconds < WatchMs)
         {
             long asked = watched.ElapsedMilliseconds;
-            Answer<PowerOutputs> answer = await session.ReadPowerOutputsAsync().ConfigureAwait(false);
+            Answer<PowerOutputs> answer = await session.ReadPowerOutputsAsync(identification).ConfigureAwait(false);
             if (answer.Result.Outcome == CommandOutcome.NotSent)
-                throw Errors.Of(session, answer.Result, "Power Output " + output + " was switched on, but its state is not known: " + answer.Result.Message);
+            {
+                string unknown = "Power Output " + output + " was switched on, but then ";
+                bool interrupted = session.Identification != identification || !session.Snapshot.IsConnected;
+                unknown += interrupted ? "the connection was lost or the box restarted. Read its state before you switch again." : "its state is not known: " + answer.Result.Message;
+                Log.Write(unknown);
+                throw interrupted ? new NotConnectedException(unknown) : new DriverException(unknown);
+            }
 
             PowerOutputState? now = StateOf(output, answer);
             ThrowIfLatched(output, now);
