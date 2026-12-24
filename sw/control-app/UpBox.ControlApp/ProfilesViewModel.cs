@@ -7,8 +7,8 @@ using UpBox.Protocol;
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// The library of Rig Profiles: a folder with one file per Rig (#383). It reads from the box but never changes it, and
-/// it changes a file only after a click of the user (#317, Q66). The disk is used in the background, because a network
+/// The library of Rig Profiles: a folder with one file per Rig (#383). It changes the box only by a load (#384) and a
+/// file only by an update, each after the user has seen the changes and said yes (#317, Q66). The disk is used in the background, because a network
 /// folder can take long and <i>Stop all motion</i> must work meanwhile.
 /// </summary>
 public sealed partial class ProfilesViewModel : Page
@@ -24,6 +24,9 @@ public sealed partial class ProfilesViewModel : Page
     /// <summary>The settings that run in a box now, as a profile.</summary>
     private sealed record Running(RigProfile Profile, IReadOnlyList<SettingInfo> Known, ActiveProfile? Active);
 
+    /// <summary>A load without an answer: the box has the old profile or the whole new one.</summary>
+    private sealed record UnsureLoad(BoxTarget Target, ProfileLoadPlan Plan);
+
     private static readonly ProfileOther Box = new(ProfileTexts.TheBox, null);
 
     private readonly BoxConnection connection;
@@ -33,9 +36,12 @@ public sealed partial class ProfilesViewModel : Page
     private readonly string usualFolder;
     private readonly Dictionary<string, string> typedNotes = []; // not saved, by path, of files that are not in the list as they were
     private ProfileLibrary library;
-    private BoxTarget? target;
+    private BoxTarget? target, motorsOf;
+    private UnsureLoad? unsure;
+    private string[] toHome = []; // the motors behind Motors
     private ActiveProfile? active;
-    private bool isOpen, mustRead, wasConnected, wasModified;
+    private ProfileEntry? comparedWith; // null also for the box
+    private bool isOpen, mustRead, isShowing, wasConnected, wasModified;
     private string? select; // the path of the file to select when the list was read
     private int activeQuestions;
 
@@ -52,6 +58,7 @@ public sealed partial class ProfilesViewModel : Page
         Folder = library.Folder;
         connection.Changed += Refresh;
         connection.SettingChanged += _ => AskActive();
+        connection.ProfileLoaded += AskActive;
         Refresh();
     }
 
@@ -69,7 +76,7 @@ public sealed partial class ProfilesViewModel : Page
     public partial bool IsFolderBad { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(RenameCommand), nameof(DuplicateCommand), nameof(SaveNotesCommand), nameof(CompareCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadCommand), nameof(UpdateCommand), nameof(RenameCommand), nameof(DuplicateCommand), nameof(SaveNotesCommand), nameof(CompareCommand))]
     public partial ProfileEntry? Selected { get; set; }
 
     /// <summary>Which profile the box runs with.</summary>
@@ -93,8 +100,12 @@ public sealed partial class ProfilesViewModel : Page
 
     /// <summary>Null while there is none to show.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveUpdateCommand), nameof(ConfirmLoadCommand))]
     public partial ProfileComparison? Comparison { get; private set; }
+
+    /// <summary>The motors to home or sync after the last load, until the user has read them. Empty for none.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Motors { get; private set; } = [];
 
     /// <summary>What the name is for. Empty while no name is asked for.</summary>
     [ObservableProperty]
@@ -114,11 +125,11 @@ public sealed partial class ProfilesViewModel : Page
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveNewCommand), nameof(UpdateCommand), nameof(SaveUpdateCommand), nameof(RenameCommand), nameof(DuplicateCommand),
         nameof(SaveNotesCommand), nameof(CompareCommand), nameof(ConfirmNameCommand), nameof(ReadAgainCommand), nameof(ChooseFolderCommand), nameof(ShowFolderCommand),
-        nameof(CancelNameCommand), nameof(CloseComparisonCommand))]
+        nameof(CancelNameCommand), nameof(CloseComparisonCommand), nameof(LoadCommand), nameof(ConfirmLoadCommand))]
     private partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveNewCommand), nameof(UpdateCommand), nameof(CompareCommand), nameof(ConfirmNameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveNewCommand), nameof(UpdateCommand), nameof(CompareCommand), nameof(ConfirmNameCommand), nameof(LoadCommand), nameof(ConfirmLoadCommand))]
     private partial bool IsConnected { get; set; }
 
     private bool IsIdle => !IsBusy;
@@ -130,6 +141,8 @@ public sealed partial class ProfilesViewModel : Page
     private bool CanUpdate => CanEdit && IsConnected;
 
     private bool CanSaveUpdate => CanEdit && Comparison is { IsUpdate: true };
+
+    private bool CanConfirmLoad => CanUpdate && Comparison is { IsLoad: true };
 
     private bool CanSaveNotes => CanEdit && Selected!.IsNotesChanged;
 
@@ -158,6 +171,7 @@ public sealed partial class ProfilesViewModel : Page
             target = connection.Target;
             if (Comparison != null) Comparison = null; // it can be with the box before
             if (Asked == Question.SaveNew) CancelName();
+            if (target != null && target != motorsOf) CloseMotors(); // they are not at this box
         }
 
         BoxSnapshot? now = connection.Snapshot;
@@ -165,6 +179,7 @@ public sealed partial class ProfilesViewModel : Page
         bool modified = IsConnected && now!.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.ProfileChanged);
         if (IsConnected != wasConnected || modified != wasModified || !IsConnected) AskActive();
         (wasConnected, wasModified) = (IsConnected, modified);
+        _ = SettleLoadAsync();
     }
 
     private void AskActive() => _ = AskActiveAsync();
@@ -244,6 +259,7 @@ public sealed partial class ProfilesViewModel : Page
             try { Show(await Task.Run(library.List)); }
             catch (Exception e) // no such folder, or no right to see it
             {
+                Selected = null;
                 Show([]);
                 (EmptyText, IsFolderBad) = (ProfileTexts.CannotReadFolder(e.Message), true);
             }
@@ -253,11 +269,13 @@ public sealed partial class ProfilesViewModel : Page
 
     /// <summary>
     /// A file that is as it was keeps its entry, so nothing on the page changes. Notes that are not saved yet are kept
-    /// while the app runs, also while their file is damaged, away or in a folder that is not shown.
+    /// while the app runs, also while their file is damaged, away or in a folder that is not shown. A table or question
+    /// ends only if one of its files is another one now, and then the user is told why.
     /// </summary>
     private void Show(IReadOnlyList<ProfileFile> files)
     {
-        string? path = select ?? Selected?.File.Path;
+        ProfileEntry? before = Selected;
+        string? path = select ?? before?.File.Path;
         select = null;
         foreach (ProfileEntry entry in Entries.Where(e => e.IsNotesChanged)) typedNotes[entry.File.Path] = entry.Notes;
         List<ProfileEntry> entries = [];
@@ -270,10 +288,32 @@ public sealed partial class ProfilesViewModel : Page
             entries.Add(entry);
         }
 
-        if (!entries.SequenceEqual(Entries)) Entries = entries;
+        isShowing = true; // the list box selects nothing for a moment when it gets other entries
+        try
+        {
+            if (!entries.SequenceEqual(Entries)) Entries = entries;
+            Selected = Entries.FirstOrDefault(e => e.File.Path == path) ?? Entries.FirstOrDefault();
+        }
+        finally { isShowing = false; }
+
         (EmptyText, IsFolderBad) = (ProfileTexts.Empty, false);
-        Selected = Entries.FirstOrDefault(e => e.File.Path == path) ?? Entries.FirstOrDefault();
+        ProfileEntry? gone = before != null && before != Selected ? before
+            : Comparison != null && comparedWith != null && !Entries.Contains(comparedWith) ? comparedWith : null;
+        if (gone != null)
+        {
+            bool isWaitedFor = Comparison != null || Asked is Question.Rename or Question.Duplicate;
+            EndSelected();
+            if (isWaitedFor && Result == "") (Result, IsResultBad) = (ProfileTexts.ChangedMeanwhile(gone.FileName), true);
+        }
+
         ShowOthers();
+    }
+
+    /// <summary>What was shown or asked about the selected profile.</summary>
+    private void EndSelected()
+    {
+        Comparison = null;
+        if (Asked != Question.SaveNew) CancelName();
     }
 
     private void ShowOthers()
@@ -288,8 +328,8 @@ public sealed partial class ProfilesViewModel : Page
     {
         if (oldValue != null) oldValue.PropertyChanged -= OnSelectedNotes;
         if (newValue != null) newValue.PropertyChanged += OnSelectedNotes;
-        Comparison = null;
-        if (Asked != Question.SaveNew) CancelName();
+        if (isShowing) return; // Show does the rest
+        EndSelected();
         ShowOthers();
     }
 
@@ -339,6 +379,7 @@ public sealed partial class ProfilesViewModel : Page
 
         mustRead = true; // also after a failure, which can come from a change of the file
         await ReadAsync();
+        await SettleLoadAsync();
     }
 
     private void Done(string result, string forLog)
@@ -453,6 +494,7 @@ public sealed partial class ProfilesViewModel : Page
             }
 
             if (Selected != entry) return; // the user went on
+            comparedWith = other.Entry;
             IReadOnlyList<ProfileRow> rows = ProfileComparison.RowsOf(entry.Profile!, right, known);
             Comparison = new(ProfileTexts.ComparisonTitle(entry.Name, other.Name), other.Entry == null ? ProfileTexts.InFile : entry.Name,
                 other.Entry == null ? ProfileTexts.InBox : other.Name, ProfileTexts.Differences(rows.Count), rows);
@@ -476,6 +518,7 @@ public sealed partial class ProfilesViewModel : Page
                 return;
             }
 
+            comparedWith = null;
             IReadOnlyList<ProfileRow> rows = ProfileComparison.RowsOf(file, updated, box.Known);
             Comparison = new(ProfileTexts.UpdateTitle(entry.Name), ProfileTexts.InFile, ProfileTexts.InBox,
                 ProfileTexts.Differences(rows.Count) + ProfileTexts.Added(updated.Settings.Count - file.Settings.Count), rows, updated);
@@ -498,6 +541,111 @@ public sealed partial class ProfilesViewModel : Page
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void CloseComparison() => Comparison = null;
+
+    // ---------------------------------------------------------------- into the box
+
+    /// <summary>Only reads. Shows what <see cref="ConfirmLoadCommand"/> would change, or why the box cannot take the profile.</summary>
+    [RelayCommand(CanExecute = nameof(CanUpdate))]
+    private Task LoadAsync()
+    {
+        ProfileEntry entry = Selected!;
+        Clear();
+        return DoAsync("compare for a load", async () =>
+        {
+            Running box = await ReadBoxAsync();
+            if (Selected != entry) return;
+            RigProfile file = entry.Profile!;
+            RigProfileCheck check = file.Check(box.Known);
+            if (!check.IsLoadable)
+            {
+                (Result, IsResultBad) = (ProfileTexts.CannotLoad(check.Problems.Select(p => p.Message)), true);
+                return;
+            }
+
+            if (box.Active is { } now && ProfileLoadPlan.IsActive(now, file, box.Known))
+            {
+                Result = ProfileTexts.AlreadyLoaded;
+                return;
+            }
+
+            comparedWith = null;
+            IReadOnlyList<ProfileRow> rows = [.. ProfileComparison.RowsOf(box.Profile, file, box.Known).Where(r => !check.UnknownKeys.Contains(r.Key))];
+            Comparison = new(ProfileTexts.LoadTitle(entry.Name), ProfileTexts.InBox, ProfileTexts.InFile, ProfileTexts.Differences(rows.Count) + " " + ProfileTexts.LoadHint, rows,
+                Load: new(file, box.Known, box.Active, ProfileLoadPlan.MotorsToHome(box.Profile, file, box.Known)),
+                Missing: ProfileTexts.Missing(check.MissingKeys.Count, SettingTexts.ByGroup(check.MissingKeys)), Unknown: ProfileTexts.Unknown(check.UnknownKeys));
+        });
+    }
+
+    /// <summary>Loads exactly what the table shows, also if the file has changed since.</summary>
+    [RelayCommand(CanExecute = nameof(CanConfirmLoad))]
+    private Task ConfirmLoadAsync()
+    {
+        ProfileLoadPlan plan = Comparison!.Load!;
+        return DoAsync("load", async () =>
+        {
+            Comparison = null;
+            BoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
+            BoxTarget into = connection.Target!;
+            if (plan.Before != null)
+            {
+                Answer<ActiveProfile> now = await session.ReadActiveProfileAsync();
+                if (now.Value == null) throw new ProfileLibraryException(now.Result.Message);
+                if (now.Value.Crc != plan.Before.Crc) throw new ProfileLibraryException(ProfileTexts.BoxChangedMeanwhile);
+                plan = plan with { Before = now.Value };
+            }
+
+            if (connection.Session != session) throw new ProfileLibraryException(ProfileTexts.BoxGone);
+            (Result, unsure) = (ProfileTexts.Loading(plan.Profile.Name), null);
+            RigProfileLoad load = await connection.LoadProfileAsync(plan.Profile, plan.Known);
+            if (load.IsDone) ShowLoaded(plan, into);
+            else if (load.Outcome == CommandOutcome.Unknown) (unsure, Result, IsResultBad) = (new(into, plan), ProfileTexts.LoadUnsure, true);
+            else (Result, IsResultBad) = (ProfileTexts.NotLoaded(load.Message), true);
+        });
+    }
+
+    [RelayCommand]
+    private void CloseMotors() => (Motors, toHome) = ([], []);
+
+    private void ShowLoaded(ProfileLoadPlan plan, BoxTarget into)
+    {
+        (Result, IsResultBad) = (ProfileTexts.Loaded(plan.Profile.Name, plan.Profile.Revision), false);
+        ShowMotors(plan, into);
+    }
+
+    private void ShowMotors(ProfileLoadPlan plan, BoxTarget into)
+    {
+        if (connection.Target is { } other && other != into) return;
+        toHome = [.. (motorsOf == into ? toHome : []).Union(plan.Motors)]; // those of an earlier load still wait
+        (Motors, motorsOf) = (plan.NamesOf(toHome), into);
+    }
+
+    /// <summary>Asks a box that is back whether it has taken the profile (PROTOCOL section 4).</summary>
+    private async Task SettleLoadAsync()
+    {
+        if (unsure is not { } load || !IsConnected || !IsIdle || connection.Target != load.Target) return;
+        unsure = null;
+        Answer<ActiveProfile> now = await connection.Session!.ReadActiveProfileAsync();
+        if (unsure != null) return; // of a newer load
+        if (now.Value is { } active)
+        {
+            bool? isTaken = load.Plan.IsTaken(active);
+            log.Write("Rig Profiles, the load without an answer " + isTaken switch { true => "was carried out", false => "was not carried out", _ => "cannot be settled" });
+            if (isTaken == true)
+            {
+                connection.ConfirmLoad();
+                ShowLoaded(load.Plan, load.Target);
+                if (active.IsModified) Result += ProfileTexts.ChangedSince;
+            }
+            else if (isTaken == null)
+            {
+                ShowMotors(load.Plan, load.Target); // to be safe
+                (Result, IsResultBad) = (ProfileTexts.CannotTell, true);
+            }
+            else (Result, IsResultBad) = (ProfileTexts.NotLoaded(""), true);
+        }
+        else if (connection.Snapshot is { IsConnected: true } && connection.Target == load.Target) (Result, IsResultBad) = (ProfileTexts.CannotAskActive(now.Result.Message), true);
+        else unsure = load; // gone again
+    }
 
     private void Clear()
     {

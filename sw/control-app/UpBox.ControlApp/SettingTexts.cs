@@ -137,6 +137,11 @@ public static partial class SettingTexts
         static string Extension(bool on) => on ? " (Extension Module)" : "";
     }
 
+    /// <summary>The names of settings, one line for each part of the box, in the order of the page.</summary>
+    public static IEnumerable<string> ByGroup(IEnumerable<string> keys) =>
+        keys.GroupBy(Group).OrderBy(g => g.Key.Order)
+            .Select(g => g.Key.Title + ": " + string.Join(", ", g.OrderBy(Order).ThenBy(k => k, StringComparer.Ordinal).Select(k => Find(k)?.Name ?? k)));
+
     private static (int Order, SettingText Text)? Entry(string key) =>
         ByKey.TryGetValue(ChannelNumber().Replace(key, "n"), out (int, SettingText) found) ? found : null;
 

@@ -9,7 +9,7 @@ namespace UpBox.ControlApp;
 public static class ProfileTexts
 {
     public const string Page = "Rig Profiles";
-    public const string Introduction = "A Rig Profile holds all settings of one rig in a file. Nothing on this page changes the box.";
+    public const string Introduction = "A Rig Profile holds all settings of one rig in a file. Only \"" + Load + "\" changes the box.";
     public const string Folder = "Folder";
     public const string ChooseFolder = "Choose folder";
     public const string ShowFolder = "Show folder";
@@ -23,6 +23,8 @@ public static class ProfileTexts
     public const string SaveNew = "Save box as new profile";
     public const string SaveOver = "Update from box";
     public const string SaveOverTip = "Puts the settings that the box runs with now into this file. It shows the changes first.";
+    public const string Load = "Load into box";
+    public const string LoadTip = "Makes the box run with this Rig Profile. It shows the changes first.";
     public const string Rename = "Rename";
     public const string Duplicate = "Duplicate";
     public const string Notes = "Notes";
@@ -49,7 +51,15 @@ public static class ProfileTexts
     public const string BoxGone = "The box was disconnected or changed meanwhile.";
     public const string SafeMode = "The box is in safe mode and does not run with your settings. See the page " + StatusTexts.Page + ".";
 
-    public const string NeedsBox = "Connect to a box to save its settings or to compare with them.";
+    public const string AlreadyLoaded = "The box already runs with this Rig Profile. Nothing was loaded.";
+    public const string LoadHint = "Loading switches nothing on or off and moves nothing. The states at power-up count from the next power-up.";
+    public const string LoadUnsure = "The connection to the box ended in the last moment of the load. The box has either the Rig Profile it had or the whole new one. " +
+        "This page tells which as soon as the box is connected again.";
+    public const string CannotTell = "It cannot be told whether the box took the Rig Profile, because its settings were changed meanwhile. Choose \"" + Load + "\" to compare them.";
+    public const string BoxChangedMeanwhile = "The settings of the box have changed since the table was made. Choose \"" + Load + "\" again to see the changes.";
+    public const string Motors = "Home these motors or set their position before you use them. The box cannot know where they stand.";
+
+    public const string NeedsBox = "Connect to a box to save its settings, to compare with them or to load a Rig Profile.";
     public const string NoneLoaded = "No Rig Profile was loaded into this box yet.";
     public const string NotInFirmware = "The firmware of this box does not tell which Rig Profile it runs.";
     public const string NoFolderDialog = "The folder could not be chosen.";
@@ -78,6 +88,31 @@ public static class ProfileTexts
     public static string Renamed(string name, string fileName) => "The Rig Profile is now " + name + ", in " + fileName + ".";
 
     public static string NotesSaved(string name) => "Saved the notes of " + name + ".";
+
+    public static string LoadTitle(string name) => "What changes in the box when you load " + name;
+
+    public static string LoadRevision(int revision, bool isWithoutSome) => "Load revision " + revision.ToString(CultureInfo.InvariantCulture) + (isWithoutSome ? " without the unknown settings" : "");
+
+    public static string Loading(string name) => "Loading " + name + ". Leave the box connected.";
+
+    public static string Loaded(string name, int revision) => "Loaded. The box runs with " + name + ", revision " + revision.ToString(CultureInfo.InvariantCulture) + ", and has stored it.";
+
+    public const string ChangedSince = " A setting was changed since then.";
+
+    public static string NotLoaded(string why) => ("Not loaded. The box keeps the Rig Profile it had. " + why).TrimEnd();
+
+    public static string CannotLoad(IEnumerable<string> problems) => "This box cannot take the Rig Profile, so nothing was sent. Correct the file.\n" + string.Join("\n", problems);
+
+    /// <param name="settings">One line for each part of the box.</param>
+    public static string Missing(int count, IEnumerable<string> settings) => count == 0 ? "" :
+        (count == 1 ? "1 setting is not in the file. It gets its default:\n" : count.ToString(CultureInfo.InvariantCulture) + " settings are not in the file. They get their defaults:\n") +
+        string.Join("\n", settings);
+
+    public static string Unknown(IReadOnlyList<string> keys) => keys.Count == 0 ? "" :
+        "The firmware of this box does not know " + (keys.Count == 1 ? "this setting" : "these settings") + " of the file: " + string.Join(", ", keys) +
+        ". You can load the Rig Profile without " + (keys.Count == 1 ? "it" : "them") + ", or cancel and update the firmware first.";
+
+    public static string Motor(string channel, string name) => name == "" ? channel : channel + ": " + name;
 
     public static string ComparisonTitle(string left, string right) => left + " and " + right;
 
