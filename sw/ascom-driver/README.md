@@ -42,11 +42,20 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 |---|---|
 | `GetSwitchName` | `po.n.name` from the box, or "Host Output" / "Power Output n" while it is empty. It cannot be set here |
 | `CanWrite`, `CanAsync` | false for a protected output (`po.n.protect`), and while the protection is not known |
+| `GetSwitchDescription` | "Power Output n", why it is latched off if it is, and whether it is protected |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `CancelAsync`, `SetSwitchName`, writing a protected output | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
+
+**A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
+
+- It reads off within about a second, and its description says why.
+- Switching it on fails with an `InvalidOperationException` that gives the reason and what to do.
+- Switching it off clears the fault, also when it reads off already. It stays off, and can then be switched on again.
+- If the cause is still there, the output trips again. A short usually shows at once, and then switching on fails with the reason. An overload, or an output switched on less than 0.1 s after the clear, trips later.
+- A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
 

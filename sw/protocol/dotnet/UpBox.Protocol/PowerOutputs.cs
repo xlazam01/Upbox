@@ -56,6 +56,27 @@ public static class PowerOutputCommands
         session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"));
 
     /// <summary>
+    /// Switches one output off, and clears its fault if it is latched, so that it can be switched on again. It asks the
+    /// box for the fault, because the last reading can be older, and does not show it without 12 V.
+    /// </summary>
+    /// <remarks>
+    /// Off comes first, because a retry of the box could switch the output on just before the clear. An output without a
+    /// fault is not cleared: that would give it three new retries, which only a clear by the user may do (FW-12).
+    /// </remarks>
+    /// <returns>The first result that is not done, otherwise the last one.</returns>
+    public static async Task<CommandResult> SwitchPowerOutputOffAndClearAsync(this BoxSession session, int output)
+    {
+        CommandResult off = await session.SwitchPowerOutputAsync(output, false).ConfigureAwait(false);
+        if (!off.IsDone) return off;
+        Answer<BoxStatus> status = await session.ReadStatusAsync().ConfigureAwait(false);
+        if (status.Value == null) return status.Result;
+        return status.Value.Faults.HasFlag(BoxStatus.FaultOf(output))
+            ? await session.ExecuteAsync(ClearCommand(output)).ConfigureAwait(false) : off;
+    }
+
+    internal static string ClearCommand(int output) => ":62," + output.ToString(CultureInfo.InvariantCulture) + "#";
+
+    /// <summary>
     /// Switches one output off even if it is protected. It stays off through a reboot, until it is switched on or the
     /// next power-on. On output 1, the Host Output, this can cut the connection to the box itself.
     /// </summary>

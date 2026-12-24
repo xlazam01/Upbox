@@ -148,6 +148,45 @@ public sealed class PowerOutputTests : IDisposable
         Assert.Equal([":61,1,0#", ":61,2,0#", ":61,3,0#", ":61,4,0#"], Switching);
     }
 
+    [Theory]
+    [InlineData("S,1,0,1,2", true)]
+    [InlineData("S,1,0,0,2", true)] // without 12 V, when :60 does not show it
+    [InlineData("S,1,0,1,15", false)] // others: clearing would give this output new retries (PROTOCOL section 5)
+    [InlineData("S,1,0,1,0", false)]
+    public async Task Switching_off_and_clearing_clears_only_a_latched_output(string status, bool clears)
+    {
+        BoxSession s = Connected();
+        box.Answers[":61,2,0#"] = box.Answers[":62,2#"] = "OK";
+        box.Answers[":33#"] = status;
+
+        Assert.True((await s.SwitchPowerOutputOffAndClearAsync(2)).IsDone);
+
+        string[] expected = clears ? [":61,2,0#", ":33#", ":62,2#"] : [":61,2,0#", ":33#"];
+        Assert.Equal(expected, box.Sent.Where(c => c.StartsWith(":6", StringComparison.Ordinal) && c != ":60#" || c == ":33#"));
+    }
+
+    [Fact]
+    public async Task Switching_off_and_clearing_ends_with_the_first_error()
+    {
+        BoxSession s = Connected();
+        box.Answers[":33#"] = null;
+        box.Answers[":61,2,0#"] = "ERR,18";
+        Assert.Equal(BoxError.Protected, (await s.SwitchPowerOutputOffAndClearAsync(2)).ErrorCode);
+        Assert.DoesNotContain(":33#", box.Sent);
+
+        box.Answers[":61,2,0#"] = "OK";
+        Assert.Equal(CommandOutcome.Unknown, (await s.SwitchPowerOutputOffAndClearAsync(2)).Outcome);
+        Assert.DoesNotContain(":62,2#", box.Sent);
+    }
+
+    [Fact]
+    public void Only_a_latched_state_is_a_fault()
+    {
+        PowerOutputState[] latched = [.. Enum.GetValues(typeof(PowerOutputState)).Cast<PowerOutputState>().Where(s => BoxText.DescribeFault(s) != null)];
+
+        Assert.Equal([PowerOutputState.Overcurrent, PowerOutputState.SwitchFault], latched);
+    }
+
     [Fact]
     public async Task Only_the_method_named_so_forces()
     {

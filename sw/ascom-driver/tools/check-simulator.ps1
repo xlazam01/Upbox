@@ -35,6 +35,7 @@ $profileStore = Open-Profile
 $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $Simulator).Path, '--port 0')
 $start.UseShellExecute = $false
 $start.RedirectStandardOutput = $true
+$start.RedirectStandardInput = $true
 $sim = [Diagnostics.Process]::Start($start)
 $device = $null
 try {
@@ -68,6 +69,20 @@ try {
         $device.SetAsyncValue($id, 0)
         Check "switch $id is off, asynchronously" ((Wait-Until { $device.StateChangeComplete($id) }) -and -not $device.GetSwitch($id))
     }
+
+    $device.SetSwitch(1, $true)
+    $sim.StandardInput.WriteLine('short 2')
+    Check 'a short: switch 1 reads off' (Wait-Until { -not $device.GetSwitch(1) })
+    Check "a short: $($device.GetSwitchDescription(1))" ($device.GetSwitchDescription(1) -like '*short circuit*')
+    $e = Get-Failure { $device.SetSwitch(1, $true) }
+    Check "switching it on fails: $($e.Message)" ($e -and $e.Message -like '*short circuit*')
+    $sim.StandardInput.WriteLine('load 2 800')
+    Start-Sleep -Milliseconds 100
+    $device.SetSwitch(1, $false)
+    Check 'switched off, switch 1 stays off' (-not $device.GetSwitch(1))
+    $device.SetSwitch(1, $true)
+    Check 'and then it can be switched on' $device.GetSwitch(1)
+    $device.SetSwitch(1, $false)
 
     Check 'the protected switch 0 cannot be written' (-not $device.CanWrite(0))
     Check 'SetSwitch(0, false) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitch(0, $false) }) -eq $notImplemented)

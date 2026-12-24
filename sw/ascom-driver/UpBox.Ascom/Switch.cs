@@ -10,7 +10,8 @@ namespace UpBox.Ascom;
 
 /// <summary>
 /// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1. The numbers never
-/// change, because NINA sequences store a switch by its number. A protected output is read-only.
+/// change, because NINA sequences store a switch by its number. A protected output is read-only. An output that a fault
+/// has latched reads off, cannot be switched on, and is cleared by switching it off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -20,6 +21,9 @@ namespace UpBox.Ascom;
 public sealed class Switch : DeviceBase, ISwitchV3
 {
     private const int ReadBackTimeoutMs = 3000;
+
+    // The firmware judges an output from 3 ms after switching it on, so a short is known a little after its OK.
+    private const int TripMs = 30;
 
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each output; also its lock
 
@@ -55,7 +59,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
     public string GetSwitchName(short id) => OutputSettings.Name(Box().Now, Output(id));
 
     public string GetSwitchDescription(short id) =>
-        "Power Output " + Output(id) + (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+        "Power Output " + Output(id) + (BoxText.DescribeFault(Box().Outputs[id].State) is { } fault ? ", " + fault : "") +
+        (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
 
     public bool CanWrite(short id) => !OutputSettings.IsProtected(Box().Now, Output(id));
 
@@ -170,13 +175,36 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private static async Task SwitchAsync(BoxSession session, int output, bool on)
     {
-        CommandResult result = await session.SwitchPowerOutputAsync(output, on).ConfigureAwait(false);
-        DateTimeOffset done = DateTimeOffset.UtcNow;
+        CommandResult result = await (on ? session.SwitchPowerOutputAsync(output, true) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+        if (on && (result.IsDone || result.ErrorCode == BoxError.LatchedFault) &&
+            await WhyLatched(session, output, result.IsDone).ConfigureAwait(false) is { } fault)
+        {
+            string problem = "Power Output " + output + " was " + fault + ". Remove the cause, switch the output off to clear the fault, then on again.";
+            Log.Write(problem);
+            await ReadBack(session, output, false).ConfigureAwait(false);
+            throw new ASCOM.InvalidOperationException(problem);
+        }
+
         string what = "Power Output " + output + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
         if (!result.IsDone) throw Errors.Of(session, result, what + ": " + result.Message);
 
-        // Until the next reading the snapshot still shows the state before the command. An output can also trip at once.
+        await ReadBack(session, output, on).ConfigureAwait(false);
+    }
+
+    /// <summary>Asks the box why an output is latched off. Null if it is not, or if the box does not tell.</summary>
+    /// <param name="justSwitchedOn">Gives a short the time to show.</param>
+    private static async Task<string?> WhyLatched(BoxSession session, int output, bool justSwitchedOn)
+    {
+        if (justSwitchedOn) await Task.Delay(TripMs).ConfigureAwait(false);
+        PowerOutputs? now = (await session.ReadPowerOutputsAsync().ConfigureAwait(false)).Value;
+        return now?.Outputs.Count >= output ? BoxText.DescribeFault(now.Outputs[output - 1].State) : null;
+    }
+
+    /// <summary>Until the next reading the snapshot still shows the state before the command. It can also be another one by then.</summary>
+    private static async Task ReadBack(BoxSession session, int output, bool on)
+    {
+        DateTimeOffset done = DateTimeOffset.UtcNow;
         var waited = Stopwatch.StartNew();
         while (waited.ElapsedMilliseconds < ReadBackTimeoutMs && session.Snapshot.Get(Polls.PowerOutputs) is { } reading &&
                reading.Time <= done && reading.Value?.Outputs[output - 1].State == PowerOutputState.On != on)

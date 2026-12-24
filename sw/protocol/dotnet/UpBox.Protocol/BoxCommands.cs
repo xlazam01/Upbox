@@ -21,11 +21,11 @@ public static class BoxCommands
     /// <returns>The first result that is not done, otherwise the last one.</returns>
     public static async Task<CommandResult> ClearFaultsAsync(this BoxSession session)
     {
-        Answer<BoxStatus> status = Answer<BoxStatus>.Of(await session.ExecuteAsync(Polls.Status.Command).ConfigureAwait(false), BoxStatus.Parse);
+        Answer<BoxStatus> status = await session.ReadStatusAsync().ConfigureAwait(false);
         if (status.Value == null) return status.Result;
         uint faults = (uint)status.Value.Faults;
         List<string> commands = [];
-        for (int n = 1; n <= PowerOutputs; n++) if ((faults & ((uint)BoxFaults.PowerOutput1 << (n - 1))) != 0) commands.Add(":62," + n + "#");
+        for (int n = 1; n <= PowerOutputs; n++) if (status.Value.Faults.HasFlag(BoxStatus.FaultOf(n))) commands.Add(PowerOutputCommands.ClearCommand(n));
         for (int n = 1; n <= DewChannels; n++) if ((faults & ((uint)BoxFaults.DewChannel1 << (n - 1))) != 0) commands.Add(":67," + n + "#");
 
         CommandResult result = await session.ClearStickyErrorAsync().ConfigureAwait(false);

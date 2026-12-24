@@ -42,6 +42,14 @@ public sealed record StickyError(int Code)
 /// <summary>Questions that are asked when needed instead of polled.</summary>
 public static class BoxQueries
 {
+    /// <summary>The status now. The one in the snapshot can be a second old.</summary>
+    public static async Task<Answer<BoxStatus>> ReadStatusAsync(this BoxSession session) =>
+        Answer<BoxStatus>.Of(await session.ExecuteAsync(Polls.Status.Command).ConfigureAwait(false), BoxStatus.Parse);
+
+    /// <summary>The Power Outputs now. Those in the snapshot can be a second old.</summary>
+    public static async Task<Answer<PowerOutputs>> ReadPowerOutputsAsync(this BoxSession session) =>
+        Answer<PowerOutputs>.Of(await session.ExecuteAsync(Polls.PowerOutputs.Command).ConfigureAwait(false), PowerOutputs.Parse);
+
     public static async Task<Answer<StickyError>> ReadStickyErrorAsync(this BoxSession session) =>
         Answer<StickyError>.Of(await session.ExecuteAsync(":34#").ConfigureAwait(false), StickyError.Parse);
 
