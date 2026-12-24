@@ -37,7 +37,7 @@ One file per rig, all in one folder ([PROFILES](../../docs/PROFILES.md)). Only *
 
 - **Folder:** `UpBox/profiles` in your documents, until you choose another one. It can be a git repository; the app never runs git. *Read again* shows what git or an editor has changed.
 - ***Load into box*** shows first what would change: setting, value in the box, value in the file. It lists the settings that the file leaves out, which get their defaults, and those that the box does not know. Nothing is sent before *Load revision N*; *Cancel* sends nothing.
-  - The box takes the whole profile or keeps the one it had, also when it is unplugged meanwhile. The page says which. If the connection ends at the very last moment, it says so as soon as the box is back.
+  - The box takes the whole profile or keeps the one it had, also when it is unplugged meanwhile. The page says which. If the connection ends at the very last moment, it says so as soon as the box is back. If the box is there but does not tell, the page asks again every few seconds.
   - A value that is out of range stops the load, with the setting and the reason. Nothing is corrected silently.
   - After the load the page lists the motors that you must home or set to a position: those that are new to the box, and those whose travel, direction, scaling, role or home settings changed.
 - ***Save box as new profile*** writes the settings that the box runs with now, saved in the box or not. The file is named after the rig. It never replaces another file.

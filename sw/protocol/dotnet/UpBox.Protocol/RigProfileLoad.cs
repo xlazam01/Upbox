@@ -60,7 +60,7 @@ public static class RigProfileLoading
         if (result.IsDone) return new(CommandOutcome.Done, 0, null, "");
         string? key = result.ErrorCode == Refused && result.Answer != "" ? result.Answer : null;
         return await EndAsync(new(result.Outcome, result.ErrorCode, key, key != null ? key + ": this contradicts another setting of the profile."
-            : result.ErrorCode == Refused ? "The box did not get the settings as they were sent. Try again." : result.Message)).ConfigureAwait(false);
+            : result.ErrorCode == Refused ? "The box refused the settings without naming one. Perhaps it did not get them as they were sent. Try again." : result.Message)).ConfigureAwait(false);
 
         // An answer that is missing here only means that the load was not finished.
         static RigProfileLoad NotLoaded(CommandResult result) => result.Outcome == CommandOutcome.Unknown

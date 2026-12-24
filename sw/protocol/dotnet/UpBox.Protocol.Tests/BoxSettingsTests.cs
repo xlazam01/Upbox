@@ -105,6 +105,19 @@ public sealed class BoxSettingsTests : IDisposable
         if (expected != null) Assert.Contains(expected, result.Message);
     }
 
+    [Fact]
+    public async Task A_refused_value_names_its_own_key_when_the_link_breaks_at_the_question()
+    {
+        box.Answers[":52,mot.1.hold_ma,900#"] = "ERR,7";
+        box.OnCommand = c =>
+        {
+            if (c == ":58#") box.Unplug();
+        };
+        SettingResult result = await session.Settings.SetAsync("mot.1.hold_ma", "900");
+        Assert.Equal((CommandOutcome.Refused, 7, "mot.1.hold_ma"), (result.Outcome, result.ErrorCode, result.KeyAtFault));
+        Assert.DoesNotContain("ERR", result.Message);
+    }
+
     [Theory]
     [InlineData("box.name", "Shed,1")]
     [InlineData("box.name", "Hütte")]
