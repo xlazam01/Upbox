@@ -35,7 +35,8 @@ public sealed partial class ProfilesViewModel : Page
     private ProfileLibrary library;
     private BoxTarget? target;
     private ActiveProfile? active;
-    private bool isOpen, mustRead, wasConnected, wasModified;
+    private ProfileEntry? comparedWith; // null also for the box
+    private bool isOpen, mustRead, isShowing, wasConnected, wasModified;
     private string? select; // the path of the file to select when the list was read
     private int activeQuestions;
 
@@ -244,6 +245,7 @@ public sealed partial class ProfilesViewModel : Page
             try { Show(await Task.Run(library.List)); }
             catch (Exception e) // no such folder, or no right to see it
             {
+                Selected = null;
                 Show([]);
                 (EmptyText, IsFolderBad) = (ProfileTexts.CannotReadFolder(e.Message), true);
             }
@@ -253,11 +255,13 @@ public sealed partial class ProfilesViewModel : Page
 
     /// <summary>
     /// A file that is as it was keeps its entry, so nothing on the page changes. Notes that are not saved yet are kept
-    /// while the app runs, also while their file is damaged, away or in a folder that is not shown.
+    /// while the app runs, also while their file is damaged, away or in a folder that is not shown. A table or question
+    /// ends only if one of its files is another one now, and then the user is told why.
     /// </summary>
     private void Show(IReadOnlyList<ProfileFile> files)
     {
-        string? path = select ?? Selected?.File.Path;
+        ProfileEntry? before = Selected;
+        string? path = select ?? before?.File.Path;
         select = null;
         foreach (ProfileEntry entry in Entries.Where(e => e.IsNotesChanged)) typedNotes[entry.File.Path] = entry.Notes;
         List<ProfileEntry> entries = [];
@@ -270,10 +274,32 @@ public sealed partial class ProfilesViewModel : Page
             entries.Add(entry);
         }
 
-        if (!entries.SequenceEqual(Entries)) Entries = entries;
+        isShowing = true; // the list box selects nothing for a moment when it gets other entries
+        try
+        {
+            if (!entries.SequenceEqual(Entries)) Entries = entries;
+            Selected = Entries.FirstOrDefault(e => e.File.Path == path) ?? Entries.FirstOrDefault();
+        }
+        finally { isShowing = false; }
+
         (EmptyText, IsFolderBad) = (ProfileTexts.Empty, false);
-        Selected = Entries.FirstOrDefault(e => e.File.Path == path) ?? Entries.FirstOrDefault();
+        ProfileEntry? gone = before != null && before != Selected ? before
+            : Comparison != null && comparedWith != null && !Entries.Contains(comparedWith) ? comparedWith : null;
+        if (gone != null)
+        {
+            bool isWaitedFor = Comparison != null || Asked is Question.Rename or Question.Duplicate;
+            EndSelected();
+            if (isWaitedFor && Result == "") (Result, IsResultBad) = (ProfileTexts.ChangedMeanwhile(gone.FileName), true);
+        }
+
         ShowOthers();
+    }
+
+    /// <summary>What was shown or asked about the selected profile.</summary>
+    private void EndSelected()
+    {
+        Comparison = null;
+        if (Asked != Question.SaveNew) CancelName();
     }
 
     private void ShowOthers()
@@ -288,8 +314,8 @@ public sealed partial class ProfilesViewModel : Page
     {
         if (oldValue != null) oldValue.PropertyChanged -= OnSelectedNotes;
         if (newValue != null) newValue.PropertyChanged += OnSelectedNotes;
-        Comparison = null;
-        if (Asked != Question.SaveNew) CancelName();
+        if (isShowing) return; // Show does the rest
+        EndSelected();
         ShowOthers();
     }
 
@@ -453,6 +479,7 @@ public sealed partial class ProfilesViewModel : Page
             }
 
             if (Selected != entry) return; // the user went on
+            comparedWith = other.Entry;
             IReadOnlyList<ProfileRow> rows = ProfileComparison.RowsOf(entry.Profile!, right, known);
             Comparison = new(ProfileTexts.ComparisonTitle(entry.Name, other.Name), other.Entry == null ? ProfileTexts.InFile : entry.Name,
                 other.Entry == null ? ProfileTexts.InBox : other.Name, ProfileTexts.Differences(rows.Count), rows);
@@ -476,6 +503,7 @@ public sealed partial class ProfilesViewModel : Page
                 return;
             }
 
+            comparedWith = null;
             IReadOnlyList<ProfileRow> rows = ProfileComparison.RowsOf(file, updated, box.Known);
             Comparison = new(ProfileTexts.UpdateTitle(entry.Name), ProfileTexts.InFile, ProfileTexts.InBox,
                 ProfileTexts.Differences(rows.Count) + ProfileTexts.Added(updated.Settings.Count - file.Settings.Count), rows, updated);

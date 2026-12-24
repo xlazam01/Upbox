@@ -424,6 +424,66 @@ public class ProfilesTests
     }
 
     [AvaloniaFact]
+    public async Task What_the_user_waits_for_stays_when_another_file_appears()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        Script(box, "Guider");
+        (Rig rig, ProfilesViewModel page) = await Open(folder, box);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            Put(rig, "C.upbox.json", ProfileLibraryTests.Text("C", "\"po.2.name\": \"Mount\""));
+            await Do(rig, page, Texts.ReadAgain);
+
+            // git pull brings a file, and the user does not know it yet
+            page.Other = page.Others[1];
+            Put(rig, "B.upbox.json", ProfileLibraryTests.Text("B"));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.Equal(3, page.Entries.Count);
+            Assert.Equal(("A", "C"), (page.Comparison?.LeftTitle, page.Comparison?.RightTitle));
+            Assert.True(Named<Border>(rig, "ComparisonPanel").IsEffectivelyVisible);
+
+            Put(rig, "D.upbox.json", ProfileLibraryTests.Text("D"));
+            await Do(rig, page, ProfileTexts.SaveOver);
+            Assert.True(page.Comparison is { IsUpdate: true });
+            Assert.True(page.SaveUpdateCommand.CanExecute(null));
+
+            await Do(rig, page, ProfileTexts.Rename);
+            await Type(rig, "NameBox", "E");
+            Put(rig, "E.upbox.json", ProfileLibraryTests.Text("E"));
+            await Do(rig, page, ProfileTexts.Ok);
+            Assert.Equal(ProfileTexts.NameTaken("E.upbox.json"), Named<TextBlock>(rig, "NameProblemText").Text);
+            Assert.Equal((ProfileTexts.NameTitleRename, "E", "A"), (page.NameTitle, page.NewName, page.Selected!.Name));
+
+            page.Selected = page.Entries[1]; // another choice still ends it
+            Assert.Equal("", page.NameTitle);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("A")]
+    [InlineData("C")]
+    public async Task A_comparison_with_a_file_that_changed_meanwhile_goes_with_a_reason(string changed)
+    {
+        using var folder = new Folder();
+        (Rig rig, ProfilesViewModel page) = await Open(folder, null);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            Put(rig, "C.upbox.json", ProfileLibraryTests.Text("C"));
+            await Do(rig, page, Texts.ReadAgain);
+            page.Other = page.Others[1];
+            Put(rig, changed + ".upbox.json", ProfileLibraryTests.Text(changed, revision: 9));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.Null(page.Comparison);
+            Assert.Equal((ProfileTexts.ChangedMeanwhile(changed + ".upbox.json"), true), (page.Result, page.IsResultBad));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.NotNull(page.Comparison);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task What_is_being_written_cannot_be_cancelled_any_more()
     {
         using var folder = new Folder();
