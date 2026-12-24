@@ -49,6 +49,7 @@ inline bool pause_adc(AdcPausePort& port, std::size_t channels, std::size_t valu
 // The readings of a slow channel in its last two pauses, about a second apart. With both, a value that moves shows.
 class SlowChannel {
  public:
+  void clear() { pauses_ = 0; }
   void add(const std::uint16_t (&codes)[kSlowReadings]) {
     std::copy(codes, codes + kSlowReadings, codes_[next_]);
     next_ ^= 1;

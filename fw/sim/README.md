@@ -62,7 +62,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
 | `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
-| `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once; 3 and 4 belong to the Extension Module, which is not simulated yet |
+| `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once. On the box a probe is empty for up to 2 s after a start or after it is plugged in, and while it changes by more than 2 °C a second. 3 and 4 belong to the Extension Module, which is not simulated yet |
 | `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
 | `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
 

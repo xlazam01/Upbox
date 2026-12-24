@@ -137,6 +137,14 @@ void test_a_slow_channel_needs_two_pauses() {
   TEST_ASSERT_TRUE(c.sample(mean, lowest, highest));
   TEST_ASSERT_EQUAL_UINT16(16380, mean);
   TEST_ASSERT_EQUAL_UINT16(16380, lowest);
+
+  c.clear();
+  TEST_ASSERT_FALSE(c.sample(mean, lowest, highest));
+  c.add({1, 2, 3});
+  TEST_ASSERT_FALSE(c.sample(mean, lowest, highest));  // not with a reading from before
+  c.add({1, 2, 3});
+  TEST_ASSERT_TRUE(c.sample(mean, lowest, highest));
+  TEST_ASSERT_EQUAL_UINT16(3, highest);
 }
 
 int main() {

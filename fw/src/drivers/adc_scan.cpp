@@ -69,6 +69,8 @@ bool started = false;            // the ring can be used
 std::uint32_t reference_uv = 0;  // VREFINT, set by start()
 
 SlowChannel slow[std::size(kSlow)];
+// poll() can empty the ring while the main loop sums it: a sum counts only if this is the same before and after.
+volatile std::uint32_t restarts = 0;
 
 // After an overrun every later value would be in the place of the channel before it.
 bool running() {
@@ -113,10 +115,11 @@ std::uint32_t sum(std::size_t slot, std::size_t first, std::size_t count) {
 
 bool read(std::uint8_t channel, std::size_t first, std::size_t count, std::int32_t& uv) {
   std::size_t slot;
+  const std::uint32_t before = restarts;
   if (!running() || !slot_of(channel, slot)) return false;
-  const std::uint32_t reference_sum = sum(kReference, first, count);
-  if (reference_sum == 0) return false;  // the first scan is not complete
-  uv = adc_uv(sum(slot, first, count), reference_sum, reference_uv);
+  const std::uint32_t reference_sum = sum(kReference, first, count), channel_sum = sum(slot, first, count);
+  if (reference_sum == 0 || restarts != before) return false;
+  uv = adc_uv(channel_sum, reference_sum, reference_uv);
   return true;
 }
 
@@ -197,9 +200,11 @@ class Hardware final : public AdcPausePort {
   std::uint8_t slow_channel_;
 };
 
-// Starts over with an empty ring.
+// Starts over with an empty ring, and without the readings of the slow channels: they would never get old.
 bool restart() {
   started = false;
+  restarts = restarts + 1;
+  for (SlowChannel& c : slow) c.clear();
   Hardware adc(kTemperature);
   if (converting()) LL_ADC_REG_StopConversion(ADC1);
   if (!wait([] { return !converting(); })) return false;
@@ -213,10 +218,6 @@ bool restart() {
   started = adc.resume();
   return started;
 }
-
-#ifdef UPBOX_SCAN_RATE
-std::uint32_t restarts = 0;
-#endif
 
 }  // namespace
 
@@ -309,18 +310,18 @@ void poll(std::uint32_t now_ms) {
     }
   }
   restart();
-#ifdef UPBOX_SCAN_RATE
-  ++restarts;
-#endif
 }
 
-bool read_uv(std::uint8_t channel, std::int32_t& uv) { return read(channel, 0, kScans, uv); }
+bool read_uv(std::uint8_t channel, std::int32_t& uv) { return filled() && read(channel, 0, kScans, uv); }
 
 bool filled() { return ring[kScans - 1][kReference] != 0; }
 
 bool read_supply_mv(std::int32_t& mv) {
+  const std::uint32_t before = restarts;
   if (!running() || !filled()) return false;
-  mv = adc_supply_mv(sum(kReference, 0, kScans), kScans * kAdcSamples, reference_uv);
+  const std::uint32_t reference_sum = sum(kReference, 0, kScans);
+  if (restarts != before) return false;
+  mv = adc_supply_mv(reference_sum, kScans * kAdcSamples, reference_uv);
   return true;
 }
 
@@ -351,8 +352,11 @@ bool read_probe(int probe, std::uint16_t& mean, std::uint16_t& lowest, std::uint
 
 bool read_temperature_uv(std::int32_t& uv) {
   std::uint16_t mean, lowest, highest;
+  const std::uint32_t before = restarts;
   if (!filled() || !read_probe(kTemperatureAt + 1, mean, lowest, highest)) return false;
-  uv = adc_uv(mean * kScans, sum(kReference, 0, kScans), reference_uv);
+  const std::uint32_t reference_sum = sum(kReference, 0, kScans);
+  if (restarts != before) return false;
+  uv = adc_uv(mean * kScans, reference_sum, reference_uv);
   return true;
 }
 

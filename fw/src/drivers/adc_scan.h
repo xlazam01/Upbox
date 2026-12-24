@@ -13,11 +13,11 @@ bool start();
 
 // Every millisecond, from the interrupt that judges overcurrent, after it has judged. Every 333 ms it pauses the scan
 // for one slow channel. If a value was lost or the place in the ring is not right, it empties the ring and starts the
-// scan again: the currents are not measured for about 1 ms then, and never those of another output.
+// scan again: the trip has no currents for about 1 ms then, and never those of another output.
 void poll(std::uint32_t now_ms);
 
 // Mean voltage on a channel over the last 44 ms, in µV, measured against the internal reference. False if the scan
-// does not run or does not include the channel.
+// does not run or does not include the channel, and until filled().
 bool read_uv(std::uint8_t channel, std::int32_t& uv);
 
 // False in the first 44 ms after a start of the scan, while part of the ring is still empty.
