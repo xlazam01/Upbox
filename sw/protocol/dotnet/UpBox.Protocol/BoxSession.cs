@@ -22,6 +22,8 @@ public sealed class BoxSession : IDisposable
 
     private sealed record Job(string Command, string? AskIfRefused, int? Identification, long QueuedAt)
     {
+        public Poll? Poll { get; init; }
+
         public readonly TaskCompletionSource<CommandResult> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
@@ -156,11 +158,23 @@ public sealed class BoxSession : IDisposable
     /// <param name="identification">Sends the command only while <see cref="Identification"/> has still this value.</param>
     internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused, int? identification = null)
     {
-        if (Channel.WhyNotACommand(command) is { } why) return Task.FromResult(NotSent(why));
+        return Channel.WhyNotACommand(command) is { } why ? Task.FromResult(NotSent(why))
+            : Enqueue(new(command, askIfRefused, identification, clock.ElapsedMilliseconds));
+    }
+
+    /// <summary>
+    /// Polls now instead of when it is due, after the commands that wait. The answer is in the result, and in
+    /// <see cref="Snapshot"/> before the task ends. Traffic shows it as a poll.
+    /// </summary>
+    /// <param name="identification">Polls only while <see cref="Identification"/> has still this value.</param>
+    internal Task<CommandResult> PollNowAsync(Poll poll, int? identification = null) =>
+        Enqueue(new(poll.Command, null, identification, clock.ElapsedMilliseconds) { Poll = poll });
+
+    private Task<CommandResult> Enqueue(Job job)
+    {
         lock (gate)
         {
-            if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected."));
-            var job = new Job(command, askIfRefused, identification, clock.ElapsedMilliseconds);
+            if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected.") with { IsConnectionLost = true });
             jobs.Enqueue(job);
             wake.Set();
             return job.Result.Task;
@@ -263,7 +277,7 @@ public sealed class BoxSession : IDisposable
 
         channel?.Dispose();
         channel = null;
-        foreach (Job job in waiting) job.Result.SetResult(NotSent(why));
+        foreach (Job job in waiting) job.Result.SetResult(NotSent(why) with { IsConnectionLost = true });
     }
 
     // ---------------------------------------------------------------- finding the box
@@ -441,6 +455,17 @@ public sealed class BoxSession : IDisposable
                 }
             }
 
+            if (job.Poll is { } poll)
+            {
+                snapshot.Readings.TryGetValue(poll.Command, out Reading? before);
+                Publish(RunPoll(poll, snapshot));
+                snapshot.Readings.TryGetValue(poll.Command, out Reading? now);
+                result = now == null || ReferenceEquals(now, before) ? Unanswered()
+                    : now.ErrorCode != 0 ? new(CommandOutcome.Refused, now.Answer, now.ErrorCode, BoxError.Describe(now.ErrorCode))
+                    : new(CommandOutcome.Done, now.Answer, 0, "");
+                return;
+            }
+
             Reply reply = Ask(job.Command);
             result = reply.Kind switch
             {
@@ -463,7 +488,7 @@ public sealed class BoxSession : IDisposable
         }
         catch (Exception e)
         {
-            result ??= inFlight ? Unanswered() : NotSent(e.Message);
+            result ??= (inFlight ? Unanswered() : NotSent(e.Message)) with { IsConnectionLost = true }; // each of them ends the connection
 
             // Whoever waits for the result looks at the snapshot next, and must not find a connected box there.
             if (e is LostException or LinkException) Publish(ConnectionState.Reconnecting, e.Message);

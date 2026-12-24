@@ -155,7 +155,7 @@ public abstract class DeviceBase : IDisposable
                 // During a loss the program waits for the box again, and still counts as one user of it.
                 if (!current.Ready.IsCompleted || current.Session.Snapshot.IsConnected) return current.Ready;
                 current.Session.Connect(); // if it had given up
-                return current.Ready = Task.Run(() => Connect(current));
+                return current.Ready = OnOwnThread(() => Connect(current));
             }
 
             connectError = null;
@@ -165,9 +165,13 @@ public abstract class DeviceBase : IDisposable
 
             use = mine;
             WatchClient(ClientProcess.OfThisCall());
-            return mine.Ready = Task.Run(() => Connect(mine));
+            return mine.Ready = OnOwnThread(() => Connect(mine));
         }
     }
+
+    /// <summary>For work that waits. It would keep a pool thread all the time, and on a small PC those are few.</summary>
+    private static Task OnOwnThread(Action work) =>
+        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     /// <summary>Disposes the device when the program that has connected it ends without disconnecting.</summary>
     internal void WatchClient(int processId)
@@ -271,6 +275,6 @@ public abstract class DeviceBase : IDisposable
         if (Actions.WhyNotACommand(command) is { } malformed) throw new InvalidValueException(malformed);
         if (Actions.WhyRefusedAlone(command) is { } why) throw new ASCOM.InvalidOperationException(why);
         CommandResult result = Actions.Raw(box, session, command);
-        return result.IsDone ? result.Answer : throw Errors.Of(session, result, command + " " + result.Message);
+        return result.IsDone ? result.Answer : throw Errors.Of(result, command + " " + result.Message);
     }
 }
