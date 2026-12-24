@@ -31,6 +31,9 @@ public sealed class ScriptedBox : IDisposable
     /// <summary>True for a command that is refused because the box has restarted.</summary>
     public volatile Func<string, bool> Forgets = _ => false;
 
+    /// <summary>True for a command at which the cable is pulled.</summary>
+    public volatile Func<string, bool> HangsUp = _ => false;
+
     public string[] Received => [.. received];
 
     /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>.</summary>
@@ -66,6 +69,7 @@ public sealed class ScriptedBox : IDisposable
             string text = command.ToString();
             command.Clear();
             received.Enqueue(text);
+            if (HangsUp(text)) return;
             if (!Silent && !Swallows(text)) await stream.WriteAsync(Encoding.ASCII.GetBytes((Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#")).ConfigureAwait(false);
         }
     }

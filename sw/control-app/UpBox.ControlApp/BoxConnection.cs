@@ -30,6 +30,7 @@ public sealed record BoxTarget
 public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
 {
     private readonly Dispatcher ui = Dispatcher.UIThread; // of the thread that made this, also for a late call from a session
+    private readonly SemaphoreSlim settingChanges = new(1, 1); // while a load is open, the box puts every changed setting into it
     private Task closing = Task.CompletedTask;
     private string logged = "";
 
@@ -38,6 +39,9 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
 
     /// <summary>Raised on the UI thread with the key of a setting that this app has changed in the box.</summary>
     public event Action<string>? SettingChanged;
+
+    /// <summary>Raised on the UI thread after the load of a Rig Profile: every setting of it can be another one now.</summary>
+    public event Action? ProfileLoaded;
 
     /// <summary>Every command that went to a box, with its answer. Raised on the thread of the session: return at once.</summary>
     public event Action<Traffic>? Exchanged;
@@ -78,9 +82,20 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     public async Task<CommandResult> ExecuteAsync(string command)
     {
         BoxSession? session = Session;
-        CommandResult result = session != null
-            ? await session.ExecuteAsync(command)
-            : new(CommandOutcome.NotSent, "", 0, Texts.NoBoxChosen + ".");
+        bool isForLoad = CommandInfo.Find(command)?.Number is 52 or 54 or 55 or 56;
+        if (isForLoad) await settingChanges.WaitAsync();
+        CommandResult result;
+        try
+        {
+            result = session != null
+                ? await session.ExecuteAsync(command)
+                : new(CommandOutcome.NotSent, "", 0, Texts.NoBoxChosen + ".");
+        }
+        finally
+        {
+            if (isForLoad) settingChanges.Release();
+        }
+
         log.Write(command + " " + result.Outcome + " " + result.Answer + " " + result.Message);
         if (result.IsDone && Session == session && CommandInfo.Find(command)?.Number == 52) SettingChanged?.Invoke(CommandInfo.ParametersOf(command).Split(',')[0]);
         return result;
@@ -90,12 +105,40 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     public async Task<SettingResult> SetAsync(string key, string value)
     {
         BoxSession? session = Session;
-        SettingResult result = session != null
-            ? await session.Settings.SetAsync(key, value)
-            : new(CommandOutcome.NotSent, 0, null, Texts.NoBoxChosen + ".");
+        SettingResult result;
+        await settingChanges.WaitAsync();
+        try
+        {
+            result = session != null
+                ? await session.Settings.SetAsync(key, value)
+                : new(CommandOutcome.NotSent, 0, null, Texts.NoBoxChosen + ".");
+        }
+        finally { settingChanges.Release(); }
+
         log.Write(":52," + key + "," + value + "# " + result.Outcome + " " + result.Message);
         if (result.IsDone && Session == session) SettingChanged?.Invoke(key);
         return result;
+    }
+
+    /// <summary>
+    /// Loads a Rig Profile, for the log too (HS-14). Settings that the app changes meanwhile wait until it has ended.
+    /// </summary>
+    public async Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known)
+    {
+        BoxSession? session = Session;
+        RigProfileLoad load;
+        await settingChanges.WaitAsync();
+        try
+        {
+            load = session != null
+                ? await session.LoadProfileAsync(profile, known)
+                : new(CommandOutcome.NotSent, 0, null, Texts.NoBoxChosen + ".");
+        }
+        finally { settingChanges.Release(); }
+
+        log.Write("Load a Rig Profile, revision " + profile.Revision + ": " + load.Outcome + " " + load.Message);
+        if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session) ProfileLoaded?.Invoke();
+        return load;
     }
 
     private static async Task Then(Task before, Action action)

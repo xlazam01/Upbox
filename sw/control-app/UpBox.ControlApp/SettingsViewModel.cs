@@ -54,6 +54,11 @@ public sealed partial class SettingsViewModel : Page
         this.connection = connection;
         this.boxSettings = boxSettings;
         connection.Changed += Refresh;
+        connection.ProfileLoaded += () =>
+        {
+            mustRead = true;
+            _ = ReadAsync();
+        };
         Refresh();
     }
 

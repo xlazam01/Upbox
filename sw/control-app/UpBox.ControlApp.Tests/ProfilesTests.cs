@@ -13,7 +13,7 @@ namespace UpBox.ControlApp.Tests;
 
 public class ProfilesTests
 {
-    private static readonly SettingInfo[] Known =
+    internal static readonly SettingInfo[] Known =
     [
         new("box.name", SettingScope.Box, SettingType.Text, 0, 15, ""),
         new("dew.1.boot", SettingScope.RigProfile, SettingType.Integer, 0, 2, "0"),
@@ -24,7 +24,7 @@ public class ProfilesTests
     private static int schema = 500000;
 
     /// <summary>Gives the box these running values, with the right CRC, and the name and revision of a profile.</summary>
-    private static void Script(ScriptedBox box, string camera, string offset = "30", string active = ",", string modified = "0")
+    internal static void Script(ScriptedBox box, string camera, string offset = "30", string active = ",", string modified = "0")
     {
         Dictionary<string, string> values = new() { ["box.name"] = "Garden rig", ["dew.1.boot"] = "2", ["dew.1.offset"] = offset, ["po.2.name"] = camera };
         foreach ((string key, string value) in values) box.Answers[":51," + key + "#"] = value;
@@ -38,7 +38,7 @@ public class ProfilesTests
         box.Answers.TryAdd(":50#", "N," + Known.Length + "," + Interlocked.Increment(ref schema)); // the library remembers a list per schema
     }
 
-    private static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box)
+    internal static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box)
     {
         var rig = new Rig(new(box == null ? null : BoxTarget.Simulator(box.Address)), folder.Path);
         Directory.CreateDirectory(rig.ProfileFolder);
@@ -46,7 +46,7 @@ public class ProfilesTests
         return (rig, await Go(rig));
     }
 
-    private static async Task<ProfilesViewModel> Go(Rig rig)
+    internal static async Task<ProfilesViewModel> Go(Rig rig)
     {
         var page = (ProfilesViewModel)rig.Shell.Pages.Single(p => p.Key == "profiles");
         rig.Shell.SelectedPage = page;
@@ -57,7 +57,7 @@ public class ProfilesTests
     private static Task Idle(ProfilesViewModel page) => Rig.Until(() => page.ReadAgainCommand.CanExecute(null), "the end of the action");
 
     /// <summary>Clicks a button and waits until its work is done.</summary>
-    private static async Task Do(Rig rig, ProfilesViewModel page, string button)
+    internal static async Task Do(Rig rig, ProfilesViewModel page, string button)
     {
         await Idle(page);
         rig.Window.UpdateLayout();
@@ -75,14 +75,14 @@ public class ProfilesTests
         AvaloniaHeadlessPlatform.ForceRenderTimerTick(); // the mouse hits what was drawn last
     }
 
-    private static T Named<T>(Rig rig, string name)
+    internal static T Named<T>(Rig rig, string name)
         where T : Control
     {
         rig.Window.UpdateLayout();
         return rig.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
     }
 
-    private static async Task Type(Rig rig, string box, string text)
+    internal static async Task Type(Rig rig, string box, string text)
     {
         var field = Named<TextBox>(rig, box);
         field.BringIntoView();
@@ -93,7 +93,7 @@ public class ProfilesTests
         rig.Window.KeyTextInput(text);
     }
 
-    private static string Put(Rig rig, string fileName, string text)
+    internal static string Put(Rig rig, string fileName, string text)
     {
         string path = Path.Combine(rig.ProfileFolder, fileName);
         File.WriteAllText(path, text);
