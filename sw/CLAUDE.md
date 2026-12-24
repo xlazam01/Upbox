@@ -25,6 +25,7 @@ gh run download <run-id> -n upbox-simulator-windows -D <folder>
 - Test both net10.0 and net48. The library is `netstandard2.0` because the ASCOM driver needs it, and sockets and processes behave differently on net48.
 - All access to the box goes through `UpBox.Protocol`. The driver and the app hold no command strings of their own.
 - Control App tests: a control is in the window only after a layout. Call `UpdateLayout()` before you search for it, and wait for a result with `Rig.Until`, not for a fixed time. One search before the layout was green on the pull request and broke main (#453).
+- Before you open the pull request, run each test project you changed with `python sw/tools/repeat_tests.py <test project>`: five runs on one processor core. Three tests that pass only when the timing is right were green on this PC on 2026-12-24 (#468, twice #470).
 - Test servers listen on `127.0.0.1` and `::1` only.
 - Never open a window on the desktop of this PC: it takes the keyboard while MartinLaza types. Use the headless rig in `UpBox.ControlApp.Tests`. If it must be the real app, run it, or the whole script that drives it, through `python sw/tools/offscreen.py -- <command>`; `--shot FILE.png` takes a picture.
 - ProgIDs, CLSIDs and switch numbers never change: programs store them.
