@@ -102,7 +102,7 @@ S,<state>,<error>,<flags>,<faults>#
 | 5 | safe mode | | 12 | fan |
 | 6 | settings changed but not saved | | 13 | input latched off |
 | 7 | active profile changed since it was loaded | | 14–16 | Stepper Channel 1–3 driver |
-| 8 | temperature warning (inside air, MCU or driver) | | 17 | servo not answering or in error |
+| 8 | temperature warning (inside air or motor driver) | | 17 | servo not answering or in error |
 | 9 | crystal not running | | | |
 
 ### Housekeeping (`:40#`)
@@ -113,7 +113,7 @@ H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,
 
 The first six fields are the family's; the two 5 V fields are empty. Driver temperatures are the TMC2209 classes: `0` below 120 °C, else `120`, `143`, `150` or `157`. `warnings` is hex: bit 1 driver overtemperature prewarning, bit 2 a driver was reset and set up again, bit 3 crystal not running, bit 4 inside air above its limit.
 
-The inside air is measured every 5 s. Its fields are empty while its sensor does not answer, and in safe mode; it then gives no warning. Its limit is `box.warn_temp`: a warmer air sets bit 4 and status flag 8 with the next reading, and a changed limit counts at once. Firmware that does not read the motor drivers yet leaves their fields empty. The MCU has no limit yet, so its temperature sets no flag.
+The inside air is measured every 5 s. Its fields are empty while its sensor does not answer, and in safe mode; it then gives no warning. Its limit is `box.warn_temp`: a warmer air sets bit 4 and status flag 8 with the next reading, and a changed limit counts at once. Firmware that does not read the motor drivers yet leaves their fields empty. The MCU has no limit, so its temperature sets no flag (MartinLaza, 2026-12-24, #342: "Inside air only").
 
 ## 4. Settings and profiles (50–59)
 
