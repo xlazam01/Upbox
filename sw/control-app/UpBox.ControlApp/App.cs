@@ -40,12 +40,15 @@ public class App(Options options) : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task<string?> AskForFile(Window window, string name)
+    private static async Task<ChosenFile?> AskForFile(Window window, string name)
     {
-        using IStorageFile? file = await window.StorageProvider.SaveFilePickerAsync(new()
+        IStorageFile? file = await window.StorageProvider.SaveFilePickerAsync(new()
         {
             Title = ReportTexts.DialogTitle, SuggestedFileName = name, DefaultExtension = "txt", FileTypeChoices = [FilePickerFileTypes.TextPlain],
         });
-        return file?.TryGetLocalPath();
+        if (file == null) return null;
+        return file.TryGetLocalPath() is { } path
+            ? new(path, () => Task.FromResult<Stream>(File.Create(path)))
+            : new(file.Name, file.OpenWriteAsync);
     }
 }

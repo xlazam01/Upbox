@@ -45,12 +45,14 @@ public class LogTests
     {
         using var folder = new Folder();
         string file = Path.Combine(folder.Path, "report.txt");
-        rig.AskForFile = _ => Task.FromResult<string?>(file);
+        rig.AskForFile = _ => Chosen(file);
         rig.Click(ReportTexts.Save);
         await Rig.Until(() => page.Result == ReportTexts.SavedAs(file), "the report", 30000);
         Assert.False(page.IsResultBad);
         return File.ReadAllText(file);
     }
+
+    private static Task<ChosenFile?> Chosen(string path) => Task.FromResult<ChosenFile?>(new(path, () => Task.FromResult<Stream>(File.Create(path))));
 
     /// <summary>The lines below one heading.</summary>
     private static string[] Section(string report, string title)
@@ -193,6 +195,64 @@ public class LogTests
     }
 
     [AvaloniaFact]
+    public async Task Everything_that_the_statement_about_personal_data_names_is_in_the_report()
+    {
+        Assert.Contains("(to the box, its outputs, Dew Channels and motors, and to your rig), and when you used the app. The log can also name other boxes", ReportTexts.PersonalData);
+        using var box = new ScriptedBox
+        {
+            Answers =
+            {
+                [":32#"] = "UPBOX,BASE1,FW-REPORT4,1," + Serial + ",11", [":50#"] = "N,4,1", [":57#"] = "F,Esprit 100,3,7C1E09A4,1,0",
+                [":53,0#"] = "box.name,B,t,0,15,", [":53,1#"] = "po.2.name,P,t,0,15,", [":53,2#"] = "dew.1.name,P,t,0,15,", [":53,3#"] = "mot.1.name,P,t,0,15,",
+                [":51,po.2.name#"] = "Camera", [":51,dew.1.name#"] = "Main lens", [":51,mot.1.name#"] = "Focuser X",
+            },
+        };
+        await using var rig = new Rig(open: _ => BoxSession.ForSimulator(box.Address));
+        rig.Link.Connect(BoxTarget.Usb("51AB00000003")); // another box, earlier
+        rig.Link.Connect(BoxTarget.Usb(Serial));
+        await rig.UntilConnected();
+        string report = await Save(rig, Show(rig));
+        Assert.Contains("Serial number: " + Serial, Section(report, ReportTexts.IdentitySection));
+        string[] settings = Section(report, ReportTexts.SettingSection);
+        Assert.All(new[] { "box.name = Garden rig", "po.2.name = Camera", "dew.1.name = Main lens", "mot.1.name = Focuser X" }, l => Assert.Contains(l, settings));
+        Assert.Equal(["Rig Profile: Esprit 100", "Revision: 3", "CRC of the running settings: 7C1E09A4", "Changed since it was loaded: yes", "Saved in the box: no", ""],
+            Section(report, "Active Rig Profile"));
+        string[] log = Section(report, ReportTexts.LogSection);
+        Assert.Contains(log, l => l.Contains("51AB00000003"));
+        Assert.Contains(log, l => l.StartsWith(DateTime.Now.ToString("yyyy-", System.Globalization.CultureInfo.InvariantCulture))); // when
+    }
+
+    [AvaloniaTheory]
+    [InlineData("F,,,7C1E09A4,1,0", "Rig Profile: none", "Revision: none")]
+    [InlineData("ERR,10", "", "")] // firmware without profiles
+    public async Task A_box_without_a_Rig_Profile_says_so(string answer, string first, string second)
+    {
+        using var box = Box("FW-REPORT5");
+        box.Answers[":57#"] = answer;
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await rig.UntilConnected();
+        string[] profile = Section(await Save(rig, Show(rig)), "Active Rig Profile");
+        if (answer.StartsWith("ERR")) first = BoxError.Describe(BoxError.UnknownCommand);
+        Assert.Equal([first, second], profile.Take(2));
+    }
+
+    [AvaloniaFact]
+    public async Task A_box_that_is_lost_while_its_Rig_Profile_is_read_says_so()
+    {
+        using var box = Box("FW-REPORT6");
+        box.Swallows = c =>
+        {
+            if (c == ":57#") box.Silent = true;
+            return box.Silent;
+        };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await rig.UntilConnected();
+        string report = await Save(rig, Show(rig));
+        Assert.Equal([ReportTexts.NotAnswered, ""], Section(report, "Active Rig Profile"));
+        Assert.Contains("Serial number: " + Serial, Section(report, ReportTexts.IdentitySection));
+    }
+
+    [AvaloniaFact]
     public async Task Without_a_box_the_report_still_has_the_log()
     {
         await using var rig = new Rig();
@@ -221,6 +281,7 @@ public class LogTests
         Assert.Contains("    " + StatusTexts.Explain(BoxFaults.PowerOutput2, PowerOutputState.Overcurrent), status);
         Assert.Contains(ReportTexts.NotConnected, Section(report, ReportTexts.SettingSection));
         Assert.Contains(ReportTexts.NotConnected, Section(report, StatusTexts.ResetSection));
+        Assert.Contains(ReportTexts.NotConnected, Section(report, "Active Rig Profile"));
     }
 
     [AvaloniaFact]
@@ -252,14 +313,14 @@ public class LogTests
         rig.AskForFile = name =>
         {
             proposed = name;
-            return Task.FromResult<string?>(null);
+            return Task.FromResult<ChosenFile?>(null);
         };
         rig.Click(ReportTexts.Save);
         Assert.Matches(@"^UpBox-report-\d{8}-\d{6}\.txt$", proposed);
         Assert.Equal("", page.Result);
 
         string file = Path.Combine(folder.Path, "not there", "report.txt");
-        rig.AskForFile = _ => Task.FromResult<string?>(file);
+        rig.AskForFile = _ => Chosen(file);
         rig.Click(ReportTexts.Save);
         await Rig.Until(() => page.IsResultBad, "the reason");
         Assert.Equal(ReportTexts.SaveFailed(file), page.Result);
@@ -270,6 +331,24 @@ public class LogTests
         rig.Click(ReportTexts.Save);
         await Rig.Until(() => page.Result == ReportTexts.NoDialog, "the reason");
         await Save(rig, page);
+    }
+
+    /// <summary>Such as <c>smb://</c> on Linux. It must not look like a cancel.</summary>
+    [AvaloniaFact]
+    public async Task A_place_without_a_path_gets_the_report_or_says_that_it_failed()
+    {
+        await using var rig = new Rig();
+        LogViewModel page = Show(rig);
+        var written = new MemoryStream();
+        rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new("report.txt", () => Task.FromResult<Stream>(written)));
+        rig.Click(ReportTexts.Save);
+        await Rig.Until(() => page.Result == ReportTexts.SavedAs("report.txt"), "the report");
+        Assert.StartsWith(ReportTexts.Title, System.Text.Encoding.UTF8.GetString(written.ToArray()));
+
+        rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new("report.txt", () => throw new NotSupportedException()));
+        rig.Click(ReportTexts.Save);
+        await Rig.Until(() => page.IsResultBad, "the reason");
+        Assert.Equal(ReportTexts.SaveFailed("report.txt"), page.Result);
     }
 
     [DrawingFact]
@@ -301,6 +380,9 @@ public class LogTests
         await using var rig = new Rig(new(BoxTarget.Simulator(simulator.Address)));
         await rig.UntilConnected();
         LogViewModel page = Show(rig);
+        string crc = (await rig.Link.ExecuteAsync(":57#")).Answer.Split(',')[3];
+        Assert.True((await rig.Link.ExecuteAsync(":54,Esprit 100,3#")).IsDone);
+        Assert.True((await rig.Link.ExecuteAsync(":55," + crc + "#")).IsDone);
         Assert.True((await rig.Link.SetAsync("po.2.name", "Camera")).IsDone);
         string report = await Save(rig, page);
 
@@ -309,6 +391,7 @@ public class LogTests
         Assert.True(all.Count > 50, all.Count + " settings");
         Assert.All(all, s => Assert.Single(settings, l => l.StartsWith(s.Key + " = ")));
         Assert.Contains("po.2.name = Camera", settings);
+        Assert.Equal(["Rig Profile: Esprit 100", "Revision: 3"], Section(report, "Active Rig Profile").Take(2));
         Assert.Contains("Serial number: " + rig.Link.Snapshot!.Identity!.Serial, Section(report, ReportTexts.IdentitySection));
         Assert.Contains("Cause: reset pin; power-on", Section(report, StatusTexts.ResetSection));
         Assert.Contains(BoxText.Describe(BoxFlags.SettingsNotSaved)[0] + ": yes", Section(report, ReportTexts.StatusSection));

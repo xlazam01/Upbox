@@ -61,7 +61,7 @@ public sealed class Rig : IAsyncDisposable
     }
 
     /// <summary>What the user answers to the question for a file name.</summary>
-    public Func<string, Task<string?>> AskForFile { get; set; } = _ => Task.FromResult<string?>(null);
+    public Func<string, Task<ChosenFile?>> AskForFile { get; set; } = _ => Task.FromResult<ChosenFile?>(null);
 
     public Log Log { get; }
 

@@ -22,7 +22,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private BoxTarget? shown;
 
     /// <param name="askForFile">See <see cref="LogViewModel"/>.</param>
-    public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Func<string, Task<string?>> askForFile)
+    public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Func<string, Task<ChosenFile?>> askForFile)
     {
         this.connection = connection;
         this.preferences = preferences;

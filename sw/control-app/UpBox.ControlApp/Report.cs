@@ -8,7 +8,7 @@ using UpBox.Protocol;
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// The text file for a bug report: identity, status, reset information, all settings and the log. It only asks the box,
+/// The text file for a bug report: identity, status, reset information, the active Rig Profile, all settings and the log. It only asks the box,
 /// and changes nothing in it. What cannot be read is named in the file, so there is a report also of a box that is lost.
 /// </summary>
 public static class Report
@@ -37,6 +37,7 @@ public static class Report
             Row(text, ReportTexts.Connection, now.IsConnected ? Texts.ConnectedOn(now.Address) : (now.Connection + ". " + now.Problem).Trim());
             Status(text, now);
             await ResetAsync(text, session!);
+            await ProfileAsync(text, session!);
             await SettingsAsync(text, session!);
         }
 
@@ -85,6 +86,25 @@ public static class Report
         Answer<ResetInfo> answer = await session.ReadResetInfoAsync();
         if (answer.Value != null) Rows(text, StatusViewModel.ResetRows(answer.Value));
         else text.AppendLine(answer.Result.Message);
+    }
+
+    /// <summary>In the words of the console. No setting has the name of the rig.</summary>
+    private static async Task ProfileAsync(StringBuilder text, BoxSession session)
+    {
+        const string question = ":57#";
+        Section(text, ReportTexts.ProfileSection);
+        if (!session.Snapshot.IsConnected)
+        {
+            text.AppendLine(ReportTexts.NotConnected);
+            return;
+        }
+
+        CommandResult answer = await session.ExecuteAsync(question);
+        if (answer.IsDone)
+        {
+            foreach (DecodedField field in CommandInfo.Decode(question, answer.Answer)) Row(text, field.Name, field.Value);
+        }
+        else text.AppendLine(answer.Outcome == CommandOutcome.Unknown ? ReportTexts.NotAnswered : answer.Message);
     }
 
     /// <summary>One question after the other, so that a stop of the user never waits behind more than one of them.</summary>

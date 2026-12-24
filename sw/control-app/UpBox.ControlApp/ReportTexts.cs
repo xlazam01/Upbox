@@ -20,13 +20,14 @@ public static class ReportTexts
 
     /// <summary>On the page and in the file itself.</summary>
     public const string PersonalData =
-        "It contains personal data: the serial number of the box, the names you gave (to the box, its outputs, Dew Channels and motors, and to your rig), " +
+        "It contains personal data, as far as the box could be read: the serial number of the box, the names you gave (to the box, its outputs, Dew Channels and motors, and to your rig), " +
         "and when you used the app. The log can also name other boxes that you connected. Read it before you publish it.";
 
     public const string Reading = "Reading the box.";
 
     public const string Title = "UpBox report";
     public const string IdentitySection = "Box";
+    public const string ProfileSection = "Active Rig Profile";
     public const string StatusSection = "Status";
     public const string SettingSection = "Settings";
     public const string LogSection = "Log";
@@ -34,6 +35,7 @@ public static class ReportTexts
     public const string Capabilities = "Capabilities";
     public const string NoBox = "No box is connected.";
     public const string NotConnected = "Not read, because the box is not connected.";
+    public const string NotAnswered = "Not read, because the box did not answer.";
     public const string SettingsAsStored = "The values in use, as the box writes them. docs/PROFILES.md of the UpBox project explains them.";
 
     public static string SavedBy(DateTime time, string version, string system) =>

@@ -8,16 +8,21 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace UpBox.ControlApp;
 
+/// <summary>Where the user wants a file.</summary>
+/// <param name="Name">For the user: the path, or only the name in a place without one, such as a network folder on Linux.</param>
+/// <param name="Open">Makes the file empty, to write it.</param>
+public sealed record ChosenFile(string Name, Func<Task<Stream>> Open);
+
 /// <summary>The log of the app with a filter, and the report file.</summary>
 public sealed partial class LogViewModel : Page
 {
     private readonly BoxConnection connection;
     private readonly Log log;
-    private readonly Func<string, Task<string?>> askForFile;
+    private readonly Func<string, Task<ChosenFile?>> askForFile;
     private readonly Queue<string> all;
 
-    /// <param name="askForFile">Gets a file name to propose and gives the path that the user chose, or null.</param>
-    public LogViewModel(BoxConnection connection, Log log, Func<string, Task<string?>> askForFile)
+    /// <param name="askForFile">Gets a file name to propose and gives what the user chose, or null after a cancel.</param>
+    public LogViewModel(BoxConnection connection, Log log, Func<string, Task<ChosenFile?>> askForFile)
         : base("log", ReportTexts.Page)
     {
         this.connection = connection;
@@ -66,7 +71,7 @@ public sealed partial class LogViewModel : Page
     private async Task SaveReportAsync()
     {
         (Result, IsResultBad) = ("", false);
-        string? file;
+        ChosenFile? file;
         try { file = await askForFile("UpBox-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {
@@ -79,10 +84,13 @@ public sealed partial class LogViewModel : Page
         string text = await Report.MakeAsync(connection, log);
         try
         {
-            await File.WriteAllTextAsync(file, text);
-            Result = ReportTexts.SavedAs(file);
+            await using (var writer = new StreamWriter(await file.Open())) await writer.WriteAsync(text);
+            Result = ReportTexts.SavedAs(file.Name);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(ReportTexts.SaveFailed(file), e); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            Fail(ReportTexts.SaveFailed(file.Name), e);
+        }
     }
 
     /// <summary>Without the path in the log, because it can have the name of the user and the log goes into the next report.</summary>

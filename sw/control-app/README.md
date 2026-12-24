@@ -47,7 +47,7 @@ Everything the box says about itself, in words: faults with their reason, all co
 
 The last 1000 lines of the log file, also from before the app was started. The field above the list shows only the lines with that text.
 
-*Save report* writes one text file for a bug report: identity, status, reset information, all settings and these log lines. It only reads from the box. Without a box, or after a connection loss, it has what is known and names what is missing.
+*Save report* writes one text file for a bug report: identity, status, reset information, the active Rig Profile, all settings and these log lines. It only reads from the box. Without a box, or after a connection loss, it has what is known and names what is missing.
 
 **The report contains personal data**, and says so at its top: the serial number of the box, the names you gave (to the box, its outputs, Dew Channels and motors, and to your rig) and when you used the app. The log can also name other boxes that you connected. Read it before you publish it.
 
