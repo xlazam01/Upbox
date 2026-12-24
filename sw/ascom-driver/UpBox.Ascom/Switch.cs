@@ -10,7 +10,8 @@ namespace UpBox.Ascom;
 
 /// <summary>
 /// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1. The numbers never
-/// change, because NINA sequences store a switch by its number. A protected output is read-only.
+/// change, because NINA sequences store a switch by its number. A protected output is read-only. An output that a fault
+/// has latched reads off, and is cleared by switching it on or off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -19,7 +20,15 @@ namespace UpBox.Ascom;
 [ComDefaultInterface(typeof(ISwitchV3))]
 public sealed class Switch : DeviceBase, ISwitchV3
 {
-    private const int ReadBackTimeoutMs = 3000;
+    // How long an output has to stay on before switching it on counts as done. On the bench a short latched 51 to 143 ms
+    // after the first loss of 12 V, and the box can wait 100 ms after a clear before it switches the output on.
+    private const int SteadyMs = 250;
+
+    // The same once 12 V was lost, which a short can do for 0.42 s at a time, with short losses before and after it.
+    private const int SteadyAfterLossMs = 1000;
+
+    // The slowest short on the bench latched after 2.7 s, on a 5 A power brick (#469).
+    private const int WatchMs = 5000;
 
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each output; also its lock
 
@@ -54,8 +63,19 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     public string GetSwitchName(short id) => OutputSettings.Name(Box().Now, Output(id));
 
-    public string GetSwitchDescription(short id) =>
-        "Power Output " + Output(id) + (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+    public string GetSwitchDescription(short id)
+    {
+        int output = Output(id);
+        var (_, now, outputs) = Box();
+        PowerOutputState state = outputs[id].State;
+        string? fault = BoxText.DescribeFault(state);
+
+        // Without 12 V the state does not show a fault, and the status does not tell which one it is.
+        if (state == PowerOutputState.NotAvailable && now.Get(Polls.Status)?.Value?.Faults.HasFlag(BoxStatus.FaultOf(output)) == true)
+            fault = "switched off by a fault";
+        return "Power Output " + output + (fault == null ? "" : ", " + fault) +
+            (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+    }
 
     public bool CanWrite(short id) => !OutputSettings.IsProtected(Box().Now, Output(id));
 
@@ -170,16 +190,92 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private static async Task SwitchAsync(BoxSession session, int output, bool on)
     {
-        CommandResult result = await session.SwitchPowerOutputAsync(output, on).ConfigureAwait(false);
-        DateTimeOffset done = DateTimeOffset.UtcNow;
+        CommandResult result;
+        int identification;
+        do
+        {
+            // Read before, or a loss right after the command could be missed. If the box was identified again in between,
+            // the command was not sent. One that a loss has dropped stays an error.
+            identification = session.Identification;
+            result = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+        }
+        while (on && result.Outcome == CommandOutcome.NotSent && !result.IsConnectionLost && session.Identification != identification);
+
         string what = "Power Output " + output + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
-        if (!result.IsDone) throw Errors.Of(session, result, what + ": " + result.Message);
 
-        // Until the next reading the snapshot still shows the state before the command. An output can also trip at once.
-        var waited = Stopwatch.StartNew();
-        while (waited.ElapsedMilliseconds < ReadBackTimeoutMs && session.Snapshot.Get(Polls.PowerOutputs) is { } reading &&
-               reading.Time <= done && reading.Value?.Outputs[output - 1].State == PowerOutputState.On != on)
-            await Task.Delay(10).ConfigureAwait(false);
+        // The snapshot still shows the state before the command. This reads the new one into it.
+        if (result.IsDone && on) await WatchSwitchedOn(session, output, identification).ConfigureAwait(false);
+        else if (result.IsDone || result.ErrorCode == BoxError.LatchedFault)
+        {
+            PowerOutputState? now = StateOf(output, await session.ReadPowerOutputsAsync().ConfigureAwait(false));
+            if (!result.IsDone) ThrowIfLatched(output, now);
+        }
+
+        if (!result.IsDone) throw Errors.Of(result, what + ": " + result.Message);
+    }
+
+    /// <summary>
+    /// Ends when the output has stayed on for a while, and fails if it latches. A short can take 12 V down many times
+    /// before the box latches the output, so its state then changes between "no 12 V" and "on" (PROTOCOL section 5).
+    /// Only the state is asked for, so other programs and commands get their turn in between.
+    /// </summary>
+    /// <param name="identification">The one that the command belongs to. After a loss or a restart the state says nothing
+    /// about it any more, also if the box is back before this method notices.</param>
+    private static async Task WatchSwitchedOn(BoxSession session, int output, int identification)
+    {
+        await Task.Yield(); // SetAsync returns now, also if the answers come at once
+        var watched = Stopwatch.StartNew();
+        long? onSince = null;
+        bool powerLost = false;
+        while (watched.ElapsedMilliseconds < WatchMs)
+        {
+            long asked = watched.ElapsedMilliseconds;
+            Answer<PowerOutputs> answer = await session.ReadPowerOutputsAsync(identification).ConfigureAwait(false);
+            if (answer.Result.Outcome == CommandOutcome.NotSent)
+            {
+                string unknown = "Power Output " + output + " was switched on, but then ";
+                bool interrupted = answer.Result.IsConnectionLost || session.Identification != identification;
+                unknown += interrupted ? "the connection was lost or the box restarted. Read its state before you switch again." : "its state is not known: " + answer.Result.Message;
+                Log.Write(unknown);
+                throw interrupted ? new NotConnectedException(unknown) : new DriverException(unknown);
+            }
+
+            PowerOutputState? now = StateOf(output, answer);
+            ThrowIfLatched(output, now);
+            switch (now)
+            {
+                case null:
+                    onSince = null;
+                    break;
+                case PowerOutputState.NotAvailable:
+                    powerLost = true;
+                    onSince = null;
+                    break;
+                case PowerOutputState.On:
+                    onSince ??= watched.ElapsedMilliseconds;
+                    if (asked - onSince >= (powerLost ? SteadyAfterLossMs : SteadyMs)) return;
+                    break;
+                default:
+                    return; // another program has switched it off
+            }
+        }
+
+        string problem = "Power Output " + output + " was switched on, but " + (powerLost
+            ? "12 V is not steady. Check the output for a short circuit, and the 12 V supply. The output has power whenever 12 V is there."
+            : "the box does not tell its state. Read it before you switch again.");
+        Log.Write(problem);
+        throw powerLost ? new ASCOM.InvalidOperationException(problem) : new DriverException(problem);
+    }
+
+    private static PowerOutputState? StateOf(int output, Answer<PowerOutputs> answer) =>
+        answer.Value?.Outputs.Count >= output ? answer.Value.Outputs[output - 1].State : null;
+
+    private static void ThrowIfLatched(int output, PowerOutputState? state)
+    {
+        if (state is not { } known || BoxText.DescribeFault(known) is not { } fault) return;
+        string problem = "Power Output " + output + " was " + fault + ". Remove the cause, then switch it on again, which clears the fault.";
+        Log.Write(problem);
+        throw new ASCOM.InvalidOperationException(problem);
     }
 }
