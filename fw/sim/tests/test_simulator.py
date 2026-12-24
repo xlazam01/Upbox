@@ -67,6 +67,29 @@ def test_the_current_follows_its_gain(start):
         assert box.do(":60#") == "P,3,1,1500,1,840,0,0"
 
 
+def test_the_input_carries_the_loads(start):  # FW-15
+    sim = start()
+
+    def reading():
+        tag, state, mv, ma, last_trip = box.do(":63#").split(",")
+        assert (tag, last_trip) == ("I", "")
+        return int(state), int(mv), int(ma)
+
+    with UpBox(sim.address) as box:
+        assert reading() == (1, 12000, pytest.approx(1515, abs=1))
+        box.do(":61,2,1#")
+        assert reading() == (1, 12000, pytest.approx(2315, abs=1))
+        box.do(":52,cal.in.gain,10500#")
+        assert reading() == (1, 12000, pytest.approx(2431, abs=1))
+        sim.line("12v 0")  # USB power
+        until(box, "P,3,4,,4,,4,")
+        assert reading() == (0, 0, 0)
+        assert box.do(":33#").split(",")[3:] == ["40", "0"]  # no 12 V, a setting not saved, and no fault
+        sim.line("12v 16000")
+        time.sleep(0.2)
+        assert reading() == (0, 16000, 0)
+
+
 def until(box, wanted, timeout=5):
     """The answer to `:60#` becomes `wanted`; returns how many seconds that took."""
     since = time.monotonic()

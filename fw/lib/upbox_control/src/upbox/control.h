@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "upbox/input.h"
 #include "upbox/motion.h"
 #include "upbox/power_outputs.h"
 #include "upbox/session.h"
@@ -30,12 +31,13 @@ class HostPort {
 
 class Control {
  public:
-  Control(EepromPort& eeprom, PowerOutputPort& outputs, HostPort& host, Board& board)
+  Control(EepromPort& eeprom, PowerOutputPort& outputs, const InputPort& input, HostPort& host, Board& board)
       : host_(host),
         board_(board),
         store_(eeprom),
         outputs_(outputs, settings_),
-        session_(settings_, store_, outputs_, motion_, board) {}
+        input_(input, settings_),
+        session_(settings_, store_, outputs_, input_, motion_, board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs.
   void start();
@@ -55,6 +57,7 @@ class Control {
   Settings settings_;
   SettingsStore store_;
   PowerOutputs outputs_;
+  InputMeter input_;
   NoMotion motion_;
   Session session_;
 };

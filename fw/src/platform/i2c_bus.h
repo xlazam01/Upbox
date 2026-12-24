@@ -13,6 +13,9 @@ void start();
 void read(std::uint8_t device, std::uint16_t reg, std::uint8_t reg_size, std::uint8_t* data, std::uint16_t size);
 void write(std::uint8_t device, std::uint16_t reg, std::uint8_t reg_size, const std::uint8_t* data,
            std::uint16_t size);
+// The same without a register, for devices that take commands.
+void send(std::uint8_t device, const std::uint8_t* data, std::uint16_t size);
+void receive(std::uint8_t device, std::uint8_t* data, std::uint16_t size);
 State state();  // ends a transfer that hangs and frees the bus
 
 }  // namespace upbox::i2c

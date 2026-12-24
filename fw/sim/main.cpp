@@ -70,6 +70,7 @@ class Input {
   }
   bool present() const { return mv_ > 0; }
   bool good() const { return good_; }
+  int mv() const { return mv_; }
 
  private:
   int mv_ = 12000;
@@ -158,6 +159,14 @@ class SimOutputs final : public upbox::PowerOutputPort {
     for (Switch& s : switches_) s.on = s.latched = false;
   }
 
+  std::int32_t total_ma() const {
+    std::int32_t ma = 0;
+    for (const Switch& s : switches_) {
+      if (s.on && !s.latched) ma += s.load_ma;
+    }
+    return ma;
+  }
+
   void load(int output, std::int32_t ma) {
     switches_[output - 1].load_ma = ma;
     switches_[output - 1].shorted = false;
@@ -181,6 +190,30 @@ class SimOutputs final : public upbox::PowerOutputPort {
   const Input& input_;
   Switch switches_[kCount] = {{1500}, {800}, {300}};
   std::optional<std::uint16_t> memory_;
+};
+
+// The INA226 and the inside air. The input carries what the outputs draw and the box itself, and its copper stays as
+// warm as at the calibration.
+class SimInputSensors final : public upbox::InputPort {
+ public:
+  SimInputSensors(const Input& input, const SimOutputs& outputs) : input_(input), outputs_(outputs) {}
+
+  bool input(upbox::InputSample& sample) const override {
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() : 0;
+    // The inverse of upbox::input_ma. The largest product is 150015 * 121 + 62 = 1.8e7.
+    sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
+    sample.bus = static_cast<std::uint16_t>(input_.mv() * 4 / 5);
+    return true;
+  }
+  bool inside_air(std::int32_t& tenths) const override {
+    tenths = 250;
+    return true;
+  }
+
+ private:
+  static constexpr std::int32_t kIdleMa = 15;
+  const Input& input_;
+  const SimOutputs& outputs_;
 };
 
 // Lines on standard input. A thread waits for them, and the main loop takes one in each millisecond of the box.
@@ -226,6 +259,7 @@ class Box {
   sim::TcpPort port;
   sim::LinkFaults link{port};
   SimOutputs outputs{clock, input};
+  SimInputSensors input_sensors{input, outputs};
   SimBoard board{link, input};
   Sensors sensors;
 
@@ -410,7 +444,8 @@ int main(int argc, char** argv) {
       while (!box.supplied() && box.clock.step()) run_line();
     }
     box.board.started();
-    control.emplace(box.eeprom, box.outputs, box.link, box.board);  // a restart keeps only what the box keeps
+    // A restart keeps only what the box keeps.
+    control.emplace(box.eeprom, box.outputs, box.input_sensors, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host

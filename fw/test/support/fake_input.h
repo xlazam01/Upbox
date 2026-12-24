@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The measurement of the 12 V input. A test sets the registers.
+#pragma once
+
+#include "upbox/input.h"
+
+struct FakeInput : upbox::InputPort {
+  bool measured = true;
+  upbox::InputSample sample{968, 9600};  // 1 A at 12 V
+  bool air_known = true;
+  std::int32_t air = 250;
+  bool input(upbox::InputSample& s) const override {
+    if (measured) s = sample;
+    return measured;
+  }
+  bool inside_air(std::int32_t& tenths) const override {
+    if (air_known) tenths = air;
+    return air_known;
+  }
+};

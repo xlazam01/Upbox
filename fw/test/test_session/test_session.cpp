@@ -7,6 +7,7 @@
 
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
 #include "upbox/session.h"
 
@@ -22,8 +23,10 @@ struct Rig {
   FakeBoard board;
   FakeOutputs switches;
   PowerOutputs outputs{switches, settings};
+  FakeInput sensors;
+  InputMeter input{sensors, settings};
   NoMotion motion;
-  Session session{settings, store, outputs, motion, board};
+  Session session{settings, store, outputs, input, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -183,6 +186,37 @@ void test_status_flags_and_reset_information() {
   TEST_ASSERT_EQUAL_INT(0, e.writes);
 }
 
+void test_input() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":63#", "I,1,12000,1000,#");
+  ASK(r, ":63,1#", "ERR,7#");
+  ASK(r, ":52,cal.in.gain,10200#:63#", "OK#I,1,12000,1020,#");
+  r.sensors.air = 750;  // 50 K above the calibration
+  ASK(r, ":63#", "I,1,12000,1026,#");
+}
+
+void test_input_on_usb_power() {
+  FakeEeprom e;
+  Rig r(e);
+  r.board.power = false;
+  r.sensors.sample = {-3, 40};
+  ASK(r, ":63#", "I,0,50,0,#");
+  ASK(r, ":33#", "S,1,0,0,0#");
+  r.sensors.sample = {5, 12800};  // the input stage is off above its window, and the voltage is still read
+  ASK(r, ":63#", "I,0,16000,5,#");
+}
+
+void test_input_that_is_not_measured() {
+  FakeEeprom e;
+  Rig r(e);
+  r.sensors.measured = false;
+  r.board.power = false;
+  ASK(r, ":63#", "I,0,,,#");
+  r.board.safe = true;
+  ASK(r, ":63#", "I,,,,#");
+}
+
 void test_unknown_and_malformed_commands() {
   FakeEeprom e;
   Rig r(e);
@@ -237,6 +271,9 @@ int main() {
   RUN_TEST(test_host_leaves_during_a_save);
   RUN_TEST(test_restart_answers_first);
   RUN_TEST(test_status_flags_and_reset_information);
+  RUN_TEST(test_input);
+  RUN_TEST(test_input_on_usb_power);
+  RUN_TEST(test_input_that_is_not_measured);
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);
   RUN_TEST(test_cut_commands_do_nothing);

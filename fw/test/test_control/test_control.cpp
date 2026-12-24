@@ -7,6 +7,7 @@
 
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
@@ -42,7 +43,8 @@ struct Rig {
   FakeOutputs& switches;
   FakeBoard board;
   FakeHost host;
-  Control control{eeprom, switches, host, board};
+  FakeInput input;
+  Control control{eeprom, switches, input, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}

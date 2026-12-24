@@ -77,6 +77,15 @@ void write(std::uint8_t device, std::uint16_t reg, std::uint8_t reg_size, const 
                              const_cast<std::uint8_t*>(data), size));
 }
 
+void send(std::uint8_t device, const std::uint8_t* data, std::uint16_t size) {
+  begin(HAL_I2C_Master_Transmit_IT(&handle, static_cast<std::uint16_t>(device << 1),
+                                   const_cast<std::uint8_t*>(data), size));
+}
+
+void receive(std::uint8_t device, std::uint8_t* data, std::uint16_t size) {
+  begin(HAL_I2C_Master_Receive_IT(&handle, static_cast<std::uint16_t>(device << 1), data, size));
+}
+
 State state() {
   if (state_ != State::kBusy) return state_;
   if (HAL_I2C_GetState(&handle) == HAL_I2C_STATE_READY) {

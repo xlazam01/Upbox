@@ -10,6 +10,7 @@
 
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
+#include "drivers/inside_air.h"
 #include "drivers/power_outputs.h"
 #include "drivers/supply.h"
 #include "platform/boot.h"
@@ -31,6 +32,13 @@ constexpr char kImageMarker[] = "UPBOX-IMG:" UPBOX_MODEL ";";
 constexpr std::size_t kMarkerPrefix = sizeof "UPBOX-IMG:" - 1;
 
 upbox::Supply supply;
+upbox::InsideAir inside_air;
+
+class InputSensors final : public upbox::InputPort {
+ public:
+  bool input(upbox::InputSample& sample) const override { return supply.sample(sample); }
+  bool inside_air(std::int32_t& tenths) const override { return ::inside_air.temperature(tenths); }
+};
 
 class BaseUnit final : public upbox::Board, public upbox::HostPort {
  public:
@@ -85,7 +93,14 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
 BaseUnit board;
 upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
-upbox::Control control(eeprom, outputs, board, board);
+InputSensors input;
+upbox::Control control(eeprom, outputs, input, board, board);
+
+// True while one of them uses the I2C bus. `may_start`: nobody else does.
+bool poll_sensors(std::uint32_t now_ms, bool may_start) {
+  if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
+  return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start);
+}
 
 }  // namespace
 
@@ -120,8 +135,8 @@ int main() {
     cdc_poll();
 
     upbox::boot::mark(Marker::kLoopSession);
-    // One user of the I2C bus at a time: the supply is read while no save runs, and no command starts meanwhile.
-    const bool bus_taken = !upbox::boot::safe_mode() && supply.poll(HAL_GetTick(), control.bus_idle());
+    // One user of the I2C bus at a time: the sensors are read while no save runs, and no command starts meanwhile.
+    const bool bus_taken = !upbox::boot::safe_mode() && poll_sensors(HAL_GetTick(), control.bus_idle());
     control.poll(HAL_GetTick(), !bus_taken);
 
 #ifdef UPBOX_SCAN_RATE
