@@ -88,7 +88,7 @@ def test_settings_list(box):
 
 def test_answers_within_20_ms(box):  # FW-61
     worst = {}
-    for command in (":25#", ":32#", ":33#", ":46#", ":53,131#", ":51,box.name#", ":60#"):
+    for command in (":25#", ":32#", ":33#", ":46#", ":53,131#", ":51,box.name#", ":60#", ":90#"):
         times = []
         for _ in range(200):
             start = time.perf_counter()

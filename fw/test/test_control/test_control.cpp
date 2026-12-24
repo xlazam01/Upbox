@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+#include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
@@ -44,7 +45,9 @@ struct Rig {
   FakeBoard board;
   FakeHost host;
   FakeInput input;
-  Control control{eeprom, switches, input, host, board};
+  FakeAmbient sensor;
+  AmbientReader ambient{sensor};
+  Control control{eeprom, switches, input, ambient, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
