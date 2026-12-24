@@ -37,7 +37,7 @@ internal static class Actions
             RawCommand => Describe(Raw(box, connected(), parameters)),
             RawSequence => Sequence(box, connected(), parameters),
             ForceOutputOff => ForceOff(connected(), parameters),
-            _ => throw new ActionNotImplementedException(name ?? ""),
+            _ => throw new UnknownActionException(name ?? ""),
         });
     }
 
@@ -115,13 +115,12 @@ internal static class Actions
             foreach (string command in commands)
             {
                 int? number = CommandInfo.Find(command)?.Number;
-                if (number == BeginLoad) loadedInto = session.Identification;
-                else if (!loadOpen) loadedInto = null;
-                CommandResult result = Send(box, session, command, loadedInto);
+                if (number != BeginLoad && !loadOpen) loadedInto = null;
+                CommandResult result = number == BeginLoad ? Begin(session, command, out loadedInto) : Send(box, session, command, loadedInto);
                 results.Add(result);
                 loadOpen = number switch
                 {
-                    BeginLoad => result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown, // a refused one drops the load before it
+                    BeginLoad when result.Outcome != CommandOutcome.NotSent => result.Outcome != CommandOutcome.Refused, // which drops the load before it
                     CommitLoad or DropLoad => loadOpen && !result.IsDone,
                     _ => loadOpen,
                 };
@@ -131,6 +130,25 @@ internal static class Actions
             if (loadOpen) CloseLoad(session, results);
             return results.Select(Describe).ToList<object>();
         });
+    }
+
+    /// <summary>
+    /// Begins a load. If the box is identified again just before, the command was not sent and is tried again: it needs
+    /// nothing from before.
+    /// </summary>
+    /// <param name="loadedInto">The identification that the load belongs to. Read before, or a restart right after the
+    /// command could be missed.</param>
+    private static CommandResult Begin(BoxSession session, string command, out int? loadedInto)
+    {
+        Task<CommandResult> sending;
+        do
+        {
+            loadedInto = session.Identification;
+            sending = session.ExecuteAsync(command, null, loadedInto);
+        }
+        while (sending.GetAwaiter().GetResult().Outcome == CommandOutcome.NotSent && session.Identification != loadedInto);
+
+        return Logged("Raw command " + command, sending);
     }
 
     /// <summary>What went wrong before stays the result. A lost connection has closed the load already.</summary>

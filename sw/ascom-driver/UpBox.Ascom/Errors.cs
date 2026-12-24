@@ -19,3 +19,9 @@ internal static class Errors
         _ => new DriverException(problem),
     };
 }
+
+/// <summary>The class of ASCOM says "is not implemented in this driver" twice.</summary>
+internal sealed class UnknownActionException(string name) : ActionNotImplementedException(name)
+{
+    public override string Message { get; } = "Action " + name + " is not implemented in this driver.";
+}

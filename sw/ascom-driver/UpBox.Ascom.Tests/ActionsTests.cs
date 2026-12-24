@@ -15,7 +15,7 @@ public sealed class ActionsTests : IDisposable
     private readonly FakeBox fake = new();
     private readonly List<Switch> devices = [];
     private readonly SharedBox shared;
-    private int pollMs = 50;
+    private int pollMs = 50, queueMs = 5000;
 
     public ActionsTests()
     {
@@ -32,7 +32,7 @@ public sealed class ActionsTests : IDisposable
 
         shared = new SharedBox(_ =>
         {
-            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs));
+            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs, QueueMs: queueMs));
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
@@ -92,8 +92,9 @@ public sealed class ActionsTests : IDisposable
         }
 
         AssertResult(Run(Connected(), "upbox:haltall"), "Done", "OK");
-        Assert.Throws<ActionNotImplementedException>(() => Device().Action("UpBox:FirmwareUpdate", ""));
-        Assert.Throws<ActionNotImplementedException>(() => Device().Action(null!, null!));
+        string unknown = Assert.ThrowsAny<ActionNotImplementedException>(() => Device().Action("UpBox:FirmwareUpdate", "")).Message;
+        Assert.Equal("Action UpBox:FirmwareUpdate is not implemented in this driver.", unknown);
+        Assert.ThrowsAny<ActionNotImplementedException>(() => Device().Action(null!, null!));
     }
 
     [Fact]
@@ -566,6 +567,55 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal([":54,A,1#", ":52,po.2.name,B#", ":56#"], SentByPrograms);
         Assert.Equal(1, fake.Openings);
         Assert.Equal("OK", device.CommandString(":52,po.3.name,C#", true)); // only the load has ended
+    }
+
+    /// <summary>The box is identified again before the :54, but nothing that was begun before it is needed after it.</summary>
+    [Theory]
+    [InlineData(":52,po.2.name,B#|:54,B,1#|:55,00000000#", false)]
+    [InlineData(":54,A,1#|:52,po.2.name,B#|:54,B,1#", true)]
+    public void A_missed_answer_to_a_poll_does_not_stop_a_load_from_beginning(string commands, bool closed)
+    {
+        foreach (string command in commands.Split('|')) fake.Answers[command] = "OK";
+        fake.Answers[":56#"] = "OK";
+        bool armed = false;
+        fake.OnCommand = command =>
+        {
+            if (command == ":52,po.2.name,B#") armed = true;
+            else if (command == ":32#") fake.Answers[":33#"] = "S,1,0,1,0";
+            else if (command == ":33#" && armed)
+            {
+                armed = false;
+                fake.Answers[":33#"] = null;
+            }
+        };
+
+        var results = (List<object>)Json.Parse(Connected().Action("UpBox:RawSequence", commands.Replace('|', '\n')));
+
+        Assert.Equal(["Done", "Done", "Done"], results.Select(r => Get(r, "outcome")));
+        Assert.Equal(closed ? [.. commands.Split('|'), ":56#"] : commands.Split('|'), SentByPrograms);
+        Assert.Equal(2, fake.Sent.Count(c => c == ":32#"));
+    }
+
+    [Fact]
+    public void A_load_is_closed_when_the_next_one_in_the_sequence_was_not_sent()
+    {
+        fake.Answers[":54,A,1#"] = fake.Answers[":52,po.2.name,B#"] = fake.Answers[":54,B,1#"] = fake.Answers[":56#"] = "OK";
+        queueMs = 100;
+        bool armed = false;
+        fake.OnCommand = command =>
+        {
+            if (command == ":52,po.2.name,B#") armed = true;
+            else if (command == ":33#" && armed)
+            {
+                armed = false;
+                Thread.Sleep(200); // the :54 waits for longer than it may
+            }
+        };
+
+        var results = (List<object>)Json.Parse(Connected().Action("UpBox:RawSequence", ":54,A,1#\n:52,po.2.name,B#\n:54,B,1#"));
+
+        AssertResult(results[2], "NotSent", message: "busy");
+        Assert.Equal([":54,A,1#", ":52,po.2.name,B#", ":56#"], SentByPrograms);
     }
 
     [Fact]
