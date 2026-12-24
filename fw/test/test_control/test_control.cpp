@@ -9,6 +9,8 @@
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
+#include "../support/fake_inside_air.h"
+#include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "upbox/adc.h"
@@ -49,7 +51,10 @@ struct Rig {
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
   FakeProbes probes;
-  Control control{eeprom, switches, input, ambient, probes, host, board};
+  FakeInsideAir air_sensor;
+  InsideAirReader inside_air{air_sensor};
+  FakeMcu mcu;
+  Control control{eeprom, switches, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -173,8 +178,8 @@ void test_outputs_switch() {
 }
 
 void test_adc_sums_to_voltage() {
-  // 373 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
-  constexpr std::uint32_t n = 1492;
+  // 312 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
+  constexpr std::uint32_t n = 1248;
   constexpr std::uint32_t reference = upbox::adc_reference_uv(1638);
   TEST_ASSERT_EQUAL_UINT32(1200000, reference);
   TEST_ASSERT_EQUAL_UINT32(3000000, upbox::adc_reference_uv(4095));  // the largest reading
@@ -274,7 +279,7 @@ void test_boot_state_after_a_power_on() {
   FakeOutputs s;
   {
     Rig r(e, s);
-    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#OK#OK#");
+    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#OK#OK#");
     TEST_ASSERT_EQUAL_HEX8(1, s.on);  // a setting switches nothing
     ASK(r, ":61,3,1#:61,1,0,F#", "OK#OK#");
   }
@@ -629,7 +634,7 @@ void test_the_short_recorded_on_the_prototype() {
   int ms = 0;
   for (const auto& now : kRecord) {
     if (r.switches.on != 7) break;
-    r.load(2, now[0] * 100 / 9);  // the mean of the 9 newest scans, of which one has the pulse
+    r.load(2, now[0] * 100 / 8);  // the mean of the 8 newest scans, of which one has the pulse
     sample(r, 2, now[0] * 100);
     sample(r, 3, now[1] * 100);
     r.board.power = now[2] != 0;

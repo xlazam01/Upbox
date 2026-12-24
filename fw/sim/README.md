@@ -39,8 +39,9 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - Each Power Output has a load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`. A line on standard input changes it, see below.
 - The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
-- The input current of `:63#` is 15 mA for the box itself and the loads of the outputs that are on, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air is always 25 °C, so with the default `cal.in.temp` only `cal.in.heat` corrects it.
+- The input current of `:63#` is 15 mA for the box itself and the loads of the outputs that are on, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box, by nothing at the default 25 °C and `cal.in.temp`.
 - 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
+- The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.
 
@@ -62,6 +63,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
 | `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
 | `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once; 3 and 4 belong to the Extension Module, which is not simulated yet |
+| `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
+| `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 

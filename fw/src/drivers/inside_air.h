@@ -1,63 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The SHT40 inside the box (REQ-SN, SN-15). So far only its temperature, for the correction of the input current.
+// The SHT40 inside the box, on the internal I2C bus.
 #pragma once
 
 #include "platform/i2c_bus.h"
-#include "upbox/sht40.h"
+#include "upbox/inside_air.h"
 
 namespace upbox {
 
-class InsideAir {
+class InsideAirSensorPort final : public InsideAirPort {
  public:
-  bool temperature(std::int32_t& tenths) const {
-    if (known_) tenths = tenths_;
-    return known_;
+  void measure() override { i2c::internal.send(sht40::kDevice, &sht40::kMeasure, 1); }
+  void receive(std::uint8_t data[sht40::kResultSize]) override {
+    i2c::internal.receive(sht40::kDevice, data, sht40::kResultSize);
   }
-
-  bool on_bus() const { return step_ == Step::kCommand || step_ == Step::kResult; }
-
-  // True while it uses the bus, which is free while the sensor measures. `may_start`: nobody else is using it.
-  bool poll(std::uint32_t now_ms, bool may_start) {
-    if (on_bus()) {
-      const i2c::State s = i2c::internal.state();
-      if (s == i2c::State::kBusy) return true;
-      const bool ok = s == i2c::State::kDone;
-      if (step_ == Step::kCommand && ok) {
-        wait(now_ms, Step::kMeasuring, sht40::kMeasureMs);
-      } else {
-        known_ = ok && sht40::temperature(data_, tenths_);
-        wait(now_ms, Step::kIdle, kPeriodMs);
-      }
-    } else if (may_start && now_ms - since_ms_ >= wait_ms_) {
-      if (step_ == Step::kIdle) {
-        i2c::internal.send(sht40::kDevice, &sht40::kMeasure, 1);
-        step_ = Step::kCommand;
-      } else {
-        i2c::internal.receive(sht40::kDevice, data_, sizeof data_);
-        step_ = Step::kResult;
-      }
-      return true;
-    }
-    return false;
+  State state() override {
+    const i2c::State s = i2c::internal.state();
+    return s == i2c::State::kBusy ? State::kBusy : s == i2c::State::kDone ? State::kDone : State::kFailed;
   }
-
- private:
-  static constexpr std::uint32_t kPeriodMs = 5000;  // the box warms up over minutes
-
-  enum class Step : std::uint8_t { kIdle, kCommand, kMeasuring, kResult };
-
-  void wait(std::uint32_t now_ms, Step step, std::uint32_t ms) {
-    step_ = step;
-    since_ms_ = now_ms;
-    wait_ms_ = ms;
-  }
-
-  std::uint8_t data_[sht40::kResultSize] = {};
-  Step step_ = Step::kIdle;
-  bool known_ = false;
-  std::int32_t tenths_ = 0;
-  std::uint32_t since_ms_ = 0;
-  std::uint32_t wait_ms_ = 0;
 };
 
 }  // namespace upbox

@@ -11,6 +11,8 @@
 #include "../support/fake_board.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
+#include "../support/fake_inside_air.h"
+#include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "upbox/profile.h"
@@ -41,7 +43,10 @@ struct Rig {
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
   FakeProbes probes;
-  Session session{settings, store, outputs, input, ambient, probes, motion, board};
+  FakeInsideAir air_sensor;
+  InsideAirReader inside_air{air_sensor};
+  FakeMcu mcu;
+  Session session{settings, store, outputs, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {
@@ -421,7 +426,7 @@ void test_power_cut_or_disconnect_after_every_byte() {
     Rig after_power_cut(off);
     check_old(after_power_cut);
     r.session.port_opened();
-    ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");
+    ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");
     ASK(r, ":55," + crc_of(kNew) + "#", "ERR,20#");  // the load was dropped
     check_old_everywhere(r);
   }
@@ -510,7 +515,7 @@ void test_disconnect_during_the_eeprom_write() {
         r.session.port_opened();
         r.finish();
         TEST_ASSERT_EQUAL_STRING("", r.board.sent.c_str());  // no answer for the Host before
-        ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,10#");
+        ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");
       } else {
         r.session.host_gone();
         r.finish();

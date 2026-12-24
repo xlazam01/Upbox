@@ -13,6 +13,7 @@
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
 #include "drivers/inside_air.h"
+#include "drivers/mcu_sensors.h"
 #include "drivers/power_outputs.h"
 #include "drivers/supply.h"
 #include "platform/boot.h"
@@ -34,14 +35,21 @@ constexpr char kImageMarker[] = "UPBOX-IMG:" UPBOX_MODEL ";";
 constexpr std::size_t kMarkerPrefix = sizeof "UPBOX-IMG:" - 1;
 
 upbox::Supply supply;
-upbox::InsideAir inside_air;
+upbox::InsideAirSensorPort inside_air_port;
+upbox::InsideAirReader inside_air(inside_air_port);
+upbox::McuSensors mcu;
 upbox::AmbientSensorPort ambient_port;
 upbox::AmbientReader ambient(ambient_port);
 
 class InputSensors final : public upbox::InputPort {
  public:
   bool input(upbox::InputSample& sample) const override { return supply.sample(sample); }
-  bool inside_air(std::int32_t& tenths) const override { return ::inside_air.temperature(tenths); }
+  bool inside_air(std::int32_t& tenths) const override {
+    upbox::InsideAir air;
+    if (!::inside_air.read(air)) return false;
+    tenths = air.temperature;
+    return true;
+  }
 };
 
 class BaseUnit final : public upbox::Board, public upbox::HostPort {
@@ -99,7 +107,7 @@ upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, input, ambient, probes, board, board);
+upbox::Control control(eeprom, outputs, input, ambient, probes, inside_air, mcu, board, board);
 
 // True while one of them uses the internal I2C bus. `may_start`: nobody else does.
 bool poll_sensors(std::uint32_t now_ms, bool may_start) {

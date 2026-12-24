@@ -10,11 +10,16 @@ namespace upbox::adc_scan {
 // After the clock. False if the ADC or the DMA refused; read_uv() then has no value.
 bool start();
 
+constexpr std::uint8_t kMcuTemperature = 12;  // the channel of the MCU's temperature sensor
+
 // Mean voltage on a channel over the last 44 ms, in µV, measured against the internal reference. False if the scan
 // does not run or does not include the channel.
 bool read_uv(std::uint8_t channel, std::int32_t& uv);
 
-// The same over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent.
+// The supply of the MCU over the same time, in mV: VREF+, which hangs on VDDA through a ferrite.
+bool read_supply_mv(std::int32_t& mv);
+
+// As read_uv(), over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent.
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv);
 
 // The highest single sample of those scans: the current pulse of a short can be shorter than one scan.

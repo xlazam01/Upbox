@@ -18,8 +18,8 @@ constexpr std::uint8_t kVrefint = 13;
 // The fixed sequencer converts in ascending channel order, whatever the order of configuration. The configurable
 // one cannot reach channels 15 to 18. A new channel goes in here and its pin into kPins.
 constexpr std::uint8_t kChannels[] = {pins::kDewProbe2AdcChannel, pins::kDewProbe1AdcChannel,
-                                      pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kVrefint,
-                                      pins::kIsPo32AdcChannel};
+                                      pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kMcuTemperature,
+                                      kVrefint, pins::kIsPo32AdcChannel};
 constexpr pins::Pin kPins[] = {pins::kDewProbe2, pins::kDewProbe1, pins::kIsPo31, pins::kIsPo6Base, pins::kIsPo32};
 
 constexpr bool ascending() {
@@ -41,17 +41,20 @@ constexpr bool is_probe(std::uint8_t channel) {
 constexpr std::size_t ns(std::size_t half_cycles) { return half_cycles * 500 / 16; }
 static_assert(ns(kProbeSampling) >= 1129);  // for a source of 15 kOhm (REQ-MCU MC-07)
 static_assert(ns(kSampling) >= 4000);       // for VREFINT, DS13560
+// DS13560 asks for 5 us for the temperature sensor and this is 0.6 % less. The next longer time is 10 us, for all the
+// current-sense inputs too, and a scan would take 242 us. The sensor is behind a buffer and changes slowly.
+static_assert(ns(kSampling) >= 4950);
 // One result is the sum of 4 samples, each with 12.5 more cycles for the conversion: 13 µs for a probe, 23 µs for the
-// others. That makes 8475 scans per second.
+// others. That makes 7092 scans per second.
 constexpr std::size_t kScanNs =
     4 * (ns(kProbeSampling + 25) * kProbes + ns(kSampling + 25) * (std::size(kChannels) - kProbes));
 // The current pulses of a short that takes 12 V down last only 60 µs, and FW-10 has to see them: no scan may be longer
 // than the one its rule was tested with (#326).
 static_assert(kScanNs <= 173000);
 
-constexpr std::size_t kScans = 373;  // 44 ms, as FW-10 and PROTOCOL say
+constexpr std::size_t kScans = 312;  // 44 ms, as FW-10 and PROTOCOL say
 static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
-constexpr std::size_t kNewest = 9;
+constexpr std::size_t kNewest = 8;
 static_assert(kNewest * kScanNs >= 1000000);        // a reader every millisecond misses none
 static_assert((kNewest + 1) * kScanNs <= 1500000);  // the oldest sample, with the scan in progress
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
@@ -93,7 +96,7 @@ void each(std::size_t slot, std::size_t first, std::size_t count, Use use) {
   run(&ring[0][0] + slot, count - to_end);
 }
 
-// All 373 scans sum to at most 373 * 4 * 4095 = 6.1e6.
+// All 312 scans sum to at most 312 * 4 * 4095 = 5.1e6.
 std::uint32_t sum(std::size_t slot, std::size_t first, std::size_t count) {
   std::uint32_t s = 0;
   each(slot, first, count, [&s](std::uint16_t v) { s += v; });
@@ -161,7 +164,9 @@ bool start() {
 
   for (const std::uint8_t channel : kChannels) {
     ADC_ChannelConfTypeDef c = {};
-    c.Channel = channel == kVrefint ? ADC_CHANNEL_VREFINT : __LL_ADC_DECIMAL_NB_TO_CHANNEL(channel);
+    c.Channel = channel == kVrefint          ? ADC_CHANNEL_VREFINT
+                : channel == kMcuTemperature ? ADC_CHANNEL_TEMPSENSOR
+                                             : __LL_ADC_DECIMAL_NB_TO_CHANNEL(channel);
     c.Rank = ADC_RANK_CHANNEL_NUMBER;
     c.SamplingTime = is_probe(channel) ? ADC_SAMPLINGTIME_COMMON_1 : ADC_SAMPLINGTIME_COMMON_2;
     if (HAL_ADC_ConfigChannel(&hadc, &c) != HAL_OK) return false;
@@ -174,6 +179,14 @@ bool start() {
 }
 
 bool read_uv(std::uint8_t channel, std::int32_t& uv) { return read(channel, 0, kScans, uv); }
+
+bool read_supply_mv(std::int32_t& mv) {
+  if (!running()) return false;
+  const std::uint32_t reference_sum = sum(kReference, 0, kScans);
+  if (reference_sum == 0) return false;
+  mv = adc_supply_mv(reference_sum, kScans * 4, reference_uv);
+  return true;
+}
 
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv) {
   return running() && read(channel, first_of_newest(), kNewest, uv);

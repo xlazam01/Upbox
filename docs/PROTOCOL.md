@@ -113,6 +113,8 @@ H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,
 
 The first six fields are the family's; the two 5 V fields are empty. Driver temperatures are the TMC2209 classes: `0` below 120 °C, else `120`, `143`, `150` or `157`. `warnings` is hex: bit 1 driver overtemperature prewarning, bit 2 a driver was reset and set up again, bit 3 crystal not running, bit 4 inside air above its limit.
 
+The inside air is measured every 5 s. Its fields are empty while its sensor does not answer, and in safe mode; it then gives no warning. Its limit is `box.warn_temp`: a warmer air sets bit 4 and status flag 8 with the next reading, and a changed limit counts at once. Firmware that does not read the motor drivers yet leaves their fields empty. The MCU has no limit yet, so its temperature sets no flag.
+
 ## 4. Settings and profiles (50–59)
 
 | Cmd | Name | Params | Answer |
