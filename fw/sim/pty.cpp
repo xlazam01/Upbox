@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <sys/inotify.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <cerrno>
@@ -17,23 +18,34 @@ namespace {
 
 constexpr char kTerminals[] = "/dev/pts/";
 
-// Removes a link that a killed simulator left. Anything else at that path is not ours.
-bool clear_link(const std::string& link) {
+// Where the link points to, or nothing if there is no link.
+std::string target_of(const std::string& link) {
   char target[64];
   const ssize_t n = readlink(link.c_str(), target, sizeof target);
-  if (n < 0) return errno == ENOENT;
-  const std::size_t prefix = sizeof kTerminals - 1;
-  if (static_cast<std::size_t>(n) < prefix || std::strncmp(target, kTerminals, prefix) != 0) return false;
-  return unlink(link.c_str()) == 0;
+  return n < 0 ? std::string() : std::string(target, static_cast<std::size_t>(n));
+}
+
+// Removes a link that a killed simulator left: its terminal is gone. Anything else at that path is not ours.
+bool clear_link(const std::string& link, std::string& error) {
+  struct stat there;
+  if (lstat(link.c_str(), &there) != 0 && errno == ENOENT) return true;
+  if (target_of(link).compare(0, sizeof kTerminals - 1, kTerminals) != 0) {
+    error = link + " exists and is not a link to a terminal";
+    return false;
+  }
+  if (stat(link.c_str(), &there) == 0) {
+    error = link + " is in use: its terminal still exists. Take another name, or delete the link";
+    return false;
+  }
+  if (unlink(link.c_str()) == 0) return true;
+  error = "cannot remove the old link " + link + ": " + std::strerror(errno);
+  return false;
 }
 
 }  // namespace
 
 bool Pty::create(const std::string& link, std::string& error) {
-  if (!clear_link(link)) {
-    error = link + " exists and is not a link to a terminal";
-    return false;
-  }
+  if (!clear_link(link, error)) return false;
   char name[64];
   master_ = posix_openpt(O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
   events_ = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
@@ -51,11 +63,12 @@ bool Pty::create(const std::string& link, std::string& error) {
     return false;
   }
   link_ = link;
+  name_ = name;
   return true;
 }
 
 void Pty::remove() {
-  if (!link_.empty()) clear_link(link_);
+  if (!link_.empty() && target_of(link_) == name_) unlink(link_.c_str());  // only our own
   link_.clear();
   if (events_ >= 0) close(events_);
   if (master_ >= 0) close(master_);
