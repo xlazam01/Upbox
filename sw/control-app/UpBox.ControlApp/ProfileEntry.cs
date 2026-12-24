@@ -39,6 +39,8 @@ public sealed partial class ProfileEntry : ObservableObject
     /// <summary>With the line ends of the file format, whatever was pasted.</summary>
     internal string PlainNotes => Plain(Notes ?? "");
 
+    internal void ForgetNotes() => Notes = SavedNotes;
+
     private string SavedNotes => Plain(Profile?.Notes ?? "");
 
     private static string Plain(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');

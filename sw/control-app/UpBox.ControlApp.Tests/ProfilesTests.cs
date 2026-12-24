@@ -345,6 +345,111 @@ public class ProfilesTests
     }
 
     [AvaloniaFact]
+    public async Task Notes_that_are_not_saved_survive_a_rename()
+    {
+        using var folder = new Folder();
+        (Rig rig, ProfilesViewModel page) = await Open(folder, null);
+        await using (rig)
+        {
+            Put(rig, "a_b.upbox.json", ProfileLibraryTests.Text("a/b"));
+            await Do(rig, page, Texts.ReadAgain);
+            await Type(rig, "NotesBox", "typed, not saved");
+            foreach (string name in new[] { "a?b", "C" }) // the first one keeps the name of the file
+            {
+                await Do(rig, page, ProfileTexts.Rename);
+                await Type(rig, "NameBox", name);
+                await Do(rig, page, ProfileTexts.Ok);
+                Assert.Equal((name, "typed, not saved"), (page.Selected!.Name, Named<TextBox>(rig, "NotesBox").Text));
+                Assert.Equal("", page.Selected.Profile!.Notes);
+                Assert.True(page.SaveNotesCommand.CanExecute(null));
+            }
+
+            // they went with the profile: another file with the old name does not get them
+            Put(rig, "a_b.upbox.json", ProfileLibraryTests.Text("a/b"));
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.Equal([("a/b", ""), ("C", "typed, not saved")], page.Entries.Select(e => (e.Name, e.Notes)));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Notes_that_are_not_saved_survive_a_folder_or_file_that_cannot_be_read_and_another_folder()
+    {
+        using var folder = new Folder();
+        string other = Directory.CreateDirectory(Path.Combine(folder.Path, "rigs")).FullName;
+        (Rig rig, ProfilesViewModel page) = await Open(folder, null);
+        await using (rig)
+        {
+            string stick = Directory.CreateDirectory(Path.Combine(folder.Path, "stick")).FullName, path = Path.Combine(stick, "A.upbox.json");
+            File.WriteAllText(path, ProfileLibraryTests.Text("A"));
+            rig.AskForFolder = _ => Task.FromResult<string?>(stick);
+            await Do(rig, page, ProfileTexts.ChooseFolder);
+            await Type(rig, "NotesBox", "typed, not saved");
+
+            Directory.Move(stick, stick + "-out");
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.True(page.IsFolderBad);
+            await Do(rig, page, Texts.ReadAgain); // twice
+            Directory.Move(stick + "-out", stick);
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.Equal("typed, not saved", Named<TextBox>(rig, "NotesBox").Text);
+
+            File.WriteAllText(path, "<<<<<<< HEAD"); // damaged for a while
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.True(page.Selected!.IsDamaged);
+            await Do(rig, page, Texts.ReadAgain);
+            File.WriteAllText(path, ProfileLibraryTests.Text("A"));
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.Equal("typed, not saved", page.Selected!.Notes);
+
+            rig.AskForFolder = _ => Task.FromResult<string?>(other);
+            await Do(rig, page, ProfileTexts.ChooseFolder);
+            Assert.Empty(page.Entries);
+            rig.AskForFolder = _ => Task.FromResult<string?>(stick);
+            await Do(rig, page, ProfileTexts.ChooseFolder);
+            Assert.Equal("typed, not saved", page.Selected!.Notes);
+            await Do(rig, page, ProfileTexts.SaveNotes);
+            Assert.Equal("typed, not saved", RigProfile.Read(path).Notes);
+
+            // saved notes are not kept: the file counts again
+            File.WriteAllText(path, ProfileLibraryTests.Text("A"));
+            await Do(rig, page, Texts.ReadAgain);
+            Assert.Equal("", page.Selected!.Notes);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task What_is_being_written_cannot_be_cancelled_any_more()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        Script(box, "Guider");
+        (Rig rig, ProfilesViewModel page) = await Open(folder, box);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            await Do(rig, page, Texts.ReadAgain);
+            await Do(rig, page, ProfileTexts.Duplicate);
+            Assert.True(page.CancelNameCommand.CanExecute(null));
+            page.NewName = "B";
+            Task work = page.ConfirmNameCommand.ExecuteAsync(null);
+            Assert.False(page.CancelNameCommand.CanExecute(null)); // the end of the work needs this thread, so it is not over yet
+            await work;
+            Assert.Equal((ProfileTexts.Saved("B", 3, "B.upbox.json"), ""), (page.Result, page.NameTitle));
+
+            await Do(rig, page, ProfileTexts.SaveOver);
+            Assert.True(page.CloseComparisonCommand.CanExecute(null));
+            work = page.SaveUpdateCommand.ExecuteAsync(null);
+            Assert.False(page.CloseComparisonCommand.CanExecute(null));
+            await work;
+            Assert.Null(page.Comparison);
+
+            await Do(rig, page, ProfileTexts.Rename);
+            await Do(rig, page, Texts.Cancel); // it works again
+            Assert.Equal("", page.NameTitle);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Another_folder_is_remembered_and_a_missing_one_is_named()
     {
         using var folder = new Folder();

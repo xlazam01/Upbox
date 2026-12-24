@@ -31,6 +31,7 @@ public sealed partial class ProfilesViewModel : Page
     private readonly Preferences preferences;
     private readonly Desktop desktop;
     private readonly string usualFolder;
+    private readonly Dictionary<string, string> typedNotes = []; // not saved, by path, of files that are not in the list as they were
     private ProfileLibrary library;
     private BoxTarget? target;
     private ActiveProfile? active;
@@ -112,7 +113,8 @@ public sealed partial class ProfilesViewModel : Page
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveNewCommand), nameof(UpdateCommand), nameof(SaveUpdateCommand), nameof(RenameCommand), nameof(DuplicateCommand),
-        nameof(SaveNotesCommand), nameof(CompareCommand), nameof(ConfirmNameCommand), nameof(ReadAgainCommand), nameof(ChooseFolderCommand), nameof(ShowFolderCommand))]
+        nameof(SaveNotesCommand), nameof(CompareCommand), nameof(ConfirmNameCommand), nameof(ReadAgainCommand), nameof(ChooseFolderCommand), nameof(ShowFolderCommand),
+        nameof(CancelNameCommand), nameof(CloseComparisonCommand))]
     private partial bool IsBusy { get; set; }
 
     [ObservableProperty]
@@ -249,17 +251,23 @@ public sealed partial class ProfilesViewModel : Page
         }
     }
 
-    /// <summary>A file that is as it was keeps its entry, so nothing on the page changes. Notes that are not saved yet are always kept.</summary>
+    /// <summary>
+    /// A file that is as it was keeps its entry, so nothing on the page changes. Notes that are not saved yet are kept
+    /// while the app runs, also while their file is damaged, away or in a folder that is not shown.
+    /// </summary>
     private void Show(IReadOnlyList<ProfileFile> files)
     {
         string? path = select ?? Selected?.File.Path;
         select = null;
+        foreach (ProfileEntry entry in Entries.Where(e => e.IsNotesChanged)) typedNotes[entry.File.Path] = entry.Notes;
         List<ProfileEntry> entries = [];
         foreach (ProfileFile file in files)
         {
-            ProfileEntry? before = Entries.FirstOrDefault(e => e.File.Path == file.Path);
-            if (before != null && before.File.HasContentOf(file)) entries.Add(before);
-            else entries.Add(before is { IsNotesChanged: true } && file.Profile != null ? new(file) { Notes = before.Notes } : new(file));
+            string? notes = null;
+            if (file.Profile != null) typedNotes.Remove(file.Path, out notes); // the entry has them now
+            ProfileEntry entry = Entries.FirstOrDefault(e => e.File.HasContentOf(file)) ?? new(file);
+            if (notes != null) entry.Notes = notes;
+            entries.Add(entry);
         }
 
         if (!entries.SequenceEqual(Entries)) Entries = entries;
@@ -357,7 +365,8 @@ public sealed partial class ProfilesViewModel : Page
         (NewName, NameProblem, NameTitle, Asked) = (name, "", title, question);
     }
 
-    [RelayCommand]
+    /// <summary>Not while the answer is carried out: the file would be written all the same.</summary>
+    [RelayCommand(CanExecute = nameof(IsIdle))]
     private void CancelName() => (NameTitle, NameProblem, Asked) = ("", "", Question.None);
 
     [RelayCommand(CanExecute = nameof(CanConfirmName))]
@@ -387,8 +396,11 @@ public sealed partial class ProfilesViewModel : Page
                         await AddAsync(entry!.Profile!.WithName(name));
                         break;
                     default:
-                        if (name != entry!.Name) select = await Task.Run(() => into.Rename(entry.File, name));
-                        if (select != null) Done(ProfileTexts.Renamed(name, Path.GetFileName(select)), "renamed");
+                        if (name == entry!.Name) break;
+                        select = await Task.Run(() => into.Rename(entry.File, name));
+                        if (entry.IsNotesChanged) typedNotes[select] = entry.Notes;
+                        entry.ForgetNotes(); // they go with the profile, not with the old name of the file
+                        Done(ProfileTexts.Renamed(name, Path.GetFileName(select)), "renamed");
                         break;
                 }
 
@@ -484,7 +496,7 @@ public sealed partial class ProfilesViewModel : Page
         });
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsIdle))]
     private void CloseComparison() => Comparison = null;
 
     private void Clear()
