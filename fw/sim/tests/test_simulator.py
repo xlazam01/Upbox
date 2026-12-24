@@ -183,6 +183,80 @@ def test_a_strap_that_takes_12_v_down(start):  # FW-10
         assert box.do(":60#").startswith("P,3,1,1500,")
 
 
+def dew_channel(box, n=1):
+    """state, mode, duty, mA, probe"""
+    return box.do(":65#").split(",")[2:][5 * n - 5:5 * n]
+
+
+@pytest.mark.parametrize("optic, hours", [("bare", 0.5), ("strap", 0.5), ("lens", 1), ("plate", 1.5)])
+def test_automatic_mode_settles(start, optic, hours):  # FW-21, #344
+    sim = start("--speed", 1000)
+    with UpBox(sim.address) as box:
+        sim.line("ambient 8 93.3")
+        sim.line(f"optic 1 {optic}")
+        until(box, "W,2,80,933,70", command=":90#")
+        box.do(":66,1,2#")
+        time.sleep(hours * 3.6)
+        for _ in range(40):  # 25 s of the box or more between two
+            state, mode, duty, _, probe = dew_channel(box)
+            assert (state, mode) == ("1", "2") and 0 <= int(duty) <= 100
+            assert abs(int(probe) - 100) <= 10
+            time.sleep(0.025)
+
+
+def test_automatic_mode_needs_no_host(start):  # FW-24, #344
+    sim = start("--speed", 1000)
+    with UpBox(sim.address) as box:
+        sim.line("ambient 8 93.3")
+        sim.line("optic 1 lens")
+        until(box, "W,2,80,933,70", command=":90#")
+        box.do(":66,1,2#")
+    sim.line("unplug")
+    time.sleep(0.5)
+    sim.line("ambient 12 93.3")  # the dew point rises by 3.9 °C while nobody is there
+    time.sleep(4)
+    sim.line("replug")
+    time.sleep(0.2)
+    with UpBox(sim.address) as box:
+        air = box.do(":90#").split(",")
+        assert air[:4] == ["W", "2", "120", "933"]
+        state, mode, duty, _, probe = dew_channel(box)
+        assert (state, mode) == ("1", "2") and int(duty) > 0
+        assert abs(int(probe) - int(air[4]) - 30) <= 10
+
+
+def test_automatic_mode_with_lost_sensors(start):  # FW-22, FW-23, #344
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        box.do(":52,dew.1.fallback,37#")
+        sim.line("ambient 8 93.3")
+        sim.line("probe 1 9.5")
+        until(box, "W,2,80,933,70", command=":90#")
+        box.do(":66,1,2#")
+        time.sleep(0.2)
+        assert 9 <= int(dew_channel(box)[2]) <= 13
+        sim.line("probe 1 none")
+        until(box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=5)
+        sim.line("ambient none")
+        lost = time.monotonic()
+        until(box, "D,2,1,2,37,1200,,0,0,0,0,", command=":65#", timeout=10)
+        assert 50 < 20 * (time.monotonic() - lost) < 80  # 55 to 61 s of the box
+
+
+def test_automatic_mode_at_the_start(start, tmp_path):  # FW-03, #344
+    file = tmp_path / "eeprom.bin"
+    sim = start("--eeprom", file)
+    tool(sim, "set", "dew.1.boot", "2", "--save")
+    sim.kill()
+    sim = start("--eeprom", file, "--speed", 10)
+    sim.line("ambient 8 93.3")
+    with UpBox(sim.address) as box:
+        until(box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=5)
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        until(box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=0.4)  # 1 s after 12 V, not 5 s
+
+
 def test_the_inside_air_and_the_mcu(start):  # SN-15
     sim = start("--speed", 10)
     with UpBox(sim.address) as box:
@@ -280,7 +354,8 @@ def test_wrong_lines_change_nothing(start):
                      "short", "short 0", "short 4", "short 1 2", "shorted 1",
                      "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1",
                      "probe", "probe 1", "probe 0 20", "probe 5 20", "probe 1 -41", "probe 1 126", "probe 1 off",
-                     "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3"):
+                     "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3",
+                     "optic", "optic 1", "optic 1 moon", "optic 0 bare", "optic 3 bare", "optic 1 bare 2"):
             sim.line(line)
         sim.line("load 1 1600")
         until(box, "P,3,1,1600,0,0,0,0")

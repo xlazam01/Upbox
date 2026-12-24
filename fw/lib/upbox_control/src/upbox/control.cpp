@@ -20,6 +20,7 @@ void Control::poll(std::uint32_t now_ms, bool bus_free) {
   }
   if (!host_.connected()) session_.host_gone();
   session_.poll(now_ms);
+  regulate(now_ms);
 }
 
 }  // namespace upbox

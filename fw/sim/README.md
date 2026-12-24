@@ -38,6 +38,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - The Power Outputs keep their state through `:22#` and `:31#`. A start of the program is a power-on, so they follow `po.n.boot`.
 - Each Power Output has a load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`. A line on standard input changes it, see below.
 - Each Dew Channel has a strap: 1200 and 600 mA while it is switched through, times its gain `cal.dew.n`. The input current contains their mean over 100 ms.
+- An optic does not touch anything but its own Dew Probe: two straps on one optic are not simulated.
 - The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
 - The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on and the dew straps, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
@@ -66,10 +67,22 @@ Write a line to the program's standard input. A line it does not understand is r
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
 | `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
 | `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once. On the box a probe is empty for up to 2 s after a start or after it is plugged in, and while it changes by more than 2 °C a second. 3 and 4 belong to the Extension Module, which is not simulated yet |
+| `optic <channel> <kind>` | Puts the strap of Dew Channel 1 or 2 on an optic, at first as warm as the air. Dew Probe `n` then measures it, until a line `probe <n>` ends that. The strap draws the current of its kind: `bare` 580 mA, else 1500 mA |
 | `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
 | `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
+
+## Optics for the automatic dew control
+
+| Kind | What it is | Where its numbers come from |
+|---|---|---|
+| `bare` | The strap of the bench alone, 7 W. Reacts within seconds | Measured on 2026-12-24: 35 to 48 °C in 35 s at 100 %. The loss to the air is assumed |
+| `strap` | An 18 W strap on a 100 mm lens, the probe inside the strap | Estimated, not measured |
+| `lens` | The same, the probe on the lens | Estimated, not measured |
+| `plate` | An 18 W strap on an 11 inch plate, the probe on it. Reacts within an hour | Estimated, not measured |
+
+The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start, and an optic cools to 2 °C below it. The model and the reasons for its numbers are in [optic.h](optic.h). With `--speed 1000`, an hour takes 4 s: `ambient 8 93`, `optic 1 lens`, then `:66,1,2#`.
 
 ## Add a function
 

@@ -302,9 +302,9 @@ void test_dew_channels() {
                           ":66,1,10#", ":66,0,1#", ":66,5,1#", ":66,1,1,5x#", ":67#", ":67,0#", ":67,5#", ":67,1,1#"}) {
     ASK(r, bad, "ERR,7#");
   }
-  ASK(r, ":66,1,2#:66,3,1,5#:67,4#", "ERR,19#ERR,19#ERR,19#");  // automatic: #344
+  ASK(r, ":66,3,2#:66,3,1,5#:67,4#", "ERR,19#ERR,19#ERR,19#");
   r.board.power = false;
-  ASK(r, ":66,1,1,5#:66,1,0#", "ERR,19#OK#");
+  ASK(r, ":66,1,1,5#:66,1,2#:66,1,0#", "ERR,19#ERR,19#OK#");
   r.board.safe = true;  // the channels work without the I2C devices (FW-05)
   ASK(r, ":66,1,1,5#:65#", "OK#D,2,1,1,0,0,,0,0,0,0,#");  // the clear takes 100 ms
   run(200);

@@ -274,7 +274,7 @@ void test_errors() {
   TEST_ASSERT_EQUAL(Error::kBadParameter, r.dew.set(1, Mode::kManual, 101, true));
   TEST_ASSERT_EQUAL(Error::kNotAvailable, r.dew.set(3, Mode::kOff, 0, true));
   TEST_ASSERT_EQUAL(Error::kNotAvailable, r.dew.clear(4));
-  TEST_ASSERT_EQUAL(Error::kNotAvailable, r.dew.set(1, Mode::kAutomatic, 0, true));  // #344
+  TEST_ASSERT_EQUAL(Error::kNotAvailable, r.dew.set(1, Mode::kAutomatic, 0, false));
   TEST_ASSERT_EQUAL(Error::kNotAvailable, r.dew.set(1, Mode::kManual, 10, false));
   TEST_ASSERT_EQUAL(Error::kNone, r.dew.set(1, Mode::kOff, 10, false));
   TEST_ASSERT_EQUAL(0, r.on_ms(1, 1000));
@@ -286,11 +286,27 @@ void test_boot_settings_apply_after_a_power_on() {
     s.set_value(Key::dew_2_boot, 2), s.set_value(Key::dew_2_manual, 30);
   });
   r.check(1, State::kOn, Mode::kManual, 40);
-  r.check(2, State::kOff, Mode::kOff, 0);  // automatic: #344
+  r.check(2, State::kOn, Mode::kAutomatic, 0);  // until the control has a duty
   r.run(100);
   TEST_ASSERT_EQUAL(400, r.on_ms(1, 1000));
   r.dew.set(2, Mode::kManual, DewChannels::kSameDuty, true);
   TEST_ASSERT_EQUAL(30, r.dew.duty(2, true));
+}
+
+// The trips count the on-time, also when the automatic control changes the duty all the time (FW-10).
+void test_an_overload_in_automatic_mode_trips() {
+  Rig r;
+  r.port.load(1, 1700);  // 1.13 times the rating: 2 s of on-time
+  r.dew.set(1, Mode::kAutomatic, DewChannels::kSameDuty, true);
+  int on = 0;
+  for (int s = 0; s < 100 && !r.latched(1); ++s) {
+    r.dew.set_automatic(1, s % 3 == 0 ? 0 : 40);
+    on += r.on_ms(1, 1000);
+  }
+  r.check(1, State::kOvercurrent, Mode::kOff, 0);
+  TEST_ASSERT_INT_WITHIN(5, 2000, on);
+  r.dew.set_automatic(1, 100);
+  r.check(1, State::kOvercurrent, Mode::kOff, 0);
 }
 
 void test_a_reset_returns_to_the_last_mode_and_duty() {
@@ -587,12 +603,18 @@ void test_a_channel_never_comes_on_by_itself() {
     std::uint32_t cleared[2] = {r->now - 1000, r->now - 1000};
     for (int step = 0; step < 150; ++step) {
       const int i = random(2), channel = i + 1;
-      switch (random(9)) {
+      switch (random(11)) {
         case 0: case 1: case 2: {
           const int duty = random(3) == 0 ? 100 : random(101);
           if (r->dew.set(channel, Mode::kManual, duty, r->powered) == Error::kNone) wanted[i] = duty > 0;
           break;
         }
+        case 9:
+          if (r->dew.set(channel, Mode::kAutomatic, DewChannels::kSameDuty, r->powered) == Error::kNone) wanted[i] = true;
+          break;
+        case 10:  // from the automatic control, in any mode
+          r->dew.set_automatic(channel, random(101));
+          break;
         case 3:
           r->dew.set(channel, Mode::kOff, DewChannels::kSameDuty, r->powered);
           wanted[i] = false;
@@ -651,6 +673,7 @@ int main() {
   RUN_TEST(test_clear_without_a_fault_changes_nothing);
   RUN_TEST(test_errors);
   RUN_TEST(test_boot_settings_apply_after_a_power_on);
+  RUN_TEST(test_an_overload_in_automatic_mode_trips);
   RUN_TEST(test_a_reset_returns_to_the_last_mode_and_duty);
   RUN_TEST(test_channels_return_with_12_v);
   RUN_TEST(test_duty_and_current_while_a_channel_waits);

@@ -10,6 +10,7 @@
 #include <cstring>
 #include <deque>
 #include <iostream>
+#include <iterator>
 #include <mutex>
 #include <optional>
 #include <sstream>
@@ -19,6 +20,7 @@
 
 #include "file_eeprom.h"
 #include "link_faults.h"
+#include "optic.h"
 #include "tcp_port.h"
 #include "upbox/control.h"
 #include "upbox_version.h"
@@ -241,6 +243,11 @@ class SimDew final : public upbox::DewChannelPort {
     drawn_[next_] = ma;
     next_ = (next_ + 1) % kMeanMs;
   }
+  // What the strap turns into heat now.
+  double watts(int channel) const {
+    const Strap& s = straps_[channel - 1];
+    return s.on && !s.latched && input_.good() ? s.load_ma / 1000.0 * input_.mv() / 1000 : 0;
+  }
   // The mean over 100 ms, one period at 10 Hz, about as the INA226 of the box sees it.
   std::int32_t mean_ma() const { return sum_ / kMeanMs; }
 
@@ -450,6 +457,16 @@ class Box {
   SimInsideAir inside{sensors};
   SimMcu mcu{sensors};
 
+  // Once per millisecond of the box.
+  void step() {
+    dew.step();
+    for (int i = 0; i < SimDew::kCount; ++i) {
+      if (!optics_[i]) continue;
+      optics_[i]->step(0.001, dew.watts(i + 1), air_);
+      sensors.probes[i] = optics_[i]->probe();
+    }
+  }
+
   // USB and 12 V both supply the logic. Without either the box is off.
   bool supplied() const { return port.plugged() || input.present(); }
 
@@ -514,7 +531,16 @@ class Box {
       if (both || w[1] == "b") kept = eeprom.damage(1) && kept;
       if (!kept) std::fputs("the EEPROM file cannot be written\n", stderr);
     } else if (name == "ambient") {
-      return set_air(w, sensors.ambient);
+      if (!set_air(w, sensors.ambient)) return false;
+      if (sensors.ambient) air_ = sensors.ambient->celsius;
+    } else if (name == "optic" && given == 2) {
+      int channel;
+      if (!number(w[1], 1, SimDew::kCount, channel)) return false;
+      const auto kind = std::find_if(std::begin(sim::kOptics), std::end(sim::kOptics),
+                                     [&w](const sim::OpticKind& k) { return w[2] == k.name; });
+      if (kind == std::end(sim::kOptics)) return false;
+      dew.load(channel, kind->strap_ma);
+      optics_[channel - 1].emplace(*kind, air_);
     } else if (name == "inside") {
       return set_air(w, sensors.inside);
     } else if (name == "mcu" && given == 1) {
@@ -532,6 +558,7 @@ class Box {
       } else {
         return false;
       }
+      if (probe <= SimDew::kCount) optics_[probe - 1].reset();
     } else {
       return false;
     }
@@ -539,6 +566,9 @@ class Box {
   }
 
  private:
+  double air_ = 10;  // around the optics, also after the Ambient Sensor was unplugged
+  std::optional<sim::Optic> optics_[SimDew::kCount];
+
   // Also when it goes off: what it forgets, it has forgotten when it comes back.
   void power_on() {
     input.power_on();
@@ -588,6 +618,7 @@ int usage(const char* program) {
                "  dewload <channel> <mA>, dewshort <channel>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
+               "  optic <channel> <bare|strap|lens|plate>,\n"
                "  inside <t> <rh>, inside none, mcu <t>\n",
                program, static_cast<unsigned>(kDefaultPort), kMaxSpeed);
   return 2;
@@ -671,9 +702,10 @@ int main(int argc, char** argv) {
         run_line();
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
-        box.dew.step();
+        box.step();
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
         inside_air->poll(box.clock.now_ms(), true);
+        control->regulate(box.clock.now_ms());
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }

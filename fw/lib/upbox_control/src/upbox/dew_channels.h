@@ -48,7 +48,11 @@ class DewChannels {
   void tick(std::uint32_t now_ms, bool powered);
 
   State state(int channel, bool powered) const;
-  Mode mode(int channel) const { return channels_[channel - 1].on ? Mode::kManual : Mode::kOff; }
+  Mode mode(int channel) const { return channels_[channel - 1].mode; }
+  // For the automatic control: the duty of the automatic mode, within the limits of the channel.
+  int automatic(int channel) const;
+  void set_automatic(int channel, int duty);  // does nothing in another mode
+  bool can_heat(int channel) const;           // with 12 V: it is not waiting for anything
   int duty(int channel, bool powered) const;  // now applied, in %. 0 while the channel does not heat
   std::uint8_t latched() const;  // bit 0: Dew Channel 1 is latched off
   // The current in the on-time. 0 while the channel does not heat. False if there is no value: no 12 V, not measured
@@ -78,9 +82,10 @@ class DewChannels {
   static constexpr int kPeriod = 1000;  // the phase in one period of the PWM. It grows by `dew.pwm_hz` per millisecond
 
   struct Channel {
-    bool on = false;          // as commanded
+    Mode mode = Mode::kOff;   // as commanded
     bool clearing = false;    // IN stays low, whatever was commanded
-    std::uint8_t duty = 0;    // as commanded, also while off
+    std::uint8_t duty = 0;    // of the manual mode, as commanded, also in another mode
+    std::uint8_t automatic = 0;  // the duty of the automatic mode
     std::uint8_t limit = 100;  // below 100 only in safe mode
     std::uint8_t kept = 0;     // the duty in the last remember()
     std::uint32_t clear_ms = 0;
@@ -95,8 +100,13 @@ class DewChannels {
   };
 
   static constexpr std::uint8_t bit(int channel) { return static_cast<std::uint8_t>(1U << (channel - 1)); }
-  int allowed(const Channel& c) const;  // its duty within the limits, also while off
-  int wanted(int channel) const { return channels_[channel - 1].on ? allowed(channels_[channel - 1]) : 0; }
+  int limited(const Channel& c, int duty) const;
+  int allowed(const Channel& c) const {  // its duty within the limits, also while off
+    return limited(c, c.mode == Mode::kAutomatic ? c.automatic : c.duty);
+  }
+  int wanted(int channel) const { 
+    return channels_[channel - 1].mode != Mode::kOff ? allowed(channels_[channel - 1]) : 0;
+  }
   bool heats(int channel) const { return wanted(channel) > 0; }
   // Off for now, although it is on: until 12 V is steady after a start, after a loss of 12 V, or because it is being
   // cleared. Without the first, a strap that is shorted at the start would take 12 V down for ever and never latch.
