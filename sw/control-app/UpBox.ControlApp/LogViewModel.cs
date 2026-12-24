@@ -73,9 +73,9 @@ public sealed partial class LogViewModel : Page
         (Result, IsResultBad) = ("", false);
         ChosenFile? file;
         try { file = await askForFile("UpBox-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".txt"); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        catch (Exception e) // of the desktop, such as a COMException or a DBusException: it must not end the app
         {
-            Fail(ReportTexts.NoDialog, e); // a Linux desktop without one
+            Fail(ReportTexts.NoDialog, e);
             return;
         }
 
@@ -87,10 +87,7 @@ public sealed partial class LogViewModel : Page
             await using (var writer = new StreamWriter(await file.Open())) await writer.WriteAsync(text);
             Result = ReportTexts.SavedAs(file.Name);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            Fail(ReportTexts.SaveFailed(file.Name), e);
-        }
+        catch (Exception e) { Fail(ReportTexts.SaveFailed(file.Name), e); } // also here the desktop can be at work
     }
 
     /// <summary>Without the path in the log, because it can have the name of the user and the log goes into the next report.</summary>

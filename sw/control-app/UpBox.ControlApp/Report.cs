@@ -43,6 +43,7 @@ public static class Report
 
         Section(text, ReportTexts.LogSection);
         text.AppendLine(ReportTexts.LogLines(Log.MaxLines));
+        connection.LogState(); // a loss that this report has noticed is in its log too
         foreach (string line in log.Lines) text.AppendLine(line);
         return text.ToString();
     }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -40,13 +41,20 @@ public class LogTests
         return rig.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
     }
 
+    /// <summary>The button is enabled again only a moment after the result of the report before.</summary>
+    private static async Task ClickSave(Rig rig, LogViewModel page)
+    {
+        await Rig.Until(() => page.SaveReportCommand.CanExecute(null), "the end of the report before");
+        rig.Click(ReportTexts.Save);
+    }
+
     /// <summary>Clicks <i>Save report</i> and returns the file.</summary>
     private static async Task<string> Save(Rig rig, LogViewModel page)
     {
         using var folder = new Folder();
         string file = Path.Combine(folder.Path, "report.txt");
         rig.AskForFile = _ => Chosen(file);
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.Result == ReportTexts.SavedAs(file), "the report", 30000);
         Assert.False(page.IsResultBad);
         return File.ReadAllText(file);
@@ -284,6 +292,41 @@ public class LogTests
         Assert.Contains(ReportTexts.NotConnected, Section(report, "Active Rig Profile"));
     }
 
+    /// <summary>The news of a loss comes to the UI thread a moment later than the loss itself. Nothing gets there while this test holds it.</summary>
+    [AvaloniaFact]
+    public async Task The_log_in_the_report_has_a_loss_that_the_window_does_not_know_yet()
+    {
+        using var box = Box("FW-REPORT7");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await rig.UntilConnected();
+        box.Silent = true;
+        Assert.True(SpinWait.SpinUntil(() => !rig.Link.Snapshot!.IsConnected, 15000));
+        Assert.True(rig.Shell.IsConnected);
+        Task<string> report = Report.MakeAsync(rig.Link, rig.Log);
+        Assert.True(report.IsCompleted); // so nothing else ran in between
+        Assert.Contains(Section(await report, ReportTexts.LogSection), l => l.Contains(": Reconnecting"));
+
+        await Rig.Until(() => !rig.Shell.IsConnected, "the news");
+        Assert.Single(rig.Log.Lines, l => l.Contains(": Reconnecting") && l.Contains("stopped answering")); // not twice
+    }
+
+    /// <summary>Of Windows, or a DBusException on Linux. Nothing that the desktop throws may end the app.</summary>
+    [AvaloniaFact]
+    public async Task An_error_of_the_desktop_is_told_and_does_not_end_the_app()
+    {
+        await using var rig = new Rig();
+        LogViewModel page = Show(rig);
+        rig.AskForFile = _ => throw new COMException();
+        await ClickSave(rig, page);
+        await Rig.Until(() => page.IsResultBad, "the reason");
+        Assert.Equal(ReportTexts.NoDialog, page.Result);
+
+        rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new("report.txt", () => throw new COMException()));
+        await ClickSave(rig, page);
+        await Rig.Until(() => page.Result == ReportTexts.SaveFailed("report.txt"), "the other reason");
+        Assert.Equal(2, rig.Log.Lines.Count(l => l.EndsWith("Report not saved: COMException")));
+    }
+
     [AvaloniaFact]
     public async Task A_box_that_is_lost_while_its_settings_are_read_gives_the_rest_of_the_report()
     {
@@ -315,20 +358,20 @@ public class LogTests
             proposed = name;
             return Task.FromResult<ChosenFile?>(null);
         };
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         Assert.Matches(@"^UpBox-report-\d{8}-\d{6}\.txt$", proposed);
         Assert.Equal("", page.Result);
 
         string file = Path.Combine(folder.Path, "not there", "report.txt");
         rig.AskForFile = _ => Chosen(file);
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.IsResultBad, "the reason");
         Assert.Equal(ReportTexts.SaveFailed(file), page.Result);
         Assert.Contains(rig.Log.Lines, l => l.Contains("Report not saved"));
         Assert.DoesNotContain(rig.Log.Lines, l => l.Contains(folder.Path)); // it would be in the next report
 
         rig.AskForFile = _ => throw new IOException();
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.Result == ReportTexts.NoDialog, "the reason");
         await Save(rig, page);
     }
@@ -341,12 +384,12 @@ public class LogTests
         LogViewModel page = Show(rig);
         var written = new MemoryStream();
         rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new("report.txt", () => Task.FromResult<Stream>(written)));
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.Result == ReportTexts.SavedAs("report.txt"), "the report");
         Assert.StartsWith(ReportTexts.Title, System.Text.Encoding.UTF8.GetString(written.ToArray()));
 
         rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new("report.txt", () => throw new NotSupportedException()));
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.IsResultBad, "the reason");
         Assert.Equal(ReportTexts.SaveFailed("report.txt"), page.Result);
     }
@@ -359,8 +402,9 @@ public class LogTests
         rig.Shell.Theme = Theme.Red;
         rig.Log.Write("a line");
         rig.AskForFile = _ => throw new IOException(); // a red text
-        rig.Click(ReportTexts.Save);
+        await ClickSave(rig, page);
         await Rig.Until(() => page.IsResultBad, "the reason");
+        await Rig.Until(() => page.Lines.Count > 0, "the line");
         Named<ListBox>(rig, "LogList").SelectedIndex = 0;
         byte red = 0;
         await Rig.Until(() => // the first frame can still be one from before the change
@@ -384,6 +428,7 @@ public class LogTests
         Assert.True((await rig.Link.ExecuteAsync(":54,Esprit 100,3#")).IsDone);
         Assert.True((await rig.Link.ExecuteAsync(":55," + crc + "#")).IsDone);
         Assert.True((await rig.Link.SetAsync("po.2.name", "Camera")).IsDone);
+        await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SettingsNotSaved), "the next status of the box");
         string report = await Save(rig, page);
 
         IReadOnlyList<SettingInfo> all = (await rig.Link.Session!.Settings.ListAsync()).Value!;
