@@ -250,15 +250,27 @@ public abstract class DeviceBase : IDisposable
         }
     }
 
-    // ---------------------------------------------------------------- actions and raw commands: #417
+    // ---------------------------------------------------------------- actions and raw commands
 
-    public ArrayList SupportedActions => [];
+    /// <summary>The contract with the Control App, see the README.</summary>
+    public ArrayList SupportedActions => new(Actions.Names);
 
-    public string Action(string actionName, string actionParameters) => throw new ActionNotImplementedException(actionName);
+    public string Action(string actionName, string actionParameters) =>
+        Actions.Run(box, () => ConnectedBox().Session, DriverVersion, actionName, actionParameters ?? "");
 
     public void CommandBlind(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBlind));
 
     public bool CommandBool(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandBool));
 
-    public string CommandString(string command, bool raw) => throw new MethodNotImplementedException(nameof(CommandString));
+    /// <summary>Sends one command, for example <c>:33#</c>, and returns the answer of the box without its <c>#</c>.</summary>
+    /// <param name="raw">Makes no difference: a command is always complete.</param>
+    public string CommandString(string command, bool raw)
+    {
+        BoxSession session = ConnectedBox().Session;
+        command ??= "";
+        if (Actions.WhyNotACommand(command) is { } malformed) throw new InvalidValueException(malformed);
+        if (Actions.WhyRefusedAlone(command) is { } why) throw new ASCOM.InvalidOperationException(why);
+        CommandResult result = Actions.Raw(box, session, command);
+        return result.IsDone ? result.Answer : throw Errors.Of(session, result, command + " " + result.Message);
+    }
 }
