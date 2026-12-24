@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -240,7 +241,7 @@ class Console {
   std::deque<std::string> lines_;
 };
 
-// What the sensors measure. Nothing reads the Dew Probes yet (#285).
+// What the sensors measure.
 struct Sensors {
   static constexpr int kProbes = 4;  // 3 and 4 are on the Extension Module
   struct Air {
@@ -282,6 +283,26 @@ class SimAmbient final : public upbox::AmbientPort {
   bool ok_ = false;
 };
 
+// The inputs of the Dew Probes, with nominal NTCs.
+class SimProbes final : public upbox::ProbePort {
+ public:
+  explicit SimProbes(const Sensors& sensors) : sensors_(sensors) {}
+
+  bool probe(int probe, upbox::ProbeSample& sample) const override {
+    const std::optional<double>& celsius = sensors_.probes[probe - 1];
+    std::uint16_t code = 16360;  // open
+    if (celsius) {
+      const double r = std::exp(3950 * (1 / (*celsius + 273.15) - 1 / 298.15));  // the inverse of probe_temperature()
+      code = static_cast<std::uint16_t>(upbox::ProbeSample::kFullScale * r / (r + 1) + 0.5);
+    }
+    sample = {code, code, code};
+    return true;
+  }
+
+ private:
+  const Sensors& sensors_;
+};
+
 // The simulated box: its parts, and what happens to them from outside.
 class Box {
  public:
@@ -295,6 +316,7 @@ class Box {
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
+  SimProbes probes{sensors};
 
   // USB and 12 V both supply the logic. Without either the box is off.
   bool supplied() const { return port.plugged() || input.present(); }
@@ -480,7 +502,7 @@ int main(int argc, char** argv) {
     box.board.started();
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
-    control.emplace(box.eeprom, box.outputs, box.input_sensors, *ambient, box.link, box.board);
+    control.emplace(box.eeprom, box.outputs, box.input_sensors, *ambient, box.probes, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host

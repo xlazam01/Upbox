@@ -20,6 +20,10 @@ bool read_now_uv(std::uint8_t channel, std::int32_t& uv);
 // The highest single sample of those scans: the current pulse of a short can be shorter than one scan.
 bool read_peak_uv(std::uint8_t channel, std::int32_t& uv);
 
+// Not as a voltage but as a part of the reference VREF+: the mean, lowest and highest sample of the last 44 ms.
+constexpr std::int32_t kFullScale = 16384;
+bool read_raw(std::uint8_t channel, std::uint16_t& mean, std::uint16_t& lowest, std::uint16_t& highest);
+
 #ifdef UPBOX_SCAN_RATE  // env g0b1_scanrate
 // Scans per second, counted over at least 5 s; 0 before that. Call it at least every 40 ms.
 std::uint32_t rate(std::uint32_t now_ms);

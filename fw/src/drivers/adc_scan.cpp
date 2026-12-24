@@ -16,11 +16,11 @@ namespace {
 constexpr std::uint8_t kVrefint = 13;
 
 // The fixed sequencer converts in ascending channel order, whatever the order of configuration. The configurable
-// one cannot reach channels 15 to 18. A new channel goes in here and its pin into kPins. A scan of 8 channels
-// still runs at 2.9 kHz.
-constexpr std::uint8_t kChannels[] = {pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kVrefint,
+// one cannot reach channels 15 to 18. A new channel goes in here and its pin into kPins.
+constexpr std::uint8_t kChannels[] = {pins::kDewProbe2AdcChannel, pins::kDewProbe1AdcChannel,
+                                      pins::kIsPo31AdcChannel, pins::kIsPo6BaseAdcChannel, kVrefint,
                                       pins::kIsPo32AdcChannel};
-constexpr pins::Pin kPins[] = {pins::kIsPo31, pins::kIsPo6Base, pins::kIsPo32};
+constexpr pins::Pin kPins[] = {pins::kDewProbe2, pins::kDewProbe1, pins::kIsPo31, pins::kIsPo6Base, pins::kIsPo32};
 
 constexpr bool ascending() {
   for (std::size_t i = 1; i < std::size(kChannels); ++i) {
@@ -30,47 +30,89 @@ constexpr bool ascending() {
 }
 static_assert(ascending());
 
-constexpr std::size_t kScans = 256;
-constexpr std::size_t kNewest = 6;  // 1.04 ms at 5780 scans/s, so a reader every millisecond misses none.
-// With the scan in progress the oldest sample is 1.21 ms old. More channels need fewer scans: 1.5 ms is the limit.
+// The sampling times in half cycles of 64 MHz / 4 = 16 MHz. The current-sense inputs need the longer one: the sample
+// capacitor brings the voltage of the channel before to their 220 pF, which then settle through 5.2 kOhm. That leaves
+// 6 mA at most, but 36 mA with the shorter one. The probes have 100 nF.
+constexpr std::size_t kProbeSampling = 79, kSampling = 159;
+constexpr std::size_t kProbes = 2;
+constexpr bool is_probe(std::uint8_t channel) {
+  return channel == pins::kDewProbe1AdcChannel || channel == pins::kDewProbe2AdcChannel;
+}
+constexpr std::size_t ns(std::size_t half_cycles) { return half_cycles * 500 / 16; }
+static_assert(ns(kProbeSampling) >= 1129);  // for a source of 15 kOhm (REQ-MCU MC-07)
+static_assert(ns(kSampling) >= 4000);       // for VREFINT, DS13560
+// One result is the sum of 4 samples, each with 12.5 more cycles for the conversion: 13 µs for a probe, 23 µs for the
+// others. That makes 8475 scans per second.
+constexpr std::size_t kScanNs =
+    4 * (ns(kProbeSampling + 25) * kProbes + ns(kSampling + 25) * (std::size(kChannels) - kProbes));
+// The current pulses of a short that takes 12 V down last only 60 µs, and FW-10 has to see them: no scan may be longer
+// than the one its rule was tested with (#326).
+static_assert(kScanNs <= 173000);
+
+constexpr std::size_t kScans = 373;  // 44 ms, as FW-10 and PROTOCOL say
+static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
+constexpr std::size_t kNewest = 9;
+static_assert(kNewest * kScanNs >= 1000000);        // a reader every millisecond misses none
+static_assert((kNewest + 1) * kScanNs <= 1500000);  // the oldest sample, with the scan in progress
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
 
 ADC_HandleTypeDef hadc;
 DMA_HandleTypeDef hdma;
 bool started = false;
+std::uint32_t reference_uv = 0;  // VREFINT, set by start()
 
 bool running() {
   return started && (hdma.Instance->CCR & DMA_CCR_EN) != 0 && LL_ADC_REG_IsConversionOngoing(ADC1) != 0;
 }
 
-bool slot_of(std::uint8_t channel, std::size_t& slot) {
-  for (slot = 0; slot < std::size(kChannels); ++slot) {
-    if (kChannels[slot] == channel) return true;
+// The place of a channel in a scan, for the 19 channels of the ADC. A table, because the interrupt asks often.
+struct Slots {
+  std::uint8_t of[19] = {};
+  constexpr Slots() {
+    for (std::uint8_t& s : of) s = std::size(kChannels);
+    for (std::size_t i = 0; i < std::size(kChannels); ++i) of[kChannels[i]] = static_cast<std::uint8_t>(i);
   }
-  return false;
+};
+constexpr Slots kSlots;
+constexpr std::size_t kReference = kSlots.of[kVrefint];
+
+bool slot_of(std::uint8_t channel, std::size_t& slot) {
+  slot = kSlots.of[channel];
+  return slot < std::size(kChannels);
 }
 
-// Of `count` scans in the ring from `first` on. All 256 sum to at most 256 * 4 * 4095 = 4.2e6.
+// Calls `use` with every value of `count` scans from `first` on, in two runs if the ring ends between them. No `%` per
+// value: that is a division in software here, too slow for the interrupt.
+template <typename Use>
+void each(std::size_t slot, std::size_t first, std::size_t count, Use use) {
+  const std::size_t to_end = std::min(count, kScans - first);
+  const auto run = [&](const volatile std::uint16_t* p, std::size_t scans) {
+    for (const auto* const end = p + scans * std::size(kChannels); p != end; p += std::size(kChannels)) use(*p);
+  };
+  run(&ring[0][0] + first * std::size(kChannels) + slot, to_end);
+  run(&ring[0][0] + slot, count - to_end);
+}
+
+// All 373 scans sum to at most 373 * 4 * 4095 = 6.1e6.
 std::uint32_t sum(std::size_t slot, std::size_t first, std::size_t count) {
   std::uint32_t s = 0;
-  for (std::size_t i = 0; i < count; ++i) s += ring[(first + i) % kScans][slot];
+  each(slot, first, count, [&s](std::uint16_t v) { s += v; });
   return s;
 }
 
 bool read(std::uint8_t channel, std::size_t first, std::size_t count, std::int32_t& uv) {
-  std::size_t slot, reference;
-  if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
-  const std::uint32_t reference_sum = sum(reference, first, count);
+  std::size_t slot;
+  if (!running() || !slot_of(channel, slot)) return false;
+  const std::uint32_t reference_sum = sum(kReference, first, count);
   if (reference_sum == 0) return false;  // the first scan is not complete
-  static_assert(VREFINT_CAL_VREF == 3000);  // adc_uv() counts on it
-  uv = adc_uv(sum(slot, first, count), reference_sum, *VREFINT_CAL_ADDR);
+  uv = adc_uv(sum(slot, first, count), reference_sum, reference_uv);
   return true;
 }
 
 std::size_t first_of_newest() {
   // CNDTR counts the values still to write in this lap, so this is the scan that is being written.
   const std::size_t current = (sizeof ring / sizeof ring[0][0] - hdma.Instance->CNDTR) / std::size(kChannels);
-  return current + kScans - kNewest;
+  return current >= kNewest ? current - kNewest : current + kScans - kNewest;
 }
 
 }  // namespace
@@ -79,6 +121,9 @@ bool start() {
   for (const pins::Pin& p : kPins) gpio::configure(p, GPIO_MODE_ANALOG);
   __HAL_RCC_ADC_CLK_ENABLE();
   __HAL_RCC_DMA1_CLK_ENABLE();
+
+  static_assert(VREFINT_CAL_VREF == 3000);  // adc_reference_uv() counts on it
+  reference_uv = adc_reference_uv(*VREFINT_CAL_ADDR);
 
   hdma.Instance = DMA1_Channel1;
   hdma.Init.Request = DMA_REQUEST_ADC1;
@@ -91,9 +136,8 @@ bool start() {
   hdma.Init.Priority = DMA_PRIORITY_HIGH;
   if (HAL_DMA_Init(&hdma) != HAL_OK) return false;
 
-  // 64 MHz / 4 = 16 MHz. One result: 4 samples of 160.5 + 12.5 cycles = 43 µs. VREFINT needs 4 µs of sampling.
   hadc.Instance = ADC1;
-  hadc.Init.ClockPrescaler = ADC_CLOCK_ASYNC_DIV4;
+  hadc.Init.ClockPrescaler = ADC_CLOCK_ASYNC_DIV4;  // 16 MHz
   hadc.Init.Resolution = ADC_RESOLUTION_12B;
   hadc.Init.DataAlign = ADC_DATAALIGN_RIGHT;
   hadc.Init.ScanConvMode = ADC_SCAN_SEQ_FIXED;
@@ -104,8 +148,8 @@ bool start() {
   hadc.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
   hadc.Init.DMAContinuousRequests = ENABLE;
   hadc.Init.Overrun = ADC_OVR_DATA_OVERWRITTEN;
-  hadc.Init.SamplingTimeCommon1 = ADC_SAMPLETIME_160CYCLES_5;
-  hadc.Init.SamplingTimeCommon2 = ADC_SAMPLETIME_160CYCLES_5;
+  hadc.Init.SamplingTimeCommon1 = ADC_SAMPLETIME_39CYCLES_5;  // kProbeSampling
+  hadc.Init.SamplingTimeCommon2 = ADC_SAMPLETIME_79CYCLES_5;  // kSampling
   hadc.Init.OversamplingMode = ENABLE;
   hadc.Init.Oversampling.Ratio = ADC_OVERSAMPLING_RATIO_4;
   hadc.Init.Oversampling.RightBitShift = ADC_RIGHTBITSHIFT_NONE;  // the sum of 4 samples, 14 bits
@@ -119,7 +163,7 @@ bool start() {
     ADC_ChannelConfTypeDef c = {};
     c.Channel = channel == kVrefint ? ADC_CHANNEL_VREFINT : __LL_ADC_DECIMAL_NB_TO_CHANNEL(channel);
     c.Rank = ADC_RANK_CHANNEL_NUMBER;
-    c.SamplingTime = ADC_SAMPLINGTIME_COMMON_1;
+    c.SamplingTime = is_probe(channel) ? ADC_SAMPLINGTIME_COMMON_1 : ADC_SAMPLINGTIME_COMMON_2;
     if (HAL_ADC_ConfigChannel(&hadc, &c) != HAL_OK) return false;
   }
 
@@ -136,14 +180,29 @@ bool read_now_uv(std::uint8_t channel, std::int32_t& uv) {
 }
 
 bool read_peak_uv(std::uint8_t channel, std::int32_t& uv) {
-  std::size_t slot, reference;
-  if (!running() || !slot_of(channel, slot) || !slot_of(kVrefint, reference)) return false;
+  std::size_t slot;
+  if (!running() || !slot_of(channel, slot)) return false;
   const std::size_t first = first_of_newest();
-  const std::uint32_t reference_sum = sum(reference, first, kNewest);
+  const std::uint32_t reference_sum = sum(kReference, first, kNewest);
   if (reference_sum == 0) return false;
   std::uint32_t peak = 0;
-  for (std::size_t i = 0; i < kNewest; ++i) peak = std::max<std::uint32_t>(peak, ring[(first + i) % kScans][slot]);
-  uv = adc_uv(peak * kNewest, reference_sum, *VREFINT_CAL_ADDR);
+  each(slot, first, kNewest, [&peak](std::uint16_t v) { peak = std::max<std::uint32_t>(peak, v); });
+  uv = adc_uv(peak * kNewest, reference_sum, reference_uv);
+  return true;
+}
+
+bool read_raw(std::uint8_t channel, std::uint16_t& mean, std::uint16_t& lowest, std::uint16_t& highest) {
+  std::size_t slot;
+  if (!running() || !slot_of(channel, slot)) return false;
+  std::uint32_t total = 0;
+  lowest = 0xFFFF;
+  highest = 0;
+  each(slot, 0, kScans, [&](std::uint16_t v) {
+    total += v;
+    lowest = std::min(lowest, v);
+    highest = std::max(highest, v);
+  });
+  mean = static_cast<std::uint16_t>((total + kScans / 2) / kScans);
   return true;
 }
 

@@ -109,6 +109,24 @@ def test_the_ambient_sensor_comes_and_goes(start):
         until(box, "W,2,1250,0,-121", command=":90#")
 
 
+def test_the_dew_probes_come_and_go(start):
+    sim = start()
+    with UpBox(sim.address) as box:
+        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,"  # none at the start
+        sim.line("probe 1 6.4")
+        until(box, "D,2,0,0,0,0,64,0,0,0,0,", command=":65#")
+        sim.line("probe 2 -12.5")
+        until(box, "D,2,0,0,0,0,64,0,0,0,0,-125", command=":65#")
+        sim.line("probe 1 none")
+        until(box, "D,2,0,0,0,0,,0,0,0,0,-125", command=":65#")
+        sim.line("probe 1 -40")
+        sim.line("probe 2 125")
+        until(box, "D,2,0,0,0,0,-400,0,0,0,0,1250", command=":65#")
+        box.do(":22#")
+    with UpBox(sim.address) as box:  # the probes are outside the box and stay
+        assert box.do(":65#") == "D,2,0,0,0,0,-400,0,0,0,0,1250"
+
+
 def until(box, wanted, timeout=5, command=":60#"):
     """The answer to `command` becomes `wanted`; returns how many seconds that took."""
     since = time.monotonic()
@@ -176,12 +194,14 @@ def test_wrong_lines_change_nothing(start):
     with UpBox(sim.address) as box:
         for line in ("", "load", "load 1", "load 0 100", "load 4 100", "load 1 -1", "load 1 50001", "load 1 100 2",
                      "short", "short 0", "short 4", "short 1 2", "shorted 1",
-                     "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1"):
+                     "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1",
+                     "probe", "probe 1", "probe 0 20", "probe 5 20", "probe 1 -41", "probe 1 126", "probe 1 off"):
             sim.line(line)
         sim.line("load 1 1600")
         until(box, "P,3,1,1600,0,0,0,0")
         time.sleep(0.2)
         assert box.ask(":90#") == "ERR,14"
+        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,"
 
 
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):

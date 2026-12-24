@@ -110,7 +110,7 @@ void Session::run(int number, const char* params) {
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
     case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 46: case 50: case 56:
-    case 57: case 58: case 60: case 63: case 90:
+    case 57: case 58: case 60: case 63: case 65: case 90:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -179,6 +179,8 @@ void Session::run(int number, const char* params) {
       return answer(clear_output(params));
     case 63:
       return input();
+    case 65:
+      return dew_channels();
     case 90:
       return ambient();
     default:
@@ -232,6 +234,20 @@ void Session::input() {
     r.comma();
   }
   answer(r.comma());
+}
+
+// `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…`. The channels cannot heat yet, so they are off (#286).
+void Session::dew_channels() {
+  constexpr int kChannels = 2;
+  Reply r;
+  r.text("D,").number(kChannels);
+  for (int n = 1; n <= kChannels; ++n) {
+    r.text(",0,0,0,0,");
+    ProbeSample sample;
+    std::int32_t tenths;
+    if (probes_.probe(n, sample) && probe_temperature(sample, tenths)) r.number(tenths);
+  }
+  answer(r);
 }
 
 // `W,2,<t>,<rh>,<dew>`. Source 2 is a sensor outside the box. Safe mode does not switch it on, so it has none.
