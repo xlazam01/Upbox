@@ -18,7 +18,8 @@ class Pty {
   Pty(const Pty&) = delete;
   Pty& operator=(const Pty&) = delete;
 
-  // Makes the terminal, and `link` as a symbolic link to it. False with a message in `error`.
+  // Makes the terminal, and `link` as a symbolic link to it. False with a message in `error`, also if the link
+  // belongs to a terminal that still exists.
   bool create(const std::string& link, std::string& error);
   // The port disappears: whoever has it open sees that it hung up.
   void remove();
@@ -43,6 +44,7 @@ class Pty {
   int master_ = -1;
   int events_ = -1;
   std::string link_;
+  std::string name_;  // of the terminal, which the link points to
 #ifdef __linux__
   termios settings_{};
 #endif
