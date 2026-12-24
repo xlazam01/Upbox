@@ -31,7 +31,7 @@ Read the issue with its comments and its parent first. If the work is merged alr
 
 The brief:
 
-> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. If a decision is missing, stop and ask instead of choosing. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix. Do not merge.
+> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix. Do not merge.
 
 ## Take a pull request further
 
@@ -41,7 +41,7 @@ The brief:
 | CI red, conflicts | leave it to the builder's Auto-fix. No builder left: start one for this branch |
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `fail` | send the findings to the builder. The second `fail` of the same kind: stop, and put it on the list with both reports |
-| verdict `needs-bench` | put the bench steps on the list |
+| verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455) |
 | MartinLaza merges | both verdicts first, then put it on the list |
 | behind main | when nothing else is open: `gh pr update-branch <n>`, then wait for CI |
 | READY TO MERGE | `conductor.py merge <n>` |

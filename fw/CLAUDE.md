@@ -31,7 +31,8 @@ The last three need `g++`, which Windows on this PC does not have. Use WSL, or p
 - C++17 without exceptions, no allocation after the start, and none in an interrupt.
 - Integer arithmetic: write the largest intermediate value of every product as a comment or a test. Raw ADC times microvolts passed 32 bits once, and only the load test showed it (#322).
 - Every conversion and state change has a unit test in `test/`, with zero, full range and the fault value.
+- An output comes on only by command, at a start that finds it on (`boot`, the Host Output always, or kept over a reset), or by a retry it still has. Clear what you measured while it was on (counters, timers, samples) when it leaves "on". Fault latches and used retries stay until `:62` or a power-on (FW-12); settle at the trip whether a retry follows. Test each new state with an old value left from before, and add it to `test_an_output_never_comes_on_by_itself`, which alone does not find it. Two reviews of #455 found an output that switched itself on.
 - Flash limit 230 KB, static RAM 100 KB; put both numbers in the pull request.
 - A setting is changed in `settings_table.inc` and `docs/PROFILES.md` together.
-- The prototype is one box shared by all sessions. Ask MartinLaza before you open its COM port or flash it.
+- The prototype is one box shared by all sessions. Ask MartinLaza before you open its COM port or flash it; a builder started by the conductor asks the conductor instead.
 - `main.cpp`, `session.cpp`, `test_control.cpp`, `test_simulator.py` and PROTOCOL change in nearly every firmware pull request, so firmware issues are built one after another.
