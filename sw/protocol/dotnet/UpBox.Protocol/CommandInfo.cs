@@ -61,15 +61,15 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         [40] = new("H",
         [
             Tenths("MCU temperature", "°C"), Amount("MCU supply", "mV"), new(null, v => v), new(null, v => v), DriverClass("Hottest motor driver"),
-            Bits("Warnings", null, "motor driver hot", "motor driver was reset and set up again", "crystal not running", "inside air above its limit"),
+            Hex("Warnings", bits => BoxText.Describe((HousekeepingWarnings)bits)),
             Tenths("Inside air temperature", "°C"), Tenths("Inside air humidity", "%"),
             DriverClass("Motor driver 1"), DriverClass("Motor driver 2"), DriverClass("Motor driver 3"),
         ]),
         [41] = new("G", [Amount("Threshold"), Amount("Last reading"), Amount("Lowest reading"), Amount("Highest reading")]),
         [46] = new("R",
         [
-            Bits("Cause of the last start", null, "option bytes", "reset pin", "power-on", "software", "watchdog", "window watchdog", "low power"),
-            Choice("Firmware stopped in", "not known", "start", "clock", "settings and I2C", "USB start", "loop: USB", "loop: commands", "loop: end"),
+            Hex("Cause of the last start", bits => BoxText.Describe((ResetCauses)bits)),
+            new("Firmware stopped in", v => Whole(v) is { } n ? BoxText.Describe((FirmwareStage)n) : Unknown(v)),
             YesNo("Safe mode"),
         ]),
         [50] = new("N", [Amount("Number of settings"), Amount("Schema")]),
@@ -266,15 +266,13 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
     private static Field Letter(string name, params (string Letter, string Text)[] texts) =>
         new(name, v => texts.Where(t => t.Letter == v).Select(t => t.Text).FirstOrDefault() ?? Unknown(v));
 
-    /// <summary>The drivers know only steps, not a temperature.</summary>
-    private static Field DriverClass(string name) =>
-        new(name, v => Whole(v) is { } n ? n == 0 ? "below 120 °C" : n + " °C or more" : Unknown(v));
+    private static Field DriverClass(string name) => new(name, v => Whole(v) is { } n ? BoxText.DescribeDriver(n) : Unknown(v));
 
     private static Field Hex(string name, Func<uint, IReadOnlyList<string>> describe) =>
         new(name, v => !uint.TryParse(v, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint bits) ? Unknown(v)
             : bits == 0 ? "none" : string.Join("; ", describe(bits)));
 
-    /// <param name="texts">From bit 0 on. Null for a bit without a meaning.</param>
-    private static Field Bits(string name, params string?[] texts) => Hex(name, bits =>
-        [.. Enumerable.Range(0, 32).Where(bit => (bits & (1u << bit)) != 0).Select(bit => (bit < texts.Length ? texts[bit] : null) ?? "unknown bit " + bit)]);
+    /// <param name="texts">From bit 0 on.</param>
+    private static Field Bits(string name, params string[] texts) => Hex(name, bits =>
+        [.. Enumerable.Range(0, 32).Where(bit => (bits & (1u << bit)) != 0).Select(bit => bit < texts.Length ? texts[bit] : "unknown bit " + bit)]);
 }

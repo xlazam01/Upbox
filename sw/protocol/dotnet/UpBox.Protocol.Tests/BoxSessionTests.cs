@@ -308,6 +308,19 @@ public sealed class BoxSessionTests : IDisposable
         Assert.Equal((identified + 1, 1, 1), (Count(":32#"), Count(Switch), box.Openings));
     }
 
+    /// <summary>Behind a USB hub the port can stay open while the box restarts, even with another firmware.</summary>
+    [Fact]
+    public void A_poll_that_finds_a_restarted_box_brings_its_new_identity()
+    {
+        Connected();
+        box.Identity = "UPBOX,BASE1,FW0.2.0,1," + FakeBox.Serial + ",1F";
+        box.Restart();
+        Until(s => Count(":32#") == 2 && s.Identity!.Firmware == "FW0.2.0");
+        int polls = Count(":33#");
+        Until(s => Count(":33#") > polls + 2);
+        Assert.Equal("FW0.2.0", session!.Snapshot.Identity!.Firmware);
+    }
+
     [Fact]
     public void Another_serial_in_mid_session_ends_the_session()
     {
@@ -436,6 +449,23 @@ public sealed class BoxSessionTests : IDisposable
         Thread.Sleep(200);
         Assert.Equal(1, Count(":99#")); // this firmware does not have it, so it is not asked again
         Assert.True(Count(":90#") > 1);
+    }
+
+    [Fact]
+    public void A_poll_that_cannot_be_read_tells_its_answer_and_keeps_the_last_reading()
+    {
+        box.Answers[":40#"] = "H,abc";
+        Connected();
+        session!.Add(Polls.Housekeeping);
+        Until(s => s.NotUnderstood(Polls.Housekeeping) == "H,abc");
+        Assert.Null(session.Snapshot.Get(Polls.Housekeeping)); // as for an answer that is still missing
+
+        box.Answers[":40#"] = "H,412,3301,,,0,0,200,455,0,0,0";
+        Until(s => s.Get(Polls.Housekeeping)?.Value != null && s.NotUnderstood(Polls.Housekeeping) == null);
+
+        box.Answers[":40#"] = "H,abc";
+        Until(s => s.NotUnderstood(Polls.Housekeeping) != null);
+        Assert.Equal(41.2, session.Snapshot.Get(Polls.Housekeeping)!.Value!.McuTemperature);
     }
 
     [Fact]
