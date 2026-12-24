@@ -37,9 +37,10 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - `:22#` answers, hangs up and starts again at once. `:31#` does the same: there is no bootloader, so it looks like an update to the same firmware.
 - The Power Outputs keep their state through `:22#` and `:31#`. A start of the program is a power-on, so they follow `po.n.boot`.
 - Each Power Output has a load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`. A line on standard input changes it, see below.
+- Each Dew Channel has a strap: 1200 and 600 mA while it is switched through, times its gain `cal.dew.n`. The input current contains their mean over 100 ms.
 - The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
-- The input current of `:63#` is 15 mA for the box itself and the loads of the outputs that are on, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
+- The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on and the dew straps, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
 - 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
@@ -53,6 +54,8 @@ Write a line to the program's standard input. A line it does not understand is r
 |---|---|
 | `load <output> <mA>` | The load on Power Output 1 to 3, 0 to 50000 mA. It also ends a short |
 | `short <output>` | A short circuit. A switch that is on, or is switched on, latches itself off and signals a fault, as the BTS7008 does |
+| `dewload <channel> <mA>` | The strap on Dew Channel 1 or 2, 0 to 50000 mA. It also ends a short |
+| `dewshort <channel>` | A shorted strap. It behaves like `short` |
 | `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB |
 | `silent` | Commands still run, but no answer comes. `silent off` ends it |
 | `garbage` | Every byte of an answer except the `#` has its top bit set. `garbage off` ends it |

@@ -2,11 +2,13 @@
 // The part of the main loop that the box and the simulator share.
 #include <unity.h>
 
+#include <cstdio>
 #include <memory>
 #include <string>
 
 #include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
+#include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
@@ -15,6 +17,7 @@
 #include "../support/fake_probes.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
+#include "upbox/profile.h"
 
 using namespace upbox;
 
@@ -47,6 +50,8 @@ struct Rig {
   FakeOutputs& switches;
   FakeBoard board;
   FakeHost host;
+  FakeDew own_dew;
+  FakeDew& dew;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -54,11 +59,12 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
-  Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : eeprom(e), switches(s) {
+  Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : Rig(e, s, own_dew, safe) {}
+  Rig(FakeEeprom& e, FakeOutputs& s, FakeDew& d, bool safe = false) : eeprom(e), switches(s), dew(d) {
     board.safe = safe;
     control.start();
   }
@@ -878,6 +884,51 @@ void test_old_losses_do_not_touch_an_output() {
   }
 }
 
+// A shorted dew strap takes 12 V down at every on-time, and a healthy device on the Host Output charges its capacitors at
+// each return, with a current that alone would latch the Host Output after five losses.
+void test_a_shorted_strap_does_not_cost_the_host_output() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.load(1, 1000);
+  r.dew.load(1, 1000), r.dew.load(2, 1000);
+  r.ask(":66,1,1,50#:66,2,1,30#");
+  r.run(2000);
+  int losses = 0;
+  for (int ms = 0; ms < 3000; ++ms) {
+    const bool lost = r.board.power && (r.dew.on & 1) != 0;
+    losses += lost;
+    r.board.power = !lost;
+    r.switches.peak_uv[0] = 2000000;  // 20 A in one sample
+    r.run(1);
+  }
+  r.board.power = true;
+  TEST_ASSERT_EQUAL(3, losses);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,1,10#", r.ask(":33#").c_str());
+  TEST_ASSERT_EQUAL(1, r.switches.on);
+  TEST_ASSERT_EQUAL_STRING("D,2,2,0,0,0,,1,1,30,1000,#", r.ask(":65#").c_str());
+}
+
+// FW-53: a load changes limits at once, but switches nothing.
+void test_a_profile_load_switches_no_dew_channel() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:66,1,1,50#:66,2,1,20#:66,2,0#");
+  r.run(200);
+  Settings loaded;
+  loaded.set_value(Key::dew_1_max, 40);
+  loaded.set_value(Key::dew_2_boot, 1), loaded.set_value(Key::dew_2_manual, 70);
+  char crc[12];
+  std::snprintf(crc, sizeof crc, "%08X", static_cast<unsigned>(profile_crc(loaded)));
+  TEST_ASSERT_EQUAL_STRING("OK#OK#OK#OK#OK#",
+                           r.ask(std::string(":54,Rig,1#:52,dew.1.max,40#:52,dew.2.boot,1#:52,dew.2.manual,70#:55,") + crc + "#").c_str());
+  for (int ms = 0; ms < 1000; ++ms) {
+    r.run(1);
+    TEST_ASSERT_EQUAL(0, r.dew.on & 2);
+  }
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,,,0,0,0,0,#", r.ask(":65#").c_str());
+}
+
 // Whatever happens in whatever order: an output comes on only by command, or by a retry it has after an overcurrent.
 void test_an_output_never_comes_on_by_itself() {
   std::uint32_t seed = 1;
@@ -1402,6 +1453,8 @@ int main() {
   RUN_TEST(test_switching_a_latched_output_off_without_12_v);
   RUN_TEST(test_switching_off_without_12_v_forgets_the_losses);
   RUN_TEST(test_old_losses_do_not_touch_an_output);
+  RUN_TEST(test_a_shorted_strap_does_not_cost_the_host_output);
+  RUN_TEST(test_a_profile_load_switches_no_dew_channel);
   RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);
   RUN_TEST(test_such_a_short_can_be_retried);

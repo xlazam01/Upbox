@@ -6,6 +6,7 @@ namespace upbox {
 void Control::start() {
   if (!board_.safe_mode()) store_.load(settings_);
   outputs_.start();
+  dew_.start();
 }
 
 void Control::poll(std::uint32_t now_ms, bool bus_free) {

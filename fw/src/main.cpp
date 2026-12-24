@@ -8,6 +8,7 @@
 
 #include "drivers/adc_scan.h"
 #include "drivers/ambient_sensor.h"
+#include "drivers/dew_channels.h"
 #include "drivers/dew_probes.h"
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
@@ -105,9 +106,10 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
 BaseUnit board;
 upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
+upbox::DewChannelPins dew;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, input, ambient, probes, inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, input, ambient, probes, inside_air, mcu, board, board);
 
 // True while one of them uses the internal I2C bus. `may_start`: nobody else does.
 bool poll_sensors(std::uint32_t now_ms, bool may_start) {

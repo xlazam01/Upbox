@@ -22,6 +22,15 @@ constexpr std::int32_t adc_uv(std::uint32_t sum, std::uint32_t reference_sum, st
   return static_cast<std::int32_t>(std::uint64_t{sum} * reference_uv / reference_sum);
 }
 
+// The same with 32 bits, for the interrupt: µV per step of a single 14-bit result, times 256. `reference_sum` over `scans`
+// results of the reference, at least 4096 each on average: VREFINT reads 5400 or more at 3.6 V.
+constexpr std::uint32_t adc_scale(std::uint32_t reference_sum, std::uint32_t scans, std::uint32_t reference_uv) {
+  return (reference_uv << 8) / (reference_sum / scans);  // at most 1.24e6 * 256 = 3.2e8, and 77500
+}
+constexpr std::int32_t adc_scaled_uv(std::uint16_t code, std::uint32_t scale) {
+  return static_cast<std::int32_t>(code * scale >> 8);  // at most 16380 * 77500 = 1.27e9
+}
+
 // The supply of the ADC in mV, from the sum of `samples` 12-bit readings of the internal reference. `reference_sum` is
 // not 0.
 constexpr std::int32_t adc_supply_mv(std::uint32_t reference_sum, std::uint32_t samples, std::uint32_t reference_uv) {
