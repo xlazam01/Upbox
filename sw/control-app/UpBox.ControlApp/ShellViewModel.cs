@@ -41,6 +41,7 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             if (key == BoxNameKey) _ = ReadNameAsync();
         };
+        connection.SettingsChangedElsewhere += () => _ = ReadNameAsync();
         Refresh();
     }
 
@@ -159,7 +160,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private static (string Text, bool Bad) Describe(BoxSnapshot? now, bool wanted)
     {
         if (now == null) return (Texts.NoBoxChosen, false);
-        if (now.IsConnected) return (Texts.ConnectedOn(now.Address), false);
+        if (now.IsConnected) return (Texts.ConnectedOn(now.Address, now.Driver), false);
         if (!wanted) return (now.Problem!, true);
         string text = now.Connection == ConnectionState.Reconnecting ? Texts.Lost : Texts.Connecting;
         return (now.Problem == null ? text : text + " " + now.Problem, now.Connection == ConnectionState.Reconnecting || now.Problem != null);

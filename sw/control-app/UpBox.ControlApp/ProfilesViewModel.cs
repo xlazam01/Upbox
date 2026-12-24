@@ -63,6 +63,7 @@ public sealed partial class ProfilesViewModel : Page
         connection.Changed += Refresh;
         connection.SettingChanged += _ => AskActive();
         connection.ProfileLoaded += AskActive;
+        connection.SettingsChangedElsewhere += AskActive;
         Refresh();
     }
 
@@ -108,7 +109,11 @@ public sealed partial class ProfilesViewModel : Page
     /// <summary>Null while there is none to show.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveUpdateCommand), nameof(ConfirmLoadCommand))]
+    [NotifyPropertyChangedFor(nameof(LoadWarning))]
     public partial ProfileComparison? Comparison { get; private set; }
+
+    /// <summary>What to know before a load, because another program uses the box. Empty for nothing.</summary>
+    public string LoadWarning => Comparison is { IsLoad: true } && connection.IsShared ? Texts.SharedChange : "";
 
     /// <summary>The motors to home or sync after the last load, until the user has read them. Empty for none.</summary>
     [ObservableProperty]
@@ -183,6 +188,7 @@ public sealed partial class ProfilesViewModel : Page
 
         BoxSnapshot? now = connection.Snapshot;
         IsConnected = now is { IsConnected: true };
+        OnPropertyChanged(nameof(LoadWarning));
         bool modified = IsConnected && now!.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.ProfileChanged);
         if (IsConnected != wasConnected || modified != wasModified || !IsConnected) AskActive();
         (wasConnected, wasModified) = (IsConnected, modified);
@@ -224,7 +230,7 @@ public sealed partial class ProfilesViewModel : Page
     private async Task<Running> ReadBoxAsync()
     {
         const int Tries = 3;
-        BoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
+        IBoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
 
         // the box runs with the defaults then, and a profile of them could replace a good one
         if (session.Snapshot.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.SafeMode)) throw new ProfileLibraryException(ProfileTexts.SafeMode);
@@ -602,7 +608,7 @@ public sealed partial class ProfilesViewModel : Page
         return DoAsync("load", async () =>
         {
             Comparison = null;
-            BoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
+            IBoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
             BoxTarget into = connection.Target!;
             if (plan.Before != null)
             {
@@ -648,9 +654,15 @@ public sealed partial class ProfilesViewModel : Page
         unsure = null;
         Answer<ActiveProfile> now = await connection.Session!.ReadActiveProfileAsync();
         if (unsure != null) return; // of a newer load
+        if (connection.Target != load.Target)
+        {
+            unsure = load with { IsWaiting = false }; // the pages show no box or another one now, so it is asked again when this one is back
+            return;
+        }
+
         if (now.Value is { } active)
         {
-            if (IsConnected && connection.Target == load.Target) ShowActive(now); // the line above the list can have failed too
+            if (IsConnected) ShowActive(now); // the line above the list can have failed too
             bool? isTaken = load.Plan.IsTaken(active);
             log.Write("Rig Profiles, the load without an answer " + isTaken switch { true => "was carried out", false => "was not carried out", _ => "cannot be settled" });
             if (isTaken == true)
@@ -667,11 +679,11 @@ public sealed partial class ProfilesViewModel : Page
             else (Result, IsResultBad) = (ProfileTexts.NotLoaded(""), true);
         }
         else if (now.Result.ErrorCode == BoxError.UnknownCommand) (Result, IsResultBad) = (ProfileTexts.CannotAskActive(now.Result.Message), true); // it never will
-        else if (connection.Snapshot is { IsConnected: true } && connection.Target == load.Target)
+        else if (connection.Snapshot is { IsConnected: true })
         {
             unsure = load with { WasAsked = true, IsWaiting = true };
             _ = AskAgainAsync(unsure);
-            if (!load.WasAsked) (Result, IsResultBad) = (ProfileTexts.LoadNotTold, true); // once: later there can be the result of another action
+            if (!load.WasAsked || Result == "") (Result, IsResultBad) = (ProfileTexts.LoadNotTold, true); // later there can be the result of another action
         }
         else unsure = load with { IsWaiting = false }; // gone again
     }

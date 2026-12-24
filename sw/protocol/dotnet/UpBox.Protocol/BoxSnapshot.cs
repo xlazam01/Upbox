@@ -16,6 +16,11 @@ public enum ConnectionState
     Reconnecting,
 }
 
+/// <summary>Who else uses a box that is connected through the UpBox ASCOM Driver.</summary>
+/// <param name="OtherDevices">Connected ASCOM devices of other programs. One program can have several.</param>
+/// <param name="IsSetupOpen">The setup dialog of the driver is open. It changes nothing in the box, but keeps the port.</param>
+public sealed record DriverUse(int OtherDevices, bool IsSetupOpen);
+
 /// <summary>What is known about a box at one moment. It never changes; a session publishes a new one.</summary>
 public sealed class BoxSnapshot
 {
@@ -46,6 +51,9 @@ public sealed class BoxSnapshot
     /// <summary>Why there is no connection, as a sentence for the user.</summary>
     public string? Problem { get; }
 
+    /// <summary>Null if this program has opened the port itself.</summary>
+    public DriverUse? Driver { get; internal init; }
+
     internal IReadOnlyDictionary<string, Reading> Readings { get; }
 
     /// <summary>By command, the last answers that could not be read.</summary>
@@ -67,7 +75,7 @@ public sealed class BoxSnapshot
 
     /// <summary>The same apart from the times.</summary>
     internal bool SameAs(BoxSnapshot other) =>
-        Connection == other.Connection && Address == other.Address && Identity == other.Identity && Problem == other.Problem &&
+        Connection == other.Connection && Address == other.Address && Identity == other.Identity && Problem == other.Problem && Driver == other.Driver &&
         Spoiled.Count == other.Spoiled.Count && Spoiled.All(s => other.Spoiled.TryGetValue(s.Key, out string? o) && s.Value == o) &&
         Readings.Count == other.Readings.Count &&
         Readings.All(r => other.Readings.TryGetValue(r.Key, out Reading? o) && r.Value with { Time = o.Time } == o);

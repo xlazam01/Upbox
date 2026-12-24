@@ -43,7 +43,7 @@ public sealed record StickyError(int Code)
 public static class BoxQueries
 {
     /// <summary>The status now. The one in the snapshot can be a second old.</summary>
-    public static async Task<Answer<BoxStatus>> ReadStatusAsync(this BoxSession session) =>
+    public static async Task<Answer<BoxStatus>> ReadStatusAsync(this IBoxSession session) =>
         Answer<BoxStatus>.Of(await session.ExecuteAsync(Polls.Status.Command).ConfigureAwait(false), BoxStatus.Parse);
 
     /// <summary>The Power Outputs now. Those in the snapshot can be a second old, and are these ones afterwards.</summary>
@@ -53,14 +53,14 @@ public static class BoxQueries
     internal static async Task<Answer<PowerOutputs>> ReadPowerOutputsAsync(this BoxSession session, int? identification) =>
         Answer<PowerOutputs>.Of(await session.PollNowAsync(Polls.PowerOutputs, identification).ConfigureAwait(false), PowerOutputs.Parse);
 
-    public static async Task<Answer<StickyError>> ReadStickyErrorAsync(this BoxSession session) =>
+    public static async Task<Answer<StickyError>> ReadStickyErrorAsync(this IBoxSession session) =>
         Answer<StickyError>.Of(await session.ExecuteAsync(":34#").ConfigureAwait(false), StickyError.Parse);
 
-    public static Task<CommandResult> ClearStickyErrorAsync(this BoxSession session) => session.ExecuteAsync(":34,0#");
+    public static Task<CommandResult> ClearStickyErrorAsync(this IBoxSession session) => session.ExecuteAsync(":34,0#");
 
-    public static async Task<Answer<ResetInfo>> ReadResetInfoAsync(this BoxSession session) =>
+    public static async Task<Answer<ResetInfo>> ReadResetInfoAsync(this IBoxSession session) =>
         Answer<ResetInfo>.Of(await session.ExecuteAsync(":46#").ConfigureAwait(false), ResetInfo.Parse);
 
-    public static async Task<Answer<ActiveProfile>> ReadActiveProfileAsync(this BoxSession session) =>
+    public static async Task<Answer<ActiveProfile>> ReadActiveProfileAsync(this IBoxSession session) =>
         Answer<ActiveProfile>.Of(await session.ExecuteAsync(":57#").ConfigureAwait(false), ActiveProfile.Parse);
 }

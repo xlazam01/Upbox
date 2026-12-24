@@ -151,12 +151,20 @@ public sealed partial class ConsoleViewModel : Page
             return;
         }
 
+        if (connection.Snapshot?.Driver != null && CommandInfo.Find(command)?.Number == 54)
+        {
+            (Problem, wasAway) = (Texts.NoLoadByHand, false);
+            return;
+        }
+
         if (history.LastOrDefault() != command) history.Add(command);
         position = history.Count;
         (Input, typed, Problem) = ("", "", "");
         CommandRisk risk = CommandInfo.RiskOf(command);
-        if (risk == CommandRisk.None || connection.Target == null) await SendAsync(command);
-        else (asked, Pending, Question) = (connection.Target, command, Texts.Risk(risk));
+        bool isSharedChange = connection.IsShared && CommandInfo.ChangesSettings(command);
+        if ((risk == CommandRisk.None && !isSharedChange) || connection.Target == null) await SendAsync(command);
+        else (asked, Pending, Question) = (connection.Target, command, isSharedChange ? Texts.SharedChange : !connection.IsShared ? Texts.Risk(risk)
+            : Texts.Risk(risk) + " " + (risk == CommandRisk.Bootloader ? Texts.DisconnectOthers : Texts.SharedBox));
     }
 
     [RelayCommand]

@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the log with the report file, and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the log with the report file, and the command console.
 
 | Light | Dark | Red |
 |---|---|---|
@@ -12,6 +12,24 @@ So far it has the window, the list of boxes, the connection, the settings editor
 - **Always visible:** Box Name, connection, 12 V, theme and *Stop all motion* (`:30#`). Firmware FW0.1.0 does not have that command yet. The app then says that nothing was stopped.
 - A box that is unplugged is waited for. The app stays on the same page.
 - Connecting, disconnecting and closing change nothing in the box.
+
+## Together with NINA or Polaris
+
+With the [UpBox ASCOM Driver](../ascom-driver/README.md) installed, the app works through it, and other programs can use the box at the same time. The line under the Box Name says so.
+
+![The question before settings are changed while another program is connected](docs/shared-dark.png)
+
+- **Settings are for all programs.** While another program is connected, *Apply*, *Load into box* and a console command that changes settings (`:24#`, `:52`, `:55`, `:85`) warn first. The app does not see whether the other program is running a sequence.
+- What another program changes shows up in the app.
+- The console cannot begin the load of a Rig Profile (`:54`) through the driver, because settings of other programs would get lost in it. *Load into box* does it.
+- **Firmware update** (`:31#`): disconnect the other programs and close the setup dialog of the driver first; the app tells you what is still open. It then leaves the driver and opens the USB port itself. It stays there, and other programs cannot connect, until you click *Connect* again or close the app.
+- If the driver is installed but does not start, the app says so and does not take the USB port instead.
+
+The app opens the USB port itself, and then no other program can use the box, in these cases:
+
+- on Linux, or without the driver
+- for a box that is not the one of the driver, which has one box per computer
+- when the driver has no box yet and several boxes are plugged in: it could take the wrong one and keep it
 
 ## Settings
 
@@ -89,7 +107,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 | Option | Meaning |
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
-| `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
+| `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers. Through the driver if it is set to the same address |
 | `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `profiles`, `status`, `log` and, with *Advanced* on, `console` |
 
 ## Files on this computer
@@ -109,6 +127,8 @@ dotnet test sw/control-app/UpBox.ControlApp.Tests
 On Linux the window needs `libx11-6`, `libice6`, `libsm6` and `libfontconfig1`, and your user must be in the group that owns the port, usually `dialout`.
 
 The tests run the real window without a screen. Those against the simulator are skipped unless `UPBOX_SIM` holds the path of the program. Those that look at the pixels of the red theme run on Windows only.
+
+`tools/check-driver.ps1 -Simulator <program>` runs the app with the registered ASCOM driver and a second COM program, against the simulator. It is not part of CI, where no driver is registered.
 
 ## Add a page
 
