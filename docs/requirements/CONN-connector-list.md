@@ -70,6 +70,7 @@ The RCA (RCJ-04), 3.5 mm (SJ1-351x) and 2.5 mm (SJ1-4253x) footprints are projec
 - Check the strap against the highest input voltage, not 12 V: current = input voltage / strap resistance. At up to 15 V, the strap needs **at least 10 Ω**, which is about 14 W at 12 V. A strap labelled "12 V, 18 W" (8 Ω) draws 1.9 A at 15 V and trips.
 - The limit is the full-on current, not the average: firmware judges the current only during the PWM on-time (#33). Lowering the duty cycle does not make a bigger strap acceptable.
 - Use a well-fitting RCA plug and keep the contacts clean. A loose or oxidised RCA contact heats up at currents near its rating.
+- In automatic mode the box cannot notice a Dew Probe that has fallen off the optic: it then heats up to the highest level, `dew.n.max`. Set that no higher than the optic and the strap can bear all night (MartinLaza, 2026-12-24, #344: "Accept all ten").
 - For a heater above 1.5 A, use two smaller straps on two Dew Channels, or power it from a Power Output (on/off only, no PWM).
 
 ## Output port guidance (for the user documentation)

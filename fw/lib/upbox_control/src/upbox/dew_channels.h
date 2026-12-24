@@ -104,7 +104,7 @@ class DewChannels {
   int allowed(const Channel& c) const {  // its duty within the limits, also while off
     return limited(c, c.mode == Mode::kAutomatic ? c.automatic : c.duty);
   }
-  int wanted(int channel) const { 
+  int wanted(int channel) const {
     return channels_[channel - 1].mode != Mode::kOff ? allowed(channels_[channel - 1]) : 0;
   }
   bool heats(int channel) const { return wanted(channel) > 0; }
