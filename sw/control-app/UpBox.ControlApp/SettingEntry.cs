@@ -154,14 +154,11 @@ public sealed partial class SettingEntry : ObservableObject
         return (decimal.Truncate(number).ToString("0", CultureInfo.InvariantCulture), "");
     }
 
-    private decimal Scale => (decimal)Math.Pow(10, decimals);
+    private decimal Scale => SettingTexts.Scale(decimals);
 
     private string Shown(int? value) => value is { } v ? Shown(v.ToString(CultureInfo.InvariantCulture)) : "";
 
-    private string Shown(string value) =>
-        decimals > 0 && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n)
-            ? (n / Scale).ToString("F" + decimals, CultureInfo.InvariantCulture)
-            : value;
+    private string Shown(string value) => SettingTexts.WithDecimals(value, decimals);
 
     /// <summary>The named values within the limits of the box, and those that newer firmware has beyond them.</summary>
     private Choice[]? MakeChoices(string[]? names)

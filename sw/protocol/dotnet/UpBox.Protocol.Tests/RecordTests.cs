@@ -40,6 +40,16 @@ public class RecordTests
     }
 
     [Fact]
+    public void The_active_profile_is_read()
+    {
+        Assert.Equal(new ActiveProfile("Esprit 100", 3, "7C1E09A4", false, true), ActiveProfile.Parse("F,Esprit 100,3,7C1E09A4,0,1"));
+        Assert.Equal(new ActiveProfile(null, null, "7C1E09A4", true, false), ActiveProfile.Parse("F,,,7C1E09A4,1,0,new"));
+        Assert.Null(ActiveProfile.Parse("F,Esprit 100,3,,0,1"));
+        Assert.Null(ActiveProfile.Parse("F,Esprit 100,3"));
+        Assert.Null(ActiveProfile.Parse(""));
+    }
+
+    [Fact]
     public void Every_flag_and_fault_of_the_protocol_has_a_name()
     {
         // | 0 | 12 V present … | | 0–3 | Power Output 1–4 … |
