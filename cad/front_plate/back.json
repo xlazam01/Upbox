@@ -283,6 +283,384 @@
   {
    "command": "solid.box",
    "params": {
+    "name": "BlockTop",
+    "operation": "join",
+    "length": 93.2,
+    "width": 4.2,
+    "height": 13.04,
+    "center": [
+     0.0,
+     1.9,
+     0.48
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "BlockLip",
+    "operation": "join",
+    "length": 86.0,
+    "width": 3.2,
+    "height": 2.0,
+    "center": [
+     0.0,
+     1.4,
+     -9.25
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "SlotFloor",
+    "operation": "join",
+    "length": 84.6,
+    "width": 0.9,
+    "height": 3.01,
+    "center": [
+     0.0,
+     0.25,
+     -7.145
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_HOST",
+    "operation": "join",
+    "length": 6.7,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     22.885,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_OUT1",
+    "operation": "join",
+    "length": 6.7,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     12.89,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_OUT2",
+    "operation": "join",
+    "length": 6.7,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     2.895,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Hood_MOTOR1",
+    "operation": "join",
+    "length": 6.8,
+    "width": 4.2,
+    "height": 5.15,
+    "center": [
+     -10.105,
+     5.9,
+     3.985
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_HOST",
+    "operation": "cut",
+    "length": 7.66,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     22.885,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_HOST",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     22.885,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_OUT1",
+    "operation": "cut",
+    "length": 7.66,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     12.89,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_OUT1",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     12.89,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_OUT2",
+    "operation": "cut",
+    "length": 7.66,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     2.895,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_OUT2",
+    "operation": "cut",
+    "length": 4.3,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     2.895,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_MOTOR1",
+    "operation": "cut",
+    "length": 13.15,
+    "width": 4.4,
+    "height": 8.8,
+    "center": [
+     -10.105,
+     2.2,
+     -3.04
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LatchRoom_MOTOR1",
+    "operation": "cut",
+    "length": 4.4,
+    "width": 7.2,
+    "height": 4.2,
+    "center": [
+     -10.105,
+     3.4,
+     3.26
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_XT60",
+    "operation": "cut",
+    "length": 16.1,
+    "width": 4.4,
+    "height": 8.99,
+    "center": [
+     37.05,
+     2.2,
+     -2.445
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_USB",
+    "operation": "cut",
+    "length": 9.54,
+    "width": 4.4,
+    "height": 4.14,
+    "center": [
+     -40.33,
+     2.2,
+     -4.87
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "Pocket_Jack",
+    "operation": "cut",
+    "length": 10.9,
+    "width": 2.65,
+    "height": 4.74,
+    "center": [
+     -23.4,
+     3.075,
+     -3.97
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "LEDRoom",
+    "operation": "cut",
+    "length": 6.15,
+    "width": 3.65,
+    "height": 1.45,
+    "center": [
+     -32.725,
+     2.575,
+     -5.615
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "name": "JackRoom",
+    "operation": "cut",
+    "diameter": 5.8,
+    "height": 3.7,
+    "base": [
+     -23.4,
+     0.7,
+     -3.855
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "name": "JackRoomFoot",
+    "operation": "cut",
+    "length": 5.0,
+    "width": 3.65,
+    "height": 1.485,
+    "center": [
+     -23.4,
+     2.575,
+     -5.5975
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "name": "BlockR",
+    "radius": 1.0,
+    "edges": [
+     [
+      46.6,
+      2.0,
+      7.0
+     ],
+     [
+      -46.6,
+      2.0,
+      7.0
+     ],
+     [
+      19.535,
+      6.0,
+      6.56
+     ],
+     [
+      26.235,
+      6.0,
+      6.56
+     ],
+     [
+      9.54,
+      6.0,
+      6.56
+     ],
+     [
+      16.24,
+      6.0,
+      6.56
+     ],
+     [
+      -0.455,
+      6.0,
+      6.56
+     ],
+     [
+      6.245,
+      6.0,
+      6.56
+     ],
+     [
+      -13.505,
+      6.0,
+      6.56
+     ],
+     [
+      -6.705,
+      6.0,
+      6.56
+     ]
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
     "name": "MF_HOST",
     "operation": "cut",
     "length": 4.3,
@@ -586,25 +964,6 @@
       -0.75,
       1.95
      ]
-    ]
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "name": "JackCollar",
-    "operation": "join",
-    "diameter": 12.5,
-    "height": 0.9,
-    "base": [
-     -23.4,
-     -0.2,
-     -3.855
-    ],
-    "axis": [
-     0,
-     1,
-     0
     ]
    }
   },
