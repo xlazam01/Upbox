@@ -25,7 +25,11 @@ public sealed partial class ProfilesViewModel : Page
     private sealed record Running(RigProfile Profile, IReadOnlyList<SettingInfo> Known, ActiveProfile? Active);
 
     /// <summary>A load without an answer: the box has the old profile or the whole new one.</summary>
-    private sealed record UnsureLoad(BoxTarget Target, ProfileLoadPlan Plan);
+    /// <param name="WasAsked">The box was asked and did not tell which.</param>
+    /// <param name="IsWaiting">The next question is not due yet.</param>
+    private sealed record UnsureLoad(BoxTarget Target, ProfileLoadPlan Plan, bool WasAsked = false, bool IsWaiting = false);
+
+    private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(3);
 
     private static readonly ProfileOther Box = new(ProfileTexts.TheBox, null);
 
@@ -196,6 +200,11 @@ public sealed partial class ProfilesViewModel : Page
         if (!isOpen) return; // asked when the page is opened
         Answer<ActiveProfile> answer = await connection.Session!.ReadActiveProfileAsync();
         if (question != activeQuestions) return; // a newer one is on its way
+        ShowActive(answer);
+    }
+
+    private void ShowActive(Answer<ActiveProfile> answer)
+    {
         active = answer.Value;
         ActiveText = answer switch
         {
@@ -379,7 +388,7 @@ public sealed partial class ProfilesViewModel : Page
 
         mustRead = true; // also after a failure, which can come from a change of the file
         await ReadAsync();
-        await SettleLoadAsync();
+        await SettleLoadAsync(isAfterAction: true);
     }
 
     private void Done(string result, string forLog)
@@ -619,15 +628,20 @@ public sealed partial class ProfilesViewModel : Page
         (Motors, motorsOf) = (plan.NamesOf(toHome), into);
     }
 
-    /// <summary>Asks a box that is back whether it has taken the profile (PROTOCOL section 4).</summary>
-    private async Task SettleLoadAsync()
+    /// <summary>
+    /// Asks a box that is back whether it has taken the profile (PROTOCOL section 4), until it tells. A new value of the
+    /// box waits for the next question to be due; an action of the user does not.
+    /// </summary>
+    private async Task SettleLoadAsync(bool isAfterAction = false)
     {
         if (unsure is not { } load || !IsConnected || !IsIdle || connection.Target != load.Target) return;
+        if (load.IsWaiting && !isAfterAction) return;
         unsure = null;
         Answer<ActiveProfile> now = await connection.Session!.ReadActiveProfileAsync();
         if (unsure != null) return; // of a newer load
         if (now.Value is { } active)
         {
+            ShowActive(now); // the line above the list can have failed too
             bool? isTaken = load.Plan.IsTaken(active);
             log.Write("Rig Profiles, the load without an answer " + isTaken switch { true => "was carried out", false => "was not carried out", _ => "cannot be settled" });
             if (isTaken == true)
@@ -643,8 +657,23 @@ public sealed partial class ProfilesViewModel : Page
             }
             else (Result, IsResultBad) = (ProfileTexts.NotLoaded(""), true);
         }
-        else if (connection.Snapshot is { IsConnected: true } && connection.Target == load.Target) (Result, IsResultBad) = (ProfileTexts.CannotAskActive(now.Result.Message), true);
-        else unsure = load; // gone again
+        else if (now.Result.ErrorCode == BoxError.UnknownCommand) (Result, IsResultBad) = (ProfileTexts.CannotAskActive(now.Result.Message), true); // it never will
+        else if (connection.Snapshot is { IsConnected: true } && connection.Target == load.Target)
+        {
+            unsure = load with { WasAsked = true, IsWaiting = true };
+            _ = AskAgainAsync(unsure);
+            if (!load.WasAsked) (Result, IsResultBad) = (ProfileTexts.LoadNotTold, true); // once: later there can be the result of another action
+        }
+        else unsure = load with { IsWaiting = false }; // gone again
+    }
+
+    /// <summary>No event tells that the box answers again. A box that is away then is asked when it is back.</summary>
+    private async Task AskAgainAsync(UnsureLoad load)
+    {
+        await Task.Delay(AskAgainAfter);
+        if (!ReferenceEquals(unsure, load)) return; // asked meanwhile, or another load has begun
+        unsure = load with { IsWaiting = false };
+        await SettleLoadAsync();
     }
 
     private void Clear()
