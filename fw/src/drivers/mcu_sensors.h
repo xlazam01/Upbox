@@ -13,7 +13,7 @@ class McuSensors final : public McuPort {
   bool temperature(std::int32_t& tenths) const override {
     static_assert(TEMPSENSOR_CAL_VREFANALOG == 3000 && TEMPSENSOR_CAL1_TEMP == 30 && TEMPSENSOR_CAL2_TEMP == 130);
     std::int32_t uv;
-    return adc_scan::filled() && adc_scan::read_uv(adc_scan::kMcuTemperature, uv) &&
+    return adc_scan::read_temperature_uv(uv) &&
            mcu_temperature(uv, *TEMPSENSOR_CAL1_ADDR, *TEMPSENSOR_CAL2_ADDR, tenths);
   }
   bool supply(std::int32_t& mv) const override { return adc_scan::read_supply_mv(mv); }

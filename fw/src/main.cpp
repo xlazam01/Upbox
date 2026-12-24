@@ -4,10 +4,9 @@
 
 #ifdef UPBOX_SCAN_RATE
 #include <cstdio>
-
-#include "drivers/adc_scan.h"
 #endif
 
+#include "drivers/adc_scan.h"
 #include "drivers/ambient_sensor.h"
 #include "drivers/dew_probes.h"
 #include "drivers/eeprom.h"
@@ -75,11 +74,12 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
   }
 
   const char* model() const override { return model_; }
-#ifdef UPBOX_SCAN_RATE  // env g0b1_scanrate: `:32#` shows the measured scans per second behind the version
+#ifdef UPBOX_SCAN_RATE  // env g0b1_scanrate: `:32#` shows the measured scans per second and restarts of the scan
   const char* firmware() const override {
     static char text[32];
-    std::snprintf(text, sizeof text, "%s+%lu", upbox::kFirmwareVersion,
-                  static_cast<unsigned long>(upbox::adc_scan::rate(HAL_GetTick())));
+    std::snprintf(text, sizeof text, "%s+%lu.%lu", upbox::kFirmwareVersion,
+                  static_cast<unsigned long>(upbox::adc_scan::rate(HAL_GetTick())),
+                  static_cast<unsigned long>(upbox::adc_scan::failures()));
     return text;
   }
 #else
@@ -123,6 +123,7 @@ bool poll_sensors(std::uint32_t now_ms, bool may_start) {
 extern "C" void SysTick_Handler(void) {
   HAL_IncTick();
   control.tick(HAL_GetTick());
+  upbox::adc_scan::poll(HAL_GetTick());  // after the trip has judged, so that no main loop makes the pause longer
 }
 
 int main() {

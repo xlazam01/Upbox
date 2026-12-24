@@ -21,7 +21,7 @@ constexpr std::int32_t adc_uv(std::uint32_t sum, std::uint32_t reference_sum, st
 // not 0.
 constexpr std::int32_t adc_supply_mv(std::uint32_t reference_sum, std::uint32_t samples, std::uint32_t reference_uv) {
   const std::uint64_t part = std::uint64_t{reference_sum} * 1000;
-  // At most 3.0e6 * 4095 * 1248 = 1.5e13.
+  // At most 3.0e6 * 4095 * 1912 = 2.3e13.
   return static_cast<std::int32_t>((std::uint64_t{reference_uv} * 4095 * samples + part / 2) / part);
 }
 
