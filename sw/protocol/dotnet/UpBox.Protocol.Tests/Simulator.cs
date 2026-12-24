@@ -21,7 +21,7 @@ public sealed class Simulator : IDisposable
 
     public Simulator(string arguments = "--port 0")
     {
-        process = Process.Start(new ProcessStartInfo(Program!, arguments) { UseShellExecute = false, RedirectStandardOutput = true })!;
+        process = Process.Start(new ProcessStartInfo(Program!, arguments) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true })!;
         string greeting = process.StandardOutput.ReadLine() ?? "";
         Match m = Regex.Match(greeting, @"socket://(127\.0\.0\.1:\d+)");
         Assert.True(m.Success, "no address in: " + greeting);
@@ -31,6 +31,9 @@ public sealed class Simulator : IDisposable
     public static string? Program { get; } = Environment.GetEnvironmentVariable("UPBOX_SIM");
 
     public string Address { get; }
+
+    /// <summary>A load or a fault, for example <c>short 2</c> (fw/sim/README.md).</summary>
+    public void Tell(string line) => process.StandardInput.WriteLine(line);
 
     public void Dispose()
     {

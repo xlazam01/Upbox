@@ -16,6 +16,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly Preferences preferences;
     private readonly Action<Theme> applyTheme;
     private readonly SettingsViewModel[] settings;
+    private readonly StatusViewModel status;
     private readonly ConsoleViewModel console;
     private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
@@ -27,8 +28,9 @@ public sealed partial class ShellViewModel : ObservableObject
         this.applyTheme = applyTheme;
         Boxes = new(connection, preferences);
         settings = [SettingsViewModel.ForRigProfile(connection), SettingsViewModel.ForBox(connection)];
+        status = new(connection);
         console = new(connection);
-        pages = [Boxes, .. settings];
+        pages = [Boxes, .. settings, status];
         IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;
@@ -143,12 +145,12 @@ public sealed partial class ShellViewModel : ObservableObject
         (Connection, IsConnectionBad) = Describe(now, connection.IsWanted);
         BoxName = Known(connection.Target) ?? Texts.UnnamedBox;
 
-        BoxStatus? status = IsConnected ? now!.Get(Polls.Status)?.Value : null;
-        bool safeMode = status != null && status.Flags.HasFlag(BoxFlags.SafeMode); // the box cannot check for 12 V then
-        bool power = status != null && status.Flags.HasFlag(BoxFlags.PowerPresent);
-        Power = status == null ? "" : power ? Texts.PowerOn : safeMode ? Texts.PowerUnknown : Texts.PowerOff;
-        IsPowerMissing = status != null && !power;
-        IsUnsaved = status != null && status.Flags.HasFlag(BoxFlags.SettingsNotSaved);
+        BoxStatus? reported = IsConnected ? now!.Get(Polls.Status)?.Value : null;
+        bool safeMode = reported != null && reported.Flags.HasFlag(BoxFlags.SafeMode); // the box cannot check for 12 V then
+        bool power = reported != null && reported.Flags.HasFlag(BoxFlags.PowerPresent);
+        Power = reported == null ? "" : power ? Texts.PowerOn : safeMode ? Texts.PowerUnknown : Texts.PowerOff;
+        IsPowerMissing = reported != null && !power;
+        IsUnsaved = reported != null && reported.Flags.HasFlag(BoxFlags.SettingsNotSaved);
 
         if (IsConnected && !wasConnected) _ = ReadNameAsync();
     }

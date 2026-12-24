@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+So far it has the window, the list of boxes, the connection, the settings editor, the status page and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
 
 | Light | Dark | Red |
 |---|---|---|
@@ -27,6 +27,18 @@ The box itself tells which settings it has, with their limits. **Settings** has 
 
 *Advanced* also shows the overcurrent limits, inrush times, dew switching frequency, acceleration, driver mode, microsteps, StallGuard threshold and servo ID. A setting that this version of the app does not know is shown by its key and can be edited too.
 
+## Status
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Status, light theme](docs/status-light.png) | ![Status, dark theme](docs/status-dark.png) | ![Status, red theme](docs/status-red.png) |
+
+Everything the box says about itself, in words: faults with their reason, all conditions, state and last error, temperatures, and why it started last. The page changes nothing in the box.
+
+- **Safe mode** has its own explanation at the top, with what still works and how to leave it.
+- After a connection loss the last values stay, with their time.
+- What a newer firmware reports and the app does not know is shown by its number.
+
 ## Console
 
 | Light | Dark | Red |
@@ -45,7 +57,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `status` and, with *Advanced* on, `console` |
 
 ## Files on this computer
 
@@ -67,6 +79,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

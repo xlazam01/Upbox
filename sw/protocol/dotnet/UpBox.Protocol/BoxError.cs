@@ -35,6 +35,9 @@ public static class BoxError
 
     public static IEnumerable<int> Codes => Texts.Keys;
 
+    /// <summary>For an answer that this library cannot read.</summary>
+    public static string NotUnderstood(string answer) => "The box gave an answer that this program does not understand: " + answer;
+
     public static string Describe(int code) =>
         Texts.TryGetValue(code, out string? text) ? text : "The box reports error " + code + ", which this program does not know. Update the program.";
 }
