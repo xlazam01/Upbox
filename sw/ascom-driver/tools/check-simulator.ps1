@@ -36,11 +36,14 @@ try {
 
     $device.Connect()
     Check 'Connect() ends with Connecting = false and Connected = true' ((Wait-Until { -not $device.Connecting }) -and $device.Connected)
-    Check 'three switches' ($device.MaxSwitch -eq 3)
+    Check 'thirteen switches' ($device.MaxSwitch -eq 13)
     $names = 0..2 | ForEach-Object { $device.GetSwitchName($_) }
     Check "names: $($names -join ', ')" (($names -join ',') -eq 'Host Output,Camera,Power Output 3')
     $states = 0..2 | ForEach-Object { $device.GetSwitch($_) }
     Check "states: $($states -join ', ')" (($states -join ',') -eq 'True,False,False')
+    $currents = 10..12 | ForEach-Object { $device.GetSwitchValue($_) }
+    Check "currents: $($currents -join ', ') A" ($currents[0] -gt 1.4 -and $currents[0] -lt 1.6 -and $currents[1] -eq 0 -and $currents[2] -eq 0)
+    Check "a current is read-only: $($device.GetSwitchName(11))" (-not $device.CanWrite(11) -and $device.GetSwitchName(11) -eq 'Camera current')
 
     foreach ($id in 1, 2) {
         Check "switch $id can be written" $device.CanWrite($id)
@@ -55,6 +58,7 @@ try {
     }
 
     $device.SetSwitch(1, $true)
+    Check 'the current of switch 1 shows while it is on' (Wait-Until { $device.GetSwitchValue(11) -gt 0.75 -and $device.GetSwitchValue(11) -lt 0.85 })
     $sim.StandardInput.WriteLine('short 2')
     Check 'a short: switch 1 reads off' (Wait-Until { -not $device.GetSwitch(1) })
     Check "a short: $($device.GetSwitchDescription(1))" ($device.GetSwitchDescription(1) -like '*short circuit*')

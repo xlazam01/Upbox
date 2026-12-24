@@ -9,9 +9,9 @@ using UpBox.Protocol;
 namespace UpBox.Ascom;
 
 /// <summary>
-/// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1. The numbers never
-/// change, because NINA sequences store a switch by its number. A protected output is read-only. An output that a fault
-/// has latched reads off, and is cleared by switching it on or off.
+/// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1, and their currents as
+/// readings. The numbers never change, because NINA sequences store a switch by its number. A protected output is
+/// read-only. An output that a fault has latched reads off, and is cleared by switching it on or off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -20,6 +20,17 @@ namespace UpBox.Ascom;
 [ComDefaultInterface(typeof(ISwitchV3))]
 public sealed class Switch : DeviceBase, ISwitchV3
 {
+    // The numbers of #293. ASCOM allows no gap, so those of later versions are listed as readings that are always 0.
+    // The Extension Module gets 30 to 39: a fourth Power Output must not become switch 3.
+    private const int OutputCount = 3;
+    private static readonly string[] Later =
+        ["Dew 1", "Dew 2", "Dew 1 automatic", "Dew 2 automatic", "Input voltage", "Input current", "Input power"];
+    private static readonly int FirstCurrent = OutputCount + Later.Length; // 10
+    private static readonly int SwitchCount = FirstCurrent + OutputCount;
+
+    // In A. More than the box can report: 23.7 A, where it takes the signal for a fault, with the highest gain setting.
+    private const double MaxCurrent = 40, CurrentStep = 0.01, UnknownCurrent = -1;
+
     // How long an output has to stay on before switching it on counts as done. On the bench a short latched 51 to 143 ms
     // after the first loss of 12 V, and the box can wait 100 ms after a clear before it switches the output on.
     private const int SteadyMs = 250;
@@ -30,7 +41,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // The slowest short on the bench latched after 2.7 s, on a 5 A power brick (#469).
     private const int WatchMs = 5000;
 
-    private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each output; also its lock
+    private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each switch; also its lock
 
     private readonly Func<long> clock;
 
@@ -44,7 +55,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     public override string Name => "UpBox Switch";
 
-    public override string Description => "UpBox Power Outputs";
+    public override string Description => "UpBox Power Outputs and their currents";
 
     public override short InterfaceVersion => 3;
 
@@ -64,36 +75,56 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     // ---------------------------------------------------------------- reading
 
-    public short MaxSwitch => (short)Box().Outputs.Count;
+    public short MaxSwitch
+    {
+        get
+        {
+            Box();
+            return (short)SwitchCount;
+        }
+    }
 
-    public string GetSwitchName(short id) => OutputSettings.Name(Box().Now, Output(id));
+    public string GetSwitchName(short id)
+    {
+        BoxSnapshot now = Checked(id).Now;
+        if (IsOutput(id)) return OutputSettings.Name(now, id + 1);
+        return IsCurrent(id) ? OutputSettings.Name(now, CurrentOf(id)) + " current" : LaterName(id);
+    }
 
+    /// <summary>NINA reads it only when it connects, and shows no unit of its own.</summary>
     public string GetSwitchDescription(short id)
     {
-        int output = Output(id);
-        var (_, now, outputs) = Box();
-        PowerOutputState state = outputs[id].State;
+        var (_, now, outputs) = Checked(id);
+        if (IsCurrent(id)) return "Current of Power Output " + CurrentOf(id) + " in A. -1: not known";
+        if (!IsOutput(id)) return LaterName(id) + ". Always 0";
+
+        int output = id + 1;
+        PowerOutputState state = Get(outputs, output).State;
         string? fault = BoxText.DescribeFault(state);
 
         // Without 12 V the state does not show a fault, and the status does not tell which one it is.
         if (state == PowerOutputState.NotAvailable && now.Get(Polls.Status)?.Value?.Faults.HasFlag(BoxStatus.FaultOf(output)) == true)
             fault = "switched off by a fault";
         return "Power Output " + output + (fault == null ? "" : ", " + fault) +
-            (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+            (OutputSettings.IsProtected(now, output) ? ", protected: it can only be switched in the Control App" : "");
     }
 
-    public bool CanWrite(short id) => !OutputSettings.IsProtected(Box().Now, Output(id));
+    public bool CanWrite(short id)
+    {
+        BoxSnapshot now = Checked(id).Now;
+        return IsOutput(id) && !OutputSettings.IsProtected(now, id + 1);
+    }
 
-    /// <summary>Whether the output has power: false too after a fault or without 12 V.</summary>
-    public bool GetSwitch(short id) => Box().Outputs[Output(id) - 1].State == PowerOutputState.On;
+    /// <summary>Whether the output has power: false too after a fault or without 12 V. For a reading, whether it is above 0.</summary>
+    public bool GetSwitch(short id) => GetSwitchValue(id) > 0;
 
-    public double GetSwitchValue(short id) => GetSwitch(id) ? 1 : 0;
+    public double GetSwitchValue(short id) => Value(Checked(id).Outputs, id);
 
-    public double MinSwitchValue(short id) => Constant(id, 0);
+    public double MinSwitchValue(short id) => Constant(id, UnknownCurrent, 0);
 
-    public double MaxSwitchValue(short id) => Constant(id, 1);
+    public double MaxSwitchValue(short id) => Constant(id, MaxCurrent, 1);
 
-    public double SwitchStep(short id) => Constant(id, 1);
+    public double SwitchStep(short id) => Constant(id, CurrentStep, 1);
 
     public override IStateValueCollection DeviceState
     {
@@ -101,12 +132,12 @@ public sealed class Switch : DeviceBase, ISwitchV3
         {
             var (_, now, outputs) = Box();
             var values = new List<IStateValue>();
-            for (short id = 0; id < outputs.Count; id++)
+            for (short id = 0; id < SwitchCount; id++)
             {
-                bool on = outputs[id].State == PowerOutputState.On;
-                values.Add(new StateValue("GetSwitch" + id, on));
-                values.Add(new StateValue("GetSwitchValue" + id, on ? 1.0 : 0.0));
-                values.Add(new StateValue("StateChangeComplete" + id, IsComplete(id + 1)));
+                double value = Value(outputs, id);
+                values.Add(new StateValue("GetSwitch" + id, value > 0));
+                values.Add(new StateValue("GetSwitchValue" + id, value));
+                values.Add(new StateValue("StateChangeComplete" + id, IsComplete(id)));
             }
 
             values.Add(new StateValue("TimeStamp", now.Get(Polls.PowerOutputs)!.Time.UtcDateTime));
@@ -114,19 +145,44 @@ public sealed class Switch : DeviceBase, ISwitchV3
         }
     }
 
-    /// <summary>The Power Output behind a switch, counted from 1 as in the protocol and on the box.</summary>
-    private int Output(short id)
+    private static bool IsOutput(short id) => id < OutputCount;
+
+    private static bool IsCurrent(short id) => id >= FirstCurrent;
+
+    /// <summary>The Power Output that a current belongs to, counted from 1 as in the protocol and on the box.</summary>
+    private static int CurrentOf(short id) => id - FirstCurrent + 1;
+
+    private static string LaterName(short id) => Later[id - OutputCount] + " (not in this version)";
+
+    private static double Value(IReadOnlyList<PowerOutput> outputs, short id)
     {
-        int count = Box().Outputs.Count;
-        if (id < 0 || id >= count)
-            throw new InvalidValueException("Switch number", id.ToString(), "0 to " + (count - 1));
-        return id + 1;
+        if (IsOutput(id)) return Get(outputs, id + 1).State == PowerOutputState.On ? 1 : 0;
+        return IsCurrent(id) ? Current(Get(outputs, CurrentOf(id))) : 0;
     }
 
-    private double Constant(short id, double value)
+    private static double Current(PowerOutput output) =>
+        output.State == PowerOutputState.NotAvailable ? 0 // the box sends no current without 12 V
+        : output.Current is { } milliamps ? (double)Math.Round(milliamps / 1000m, 2, MidpointRounding.AwayFromZero)
+        : output.State is PowerOutputState.Off or PowerOutputState.Overcurrent or PowerOutputState.SwitchFault ? 0
+        : UnknownCurrent;
+
+    /// <summary>An output that the box does not report has a state that says nothing.</summary>
+    private static PowerOutput Get(IReadOnlyList<PowerOutput> outputs, int output) =>
+        output <= outputs.Count ? outputs[output - 1] : new((PowerOutputState)(-1), null);
+
+    /// <exception cref="InvalidValueException">There is no such switch.</exception>
+    private (BoxSession Session, BoxSnapshot Now, IReadOnlyList<PowerOutput> Outputs) Checked(short id)
     {
-        Output(id);
-        return value;
+        var box = Box();
+        if (id < 0 || id >= SwitchCount)
+            throw new InvalidValueException("Switch number", id.ToString(), "0 to " + (SwitchCount - 1));
+        return box;
+    }
+
+    private double Constant(short id, double current, double other)
+    {
+        Checked(id);
+        return IsCurrent(id) ? current : other;
     }
 
     // ---------------------------------------------------------------- switching
@@ -138,7 +194,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// <summary>The names belong to the Rig Profile, which is edited in the Control App.</summary>
     public void SetSwitchName(short id, string name)
     {
-        Output(id);
+        Checked(id);
         throw new MethodNotImplementedException(nameof(SetSwitchName));
     }
 
@@ -151,8 +207,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
     public bool StateChangeComplete(short id)
     {
         Task? change;
-        int output = Output(id);
-        lock (changes) changes.TryGetValue(output, out change);
+        Checked(id);
+        lock (changes) changes.TryGetValue(id, out change);
         if (change is not { IsCompleted: true }) return change == null;
         change.GetAwaiter().GetResult(); // throws what went wrong
         return true;
@@ -161,18 +217,18 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// <summary>A command on its way to the box cannot be called back.</summary>
     public void CancelAsync(short id)
     {
-        Output(id);
+        Checked(id);
         throw new MethodNotImplementedException(nameof(CancelAsync));
     }
 
-    private bool IsComplete(int output)
+    private bool IsComplete(short id)
     {
-        lock (changes) return !changes.TryGetValue(output, out Task change) || change.IsCompleted;
+        lock (changes) return !changes.TryGetValue(id, out Task change) || change.IsCompleted;
     }
 
     private void Start(short id, Func<Task> change)
     {
-        lock (changes) changes[Output(id)] = change();
+        lock (changes) changes[id] = change();
     }
 
     private Task Change(string method, short id, double value)
@@ -190,7 +246,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private void CheckWritable(string method, short id)
     {
-        if (!CanWrite(id)) throw new MethodNotImplementedException(method + " for the protected Power Output " + (id + 1));
+        if (!CanWrite(id))
+            throw new MethodNotImplementedException(method + (IsOutput(id) ? " for the protected Power Output " + (id + 1) : " for switch " + id + ", which is read-only"));
     }
 
     private async Task SwitchAsync(BoxSession session, int output, bool on)

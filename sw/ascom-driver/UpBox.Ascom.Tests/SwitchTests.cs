@@ -103,7 +103,7 @@ public sealed class SwitchTests : IDisposable
         hold.Set();
         Eventually(() => !device.Connecting);
         Assert.True(device.Connected);
-        Assert.Equal(3, device.MaxSwitch);
+        Assert.Equal(13, device.MaxSwitch);
 
         device.Disconnect();
         Assert.False(device.Connected);
@@ -179,7 +179,7 @@ public sealed class SwitchTests : IDisposable
         fake.Answers[":51,po.2.name#"] = "Camera";
         ISwitchV3 device = Connected();
 
-        Assert.Equal(["Host Output", "Camera", "Power Output 3"], Enumerable.Range(0, device.MaxSwitch).Select(id => device.GetSwitchName((short)id)));
+        Assert.Equal(["Host Output", "Camera", "Power Output 3"], Enumerable.Range(0, 3).Select(id => device.GetSwitchName((short)id)));
         Assert.Contains("Power Output 2", device.GetSwitchDescription(1));
         for (short id = 0; id < 3; id++)
         {
@@ -207,9 +207,119 @@ public sealed class SwitchTests : IDisposable
         Assert.Equal(on ? 1 : 0, device.GetSwitchValue(1));
     }
 
+    /// <summary>
+    /// Programs store these numbers. A row may get its real name with the issue that builds it, and new ones go to the
+    /// end, but no number may ever get another meaning (#293).
+    /// </summary>
+    [Fact]
+    public void A_switch_number_never_changes_its_meaning()
+    {
+        ISwitchV3 device = Connected();
+
+        Assert.Equal(
+            [
+                "Host Output", "Power Output 2", "Power Output 3",
+                "Dew 1 (not in this version)", "Dew 2 (not in this version)",
+                "Dew 1 automatic (not in this version)", "Dew 2 automatic (not in this version)",
+                "Input voltage (not in this version)", "Input current (not in this version)", "Input power (not in this version)",
+                "Host Output current", "Power Output 2 current", "Power Output 3 current",
+            ],
+            Enumerable.Range(0, device.MaxSwitch).Select(id => device.GetSwitchName((short)id)));
+    }
+
+    [Theory]
+    [InlineData("P,3,1,1500,1,803,1,20", 1.5, 0.8, 0.02)]
+    [InlineData("P,3,1,4995,1,1525,1,4", 5, 1.53, 0)] // to 0.01 A
+    [InlineData("P,3,1,0,0,0,2,0", 0, 0, 0)] // on without a load, off, latched
+    [InlineData("P,3,4,,4,,3,0", 0, 0, 0)] // no 12 V, latched by the switch
+    [InlineData("P,3,1,,0,,2,", -1, 0, 0)] // on, but not measured
+    [InlineData("P,3,9,,9,120,1,100", -1, 0.12, 0.1)] // a state of newer firmware
+    [InlineData("P,4,1,100,1,200,1,300,1,400", 0.1, 0.2, 0.3)] // the Extension Module has numbers of its own
+    [InlineData("P,2,1,100,1,200", 0.1, 0.2, -1)] // one output less than there should be
+    public void The_current_of_each_output_is_a_reading_in_A(string answer, double first, double second, double third)
+    {
+        fake.Answers[":60#"] = answer;
+        ISwitchV3 device = Connected();
+
+        Assert.Equal(13, device.MaxSwitch);
+        Assert.Equal([first, second, third], new short[] { 10, 11, 12 }.Select(device.GetSwitchValue));
+        Assert.Equal([first > 0, second > 0, third > 0], new short[] { 10, 11, 12 }.Select(device.GetSwitch));
+    }
+
+    [Fact]
+    public void A_current_follows_its_output_while_connected()
+    {
+        fake.Answers[":60#"] = "P,3,1,1500,1,800,0,0";
+        ISwitchV3 device = Connected();
+        Assert.Equal(0.8, device.GetSwitchValue(11));
+
+        fake.Answers[":60#"] = "P,3,1,1500,1,1250,0,0";
+        Eventually(() => device.GetSwitchValue(11) == 1.25);
+        fake.Answers[":60#"] = "P,3,1,1500,0,0,0,0";
+        Eventually(() => device.GetSwitchValue(11) == 0);
+    }
+
+    [Fact]
+    public void A_current_has_the_name_of_its_output_and_tells_its_unit()
+    {
+        fake.Answers[":51,po.2.name#"] = "Camera";
+        ISwitchV3 device = Connected();
+
+        Assert.Equal("Camera current", device.GetSwitchName(11));
+        // NINA reads the description only when it connects, so it says what -1 means also while the current is known.
+        Assert.Equal("Current of Power Output 2 in A. -1: not known", device.GetSwitchDescription(11));
+        Assert.Equal(-1, device.MinSwitchValue(11));
+        Assert.Equal(40, device.MaxSwitchValue(11));
+        Assert.Equal(0.01, device.SwitchStep(11));
+
+        fake.Answers[":51,po.2.name#"] = "USB hub";
+        Eventually(() => device.GetSwitchName(11) == "USB hub current");
+    }
+
+    [Fact]
+    public void A_number_kept_for_later_reads_0()
+    {
+        fake.Answers[":60#"] = "P,3,1,1500,1,800,1,300";
+        ISwitchV3 device = Connected();
+
+        for (short id = 3; id <= 9; id++)
+        {
+            Assert.Equal(0, device.GetSwitchValue(id));
+            Assert.False(device.GetSwitch(id));
+            Assert.Equal(0, device.MinSwitchValue(id));
+            Assert.Equal(1, device.MaxSwitchValue(id));
+            Assert.Equal(1, device.SwitchStep(id));
+            Assert.Contains("not in this version", device.GetSwitchDescription(id));
+        }
+    }
+
+    [Fact]
+    public void Only_the_outputs_can_be_written()
+    {
+        fake.Answers[":51,po.1.protect#"] = "0";
+        ISwitchV3 device = Connected();
+
+        Assert.Equal([0, 1, 2], Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id)));
+        for (short i = 3; i < device.MaxSwitch; i++)
+        {
+            short id = i;
+            Assert.False(device.CanAsync(id));
+            Assert.True(device.StateChangeComplete(id));
+            Action[] calls =
+            [
+                () => device.SetSwitch(id, true), () => device.SetSwitchValue(id, 0), () => device.SetSwitchName(id, "x"),
+                () => device.SetAsync(id, false), () => device.SetAsyncValue(id, 0), () => device.CancelAsync(id),
+            ];
+            Assert.All(calls, call => Assert.Throws<MethodNotImplementedException>(call));
+            Assert.True(device.StateChangeComplete(id));
+        }
+
+        Assert.Empty(Switching);
+    }
+
     [Theory]
     [InlineData(-1)]
-    [InlineData(3)]
+    [InlineData(13)]
     public void A_switch_that_does_not_exist_is_an_invalid_value(short id)
     {
         ISwitchV3 device = Connected();
@@ -228,11 +338,16 @@ public sealed class SwitchTests : IDisposable
     [Fact]
     public void DeviceState_has_all_switches_and_the_time()
     {
+        fake.Answers[":60#"] = "P,3,1,1500,0,0,0,0";
         ISwitchV3 device = Connected();
 
         Dictionary<string, object> state = ((System.Collections.IEnumerable)device.DeviceState).Cast<IStateValue>().ToDictionary(v => v.Name, v => v.Value);
 
-        Assert.Equal(3 * 3 + 1, state.Count);
+        Assert.Equal(13 * 3 + 1, state.Count);
+        Assert.Equal(1.5, state["GetSwitchValue10"]);
+        Assert.Equal(true, state["GetSwitch10"]);
+        Assert.Equal(0.0, state["GetSwitchValue3"]);
+        Assert.Equal(true, state["StateChangeComplete12"]);
         Assert.Equal(true, state["GetSwitch0"]);
         Assert.Equal(0.0, state["GetSwitchValue2"]);
         Assert.Equal(true, state["StateChangeComplete1"]);
@@ -796,7 +911,7 @@ public sealed class SwitchTests : IDisposable
         ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
         device.Connected = true;
 
-        Assert.Equal(3, device.MaxSwitch);
+        Assert.Equal(13, device.MaxSwitch);
         Assert.Equal("Host Output", device.GetSwitchName(0));
         Assert.True(device.GetSwitch(0));
         Assert.False(device.CanWrite(0));
@@ -812,5 +927,23 @@ public sealed class SwitchTests : IDisposable
         }
 
         Assert.True(device.GetSwitch(0));
+    }
+
+    [SimulatorFact]
+    public void The_simulator_shows_the_current_of_an_output_while_it_is_on()
+    {
+        using var simulator = new Simulator();
+        ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
+        device.Connected = true;
+        Eventually(() => device.GetSwitchValue(10) is > 1.4 and < 1.6); // the loads of fw/sim/README.md
+        Assert.Equal(0, device.GetSwitchValue(11));
+
+        device.SetSwitch(1, true);
+        Eventually(() => device.GetSwitchValue(11) is > 0.75 and < 0.85);
+        simulator.Tell("load 2 2000");
+        Eventually(() => device.GetSwitchValue(11) is > 1.9 and < 2.1);
+
+        device.SetSwitch(1, false);
+        Assert.Equal(0, device.GetSwitchValue(11));
     }
 }
