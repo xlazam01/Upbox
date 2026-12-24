@@ -43,6 +43,18 @@ def lines(sim, box, *texts):
     until(lambda: box.do(":60#").startswith(f"P,3,1,{ma},"))
 
 
+def errors(sim, *texts):
+    """What the simulator reports for these lines. Needs no Host: a line it does not know comes last."""
+    for text in (*texts, "end-of-lines"):
+        sim.line(text)
+    got = ""
+    while "end-of-lines" not in got:
+        line = sim.process.stderr.readline()
+        assert line, "the simulator ended"
+        got += line
+    return got
+
+
 def is_open(box):
     try:
         box.serial.write(b":25#")
@@ -401,6 +413,43 @@ def test_the_link_of_a_killed_simulator_is_replaced_and_a_file_is_not(start, pro
     r = subprocess.run([program, "--port", "0", "--pty", str(file)], capture_output=True, text=True, timeout=10)
     assert r.returncode == 1 and "not a link to a terminal" in r.stderr
     assert file.read_text() == "mine"
+
+
+@linux
+def test_a_link_in_use_is_refused(terminal, program):
+    sim, link = terminal
+    target = os.readlink(link)
+    r = subprocess.run([program, "--port", "0", "--pty", link], capture_output=True, text=True, timeout=10,
+                       stdin=subprocess.DEVNULL)
+    assert r.returncode == 1 and "in use" in r.stderr
+    assert os.readlink(link) == target
+    with UpBox(link) as box:
+        assert box.do(":25#") == "OK"
+
+
+@linux
+def test_a_link_taken_while_unplugged_stays_with_its_new_owner(terminal, start):
+    first, link = terminal
+    errors(first, "unplug")
+    assert not os.path.lexists(link)
+    start("--pty", link)
+    target = os.readlink(link)
+    assert "in use" in errors(first, "replug", "unplug", "replug", "powercut")
+    assert os.readlink(link) == target
+    with UpBox(link) as box:
+        assert box.do(":25#") == "OK"
+
+
+@linux
+def test_unplug_leaves_a_link_that_is_not_its_own(terminal):
+    sim, link = terminal
+    master, other = os.openpty()
+    os.unlink(link)
+    os.symlink(os.ttyname(other), link)
+    errors(sim, "unplug")
+    assert os.readlink(link) == os.ttyname(other)
+    os.close(master)
+    os.close(other)
 
 
 @linux

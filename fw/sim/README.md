@@ -16,7 +16,7 @@ This needs a C++17 compiler as `g++` on the PATH: the one of the distribution on
 | `--port N` | TCP port, 8732 by default. `0` picks a free one; the first line of output tells which |
 | `--eeprom FILE` | Keeps the stored settings in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
 | `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay` |
-| `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox` |
+| `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox`. A link whose terminal still exists is in use and is refused; one that a killed simulator left is replaced |
 
 Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with the same file is the next power-on.
 
@@ -56,7 +56,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `silent` | Commands still run, but no answer comes. `silent off` ends it |
 | `garbage` | Every byte of an answer except the `#` has its top bit set. `garbage off` ends it |
 | `nohash` | Answers come without the `#`. `nohash off` ends it |
-| `delay <ms>` | Every answer comes so much later, 0 to 60000 ms. `delay 0` ends it |
+| `delay <ms>` | Every answer comes so much later, 0 to 60000 ms. `delay 0` ends it. A restart (`:22#`, `:31#`) sends the waiting answers at once |
 | `unplug`, `replug` | The USB cable. While it is out, a TCP connection is closed at once and the pseudo terminal is gone. With 12 V the box goes on; with neither it is off, and starts again with the first of them |
 | `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
