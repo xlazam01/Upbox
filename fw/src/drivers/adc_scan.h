@@ -16,7 +16,10 @@ constexpr std::uint8_t kMcuTemperature = 12;  // the channel of the MCU's temper
 // does not run or does not include the channel.
 bool read_uv(std::uint8_t channel, std::int32_t& uv);
 
-// The supply of the MCU over the same time, in mV: VREF+, which hangs on VDDA through a ferrite.
+// False in the first 44 ms after start(), while part of the ring is still empty.
+bool filled();
+
+// The supply of the MCU over the same time, in mV: VREF+, which hangs on VDDA through a ferrite. False until filled().
 bool read_supply_mv(std::int32_t& mv);
 
 // As read_uv(), over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent.

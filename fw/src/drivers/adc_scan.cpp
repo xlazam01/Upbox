@@ -180,11 +180,12 @@ bool start() {
 
 bool read_uv(std::uint8_t channel, std::int32_t& uv) { return read(channel, 0, kScans, uv); }
 
+// The ring starts with zeros, and VREFINT never reads 0.
+bool filled() { return ring[kScans - 1][kReference] != 0; }
+
 bool read_supply_mv(std::int32_t& mv) {
-  if (!running()) return false;
-  const std::uint32_t reference_sum = sum(kReference, 0, kScans);
-  if (reference_sum == 0) return false;
-  mv = adc_supply_mv(reference_sum, kScans * 4, reference_uv);
+  if (!running() || !filled()) return false;
+  mv = adc_supply_mv(sum(kReference, 0, kScans), kScans * 4, reference_uv);
   return true;
 }
 

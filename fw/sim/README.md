@@ -39,7 +39,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - Each Power Output has a load: 1500, 800 and 300 mA while it is on, times its gain `cal.po.n`. A line on standard input changes it, see below.
 - The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
-- The input current of `:63#` is 15 mA for the box itself and the loads of the outputs that are on, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box, by nothing at the default 25 °C and `cal.in.temp`.
+- The input current of `:63#` is 15 mA for the box itself and the loads of the outputs that are on, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
 - 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
