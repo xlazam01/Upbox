@@ -338,6 +338,76 @@ public class ProfileLoadTests
         }
     }
 
+    /// <summary>The next question is due while a slow folder is read.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)] // the page is opened again, instead of the button
+    public async Task A_slow_folder_does_not_end_the_question_about_a_load_without_an_answer(bool isOpenedAgain)
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            var folderAnswers = new TaskCompletionSource();
+            page.ListFolder = async library =>
+            {
+                await folderAnswers.Task;
+                return library.List();
+            };
+            if (isOpenedAgain)
+            {
+                rig.Shell.SelectedPage = rig.Shell.Pages[0];
+                rig.Shell.SelectedPage = page;
+            }
+            else _ = page.ReadAgainCommand.ExecuteAsync(null);
+            await Task.Delay(4000); // longer than the wait for the next question
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            folderAnswers.SetResult();
+            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_late_answer_about_a_load_does_not_show_the_profile_of_a_box_that_is_not_chosen_any_more()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            using var gone = new ManualResetEventSlim();
+            box.Swallows = c =>
+            {
+                if (c == ":57#") gone.Wait(5000); // the answer comes after the user has disconnected
+                return false;
+            };
+            int before = box.Received.Count(c => c == ":57#");
+            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question");
+            Task closed = rig.Link.Disconnect();
+            gone.Set();
+            await closed;
+            await Task.Delay(300); // what the answer brings to the UI thread
+            Assert.Equal(ProfileTexts.NeedsBox, page.ActiveText);
+        }
+    }
+
+    /// <summary>The page has asked once which profile the box has, and the box did not tell.</summary>
+    private static async Task LoadWithoutAnAnswer(Rig rig, ProfilesViewModel page, ScriptedBox box, string commit)
+    {
+        await Do(rig, page, ProfileTexts.Load);
+        box.Swallows = c =>
+        {
+            if (c == commit) box.Answers[":57#"] = "ERR,8";
+            return c == commit;
+        };
+        await page.ConfirmLoadCommand.ExecuteAsync(null);
+        Assert.Equal(ProfileTexts.LoadNotTold, page.Result);
+    }
+
     /// <summary>What the user does meanwhile keeps its own result until the box has told.</summary>
     [AvaloniaFact]
     public async Task A_question_that_fails_again_does_not_replace_the_result_of_another_action()
@@ -347,13 +417,7 @@ public class ProfileLoadTests
         (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
         await using (rig)
         {
-            await Do(rig, page, ProfileTexts.Load);
-            box.Swallows = c =>
-            {
-                if (c == commit) box.Answers[":57#"] = "ERR,8";
-                return c == commit;
-            };
-            await page.ConfirmLoadCommand.ExecuteAsync(null);
+            await LoadWithoutAnAnswer(rig, page, box, commit);
             page.Selected!.Notes = "new";
             await page.SaveNotesCommand.ExecuteAsync(null);
             string said = page.Result;

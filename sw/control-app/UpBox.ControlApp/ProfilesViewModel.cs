@@ -83,6 +83,9 @@ public sealed partial class ProfilesViewModel : Page
     [NotifyCanExecuteChangedFor(nameof(LoadCommand), nameof(UpdateCommand), nameof(RenameCommand), nameof(DuplicateCommand), nameof(SaveNotesCommand), nameof(CompareCommand))]
     public partial ProfileEntry? Selected { get; set; }
 
+    /// <summary>Reads the folder in the background. A test can make it slow, as a network folder is.</summary>
+    public Func<ProfileLibrary, Task<IReadOnlyList<ProfileFile>>> ListFolder { get; set; } = library => Task.Run(library.List);
+
     /// <summary>Which profile the box runs with.</summary>
     [ObservableProperty]
     public partial string ActiveText { get; private set; } = "";
@@ -159,7 +162,7 @@ public sealed partial class ProfilesViewModel : Page
     {
         isOpen = mustRead = true;
         AskActive();
-        _ = ReadAsync();
+        _ = ReadAndSettleAsync();
     }
 
     public override void Closed() => isOpen = false;
@@ -256,7 +259,14 @@ public sealed partial class ProfilesViewModel : Page
     private Task ReadAgainAsync()
     {
         (Result, IsResultBad, mustRead) = ("", false, true);
-        return ReadAsync();
+        return ReadAndSettleAsync();
+    }
+
+    /// <summary>The question about a load can have been due while the folder was read.</summary>
+    private async Task ReadAndSettleAsync()
+    {
+        await ReadAsync();
+        await SettleLoadAsync(isAfterAction: true);
     }
 
     private async Task ReadAsync()
@@ -265,7 +275,7 @@ public sealed partial class ProfilesViewModel : Page
         {
             mustRead = false;
             IsBusy = true;
-            try { Show(await Task.Run(library.List)); }
+            try { Show(await ListFolder(library)); }
             catch (Exception e) // no such folder, or no right to see it
             {
                 Selected = null;
@@ -387,8 +397,7 @@ public sealed partial class ProfilesViewModel : Page
         finally { IsBusy = false; }
 
         mustRead = true; // also after a failure, which can come from a change of the file
-        await ReadAsync();
-        await SettleLoadAsync(isAfterAction: true);
+        await ReadAndSettleAsync();
     }
 
     private void Done(string result, string forLog)
@@ -641,7 +650,7 @@ public sealed partial class ProfilesViewModel : Page
         if (unsure != null) return; // of a newer load
         if (now.Value is { } active)
         {
-            ShowActive(now); // the line above the list can have failed too
+            if (IsConnected && connection.Target == load.Target) ShowActive(now); // the line above the list can have failed too
             bool? isTaken = load.Plan.IsTaken(active);
             log.Write("Rig Profiles, the load without an answer " + isTaken switch { true => "was carried out", false => "was not carried out", _ => "cannot be settled" });
             if (isTaken == true)
