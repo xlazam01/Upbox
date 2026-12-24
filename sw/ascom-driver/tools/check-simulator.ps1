@@ -99,9 +99,9 @@ try {
     $second.Connected = $false
     Remove-Device $second
     Check 'the protected switch 0 is still on' $device.GetSwitch(0)
-    Check 'GetSwitch(3) throws InvalidValue' ((Get-ErrorCode { $device.GetSwitch(3) }) -eq $invalidValue)
+    Check 'GetSwitch(13) throws InvalidValue' ((Get-ErrorCode { $device.GetSwitch(13) }) -eq $invalidValue)
     $state = @($device.DeviceState | ForEach-Object { $_.Name })
-    Check "DeviceState has $($state.Count) values" ($state.Count -eq 10 -and $state -contains 'GetSwitch2' -and $state -contains 'TimeStamp')
+    Check "DeviceState has $($state.Count) values" ($state.Count -eq 40 -and $state -contains 'GetSwitch12' -and $state -contains 'TimeStamp')
 
     $device.Disconnect()
     Check 'Disconnect() ends with Connected = false' ((Wait-Until { -not $device.Connecting }) -and -not $device.Connected)
