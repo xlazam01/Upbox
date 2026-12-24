@@ -59,6 +59,18 @@ void test_a_probe_that_is_plugged_in_or_out_has_none() {
   TEST_ASSERT_EQUAL_INT32(250, read({8192, 8150, 8240}));  // noise
 }
 
+// The input settles with 0.5 ms, so one of the two pauses can catch it on the way (bench, 2026-12-24: 3 °C off).
+void test_a_probe_that_still_settles_has_none_or_is_close() {
+  for (int before = 568; before <= 15986; ++before) {  // the pause on the way, then one with the probe at 25 °C
+    const auto b = static_cast<std::uint16_t>(before);
+    const std::uint16_t lowest = b < 8192 ? b : 8192, highest = b < 8192 ? 8192 : b;
+    const std::int32_t t = read({static_cast<std::uint16_t>((b + 8192) / 2), lowest, highest});
+    if (t != kNone) TEST_ASSERT_INT32_WITHIN(11, 250, t);  // 1 °C and the rounding
+  }
+  TEST_ASSERT_EQUAL_INT32(kNone, read({8492, 8192, 8740}));  // 3 °C
+  TEST_ASSERT_EQUAL_INT32(kNone, read({8000, 7650, 8192}));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_values_of_the_calculation);
@@ -66,5 +78,6 @@ int main() {
   RUN_TEST(test_the_ends_of_the_range);
   RUN_TEST(test_open_and_shorted);
   RUN_TEST(test_a_probe_that_is_plugged_in_or_out_has_none);
+  RUN_TEST(test_a_probe_that_still_settles_has_none_or_is_close);
   return UNITY_END();
 }

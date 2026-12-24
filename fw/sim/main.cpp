@@ -193,11 +193,11 @@ class SimOutputs final : public upbox::PowerOutputPort {
   std::optional<std::uint16_t> memory_;
 };
 
-// The INA226 and the inside air. The input carries what the outputs draw and the box itself, and its copper stays as
-// warm as at the calibration.
+// The INA226. The input carries what the outputs draw and the box itself.
 class SimInputSensors final : public upbox::InputPort {
  public:
-  SimInputSensors(const Input& input, const SimOutputs& outputs) : input_(input), outputs_(outputs) {}
+  SimInputSensors(const Input& input, const SimOutputs& outputs, const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
     const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() : 0;
@@ -207,7 +207,9 @@ class SimInputSensors final : public upbox::InputPort {
     return true;
   }
   bool inside_air(std::int32_t& tenths) const override {
-    tenths = 250;
+    upbox::InsideAir air;
+    if (!air_.read(air)) return false;
+    tenths = air.temperature;
     return true;
   }
 
@@ -215,6 +217,7 @@ class SimInputSensors final : public upbox::InputPort {
   static constexpr std::int32_t kIdleMa = 15;
   const Input& input_;
   const SimOutputs& outputs_;
+  const upbox::InsideAirReader& air_;
 };
 
 // Lines on standard input. A thread waits for them, and the main loop takes one in each millisecond of the box.
@@ -248,27 +251,26 @@ struct Sensors {
     double celsius, humidity;
   };
   std::optional<Air> ambient;
+  std::optional<Air> inside = Air{25, 40};
+  double mcu = 35;
   std::optional<double> probes[kProbes];
 };
 
-// The Ambient Sensor: an SHT40 that answers as long as it is plugged in. Its supply comes from USB or 12 V, so it is
-// there whenever the box runs.
-class SimAmbient final : public upbox::AmbientPort {
+// An SHT40 that answers as long as it is there. Both return whether it did.
+class SimSht40 {
  public:
-  explicit SimAmbient(const Sensors& sensors) : sensors_(sensors) {}
+  explicit SimSht40(const std::optional<Sensors::Air>& air) : air_(air) {}
 
-  void switch_on() override { ok_ = true; }
-  void measure() override {
-    ok_ = sensors_.ambient.has_value();
-    if (ok_) measured_ = *sensors_.ambient;
+  bool measure() {
+    if (air_) measured_ = *air_;
+    return air_.has_value();
   }
-  void receive(std::uint8_t data[upbox::sht40::kResultSize]) override {
-    ok_ = sensors_.ambient.has_value();
-    if (!ok_) return;
+  bool receive(std::uint8_t data[upbox::sht40::kResultSize]) const {
+    if (!air_) return false;
     encode((measured_.celsius + 45) / 175, data);
     encode((measured_.humidity + 6) / 125, data + 3);
+    return true;
   }
-  State state() override { return ok_ ? State::kDone : State::kFailed; }
 
  private:
   static void encode(double part, std::uint8_t data[3]) {
@@ -278,9 +280,56 @@ class SimAmbient final : public upbox::AmbientPort {
     data[2] = upbox::sht40::checksum(data[0], data[1]);
   }
 
-  const Sensors& sensors_;
+  const std::optional<Sensors::Air>& air_;
   Sensors::Air measured_ = {};
+};
+
+// The Ambient Sensor. Its supply comes from USB or 12 V, so it is there whenever the box runs.
+class SimAmbient final : public upbox::AmbientPort {
+ public:
+  explicit SimAmbient(const Sensors& sensors) : sensor_(sensors.ambient) {}
+
+  void switch_on() override { ok_ = true; }
+  void measure() override { ok_ = sensor_.measure(); }
+  void receive(std::uint8_t data[upbox::sht40::kResultSize]) override { ok_ = sensor_.receive(data); }
+  State state() override { return ok_ ? State::kDone : State::kFailed; }
+
+ private:
+  SimSht40 sensor_;
   bool ok_ = false;
+};
+
+class SimInsideAir final : public upbox::InsideAirPort {
+ public:
+  explicit SimInsideAir(const Sensors& sensors) : sensor_(sensors.inside) {}
+
+  void measure() override { ok_ = sensor_.measure(); }
+  void receive(std::uint8_t data[upbox::sht40::kResultSize]) override { ok_ = sensor_.receive(data); }
+  State state() override { return ok_ ? State::kDone : State::kFailed; }
+
+ private:
+  SimSht40 sensor_;
+  bool ok_ = false;
+};
+
+// The MCU measures itself through the functions of the box, with typical factory readings.
+class SimMcu final : public upbox::McuPort {
+ public:
+  explicit SimMcu(const Sensors& sensors) : sensors_(sensors) {}
+
+  bool temperature(std::int32_t& tenths) const override {
+    constexpr std::uint16_t kAt30 = 1037, kAt130 = 1378;
+    const double at_30 = upbox::adc_reference_uv(kAt30), at_130 = upbox::adc_reference_uv(kAt130);
+    const double uv = at_30 + (sensors_.mcu - 30) / 100 * (at_130 - at_30);
+    return upbox::mcu_temperature(static_cast<std::int32_t>(std::lround(uv)), kAt30, kAt130, tenths);
+  }
+  bool supply(std::int32_t& mv) const override {
+    mv = 3300;
+    return true;
+  }
+
+ private:
+  const Sensors& sensors_;
 };
 
 // The inputs of the Dew Probes, with nominal NTCs.
@@ -312,11 +361,12 @@ class Box {
   sim::TcpPort port;
   sim::LinkFaults link{port};
   SimOutputs outputs{clock, input};
-  SimInputSensors input_sensors{input, outputs};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
   SimProbes probes{sensors};
+  SimInsideAir inside{sensors};
+  SimMcu mcu{sensors};
 
   // USB and 12 V both supply the logic. Without either the box is off.
   bool supplied() const { return port.plugged() || input.present(); }
@@ -373,12 +423,14 @@ class Box {
       if (both || w[1] == "a") kept = eeprom.damage(0);
       if (both || w[1] == "b") kept = eeprom.damage(1) && kept;
       if (!kept) std::fputs("the EEPROM file cannot be written\n", stderr);
-    } else if (name == "ambient" && given == 1 && w[1] == "none") {
-      sensors.ambient.reset();
-    } else if (name == "ambient" && given == 2) {
-      Sensors::Air air;
-      if (!number(w[1], -40.0, 125.0, air.celsius) || !number(w[2], 0.0, 100.0, air.humidity)) return false;
-      sensors.ambient = air;
+    } else if (name == "ambient") {
+      return set_air(w, sensors.ambient);
+    } else if (name == "inside") {
+      return set_air(w, sensors.inside);
+    } else if (name == "mcu" && given == 1) {
+      double celsius;
+      if (!number(w[1], -40.0, 125.0, celsius)) return false;
+      sensors.mcu = celsius;
     } else if (name == "probe" && given == 2) {
       int probe;
       double celsius;
@@ -415,6 +467,17 @@ class Box {
     value = static_cast<int>(v);
     return *end == '\0' && v >= low && v <= high;
   }
+  // The word with temperature and humidity, or with `none`.
+  static bool set_air(const std::vector<std::string>& w, std::optional<Sensors::Air>& to) {
+    if (w.size() == 2 && w[1] == "none") {
+      to.reset();
+      return true;
+    }
+    Sensors::Air air;
+    if (w.size() != 3 || !number(w[1], -40.0, 125.0, air.celsius) || !number(w[2], 0.0, 100.0, air.humidity)) return false;
+    to = air;
+    return true;
+  }
   // The word alone, or with `off`.
   static bool set_flag(const std::vector<std::string>& w, bool& flag) {
     if (w.size() > 2 || (w.size() == 2 && w[1] != "off")) return false;
@@ -432,7 +495,8 @@ int usage(const char* program) {
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
-               "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none\n",
+               "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
+               "  inside <t> <rh>, inside none, mcu <t>\n",
                program, static_cast<unsigned>(kDefaultPort), kMaxSpeed);
   return 2;
 }
@@ -493,6 +557,8 @@ int main(int argc, char** argv) {
     if (line && !box.run(*line)) std::fprintf(stderr, "not understood: %s\n", line->c_str());
   };
   std::optional<upbox::AmbientReader> ambient;
+  std::optional<upbox::InsideAirReader> inside_air;
+  std::optional<SimInputSensors> input_sensors;
   std::optional<upbox::Control> control;
   while (true) {
     while (!box.supplied()) {
@@ -502,7 +568,10 @@ int main(int argc, char** argv) {
     box.board.started();
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
-    control.emplace(box.eeprom, box.outputs, box.input_sensors, *ambient, box.probes, box.link, box.board);
+    inside_air.emplace(box.inside);
+    input_sensors.emplace(box.input, box.outputs, *inside_air);
+    control.emplace(box.eeprom, box.outputs, *input_sensors, *ambient, box.probes, *inside_air, box.mcu, box.link,
+                    box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
@@ -511,6 +580,7 @@ int main(int argc, char** argv) {
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
+        inside_air->poll(box.clock.now_ms(), true);
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }

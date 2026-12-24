@@ -102,7 +102,7 @@ S,<state>,<error>,<flags>,<faults>#
 | 5 | safe mode | | 12 | fan |
 | 6 | settings changed but not saved | | 13 | input latched off |
 | 7 | active profile changed since it was loaded | | 14–16 | Stepper Channel 1–3 driver |
-| 8 | temperature warning (inside air, MCU or driver) | | 17 | servo not answering or in error |
+| 8 | temperature warning (inside air or motor driver) | | 17 | servo not answering or in error |
 | 9 | crystal not running | | | |
 
 ### Housekeeping (`:40#`)
@@ -112,6 +112,8 @@ H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,
 ```
 
 The first six fields are the family's; the two 5 V fields are empty. Driver temperatures are the TMC2209 classes: `0` below 120 °C, else `120`, `143`, `150` or `157`. `warnings` is hex: bit 1 driver overtemperature prewarning, bit 2 a driver was reset and set up again, bit 3 crystal not running, bit 4 inside air above its limit.
+
+The inside air is measured every 5 s. Its fields are empty while its sensor does not answer, and in safe mode; it then gives no warning. Its limit is `box.warn_temp`: a warmer air sets bit 4 and status flag 8 with the next reading, and a changed limit counts at once. Firmware that does not read the motor drivers yet leaves their fields empty. The MCU has no limit, so its temperature sets no flag (MartinLaza, 2026-12-24, #342: "Inside air only").
 
 ## 4. Settings and profiles (50–59)
 
@@ -171,7 +173,7 @@ The first six fields are the family's; the two 5 V fields are empty. Driver temp
 - **Retry.** With `po.n.retry` = 1 at the trip, an output latched by overcurrent (state 2) comes on again by itself 30 s after the trip, at most three times, then it stays latched. While it waits it is in state 2, has its bit in `faults`, and answers `ERR,21` to `:61,n,1`. `:61,n,0`, or setting `po.n.retry` to 0, ends the retries: the output stays latched. Setting it to 1 later, also by a profile load, does not switch a latched output on. Only `:62` or a power-on gives three new ones (MartinLaza, 2026-12-23, #326: "Only clear or power-on"); a reset keeps the count and starts the 30 s again. State 3 is never retried. Safe mode ends the retries, because the settings are not read.
 - `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it. An output switched off by force stays off through a reboot, the Host Output too, until the next power-on.
 - Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty. `state`, `mV` and `mA` are empty in safe mode, because the box does not measure its input then. `mV` and `mA` are empty when the INA226 does not answer.
-- Dew `mode`: 0 off, 1 manual, 2 automatic. `duty` in the reply is the duty now applied. Dew current is the current during the on-time.
+- Dew `mode`: 0 off, 1 manual, 2 automatic. `duty` in the reply is the duty now applied. Dew current is the current during the on-time. `probe` is empty without a probe, for up to 2 s after a start or after a probe is plugged in, and while its temperature changes by more than 2 °C a second.
 
 ## 6. Motors, cover and fan (70–89)
 

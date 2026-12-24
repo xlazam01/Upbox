@@ -7,15 +7,6 @@ param([Parameter(Mandatory)] [string] $Simulator)
 
 $progId = $switchId
 
-# Sends commands as the Control App would. The simulator takes one program at a time, so only while the driver is not connected.
-function Send-Box([int] $port, [string] $commands) {
-    $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
-    $bytes = [Text.Encoding]::ASCII.GetBytes(":32#$commands")
-    $tcp.GetStream().Write($bytes, 0, $bytes.Length)
-    Start-Sleep -Milliseconds 300
-    $tcp.Close()
-}
-
 # A device that cannot be used must refuse both ways of connecting, with the reason.
 function Test-Refusal([string] $id, [string] $case, [string] $reason) {
     $d = New-Object -ComObject $id
@@ -32,16 +23,9 @@ function Test-Refusal([string] $id, [string] $case, [string] $reason) {
 }
 
 $profileStore = Open-Profile
-$start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $Simulator).Path, '--port 0')
-$start.UseShellExecute = $false
-$start.RedirectStandardOutput = $true
-$start.RedirectStandardInput = $true
-$sim = [Diagnostics.Process]::Start($start)
+$sim, $port = Open-Simulator $Simulator
 $device = $null
 try {
-    if ($sim.StandardOutput.ReadLine() -notmatch 'socket://127\.0\.0\.1:(\d+)') { throw 'The simulator does not start' }
-    $port = [int] $Matches[1]
-
     Send-Box $port ':52,po.2.name,Camera#'
     $chosen = $profileStore.GetValue($progId, 'BoxSerial', '', '')
     $profileStore.WriteValue($progId, 'SimulatorAddress', "tcp://127.0.0.1:$port", '')
