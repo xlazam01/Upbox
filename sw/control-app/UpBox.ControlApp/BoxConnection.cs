@@ -40,8 +40,11 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
     /// <summary>Raised on the UI thread with the key of a setting that this app has changed in the box.</summary>
     public event Action<string>? SettingChanged;
 
-    /// <summary>Raised on the UI thread after the load of a Rig Profile: every setting of it can be another one now.</summary>
+    /// <summary>Raised on the UI thread when the box may have taken a Rig Profile: every setting of it can be another one now.</summary>
     public event Action? ProfileLoaded;
+
+    /// <summary>Raised on the UI thread after <see cref="ProfileLoaded"/>, once it is certain that the box has stored it.</summary>
+    public event Action? ProfileStored;
 
     /// <summary>Every command that went to a box, with its answer. Raised on the thread of the session: return at once.</summary>
     public event Action<Traffic>? Exchanged;
@@ -138,8 +141,12 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
 
         log.Write("Load a Rig Profile, revision " + profile.Revision + ": " + load.Outcome + " " + load.Message);
         if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session) ProfileLoaded?.Invoke();
+        if (load.IsDone && Session == session) ProfileStored?.Invoke();
         return load;
     }
+
+    /// <summary>For a load without an answer that turned out to be done.</summary>
+    public void ConfirmLoad() => ProfileStored?.Invoke();
 
     private static async Task Then(Task before, Action action)
     {

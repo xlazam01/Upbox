@@ -562,8 +562,7 @@ public sealed partial class ProfilesViewModel : Page
                 return;
             }
 
-            string crc = file.Crc(box.Known);
-            if (box.Active is { } now && HasLoaded(now, file, crc))
+            if (box.Active is { } now && ProfileLoadPlan.IsActive(now, file, box.Known))
             {
                 Result = ProfileTexts.AlreadyLoaded;
                 return;
@@ -572,7 +571,7 @@ public sealed partial class ProfilesViewModel : Page
             comparedWith = null;
             IReadOnlyList<ProfileRow> rows = [.. ProfileComparison.RowsOf(box.Profile, file, box.Known).Where(r => !check.UnknownKeys.Contains(r.Key))];
             Comparison = new(ProfileTexts.LoadTitle(entry.Name), ProfileTexts.InBox, ProfileTexts.InFile, ProfileTexts.Differences(rows.Count) + " " + ProfileTexts.LoadHint, rows,
-                Load: new(file, box.Known, box.Active?.Crc, ProfileLoadPlan.MotorsToHome(box.Profile, file, box.Known)),
+                Load: new(file, box.Known, box.Active, ProfileLoadPlan.MotorsToHome(box.Profile, file, box.Known)),
                 Missing: ProfileTexts.Missing(check.MissingKeys.Count, SettingTexts.ByGroup(check.MissingKeys)), Unknown: ProfileTexts.Unknown(check.UnknownKeys));
         });
     }
@@ -587,11 +586,12 @@ public sealed partial class ProfilesViewModel : Page
             Comparison = null;
             BoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
             BoxTarget into = connection.Target!;
-            if (plan.BoxCrc != null)
+            if (plan.Before != null)
             {
                 Answer<ActiveProfile> now = await session.ReadActiveProfileAsync();
                 if (now.Value == null) throw new ProfileLibraryException(now.Result.Message);
-                if (now.Value.Crc != plan.BoxCrc) throw new ProfileLibraryException(ProfileTexts.BoxChangedMeanwhile);
+                if (now.Value.Crc != plan.Before.Crc) throw new ProfileLibraryException(ProfileTexts.BoxChangedMeanwhile);
+                plan = plan with { Before = now.Value };
             }
 
             if (connection.Session != session) throw new ProfileLibraryException(ProfileTexts.BoxGone);
@@ -609,6 +609,11 @@ public sealed partial class ProfilesViewModel : Page
     private void ShowLoaded(ProfileLoadPlan plan, BoxTarget into)
     {
         (Result, IsResultBad) = (ProfileTexts.Loaded(plan.Profile.Name, plan.Profile.Revision), false);
+        ShowMotors(plan, into);
+    }
+
+    private void ShowMotors(ProfileLoadPlan plan, BoxTarget into)
+    {
         if (connection.Target is { } other && other != into) return;
         toHome = [.. (motorsOf == into ? toHome : []).Union(plan.Motors)]; // those of an earlier load still wait
         (Motors, motorsOf) = (plan.NamesOf(toHome), into);
@@ -623,17 +628,24 @@ public sealed partial class ProfilesViewModel : Page
         if (unsure != null) return; // of a newer load
         if (now.Value is { } active)
         {
-            bool isLoaded = HasLoaded(active, load.Plan.Profile, load.Plan.Profile.Crc(load.Plan.Known));
-            log.Write("Rig Profiles, the load without an answer " + (isLoaded ? "was" : "was not") + " carried out");
-            if (isLoaded) ShowLoaded(load.Plan, load.Target);
+            bool? isTaken = load.Plan.IsTaken(active);
+            log.Write("Rig Profiles, the load without an answer " + isTaken switch { true => "was carried out", false => "was not carried out", _ => "cannot be settled" });
+            if (isTaken == true)
+            {
+                connection.ConfirmLoad();
+                ShowLoaded(load.Plan, load.Target);
+                if (active.IsModified) Result += ProfileTexts.ChangedSince;
+            }
+            else if (isTaken == null)
+            {
+                ShowMotors(load.Plan, load.Target); // to be safe
+                (Result, IsResultBad) = (ProfileTexts.CannotTell, true);
+            }
             else (Result, IsResultBad) = (ProfileTexts.NotLoaded(""), true);
         }
         else if (connection.Snapshot is { IsConnected: true } && connection.Target == load.Target) (Result, IsResultBad) = (ProfileTexts.CannotAskActive(now.Result.Message), true);
         else unsure = load; // gone again
     }
-
-    private static bool HasLoaded(ActiveProfile active, RigProfile profile, string crc) =>
-        active is { IsModified: false, IsSaved: true } && active.Name == profile.Name && active.Revision == profile.Revision && active.Crc == crc;
 
     private void Clear()
     {

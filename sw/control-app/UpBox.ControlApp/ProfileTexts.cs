@@ -55,6 +55,7 @@ public static class ProfileTexts
     public const string LoadHint = "Loading switches nothing on or off and moves nothing. The states at power-up count from the next power-up.";
     public const string LoadUnsure = "The connection to the box ended in the last moment of the load. The box has either the Rig Profile it had or the whole new one. " +
         "This page tells which as soon as the box is connected again.";
+    public const string CannotTell = "It cannot be told whether the box took the Rig Profile, because its settings were changed meanwhile. Choose \"" + Load + "\" to compare them.";
     public const string BoxChangedMeanwhile = "The settings of the box have changed since the table was made. Choose \"" + Load + "\" again to see the changes.";
     public const string Motors = "Home these motors or set their position before you use them. The box cannot know where they stand.";
 
@@ -95,6 +96,8 @@ public static class ProfileTexts
     public static string Loading(string name) => "Loading " + name + ". Leave the box connected.";
 
     public static string Loaded(string name, int revision) => "Loaded. The box runs with " + name + ", revision " + revision.ToString(CultureInfo.InvariantCulture) + ", and has stored it.";
+
+    public const string ChangedSince = " A setting was changed since then.";
 
     public static string NotLoaded(string why) => ("Not loaded. The box keeps the Rig Profile it had. " + why).TrimEnd();
 

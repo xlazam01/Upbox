@@ -228,6 +228,135 @@ public class ProfileLoadTests
         }
     }
 
+    /// <summary>The :57# names the profile; whether a setting was changed since is another matter (PROTOCOL section 4).</summary>
+    [AvaloniaTheory]
+    [InlineData(false, "Guider rig,1")]
+    [InlineData(true, "Guider rig,1")] // the cable is pulled, and another program changes the setting
+    [InlineData(false, ",")] // none was loaded before
+    public async Task A_stored_load_without_an_answer_is_told_also_when_a_setting_was_changed_since(bool isUnplugged, string before)
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            Script(box, "Guider", active: before);
+            box.Answers[":52,po.2.name,Mount#"] = "OK";
+            await Do(rig, page, ProfileTexts.Load);
+            bool stored = false;
+            Func<string, bool> last = c =>
+            {
+                if (stored && c == ":52,po.2.name,Mount#") box.Answers[":57#"] = "F,Esprit 100,3,DEADBEEF,1,0";
+                if (c != commit) return false;
+                box.Answers[":57#"] = isUnplugged ? "F,Esprit 100,3,DEADBEEF,1,0" : "F,Esprit 100,3," + commit[4..12] + ",0,1";
+                return stored = true;
+            };
+            if (isUnplugged) box.HangsUp = last;
+            else box.Swallows = last;
+            Task load = page.ConfirmLoadCommand.ExecuteAsync(null);
+            await Rig.Until(() => box.Received.Contains(Begin), "the load");
+            Task<SettingResult>? set = isUnplugged ? null : rig.Link.SetAsync("po.2.name", "Mount"); // waits for the end of the load
+            await load;
+            if (set != null) Assert.True((await set).IsDone);
+            await Rig.Until(() => page.Result != ProfileTexts.LoadUnsure, "the answer");
+            Assert.StartsWith(ProfileTexts.Loaded("Esprit 100", 3), page.Result);
+            Assert.False(page.IsResultBad);
+            if (isUnplugged) Assert.EndsWith(ProfileTexts.ChangedSince, page.Result);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_motors_to_home_are_told_also_after_a_load_without_an_answer()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        SettingInfo motor = new("mot.1.fitted", SettingScope.RigProfile, SettingType.Switch, 0, 1, "0");
+        SettingInfo[] known = [motor];
+        RigProfile file = File("\"mot.1.fitted\": 1"), before = RigProfile.Create("x", known, new Dictionary<string, string> { [motor.Key] = "0" });
+        string commit = ":55," + file.Crc(known) + "#";
+        box.Answers[":50#"] = "N,1,384001";
+        box.Answers[":53,0#"] = "mot.1.fitted,P,b,0,1,0";
+        box.Answers[":51,mot.1.fitted#"] = "0";
+        box.Answers[":57#"] = "F,,," + before.Crc(known) + ",0,1";
+        foreach (string command in new[] { Begin, ":52,mot.1.fitted,1#", ":56#" }) box.Answers[command] = "OK";
+        box.Swallows = c =>
+        {
+            if (c != commit) return false;
+            box.Answers[":57#"] = "F,Esprit 100,3,DEADBEEF,1,0"; // stored, and changed since
+            return true;
+        };
+        (Rig rig, ProfilesViewModel page) = await Open(folder, box);
+        await using (rig)
+        {
+            Put(rig, "Esprit 100.upbox.json", ProfileLibraryTests.Text("Esprit 100", "\"mot.1.fitted\": 1"));
+            await Do(rig, page, Texts.ReadAgain);
+            await Do(rig, page, ProfileTexts.Load);
+            await page.ConfirmLoadCommand.ExecuteAsync(null);
+            Assert.Equal(ProfileTexts.Loaded("Esprit 100", 3) + ProfileTexts.ChangedSince, page.Result);
+            Assert.Equal(["Stepper Channel 1 (Focuser 1)"], page.Motors);
+        }
+    }
+
+    /// <summary>The box had another state of the same revision, so its name does not tell.</summary>
+    [AvaloniaTheory]
+    [InlineData("new", "0", "1", "loaded")]
+    [InlineData("old", "1", "1", "kept")]
+    [InlineData("DEADBEEF", "1", "0", "unknown")]
+    public async Task A_load_of_the_same_revision_is_settled_by_the_settings(string crc, string modified, string saved, string expected)
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            Script(box, "Guider", active: "Esprit 100,3", modified: "1");
+            string old = box.Answers[":57#"].Split(',')[3];
+            await Do(rig, page, ProfileTexts.Load);
+            box.Swallows = c =>
+            {
+                if (c != commit) return false;
+                box.Answers[":57#"] = "F,Esprit 100,3," + (crc == "new" ? commit[4..12] : crc == "old" ? old : crc) + "," + modified + "," + saved;
+                return true;
+            };
+            await page.ConfirmLoadCommand.ExecuteAsync(null);
+            Assert.Equal(expected switch { "loaded" => ProfileTexts.Loaded("Esprit 100", 3), "kept" => ProfileTexts.NotLoaded(""), _ => ProfileTexts.CannotTell }, page.Result);
+            Assert.Equal(expected != "loaded", page.IsResultBad);
+        }
+    }
+
+    [SimulatorWindowFact]
+    public async Task A_load_ends_the_mark_not_saved_of_the_rig_profile_but_not_of_the_box_settings()
+    {
+        using var folder = new Folder();
+        using var simulator = new Protocol.Tests.Simulator();
+        await using var rig = new Rig(new(BoxTarget.Simulator(simulator.Address)), folder.Path);
+        await rig.UntilConnected();
+        Directory.CreateDirectory(rig.ProfileFolder);
+        Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+        SettingEntry offset = await Change("settings", "dew.1.offset", "6.0"), name = await Change("box-settings", "box.name", "Garden");
+        ProfilesViewModel page = await Go(rig);
+        await Do(rig, page, ProfileTexts.Load);
+        await Do(rig, page, page.Comparison!.LoadText);
+        Assert.Equal((false, true), (offset.IsUnsaved, name.IsUnsaved));
+
+        // a setting that is changed after the load has its mark again
+        offset = await Change("settings", "dew.1.offset", "7.0");
+        await Task.Delay(1500); // a round of polls
+        Assert.True(offset.IsUnsaved);
+
+        async Task<SettingEntry> Change(string pageKey, string key, string text)
+        {
+            var editor = (SettingsViewModel)rig.Shell.Pages.Single(p => p.Key == pageKey);
+            rig.Shell.SelectedPage = editor;
+            await Rig.Until(() => editor.IsReady && editor.ReadAgainCommand.CanExecute(null), "the settings");
+            SettingEntry entry = editor.Entries.Single(e => e.Key == key);
+            entry.Text = text;
+            await editor.ApplyCommand.ExecuteAsync(null);
+            Assert.True(entry.IsUnsaved);
+            return entry;
+        }
+    }
+
     [Fact]
     public void The_motors_to_home_are_the_connected_ones_that_are_new_or_move_in_another_way()
     {
