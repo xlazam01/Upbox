@@ -13,7 +13,7 @@ namespace UpBox.ControlApp.Tests;
 
 public class ProfilesTests
 {
-    private static readonly SettingInfo[] Known =
+    internal static readonly SettingInfo[] Known =
     [
         new("box.name", SettingScope.Box, SettingType.Text, 0, 15, ""),
         new("dew.1.boot", SettingScope.RigProfile, SettingType.Integer, 0, 2, "0"),
@@ -24,7 +24,7 @@ public class ProfilesTests
     private static int schema = 500000;
 
     /// <summary>Gives the box these running values, with the right CRC, and the name and revision of a profile.</summary>
-    private static void Script(ScriptedBox box, string camera, string offset = "30", string active = ",", string modified = "0")
+    internal static void Script(ScriptedBox box, string camera, string offset = "30", string active = ",", string modified = "0")
     {
         Dictionary<string, string> values = new() { ["box.name"] = "Garden rig", ["dew.1.boot"] = "2", ["dew.1.offset"] = offset, ["po.2.name"] = camera };
         foreach ((string key, string value) in values) box.Answers[":51," + key + "#"] = value;
@@ -38,7 +38,7 @@ public class ProfilesTests
         box.Answers.TryAdd(":50#", "N," + Known.Length + "," + Interlocked.Increment(ref schema)); // the library remembers a list per schema
     }
 
-    private static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box)
+    internal static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box)
     {
         var rig = new Rig(new(box == null ? null : BoxTarget.Simulator(box.Address)), folder.Path);
         Directory.CreateDirectory(rig.ProfileFolder);
@@ -46,7 +46,7 @@ public class ProfilesTests
         return (rig, await Go(rig));
     }
 
-    private static async Task<ProfilesViewModel> Go(Rig rig)
+    internal static async Task<ProfilesViewModel> Go(Rig rig)
     {
         var page = (ProfilesViewModel)rig.Shell.Pages.Single(p => p.Key == "profiles");
         rig.Shell.SelectedPage = page;
@@ -57,7 +57,7 @@ public class ProfilesTests
     private static Task Idle(ProfilesViewModel page) => Rig.Until(() => page.ReadAgainCommand.CanExecute(null), "the end of the action");
 
     /// <summary>Clicks a button and waits until its work is done.</summary>
-    private static async Task Do(Rig rig, ProfilesViewModel page, string button)
+    internal static async Task Do(Rig rig, ProfilesViewModel page, string button)
     {
         await Idle(page);
         rig.Window.UpdateLayout();
@@ -75,14 +75,14 @@ public class ProfilesTests
         AvaloniaHeadlessPlatform.ForceRenderTimerTick(); // the mouse hits what was drawn last
     }
 
-    private static T Named<T>(Rig rig, string name)
+    internal static T Named<T>(Rig rig, string name)
         where T : Control
     {
         rig.Window.UpdateLayout();
         return rig.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
     }
 
-    private static async Task Type(Rig rig, string box, string text)
+    internal static async Task Type(Rig rig, string box, string text)
     {
         var field = Named<TextBox>(rig, box);
         field.BringIntoView();
@@ -93,7 +93,7 @@ public class ProfilesTests
         rig.Window.KeyTextInput(text);
     }
 
-    private static string Put(Rig rig, string fileName, string text)
+    internal static string Put(Rig rig, string fileName, string text)
     {
         string path = Path.Combine(rig.ProfileFolder, fileName);
         File.WriteAllText(path, text);
@@ -420,6 +420,66 @@ public class ProfilesTests
             File.WriteAllText(path, ProfileLibraryTests.Text("A"));
             await Do(rig, page, Texts.ReadAgain);
             Assert.Equal("", page.Selected!.Notes);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task What_the_user_waits_for_stays_when_another_file_appears()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        Script(box, "Guider");
+        (Rig rig, ProfilesViewModel page) = await Open(folder, box);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            Put(rig, "C.upbox.json", ProfileLibraryTests.Text("C", "\"po.2.name\": \"Mount\""));
+            await Do(rig, page, Texts.ReadAgain);
+
+            // git pull brings a file, and the user does not know it yet
+            page.Other = page.Others[1];
+            Put(rig, "B.upbox.json", ProfileLibraryTests.Text("B"));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.Equal(3, page.Entries.Count);
+            Assert.Equal(("A", "C"), (page.Comparison?.LeftTitle, page.Comparison?.RightTitle));
+            Assert.True(Named<Border>(rig, "ComparisonPanel").IsEffectivelyVisible);
+
+            Put(rig, "D.upbox.json", ProfileLibraryTests.Text("D"));
+            await Do(rig, page, ProfileTexts.SaveOver);
+            Assert.True(page.Comparison is { IsUpdate: true });
+            Assert.True(page.SaveUpdateCommand.CanExecute(null));
+
+            await Do(rig, page, ProfileTexts.Rename);
+            await Type(rig, "NameBox", "E");
+            Put(rig, "E.upbox.json", ProfileLibraryTests.Text("E"));
+            await Do(rig, page, ProfileTexts.Ok);
+            Assert.Equal(ProfileTexts.NameTaken("E.upbox.json"), Named<TextBlock>(rig, "NameProblemText").Text);
+            Assert.Equal((ProfileTexts.NameTitleRename, "E", "A"), (page.NameTitle, page.NewName, page.Selected!.Name));
+
+            page.Selected = page.Entries[1]; // another choice still ends it
+            Assert.Equal("", page.NameTitle);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("A")]
+    [InlineData("C")]
+    public async Task A_comparison_with_a_file_that_changed_meanwhile_goes_with_a_reason(string changed)
+    {
+        using var folder = new Folder();
+        (Rig rig, ProfilesViewModel page) = await Open(folder, null);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            Put(rig, "C.upbox.json", ProfileLibraryTests.Text("C"));
+            await Do(rig, page, Texts.ReadAgain);
+            page.Other = page.Others[1];
+            Put(rig, changed + ".upbox.json", ProfileLibraryTests.Text(changed, revision: 9));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.Null(page.Comparison);
+            Assert.Equal((ProfileTexts.ChangedMeanwhile(changed + ".upbox.json"), true), (page.Result, page.IsResultBad));
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.NotNull(page.Comparison);
         }
     }
 

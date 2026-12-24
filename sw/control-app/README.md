@@ -33,9 +33,13 @@ The box itself tells which settings it has, with their limits. **Settings** has 
 |---|---|---|
 | ![Rig Profiles, light theme](docs/profiles-light.png) | ![Rig Profiles, dark theme](docs/profiles-dark.png) | ![Rig Profiles, red theme](docs/profiles-red.png) |
 
-One file per rig, all in one folder ([PROFILES](../../docs/PROFILES.md)). The page never changes the box: loading a profile into it is [#384](https://github.com/xlazam01/Upbox/issues/384).
+One file per rig, all in one folder ([PROFILES](../../docs/PROFILES.md)). Only *Load into box* changes the box.
 
 - **Folder:** `UpBox/profiles` in your documents, until you choose another one. It can be a git repository; the app never runs git. *Read again* shows what git or an editor has changed.
+- ***Load into box*** shows first what would change: setting, value in the box, value in the file. It lists the settings that the file leaves out, which get their defaults, and those that the box does not know. Nothing is sent before *Load revision N*; *Cancel* sends nothing.
+  - The box takes the whole profile or keeps the one it had, also when it is unplugged meanwhile. The page says which. If the connection ends at the very last moment, it says so as soon as the box is back.
+  - A value that is out of range stops the load, with the setting and the reason. Nothing is corrected silently.
+  - After the load the page lists the motors that you must home or set to a position: those that are new to the box, and those whose travel, direction, scaling, role or home settings changed.
 - ***Save box as new profile*** writes the settings that the box runs with now, saved in the box or not. The file is named after the rig. It never replaces another file.
 - ***Update from box*** shows first what would change in the file, and writes only after *Save revision*. The revision goes up by 1 if a setting changed. Without a change the file stays byte for byte the same.
 - ***Compare*** shows the settings that differ from the box or from another profile.

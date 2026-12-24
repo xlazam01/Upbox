@@ -61,8 +61,12 @@ public sealed record ProfileOther(string Name, ProfileEntry? Entry)
 public sealed record ProfileRow(string Key, string Group, string Name, string Left, string Right);
 
 /// <summary>The table with the settings that differ between two profiles.</summary>
-/// <param name="Update">What to write into the file after a yes of the user. Null if this is only to look at.</param>
-public sealed record ProfileComparison(string Title, string LeftTitle, string RightTitle, string Summary, IReadOnlyList<ProfileRow> Rows, RigProfile? Update = null)
+/// <param name="Update">What to write into the file after a yes of the user. Null if this is not about the file.</param>
+/// <param name="Load">What to load into the box after a yes of the user. Null if this is not about the box.</param>
+/// <param name="Missing">The settings that the file leaves out, in words. Empty for none.</param>
+/// <param name="Unknown">The settings that the box does not have, in words. Empty for none.</param>
+public sealed record ProfileComparison(string Title, string LeftTitle, string RightTitle, string Summary, IReadOnlyList<ProfileRow> Rows, RigProfile? Update = null,
+    ProfileLoadPlan? Load = null, string Missing = "", string Unknown = "")
 {
     public bool HasRows => Rows.Count > 0;
 
@@ -70,7 +74,11 @@ public sealed record ProfileComparison(string Title, string LeftTitle, string Ri
 
     public string SaveText => Update == null ? "" : ProfileTexts.SaveRevision(Update.Revision);
 
-    public string CloseText => IsUpdate ? Texts.Cancel : ProfileTexts.Close;
+    public bool IsLoad => Load != null;
+
+    public string LoadText => Load == null ? "" : ProfileTexts.LoadRevision(Load.Profile.Revision, Unknown != "");
+
+    public string CloseText => IsUpdate || IsLoad ? Texts.Cancel : ProfileTexts.Close;
 
     /// <param name="known">The settings of the box, or null without one. Then no default is known.</param>
     public static IReadOnlyList<ProfileRow> RowsOf(RigProfile left, RigProfile right, IReadOnlyList<SettingInfo>? known) =>
