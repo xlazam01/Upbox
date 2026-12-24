@@ -250,6 +250,34 @@ public sealed class SharingTests : IDisposable
         }
     }
 
+    /// <summary>Notes on what kind of thread it was asked last, which is the one that connects when that fails.</summary>
+    private sealed class ThreadProbe : IChosenBox
+    {
+        public volatile bool AskedOnPoolThread = true;
+
+        public string Serial
+        {
+            get
+            {
+                AskedOnPoolThread = Thread.CurrentThread.IsThreadPoolThread;
+                return "";
+            }
+            set { }
+        }
+    }
+
+    /// <summary>It would keep the thread for its whole time-out, and a small PC has few: others would get their error late.</summary>
+    [Fact]
+    public void Waiting_for_the_box_keeps_no_pool_thread()
+    {
+        fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 does not exist.");
+        var probe = new ThreadProbe();
+        ISwitchV3 program = Program(new SharedBox(_ => new BoxSession(null, null, () => [Port], fake.Open, timing), probe, 200));
+
+        Assert.Throws<DriverException>(() => program.Connected = true);
+        Assert.False(probe.AskedOnPoolThread);
+    }
+
     [Fact]
     public void Connecting_again_during_a_loss_waits_for_the_box()
     {

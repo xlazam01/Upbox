@@ -212,7 +212,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
             if (!result.IsDone) ThrowIfLatched(output, now);
         }
 
-        if (!result.IsDone) throw Errors.Of(session, result, what + ": " + result.Message);
+        if (!result.IsDone) throw Errors.Of(result, what + ": " + result.Message);
     }
 
     /// <summary>
@@ -235,7 +235,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
             if (answer.Result.Outcome == CommandOutcome.NotSent)
             {
                 string unknown = "Power Output " + output + " was switched on, but then ";
-                bool interrupted = session.Identification != identification || !session.Snapshot.IsConnected;
+                bool interrupted = answer.Result.IsConnectionLost || session.Identification != identification;
                 unknown += interrupted ? "the connection was lost or the box restarted. Read its state before you switch again." : "its state is not known: " + answer.Result.Message;
                 Log.Write(unknown);
                 throw interrupted ? new NotConnectedException(unknown) : new DriverException(unknown);

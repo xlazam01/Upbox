@@ -174,7 +174,7 @@ public sealed class BoxSession : IDisposable
     {
         lock (gate)
         {
-            if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected."));
+            if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected.") with { IsConnectionLost = true });
             jobs.Enqueue(job);
             wake.Set();
             return job.Result.Task;
@@ -277,7 +277,7 @@ public sealed class BoxSession : IDisposable
 
         channel?.Dispose();
         channel = null;
-        foreach (Job job in waiting) job.Result.SetResult(NotSent(why));
+        foreach (Job job in waiting) job.Result.SetResult(NotSent(why) with { IsConnectionLost = true });
     }
 
     // ---------------------------------------------------------------- finding the box
@@ -487,7 +487,7 @@ public sealed class BoxSession : IDisposable
         }
         catch (Exception e)
         {
-            result ??= inFlight ? Unanswered() : NotSent(e.Message);
+            result ??= (inFlight ? Unanswered() : NotSent(e.Message)) with { IsConnectionLost = true }; // each of them ends the connection
 
             // Whoever waits for the result looks at the snapshot next, and must not find a connected box there.
             if (e is LostException or LinkException) Publish(ConnectionState.Reconnecting, e.Message);

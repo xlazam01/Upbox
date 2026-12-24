@@ -168,6 +168,34 @@ public sealed class PowerOutputTests : IDisposable
         Assert.Equal(expected, Switching);
     }
 
+    [Fact]
+    public async Task A_result_tells_of_a_lost_connection_also_when_the_box_is_back()
+    {
+        BoxSession s = Connected();
+        box.Answers[":61,2,1#"] = null;
+        CommandResult silent = await s.SwitchPowerOutputAsync(2, true);
+        Assert.Equal((CommandOutcome.Unknown, false), (silent.Outcome, silent.IsConnectionLost));
+
+        using var queued = new ManualResetEventSlim();
+        box.OnCommand = c =>
+        {
+            if (c != ":61,2,1#") return;
+            queued.Wait(1000);
+            box.Unplug();
+        };
+        Task<CommandResult> interrupted = s.SwitchPowerOutputAsync(2, true), waiting = s.SwitchPowerOutputAsync(3, true);
+        queued.Set();
+        await Task.WhenAll(interrupted, waiting);
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected, 5000));
+        Assert.Equal((CommandOutcome.Unknown, true), (interrupted.Result.Outcome, interrupted.Result.IsConnectionLost));
+        Assert.Equal((CommandOutcome.NotSent, true), (waiting.Result.Outcome, waiting.Result.IsConnectionLost));
+
+        s.Disconnect();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        CommandResult none = await s.SwitchPowerOutputAsync(2, true);
+        Assert.Equal((CommandOutcome.NotSent, true), (none.Outcome, none.IsConnectionLost));
+    }
+
     [Theory]
     [InlineData("OK")]
     [InlineData("ERR,18")]
