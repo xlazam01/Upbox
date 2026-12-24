@@ -6,67 +6,34 @@
 
 #include "platform/gpio.h"
 #include "platform/i2c_bus.h"
-#include "upbox/input.h"
+#include "upbox/supply_reader.h"
 
 namespace upbox {
 
-class Supply {
+class Ina226 final : public Ina226Port {
  public:
-  bool good() const { return input_seen_ && gpio::read(pins::kHswapPgd); }
-
-  bool sample(InputSample& s) const {
-    if (measured_) s = sample_;
-    return measured_;
-  }
-
-  // True while it uses the bus. `may_start`: nobody else is using it. The INA226 measures by itself, in its state
-  // after a power-on: 1.1 ms for each of the two values, without a mean.
-  bool poll(std::uint32_t now_ms, bool may_start) {
-    if (step_ == Step::kIdle) {
-      if (may_start && now_ms - since_ms_ >= wait_ms_) read(Step::kBus, kBusVoltage);
-      return step_ != Step::kIdle;
+  void start_read(std::uint8_t reg, std::uint8_t data[2]) override { i2c::read(kDevice, reg, 1, data, 2); }
+  State state() override {
+    switch (i2c::state()) {
+      case i2c::State::kDone: return State::kDone;
+      case i2c::State::kBusy: return State::kBusy;
+      default: return State::kFailed;
     }
-    const i2c::State s = i2c::state();
-    if (s == i2c::State::kBusy) return true;
-    const auto value = static_cast<std::uint16_t>(data_[0] << 8 | data_[1]);
-    const bool ok = s == i2c::State::kDone;
-    if (step_ == Step::kBus) {
-      input_seen_ = ok && input_mv(value) >= kPresentMv;
-      if (ok) {
-        bus_ = value;
-        read(Step::kShunt, kShuntVoltage);
-        return true;
-      }
-    }
-    measured_ = ok;
-    if (ok) sample_ = {static_cast<std::int16_t>(value), bus_};
-    wait_ms_ = ok ? 100 : 3000;
-    since_ms_ = now_ms;
-    step_ = Step::kIdle;
-    return false;
   }
 
  private:
   static constexpr std::uint8_t kDevice = 0x40;
-  static constexpr std::uint8_t kShuntVoltage = 0x01;
-  static constexpr std::uint8_t kBusVoltage = 0x02;
-  static constexpr std::int32_t kPresentMv = 9000;  // below the lowest switch-off level of the input, 9.51 V
+};
 
-  enum class Step : std::uint8_t { kIdle, kBus, kShunt };
+class Supply {
+ public:
+  bool good() const { return reader_.input_seen() && gpio::read(pins::kHswapPgd); }
+  bool sample(InputSample& s) const { return reader_.sample(s); }
+  bool poll(std::uint32_t now_ms, bool may_start) { return reader_.poll(now_ms, may_start); }
 
-  void read(Step step, std::uint8_t reg) {
-    i2c::read(kDevice, reg, 1, data_, sizeof data_);
-    step_ = step;
-  }
-
-  std::uint8_t data_[2] = {};
-  Step step_ = Step::kIdle;
-  std::uint16_t bus_ = 0;
-  InputSample sample_ = {};
-  bool measured_ = false;
-  bool input_seen_ = false;
-  std::uint32_t since_ms_ = 0;
-  std::uint32_t wait_ms_ = 0;
+ private:
+  Ina226 ina226_;
+  SupplyReader reader_{ina226_};
 };
 
 }  // namespace upbox

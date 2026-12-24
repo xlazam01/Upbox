@@ -5,6 +5,7 @@
 #include <initializer_list>
 
 #include "../support/fake_input.h"
+#include "upbox/supply_reader.h"
 
 using namespace upbox;
 
@@ -140,6 +141,113 @@ void test_meter_without_a_measurement() {
   TEST_ASSERT_FALSE(m.read());
 }
 
+// The INA226 on the bus. Every transfer takes 1 ms.
+struct FakeIna226 : Ina226Port {
+  std::uint16_t bus = 9600, shunt = 968;
+  bool bus_fails = false, shunt_fails = false;
+  int reads = 0;
+  bool busy = false, failed = false;
+  void start_read(std::uint8_t reg, std::uint8_t data[2]) override {
+    ++reads;
+    busy = true;
+    failed = reg == 1 ? shunt_fails : bus_fails;
+    const std::uint16_t value = reg == 1 ? shunt : bus;
+    if (failed) return;
+    data[0] = static_cast<std::uint8_t>(value >> 8);
+    data[1] = static_cast<std::uint8_t>(value);
+  }
+  State state() override {
+    if (busy) {
+      busy = false;
+      return State::kBusy;
+    }
+    return failed ? State::kFailed : State::kDone;
+  }
+};
+
+struct Reading {
+  FakeIna226 chip;
+  SupplyReader reader{chip};
+  std::uint32_t now = 0;
+  InputSample s{};
+  void run(int ms, bool may_start = true) {
+    for (; ms > 0; --ms) reader.poll(now++, may_start);
+  }
+};
+
+void test_supply_is_read_every_100_ms() {
+  Reading r;
+  TEST_ASSERT_FALSE(r.reader.input_seen());
+  TEST_ASSERT_FALSE(r.reader.sample(r.s));
+  r.run(10);
+  TEST_ASSERT_TRUE(r.reader.input_seen());
+  TEST_ASSERT_TRUE(r.reader.sample(r.s));
+  TEST_ASSERT_EQUAL_INT(9600, r.s.bus);
+  TEST_ASSERT_EQUAL_INT(968, r.s.shunt);
+  r.chip.shunt = 0xFFF9;  // -7
+  r.run(110);
+  r.reader.sample(r.s);
+  TEST_ASSERT_EQUAL_INT(-7, r.s.shunt);
+  r.chip.bus = 7199;  // 8.999 V
+  r.run(110);
+  TEST_ASSERT_FALSE(r.reader.input_seen());
+  r.chip.bus = 7200;
+  r.run(110);
+  TEST_ASSERT_TRUE(r.reader.input_seen());
+}
+
+void test_supply_waits_for_the_bus() {
+  Reading r;
+  r.run(500, false);
+  TEST_ASSERT_EQUAL_INT(0, r.chip.reads);
+  TEST_ASSERT_TRUE(r.reader.poll(r.now, true));
+  r.run(5, false);  // what it began, it finishes
+  TEST_ASSERT_TRUE(r.reader.sample(r.s));
+  TEST_ASSERT_EQUAL_INT(2, r.chip.reads);
+}
+
+// 12 V goes away right after a shunt read failed.
+void test_a_failed_shunt_read_does_not_keep_12_v() {
+  Reading r;
+  r.run(10);
+  r.chip.shunt_fails = true;
+  r.run(110);
+  TEST_ASSERT_FALSE(r.reader.sample(r.s));
+  TEST_ASSERT_TRUE(r.reader.input_seen());  // the voltage was read
+  r.chip.bus = 0;
+  r.run(110);
+  TEST_ASSERT_FALSE(r.reader.input_seen());
+}
+
+// A gap in the flag would count as a loss of 12 V (FW-10).
+void test_failed_shunt_reads_are_no_loss_of_12_v() {
+  Reading r;
+  r.run(10);
+  r.chip.shunt_fails = true;
+  for (int i = 0; i < 1000; ++i) {
+    r.run(1);
+    TEST_ASSERT_TRUE(r.reader.input_seen());
+  }
+  r.chip.shunt_fails = false;
+  r.run(110);
+  TEST_ASSERT_TRUE(r.reader.sample(r.s));
+}
+
+void test_a_failed_voltage_read_clears_all_and_is_retried_after_3_s() {
+  Reading r;
+  r.run(10);
+  r.chip.bus_fails = true;
+  r.run(110);
+  TEST_ASSERT_FALSE(r.reader.input_seen());
+  TEST_ASSERT_FALSE(r.reader.sample(r.s));
+  r.chip.bus_fails = false;
+  r.run(2800);
+  TEST_ASSERT_FALSE(r.reader.input_seen());
+  r.run(300);
+  TEST_ASSERT_TRUE(r.reader.input_seen());
+  TEST_ASSERT_TRUE(r.reader.sample(r.s));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_voltage);
@@ -154,5 +262,10 @@ int main() {
   RUN_TEST(test_meter_uses_the_settings);
   RUN_TEST(test_meter_without_the_inside_air);
   RUN_TEST(test_meter_without_a_measurement);
+  RUN_TEST(test_supply_is_read_every_100_ms);
+  RUN_TEST(test_supply_waits_for_the_bus);
+  RUN_TEST(test_a_failed_shunt_read_does_not_keep_12_v);
+  RUN_TEST(test_failed_shunt_reads_are_no_loss_of_12_v);
+  RUN_TEST(test_a_failed_voltage_read_clears_all_and_is_retried_after_3_s);
   return UNITY_END();
 }
