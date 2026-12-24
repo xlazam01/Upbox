@@ -151,6 +151,12 @@ public sealed partial class ConsoleViewModel : Page
             return;
         }
 
+        if (connection.Snapshot?.Driver != null && CommandInfo.Find(command)?.Number == 54)
+        {
+            (Problem, wasAway) = (Texts.NoLoadByHand, false);
+            return;
+        }
+
         if (history.LastOrDefault() != command) history.Add(command);
         position = history.Count;
         (Input, typed, Problem) = ("", "", "");

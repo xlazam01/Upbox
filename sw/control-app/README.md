@@ -19,8 +19,9 @@ With the [UpBox ASCOM Driver](../ascom-driver/README.md) installed, the app work
 
 ![The question before settings are changed while another program is connected](docs/shared-dark.png)
 
-- **Settings are for all programs.** While another program is connected, *Apply*, *Load into box* and a console command that changes settings (`:24#`, `:52`, `:54`, `:55`) warn first. The app does not see whether the other program is running a sequence.
+- **Settings are for all programs.** While another program is connected, *Apply*, *Load into box* and a console command that changes settings (`:24#`, `:52`, `:55`, `:85`) warn first. The app does not see whether the other program is running a sequence.
 - What another program changes shows up in the app.
+- The console cannot begin the load of a Rig Profile (`:54`) through the driver, because settings of other programs would get lost in it. *Load into box* does it.
 - **Firmware update** (`:31#`): disconnect the other programs and close the setup dialog of the driver first; the app tells you what is still open. It then leaves the driver and opens the USB port itself. It stays there, and other programs cannot connect, until you click *Connect* again or close the app.
 - If the driver is installed but does not start, the app says so and does not take the USB port instead.
 

@@ -75,6 +75,7 @@ public static class Texts
     // other programs, through the ASCOM driver
     public const string SharedChange = "Another program, for example NINA, is connected to the box too. Changed settings work for it at once as well.";
     public const string SharedBox = "Another program, for example NINA, is connected to the box too.";
+    public const string NoLoadByHand = "Not sent. A Rig Profile cannot be loaded command by command through the ASCOM driver, because settings of other programs would get lost in the load. Use Load into box on the page Rig Profiles.";
     public const string ApplyAnyway = "Apply anyway";
     public const string DisconnectOthers = "A firmware update needs the box for itself. Disconnect it in all other programs, for example in NINA, then try again.";
     public const string CloseSetup = "A firmware update needs the box for itself. Close the setup dialog of the UpBox ASCOM Driver, then try again.";

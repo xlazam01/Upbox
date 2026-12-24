@@ -196,9 +196,9 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
 
     /// <summary>
     /// Whether a command can change the settings that run in the box, for every program that uses it. A setting that is
-    /// part of a load (<c>:54</c>) counts too.
+    /// part of a load (<c>:54</c>) counts too, and so does an end of the cover that is taught (<c>:85</c>).
     /// </summary>
-    public static bool ChangesSettings(string command) => NumberOf(command) is 24 or 52 or 54 or 55;
+    public static bool ChangesSettings(string command) => NumberOf(command) is 24 or 52 or 54 or 55 or 85;
 
     /// <summary>
     /// The answer to a command in words. What this library does not know is shown as it came, because a newer firmware

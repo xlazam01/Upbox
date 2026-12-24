@@ -244,7 +244,12 @@ public sealed class DriverSessionTests : IDisposable
     [InlineData("commit", "ERR,20", "po.2.name")]
     [InlineData("commit", "ERR,20", "")]
     [InlineData("commit", null, "")]
-    public async Task A_load_that_fails_ends_as_without_the_driver(string at, string? answer, string atFault)
+    [InlineData(":52,po.2.name,Camera#", null, "", false)]
+    [InlineData(":52,dew.1.offset,45#", "ERR,7", "dew.1.offset", false)]
+    [InlineData("commit", "ERR,20", "po.2.name", false)]
+    [InlineData("commit", "ERR,20", "", false)]
+    [InlineData("commit", null, "", false)]
+    public async Task A_load_that_fails_ends_as_without_the_driver(string at, string? answer, string atFault, bool closes = true)
     {
         FakeBox other = new();
         foreach (FakeBox box in new[] { fake, other })
@@ -252,6 +257,7 @@ public sealed class DriverSessionTests : IDisposable
             foreach (KeyValuePair<string, string?> a in fake.Answers) box.Answers[a.Key] = a.Value;
             box.Answers[at == "commit" ? Commit : at] = answer;
             box.Answers[":58#"] = atFault;
+            box.Answers[":56#"] = closes ? "OK" : "ERR,3";
         }
 
         RigProfileLoad through = await Session().LoadProfileAsync(Profile, Known);
@@ -259,8 +265,17 @@ public sealed class DriverSessionTests : IDisposable
         direct.Connect();
         Eventually(() => direct.Snapshot.IsConnected);
         Assert.False(through.IsDone);
-        Assert.Equal(await direct.LoadProfileAsync(Profile, Known), through);
-        Assert.Equal(Changes(other.Sent), Changes(fake.Sent)); // the load is not left open
+        RigProfileLoad expected = await direct.LoadProfileAsync(Profile, Known);
+        if (!closes)
+        {
+            // until it is closed, the box takes every changed setting into the load, so the user must hear of it, with what helps here
+            const string directly = " The box may still wait for the rest of the profile. Disconnect and connect again before you change a setting.";
+            Assert.EndsWith(directly, expected.Message);
+            expected = expected with { Message = expected.Message.Replace(directly, " The load of the Rig Profile may still be open: send :56#.") };
+        }
+
+        Assert.Equal(expected, through);
+        Assert.Equal(Changes(other.Sent), Changes(fake.Sent)); // both have tried to close the load
     }
 
     // ---------------------------------------------------------------- losses

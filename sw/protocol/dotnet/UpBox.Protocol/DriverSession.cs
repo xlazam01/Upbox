@@ -16,6 +16,9 @@ public sealed class DriverSession : IBoxSession
 {
     internal sealed record Timing(int PollMs = 500, int RetryMs = 1000);
 
+    /// <summary>What the driver adds to the last result of a sequence when it could not close the load (its README).</summary>
+    private const string StillOpen = " The load of the Rig Profile may still be open: send :56#.";
+
     private static readonly Poll[] Known = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
 
     private readonly Func<IDriverDevice> open;
@@ -123,9 +126,17 @@ public sealed class DriverSession : IBoxSession
         if (results.Count >= lines.Length && results[lines.Length - 1].IsDone) return new(CommandOutcome.Done, 0, null, "");
 
         CommandResult last = results[results.Count - 1];
-        if (results.Count < lines.Length) return RigProfileLoading.NotLoaded(last, results.Count is 1 ? null : settings[results.Count - 2].Key);
-        string key = last.ErrorCode == RigProfileLoading.Refused ? (await ExecuteAsync(":58#").ConfigureAwait(false)) is { IsDone: true } at ? at.Answer : "" : "";
-        return RigProfileLoading.NotCommitted(last, key);
+        RigProfileLoad load;
+        if (results.Count < lines.Length) load = RigProfileLoading.NotLoaded(last, results.Count is 1 ? null : settings[results.Count - 2].Key);
+        else
+        {
+            string key = last.ErrorCode == RigProfileLoading.Refused ? (await ExecuteAsync(":58#").ConfigureAwait(false)) is { IsDone: true } at ? at.Answer : "" : "";
+            load = RigProfileLoading.NotCommitted(last, key);
+        }
+
+        // An open load swallows every setting that is changed next, so this must not get lost with the text of the driver.
+        return last.Message.EndsWith(StillOpen, StringComparison.Ordinal) && !load.Message.EndsWith(StillOpen, StringComparison.Ordinal)
+            ? load with { Message = load.Message + StillOpen } : load;
     }
 
     private Task<T> Enqueue<T>(Func<T> call)

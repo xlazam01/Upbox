@@ -130,6 +130,7 @@ public class CommandInfoTests
     [InlineData(":52,po.2.name,Camera#", true)]
     [InlineData(":54,Esprit 100,1#", true)]
     [InlineData(":55,1234ABCD#", true)]
+    [InlineData(":85,0#", true)] // stores the ends of the cover, fp.closed and fp.open
     [InlineData(":23#", false)] // keeps what runs already
     [InlineData(":51,po.2.name#", false)]
     [InlineData(":61,2,0#", false)]

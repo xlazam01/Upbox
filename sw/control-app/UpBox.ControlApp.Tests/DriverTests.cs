@@ -184,6 +184,24 @@ public class DriverTests
         Assert.Equal((command, ""), (page.Selected?.Command, page.Problem));
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_console_says_at_once_that_a_load_cannot_begin_through_the_driver(bool isShared)
+    {
+        using var box = new ScriptedBox();
+        var driver = new FakeDriver(box.Address);
+        using FakeDriver.Device? nina = isShared ? driver.Connect() : null;
+        await using Rig rig = await Open(driver, box);
+        rig.Shell.IsAdvanced = true;
+        var page = (ConsoleViewModel)rig.Shell.Pages.Single(p => p.Key == "console");
+        page.Input = ":54,Esprit 100,3#";
+        await page.SendCommand.ExecuteAsync(null);
+        Assert.Equal(("", Texts.NoLoadByHand), (page.Question, page.Problem));
+        Assert.Contains(ProfileTexts.Load, page.Problem);
+        Assert.Empty(Changes(box));
+    }
+
     [AvaloniaFact]
     public async Task A_load_of_a_Rig_Profile_warns_before_the_yes()
     {
