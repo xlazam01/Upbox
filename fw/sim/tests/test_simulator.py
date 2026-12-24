@@ -127,6 +127,62 @@ def test_the_dew_probes_come_and_go(start):
         assert box.do(":65#") == "D,2,0,0,0,0,-400,0,0,0,0,1250"
 
 
+def test_dew_channels(start):  # FW-20, FW-03
+    sim = start()
+    with UpBox(sim.address) as box:
+        for command in (":66,1,1,10#", ":66,2,1,50#"):
+            assert box.do(command) == "OK"
+        until(box, "D,2,1,1,10,1200,,1,1,50,600,", command=":65#")
+        time.sleep(0.3)
+        ma = int(box.do(":63#").split(",")[3])
+        assert abs(ma - (15 + 1500 + 120 + 300)) <= 25  # the mean of the straps, over 100 ms
+        sim.line("dewload 1 900")
+        until(box, "D,2,1,1,10,900,,1,1,50,600,", command=":65#", timeout=5)
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        until(box, "D,2,1,1,10,900,,1,1,50,600,", command=":65#")
+
+
+def test_a_shorted_strap_latches_only_its_channel(start):  # FW-11, FW-12
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":66,1,1,40#")
+        box.do(":66,2,1,40#")
+        until(box, "D,2,1,1,40,1200,,1,1,40,600,", command=":65#")
+        sim.line("dewshort 1")
+        until(box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")
+        assert box.do(":33#") == "S,1,0,1,10"
+        assert box.do(":60#").startswith("P,3,1,1500,")
+        assert box.ask(":66,1,1,40#") == "ERR,21"
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        until(box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")
+        box.do(":67,1#")
+        assert box.do(":65#").startswith("D,2,0,0,0,0,")
+        box.do(":66,1,1,40#")
+        until(box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")  # the short is still there
+        sim.line("dewload 1 2500")
+        time.sleep(0.1)
+        box.do(":67,1#")
+        box.do(":66,1,1,40#")
+        until(box, "D,2,2,0,0,0,,1,1,40,600,", command=":65#")
+
+
+def test_a_strap_that_takes_12_v_down(start):  # FW-10
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":66,1,1,100#")
+        time.sleep(1.3)  # 12 V steady for 1 s
+        for losses in range(3):
+            assert box.do(":33#").endswith(",0"), losses
+            sim.line("12v 0\n12v 12000")
+            time.sleep(0.1)
+            assert box.do(":65#").startswith("D,2,1,1,0,0,") or losses == 2  # it does not heat now
+            time.sleep(0.15)  # on again 200 ms after the loss; clean only after 100 ms more
+        until(box, "D,2,2,0,0,0,,0,0,0,0,", command=":65#")
+        assert box.do(":60#").startswith("P,3,1,1500,")
+
+
 def test_the_inside_air_and_the_mcu(start):  # SN-15
     sim = start("--speed", 10)
     with UpBox(sim.address) as box:
@@ -223,7 +279,8 @@ def test_wrong_lines_change_nothing(start):
         for line in ("", "load", "load 1", "load 0 100", "load 4 100", "load 1 -1", "load 1 50001", "load 1 100 2",
                      "short", "short 0", "short 4", "short 1 2", "shorted 1",
                      "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1",
-                     "probe", "probe 1", "probe 0 20", "probe 5 20", "probe 1 -41", "probe 1 126", "probe 1 off"):
+                     "probe", "probe 1", "probe 0 20", "probe 5 20", "probe 1 -41", "probe 1 126", "probe 1 off",
+                     "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3"):
             sim.line(line)
         sim.line("load 1 1600")
         until(box, "P,3,1,1600,0,0,0,0")

@@ -2,11 +2,13 @@
 // The part of the main loop that the box and the simulator share.
 #include <unity.h>
 
+#include <cstdio>
 #include <memory>
 #include <string>
 
 #include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
+#include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
@@ -15,6 +17,7 @@
 #include "../support/fake_probes.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
+#include "upbox/profile.h"
 
 using namespace upbox;
 
@@ -47,6 +50,8 @@ struct Rig {
   FakeOutputs& switches;
   FakeBoard board;
   FakeHost host;
+  FakeDew own_dew;
+  FakeDew& dew;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -54,11 +59,12 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
-  Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : eeprom(e), switches(s) {
+  Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : Rig(e, s, own_dew, safe) {}
+  Rig(FakeEeprom& e, FakeOutputs& s, FakeDew& d, bool safe = false) : eeprom(e), switches(s), dew(d) {
     board.safe = safe;
     control.start();
   }
@@ -878,6 +884,146 @@ void test_old_losses_do_not_touch_an_output() {
   }
 }
 
+// A shorted dew strap takes 12 V down at every on-time, and a healthy device on the Host Output charges its capacitors at
+// each return, with a current that alone would latch the Host Output after five losses.
+void test_a_shorted_strap_does_not_cost_the_host_output() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.load(1, 1000);
+  r.dew.load(1, 1000), r.dew.load(2, 1000);
+  r.ask(":66,1,1,50#:66,2,1,30#");
+  r.run(2000);
+  int losses = 0;
+  for (int ms = 0; ms < 3000; ++ms) {
+    const bool lost = r.board.power && (r.dew.on & 1) != 0;
+    losses += lost;
+    r.board.power = !lost;
+    r.switches.peak_uv[0] = 2000000;  // 20 A in one sample
+    r.run(1);
+  }
+  r.board.power = true;
+  TEST_ASSERT_EQUAL(3, losses);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,1,10#", r.ask(":33#").c_str());
+  TEST_ASSERT_EQUAL(1, r.switches.on);
+  TEST_ASSERT_EQUAL_STRING("D,2,2,0,0,0,,1,1,30,1000,#", r.ask(":65#").c_str());
+}
+
+// A short on Power Output 2 while both heaters are on: 12 V goes away every 5 ms until that output is off. As in #469,
+// some of the first losses last 0.42 s.
+void test_a_short_on_an_output_latches_that_and_no_heater() {
+  for (int long_ones = 0; long_ones <= 6; ++long_ones) {
+    for (const int duty : {10, 100}) {
+      FakeEeprom e;
+      Rig r(e);
+      r.ask(":32#:61,2,1#");
+      r.ask(":66,1,1," + std::to_string(duty) + "#:66,2,1,50#");
+      r.load(1, 1000), r.load(2, 800);
+      r.dew.load(1, 1000), r.dew.load(2, 1000);
+      r.run(2000);
+      int losses = 0, away = 0, next = 0;
+      for (int ms = 0; ms < 5000; ++ms) {
+        if (away > 0) {
+          if (--away == 0) next = 4;
+        } else if ((r.switches.on & 2) != 0 && next-- == 0) {
+          away = losses++ < long_ones ? 420 : 1;
+        }
+        r.board.power = away == 0;
+        r.switches.peak_uv[0] = r.switches.peak_uv[1] = away != 0 ? 2000000 : -1;  // the Host recharges
+        r.run(1);
+      }
+      TEST_ASSERT_EQUAL(long_ones + 5, losses);
+      TEST_ASSERT_EQUAL_STRING("S,1,0,1,2#", r.ask(":33#").c_str());
+      TEST_ASSERT_EQUAL(1, r.switches.on);
+      int heated = 0;
+      for (int ms = 0; ms < 1000; ++ms) r.run(1), heated += (r.dew.on & 1) != 0;
+      TEST_ASSERT_EQUAL(10 * duty, heated);
+    }
+  }
+}
+
+// After a watchdog reset `dew.n.max` is not known, so no channel gets more than it was allowed before.
+void test_safe_mode_heats_no_more_than_max_allowed() {
+  const auto on_ms = [](Rig& r, int channel) {
+    int n = 0;
+    for (int ms = 0; ms < 1000; ++ms) r.run(1), n += r.dew.on >> (channel - 1) & 1;
+    return n;
+  };
+  for (const bool late : {false, true}) {  // max is lowered while the channel is on
+    FakeEeprom e;
+    FakeOutputs s;
+    FakeDew d;
+    d.load(1, 1000), d.load(2, 1000);
+    {
+      Rig r(e, s, d);
+      r.ask(":32#");
+      if (late) r.ask(":66,1,1,100#:66,2,1,100#:66,2,0#"), r.run(100);
+      TEST_ASSERT_EQUAL_STRING("OK#OK#", r.ask(":52,dew.1.max,40#:52,dew.2.max,30#").c_str());
+      r.ask(":23#");
+      if (!late) r.ask(":66,1,1,100#:66,2,1,100#:66,2,0#");
+      r.run(1500);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+    }
+    for (int resets = 0; resets < 3; ++resets) {
+      Rig r(e, s, d, true);
+      r.ask(":32#");
+      r.run(1500);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+      TEST_ASSERT_EQUAL(0, on_ms(r, 2));
+      TEST_ASSERT_EQUAL_STRING("OK#OK#", r.ask(":66,1,1,100#:66,2,1,90#").c_str());
+      r.ask(":52,dew.1.max,100#");  // the limit that was stored is still not known
+      r.run(200);
+      TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+      TEST_ASSERT_EQUAL(300, on_ms(r, 2));
+      TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,1000,,1,1,30,1000,#", r.ask(":65#").c_str());
+      r.ask(":66,2,0#");
+    }
+    Rig r(e, s, d);  // `:22#`
+    r.run(1500);
+    TEST_ASSERT_EQUAL(400, on_ms(r, 1));
+  }
+}
+
+void test_safe_mode_allows_less_and_lost_memory_nothing() {
+  FakeEeprom e;
+  FakeOutputs s;
+  FakeDew d;
+  d.load(1, 1000);
+  Rig(e, s, d).ask(":32#:66,1,1,60#");
+  {
+    Rig r(e, s, d, true);
+    r.ask(":32#:66,1,1,20#"), r.run(200);
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,20,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+    r.ask(":66,1,1,50#"), r.run(200);
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,50,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+  }
+  d.memory = 0;
+  Rig r(e, s, d, true);
+  r.ask(":32#:66,1,1,50#"), r.run(200);
+  TEST_ASSERT_EQUAL(0, d.on);
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,0,0,,0,0,0,0,#", r.ask(":65#").c_str());
+}
+
+// FW-53: a load changes limits at once, but switches nothing.
+void test_a_profile_load_switches_no_dew_channel() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:66,1,1,50#:66,2,1,20#:66,2,0#");
+  r.run(200);
+  Settings loaded;
+  loaded.set_value(Key::dew_1_max, 40);
+  loaded.set_value(Key::dew_2_boot, 1), loaded.set_value(Key::dew_2_manual, 70);
+  char crc[12];
+  std::snprintf(crc, sizeof crc, "%08X", static_cast<unsigned>(profile_crc(loaded)));
+  TEST_ASSERT_EQUAL_STRING("OK#OK#OK#OK#OK#",
+                           r.ask(std::string(":54,Rig,1#:52,dew.1.max,40#:52,dew.2.boot,1#:52,dew.2.manual,70#:55,") + crc + "#").c_str());
+  for (int ms = 0; ms < 1000; ++ms) {
+    r.run(1);
+    TEST_ASSERT_EQUAL(0, r.dew.on & 2);
+  }
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,,,0,0,0,0,#", r.ask(":65#").c_str());
+}
+
 // Whatever happens in whatever order: an output comes on only by command, or by a retry it has after an overcurrent.
 void test_an_output_never_comes_on_by_itself() {
   std::uint32_t seed = 1;
@@ -1402,6 +1548,11 @@ int main() {
   RUN_TEST(test_switching_a_latched_output_off_without_12_v);
   RUN_TEST(test_switching_off_without_12_v_forgets_the_losses);
   RUN_TEST(test_old_losses_do_not_touch_an_output);
+  RUN_TEST(test_a_shorted_strap_does_not_cost_the_host_output);
+  RUN_TEST(test_a_short_on_an_output_latches_that_and_no_heater);
+  RUN_TEST(test_safe_mode_heats_no_more_than_max_allowed);
+  RUN_TEST(test_safe_mode_allows_less_and_lost_memory_nothing);
+  RUN_TEST(test_a_profile_load_switches_no_dew_channel);
   RUN_TEST(test_an_output_never_comes_on_by_itself);
   RUN_TEST(test_an_output_switched_on_into_a_short);
   RUN_TEST(test_such_a_short_can_be_retried);

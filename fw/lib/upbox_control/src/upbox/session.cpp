@@ -143,7 +143,7 @@ void Session::run(int number, const char* params) {
                         .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
       return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
-                        .hex(outputs_.latched()));
+                        .hex(outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4));
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
       return answer(clear_error(params));
@@ -184,6 +184,10 @@ void Session::run(int number, const char* params) {
       return input();
     case 65:
       return dew_channels();
+    case 66:
+      return answer(set_dew_channel(params));
+    case 67:
+      return answer(clear_dew_channel(params));
     case 90:
       return ambient();
     default:
@@ -239,18 +243,39 @@ void Session::input() {
   answer(r.comma());
 }
 
-// `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…`. The channels cannot heat yet, so they are off (#286).
+// `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…`
 void Session::dew_channels() {
-  constexpr int kChannels = 2;
+  const bool powered = outputs_powered(board_);
   Reply r;
-  r.text("D,").number(kChannels);
-  for (int n = 1; n <= kChannels; ++n) {
-    r.text(",0,0,0,0,");
+  r.text("D,").number(DewChannels::kCount);
+  for (int n = 1; n <= DewChannels::kCount; ++n) {
+    r.comma().number(static_cast<int>(dew_.state(n, powered))).comma().number(static_cast<int>(dew_.mode(n)));
+    r.comma().number(dew_.duty(n, powered)).comma();
+    std::int32_t ma;
+    if (dew_.current_ma(n, powered, ma)) r.number(ma);
+    r.comma();
     ProbeSample sample;
     std::int32_t tenths;
     if (probes_.probe(n, sample) && probe_temperature(sample, tenths)) r.number(tenths);
   }
   answer(r);
+}
+
+// `n,<mode>[,<duty>]`
+protocol::Error Session::set_dew_channel(const char* params) {
+  if (params[0] < '0' || params[0] > '9' || params[1] != ',' || params[2] < '0' || params[2] > '2') {
+    return Error::kBadParameter;
+  }
+  std::int32_t duty = DewChannels::kSameDuty;
+  if (params[3] != '\0' && (params[3] != ',' || !protocol::parse_int(params + 4, duty) || duty < 0)) {
+    return Error::kBadParameter;
+  }
+  return dew_.set(params[0] - '0', static_cast<DewChannels::Mode>(params[2] - '0'), duty, outputs_powered(board_));
+}
+
+protocol::Error Session::clear_dew_channel(const char* params) {
+  if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
+  return dew_.clear(params[0] - '0');
 }
 
 // `W,2,<t>,<rh>,<dew>`. Source 2 is a sensor outside the box. Safe mode does not switch it on, so it has none.

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "upbox/ambient.h"
+#include "upbox/dew_channels.h"
 #include "upbox/dew_probe.h"
 #include "upbox/input.h"
 #include "upbox/inside_air.h"
@@ -35,23 +36,30 @@ class HostPort {
 
 class Control {
  public:
-  Control(EepromPort& eeprom, PowerOutputPort& outputs, const InputPort& input, const AmbientReader& ambient,
-          const ProbePort& probes, const InsideAirReader& inside_air, const McuPort& mcu, HostPort& host, Board& board)
+  Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, const InputPort& input,
+          const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air, const McuPort& mcu,
+          HostPort& host, Board& board)
       : host_(host),
         board_(board),
         store_(eeprom),
         outputs_(outputs, settings_),
+        dew_(dew, settings_),
         input_(input, settings_),
-        session_(settings_, store_, outputs_, input_, ambient, probes, inside_air, mcu, motion_, board) {}
+        session_(settings_, store_, outputs_, dew_, input_, ambient, probes, inside_air, mcu, motion_, board) {}
 
-  // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs.
+  // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs and
+  // Dew Channels.
   void start();
 
   // The main loop calls this all the time. `bus_free`: nobody else uses the I2C bus, so a command may start.
   void poll(std::uint32_t now_ms, bool bus_free);
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
-  void tick(std::uint32_t now_ms) { outputs_.tick(now_ms, outputs_powered(board_)); }
+  void tick(std::uint32_t now_ms) {
+    const bool powered = outputs_powered(board_);
+    outputs_.tick(now_ms, powered);
+    dew_.tick(now_ms, powered);
+  }
 
   // True while no save runs, so another user may take the I2C bus.
   bool bus_idle() const { return session_.ready(); }
@@ -62,6 +70,7 @@ class Control {
   Settings settings_;
   SettingsStore store_;
   PowerOutputs outputs_;
+  DewChannels dew_;
   InputMeter input_;
   NoMotion motion_;
   Session session_;

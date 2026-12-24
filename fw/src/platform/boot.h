@@ -27,6 +27,11 @@ void set_outputs(std::uint8_t on);
 void remember_outputs(std::uint16_t state);
 bool outputs_before_reset(std::uint16_t& state);  // false after a power-on
 
+// Dew Channels 1 and 2, bit 0 = 1. safe_start() leaves them off.
+void set_dew(std::uint8_t on);
+void remember_dew(std::uint32_t state);  // 22 bits
+bool dew_before_reset(std::uint32_t& state);  // false after a power-on; 0 if no state was kept
+
 [[noreturn]] void restart(bool into_bootloader);
 
 }  // namespace upbox::boot
