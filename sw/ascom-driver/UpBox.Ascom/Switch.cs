@@ -32,9 +32,14 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each output; also its lock
 
-    internal Switch(SharedBox box)
+    private readonly Func<long> clock;
+
+    /// <param name="clock">The time in ms by which switching on is watched. Only a test gives one of its own.</param>
+    internal Switch(SharedBox box, Func<long>? clock = null)
         : base(box)
     {
+        var running = Stopwatch.StartNew();
+        this.clock = clock ?? (() => running.ElapsedMilliseconds);
     }
 
     public override string Name => "UpBox Switch";
@@ -188,7 +193,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         if (!CanWrite(id)) throw new MethodNotImplementedException(method + " for the protected Power Output " + (id + 1));
     }
 
-    private static async Task SwitchAsync(BoxSession session, int output, bool on)
+    private async Task SwitchAsync(BoxSession session, int output, bool on)
     {
         CommandResult result;
         int identification;
@@ -222,15 +227,15 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// </summary>
     /// <param name="identification">The one that the command belongs to. After a loss or a restart the state says nothing
     /// about it any more, also if the box is back before this method notices.</param>
-    private static async Task WatchSwitchedOn(BoxSession session, int output, int identification)
+    private async Task WatchSwitchedOn(BoxSession session, int output, int identification)
     {
         await Task.Yield(); // SetAsync returns now, also if the answers come at once
-        var watched = Stopwatch.StartNew();
+        long began = clock();
         long? onSince = null;
         bool powerLost = false;
-        while (watched.ElapsedMilliseconds < WatchMs)
+        while (clock() - began < WatchMs)
         {
-            long asked = watched.ElapsedMilliseconds;
+            long asked = clock();
             Answer<PowerOutputs> answer = await session.ReadPowerOutputsAsync(identification).ConfigureAwait(false);
             if (answer.Result.Outcome == CommandOutcome.NotSent)
             {
@@ -253,7 +258,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                     onSince = null;
                     break;
                 case PowerOutputState.On:
-                    onSince ??= watched.ElapsedMilliseconds;
+                    onSince ??= clock();
                     if (asked - onSince >= (powerLost ? SteadyAfterLossMs : SteadyMs)) return;
                     break;
                 default:
