@@ -37,14 +37,16 @@ public class ConnectionTests
     public async Task One_click_connects_and_the_name_is_remembered()
     {
         using var folder = new Folder();
-        using var box = new ScriptedBox();
+        using var box = new ScriptedBox { Silent = true }; // otherwise it can be connected before the test looks
         await using (var rig = new Rig(folder: folder.Path, open: _ => BoxSession.ForSimulator(box.Address)))
         {
             rig.Shell.Boxes.Appeared(Port("COM5", "51AB00000002"));
             Assert.Equal(Texts.UnnamedBox, rig.Shell.Boxes.Boxes[0].Name);
             rig.Click(Texts.Connect);
             Assert.StartsWith(Texts.Connecting, rig.Shell.Connection);
+            Assert.False(rig.Shell.IsConnected);
 
+            box.Silent = false;
             await rig.UntilConnected();
             await Rig.Until(() => rig.Shell.BoxName == "Garden rig", "the name of the box");
             Assert.Equal(Texts.PowerOn, rig.Shell.Power);

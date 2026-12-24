@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor, the status page and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
+So far it has the window, the list of boxes, the connection, the settings editor, the status page, the log with the report file, and the command console. It opens the USB port itself, so close NINA, Polaris or Ekos first. Working through the UpBox ASCOM Driver is [#418](https://github.com/xlazam01/Upbox/issues/418).
 
 | Light | Dark | Red |
 |---|---|---|
@@ -39,6 +39,18 @@ Everything the box says about itself, in words: faults with their reason, all co
 - After a connection loss the last values stay, with their time.
 - What a newer firmware reports and the app does not know is shown by its number.
 
+## Log and report
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Log, light theme](docs/log-light.png) | ![Log, dark theme](docs/log-dark.png) | ![Log, red theme](docs/log-red.png) |
+
+The last 1000 lines of the log file, also from before the app was started. The field above the list shows only the lines with that text.
+
+*Save report* writes one text file for a bug report: identity, status, reset information, the active Rig Profile, all settings and these log lines. It only reads from the box. Without a box, or after a connection loss, it has what is known and names what is missing.
+
+**The report contains personal data**, and says so at its top: the serial number of the box, the names you gave (to the box, its outputs, Dew Channels and motors, and to your rig) and when you used the app. The log can also name other boxes that you connected. Read it before you publish it.
+
 ## Console
 
 | Light | Dark | Red |
@@ -57,7 +69,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `status` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `status`, `log` and, with *Advanced* on, `console` |
 
 ## Files on this computer
 
@@ -79,6 +91,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

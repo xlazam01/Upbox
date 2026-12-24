@@ -135,6 +135,23 @@ public class StatusTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Settings_that_are_not_saved_cannot_be_saved_in_safe_mode()
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,1,0,70,0" } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            string inSafeMode = Row(page.Flags, BoxFlags.SettingsNotSaved).Explanation;
+            Assert.Contains("nothing can be saved", inSafeMode);
+            Assert.DoesNotContain("until you save", inSafeMode);
+            Assert.Contains(inSafeMode, Visible(rig));
+
+            box.Answers[":33#"] = "S,1,0,41,0";
+            await Rig.Until(() => Row(page.Flags, BoxFlags.SettingsNotSaved).Explanation.Contains("until you save"), "the advice to save");
+        }
+    }
+
     // ---------------------------------------------------------------- housekeeping and reset information
 
     [AvaloniaFact]

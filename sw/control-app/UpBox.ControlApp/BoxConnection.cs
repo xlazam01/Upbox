@@ -112,10 +112,19 @@ public sealed class BoxConnection(Func<BoxTarget, BoxSession> open, Log log)
         (Target, Session) = (null, null);
     }
 
-    private void Tell()
+    /// <summary>
+    /// Writes the state of the connection into the log if it is a new one. For whoever reads the log next: the news
+    /// from the session comes to the UI thread later than <see cref="Snapshot"/> has it.
+    /// </summary>
+    public void LogState()
     {
         string state = Target == null ? "No box chosen" : Target.Key + ": " + Snapshot!.Connection + " " + Snapshot.Address + " " + Snapshot.Problem;
         if (state != logged) log.Write(logged = state);
+    }
+
+    private void Tell()
+    {
+        LogState();
         Changed?.Invoke();
     }
 }
