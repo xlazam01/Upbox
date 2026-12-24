@@ -22,4 +22,10 @@ public enum CommandOutcome
 public sealed record CommandResult(CommandOutcome Outcome, string Answer, int ErrorCode, string Message)
 {
     public bool IsDone => Outcome == CommandOutcome.Done;
+
+    /// <summary>
+    /// There was no connection for the command, or it broke before the answer. It stays so when the box is back, so ask
+    /// this and not the snapshot.
+    /// </summary>
+    public bool IsConnectionLost { get; init; }
 }

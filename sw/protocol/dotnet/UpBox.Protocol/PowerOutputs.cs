@@ -53,7 +53,47 @@ public static class PowerOutputCommands
     /// </summary>
     /// <param name="output">1 is the Host Output.</param>
     public static Task<CommandResult> SwitchPowerOutputAsync(this BoxSession session, int output, bool on) =>
-        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"));
+        session.SwitchPowerOutputAsync(output, on, null);
+
+    /// <param name="identification">Switches only while <see cref="BoxSession.Identification"/> has still this value.</param>
+    internal static Task<CommandResult> SwitchPowerOutputAsync(this BoxSession session, int output, bool on, int? identification) =>
+        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"), null, identification);
+
+    /// <summary>
+    /// Switches one output off, and clears its fault if it is latched, so that it can be switched on again. It asks the
+    /// box for the fault, because the last reading can be older, and does not show it without 12 V.
+    /// </summary>
+    /// <remarks>
+    /// Off comes first, because a retry of the box could switch the output on just before the clear. An output without a
+    /// fault is not cleared: that would give it three new retries, which only a clear by the user may do (FW-12).
+    /// </remarks>
+    /// <returns>The first result that is not done, otherwise the last one.</returns>
+    public static async Task<CommandResult> SwitchPowerOutputOffAndClearAsync(this BoxSession session, int output)
+    {
+        CommandResult off = await session.SwitchPowerOutputAsync(output, false).ConfigureAwait(false);
+        if (!off.IsDone) return off;
+        Answer<BoxStatus> status = await session.ReadStatusAsync().ConfigureAwait(false);
+        if (status.Value == null) return status.Result;
+        return status.Value.Faults.HasFlag(BoxStatus.FaultOf(output))
+            ? await session.ExecuteAsync(ClearCommand(output)).ConfigureAwait(false) : off;
+    }
+
+    /// <summary>
+    /// Switches one output on, and clears its fault first if it is latched. Once: if the output is latched again by then,
+    /// the result is <see cref="BoxError.LatchedFault"/>. The box says itself whether the output is latched, so that a
+    /// healthy one is never cleared, which would give it new retries (FW-12).
+    /// </summary>
+    /// <param name="identification">Sends only while <see cref="BoxSession.Identification"/> has still this value.</param>
+    /// <returns>The first result that is not done, other than that the output was latched, or else the last one.</returns>
+    internal static async Task<CommandResult> SwitchPowerOutputOnAndClearAsync(this BoxSession session, int output, int? identification)
+    {
+        CommandResult on = await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false);
+        if (on.ErrorCode != BoxError.LatchedFault) return on;
+        CommandResult cleared = await session.ExecuteAsync(ClearCommand(output), null, identification).ConfigureAwait(false);
+        return cleared.IsDone ? await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false) : cleared;
+    }
+
+    internal static string ClearCommand(int output) => ":62," + output.ToString(CultureInfo.InvariantCulture) + "#";
 
     /// <summary>
     /// Switches one output off even if it is protected. It stays off through a reboot, until it is switched on or the
