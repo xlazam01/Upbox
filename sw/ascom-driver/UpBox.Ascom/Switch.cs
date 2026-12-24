@@ -174,16 +174,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         DateTimeOffset done = DateTimeOffset.UtcNow;
         string what = "Power Output " + output + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
-        if (!result.IsDone)
-        {
-            string problem = what + ": " + result.Message;
-            throw result.ErrorCode switch
-            {
-                BoxError.Protected or 19 or 21 => new ASCOM.InvalidOperationException(problem), // not available, latched fault
-                _ when !session.Snapshot.IsConnected => new NotConnectedException(problem),
-                _ => new DriverException(problem),
-            };
-        }
+        if (!result.IsDone) throw Errors.Of(session, result, what + ": " + result.Message);
 
         // Until the next reading the snapshot still shows the state before the command. An output can also trip at once.
         var waited = Stopwatch.StartNew();

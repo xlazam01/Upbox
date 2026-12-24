@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 
 $switchId = 'ASCOM.UpBox.Switch'
-$notImplemented = 0x80040400; $invalidValue = 0x80040401; $notConnected = 0x80040407
+$notImplemented = 0x80040400; $invalidValue = 0x80040401; $notConnected = 0x80040407; $invalidOperation = 0x8004040B
 $script:failed = 0
 
 function Check([string] $what, [bool] $ok) {

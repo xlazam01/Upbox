@@ -19,8 +19,12 @@ internal static class Log
 
     public static string FilePath { get; } = Path.Combine(Folder, "ascom-driver.log");
 
+    /// <summary>For the tests, which write no file.</summary>
+    internal static event Action<string>? Written;
+
     public static void Write(string message)
     {
+        Written?.Invoke(message);
         if (!Server.IsRunning) return; // a unit test
         try
         {
