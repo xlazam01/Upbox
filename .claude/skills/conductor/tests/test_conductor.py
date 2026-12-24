@@ -62,6 +62,14 @@ def test_leaves_other_paths_to_martinlaza(path):
     assert any("MartinLaza merges" in w for w in c.blockers(pull(paths=["sw/a.cs", path]), "abc", 0))
 
 
+def test_only_what_martinlaza_must_merge_is_not_counted():
+    def waits(**changed):
+        return c.waits_for_martinlaza(c.blockers(pull(**changed), "abc", 1))
+    assert waits(paths=["cad/a.step"])
+    assert not waits(comments=[mark("spec"), mark("acceptance", "needs-bench")])
+    assert not waits(statusCheckRollup=[])
+
+
 def test_refuses_a_branch_behind_main():
     assert c.blockers(pull(), "abc", 1) == ["1 commits behind main"]
 
@@ -109,6 +117,7 @@ def test_a_pull_request_occupies_every_area_it_touches():
     assert c.areas_of_files(["sw/protocol/dotnet/a.cs", ".github/workflows/ci.yml"]) == ["host"]
     assert c.areas_of_files(["sw/control-app/a.cs", "sw/ascom-driver/b.cs"]) == ["host", "app"]
     assert c.areas_of_files(["hw/parts.toml"]) == ["other"]
+    assert c.areas_of_files(["fw/CLAUDE.md", "sw/a.cs"]) == ["other"]
 
 
 def test_named_issues():

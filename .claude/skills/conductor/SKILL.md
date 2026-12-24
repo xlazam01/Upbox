@@ -19,9 +19,9 @@ python .claude/skills/conductor/conductor.py status
 
 1. **Look.** Run `status`. List the linked sessions, and any other session that works on UpBox without a pull request yet. If the main checkout is on `main` with no changed tracked files, `git pull --ff-only` there. A red workflow on main comes before new work.
 2. **Finish.** Take every open pull request one step further, oldest first (see below).
-3. **Start.** With fewer than 3 open pull requests, start one builder in each free area: `firmware`, `host`, `app`. Take the first issue `status` lists there. Issues of the area `other`, hardware issues, and any issue with an open question are not yours to start.
+3. **Start.** With fewer than 3 open pull requests that count (`status` leaves out those only MartinLaza merges), start one builder in each free area: `firmware`, `host`, `app`. Take the first issue `status` lists there. Issues of the area `other`, hardware issues, and any issue with an open question are not yours to start.
 4. **Learn.** When 5 pull requests were merged since the last retro in `.claude/skills/conductor-retro/LESSONS.md`, when a milestone is done, or when the user ends the work: run the `conductor-retro` skill. A bug on main or a wrong verdict does not wait for the count.
-5. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions report when they stop. Do not poll.
+5. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions and agents report when they stop, CI does not. So while CI, a review or a builder is unfinished, keep one timer (`CronCreate`, every 30 minutes) that runs this round again, and delete it when nothing is left.
 
 With "status" or "what can run now", do step 1 only and report.
 
@@ -31,14 +31,14 @@ Read the issue with its comments and its parent first. If the work is merged alr
 
 The brief:
 
-> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix. Do not merge.
+> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix once. If the app blocks Auto-fix, do not ask the user about it: say so in your last message, and the conductor watches CI. Do not merge.
 
 ## Take a pull request further
 
 | `status` says | Do |
 |---|---|
 | CI pending | nothing |
-| CI red, conflicts | leave it to the builder's Auto-fix. No builder left: start one for this branch |
+| CI red, conflicts | leave it to the builder's Auto-fix. Auto-fix is off: send the failure to the builder. No builder left: start one for this branch |
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `fail` | send the findings to the builder. The second `fail` of the same kind: stop, and put it on the list with both reports |
 | verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455) |
