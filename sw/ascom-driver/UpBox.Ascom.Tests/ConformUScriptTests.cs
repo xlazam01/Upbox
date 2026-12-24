@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.Text;
+using UpBox.Protocol.Tests;
 
 namespace UpBox.Ascom.Tests;
 
@@ -82,6 +83,40 @@ public sealed class ConformUScriptTests : IDisposable
     public void An_unknown_device_has_no_registered_driver() =>
         Assert.Equal("none", PowerShell("if ($null -eq (Get-RegisteredDriver 'ASCOM.UpBox.NoSuchDevice')) { 'none' }"));
 
+    // The cases of a test share one PowerShell, because starting it takes a second or more.
+    [Fact]
+    public void Only_the_named_devices_are_tested_and_there_must_be_one()
+    {
+        const string none = "failed: -Devices names no device. There are: Switch, Focuser";
+        Assert.Equal(
+            ["Switch", "Switch,Focuser", none, none, none, "failed: Unknown device: Nope. There are: Switch, Focuser"],
+            Lines(PowerShell("$all = @(@{ Name = 'Switch' }, @{ Name = 'Focuser' }); " +
+                "foreach ($names in 'Switch', ' focuser , Switch,', '', ' ', ' , ', 'Switch,Nope') " +
+                "{ try { @(Select-Device $all $names).Name -join ',' } catch { \"failed: $_\" } }")));
+    }
+
+    [Fact]
+    public void The_script_does_not_run_without_a_device()
+    {
+        // It stops before it needs the simulator, the driver or the ASCOM Platform.
+        string script = Path.Combine(Tools(), "run-conformu.ps1"), conformU = Path.Combine(folder, "fake.cmd");
+        File.WriteAllText(conformU, "");
+        const string none = "-Devices names no device. There are: ";
+        Assert.Collection(
+            Lines(PowerShell($"foreach ($names in '', ' ') {{ try {{ & '{script}' -Simulator '{folder}\\none.exe' " +
+                $"-ConformU '{conformU}' -Reports '{folder}' -Devices $names }} catch {{ \"$_\" }} }}")),
+            empty => Assert.StartsWith(none, empty), blank => Assert.StartsWith(none, blank));
+    }
+
+    [SimulatorFact]
+    public void A_fault_that_the_simulator_does_not_take_fails_the_run() => Assert.Equal(
+        ["taken", "taken", "refused 'shrt 2'", "refused 'short 9'", "refused ' '"],
+        Lines(PowerShell($"$sim, $port = Open-Simulator '{Simulator.Program}' -ReadErrors; " +
+            "try { foreach ($fault in 'short 2', '12v 0', 'shrt 2', 'short 9', ' ') { try { Send-Fault $sim $fault; 'taken' } " +
+            "catch { \"$_\" -replace '^The simulator does not understand the fault', 'refused' } } } finally { $sim.Kill() }")));
+
+    private static string[] Lines(string output) => output.Split(["\r\n"], StringSplitOptions.None);
+
     /// <summary>A ConformU that leaves this log, these results and this exit code.</summary>
     private string Run(string? log, string? results, int exitCode)
     {
@@ -105,8 +140,7 @@ public sealed class ConformUScriptTests : IDisposable
 
     private static string PowerShell(string command)
     {
-        string script = Path.Combine(Tools(), "conformu.ps1");
-        string all = $"$ErrorActionPreference = 'Stop'; . '{script}'; {command}";
+        string all = $". '{Tools()}\\common.ps1'; . '{Tools()}\\conformu.ps1'; {command}";
         var start = new ProcessStartInfo("powershell.exe",
             "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(all)))
         {

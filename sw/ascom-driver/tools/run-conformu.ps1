@@ -23,15 +23,11 @@ $all = @(
 )
 
 if ([bool] $Simulator -eq [bool] $Box) { throw 'Give the path of the simulator program, -Simulator <path>, or -Box' }
-if ($Fault -and $Box) { throw '-Fault is for the simulator' }
+$hasFault = $PSBoundParameters.ContainsKey('Fault')
+if ($hasFault -and $Box) { throw '-Fault is for the simulator' }
 if (-not (Test-Path $ConformU)) { throw "ConformU is not in $ConformU. Install it, or give its path with -ConformU" }
-$chosen = $all
-if ($Devices) {
-    $names = $Devices -split ',' | ForEach-Object { $_.Trim() }
-    $unknown = $names | Where-Object { $_ -notin $all.Name }
-    if ($unknown) { throw "Unknown device: $($unknown -join ', '). There are: $($all.Name -join ', ')" }
-    $chosen = @($all | Where-Object { $_.Name -in $names })
-}
+# An empty value is a mistake, not the same as leaving the option out.
+$chosen = if ($PSBoundParameters.ContainsKey('Devices')) { @(Select-Device $all $Devices) } else { $all }
 
 if ($Register) {
     $Driver = (Resolve-Path $Driver).Path
@@ -54,8 +50,8 @@ try {
         $against = 'the UpBox simulator'
         # The driver returns when an output has switched, so ConformU need not wait long before it reads it back.
         $settings = @{ SwitchReadDelay = 100; SwitchWriteDelay = 500 }
-        $sim, $port = Open-Simulator $Simulator
-        if ($Fault) { $sim.StandardInput.WriteLine($Fault) }
+        $sim, $port = Open-Simulator $Simulator -ReadErrors:$hasFault
+        if ($hasFault) { Send-Fault $sim $Fault }
     }
     else {
         $against = 'an UpBox'

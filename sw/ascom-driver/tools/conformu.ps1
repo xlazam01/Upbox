@@ -34,6 +34,29 @@ function Invoke-ConformU([string] $exe, [string] $progId, [string] $against, [st
     finally { Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# The devices of the list that -Devices names, separated by commas.
+function Select-Device([object[]] $all, [string] $names) {
+    $wanted = @($names -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if (-not $wanted) { throw "-Devices names no device. There are: $($all.Name -join ', ')" }
+    $unknown = @($wanted | Where-Object { $_ -notin $all.Name })
+    if ($unknown) { throw "Unknown device: $($unknown -join ', '). There are: $($all.Name -join ', ')" }
+    return $all | Where-Object { $_.Name -in $wanted }
+}
+
+# Sends the simulator a line of fw/sim/README.md. The simulator reports only what it does not understand, and takes the
+# lines in their order. So a second line that it never understands tells when the first one was taken.
+function Send-Fault($simulator, [string] $line) {
+    $end = 'end-of-fault'
+    $simulator.StandardInput.WriteLine($line)
+    $simulator.StandardInput.WriteLine($end)
+    $answer = $simulator.StandardError.ReadLineAsync()
+    if (-not $answer.Wait(10000) -or $null -eq $answer.Result) { throw "The simulator did not answer to the fault '$line'" }
+    if ($answer.Result -ne "not understood: $end") {
+        $null = $simulator.StandardError.ReadLineAsync().Wait(10000) # the answer to $end
+        throw "The simulator does not understand the fault '$line'"
+    }
+}
+
 # Windows asks for administrator rights, unless this window has them.
 function Register-Driver([string] $exe) {
     $process = Start-Process $exe '/regserver', '/silent' -Wait -PassThru -WindowStyle Hidden

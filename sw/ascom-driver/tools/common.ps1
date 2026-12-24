@@ -48,13 +48,15 @@ function Open-Profile {
     return $store
 }
 
-# Starts a simulator of its own on a free port, and returns the process and the port.
-function Open-Simulator([string] $path) {
+# Starts a simulator of its own on a free port, and returns the process and the port. With -ReadErrors its error output
+# goes to the caller, for Send-Fault, and not to the console.
+function Open-Simulator([string] $path, [switch] $ReadErrors) {
     $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path $path).Path, '--port 0')
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardInput = $true
+    $start.RedirectStandardError = [bool] $ReadErrors
     $process = [Diagnostics.Process]::Start($start)
     if ($process.StandardOutput.ReadLine() -notmatch 'socket://127\.0\.0\.1:(\d+)') {
         if (-not $process.HasExited) { $process.Kill() }
