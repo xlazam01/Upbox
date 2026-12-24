@@ -21,7 +21,8 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
 
-    public ShellViewModel(BoxConnection connection, Preferences preferences, Action<Theme> applyTheme)
+    /// <param name="askForFile">See <see cref="LogViewModel"/>.</param>
+    public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Func<string, Task<string?>> askForFile)
     {
         this.connection = connection;
         this.preferences = preferences;
@@ -30,7 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject
         settings = [SettingsViewModel.ForRigProfile(connection), SettingsViewModel.ForBox(connection)];
         status = new(connection);
         console = new(connection);
-        pages = [Boxes, .. settings, status];
+        pages = [Boxes, .. settings, status, new LogViewModel(connection, log, askForFile)];
         IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using UpBox.Protocol;
 
@@ -21,8 +23,9 @@ public class App(Options options) : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "UpBox");
-            var connection = new BoxConnection(target => target.Open(), new Log(folder));
-            var shell = new ShellViewModel(connection, Preferences.Load(folder), theme => Themes.Apply(this, theme));
+            var log = new Log(folder);
+            var connection = new BoxConnection(target => target.Open(), log);
+            var shell = new ShellViewModel(connection, log, Preferences.Load(folder), theme => Themes.Apply(this, theme), name => AskForFile(desktop.MainWindow!, name));
 
             var watcher = new BoxWatcher();
             watcher.Appeared += port => Dispatcher.UIThread.Post(() => shell.Boxes.Appeared(port));
@@ -35,5 +38,14 @@ public class App(Options options) : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task<string?> AskForFile(Window window, string name)
+    {
+        using IStorageFile? file = await window.StorageProvider.SaveFilePickerAsync(new()
+        {
+            Title = ReportTexts.DialogTitle, SuggestedFileName = name, DefaultExtension = "txt", FileTypeChoices = [FilePickerFileTypes.TextPlain],
+        });
+        return file?.TryGetLocalPath();
     }
 }

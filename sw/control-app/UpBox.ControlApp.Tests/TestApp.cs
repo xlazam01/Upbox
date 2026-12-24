@@ -51,13 +51,19 @@ public sealed class Rig : IAsyncDisposable
 {
     public Rig(Options? options = null, string? folder = null, Func<BoxTarget, BoxSession>? open = null)
     {
-        Link = new(open ?? (target => target.Open()), new Log(folder));
+        Log = new(folder);
+        Link = new(open ?? (target => target.Open()), Log);
         Preferences = Preferences.Load(folder);
-        Shell = new(Link, Preferences, theme => Themes.Apply(Application.Current!, theme));
+        Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), name => AskForFile(name));
         Window = new() { DataContext = Shell };
         Window.Show();
         Shell.Start(options ?? new());
     }
+
+    /// <summary>What the user answers to the question for a file name.</summary>
+    public Func<string, Task<string?>> AskForFile { get; set; } = _ => Task.FromResult<string?>(null);
+
+    public Log Log { get; }
 
     public BoxConnection Link { get; }
 

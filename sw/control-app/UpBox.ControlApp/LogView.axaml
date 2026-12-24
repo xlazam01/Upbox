@@ -1,0 +1,42 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.LogView"
+             x:DataType="local:LogViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="ListBox.log ListBoxItem"><Setter Property="Padding" Value="10,3" /></Style>
+    <Style Selector="ListBox.log ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Selected}" /></Style>
+    <Style Selector="SelectableTextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+  </UserControl.Styles>
+
+  <DockPanel Margin="16,14,16,12">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
+      <Button x:Name="SaveButton" Grid.Column="1" Content="{x:Static local:ReportTexts.Save}" Command="{Binding SaveReportCommand}" />
+    </Grid>
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,10">
+      <TextBlock Text="{x:Static local:ReportTexts.Purpose}" TextWrapping="Wrap" />
+      <TextBlock x:Name="PersonalDataText" Text="{x:Static local:ReportTexts.PersonalData}" Classes="dim" FontSize="13" TextWrapping="Wrap" />
+      <SelectableTextBlock x:Name="ResultText" Text="{Binding Result}" Classes.bad="{Binding IsResultBad}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <TextBox x:Name="FilterBox" DockPanel.Dock="Top" Text="{Binding Filter}" Watermark="{x:Static local:ReportTexts.FilterHint}" Margin="0,0,0,10"
+             AutomationProperties.Name="{x:Static local:ReportTexts.Filter}" />
+
+    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+      <Panel>
+        <TextBlock x:Name="EmptyText" Text="{Binding EmptyText}" Classes="dim" TextWrapping="Wrap" Margin="14,10" IsVisible="{Binding !Lines.Count}" />
+        <!-- lines of the same height: the list only guesses the height of what is not visible, and would miss its end -->
+        <ListBox x:Name="LogList" ScrollViewer.HorizontalScrollBarVisibility="Auto" Classes="log" ItemsSource="{Binding Lines}" Background="Transparent" AutomationProperties.Name="{x:Static local:ReportTexts.LogList}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,Liberation Mono,monospace" FontSize="13" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Border>
+  </DockPanel>
+</UserControl>

@@ -132,7 +132,7 @@ public sealed partial class StatusViewModel : Page
 
             Reading<Housekeeping>? values = now.Get(Polls.Housekeeping);
             Housekeeping = Changed(Housekeeping, values?.Value is { } h ? HousekeepingRows(h) : []);
-            HousekeepingProblem = values is { ErrorCode: BoxError.UnknownCommand } ? StatusTexts.NoHousekeeping : ProblemOf(now, Polls.Housekeeping, at);
+            HousekeepingProblem = HousekeepingProblemOf(now, at);
         }
 
         if (now is not { IsConnected: true })
@@ -146,7 +146,7 @@ public sealed partial class StatusViewModel : Page
 
     /// <summary>Why the last answer to a poll has no value, or a value that is not current. Empty if it is.</summary>
     /// <param name="at">When it should be current.</param>
-    private static string ProblemOf<T>(BoxSnapshot now, Poll<T> poll, DateTimeOffset at)
+    internal static string ProblemOf<T>(BoxSnapshot now, Poll<T> poll, DateTimeOffset at)
         where T : class
     {
         Reading<T>? reading = now.Get(poll);
@@ -157,7 +157,10 @@ public sealed partial class StatusViewModel : Page
         return why != "" && reading?.Value != null ? StatusTexts.LastValues(why, TimeOf(reading)) : why;
     }
 
-    private static string TimeOf(Reading reading) => reading.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    internal static string HousekeepingProblemOf(BoxSnapshot now, DateTimeOffset at) =>
+        now.Get(Polls.Housekeeping) is { ErrorCode: BoxError.UnknownCommand } ? StatusTexts.NoHousekeeping : ProblemOf(now, Polls.Housekeeping, at);
+
+    internal static string TimeOf(Reading reading) => reading.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
     /// <summary>Asks until the box has answered or refused. After a loss of the connection <see cref="Refresh"/> starts anew.</summary>
     private async Task ReadResetInfoAsync(BoxIdentity? identity)
@@ -184,7 +187,7 @@ public sealed partial class StatusViewModel : Page
     /// <summary>The list that is there if nothing changed, because a new one is drawn from scratch.</summary>
     private static IReadOnlyList<StatusRow> Changed(IReadOnlyList<StatusRow> before, IReadOnlyList<StatusRow> now) => before.SequenceEqual(now) ? before : now;
 
-    private static List<StatusRow> StateRows(BoxStatus status, BoxIdentity? box)
+    internal static List<StatusRow> StateRows(BoxStatus status, BoxIdentity? box)
     {
         var rows = new List<StatusRow>
         {
@@ -198,7 +201,7 @@ public sealed partial class StatusViewModel : Page
         return rows;
     }
 
-    private static List<StatusRow> FaultRows(BoxFaults faults, PowerOutputs? outputs)
+    internal static List<StatusRow> FaultRows(BoxFaults faults, PowerOutputs? outputs)
     {
         var rows = new List<StatusRow>();
         for (int bit = 0; bit < 32; bit++)
@@ -213,7 +216,7 @@ public sealed partial class StatusViewModel : Page
     }
 
     /// <summary>Every flag that the app knows, set or not, and those that are set but unknown.</summary>
-    private static List<StatusRow> FlagRows(BoxFlags flags)
+    internal static List<StatusRow> FlagRows(BoxFlags flags)
     {
         bool safeMode = flags.HasFlag(BoxFlags.SafeMode);
         var rows = new List<StatusRow>();
@@ -239,7 +242,7 @@ public sealed partial class StatusViewModel : Page
         _ => StatusLevel.Warning,
     };
 
-    private static List<StatusRow> HousekeepingRows(Housekeeping h) =>
+    internal static List<StatusRow> HousekeepingRows(Housekeeping h) =>
     [
         new(StatusTexts.InsideTemperature, Tenths(h.InsideTemperature, "°C")),
         new(StatusTexts.InsideHumidity, Tenths(h.InsideHumidity, "%")),
@@ -254,7 +257,7 @@ public sealed partial class StatusViewModel : Page
             : new(StatusTexts.Warnings, string.Join("; ", BoxText.Describe(h.Warnings)), "", StatusLevel.Warning),
     ];
 
-    private static List<StatusRow> ResetRows(ResetInfo info)
+    internal static List<StatusRow> ResetRows(ResetInfo info)
     {
         bool watchdog = (info.Causes & (ResetCauses.Watchdog | ResetCauses.WindowWatchdog)) != 0;
         return

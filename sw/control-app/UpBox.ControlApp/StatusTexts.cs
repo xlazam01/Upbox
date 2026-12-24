@@ -124,6 +124,7 @@ public static class StatusTexts
     /// <summary>For a flag that is set. Null for one that this app does not know, empty if its name says it all.</summary>
     public static string? Explain(BoxFlags flag, bool safeMode) =>
         flag == BoxFlags.EepromFault && safeMode ? "In safe mode the stored settings are not read. This does not mean that the memory is broken."
+        : flag == BoxFlags.SettingsNotSaved && safeMode ? "They work now, but they are lost when the box restarts or loses power. In safe mode nothing can be saved."
         : Flags.GetValueOrDefault(flag);
 
     public static string NoPower(bool safeMode) => safeMode
