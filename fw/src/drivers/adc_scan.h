@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The ADC converts the three output currents and its reference in an endless scan, and DMA writes every scan into a
 // ring: a reader takes the mean of the ring, a fast check that of the newest scans. The slow channels, the Dew Probes
-// and the temperature sensor of the MCU, are read in short pauses of the scan.
+// and the temperature sensor of the MCU, are read in short pauses of the scan, and so are the Dew
+// Channels while they are on.
 #pragma once
 
 #include <cstdint>
@@ -31,6 +32,11 @@ bool read_now_uv(std::uint8_t channel, std::int32_t& uv);
 
 // The highest single sample of those scans: the current pulse of a short can be shorter than one scan.
 bool read_peak_uv(std::uint8_t channel, std::int32_t& uv);
+
+// The current-sense voltages of the Dew Channels in the mask, bit 0 is channel 1, each converted once in a pause of the
+// scan. From the interrupt of poll() only, after it has judged the currents of the scan. False if there is no value.
+constexpr int kDewChannels = 2;
+bool convert_dew(std::uint8_t channels, std::int32_t (&uv)[kDewChannels]);
 
 // Dew Probe 1 or 2, not as a voltage but as a part of the reference VREF+: the mean, lowest and highest reading of the
 // last two pauses, a second apart. False before there were two.

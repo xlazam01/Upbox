@@ -9,6 +9,7 @@
 #include "../support/example_profile.h"
 #include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
+#include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
@@ -37,6 +38,8 @@ struct Rig {
   FakeBoard board;
   FakeOutputs switches;
   PowerOutputs outputs{switches, settings};
+  FakeDew dew_switches;
+  DewChannels dew{dew_switches, settings};
   FakeMotion motion;
   FakeInput sensors;
   InputMeter input{sensors, settings};
@@ -46,7 +49,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Session session{settings, store, outputs, input, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {

@@ -19,6 +19,7 @@ constexpr std::uint32_t kInputLatched = 0x1A7C4ED5;
 // same way. A register that lost its content never matches a request.
 volatile std::uint32_t& bootloader_request() { return TAMP->BKP0R; }
 volatile std::uint32_t& bootloader_request_check() { return TAMP->BKP1R; }
+// The marker in the low byte, the state of the Dew Channels in the next 22 bits, and kDewKnown in the highest two.
 volatile std::uint32_t& marker_register() { return TAMP->BKP2R; }
 volatile std::uint32_t& input_latch() { return TAMP->BKP3R; }  // set by the input guard (#23)
 volatile std::uint32_t& outputs_register() { return TAMP->BKP4R; }  // the last one: low half the state, high half ~state
@@ -27,8 +28,23 @@ std::uint8_t reset_flags_ = 0;
 std::uint8_t last_marker_ = 0;
 std::uint16_t outputs_before_ = 0;
 bool outputs_known_ = false;
+bool power_on_ = false;
+std::uint32_t dew_before_ = 0;
+
+constexpr int kDewAt = 8;
+constexpr std::uint32_t kDewMask = 0x3FFFFFU << kDewAt;
+constexpr std::uint32_t kDewKnown = 2U << 30, kDewKnownMask = 3U << 30;
 
 constexpr pins::Pin kOutputPins[] = {pins::kInPo6Base, pins::kInPo31, pins::kInPo32};
+constexpr pins::Pin kDewPins[] = {pins::kInDew1, pins::kInDew2};
+
+// The main loop writes the marker, and the interrupt the state of the Dew Channels.
+void write_marker_register(std::uint32_t bits, std::uint32_t mask) {
+  const std::uint32_t masked = __get_PRIMASK();
+  __disable_irq();
+  marker_register() = (marker_register() & ~mask) | bits;
+  __set_PRIMASK(masked);
+}
 
 // Read before anything writes the register. A power-on counts even if the register survived it.
 void read_outputs_before_reset() {
@@ -36,6 +52,14 @@ void read_outputs_before_reset() {
   const std::uint16_t state = static_cast<std::uint16_t>(r);
   outputs_known_ = (RCC->CSR & RCC_CSR_PWRRSTF) == 0 && (r >> 16) == static_cast<std::uint16_t>(~state);
   outputs_before_ = state;
+
+  power_on_ = (RCC->CSR & RCC_CSR_PWRRSTF) != 0;
+  const std::uint32_t m = marker_register();
+  if (!power_on_ && (m & kDewKnownMask) == kDewKnown) {
+    dew_before_ = (m & kDewMask) >> kDewAt;
+  } else {
+    marker_register() = m & 0xFF;
+  }
 }
 
 void open_backup_registers() {
@@ -121,7 +145,7 @@ void safe_start() {
   gpio::configure(pins::kHswapPgd, GPIO_MODE_INPUT);
 }
 
-void mark(Marker marker) { marker_register() = static_cast<std::uint32_t>(marker); }
+void mark(Marker marker) { write_marker_register(static_cast<std::uint32_t>(marker), 0xFF); }
 
 void feed_watchdog() { IWDG->KR = 0xAAAA; }
 
@@ -140,6 +164,19 @@ void remember_outputs(std::uint16_t state) {
 bool outputs_before_reset(std::uint16_t& state) {
   if (outputs_known_) state = outputs_before_;
   return outputs_known_;
+}
+
+void set_dew(std::uint8_t on) {
+  for (std::size_t i = 0; i < std::size(kDewPins); ++i) gpio::write(kDewPins[i], (on >> i & 1) != 0);
+}
+
+void remember_dew(std::uint32_t state) {
+  write_marker_register((state << kDewAt & kDewMask) | kDewKnown, kDewMask | kDewKnownMask);
+}
+
+bool dew_before_reset(std::uint32_t& state) {
+  if (!power_on_) state = dew_before_;
+  return !power_on_;
 }
 
 void restart(bool into_bootloader) {

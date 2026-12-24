@@ -7,6 +7,7 @@
 
 #include "../support/fake_ambient.h"
 #include "../support/fake_board.h"
+#include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
@@ -27,6 +28,8 @@ struct Rig {
   FakeBoard board;
   FakeOutputs switches;
   PowerOutputs outputs{switches, settings};
+  FakeDew dew_switches;
+  DewChannels dew{dew_switches, settings};
   FakeInput sensors;
   InputMeter input{sensors, settings};
   NoMotion motion;
@@ -36,7 +39,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Session session{settings, store, outputs, input, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -257,13 +260,55 @@ void test_dew_probes() {
   ASK(r, ":65#", "D,2,0,0,0,0,250,0,0,0,0,#");
   r.probes.set(2, 4 * 3741);
   r.board.power = false;  // the probes need no 12 V
-  ASK(r, ":65#", "D,2,0,0,0,0,250,0,0,0,0,-200#");
+  ASK(r, ":65#", "D,2,4,0,0,,250,4,0,0,,-200#");
+  r.board.power = true;
   r.probes.set(1, 40);  // shorted
   ASK(r, ":65#", "D,2,0,0,0,0,,0,0,0,0,-200#");
   r.probes.measured = false;
   ASK(r, ":65#", "D,2,0,0,0,0,,0,0,0,0,#");
   ASK(r, ":65,1#", "ERR,7#");
-  ASK(r, ":33#", "S,1,0,0,0#");  // a missing probe is no fault
+  ASK(r, ":33#", "S,1,0,1,0#");  // a missing probe is no fault
+}
+
+void test_dew_channels() {
+  FakeEeprom e;
+  Rig r(e);
+  const auto run = [&r](std::uint32_t ms) {
+    for (; ms > 0; --ms) r.dew.tick(r.now++, outputs_powered(r.board));
+  };
+  r.dew.start(false);
+  run(1001);  // 12 V is steady
+  r.dew_switches.load(1, 1000), r.dew_switches.load(2, 1500);
+  ASK(r, ":66,1,1,10#", "OK#");
+  ASK(r, ":66 2,1,100#", "OK#");
+  ASK(r, ":65#", "D,2,1,1,10,,,1,1,100,,#");  // not measured yet
+  run(200);
+  ASK(r, ":65#", "D,2,1,1,10,1000,,1,1,100,1500,#");
+  ASK(r, ":66,2,0#", "OK#");
+  ASK(r, ":65#", "D,2,1,1,10,1000,,0,0,0,0,#");
+  ASK(r, ":66,2,1#", "OK#");  // with the last duty
+  r.dew_switches.uv[1] = 2500000;
+  run(10);
+  ASK(r, ":65#:33#", "D,2,1,1,10,1000,,3,0,0,0,#S,1,0,1,20#");
+  ASK(r, ":66,2,1,5#", "ERR,21#");
+  ASK(r, ":66,2,0#", "OK#");
+  ASK(r, ":67,2#", "OK#");
+  ASK(r, ":65#:33#", "D,2,1,1,10,1000,,0,0,0,0,#S,1,0,1,0#");
+  r.dew_switches.load(1, 3000);
+  run(200);
+  ASK(r, ":65#:33#", "D,2,2,0,0,0,,0,0,0,0,#S,1,0,1,10#");
+  ASK(r, ":67,1#", "OK#");
+  for (const char* bad : {":66#", ":66,1#", ":66,1,#", ":66,1,3#", ":66,1,1,#", ":66,1,1,101#", ":66,1,1,-1#", ":66,1,1,5,5#",
+                          ":66,1,10#", ":66,0,1#", ":66,5,1#", ":66,1,1,5x#", ":67#", ":67,0#", ":67,5#", ":67,1,1#"}) {
+    ASK(r, bad, "ERR,7#");
+  }
+  ASK(r, ":66,1,2#:66,3,1,5#:67,4#", "ERR,19#ERR,19#ERR,19#");  // automatic: #344
+  r.board.power = false;
+  ASK(r, ":66,1,1,5#:66,1,0#", "ERR,19#OK#");
+  r.board.safe = true;  // the channels work without the I2C devices (FW-05)
+  ASK(r, ":66,1,1,5#:65#", "OK#D,2,1,1,0,0,,0,0,0,0,#");  // the clear takes 100 ms
+  run(200);
+  ASK(r, ":65#", "D,2,1,1,5,3000,,0,0,0,0,#");
 }
 
 void test_housekeeping() {
@@ -375,6 +420,7 @@ int main() {
   RUN_TEST(test_input_that_is_not_measured);
   RUN_TEST(test_ambient);
   RUN_TEST(test_dew_probes);
+  RUN_TEST(test_dew_channels);
   RUN_TEST(test_housekeeping);
   RUN_TEST(test_the_temperature_warning_follows_its_setting);
   RUN_TEST(test_unknown_and_malformed_commands);

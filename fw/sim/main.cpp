@@ -193,15 +193,95 @@ class SimOutputs final : public upbox::PowerOutputPort {
   std::optional<std::uint16_t> memory_;
 };
 
+// The switches of the Dew Channels, with a strap on each. A shorted one behaves as on a Power Output.
+class SimDew final : public upbox::DewChannelPort {
+ public:
+  static constexpr std::int32_t kMaxMa = 50000;
+
+  SimDew(const SimClock& clock, const Input& input) : clock_(clock), input_(input) {}
+
+  void write(std::uint8_t on) override {
+    for (int i = 0; i < kCount; ++i) {
+      Strap& s = straps_[i];
+      const bool now_on = (on >> i & 1) != 0;
+      if (s.on && !now_on) s.off_since_ms = clock_.now_ms();
+      if (!s.on && now_on && clock_.now_ms() - s.off_since_ms >= 100) s.latched = false;
+      s.on = now_on;
+      if (s.on && s.shorted) s.latched = true;
+    }
+  }
+  void remember(std::uint32_t state) override { memory_ = state; }
+  bool remembered(std::uint32_t& state) const override {
+    if (memory_) state = *memory_;
+    return memory_.has_value();
+  }
+  bool sense_uv(std::uint8_t, std::int32_t (&uv)[kCount]) override {
+    for (int i = 0; i < kCount; ++i) {
+      const Strap& s = straps_[i];
+      uv[i] = s.latched ? kClampUv : std::min(s.load_ma * 15000 / 148, kClampUv);  // the inverse of upbox::load_ma
+    }
+    return true;
+  }
+  void lock() override {}  // tick() runs in the same loop
+  void unlock() override {}
+
+  // The straps stay: they are outside the box.
+  void power_on() {
+    memory_.reset();
+    for (Strap& s : straps_) s.on = s.latched = false;
+  }
+
+  // Once per millisecond of the box: what the straps draw now goes into the mean.
+  void step() {
+    std::int32_t ma = 0;
+    for (const Strap& s : straps_) {
+      if (s.on && !s.latched && input_.good()) ma += s.load_ma;
+    }
+    sum_ += ma - drawn_[next_];
+    drawn_[next_] = ma;
+    next_ = (next_ + 1) % kMeanMs;
+  }
+  // The mean over 100 ms, one period at 10 Hz, about as the INA226 of the box sees it.
+  std::int32_t mean_ma() const { return sum_ / kMeanMs; }
+
+  void load(int channel, std::int32_t ma) {
+    straps_[channel - 1].load_ma = ma;
+    straps_[channel - 1].shorted = false;
+  }
+  void short_circuit(int channel) {
+    Strap& s = straps_[channel - 1];
+    s.shorted = true;
+    if (s.on) s.latched = true;
+  }
+
+ private:
+  static constexpr std::int32_t kClampUv = 3100000;  // the zener on the sense line
+  static constexpr int kMeanMs = 100;
+  struct Strap {
+    std::int32_t load_ma;
+    bool shorted = false;
+    bool on = false;
+    bool latched = false;
+    std::uint32_t off_since_ms = 0;
+  };
+  const SimClock& clock_;
+  const Input& input_;
+  Strap straps_[kCount] = {{1200}, {600}};
+  std::int32_t drawn_[kMeanMs] = {};
+  std::int32_t sum_ = 0;  // at most 100 * 100000
+  int next_ = 0;
+  std::optional<std::uint32_t> memory_;
+};
+
 // The INA226. The input carries what the outputs draw and the box itself.
 class SimInputSensors final : public upbox::InputPort {
  public:
-  SimInputSensors(const Input& input, const SimOutputs& outputs, const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), air_(air) {}
+  SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), dew_(dew), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() : 0;
-    // The inverse of upbox::input_ma. The largest product is 150015 * 121 + 62 = 1.8e7.
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() : 0;
+    // The inverse of upbox::input_ma. The largest product is 250015 * 121 + 62 = 3.0e7.
     sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
     sample.bus = static_cast<std::uint16_t>(input_.mv() * 4 / 5);
     return true;
@@ -217,6 +297,7 @@ class SimInputSensors final : public upbox::InputPort {
   static constexpr std::int32_t kIdleMa = 15;
   const Input& input_;
   const SimOutputs& outputs_;
+  const SimDew& dew_;
   const upbox::InsideAirReader& air_;
 };
 
@@ -361,6 +442,7 @@ class Box {
   sim::TcpPort port;
   sim::LinkFaults link{port};
   SimOutputs outputs{clock, input};
+  SimDew dew{clock, input};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
@@ -388,6 +470,14 @@ class Box {
       int output;
       if (!number(w[1], 1, SimOutputs::kCount, output)) return false;
       outputs.short_circuit(output);
+    } else if (name == "dewload" && given == 2) {
+      int channel, ma;
+      if (!number(w[1], 1, SimDew::kCount, channel) || !number(w[2], 0, SimDew::kMaxMa, ma)) return false;
+      dew.load(channel, ma);
+    } else if (name == "dewshort" && given == 1) {
+      int channel;
+      if (!number(w[1], 1, SimDew::kCount, channel)) return false;
+      dew.short_circuit(channel);
     } else if (name == "12v" && given == 1) {
       int mv;
       if (!number(w[1], 0, Input::kMaxMv, mv)) return false;
@@ -453,6 +543,7 @@ class Box {
   void power_on() {
     input.power_on();
     outputs.power_on();
+    dew.power_on();
     board.power_on();
   }
 
@@ -494,6 +585,7 @@ int usage(const char* program) {
                "  --speed N      the time of the box runs N times as fast, 1 to %d\n"
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
+               "  dewload <channel> <mA>, dewshort <channel>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  inside <t> <rh>, inside none, mcu <t>\n",
@@ -569,9 +661,9 @@ int main(int argc, char** argv) {
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, *inside_air);
-    control.emplace(box.eeprom, box.outputs, *input_sensors, *ambient, box.probes, *inside_air, box.mcu, box.link,
-                    box.board);
+    input_sensors.emplace(box.input, box.outputs, box.dew, *inside_air);
+    control.emplace(box.eeprom, box.outputs, box.dew, *input_sensors, *ambient, box.probes, *inside_air, box.mcu,
+                    box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
@@ -579,6 +671,7 @@ int main(int argc, char** argv) {
         run_line();
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
+        box.dew.step();
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
         inside_air->poll(box.clock.now_ms(), true);
       }

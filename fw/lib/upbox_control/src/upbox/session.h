@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "upbox/ambient.h"
+#include "upbox/dew_channels.h"
 #include "upbox/dew_probe.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
@@ -44,11 +45,11 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, const InputMeter& input,
-          const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew,
+          const InputMeter& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), input_(input), ambient_(ambient), probes_(probes),
-        inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), input_(input), ambient_(ambient),
+        probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
   void port_opened();
@@ -79,6 +80,8 @@ class Session {
   Error clear_output(const char* params);
   void input();
   void dew_channels();
+  Error set_dew_channel(const char* params);
+  Error clear_dew_channel(const char* params);
   void ambient();
   void housekeeping();
   bool inside_air_hot() const;
@@ -87,6 +90,7 @@ class Session {
   Settings& settings_;
   SettingsStore& store_;
   PowerOutputs& outputs_;
+  DewChannels& dew_;
   const InputMeter& input_;
   const AmbientReader& ambient_;
   const ProbePort& probes_;
