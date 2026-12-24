@@ -236,9 +236,18 @@ public sealed class SharingTests : IDisposable
 
         Replug();
         Eventually(() => programs.All(p => p.Connected));
-        Assert.Throws<NotConnectedException>(() => programs[0].StateChangeComplete(1));
-        Assert.Throws<NotConnectedException>(() => programs[1].StateChangeComplete(2));
+        Assert.IsType<NotConnectedException>(EndOf(programs[0], 1));
+        Assert.IsType<NotConnectedException>(EndOf(programs[1], 2));
         Assert.Equal([":61,2,1#"], Switching);
+
+        // The box can be back before the commands have ended. Null if one ends well.
+        static Exception? EndOf(ISwitchV3 program, short id)
+        {
+            Exception? error = null;
+            bool done = false;
+            Eventually(() => (error = Record.Exception(() => done = program.StateChangeComplete(id))) != null || done);
+            return error;
+        }
     }
 
     [Fact]

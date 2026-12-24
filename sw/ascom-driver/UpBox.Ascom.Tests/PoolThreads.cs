@@ -7,6 +7,8 @@ namespace UpBox.Ascom.Tests
     /// <summary>
     /// The tests run at the same time in one process, and many block a pool thread while they wait. On a PC with one or
     /// two cores the pool starts with as many threads and adds only one or two a second, so others would time out.
+    /// Measured: at most 16 are busy at once. 64 leaves room for more tests, and costs nothing while they are not used.
+    /// The driver itself does not need it: alone in its process, six programs connect and switch with a single one.
     /// </summary>
     internal static class PoolThreads
     {
