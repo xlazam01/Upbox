@@ -12,6 +12,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
+#include "../support/fake_probes.h"
 #include "upbox/profile.h"
 #include "upbox/session.h"
 
@@ -39,7 +40,8 @@ struct Rig {
   InputMeter input{sensors, settings};
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
-  Session session{settings, store, outputs, input, ambient, motion, board};
+  FakeProbes probes;
+  Session session{settings, store, outputs, input, ambient, probes, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {

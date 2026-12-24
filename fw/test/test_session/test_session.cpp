@@ -10,6 +10,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_outputs.h"
+#include "../support/fake_probes.h"
 #include "upbox/session.h"
 
 using namespace upbox;
@@ -29,7 +30,8 @@ struct Rig {
   NoMotion motion;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
-  Session session{settings, store, outputs, input, ambient, motion, board};
+  FakeProbes probes;
+  Session session{settings, store, outputs, input, ambient, probes, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -242,6 +244,23 @@ void test_ambient() {
   ASK(r, ":90#", "W,2,-200,500,-278#");
 }
 
+void test_dew_probes() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":65#", "D,2,0,0,0,0,,0,0,0,0,#");
+  r.probes.set(1, 8192);
+  ASK(r, ":65#", "D,2,0,0,0,0,250,0,0,0,0,#");
+  r.probes.set(2, 4 * 3741);
+  r.board.power = false;  // the probes need no 12 V
+  ASK(r, ":65#", "D,2,0,0,0,0,250,0,0,0,0,-200#");
+  r.probes.set(1, 40);  // shorted
+  ASK(r, ":65#", "D,2,0,0,0,0,,0,0,0,0,-200#");
+  r.probes.measured = false;
+  ASK(r, ":65#", "D,2,0,0,0,0,,0,0,0,0,#");
+  ASK(r, ":65,1#", "ERR,7#");
+  ASK(r, ":33#", "S,1,0,0,0#");  // a missing probe is no fault
+}
+
 void test_unknown_and_malformed_commands() {
   FakeEeprom e;
   Rig r(e);
@@ -300,6 +319,7 @@ int main() {
   RUN_TEST(test_input_on_usb_power);
   RUN_TEST(test_input_that_is_not_measured);
   RUN_TEST(test_ambient);
+  RUN_TEST(test_dew_probes);
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);
   RUN_TEST(test_cut_commands_do_nothing);
