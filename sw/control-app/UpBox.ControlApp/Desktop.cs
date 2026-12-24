@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+
+namespace UpBox.ControlApp;
+
+/// <summary>What the app asks of the desktop. Every call can throw anything, such as a COMException or a DBusException.</summary>
+/// <param name="AskForFile">See <see cref="LogViewModel"/>.</param>
+/// <param name="AskForFolder">Gets the folder to start in and gives the path of the chosen one, or null after a cancel.</param>
+/// <param name="ShowFolder">Opens the folder in the file manager. False if there is none.</param>
+public sealed record Desktop(Func<string, Task<ChosenFile?>> AskForFile, Func<string, Task<string?>> AskForFolder, Func<string, Task<bool>> ShowFolder)
+{
+    /// <param name="window">Asked when it is needed, because the window is made later.</param>
+    public static Desktop Of(Func<Window> window) => new(name => AskFile(window(), name), start => AskFolder(window(), start),
+        folder => window().Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder)));
+
+    private static async Task<ChosenFile?> AskFile(Window window, string name)
+    {
+        IStorageFile? file = await window.StorageProvider.SaveFilePickerAsync(new()
+        {
+            Title = ReportTexts.DialogTitle, SuggestedFileName = name, DefaultExtension = "txt", FileTypeChoices = [FilePickerFileTypes.TextPlain],
+        });
+        if (file == null) return null;
+        return file.TryGetLocalPath() is { } path
+            ? new(path, () => Task.FromResult<Stream>(File.Create(path)))
+            : new(file.Name, file.OpenWriteAsync);
+    }
+
+    private static async Task<string?> AskFolder(Window window, string start)
+    {
+        IReadOnlyList<IStorageFolder> chosen = await window.StorageProvider.OpenFolderPickerAsync(new()
+        {
+            Title = ProfileTexts.ChooseFolder, SuggestedStartLocation = await window.StorageProvider.TryGetFolderFromPathAsync(start),
+        });
+        if (chosen.Count == 0) return null;
+        return chosen[0].TryGetLocalPath() ?? throw new ProfileLibraryException(ProfileTexts.FolderWithoutPath);
+    }
+}

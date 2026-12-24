@@ -21,6 +21,8 @@ internal sealed class Fields
 
     public bool IsValid { get; private set; }
 
+    public string Text(int i) => IsValid ? fields[i] : "";
+
     public int? Number(int i)
     {
         if (!IsValid || fields[i] == "") return null;
