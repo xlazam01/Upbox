@@ -63,7 +63,7 @@ public sealed record BoxStatus(BoxState State, int Error, BoxFlags Flags, BoxFau
     }
 }
 
-/// <summary>Names of flags and faults for the user, one per bit that is set.</summary>
+/// <summary>What the box reports as bits or numbers, in words for the user. For bits there is one text per bit that is set.</summary>
 public static class BoxText
 {
     private static readonly Dictionary<uint, string> FlagNames = new()
@@ -102,17 +102,49 @@ public static class BoxText
         [(uint)BoxFaults.Servo] = "Servo not answering or in error",
     };
 
-    public static IReadOnlyList<string> Describe(BoxFlags flags) => Describe((uint)flags, FlagNames, "flag");
+    private static readonly Dictionary<uint, string> WarningNames = new()
+    {
+        [(uint)HousekeepingWarnings.DriverHot] = "motor driver hot",
+        [(uint)HousekeepingWarnings.DriverWasReset] = "motor driver was reset and set up again",
+        [(uint)HousekeepingWarnings.CrystalStopped] = "crystal not running",
+        [(uint)HousekeepingWarnings.InsideAirHot] = "inside air above its limit",
+    };
 
-    public static IReadOnlyList<string> Describe(BoxFaults faults) => Describe((uint)faults, FaultNames, "fault");
+    private static readonly Dictionary<uint, string> CauseNames = new()
+    {
+        [(uint)ResetCauses.OptionBytes] = "option bytes",
+        [(uint)ResetCauses.ResetPin] = "reset pin",
+        [(uint)ResetCauses.PowerOn] = "power-on",
+        [(uint)ResetCauses.Software] = "software",
+        [(uint)ResetCauses.Watchdog] = "watchdog",
+        [(uint)ResetCauses.WindowWatchdog] = "window watchdog",
+        [(uint)ResetCauses.LowPower] = "low power",
+    };
 
-    private static List<string> Describe(uint bits, Dictionary<uint, string> names, string kind)
+    private static readonly string[] StageNames =
+        ["not known", "start", "clock", "settings and I2C", "USB start", "loop: USB", "loop: commands", "loop: end"];
+
+    public static IReadOnlyList<string> Describe(BoxFlags flags) => Describe((uint)flags, FlagNames, "Unknown flag");
+
+    public static IReadOnlyList<string> Describe(BoxFaults faults) => Describe((uint)faults, FaultNames, "Unknown fault");
+
+    public static IReadOnlyList<string> Describe(HousekeepingWarnings warnings) => Describe((uint)warnings, WarningNames, "unknown bit");
+
+    public static IReadOnlyList<string> Describe(ResetCauses causes) => Describe((uint)causes, CauseNames, "unknown bit");
+
+    public static string Describe(FirmwareStage stage) =>
+        stage >= 0 && (int)stage < StageNames.Length ? StageNames[(int)stage] : "unknown (" + (int)stage + ")";
+
+    /// <summary>A temperature of <see cref="Housekeeping"/> that a motor driver gives. The drivers know only steps.</summary>
+    public static string DescribeDriver(int temperature) => temperature == 0 ? "below 120 °C" : temperature + " °C or more";
+
+    private static List<string> Describe(uint bits, Dictionary<uint, string> names, string unknown)
     {
         var result = new List<string>();
         for (int bit = 0; bit < 32; bit++)
         {
             uint mask = 1u << bit;
-            if ((bits & mask) != 0) result.Add(names.TryGetValue(mask, out string? name) ? name : "Unknown " + kind + " " + bit);
+            if ((bits & mask) != 0) result.Add(names.TryGetValue(mask, out string? name) ? name : unknown + " " + bit);
         }
 
         return result;

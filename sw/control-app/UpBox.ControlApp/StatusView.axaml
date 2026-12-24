@@ -1,0 +1,105 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.StatusView"
+             x:DataType="local:StatusViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <Style Selector="SelectableTextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource Warn}" /></Style>
+    <Style Selector="SelectableTextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+
+    <!-- two columns, in a small window (see the code behind) one below the other -->
+    <Style Selector="StackPanel.right"><Setter Property="Grid.Column" Value="1" /></Style>
+    <Style Selector="StackPanel.left, StackPanel.right"><Setter Property="Grid.ColumnSpan" Value="1" /></Style>
+    <Style Selector="local|StatusView.narrow StackPanel.left"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
+    <Style Selector="local|StatusView.narrow StackPanel.right">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="local:StatusRow">
+      <StackPanel Margin="0,4">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Text="{Binding Name}" Classes.warn="{Binding IsWarning}" Classes.bad="{Binding IsBad}" TextWrapping="Wrap" />
+          <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" Classes.warn="{Binding IsWarning}" Classes.bad="{Binding IsBad}" FontWeight="SemiBold"
+                               MaxWidth="260" TextWrapping="Wrap" TextAlignment="Right" />
+        </Grid>
+        <TextBlock Text="{Binding Explanation}" Classes="dim" FontSize="13" TextWrapping="Wrap"
+                   IsVisible="{Binding Explanation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <ScrollViewer>
+    <!-- the margin is here: the right side of a padding of the ScrollViewer is lost when it scrolls -->
+    <Grid Margin="16,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1100" /></Grid.ColumnDefinitions>
+    <StackPanel>
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,10" />
+      <TextBlock x:Name="MessageText" Text="{Binding Message}" Classes.warn="{Binding HasValues}" TextWrapping="Wrap" Margin="0,0,0,10"
+                 AutomationProperties.LiveSetting="Polite" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <StackPanel IsVisible="{Binding HasValues}">
+        <Border x:Name="SafeModePanel" Classes="notice" CornerRadius="6" Padding="14,10" Margin="0,0,0,10" IsVisible="{Binding IsSafeMode}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static local:StatusTexts.SafeModeTitle}" Classes="warn" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static local:StatusTexts.SafeMode}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+          <StackPanel Classes="left">
+            <Border Classes="box">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:StatusTexts.FaultSection}" Classes="section" />
+                <TextBlock x:Name="NoFaultsText" Text="{x:Static local:StatusTexts.NoFaults}" Classes="good" IsVisible="{Binding !HasFaults}" />
+                <ItemsControl x:Name="FaultList" ItemsSource="{Binding Faults}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="box">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:StatusTexts.FlagSection}" Classes="section" />
+                <ItemsControl x:Name="FlagList" ItemsSource="{Binding Flags}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Classes="right">
+            <Border Classes="box">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:StatusTexts.StateSection}" Classes="section" />
+                <ItemsControl x:Name="StateList" ItemsSource="{Binding State}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="box">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:StatusTexts.HousekeepingSection}" Classes="section" />
+                <TextBlock Text="{Binding HousekeepingProblem}" Classes="dim" Classes.warn="{Binding Housekeeping.Count}" TextWrapping="Wrap"
+                           IsVisible="{Binding HousekeepingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl x:Name="HousekeepingList" ItemsSource="{Binding Housekeeping}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="box">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:StatusTexts.ResetSection}" Classes="section" />
+                <TextBlock Text="{Binding ResetProblem}" Classes="dim" TextWrapping="Wrap"
+                           IsVisible="{Binding ResetProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl x:Name="ResetList" ItemsSource="{Binding Reset}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

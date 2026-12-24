@@ -463,7 +463,16 @@ public sealed class BoxSession : IDisposable
         Reply reply = Ask(poll.Command, poll.Understands);
         long now = clock.ElapsedMilliseconds;
         due[poll] = now + timing.PollMs;
-        if (!reply.IsAnswer || reply.ErrorCode == BoxError.NotIdentified) return before;
+        BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity; // Ask may have identified the box again
+        if (reply.Kind == ReplyKind.NoAnswer || reply.ErrorCode == BoxError.NotIdentified)
+            return new(before.Connection, before.Address, identity, before.Problem, before.Readings, before.Spoiled);
+
+        var spoiled = before.Spoiled.Where(s => s.Key != poll.Command).ToDictionary(s => s.Key, s => s.Value);
+        if (!reply.IsAnswer)
+        {
+            spoiled[poll.Command] = reply.Text;
+            return new(before.Connection, before.Address, identity, before.Problem, before.Readings, spoiled);
+        }
 
         Reading reading = poll.Read(reply, DateTimeOffset.UtcNow);
         if (poll.IsMoving(reading)) due[poll] = now + timing.MovingPollMs;
@@ -471,10 +480,7 @@ public sealed class BoxSession : IDisposable
 
         var readings = before.Readings.ToDictionary(r => r.Key, r => r.Value);
         readings[poll.Command] = reading;
-
-        // Ask may have identified the box again.
-        BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity;
-        return new(before.Connection, before.Address, identity, before.Problem, readings);
+        return new(before.Connection, before.Address, identity, before.Problem, readings, spoiled);
     }
 
     /// <summary>The only way to the box, so that <see cref="Exchanged"/> misses nothing.</summary>
@@ -536,7 +542,7 @@ public sealed class BoxSession : IDisposable
         BoxIdentity identity = BoxIdentity.Parse(answer.Text, out string problem) ?? throw new EndedException(problem);
         RefuseAnotherBox(identity);
         due.Clear();
-        if (snapshot.IsConnected) Publish(new(ConnectionState.Connected, snapshot.Address, identity, null, snapshot.Readings));
+        if (snapshot.IsConnected) Publish(new(ConnectionState.Connected, snapshot.Address, identity, null, snapshot.Readings, snapshot.Spoiled));
     }
 
     private void CountFailure()
