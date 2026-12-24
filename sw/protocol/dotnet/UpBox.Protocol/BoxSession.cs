@@ -477,6 +477,7 @@ public sealed class BoxSession : IDisposable
 
             if (reply.Kind == ReplyKind.Error && job.AskIfRefused != null)
             {
+                result = result with { Answer = "" }; // if the link breaks now, the refusal is not taken for the answer to this question
                 Reply more = Ask(job.AskIfRefused);
                 result = result with { Answer = more.Kind == ReplyKind.Value ? more.Text : "" };
             }

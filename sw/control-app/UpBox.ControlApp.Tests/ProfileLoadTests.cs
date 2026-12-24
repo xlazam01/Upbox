@@ -265,8 +265,12 @@ public class ProfileLoadTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task The_motors_to_home_are_told_also_after_a_load_without_an_answer()
+    /// <summary>The page asks again while the box stays connected (#477).</summary>
+    [AvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(2)] // the line of the active profile, and the question about the load
+    [InlineData(3)]
+    public async Task The_motors_to_home_are_told_also_after_a_load_without_an_answer(int lost)
     {
         using var folder = new Folder();
         using var box = new ScriptedBox();
@@ -279,11 +283,13 @@ public class ProfileLoadTests
         box.Answers[":51,mot.1.fitted#"] = "0";
         box.Answers[":57#"] = "F,,," + before.Crc(known) + ",0,1";
         foreach (string command in new[] { Begin, ":52,mot.1.fitted,1#", ":56#" }) box.Answers[command] = "OK";
+        bool stored = false;
         box.Swallows = c =>
         {
+            if (c == ":57#" && stored && lost > 0) return lost-- > 0;
             if (c != commit) return false;
             box.Answers[":57#"] = "F,Esprit 100,3,DEADBEEF,1,0"; // stored, and changed since
-            return true;
+            return stored = true;
         };
         (Rig rig, ProfilesViewModel page) = await Open(folder, box);
         await using (rig)
@@ -291,9 +297,138 @@ public class ProfileLoadTests
             Put(rig, "Esprit 100.upbox.json", ProfileLibraryTests.Text("Esprit 100", "\"mot.1.fitted\": 1"));
             await Do(rig, page, Texts.ReadAgain);
             await Do(rig, page, ProfileTexts.Load);
+            bool wasLost = false;
+            rig.Link.Changed += () => wasLost |= rig.Link.Snapshot is not { IsConnected: true };
+            bool isAskedAgain = lost > 0;
             await page.ConfirmLoadCommand.ExecuteAsync(null);
-            Assert.Equal(ProfileTexts.Loaded("Esprit 100", 3) + ProfileTexts.ChangedSince, page.Result);
+            if (isAskedAgain) Assert.Equal((ProfileTexts.LoadNotTold, true), (page.Result, page.IsResultBad));
+            string expected = ProfileTexts.Loaded("Esprit 100", 3) + ProfileTexts.ChangedSince;
+            await Rig.Until(() => page.Result == expected, "the answer", 15000);
+            Assert.False(page.IsResultBad);
             Assert.Equal(["Stepper Channel 1 (Focuser 1)"], page.Motors);
+            await Rig.Until(() => page.ActiveText.StartsWith("The box runs with Esprit 100, revision 3"), "the profile of the box");
+            Assert.False(wasLost);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("ERR,8", 1, 3)] // the box may tell later
+    [InlineData("ERR,10", 0, 0)] // its firmware never will
+    public async Task The_question_about_a_load_without_an_answer_has_a_limited_rate(string answer, int least, int most)
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await Do(rig, page, ProfileTexts.Load);
+            box.Swallows = c =>
+            {
+                if (c == commit) box.Answers[":57#"] = answer;
+                return c == commit;
+            };
+            await page.ConfirmLoadCommand.ExecuteAsync(null);
+            Assert.Equal(answer == "ERR,10" ? ProfileTexts.CannotAskActive(BoxError.Describe(10)) : ProfileTexts.LoadNotTold, page.Result);
+            int before = Questions(), polls = box.Received.Count(c => c == ":33#");
+            await Task.Delay(7000);
+            Assert.InRange(Questions() - before, least, most);
+            Assert.InRange(box.Received.Count(c => c == ":33#") - polls, 5, 100); // the page heard from the box more often
+
+            int Questions() => box.Received.Count(c => c == ":57#");
+        }
+    }
+
+    /// <summary>The next question is due while a slow folder is read.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)] // the page is opened again, instead of the button
+    public async Task A_slow_folder_does_not_end_the_question_about_a_load_without_an_answer(bool isOpenedAgain)
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            var folderAnswers = new TaskCompletionSource();
+            page.ListFolder = async library =>
+            {
+                await folderAnswers.Task;
+                return library.List();
+            };
+            if (isOpenedAgain)
+            {
+                rig.Shell.SelectedPage = rig.Shell.Pages[0];
+                rig.Shell.SelectedPage = page;
+            }
+            else _ = page.ReadAgainCommand.ExecuteAsync(null);
+            await Task.Delay(4000); // longer than the wait for the next question
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            folderAnswers.SetResult();
+            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_late_answer_about_a_load_does_not_show_the_profile_of_a_box_that_is_not_chosen_any_more()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            using var gone = new ManualResetEventSlim();
+            box.Swallows = c =>
+            {
+                if (c == ":57#") gone.Wait(5000); // the answer comes after the user has disconnected
+                return false;
+            };
+            int before = box.Received.Count(c => c == ":57#");
+            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question");
+            Task closed = rig.Link.Disconnect();
+            gone.Set();
+            await closed;
+            await Task.Delay(300); // what the answer brings to the UI thread
+            Assert.Equal(ProfileTexts.NeedsBox, page.ActiveText);
+        }
+    }
+
+    /// <summary>The page has asked once which profile the box has, and the box did not tell.</summary>
+    private static async Task LoadWithoutAnAnswer(Rig rig, ProfilesViewModel page, ScriptedBox box, string commit)
+    {
+        await Do(rig, page, ProfileTexts.Load);
+        box.Swallows = c =>
+        {
+            if (c == commit) box.Answers[":57#"] = "ERR,8";
+            return c == commit;
+        };
+        await page.ConfirmLoadCommand.ExecuteAsync(null);
+        Assert.Equal(ProfileTexts.LoadNotTold, page.Result);
+    }
+
+    /// <summary>What the user does meanwhile keeps its own result until the box has told.</summary>
+    [AvaloniaFact]
+    public async Task A_question_that_fails_again_does_not_replace_the_result_of_another_action()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        await using (rig)
+        {
+            await LoadWithoutAnAnswer(rig, page, box, commit);
+            page.Selected!.Notes = "new";
+            await page.SaveNotesCommand.ExecuteAsync(null);
+            string said = page.Result;
+            Assert.Equal(ProfileTexts.NotesSaved("Esprit 100"), said);
+            int before = box.Received.Count(c => c == ":57#");
+            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question", 10000);
+            await Task.Delay(200);
+            Assert.Equal(said, page.Result);
+
+            box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
+            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer", 10000);
         }
     }
 

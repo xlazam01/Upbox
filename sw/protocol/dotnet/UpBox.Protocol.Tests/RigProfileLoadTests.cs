@@ -92,6 +92,21 @@ public sealed class RigProfileLoadTests : IDisposable
         Assert.Equal(":56#", Sent.Last());
     }
 
+    /// <summary>The answer to the :55 is not a setting (#477).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // no answer to the :58
+    public async Task A_refused_end_names_no_setting_if_the_box_could_not_name_one(bool isUnplugged)
+    {
+        box.Answers[commit] = "ERR,20";
+        box.Answers[":58#"] = null;
+        if (isUnplugged) On(":58#", box.Unplug);
+        RigProfileLoad load = await session.LoadProfileAsync(profile, Known);
+        Assert.Equal((CommandOutcome.Refused, 20, null), (load.Outcome, load.ErrorCode, load.KeyAtFault));
+        Assert.StartsWith("The box refused the settings without naming one.", load.Message);
+        Assert.DoesNotContain("ERR", load.Message);
+    }
+
     [Fact]
     public async Task A_box_that_restarts_gets_no_setting_outside_the_load()
     {
