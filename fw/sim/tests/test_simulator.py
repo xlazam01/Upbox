@@ -90,10 +90,29 @@ def test_the_input_carries_the_loads(start):  # FW-15
         assert reading() == (0, 16000, 0)
 
 
-def until(box, wanted, timeout=5):
-    """The answer to `:60#` becomes `wanted`; returns how many seconds that took."""
+def test_the_ambient_sensor_comes_and_goes(start):
+    sim = start("--speed", 10)
+    with UpBox(sim.address) as box:
+        assert box.ask(":90#") == "ERR,14"  # none at the start
+        sim.line("ambient 4.8 87")
+        until(box, "W,2,48,870,28", command=":90#")
+        sim.line("ambient -12.5 60.3")
+        until(box, "W,2,-125,603,-186", command=":90#")
+        sim.line("ambient none")
+        # 15 s of the box after the last reading, which is up to 5 s old: well within the 60 s of #340
+        assert 0.8 < until(box, "ERR,14", command=":90#") < 3
+        assert box.do(":33#") == "S,1,0,1,0"
+        sim.line("ambient 125 0")
+        until(box, "W,2,1250,0,-121", command=":90#")
+        box.do(":22#")
+    with UpBox(sim.address) as box:  # the sensor is outside the box and stays
+        until(box, "W,2,1250,0,-121", command=":90#")
+
+
+def until(box, wanted, timeout=5, command=":60#"):
+    """The answer to `command` becomes `wanted`; returns how many seconds that took."""
     since = time.monotonic()
-    while (answer := box.do(":60#")) != wanted:
+    while (answer := box.ask(command)) != wanted:
         assert time.monotonic() - since < timeout, answer
         time.sleep(0.005)
     return time.monotonic() - since
@@ -156,10 +175,13 @@ def test_wrong_lines_change_nothing(start):
     sim = start()
     with UpBox(sim.address) as box:
         for line in ("", "load", "load 1", "load 0 100", "load 4 100", "load 1 -1", "load 1 50001", "load 1 100 2",
-                     "short", "short 0", "short 4", "short 1 2", "shorted 1"):
+                     "short", "short 0", "short 4", "short 1 2", "shorted 1",
+                     "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1"):
             sim.line(line)
         sim.line("load 1 1600")
         until(box, "P,3,1,1600,0,0,0,0")
+        time.sleep(0.2)
+        assert box.ask(":90#") == "ERR,14"
 
 
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):

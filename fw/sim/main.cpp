@@ -240,7 +240,7 @@ class Console {
   std::deque<std::string> lines_;
 };
 
-// What the sensors measure. Nothing reads it yet: the readings come with #285.
+// What the sensors measure. Nothing reads the Dew Probes yet (#285).
 struct Sensors {
   static constexpr int kProbes = 4;  // 3 and 4 are on the Extension Module
   struct Air {
@@ -248,6 +248,38 @@ struct Sensors {
   };
   std::optional<Air> ambient;
   std::optional<double> probes[kProbes];
+};
+
+// The Ambient Sensor: an SHT40 that answers as long as it is plugged in. Its supply comes from USB or 12 V, so it is
+// there whenever the box runs.
+class SimAmbient final : public upbox::AmbientPort {
+ public:
+  explicit SimAmbient(const Sensors& sensors) : sensors_(sensors) {}
+
+  void switch_on() override { ok_ = true; }
+  void measure() override {
+    ok_ = sensors_.ambient.has_value();
+    if (ok_) measured_ = *sensors_.ambient;
+  }
+  void receive(std::uint8_t data[upbox::sht40::kResultSize]) override {
+    ok_ = sensors_.ambient.has_value();
+    if (!ok_) return;
+    encode((measured_.celsius + 45) / 175, data);
+    encode((measured_.humidity + 6) / 125, data + 3);
+  }
+  State state() override { return ok_ ? State::kDone : State::kFailed; }
+
+ private:
+  static void encode(double part, std::uint8_t data[3]) {
+    const auto raw = static_cast<std::uint16_t>(part * 65535 + 0.5);
+    data[0] = static_cast<std::uint8_t>(raw >> 8);
+    data[1] = static_cast<std::uint8_t>(raw);
+    data[2] = upbox::sht40::checksum(data[0], data[1]);
+  }
+
+  const Sensors& sensors_;
+  Sensors::Air measured_ = {};
+  bool ok_ = false;
 };
 
 // The simulated box: its parts, and what happens to them from outside.
@@ -262,6 +294,7 @@ class Box {
   SimInputSensors input_sensors{input, outputs};
   SimBoard board{link, input};
   Sensors sensors;
+  SimAmbient ambient{sensors};
 
   // USB and 12 V both supply the logic. Without either the box is off.
   bool supplied() const { return port.plugged() || input.present(); }
@@ -437,6 +470,7 @@ int main(int argc, char** argv) {
     const std::optional<std::string> line = console.take();
     if (line && !box.run(*line)) std::fprintf(stderr, "not understood: %s\n", line->c_str());
   };
+  std::optional<upbox::AmbientReader> ambient;
   std::optional<upbox::Control> control;
   while (true) {
     while (!box.supplied()) {
@@ -445,13 +479,16 @@ int main(int argc, char** argv) {
     }
     box.board.started();
     // A restart keeps only what the box keeps.
-    control.emplace(box.eeprom, box.outputs, box.input_sensors, box.link, box.board);
+    ambient.emplace(box.ambient);
+    control.emplace(box.eeprom, box.outputs, box.input_sensors, *ambient, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
       while (!box.board.restarting() && box.clock.step()) {
         run_line();
-        if (!box.board.restarting()) control->tick(box.clock.now_ms());
+        if (box.board.restarting()) break;
+        control->tick(box.clock.now_ms());
+        ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }

@@ -60,8 +60,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `unplug`, `replug` | The USB cable. While it is out, a TCP connection is closed at once and the pseudo terminal is gone. With 12 V the box goes on; with neither it is off, and starts again with the first of them |
 | `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
-| `ambient <t> <rh>`, `ambient none` | Ambient Sensor in °C and %. Accepted and stored, until the firmware reads it (#285) |
-| `probe <n> <t>`, `probe <n> none` | Dew Probe 1 to 4 in °C, likewise |
+| `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
+| `probe <n> <t>`, `probe <n> none` | Dew Probe 1 to 4 in °C. Accepted and stored, until the firmware reads them (#285) |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 

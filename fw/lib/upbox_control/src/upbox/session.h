@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "upbox/ambient.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
 #include "upbox/motion.h"
@@ -40,9 +41,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, const InputMeter& input, Motion& motion,
-          Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), input_(input), motion_(motion), board_(board) {}
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, const InputMeter& input,
+          const AmbientReader& ambient, Motion& motion, Board& board)
+      : settings_(settings), store_(store), outputs_(outputs), input_(input), ambient_(ambient), motion_(motion),
+        board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
   void port_opened();
@@ -72,12 +74,14 @@ class Session {
   Error switch_output(const char* params);
   Error clear_output(const char* params);
   void input();
+  void ambient();
   std::uint32_t flags() const;
 
   Settings& settings_;
   SettingsStore& store_;
   PowerOutputs& outputs_;
   const InputMeter& input_;
+  const AmbientReader& ambient_;
   Motion& motion_;
   Board& board_;
   protocol::FrameParser parser_;
