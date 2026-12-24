@@ -309,7 +309,7 @@ void test_a_probe_is_lost() {
     lose();
     r.run(4);
     TEST_ASSERT_INT_WITHIN(1, before, r.duty(1));
-    r.run(2);
+    r.run(3);
     TEST_ASSERT_EQUAL(70, r.duty(1));  // 1.0 °C between air and dew point
     r.probe(1, 9.5);
     r.run(2);
@@ -444,6 +444,134 @@ void test_an_old_integral_part_is_gone() {
   TEST_ASSERT_INT_WITHIN(1, 10, r.duty(1));
 }
 
+// A loop that holds the probe on its target with `duty`, so its integral part is `duty` too.
+struct Learned : Rig {
+  explicit Learned(int duty, const Change& change = nullptr) : Rig(change) {
+    probe(1, 10);
+    run(5);
+    dew.set(1, Mode::kManual, duty, true);
+    automatic(1);
+    run(5);
+    check(duty, "learned");
+  }
+  void check(int expected, const char* what) { TEST_ASSERT_INT_WITHIN_MESSAGE(1, expected, duty(1), what); }
+  // Follows the probe again from `duty`. The probe is 1 °C too warm, so an integral part from before would show.
+  void check_goes_on(int duty, const char* what) {
+    probe(1, 11);
+    run(1.1);
+    check(duty, what);
+    run(1);
+    check(duty, what);
+  }
+};
+
+// Every start of the automatic mode begins with the duty applied then, also if that is the duty the loop had before.
+void test_every_start_forgets_the_loop_before() {
+  for (const double off : {0.0, 0.3, 1.5, 3600.0}) {
+    for (const bool without_12_v : {false, true}) {
+      Learned r(50);
+      r.probe(1, 13);
+      r.run(3);
+      r.check(0, "warm");
+      r.powered = !without_12_v;
+      r.dew.set(1, Mode::kOff, DewChannels::kSameDuty, r.powered);
+      r.run(off);
+      r.powered = true;
+      r.probe(1, 10);
+      r.automatic(1);
+      r.run(1.1);
+      r.check(0, "after off");
+    }
+    Learned r(50);
+    r.dew.set(1, Mode::kManual, 50, true);
+    r.probe(1, 11);
+    r.run(off);
+    r.automatic(1);
+    r.check_goes_on(50, "after the same manual duty");
+  }
+}
+
+void test_a_start_after_a_trip_forgets_the_loop_before() {
+  for (const double off : {0.0, 1.5}) {
+    Learned r(50);
+    r.port.uv[0] = 2500000;
+    for (int i = 0; i < 100 && r.dew.latched() == 0; ++i) r.run(0.1);
+    TEST_ASSERT_EQUAL(1, r.dew.latched());
+    r.port.load(1, 1000);
+    r.dew.clear(1);
+    r.dew.set(1, Mode::kManual, 50, true);
+    r.run(off);
+    r.automatic(1);
+    r.check_goes_on(50, "after a trip");
+  }
+}
+
+void test_the_loop_starts_again_after_the_other_rules() {
+  Learned lost(50, [](Settings& s) { s.set_value(Key::dew_1_fallback, 50); });
+  lost.sensor.plugged = false;
+  lost.run(70);
+  lost.check(50, "fallback");
+  lost.probe(1, 11);
+  lost.sensor.plugged = true;
+  lost.run(7);
+  lost.check(50, "after fallback");
+
+  Learned r(70);
+  r.no_probe(1);
+  r.run(8);
+  r.check(70, "without a probe");
+  r.check_goes_on(70, "after the rule without a probe");
+}
+
+// Neither is a new start: the channel was automatic all the time.
+void test_the_loop_goes_on_after_the_same_command_and_without_12_v() {
+  Learned r(50);
+  r.probe(1, 13);
+  r.run(3);
+  r.check(0, "warm");
+  r.automatic(1);
+  r.run(1.1);
+  r.probe(1, 10);
+  r.run(1.1);
+  r.check(50, "after the same command");
+
+  r.powered = false;
+  r.probe(1, 9);
+  r.run(600);
+  r.powered = true;
+  r.probe(1, 10);
+  r.run(3);
+  r.check(50, "after a loss of 12 V");
+}
+
+// FW-23: 5 s for the probe and 60 s for the Ambient Sensor are never shorter, whenever in the period of 1 s they are lost.
+void test_the_times_at_every_phase() {
+  for (int phase = 0; phase < 10; ++phase) {
+    Rig r;
+    r.probe(1, 9.5);
+    r.run(10 + phase / 10.0);
+    r.automatic(1);
+    r.run(5);
+    r.no_probe(1);
+    int tenths = 0;
+    while (tenths < 100 && r.duty(1) < 60) r.run(0.1), ++tenths;
+    TEST_ASSERT_TRUE_MESSAGE(tenths > 50 && tenths <= 61, std::to_string(tenths).c_str());
+  }
+  for (int phase = 0; phase < 60; ++phase) {
+    Rig r([](Settings& s) { s.set_value(Key::dew_1_fallback, 37); });
+    r.run(10 + phase / 10.0);
+    r.automatic(1);
+    r.run(10);
+    r.sensor.plugged = false;
+    r.run(1);  // a measurement that was on its way
+    std::uint32_t age = 0;
+    AirReading a;
+    TEST_ASSERT_TRUE(r.ambient.read(a, r.now, age));
+    while (age < 70000 && r.duty(1) != 37) r.run(0.1), age += 100;
+    TEST_ASSERT_TRUE_MESSAGE(age >= 60000 && age <= 61200, std::to_string(age).c_str());
+  }
+}
+
 void test_a_latched_channel_stays_off() {
   Rig r;
   r.run(10);
@@ -486,6 +614,11 @@ int main() {
   RUN_TEST(test_safe_mode);
   RUN_TEST(test_the_manual_duty_stays);
   RUN_TEST(test_an_old_integral_part_is_gone);
+  RUN_TEST(test_every_start_forgets_the_loop_before);
+  RUN_TEST(test_a_start_after_a_trip_forgets_the_loop_before);
+  RUN_TEST(test_the_loop_starts_again_after_the_other_rules);
+  RUN_TEST(test_the_loop_goes_on_after_the_same_command_and_without_12_v);
+  RUN_TEST(test_the_times_at_every_phase);
   RUN_TEST(test_a_latched_channel_stays_off);
   return UNITY_END();
 }

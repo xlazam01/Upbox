@@ -42,17 +42,35 @@ class DewControl {
 
  private:
   static constexpr std::uint32_t kPeriodMs = 1000;
-  static constexpr int kAirPeriods = 60;   // without a new reading, then `fallback` (FW-23)
-  static constexpr int kProbePeriods = 5;  // without a value, then FW-22
+
+  // True once something was missing for so long. It never says so too early: the time counts from the first look that
+  // did not find it. It stays true, also when the counter of the milliseconds wraps.
+  class Missing {
+   public:
+    void found(std::uint32_t at_ms) { since_ms_ = at_ms, looking_ = true, over_ = false; }
+    void not_found(std::uint32_t now_ms, std::uint32_t limit_ms) {
+      if (!looking_) found(now_ms);
+      if (now_ms - since_ms_ >= limit_ms) over_ = true;
+    }
+    void there() { looking_ = over_ = false; }
+    bool over() const { return over_; }
+
+   private:
+    std::uint32_t since_ms_ = 0;
+    bool looking_ = false, over_ = false;
+  };
+  static constexpr std::uint32_t kAirMs = 60000;   // then `fallback` (FW-23)
+  static constexpr std::uint32_t kProbeMs = 5000;  // then FW-22
 
   struct Channel {
     ProbeLoop loop;
-    int duty = -1;        // what the loop has set. Another duty in the channel means that it has to start again
-    int without_probe = 0;  // periods
+    bool follows = false;       // the loop set the last duty, in the start of the automatic mode below
+    std::uint32_t start = 0;
+    Missing probe;
   };
 
   void look_at_the_air(std::uint32_t now_ms);
-  void regulate(int channel, bool powered);
+  void regulate(int channel, std::uint32_t now_ms, bool powered);
 
   DewChannels& channels_;
   const Settings& settings_;
@@ -62,7 +80,7 @@ class DewControl {
   std::uint32_t last_ms_ = 0;
   AirReading air_ = {};
   bool air_known_ = false;  // since the start
-  int air_age_ = 0;         // periods since the last reading, or since the start
+  Missing new_air_;         // since the last reading, or since the start
   Channel state_[DewChannels::kCount];
 };
 

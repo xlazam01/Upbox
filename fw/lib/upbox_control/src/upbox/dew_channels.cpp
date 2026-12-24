@@ -279,7 +279,10 @@ protocol::Error DewChannels::set(int channel, Mode mode, int duty, bool powered)
   if (mode != Mode::kOff && (latched() & bit(channel)) != 0) return protocol::Error::kLatchedFault;
   Channel& c = channels_[channel - 1];
   // Automatic mode goes on from the duty that is applied now.
-  if (mode == Mode::kAutomatic && c.mode != mode) c.automatic = static_cast<std::uint8_t>(wanted(channel));
+  if (mode == Mode::kAutomatic && c.mode != mode) {
+    c.automatic = static_cast<std::uint8_t>(wanted(channel));
+    ++c.starts;
+  }
   if (duty != kSameDuty) c.duty = static_cast<std::uint8_t>(duty);
   c.mode = mode;
   if (!heats(channel)) forget(c);  // the next tick switches it off

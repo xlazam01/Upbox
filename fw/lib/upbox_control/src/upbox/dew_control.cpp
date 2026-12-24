@@ -34,11 +34,12 @@ void DewControl::poll(std::uint32_t now_ms, bool powered) {
   if (!started_) {
     started_ = true;
     last_ms_ = now_ms;
+    new_air_.found(now_ms);
   }
   if (now_ms - last_ms_ < kPeriodMs) return;
   last_ms_ += kPeriodMs;
   look_at_the_air(now_ms);
-  for (int channel = 1; channel <= DewChannels::kCount; ++channel) regulate(channel, powered);
+  for (int channel = 1; channel <= DewChannels::kCount; ++channel) regulate(channel, now_ms, powered);
 }
 
 // The reader still gives a reading that is some seconds old, so the age is that of the reading.
@@ -46,38 +47,44 @@ void DewControl::look_at_the_air(std::uint32_t now_ms) {
   std::uint32_t age_ms;
   if (ambient_.read(air_, now_ms, age_ms)) {
     air_known_ = true;
-    air_age_ = static_cast<int>(age_ms / kPeriodMs);
-  } else if (air_age_ < kAirPeriods) {
-    ++air_age_;
+    new_air_.found(now_ms - age_ms);
+  } else {
+    new_air_.not_found(now_ms, kAirMs);
   }
 }
 
-void DewControl::regulate(int channel, bool powered) {
+void DewControl::regulate(int channel, std::uint32_t now_ms, bool powered) {
   Channel& c = state_[channel - 1];
   std::int32_t probe = 0;
   ProbeSample sample;
   const bool has_probe = probes_.probe(channel, sample) && probe_temperature(sample, probe);
-  c.without_probe = has_probe ? 0 : std::min(c.without_probe + 1, kProbePeriods);
+  if (has_probe) {
+    c.probe.there();
+  } else {
+    c.probe.not_found(now_ms, kProbeMs);
+  }
 
   if (channels_.mode(channel) != DewChannels::Mode::kAutomatic) return;
   const std::int32_t max = settings_.value(kMax[channel - 1]);
   const std::int32_t offset = settings_.value(kOffset[channel - 1]);
-  const int now = channels_.automatic(channel);
-  int duty = now;
-  if (air_age_ >= kAirPeriods) {
+  const std::uint32_t start = channels_.automatic_starts(channel);
+  int duty;
+  if (new_air_.over()) {
     duty = std::min<int>(settings_.value(kFallback[channel - 1]), max);
-    c.duty = -1;
+    c.follows = false;
   } else if (!air_known_) {
     return;  // it keeps what it had at the start
   } else if (has_probe) {
     const std::int32_t error = air_.dew_point + offset - probe;
-    if (c.duty != now) c.loop.start(now, error, max);
-    c.duty = duty = c.loop.step(error, max, powered && channels_.can_heat(channel));
-  } else if (c.without_probe < kProbePeriods) {
+    if (!c.follows || c.start != start) c.loop.start(channels_.automatic(channel), error, max);
+    c.follows = true;
+    c.start = start;
+    duty = c.loop.step(error, max, powered && channels_.can_heat(channel));
+  } else if (!c.probe.over()) {
     return;
   } else {
     duty = duty_without_probe(air_.temperature - air_.dew_point, offset, max);
-    c.duty = -1;
+    c.follows = false;
   }
   channels_.set_automatic(channel, duty);
 }
