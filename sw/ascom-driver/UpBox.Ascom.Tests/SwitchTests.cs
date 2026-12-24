@@ -439,6 +439,102 @@ public sealed class SwitchTests : IDisposable
         Assert.False(device.GetSwitch(1));
     }
 
+    /// <summary>What <c>:60#</c> tells of Power Output 2 at a time, in ms after it was switched on with an OK.</summary>
+    private void AfterSwitchingOn(Func<long, int> state)
+    {
+        System.Diagnostics.Stopwatch? on = null;
+        fake.OnCommand = command =>
+        {
+            if (command == ":61,2,1#") on = System.Diagnostics.Stopwatch.StartNew();
+            else if (command == ":60#" && on != null)
+            {
+                int now = state(on.ElapsedMilliseconds);
+                fake.Answers[":60#"] = now == 4 ? "P,3,4,,4,,4," : "P,3,1,0," + now + ",0,0,0";
+            }
+        };
+    }
+
+    private static int Flicker(long ms) => ms % 40 < 20 ? 4 : 1;
+
+    /// <summary>A short that takes 12 V down (PROTOCOL section 5), with the times of #469.</summary>
+    public static TheoryData<string, Func<long, int>> Shorts => new()
+    {
+        { "in turns", ms => ms < 140 ? Flicker(ms) : 2 },
+        { "on at first", ms => ms < 143 ? 1 : 2 },
+        { "a long loss first", ms => ms < 424 ? 4 : ms < 520 ? Flicker(ms) : 2 },
+        { "a second long loss", ms => ms < 424 ? 4 : ms < 1100 ? Flicker(ms) : ms < 1525 ? 4 : ms < 2710 ? Flicker(ms) : 2 },
+        { "seldom flickering", ms => ms < 424 ? 4 : ms < 2700 ? (ms % 600 < 30 ? 4 : 1) : 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Shorts), DisableDiscoveryEnumeration = true)]
+    public void Switching_on_into_a_short_fails_with_the_reason_whenever_it_latches(string what, Func<long, int> state)
+    {
+        ISwitchV3 device = Connected();
+        AfterSwitchingOn(state);
+
+        string message = Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true)).Message;
+        Assert.True(message.Contains("too much current"), what + ": " + message);
+        Assert.False(device.GetSwitch(1));
+        Assert.Equal([":61,2,1#"], SwitchingAndClearing);
+    }
+
+    [Fact]
+    public void A_loss_of_12_V_that_ends_is_not_an_error()
+    {
+        ISwitchV3 device = Connected();
+        AfterSwitchingOn(ms => ms < 424 ? 4 : 1);
+
+        device.SetSwitch(1, true);
+        Assert.True(device.GetSwitch(1));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Without_steady_12_V_switching_on_fails_and_the_others_do_not_wait(bool stays)
+    {
+        fake.Answers[":30#"] = "OK";
+        ISwitchV3 device = Connected(), other = Connected();
+        AfterSwitchingOn(ms => stays ? 4 : Flicker(ms));
+
+        device.SetAsync(1, true);
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (waited.ElapsedMilliseconds < 1000)
+        {
+            var call = System.Diagnostics.Stopwatch.StartNew();
+            other.GetSwitch(1);
+            Assert.False(device.StateChangeComplete(1));
+            Assert.Contains("Done", other.Action("UpBox:HaltAll", ""));
+            Assert.InRange(call.ElapsedMilliseconds, 0, 300);
+            Thread.Sleep(50);
+        }
+
+        Exception? error = null;
+        Assert.True(SpinWait.SpinUntil(() => (error = Record.Exception(() => device.StateChangeComplete(1))) != null, 8000));
+        Assert.Contains("12 V is not steady", Assert.IsType<ASCOM.InvalidOperationException>(error).Message);
+        Assert.Equal([":61,2,1#"], SwitchingAndClearing);
+    }
+
+    [Fact]
+    public void Switching_on_ends_when_another_program_switches_it_off_or_the_box_is_lost()
+    {
+        ISwitchV3 device = Connected();
+        AfterSwitchingOn(ms => ms < 50 ? 4 : 0);
+        device.SetSwitch(1, true);
+        Assert.False(device.GetSwitch(1));
+
+        AfterSwitchingOn(_ => 4);
+        device.SetAsync(1, true);
+        Thread.Sleep(100);
+        fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
+        fake.Unplug();
+        Eventually(() => !device.Connected);
+        fake.OpenError = null;
+        Eventually(() => device.Connected);
+        Assert.Throws<NotConnectedException>(() => device.StateChangeComplete(1));
+    }
+
     // ---------------------------------------------------------------- protection
 
     [Fact]
@@ -515,6 +611,31 @@ public sealed class SwitchTests : IDisposable
         Assert.True(device.GetSwitch(1));
         Assert.DoesNotContain("switched off", device.GetSwitchDescription(1));
         Assert.True(device.GetSwitch(0) && device.GetSwitch(2)); // the others never noticed
+    }
+
+    [SimulatorFact]
+    public void A_short_in_the_simulator_that_takes_12_V_down_fails_the_switching_on()
+    {
+        using var simulator = new Simulator();
+        ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
+        device.Connected = true;
+        Thread.Sleep(1200); // 12 V has to be there for 1 s before a short is found this way
+
+        device.SetAsync(1, true);
+        Eventually(() => device.GetSwitch(1));
+        // Each line acts for 1 ms: a loss of 0.4 s and then short ones, as in #469 (fw/sim/README.md).
+        string[] losses = [.. Enumerable.Repeat("12v 0", 400), "12v 12000", .. Enumerable.Repeat(new[] { "12v 0", "12v 12000" }, 5).SelectMany(l => l)];
+        simulator.Tell(string.Join("\n", ["load 2 15000", .. losses, "load 2 800"]));
+
+        Exception? error = null;
+        Eventually(() => (error = Record.Exception(() => device.StateChangeComplete(1))) != null);
+        Assert.Contains("too much current", Assert.IsType<ASCOM.InvalidOperationException>(error).Message);
+        Assert.False(device.GetSwitch(1));
+        Assert.True(device.GetSwitch(0));
+
+        device.SetSwitch(1, false);
+        device.SetSwitch(1, true);
+        Assert.True(device.GetSwitch(1));
     }
 
     [SimulatorFact]

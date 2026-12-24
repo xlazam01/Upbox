@@ -44,7 +44,7 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 | `CanWrite`, `CanAsync` | false for a protected output (`po.n.protect`), and while the protection is not known |
 | `GetSwitchDescription` | "Power Output n", why it is latched off if it is, and whether it is protected |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
-| `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back |
+| `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `CancelAsync`, `SetSwitchName`, writing a protected output | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
@@ -54,7 +54,18 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 - It reads off within about a second, and its description says why.
 - Switching it on fails with an `InvalidOperationException` that gives the reason and what to do.
 - Switching it off clears the fault, also when it reads off already. It stays off, and can then be switched on again.
-- If the cause is still there, the output trips again. A short usually shows at once, and then switching on fails with the reason. An overload, or an output switched on less than 0.1 s after the clear, trips later.
+- If the cause is still there, the output trips again. An overload can trip later than the switching on ends: then the output reads off, with the reason in its description.
+
+**Switching on into a short.** A short can take 12 V away from the whole box, for up to 0.42 s at a time, before the box latches the output. That took up to 2.7 s on a small supply ([#469](https://github.com/xlazam01/Upbox/issues/469)). So switching on watches the output, while other programs and commands go on:
+
+| What the output does | Switching on |
+|---|---|
+| Stays on for 0.25 s | is done |
+| Latches | fails with the reason |
+| Loses 12 V, then stays on for 1 s | is done |
+| Loses 12 V, and is neither latched nor steady after 5 s | fails and says that 12 V is not steady. The output stays switched on |
+
+`UpBox:Log` shows this as polls of `:60#`, one after the other.
 - A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).

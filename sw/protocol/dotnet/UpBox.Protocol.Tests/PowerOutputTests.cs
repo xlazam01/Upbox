@@ -90,6 +90,29 @@ public sealed class PowerOutputTests : IDisposable
         Assert.NotEqual(a, PowerOutputs.Parse("P,2,1,,0,"));
     }
 
+    [Fact]
+    public async Task Reading_them_now_is_a_poll_and_brings_the_snapshot_up_to_date()
+    {
+        BoxSession s = Connected(pollMs: 60000);
+        var sources = new System.Collections.Concurrent.ConcurrentQueue<TrafficSource>();
+        s.Exchanged += t => { if (t.Command == ":60#") sources.Enqueue(t.Source); };
+
+        box.Answers[":60#"] = "P,3,4,,4,,4,";
+        PowerOutputs? now = (await s.ReadPowerOutputsAsync()).Value;
+        Assert.Equal(PowerOutputState.NotAvailable, now!.Outputs[1].State);
+        Assert.Equal(now, s.Snapshot.Get(Polls.PowerOutputs)!.Value);
+
+        box.Answers[":60#"] = "ERR,10";
+        Assert.Equal((CommandOutcome.Refused, 10), ((await s.ReadPowerOutputsAsync()).Result is var r ? (r.Outcome, r.ErrorCode) : default));
+        box.Answers[":60#"] = null;
+        Assert.Equal(CommandOutcome.Unknown, (await s.ReadPowerOutputsAsync()).Result.Outcome);
+        Assert.Equal([TrafficSource.Poll, TrafficSource.Poll, TrafficSource.Poll], sources);
+
+        s.Disconnect();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync()).Result.Outcome);
+    }
+
     // ---------------------------------------------------------------- :61
 
     [Theory]
