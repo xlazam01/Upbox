@@ -90,6 +90,43 @@ public sealed class PowerOutputTests : IDisposable
         Assert.NotEqual(a, PowerOutputs.Parse("P,2,1,,0,"));
     }
 
+    [Fact]
+    public async Task Reading_them_now_is_a_poll_and_brings_the_snapshot_up_to_date()
+    {
+        BoxSession s = Connected(pollMs: 60000);
+        var sources = new System.Collections.Concurrent.ConcurrentQueue<TrafficSource>();
+        s.Exchanged += t => { if (t.Command == ":60#") sources.Enqueue(t.Source); };
+
+        box.Answers[":60#"] = "P,3,4,,4,,4,";
+        PowerOutputs? now = (await s.ReadPowerOutputsAsync()).Value;
+        Assert.Equal(PowerOutputState.NotAvailable, now!.Outputs[1].State);
+        Assert.Equal(now, s.Snapshot.Get(Polls.PowerOutputs)!.Value);
+
+        box.Answers[":60#"] = "ERR,10";
+        Assert.Equal((CommandOutcome.Refused, 10), ((await s.ReadPowerOutputsAsync()).Result is var r ? (r.Outcome, r.ErrorCode) : default));
+        box.Answers[":60#"] = null;
+        Assert.Equal(CommandOutcome.Unknown, (await s.ReadPowerOutputsAsync()).Result.Outcome);
+        Assert.Equal([TrafficSource.Poll, TrafficSource.Poll, TrafficSource.Poll], sources);
+
+        s.Disconnect();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync()).Result.Outcome);
+    }
+
+    [Fact]
+    public async Task A_reading_that_belongs_to_the_connection_before_is_not_made()
+    {
+        BoxSession s = Connected();
+        int before = s.Identification;
+        Assert.NotNull((await s.ReadPowerOutputsAsync(before)).Value);
+
+        box.Unplug();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected && s.Identification != before, 5000));
+
+        Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync(before)).Result.Outcome);
+        Assert.NotNull((await s.ReadPowerOutputsAsync(s.Identification)).Value);
+    }
+
     // ---------------------------------------------------------------- :61
 
     [Theory]
@@ -131,6 +168,34 @@ public sealed class PowerOutputTests : IDisposable
         Assert.Equal(expected, Switching);
     }
 
+    [Fact]
+    public async Task A_result_tells_of_a_lost_connection_also_when_the_box_is_back()
+    {
+        BoxSession s = Connected();
+        box.Answers[":61,2,1#"] = null;
+        CommandResult silent = await s.SwitchPowerOutputAsync(2, true);
+        Assert.Equal((CommandOutcome.Unknown, false), (silent.Outcome, silent.IsConnectionLost));
+
+        using var queued = new ManualResetEventSlim();
+        box.OnCommand = c =>
+        {
+            if (c != ":61,2,1#") return;
+            queued.Wait(1000);
+            box.Unplug();
+        };
+        Task<CommandResult> interrupted = s.SwitchPowerOutputAsync(2, true), waiting = s.SwitchPowerOutputAsync(3, true);
+        queued.Set();
+        await Task.WhenAll(interrupted, waiting);
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected, 5000));
+        Assert.Equal((CommandOutcome.Unknown, true), (interrupted.Result.Outcome, interrupted.Result.IsConnectionLost));
+        Assert.Equal((CommandOutcome.NotSent, true), (waiting.Result.Outcome, waiting.Result.IsConnectionLost));
+
+        s.Disconnect();
+        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        CommandResult none = await s.SwitchPowerOutputAsync(2, true);
+        Assert.Equal((CommandOutcome.NotSent, true), (none.Outcome, none.IsConnectionLost));
+    }
+
     [Theory]
     [InlineData("OK")]
     [InlineData("ERR,18")]
@@ -146,6 +211,45 @@ public sealed class PowerOutputTests : IDisposable
 
         Thread.Sleep(200);
         Assert.Equal([":61,1,0#", ":61,2,0#", ":61,3,0#", ":61,4,0#"], Switching);
+    }
+
+    [Theory]
+    [InlineData("S,1,0,1,2", true)]
+    [InlineData("S,1,0,0,2", true)] // without 12 V, when :60 does not show it
+    [InlineData("S,1,0,1,15", false)] // others: clearing would give this output new retries (PROTOCOL section 5)
+    [InlineData("S,1,0,1,0", false)]
+    public async Task Switching_off_and_clearing_clears_only_a_latched_output(string status, bool clears)
+    {
+        BoxSession s = Connected();
+        box.Answers[":61,2,0#"] = box.Answers[":62,2#"] = "OK";
+        box.Answers[":33#"] = status;
+
+        Assert.True((await s.SwitchPowerOutputOffAndClearAsync(2)).IsDone);
+
+        string[] expected = clears ? [":61,2,0#", ":33#", ":62,2#"] : [":61,2,0#", ":33#"];
+        Assert.Equal(expected, box.Sent.Where(c => c.StartsWith(":6", StringComparison.Ordinal) && c != ":60#" || c == ":33#"));
+    }
+
+    [Fact]
+    public async Task Switching_off_and_clearing_ends_with_the_first_error()
+    {
+        BoxSession s = Connected();
+        box.Answers[":33#"] = null;
+        box.Answers[":61,2,0#"] = "ERR,18";
+        Assert.Equal(BoxError.Protected, (await s.SwitchPowerOutputOffAndClearAsync(2)).ErrorCode);
+        Assert.DoesNotContain(":33#", box.Sent);
+
+        box.Answers[":61,2,0#"] = "OK";
+        Assert.Equal(CommandOutcome.Unknown, (await s.SwitchPowerOutputOffAndClearAsync(2)).Outcome);
+        Assert.DoesNotContain(":62,2#", box.Sent);
+    }
+
+    [Fact]
+    public void Only_a_latched_state_is_a_fault()
+    {
+        PowerOutputState[] latched = [.. Enum.GetValues(typeof(PowerOutputState)).Cast<PowerOutputState>().Where(s => BoxText.DescribeFault(s) != null)];
+
+        Assert.Equal([PowerOutputState.Overcurrent, PowerOutputState.SwitchFault], latched);
     }
 
     [Fact]
