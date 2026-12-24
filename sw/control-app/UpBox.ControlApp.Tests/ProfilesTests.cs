@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -254,6 +255,11 @@ public class ProfilesTests
             await Do(rig, page, Texts.ReadAgain);
             Assert.Equal(["A", "half.upbox.json", "Z"], page.Entries.Select(e => e.Name));
             Assert.Equal([ProfileTexts.TheBox, "Z"], page.Others.Select(o => o.Name));
+
+            // what a screen reader says
+            var list = Named<ListBox>(rig, "ProfileList");
+            Assert.Equal(["A, Revision 3", "half.upbox.json, " + ProfileTexts.Damaged, "Z, Revision 3"],
+                page.Entries.Select(e => ControlAutomationPeer.CreatePeerForElement(list.ContainerFromItem(e)!).GetName()));
 
             page.Selected = page.Entries[1];
             Assert.StartsWith("Line ", Named<SelectableTextBlock>(rig, "DamagedText").Text);

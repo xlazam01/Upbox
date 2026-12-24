@@ -26,6 +26,9 @@ public sealed partial class ProfileEntry : ObservableObject
     /// <summary>Below the name in the list.</summary>
     public string Detail => Profile == null ? ProfileTexts.Damaged : ProfileTexts.Revision(Profile.Revision);
 
+    /// <summary>What a screen reader says for the item of the list.</summary>
+    public string SpokenName => Name + ", " + Detail;
+
     public string FileName => File.FileName;
 
     public string Problem => File.Problem;

@@ -8,6 +8,7 @@
   <UserControl.Styles>
     <Style Selector="ListBox.profiles"><Setter Property="Width" Value="240" /></Style>
     <Style Selector="local|ProfilesView.narrow ListBox.profiles"><Setter Property="Width" Value="160" /></Style>
+    <Style Selector="ListBox.profiles ListBoxItem" x:DataType="local:ProfileEntry"><Setter Property="AutomationProperties.Name" Value="{Binding SpokenName}" /></Style>
     <Style Selector="SelectableTextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
     <Style Selector="SelectableTextBlock.dim"><Setter Property="Foreground" Value="{DynamicResource Dim}" /></Style>
     <Style Selector="Border.row">
