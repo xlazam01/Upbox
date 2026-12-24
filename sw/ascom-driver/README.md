@@ -42,7 +42,7 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 |---|---|
 | `GetSwitchName` | `po.n.name` from the box, or "Host Output" / "Power Output n" while it is empty. It cannot be set here |
 | `CanWrite`, `CanAsync` | false for a protected output (`po.n.protect`), and while the protection is not known |
-| `GetSwitchDescription` | "Power Output n", why it is latched off if it is, and whether it is protected |
+| `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and whether it is protected |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |

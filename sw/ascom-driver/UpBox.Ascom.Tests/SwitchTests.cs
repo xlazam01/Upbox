@@ -37,6 +37,7 @@ public sealed class SwitchTests : IDisposable
         {
             opened++;
             var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
+            session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
         }, new FakeChosenBox());
@@ -150,7 +151,7 @@ public sealed class SwitchTests : IDisposable
     {
         Connected().Connected = false;
 
-        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|60|51,po\.[1-4]\.(name|protect))#$", c));
+        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|60|51,po\.[1-4]\.(name|protect))#$", c));
     }
 
     [Fact]
@@ -535,6 +536,20 @@ public sealed class SwitchTests : IDisposable
         Assert.Throws<NotConnectedException>(() => device.StateChangeComplete(1));
     }
 
+    [Fact]
+    public void Without_12_V_the_description_still_tells_of_the_fault()
+    {
+        fake.Answers[":60#"] = "P,3,4,,4,,4,"; // hides that Power Output 2 is latched
+        fake.Answers[":33#"] = "S,1,0,0,2";
+        ISwitchV3 device = Connected();
+
+        Assert.Contains("switched off by a fault", device.GetSwitchDescription(1));
+        Assert.Equal("Power Output 3", device.GetSwitchDescription(2));
+
+        fake.Answers[":33#"] = "S,1,0,0,0";
+        Eventually(() => device.GetSwitchDescription(1) == "Power Output 2");
+    }
+
     // ---------------------------------------------------------------- protection
 
     [Fact]
@@ -636,6 +651,26 @@ public sealed class SwitchTests : IDisposable
         device.SetSwitch(1, false);
         device.SetSwitch(1, true);
         Assert.True(device.GetSwitch(1));
+    }
+
+    [SimulatorFact]
+    public void Switching_on_into_a_short_fails_soon_every_time()
+    {
+        using var simulator = new Simulator();
+        ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
+        device.Connected = true;
+        simulator.Tell("short 2");
+        var times = new List<long>();
+        for (int i = 0; i < 20; i++)
+        {
+            device.SetSwitch(1, false); // on again within the 100 ms of the clear
+            var call = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true));
+            times.Add(call.ElapsedMilliseconds);
+            Assert.False(device.GetSwitch(1));
+        }
+
+        Assert.True(times.Max() < 500, string.Join(", ", times)); // not only at the next regular poll
     }
 
     [SimulatorFact]

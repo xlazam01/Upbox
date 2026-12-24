@@ -63,9 +63,19 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     public string GetSwitchName(short id) => OutputSettings.Name(Box().Now, Output(id));
 
-    public string GetSwitchDescription(short id) =>
-        "Power Output " + Output(id) + (BoxText.DescribeFault(Box().Outputs[id].State) is { } fault ? ", " + fault : "") +
-        (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+    public string GetSwitchDescription(short id)
+    {
+        int output = Output(id);
+        var (_, now, outputs) = Box();
+        PowerOutputState state = outputs[id].State;
+        string? fault = BoxText.DescribeFault(state);
+
+        // Without 12 V the state does not show a fault, and the status does not tell which one it is.
+        if (state == PowerOutputState.NotAvailable && now.Get(Polls.Status)?.Value?.Faults.HasFlag(BoxStatus.FaultOf(output)) == true)
+            fault = "switched off by a fault";
+        return "Power Output " + output + (fault == null ? "" : ", " + fault) +
+            (CanWrite(id) ? "" : ", protected: it can only be switched in the Control App");
+    }
 
     public bool CanWrite(short id) => !OutputSettings.IsProtected(Box().Now, Output(id));
 
