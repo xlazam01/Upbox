@@ -173,13 +173,16 @@ void test_outputs_switch() {
 }
 
 void test_adc_sums_to_voltage() {
-  // 256 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
-  constexpr std::uint32_t n = 1024;
-  TEST_ASSERT_EQUAL_INT32(0, upbox::adc_uv(0, 1489 * n, 1638));
-  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(620 * n, 1489 * n, 1638));
-  TEST_ASSERT_INT32_WITHIN(2000, 3300000, upbox::adc_uv(4095 * n, 1489 * n, 1638));
+  // 373 scans of 4 samples at VDDA = 3.3 V. The reference has 1.2 V: 1638 at 3.0 V, 1489 at 3.3 V.
+  constexpr std::uint32_t n = 1492;
+  constexpr std::uint32_t reference = upbox::adc_reference_uv(1638);
+  TEST_ASSERT_EQUAL_UINT32(1200000, reference);
+  TEST_ASSERT_EQUAL_UINT32(3000000, upbox::adc_reference_uv(4095));  // the largest reading
+  TEST_ASSERT_EQUAL_INT32(0, upbox::adc_uv(0, 1489 * n, reference));
+  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(620 * n, 1489 * n, reference));
+  TEST_ASSERT_INT32_WITHIN(2000, 3300000, upbox::adc_uv(4095 * n, 1489 * n, reference));
   // The same voltage at another VDDA, 3.0 V
-  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(682 * n, 1638 * n, 1638));
+  TEST_ASSERT_INT32_WITHIN(1000, 500000, upbox::adc_uv(682 * n, 1638 * n, reference));
 }
 
 void test_sense_voltage_to_current() {
@@ -626,7 +629,7 @@ void test_the_short_recorded_on_the_prototype() {
   int ms = 0;
   for (const auto& now : kRecord) {
     if (r.switches.on != 7) break;
-    r.load(2, now[0] * 100 / 6);  // the mean of six samples of which one has the pulse
+    r.load(2, now[0] * 100 / 9);  // the mean of the 9 newest scans, of which one has the pulse
     sample(r, 2, now[0] * 100);
     sample(r, 3, now[1] * 100);
     r.board.power = now[2] != 0;
