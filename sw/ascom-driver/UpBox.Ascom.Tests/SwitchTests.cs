@@ -299,7 +299,6 @@ public sealed class SwitchTests : IDisposable
     [Theory]
     [InlineData(18, "protected")] // protected by another program a moment ago
     [InlineData(19, "12 V supply")]
-    [InlineData(21, "clear the fault")]
     public void What_the_box_refuses_is_an_invalid_operation_with_the_reason(int code, string reason)
     {
         fake.Answers[":61,2,1#"] = "ERR," + code;
@@ -354,27 +353,73 @@ public sealed class SwitchTests : IDisposable
     private string[] SwitchingAndClearing => [.. fake.Sent.Where(c => c.StartsWith(":61", StringComparison.Ordinal) || c.StartsWith(":62", StringComparison.Ordinal))];
 
     [Theory]
-    [InlineData(2, "too much current")]
-    [InlineData(3, "too hot")]
-    public void A_latched_output_reads_off_and_switching_it_on_fails_with_the_reason(int state, string reason)
+    [InlineData(2, "too much current", false)]
+    [InlineData(2, "too much current", true)]
+    [InlineData(3, "too hot", false)]
+    [InlineData(3, "too hot", true)]
+    public void A_latched_output_reads_off_with_the_reason_and_switching_it_on_clears_it(int state, string reason, bool asynchronous)
     {
         Latch(state);
         ISwitchV3 device = Connected();
-
         Assert.False(device.GetSwitch(1));
         Assert.Contains(reason, device.GetSwitchDescription(1));
         Assert.DoesNotContain("switched off", device.GetSwitchDescription(2));
 
+        if (!asynchronous) device.SetSwitch(1, true); // the only thing that the switch page of NINA can send
+        else
+        {
+            device.SetAsync(1, true);
+            Eventually(() => device.StateChangeComplete(1));
+        }
+
+        Assert.True(device.GetSwitch(1));
+        Eventually(() => !device.GetSwitchDescription(1).Contains("switched off"));
+        Assert.Equal([":61,2,1#", ":62,2#", ":61,2,1#"], SwitchingAndClearing);
+    }
+
+    [Theory]
+    [InlineData(true)] // the box takes the command and trips
+    [InlineData(false)] // it is latched again before the command
+    public void A_cause_that_is_still_there_fails_the_switching_on_and_nothing_is_tried_again(bool taken)
+    {
+        Latch(3);
+        fake.OnCommand = command =>
+        {
+            if (command == ":62,2#" && taken) fake.Answers[":61,2,1#"] = "OK"; // it still reads as latched
+        };
+        ISwitchV3 device = Connected();
+
         string message = Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true)).Message;
         Assert.Contains("Power Output 2", message);
-        Assert.Contains(reason, message);
-        Assert.Contains("off to clear", message);
+        Assert.Contains("too hot", message);
+        Assert.Contains("switch it on again", message);
+        Assert.False(device.GetSwitch(1));
 
-        device.SetAsync(1, true);
-        Exception? late = null;
-        Eventually(() => (late = Record.Exception(() => device.StateChangeComplete(1))) != null);
-        Assert.Equal(message, Assert.IsType<ASCOM.InvalidOperationException>(late).Message);
-        Assert.Equal([":61,2,1#", ":61,2,1#"], SwitchingAndClearing); // it clears nothing by itself
+        Thread.Sleep(500);
+        Assert.Equal([":61,2,1#", ":62,2#", ":61,2,1#"], SwitchingAndClearing);
+    }
+
+    [Fact]
+    public void Switching_on_ends_with_a_clear_that_is_refused()
+    {
+        Latch(3);
+        fake.Answers[":62,2#"] = "ERR,19";
+        fake.OnCommand = _ => { };
+
+        Assert.Contains("12 V supply", Assert.Throws<ASCOM.InvalidOperationException>(() => Connected().SetSwitch(1, true)).Message);
+        Assert.Equal([":61,2,1#", ":62,2#"], SwitchingAndClearing);
+    }
+
+    [Theory]
+    [InlineData(18)]
+    [InlineData(19)]
+    public void Switching_on_clears_nothing_when_it_is_refused_for_another_reason(int code)
+    {
+        fake.Answers[":61,2,1#"] = "ERR," + code;
+        fake.Answers[":33#"] = "S,1,0,0,2"; // without 12 V the box says ERR,19 also for a latched output
+
+        Assert.Throws<ASCOM.InvalidOperationException>(() => Connected().SetSwitch(1, true));
+        Assert.Equal([":61,2,1#"], SwitchingAndClearing);
     }
 
     [Theory]
@@ -617,7 +662,7 @@ public sealed class SwitchTests : IDisposable
     // ---------------------------------------------------------------- the real protocol code of the firmware
 
     [SimulatorFact]
-    public void A_short_in_the_simulator_latches_an_output_until_it_is_switched_off()
+    public void A_short_in_the_simulator_latches_an_output_until_it_is_switched_again()
     {
         using var simulator = new Simulator();
         ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
@@ -637,9 +682,8 @@ public sealed class SwitchTests : IDisposable
         Assert.False(device.GetSwitch(1));
 
         simulator.Tell("load 2 800");
-        Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true)); // still latched
-        device.SetSwitch(1, false);
-        Assert.False(device.GetSwitch(1));
+        Thread.Sleep(100); // until the simulator has read the line
+        Assert.False(device.GetSwitch(1)); // still latched
         device.SetSwitch(1, true);
         Assert.True(device.GetSwitch(1));
         Thread.Sleep(1500); // a later reading
@@ -674,6 +718,28 @@ public sealed class SwitchTests : IDisposable
     }
 
     [SimulatorFact]
+    public void One_program_clears_in_the_simulator_while_another_one_switches_on()
+    {
+        using var simulator = new Simulator();
+        var box = new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox());
+        ISwitchV3 first = Device(box), second = Device(box);
+        first.Connected = second.Connected = true;
+        for (int i = 0; i < 10; i++)
+        {
+            first.SetSwitch(1, true);
+            simulator.Tell("short 2");
+            Eventually(() => !first.GetSwitch(1));
+            simulator.Tell("load 2 800");
+            Thread.Sleep(100);
+
+            first.SetAsync(1, true);
+            Assert.Contains("Done", second.Action("UpBox:ClearFaults", ""));
+            Eventually(() => first.StateChangeComplete(1));
+            Assert.True(first.GetSwitch(1) && second.GetSwitch(1));
+        }
+    }
+
+    [SimulatorFact]
     public void Switching_on_into_a_short_fails_soon_every_time()
     {
         using var simulator = new Simulator();
@@ -695,7 +761,7 @@ public sealed class SwitchTests : IDisposable
     }
 
     [SimulatorFact]
-    public void An_overload_in_the_simulator_latches_an_output_until_it_is_switched_off()
+    public void An_overload_in_the_simulator_latches_an_output_until_it_is_switched_again()
     {
         using var simulator = new Simulator("--port 0 --speed 5"); // the inrush time and the 2 s of the slow stage
         ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));

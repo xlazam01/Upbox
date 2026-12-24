@@ -75,14 +75,18 @@ try {
     Check 'a short: switch 1 reads off' (Wait-Until { -not $device.GetSwitch(1) })
     Check "a short: $($device.GetSwitchDescription(1))" ($device.GetSwitchDescription(1) -like '*short circuit*')
     $e = Get-Failure { $device.SetSwitch(1, $true) }
-    Check "switching it on fails: $($e.Message)" ($e -and $e.Message -like '*short circuit*')
+    Check "while it is there, switching on fails: $($e.Message)" ($e -and $e.Message -like '*short circuit*')
+    $sim.StandardInput.WriteLine('load 2 800')
+    Start-Sleep -Milliseconds 100
+    Check 'without the short, switch 1 still reads off' (-not $device.GetSwitch(1))
+    $device.SetSwitch(1, $true)
+    Check 'and switching it on is enough' $device.GetSwitch(1)
+    $sim.StandardInput.WriteLine('short 2')
+    Check 'a second short: switch 1 reads off' (Wait-Until { -not $device.GetSwitch(1) })
     $sim.StandardInput.WriteLine('load 2 800')
     Start-Sleep -Milliseconds 100
     $device.SetSwitch(1, $false)
-    Check 'switched off, switch 1 stays off' (-not $device.GetSwitch(1))
-    $device.SetSwitch(1, $true)
-    Check 'and then it can be switched on' $device.GetSwitch(1)
-    $device.SetSwitch(1, $false)
+    Check 'switching it off clears it too, and it stays off' (-not $device.GetSwitch(1) -and $device.GetSwitchDescription(1) -notlike '*switched off*')
 
     Check 'the protected switch 0 cannot be written' (-not $device.CanWrite(0))
     Check 'SetSwitch(0, false) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitch(0, $false) }) -eq $notImplemented)

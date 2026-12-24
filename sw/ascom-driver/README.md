@@ -52,9 +52,10 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
 
 - It reads off within about a second, and its description says why.
-- Switching it on fails with an `InvalidOperationException` that gives the reason and what to do.
-- Switching it off clears the fault, also when it reads off already. It stays off, and can then be switched on again.
-- If the cause is still there, the output trips again. An overload can trip later than the switching on ends: then the output reads off, with the reason in its description.
+- Switching it on clears the fault and switches the output on. NINA cannot send "off" to a switch that already reads off, so "on" has to be enough.
+- Switching it off clears the fault too, and the output stays off.
+- If the cause is still there, the output trips again: switching on then fails with an `InvalidOperationException` that gives the reason. The driver does not try again by itself. A sequence can therefore also switch into a short. An overload can trip later than the switching on ends: then the output reads off, with the reason in its description.
+- A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
 
 **Switching on into a short.** A short can take 12 V away from the whole box, for up to 0.42 s at a time, before the box latches the output. That took up to 2.7 s on a small supply ([#469](https://github.com/xlazam01/Upbox/issues/469)). So switching on watches the output, while other programs and commands go on:
 
@@ -67,7 +68,6 @@ One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output,
 | Loses 12 V, and is neither latched nor steady after 5 s | fails and says that 12 V is not steady. The output stays switched on |
 
 `UpBox:Log` shows this as polls of `:60#`, one after the other.
-- A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
 

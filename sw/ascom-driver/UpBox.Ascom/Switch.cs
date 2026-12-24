@@ -11,7 +11,7 @@ namespace UpBox.Ascom;
 /// <summary>
 /// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1. The numbers never
 /// change, because NINA sequences store a switch by its number. A protected output is read-only. An output that a fault
-/// has latched reads off, cannot be switched on, and is cleared by switching it off.
+/// has latched reads off, and is cleared by switching it on or off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -195,11 +195,11 @@ public sealed class Switch : DeviceBase, ISwitchV3
         do
         {
             // Read before, or a loss right after the command could be missed. If the box was identified again in between,
-            // the command was not sent.
+            // the command was not sent. One that a loss has dropped stays an error.
             identification = session.Identification;
-            result = await (on ? session.SwitchPowerOutputAsync(output, true, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+            result = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
         }
-        while (on && result.Outcome == CommandOutcome.NotSent && session.Snapshot.IsConnected && session.Identification != identification);
+        while (on && result.Outcome == CommandOutcome.NotSent && !result.IsConnectionLost && session.Identification != identification);
 
         string what = "Power Output " + output + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
@@ -274,7 +274,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
     private static void ThrowIfLatched(int output, PowerOutputState? state)
     {
         if (state is not { } known || BoxText.DescribeFault(known) is not { } fault) return;
-        string problem = "Power Output " + output + " was " + fault + ". Remove the cause, switch the output off to clear the fault, then on again.";
+        string problem = "Power Output " + output + " was " + fault + ". Remove the cause, then switch it on again, which clears the fault.";
         Log.Write(problem);
         throw new ASCOM.InvalidOperationException(problem);
     }

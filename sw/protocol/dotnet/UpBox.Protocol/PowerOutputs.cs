@@ -78,6 +78,21 @@ public static class PowerOutputCommands
             ? await session.ExecuteAsync(ClearCommand(output)).ConfigureAwait(false) : off;
     }
 
+    /// <summary>
+    /// Switches one output on, and clears its fault first if it is latched. Once: if the output is latched again by then,
+    /// the result is <see cref="BoxError.LatchedFault"/>. The box says itself whether the output is latched, so that a
+    /// healthy one is never cleared, which would give it new retries (FW-12).
+    /// </summary>
+    /// <param name="identification">Sends only while <see cref="BoxSession.Identification"/> has still this value.</param>
+    /// <returns>The first result that is not done, other than that the output was latched, or else the last one.</returns>
+    internal static async Task<CommandResult> SwitchPowerOutputOnAndClearAsync(this BoxSession session, int output, int? identification)
+    {
+        CommandResult on = await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false);
+        if (on.ErrorCode != BoxError.LatchedFault) return on;
+        CommandResult cleared = await session.ExecuteAsync(ClearCommand(output), null, identification).ConfigureAwait(false);
+        return cleared.IsDone ? await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false) : cleared;
+    }
+
     internal static string ClearCommand(int output) => ":62," + output.ToString(CultureInfo.InvariantCulture) + "#";
 
     /// <summary>
