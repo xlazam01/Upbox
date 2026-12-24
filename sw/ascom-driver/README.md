@@ -5,7 +5,7 @@ A classic ASCOM driver (COM LocalServer) that gives ASCOM programs such as NINA 
 - `UpBox.Ascom/`: the driver, `UpBox.Ascom.Server.exe`. It talks to the box only through [`UpBox.Protocol`](../protocol/).
 - `UpBox.Ascom.Tests/`: tests of the devices without COM. They run on any Windows PC, also without the ASCOM Platform.
 - `tools/`: checks of the registered driver.
-- `conformance/`: ConformU reports.
+- `conformance/`: ConformU reports, see [ConformU](#conformu).
 
 GPL-3.0-or-later. The LocalServer is adapted from the [AstroUniBoard](https://github.com/xlazam01/AstroUniBoard) driver, also GPL-3.0.
 
@@ -227,3 +227,26 @@ With the driver registered:
 - `tools/check-sharing.ps1 -Simulator <program>` runs a 32-bit and a 64-bit program at the same time, with a loss of the box and a program that crashes. With `-Box` it asks you to unplug a real box instead and switches nothing.
 - `tools/check-box.ps1` checks with a real box that it is remembered and found again, and that no other one is used. It switches nothing.
 - `tools/registry-snapshot.ps1 <file>` before `/regserver` and after `/unregserver` shows whether anything stays behind.
+
+### ConformU
+
+`tools/run-conformu.ps1` runs [ConformU](https://github.com/ASCOMInitiative/ConformU) for every device that works and stores one report per device in `conformance/`, `ConformU-<date>-<device>-<simulator or box>.txt`. It needs the ASCOM Platform 7 and ConformU, and takes about half a minute per device against the simulator.
+
+```
+powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Simulator <program> [-Register]
+powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Box [-Register]
+```
+
+| Option | Meaning |
+|---|---|
+| `-Simulator <program>` | Starts this simulator on a port of its own, and stops it at the end |
+| `-Box` | Uses the real UpBox that the driver remembers, or the first one found. **It switches the Power Outputs that are not protected**, so disconnect what must not be switched. It does not start while Power Output 1 is not protected |
+| `-Register` | Registers the driver built in this checkout, if another one or none is registered. Windows asks for administrator rights. Without it, the script tests the registered driver and prints which one that is |
+| `-Devices Switch,...` | Only these |
+| `-Fault 'short 2'` | Sends the simulator a [line](../../fw/sim/README.md#loads-and-faults), to see a run fail. Use `-Reports <folder>` with it, or the report replaces the good one of the day |
+
+The exit code is 1 if ConformU reports an error, an issue or a configuration alert, or does not get to the end of its test. A member that is slower than its target time is counted in the report and does not fail the run, as in ConformU itself.
+
+ConformU gets settings of its own, so what is chosen in its window does not count. Against the simulator it waits 0.5 s after switching instead of 3 s: the driver returns when the output has switched. With a real box it waits the 3 s.
+
+A new device gets a line in the list at the top of the script.
