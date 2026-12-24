@@ -15,7 +15,7 @@ public static class Report
 {
     public static async Task<string> MakeAsync(BoxConnection connection, Log log)
     {
-        BoxSession? session = connection.Session; // the same to the end, also when the user connects to another box
+        IBoxSession? session = connection.Session; // the same to the end, also when the user connects to another box
         BoxSnapshot? now = session?.Snapshot;
         var text = new StringBuilder();
         text.AppendLine(ReportTexts.Title);
@@ -34,7 +34,7 @@ public static class Report
                 Row(text, ReportTexts.Capabilities, ((uint)box.Capabilities).ToString("X") + " (" + box.Capabilities + ")");
             }
 
-            Row(text, ReportTexts.Connection, now.IsConnected ? Texts.ConnectedOn(now.Address) : (now.Connection + ". " + now.Problem).Trim());
+            Row(text, ReportTexts.Connection, now.IsConnected ? Texts.ConnectedOn(now.Address, now.Driver) : (now.Connection + ". " + now.Problem).Trim());
             Status(text, now);
             await ResetAsync(text, session!);
             await ProfileAsync(text, session!);
@@ -75,7 +75,7 @@ public static class Report
         if (now.Get(Polls.Housekeeping)?.Value is { } housekeeping) Rows(text, StatusViewModel.HousekeepingRows(housekeeping));
     }
 
-    private static async Task ResetAsync(StringBuilder text, BoxSession session)
+    private static async Task ResetAsync(StringBuilder text, IBoxSession session)
     {
         Section(text, StatusTexts.ResetSection);
         if (!session.Snapshot.IsConnected)
@@ -90,7 +90,7 @@ public static class Report
     }
 
     /// <summary>In the words of the console. No setting has the name of the rig.</summary>
-    private static async Task ProfileAsync(StringBuilder text, BoxSession session)
+    private static async Task ProfileAsync(StringBuilder text, IBoxSession session)
     {
         const string question = ":57#";
         Section(text, ReportTexts.ProfileSection);
@@ -109,7 +109,7 @@ public static class Report
     }
 
     /// <summary>One question after the other, so that a stop of the user never waits behind more than one of them.</summary>
-    private static async Task SettingsAsync(StringBuilder text, BoxSession session)
+    private static async Task SettingsAsync(StringBuilder text, IBoxSession session)
     {
         Section(text, ReportTexts.SettingSection);
         if (!session.Snapshot.IsConnected)

@@ -22,7 +22,7 @@ public class App(Options options) : Application
         {
             string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "UpBox");
             var log = new Log(folder);
-            var connection = new BoxConnection(target => target.Open(), log);
+            var connection = new BoxConnection(Route.Open, log);
             var shell = new ShellViewModel(connection, log, Preferences.Load(folder), theme => Themes.Apply(this, theme), Desktop.Of(() => desktop.MainWindow!),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify), "UpBox", "profiles"));
 

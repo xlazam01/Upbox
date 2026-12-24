@@ -185,7 +185,7 @@ The setup button of any UpBox device opens it, also while other programs are con
 | UpBox | The boxes on USB by serial number, and the remembered one also while it is not plugged in. *Use this box* remembers it and connects to it at once. *The first UpBox found on USB* forgets the remembered one. Neither is possible while a program is connected |
 | State, Faults, Firmware | What the box reports, about once a second. Everything that changes the box is done in the Control App |
 | Log | The end of the log file |
-| Open Control App | Starts `UpBox.ControlApp.exe` from the folder of the driver with the same box, and closes the dialog. Until #418 the Control App opens the USB port itself, so it connects only when no program is connected |
+| Open Control App | Starts `UpBox.ControlApp.exe` from the folder of the driver with the same box, and closes the dialog. It works through the driver, beside the other programs |
 
 The dialog uses the shared connection, and opens the port if no program has. So the port is free only when the last program has disconnected and the dialog is closed. It changes nothing in the box.
 

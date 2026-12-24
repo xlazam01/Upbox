@@ -135,6 +135,8 @@
                 </StackPanel>
                 <SelectableTextBlock x:Name="UnknownText" Text="{Binding Comparison.Unknown, FallbackValue=''}" TextWrapping="Wrap"
                                      IsVisible="{Binding Comparison.Unknown, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                <TextBlock x:Name="LoadWarningText" Text="{Binding LoadWarning}" Classes="warn" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
+                           IsVisible="{Binding LoadWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Button Content="{Binding Comparison.LoadText, FallbackValue=''}" Command="{Binding ConfirmLoadCommand}"
                           IsVisible="{Binding Comparison.IsLoad, FallbackValue=False}" />
