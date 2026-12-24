@@ -30,6 +30,7 @@ class Lock {
 
 void DewChannels::start(bool safe) {
   const Lock lock(port_);
+  safe_ = safe;
   std::uint32_t before;
   const bool reset = port_.remembered(before);
   for (int i = 0; i < kCount; ++i) {

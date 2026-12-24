@@ -98,9 +98,10 @@ class DewChannels {
   int allowed(const Channel& c) const;  // its duty within the limits, also while off
   int wanted(int channel) const { return channels_[channel - 1].on ? allowed(channels_[channel - 1]) : 0; }
   bool heats(int channel) const { return wanted(channel) > 0; }
-  // Off for now, although it is on: after a loss of 12 V, or because it is being cleared.
+  // Off for now, although it is on: until 12 V is steady after a start, after a loss of 12 V, or because it is being
+  // cleared. Without the first, a strap that is shorted at the start would take 12 V down for ever and never latch.
   bool held(int channel) const {
-    return paused_ || (trial_ != 0 && trial_ != channel) || channels_[channel - 1].clearing;
+    return (!steady_ && !safe_) || paused_ || (trial_ != 0 && trial_ != channel) || channels_[channel - 1].clearing;
   }
 
   void judge();
@@ -116,6 +117,7 @@ class DewChannels {
   DewChannelPort& port_;
   const Settings& settings_;
   bool started_ = false;
+  bool safe_ = false;
   std::uint32_t now_ms_ = 0;  // of the last tick
   Channel channels_[kCount];
   std::uint8_t overcurrent_ = 0;

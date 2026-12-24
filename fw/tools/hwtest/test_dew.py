@@ -55,7 +55,7 @@ def test_dew_mode_and_duty(connect, dew):  # FW-20, and FW-03 after a reboot
         assert b.ask(":22#") == "OK"
     time.sleep(1.0)
     with connect() as b:
-        time.sleep(0.3)
+        time.sleep(1.5)  # they wait until 12 V was there for 1 s
         assert [c[:3] for c in channels(b)] == [["1", "1", "10"], ["1", "1", "1"]]
         b.do(":66,1,0#")
         assert channels(b)[0] == ["0", "0", "0", "0"]

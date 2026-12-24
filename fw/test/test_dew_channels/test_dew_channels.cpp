@@ -24,11 +24,14 @@ struct Rig {
   DewChannels dew{port, settings};
   std::uint32_t now = 0xFFFFF000;  // the counter wraps 4 s later
   bool powered = true;
-  explicit Rig(const std::function<void(Settings&)>& change = nullptr) : Rig(own, change) {}
-  explicit Rig(FakeDew& p, const std::function<void(Settings&)>& change = nullptr, bool safe = false) : port(p) {
+  explicit Rig(const std::function<void(Settings&)>& change = nullptr, bool settle = true)
+      : Rig(own, change, false, settle) {}
+  explicit Rig(FakeDew& p, const std::function<void(Settings&)>& change = nullptr, bool safe = false, bool settle = true)
+      : port(p) {
     port.on = 0;  // safe_start() of the box
     if (change) change(settings);
     dew.start(safe);
+    if (settle) run(1001);  // 12 V is steady
   }
   ~Rig() {
     TEST_ASSERT_EQUAL(0, port.locks);
@@ -392,7 +395,8 @@ struct Short : Rig {
   int back = 0;
   int losses = 0, closest = 1 << 30;
   std::uint32_t last = 0;
-  explicit Short(int channels, const std::function<void(Settings&)>& change = nullptr) : Rig(change), bad(channels) {
+  explicit Short(int channels, const std::function<void(Settings&)>& change = nullptr, bool settle = true)
+      : Rig(change, settle), bad(channels) {
     port.load(1, 1000), port.load(2, 1000);
   }
   void step() {
@@ -492,15 +496,46 @@ void test_losses_from_elsewhere_latch_no_channel() {
 }
 
 void test_12_v_that_was_not_steady_counts_nothing() {
-  Rig r;
+  Rig r(nullptr, false);
   r.on(1, 100);
   for (int i = 0; i < 20; ++i) {
-    r.run(900);
+    TEST_ASSERT_EQUAL(0, r.on_ms(1, 900));
+    r.check(1, State::kOn, Mode::kManual, 0);
     r.powered = false;
     r.run(10);
     r.powered = true;
   }
+  TEST_ASSERT_EQUAL(0, r.on_ms(1, 1000));
   TEST_ASSERT_EQUAL(0, r.dew.latched());
+  TEST_ASSERT_EQUAL(100, r.on_ms(1, 100));
+}
+
+// `dew.n.boot` = 1, and the strap is shorted already.
+void test_a_strap_shorted_at_the_start_is_found() {
+  for (const int away : {1, 4, 420}) {
+    for (const int duty : {1, 10, 50, 100}) {
+      const auto boot = [duty](Settings& s) {
+        s.set_value(Key::dew_1_boot, 1), s.set_value(Key::dew_1_manual, duty);
+        s.set_value(Key::dew_2_boot, 1), s.set_value(Key::dew_2_manual, 60);
+      };
+      Short r(1, boot, false);
+      r.away = away;
+      r.steps(1000);
+      TEST_ASSERT_EQUAL(0, r.losses);
+      r.steps(3 * (away + 300) + 300);
+      TEST_ASSERT_EQUAL(1, r.dew.latched());
+      TEST_ASSERT_EQUAL(3, r.losses);
+      TEST_ASSERT_EQUAL(600, r.on_ms(2, 1000));
+    }
+  }
+}
+
+// Safe mode does not know whether 12 V is there, so it does not wait for it.
+void test_safe_mode_does_not_wait_for_12_v() {
+  FakeDew port;
+  { Rig r(port); r.on(1, 100); }
+  Rig r(port, nullptr, true, false);
+  TEST_ASSERT_EQUAL(100, r.on_ms(1, 100));
 }
 
 void test_a_loss_right_after_the_on_time_counts() {
@@ -625,6 +660,8 @@ int main() {
   RUN_TEST(test_two_such_straps_are_both_found);
   RUN_TEST(test_losses_from_elsewhere_latch_no_channel);
   RUN_TEST(test_12_v_that_was_not_steady_counts_nothing);
+  RUN_TEST(test_a_strap_shorted_at_the_start_is_found);
+  RUN_TEST(test_safe_mode_does_not_wait_for_12_v);
   RUN_TEST(test_a_loss_right_after_the_on_time_counts);
   RUN_TEST(test_a_suspect_that_is_switched_off_does_not_hold_the_other);
   RUN_TEST(test_a_channel_never_comes_on_by_itself);

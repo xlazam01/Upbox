@@ -277,6 +277,7 @@ void test_dew_channels() {
     for (; ms > 0; --ms) r.dew.tick(r.now++, outputs_powered(r.board));
   };
   r.dew.start(false);
+  run(1001);  // 12 V is steady
   r.dew_switches.load(1, 1000), r.dew_switches.load(2, 1500);
   ASK(r, ":66,1,1,10#", "OK#");
   ASK(r, ":66 2,1,100#", "OK#");
