@@ -99,7 +99,8 @@ NINA writes the reason of a fault only to its log. So the driver shows a Windows
 |---|---|
 | An output trips | One, within about a second, however many programs are connected. Several outputs give one each |
 | It stays latched, also through a loss of the box | No other one |
-| It is switched on and trips again, or the box itself tries again (`po.n.retry`) and it trips | A new one each time |
+| It is switched on again and trips | A new one each time |
+| The box itself tries again (`po.n.retry`) and it trips | Perhaps a new one. The first trip is always told, but after a hard short the output is on for only about 0.1 s in a retry, and the driver asks once a second |
 | It was latched already when the first program connected | None. The description of the switch tells it |
 | Only the setup dialog is open | None. The dialog shows the faults |
 | The output is protected, or is Power Output 4 | It names the two commands for the console of the Control App, because the output cannot be switched here: `:62,n#` clears the fault and leaves the output off, then `:61,n,1#` switches it on |

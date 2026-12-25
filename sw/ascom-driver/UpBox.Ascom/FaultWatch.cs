@@ -5,10 +5,14 @@ using UpBox.Protocol;
 namespace UpBox.Ascom;
 
 /// <summary>
-/// Reports each time that a fault switches a Power Output off, once, during one connection of the driver to the box. It
-/// looks at every answer and not at the snapshots: an output that is cleared, switched on and trips again within one
-/// call reads the same before and after it.
+/// Reports once when a fault switches a Power Output off, during one connection of the driver to the box, and again when
+/// it trips after a clear. It looks at every answer and not at the snapshots: an output that is cleared, switched on and
+/// trips again within one call reads the same before and after it.
 /// </summary>
+/// <remarks>
+/// A retry of the box itself (<c>po.n.retry</c>) that trips again is reported only if a poll has seen the output on in
+/// between. After a hard short it is on for about 0.1 s, so most polls miss it. The first report is enough (#476).
+/// </remarks>
 /// <param name="tripped">Gets the output, 1 being the Host Output, and why it is off.</param>
 internal sealed class FaultWatch(Action<int, string> tripped)
 {

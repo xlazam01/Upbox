@@ -18,6 +18,7 @@ public sealed class NotificationTests : IDisposable
     private readonly FakeNotifier notifier = new();
     private readonly List<Switch> devices = [];
     private readonly SharedBox shared;
+    private int probe = 20; // °C, see TellAndWait
 
     public NotificationTests()
     {
@@ -56,10 +57,11 @@ public sealed class NotificationTests : IDisposable
     private static void Eventually(Func<bool> condition) => Assert.True(SpinWait.SpinUntil(condition, 10000));
 
     /// <summary>Until the driver has read the outputs and has done with the answer, however long that takes on a busy PC.</summary>
-    private void Polled(int times = 2)
+    private void Polled(int times = 2, SharedBox? box = null)
     {
-        long before = shared.Traffic.After(0).Select(t => t.Number).DefaultIfEmpty().Max(); // the log drops old ones, so they are not counted
-        Eventually(() => shared.Traffic.After(before).Count(t => t.Traffic.Command == ":60#") > times);
+        box ??= shared;
+        long before = box.Traffic.After(0).Select(t => t.Number).DefaultIfEmpty().Max(); // the log drops old ones, so they are not counted
+        Eventually(() => box.Traffic.After(before).Count(t => t.Traffic.Command == ":60#") > times);
     }
 
     private void Outputs(string answer)
@@ -252,7 +254,8 @@ public sealed class NotificationTests : IDisposable
     public void A_short_in_the_simulator_is_told_and_again_for_each_click()
     {
         using var simulator = new Simulator();
-        ISwitchV3 device = Connected(Box(_ => BoxSession.ForSimulator(simulator.Address)));
+        SharedBox box = Box(_ => BoxSession.ForSimulator(simulator.Address));
+        Switch device = Connected(box);
         device.SetSwitch(1, true);
 
         simulator.Tell("short 2");
@@ -262,11 +265,44 @@ public sealed class NotificationTests : IDisposable
         Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true));
         Eventually(() => notifier.Shown.Length == 2);
 
-        simulator.Tell("load 2 800");
-        Thread.Sleep(100); // until the simulator has read the line
+        TellAndWait(simulator, device, "load 2 800");
         device.SetSwitch(1, true);
-        Thread.Sleep(1500); // a later reading
+        Polled(box: box);
         Assert.Equal(2, notifier.Shown.Length);
+    }
+
+    /// <summary>
+    /// The first trip is told, and so is one after the user has switched the output on. The three retries of the box, 30 s
+    /// apart, are on for about 0.1 s, so whether a poll sees one is chance. 50 times as fast, they take 2 s.
+    /// </summary>
+    [SimulatorFact]
+    public void With_retries_in_the_simulator_the_first_trip_is_told_and_the_later_ones_may_be()
+    {
+        using var simulator = new Simulator("--port 0 --speed 50");
+        SharedBox box = Box(_ => BoxSession.ForSimulator(simulator.Address));
+        Switch device = Connected(box);
+        Assert.Equal("OK", device.CommandString(":52,po.2.retry,1#", true));
+        device.SetSwitch(1, true);
+        Assert.Empty(notifier.Shown);
+
+        simulator.Tell("load 2 15000");
+        Eventually(() => notifier.Shown.Length > 0);
+        Assert.Contains("Power Output 2 was switched off by too much current", notifier.Shown[0]);
+        Polled(4, box); // about 4 s, after the last retry
+        int before = notifier.Shown.Length;
+        Assert.InRange(before, 1, 4);
+
+        Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitch(1, true));
+        Eventually(() => notifier.Shown.Length > before);
+    }
+
+    /// <summary>The lines act in their order, so the first one has acted when the second one shows in an answer.</summary>
+    private void TellAndWait(Simulator simulator, Switch device, string line)
+    {
+        simulator.Tell(line);
+        int temperature = ++probe;
+        simulator.Tell("probe 1 " + temperature);
+        Eventually(() => device.CommandString(":65#", true).Contains("," + temperature + "0,"));
     }
 
     /// <summary>What the notification tells the user to send, for the Host Output and another protected one.</summary>
@@ -285,8 +321,7 @@ public sealed class NotificationTests : IDisposable
             Assert.False(device.CanWrite(id));
             simulator.Tell("short " + output);
             Eventually(() => notifier.Shown.Length == output);
-            simulator.Tell("load " + output + " 800");
-            Thread.Sleep(100); // until the simulator has read the line
+            TellAndWait(simulator, device, "load " + output + " 800");
 
             string[] commands = [.. System.Text.RegularExpressions.Regex.Matches(notifier.Shown[output - 1], ":6[^ ]*#").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value)];
             Assert.Equal([$":62,{output}#", $":61,{output},1#"], commands);
@@ -305,7 +340,7 @@ public sealed class NotificationTests : IDisposable
     /// <param name="exchanges">Commands with their answers. "!" is where Power Output 2 has to be told.</param>
     [Theory]
     [InlineData("12 V goes and comes, then it latches once", ":60=P,2,1,,1, :60=P,2,4,,4, :60=P,2,1,,1, :60=P,2,1,,2,0 ! :60=P,2,4,,4, :60=P,2,1,,2,0")]
-    [InlineData("a retry of the box that trips again", ":60=P,2,1,,1, :60=P,2,1,,2,0 ! :60=P,2,1,,1,90 :60=P,2,1,,2,0 !")]
+    [InlineData("a retry of the box that a poll happens to see", ":60=P,2,1,,1, :60=P,2,1,,2,0 ! :60=P,2,1,,1,90 :60=P,2,1,,2,0 !")]
     [InlineData("cleared and tripped between two readings", ":60=P,2,1,,1, :60=P,2,1,,2,0 ! :62,2=OK :61,2,1=OK :60=P,2,1,,2,0 !")]
     [InlineData("latched before the first reading, then tried", ":60=P,2,1,,2,0 :61,2,1=ERR,21 :60=P,2,1,,2,0 :62,2=OK :61,2,1=OK :60=P,2,1,,2,0 !")]
     [InlineData("refused, and another output cleared", ":60=P,2,1,,1, :60=P,2,1,,2,0 ! :61,2,1=ERR,21 :62,2=ERR,19 :62,1=OK :61,1,1=OK :60=P,2,1,,2,0")]
