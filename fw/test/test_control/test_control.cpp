@@ -67,6 +67,7 @@ struct Rig {
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
   Rig(FakeEeprom& e, FakeOutputs& s, bool safe = false) : Rig(e, s, own_dew, safe) {}
   Rig(FakeEeprom& e, FakeOutputs& s, FakeDew& d, bool safe = false) : eeprom(e), switches(s), dew(d) {
+    input.clock = &now;
     board.safe = safe;
     control.start();
   }
@@ -76,14 +77,16 @@ struct Rig {
     do {
       control.poll(now, true);
       control.tick(now);
-      control.poll_light(now++, control.bus_idle());
+      control.poll_light(now, control.bus_idle());
+      ++now;
     } while (!control.bus_idle() || !host.bytes.empty());
     return board.sent;
   }
   void run(std::uint32_t ms) {
     for (; ms > 0; --ms) {
       control.tick(now);
-      control.poll_light(now++, true);
+      control.poll_light(now, true);
+      ++now;
     }
   }
   // Milliseconds until the switch of `output` is off, or on, or `limit`.

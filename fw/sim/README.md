@@ -43,7 +43,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - The Light Output has a panel, but `fp.fitted` is 0 at first, as on the box. Its sink is a nominal one, so `cal.light` changes the current of the input. The light and pin 3 follow at once, without the filters of the box. The cover is not simulated yet.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
 - The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps and the light, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
-- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
+- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came. A loss it sees as late as the box: below 3 V only with the next measurement of the input, every 100 ms and not during a save. The voltage of `:63#` is as old, but the current is not.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.

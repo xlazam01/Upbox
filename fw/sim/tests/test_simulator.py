@@ -406,6 +406,32 @@ def test_a_faulty_panel_switches_the_light_off(start, fault):  # FW-42
         assert light(box) == [0, 0, 0]
 
 
+def test_the_light_when_12_v_moves(start):  # FW-42, #357
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":52,fp.fitted,1#")
+        for i in range(8):  # at another moment between two measurements of the input each time
+            box.do(":83,100#")
+            until(box, "C,0,,100,100,1,,", command=":80#")
+            time.sleep(0.013 * i)
+            sim.line("12v 0")
+            until(box, "C,0,,0,0,0,,", command=":80#")
+            assert box.do(":33#").split(",")[4] == "0"
+            sim.line("12v 12000")
+            until(box, "S,1,0,41,0", command=":33#")
+        ms = ["12v 14500"] * 150 + ["12v 12000"] * 50 + ["12v 14500"]  # each line acts for 1 ms
+        for i in range(4):
+            box.do(":83,0#")  # forgets the jumps before: five of them switch it off
+            box.do(":83,100#")
+            until(box, "C,0,,100,100,1,,", command=":80#")
+            time.sleep(0.023 * i)
+            sim.line("\n".join(ms))
+            time.sleep(1)
+            assert light(box) == [100, 100, 1]
+            sim.line("12v 12000")
+            time.sleep(0.1)
+
+
 def test_wrong_lines_change_nothing(start):
     sim = start()
     with UpBox(sim.address) as box:

@@ -16,6 +16,7 @@ class LightSink final : public LightPort {
   // 5.6 kOhm / (11.7 + 100 + 5.6 kOhm) on 1 Ohm: the output resistance of the DAC without its buffer counts. The buffer
   // stops 0.2 V short of each rail, so it could not set 1 mA (FP-14).
   std::uint32_t ua_per_volt() const override { return 47741; }
+  std::uint32_t full_code() const override { return 4095; }
   void set(std::uint16_t code) override {
     if (code == 0) {
       DAC1->CR = 0;  // PA4 floats, and the divider pulls the setpoint down
@@ -31,8 +32,10 @@ class LightSink final : public LightPort {
     DAC1->DHR12R1 = code;  // without a trigger it counts at once
   }
 #else
-  // The G0B0 has no DAC: 42.7 kHz PWM through the same filter (ADR 0010, FP-07 wants 40 kHz).
+  // The G0B0 has no DAC: 42.7 kHz PWM through the same filter (ADR 0010, FP-07 wants 40 kHz). One step is 0.12 mA, so
+  // 1 mA can be 6 % wrong.
   std::uint32_t ua_per_volt() const override { return 53030; }  // 5.6 kOhm / (100 + 5.6 kOhm) on 1 Ohm
+  std::uint32_t full_code() const override { return kPeriod; }
   void set(std::uint16_t code) override {
     if (code == 0) {
       gpio::configure(pins::kLightSet, GPIO_MODE_ANALOG);
@@ -41,7 +44,7 @@ class LightSink final : public LightPort {
     }
     __HAL_RCC_TIM14_CLK_ENABLE();
     TIM14->ARR = kPeriod - 1;
-    TIM14->CCR1 = (code * kPeriod + kFullCode / 2) / kFullCode;
+    TIM14->CCR1 = code;
     if (on_) return;
     TIM14->CCMR1 = TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1M_1 | TIM_CCMR1_OC1PE;  // PWM mode 1
     TIM14->CCER = TIM_CCER_CC1E;

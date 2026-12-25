@@ -5,6 +5,7 @@
 #include "../support/fake_input.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "upbox/supply_reader.h"
 
 using namespace upbox;
 using State = LightOutput::State;
@@ -14,32 +15,66 @@ using Wire = FakeLight::Wire;
 void setUp() {}
 void tearDown() {}
 
+// The INA226 shows the input as it was 4 ms ago.
+struct FakeIna : Ina226Port {
+  std::int32_t mv[5] = {12000, 12000, 12000, 12000, 12000};
+  void step(std::int32_t now_mv) {
+    for (int i = 0; i < 4; ++i) mv[i] = mv[i + 1];
+    mv[4] = now_mv;
+  }
+  void start_read(std::uint8_t reg, std::uint8_t data[2]) override {
+    const int value = reg == 2 ? mv[0] * 4 / 5 : 0;
+    data[0] = static_cast<std::uint8_t>(value >> 8), data[1] = static_cast<std::uint8_t>(value);
+  }
+  State state() override { return State::kDone; }
+};
+
+// The input as the box sees it: measured every 100 ms by the real SupplyReader, but not while a save keeps the bus.
+struct MeasuredInput : InputPort {
+  FakeIna ina;
+  SupplyReader reader{ina};
+  bool measured = true;
+  bool input(InputSample& s) const override { return measured && reader.sample(s); }
+  bool inside_air(std::int32_t&) const override { return false; }
+};
+
 struct Rig {
   Settings settings;
   FakeLight port;
-  FakeInput input;
+  MeasuredInput input;
   FakeMcu mcu;
   LightOutput light{port, settings, input, mcu};
-  bool powered = true;
+  bool powered = true;  // HSWAP_PGD
+  bool saving = false;
+  std::int32_t behind = 0;  // so much lower is pin 2 than the input
   std::uint32_t now = 0xFFFFFF00;  // the clock wraps in every test
 
   explicit Rig(bool safe = false) {
     settings.set_value(Key::fp_fitted, 1);
     settings.set_value(Key::fp_light_max, 1500);
     light.start(safe);
+    run(5);
   }
-  void rail(std::int32_t mv) {
-    port.rail = mv;
-    input.sample.bus = static_cast<std::uint16_t>(mv * 4 / 5);
+  bool seen() const { return powered && input.reader.input_seen(); }
+  void step(bool may_start) {  // as src/main.cpp does it
+    light.tick(seen());
+    input.ina.step(port.rail + behind);
+    for (int i = 0; i < 3; ++i) {
+      if (input.reader.on_bus()) {
+        input.reader.poll(now, false);
+      } else if (!light.poll(now, may_start)) {
+        input.reader.poll(now, may_start);
+      }
+    }
+    ++now;
   }
   void run(int ms) {
     for (; ms > 0; --ms) {
-      light.tick(powered);
-      light.poll(now++, true);
+      step(!saving);
       TEST_ASSERT_TRUE(port.mw() <= 605 || port.wire == Wire::kShorted);  // the setpoint and the reading are rounded
     }
   }
-  Error set(int current) { return light.set(current, powered); }
+  Error set(int current) { return light.set(current, seen()); }
   void expect(State state, int set, int actual) {
     const LightOutput::Reading r = light.read();
     TEST_ASSERT_EQUAL_INT(static_cast<int>(state), static_cast<int>(r.state));
@@ -71,27 +106,45 @@ void test_power_cap() {
 }
 
 void test_current_to_code() {
-  const std::uint32_t scale = light_scale(47741, 1000, 3300);
-  TEST_ASSERT_EQUAL_UINT16(0, light_code(0, scale));
-  TEST_ASSERT_EQUAL_UINT16(3, light_code(1, scale));
-  TEST_ASSERT_EQUAL_UINT16(26, light_code(10, scale));  // 1 mA: 20.95 mV
-  TEST_ASSERT_EQUAL_UINT16(3899, light_code(1500, scale));
+  const std::uint32_t scale = light_scale(4095, 47741, 1000, 3300);
+  TEST_ASSERT_EQUAL_UINT16(0, light_code(0, scale, 4095));
+  TEST_ASSERT_EQUAL_UINT16(3, light_code(1, scale, 4095));
+  TEST_ASSERT_EQUAL_UINT16(26, light_code(10, scale, 4095));  // 1 mA: 20.95 mV
+  TEST_ASSERT_EQUAL_UINT16(3899, light_code(1500, scale, 4095));
   // A sink that gives 10 % more gets less, and so does one on a higher supply.
-  TEST_ASSERT_EQUAL_UINT16(3544, light_code(1500, light_scale(47741, 1100, 3300)));
-  TEST_ASSERT_EQUAL_UINT16(3574, light_code(1500, light_scale(47741, 1000, 3600)));
-  TEST_ASSERT_EQUAL_UINT16(4095, light_code(1500, light_scale(47741, 800, 2400)));  // no overflow
+  TEST_ASSERT_EQUAL_UINT16(3544, light_code(1500, light_scale(4095, 47741, 1100, 3300), 4095));
+  TEST_ASSERT_EQUAL_UINT16(3574, light_code(1500, light_scale(4095, 47741, 1000, 3600), 4095));
+  TEST_ASSERT_EQUAL_UINT16(4095, light_code(1500, light_scale(4095, 47741, 800, 2400), 4095));  // no overflow
 }
 
 void test_accuracy_at_every_current() {  // the rounding, over the gains and supplies of a board
   for (int gain : {930, 1000, 1090}) {
     for (int mv : {3200, 3301, 3400}) {
-      const std::uint32_t scale = light_scale(47741, gain, mv);
+      const std::uint32_t scale = light_scale(4095, 47741, gain, mv);
       for (int current = 10; current <= 1400; ++current) {
-        const double ma = light_code(current, scale) / 4095.0 * mv / 1000 * 47.741 * gain / 1000;
+        const double ma = light_code(current, scale, 4095) / 4095.0 * mv / 1000 * 47.741 * gain / 1000;
         TEST_ASSERT_FLOAT_WITHIN(0.022, current / 10.0, ma);  // 2 % of 1 mA
       }
     }
   }
+}
+
+// The PWM of the G0B0 has steps of 0.12 mA: half of one is 5.8 % of 1 mA, more than FP-07 allows.
+void test_accuracy_with_the_pwm() {
+  for (int mv = 3200; mv <= 3400; ++mv) {
+    const std::uint32_t scale = light_scale(1500, 53030, 1000, mv);
+    for (int current = 1; current <= 1400; ++current) {
+      const double ma = light_code(current, scale, 1500) / 1500.0 * mv / 1000 * 53.030;
+      TEST_ASSERT_FLOAT_WITHIN(0.063, current / 10.0, ma);
+    }
+  }
+  Rig r;
+  r.port.full = 1500, r.port.ua = 53030;
+  r.port.led_mv = 9500, r.port.ohm = 0;
+  r.set(1500);
+  r.run(400);
+  r.expect(State::kOn, 1500, 1500);
+  TEST_ASSERT_FLOAT_WITHIN(0.1, 150, r.port.ma());
 }
 
 void test_off_until_commanded() {
@@ -179,12 +232,12 @@ void test_the_cap_follows_the_input_voltage() {
   r.set(1000);
   r.run(5000);
   const int at_12 = r.light.read().actual;
-  r.rail(13000);
+  r.port.rail = 13000;
   r.light.tick(true);
   TEST_ASSERT_TRUE(r.light.read().actual < at_12);  // in the same millisecond
   TEST_ASSERT_TRUE(r.port.mw() <= 605);
   r.run(100);
-  r.rail(12000);
+  r.port.rail = 12000;
   r.run(500);
   TEST_ASSERT_TRUE(r.light.read().actual < at_12 - 20);
   r.run(3000);
@@ -311,20 +364,117 @@ void test_switched_on_into_a_short() {
 
 // The input is measured every 100 ms only.
 void test_a_jump_of_the_12_v_is_no_short() {
-  for (int late : {1, 50, 199}) {
+  for (int phase = 0; phase < 102; ++phase) {
     Rig r;
     r.set(1000);
-    r.run(3000);
+    r.run(3000 + phase);
     r.port.rail = 13800;
-    r.run(late);
-    r.rail(13800);
-    r.run(300);
+    r.run(400);
     TEST_ASSERT_FALSE(r.light.faulty());
     SAME(State::kLimited, r.light.read().state);
     r.port.wire = Wire::kShorted;  // the next one is judged like the first
     TEST_ASSERT_EQUAL_INT(2, r.dark_after(100));
     r.run(260);
     r.expect(State::kFault, 0, 0);
+  }
+}
+
+void test_two_jumps_are_no_short() {
+  for (int phase = 0; phase < 102; phase += 3) {
+    for (int gap = 5; gap <= 400; gap += 5) {
+      Rig r;
+      r.port.rail = 11500;
+      r.run(150 + phase);
+      r.set(100);
+      r.run(400);
+      for (int mv : {13200, 15000}) {
+        r.port.rail = mv;
+        r.run(gap);
+      }
+      r.run(700);
+      r.expect(State::kOn, 100, 100);
+    }
+  }
+}
+
+void test_a_jump_during_a_save_is_no_short() {
+  for (int save : {60, 120, 180, 500}) {
+    for (int phase = 0; phase < 102; ++phase) {
+      Rig r;
+      r.set(100);
+      r.run(400 + phase);
+      r.saving = true;
+      r.port.rail = 13800;
+      r.run(save);
+      r.saving = false;
+      r.run(400);
+      r.expect(State::kOn, 100, 100);
+    }
+  }
+}
+
+void test_a_short_during_a_save_is_a_fault() {
+  for (Wire wire : {Wire::kShorted, Wire::kGround}) {
+    Rig r;
+    r.set(100);
+    r.run(400);
+    r.saving = true;
+    r.port.wire = wire;
+    TEST_ASSERT_LESS_OR_EQUAL_INT(5, r.dark_after(100));
+    r.run(500);
+    r.expect(State::kOff, 100, 0);
+    r.saving = false;
+    r.run(130);
+    r.expect(State::kFault, 0, 0);
+    TEST_ASSERT_FALSE(r.port.on);
+  }
+}
+
+// It does not go on for ever, and a short that is there is still found.
+void test_a_12_v_that_jumps_all_the_time() {
+  for (int half : {20, 50, 70, 130, 260}) {
+    Rig r;
+    r.set(100);
+    r.run(400);
+    for (int i = 0; i < 10000; ++i) {
+      r.port.rail = i / half % 2 == 0 ? 14500 : 12000;
+      r.run(1);
+      TEST_ASSERT_FALSE(r.light.faulty());
+    }
+    r.expect(State::kOff, 0, 0);
+    r.port.rail = 12000;
+    r.run(1000);
+    TEST_ASSERT_EQUAL_UINT16(0, r.port.code);
+    SAME(Error::kNone, r.set(100));  // it was no fault
+    r.run(400);
+    r.expect(State::kOn, 100, 100);
+  }
+}
+
+void test_a_short_while_a_strap_moves_the_12_v() {
+  for (int phase = 0; phase < 102; ++phase) {
+    Rig r;
+    r.set(100);
+    r.run(400 + phase);
+    r.port.wire = Wire::kShorted;
+    for (int i = 0; i < 1000; ++i) {
+      r.port.rail = i / 50 % 2 == 0 ? 11300 : 12000;
+      r.run(1);
+      if (i > 5 && i < 250) TEST_ASSERT_EQUAL_UINT16(0, r.port.code);
+    }
+    r.expect(State::kFault, 0, 0);
+  }
+}
+
+// Now and then a jump, for hours: each is forgotten after 10 s of light.
+void test_single_jumps_do_not_add_up() {
+  Rig r;
+  r.set(100);
+  r.run(400);
+  for (int i = 0; i < 20; ++i) {
+    r.port.rail = i % 2 == 0 ? 14500 : 12000;
+    r.run(10500);
+    r.expect(State::kOn, 100, 100);
   }
 }
 
@@ -347,7 +497,6 @@ void test_a_doubt_ends_with_the_light() {
 }
 
 // Pin 3 goes from 2 to 12 V behind 13 kOhm and 110 nF. The reading is 3 % low and that of the input 1 % high.
-// Pin 3 goes from 2 to 12 V behind 13 kOhm and 110 nF. The reading is 3 % low and that of the input 1 % high.
 void test_the_filter_on_pin_3_leaves_time_for_the_cut() {
   struct Slow : FakeLight {
     double mv = 2000;
@@ -357,11 +506,12 @@ void test_the_filter_on_pin_3_leaves_time_for_the_cut() {
     }
   } port;
   Rig r;
-  r.input.sample.bus = 9696;
+  r.port.rail = 12120;
+  r.run(200);
   LightOutput light(port, r.settings, r.input, r.mcu);
   light.start(false);
   light.set(1500, true);
-  for (std::uint32_t now = 0; now < 300; ++now) light.tick(true), light.poll(now, true);
+  for (int i = 0; i < 400; ++i) r.run(1), light.tick(true), light.poll(r.now, true);
   TEST_ASSERT_TRUE(port.code > 0);
   int ms = 0;
   while (port.code > 0 && ms < 100) {
@@ -377,9 +527,8 @@ void test_no_panel_or_a_grounded_cathode() {
     Rig r;
     r.port.wire = wire;
     r.set(100);
-    r.run(300);
+    r.run(400);
     r.expect(State::kFault, 0, 0);
-    r.run(5);
     TEST_ASSERT_FALSE(r.port.on);
 
     Rig s;
@@ -389,6 +538,8 @@ void test_no_panel_or_a_grounded_cathode() {
     TEST_ASSERT_EQUAL_INT(5, s.dark_after(100));
     s.run(3);
     TEST_ASSERT_FALSE(s.port.on);  // the current that no sink limits
+    s.expect(State::kOff, 100, 0);
+    s.run(130);
     s.expect(State::kFault, 0, 0);
   }
 }
@@ -397,7 +548,7 @@ void test_no_panel_or_a_grounded_cathode() {
 void test_the_highest_panel_at_the_lowest_input_is_no_missing_panel() {
   for (int current : {1, 10, 100, 1500}) {
     Rig r;
-    r.rail(11000);
+    r.port.rail = 11000;
     r.port.led_mv = 9700;
     r.port.ohm = 0;
     r.set(current);
@@ -409,7 +560,7 @@ void test_the_highest_panel_at_the_lowest_input_is_no_missing_panel() {
 void test_a_limited_panel_is_no_missing_panel() {
   for (int led_mv = 2500; led_mv <= 9700; led_mv += 400) {
     Rig r;
-    r.rail(11000);
+    r.port.rail = 11000;
     r.port.led_mv = led_mv;
     r.port.ohm = 0;
     r.set(1500);
@@ -422,14 +573,14 @@ void test_a_limited_panel_is_no_missing_panel() {
 // Beyond FP-08: the LEDs leave the sink too little voltage to hold the current, which looks like no panel.
 void test_a_panel_that_needs_too_much_voltage() {
   Rig r;
-  r.rail(11000);
+  r.port.rail = 11000;
   r.port.led_mv = 9500;
   r.port.ohm = 10;
   r.set(500);
   r.run(1000);
   r.expect(State::kOn, 500, 500);
   r.set(1500);
-  r.run(20);
+  r.run(150);
   r.expect(State::kFault, 0, 0);
   r.light.clear();
   r.set(500);
@@ -440,19 +591,22 @@ void test_a_panel_that_needs_too_much_voltage() {
 void test_the_rise_of_the_supply_is_no_missing_panel() {
   for (int current : {1, 1500}) {
     Rig r;
-    r.rail(11000);
+    r.port.rail = 11000;
     r.port.led_mv = 9500;
     r.port.ohm = 0;
     r.port.rail = 0;
+    r.behind = 11000;
     r.set(current);
     while (!r.port.on) r.run(1);
     for (int ms = 0; ms < 200; ++ms) {  // the slowest start of the eFuse (FP-06)
       r.port.rail = 11000 * ms / 200;
+      r.behind = 11000 - r.port.rail;
       r.run(1);
       TEST_ASSERT_FALSE(r.light.faulty());
       TEST_ASSERT_EQUAL_UINT16(0, r.port.code);
     }
     r.port.rail = 11000;
+    r.behind = 0;
     r.run(1000);
     r.expect(State::kOn, current, current);
   }
@@ -482,6 +636,94 @@ void test_a_loss_of_12_v_switches_off_for_good() {
   r.run(5000);
   r.expect(State::kOff, 0, 0);
   TEST_ASSERT_FALSE(r.light.faulty());
+  TEST_ASSERT_FALSE(r.port.on);
+}
+
+// The cable is pulled out, and the box stays on USB. It sees that 100 ms late, but pin 3 is near GND long before.
+void test_a_loss_of_12_v_is_no_fault() {
+  for (int led_mv : {2500, 9000}) {
+    for (double mv_per_ms : {3.0, 30.0, 170.0, 1064.0, 6383.0, 12000.0}) {
+      for (int phase = 0; phase < 102; ++phase) {
+        Rig r;
+        r.port.led_mv = led_mv;
+        r.set(100);
+        r.run(400 + phase);
+        double mv = 12000;
+        r.saving = phase % 5 == 0;
+        for (int ms = 0; ms < 200 || mv > 0; ++ms) {
+          mv = mv > mv_per_ms ? mv - mv_per_ms : 0;
+          r.port.rail = static_cast<std::int32_t>(mv);
+          if (ms == 180) r.saving = false;
+          r.run(1);
+          TEST_ASSERT_FALSE(r.light.faulty());
+        }
+        r.run(130);
+        r.expect(State::kOff, 0, 0);
+        r.port.rail = 12000;
+        r.run(2000);
+        r.expect(State::kOff, 0, 0);
+        SAME(Error::kNone, r.set(100));
+        r.run(400);
+        r.expect(State::kOn, 100, 100);
+      }
+    }
+  }
+}
+
+// Too brief for the INA226, but the hot-swap controller starts again and shows it on HSWAP_PGD.
+void test_a_brief_loss_of_12_v_is_no_fault() {
+  for (int phase = 0; phase < 102; ++phase) {
+    Rig r;
+    r.set(100);
+    r.run(400 + phase);
+    r.port.rail = 0;
+    r.run(20);
+    r.port.rail = 12000;
+    r.powered = false;
+    r.run(5);
+    r.powered = true;
+    r.run(2000);
+    r.expect(State::kOff, 0, 0);
+  }
+}
+
+// 10 V: maybe on its way down, but it stays.
+void test_a_grounded_cathode_with_a_dead_expander() {
+  Rig r;
+  r.set(100);
+  r.run(400);
+  r.port.answers = false;
+  r.port.wire = Wire::kGround;
+  r.run(200);
+  r.expect(State::kFault, 0, 0);
+  r.port.answers = true;
+  r.run(110);
+  TEST_ASSERT_FALSE(r.port.on);
+}
+
+void test_no_panel_at_a_low_input() {
+  Rig r;
+  r.port.rail = 10000;
+  r.run(150);
+  r.port.wire = Wire::kOpen;
+  r.set(100);
+  r.run(1000);
+  r.expect(State::kOff, 100, 0);
+  TEST_ASSERT_FALSE(r.port.on);
+  r.run(500);
+  r.expect(State::kFault, 0, 0);
+}
+
+void test_a_doubt_without_measurements_ends() {
+  Rig r;
+  r.set(100);
+  r.run(400);
+  r.input.measured = false;
+  r.port.wire = Wire::kShorted;
+  r.run(2900);
+  r.expect(State::kOff, 100, 0);
+  r.run(200);
+  r.expect(State::kOff, 0, 0);
   TEST_ASSERT_FALSE(r.port.on);
 }
 
@@ -531,8 +773,10 @@ void test_an_expander_that_does_not_answer() {
 void test_the_supply_waits_for_the_bus() {
   Rig r;
   r.set(100);
-  for (int i = 0; i < 1000; ++i) r.light.tick(true), r.light.poll(r.now++, false);
+  r.saving = true;
+  r.run(1000);
   TEST_ASSERT_EQUAL_INT(0, r.port.switches);
+  r.saving = false;
   r.run(400);
   r.expect(State::kOn, 100, 100);
 }
@@ -620,6 +864,7 @@ int main() {
   RUN_TEST(test_power_cap);
   RUN_TEST(test_current_to_code);
   RUN_TEST(test_accuracy_at_every_current);
+  RUN_TEST(test_accuracy_with_the_pwm);
   RUN_TEST(test_off_until_commanded);
   RUN_TEST(test_the_light_comes_on_when_its_supply_is_up);
   RUN_TEST(test_a_new_current_counts_at_once);
@@ -635,6 +880,12 @@ int main() {
   RUN_TEST(test_a_short_is_cut_and_latched);
   RUN_TEST(test_switched_on_into_a_short);
   RUN_TEST(test_a_jump_of_the_12_v_is_no_short);
+  RUN_TEST(test_two_jumps_are_no_short);
+  RUN_TEST(test_a_jump_during_a_save_is_no_short);
+  RUN_TEST(test_a_short_during_a_save_is_a_fault);
+  RUN_TEST(test_a_12_v_that_jumps_all_the_time);
+  RUN_TEST(test_a_short_while_a_strap_moves_the_12_v);
+  RUN_TEST(test_single_jumps_do_not_add_up);
   RUN_TEST(test_a_doubt_ends_with_the_light);
   RUN_TEST(test_the_filter_on_pin_3_leaves_time_for_the_cut);
   RUN_TEST(test_no_panel_or_a_grounded_cathode);
@@ -644,6 +895,11 @@ int main() {
   RUN_TEST(test_the_rise_of_the_supply_is_no_missing_panel);
   RUN_TEST(test_one_odd_reading_is_no_short);
   RUN_TEST(test_a_loss_of_12_v_switches_off_for_good);
+  RUN_TEST(test_a_loss_of_12_v_is_no_fault);
+  RUN_TEST(test_a_brief_loss_of_12_v_is_no_fault);
+  RUN_TEST(test_a_grounded_cathode_with_a_dead_expander);
+  RUN_TEST(test_no_panel_at_a_low_input);
+  RUN_TEST(test_a_doubt_without_measurements_ends);
   RUN_TEST(test_without_a_panel_fitted);
   RUN_TEST(test_safe_mode);
   RUN_TEST(test_an_expander_that_does_not_answer);

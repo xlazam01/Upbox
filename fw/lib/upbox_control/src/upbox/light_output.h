@@ -15,10 +15,10 @@ namespace upbox {
 class LightPort {
  public:
   enum class State : std::uint8_t { kDone, kBusy, kFailed };
-  static constexpr std::uint32_t kFullCode = 4095;
-
   // Nominal current of the sink in uA per volt at the setpoint pin.
   virtual std::uint32_t ua_per_volt() const = 0;
+  // The code of the whole supply of the MCU at the setpoint pin.
+  virtual std::uint32_t full_code() const = 0;
   // The setpoint, as a part of the MCU's supply. 0 disconnects the pin, and a resistor holds the sink off.
   virtual void set(std::uint16_t code) = 0;
   // Measures the voltage behind the divider on pin 3 now, once. For the tick only. False: no value.
@@ -42,15 +42,16 @@ constexpr std::int32_t kLightMost = 1500;
 constexpr std::int32_t light_power_cap(std::int32_t mv) { return mv <= 4000 ? kLightMost : 6000000 / mv; }
 
 // Setpoint codes per 0.1 mA, times 65536. `gain` is `cal.light`: the real current per nominal current, in per mille.
-// The numerator is 65536 * 4095 * 100 uA * 1000 mV/V * 1000 = 2.7e16, and the result at most 3.0e5 at 800 and 2.4 V.
-constexpr std::uint32_t light_scale(std::uint32_t ua_per_volt, std::int32_t gain, std::int32_t supply_mv) {
-  return static_cast<std::uint32_t>(std::uint64_t{65536} * LightPort::kFullCode * 100 * 1000 * 1000 /
+// The numerator is at most 65536 * 4095 * 100 uA * 1000 mV/V * 1000 = 2.7e16, and the result at most 3.0e5 at 800 and 2.4 V.
+constexpr std::uint32_t light_scale(std::uint32_t full_code, std::uint32_t ua_per_volt, std::int32_t gain,
+                                    std::int32_t supply_mv) {
+  return static_cast<std::uint32_t>(std::uint64_t{65536} * full_code * 100 * 1000 * 1000 /
                                     (std::uint64_t{ua_per_volt} * static_cast<std::uint32_t>(gain) *
                                      static_cast<std::uint32_t>(supply_mv)));
 }
-constexpr std::uint16_t light_code(std::int32_t current, std::uint32_t scale) {
+constexpr std::uint16_t light_code(std::int32_t current, std::uint32_t scale, std::uint32_t full_code) {
   const std::uint32_t code = (static_cast<std::uint32_t>(current) * scale + 32768) >> 16;  // at most 1500 * 3.0e5 = 4.5e8
-  return static_cast<std::uint16_t>(code > LightPort::kFullCode ? LightPort::kFullCode : code);
+  return static_cast<std::uint16_t>(code > full_code ? full_code : code);
 }
 
 class LightOutput {
@@ -81,10 +82,29 @@ class LightOutput {
   void stop();                                              // before a restart
 
  private:
-  // Before any current: pin 2 is up within 200 ms (FP-06), and pin 3 follows. Also after a doubt(), where it leaves time
-  // for a new measurement of the input: rail_mv_ can be 200 ms old.
-  static constexpr std::uint32_t kSettleMs = 250;
-  static constexpr std::uint32_t kMeasureMs = 100;
+  // What pin 3 can look like. The sink is off at once, and a new measurement of the input tells what it was, because the
+  // last one can be older than the change.
+  enum class Doubt : std::uint8_t {
+    kNone,
+    kShort,    // near the input voltage: a short, or 12 V went up
+    kNothing,  // near GND: no panel, LED- on GND, or 12 V went away. The supply goes off too: no sink limits the second
+  };
+
+  static constexpr std::uint32_t kSettleMs = 250;  // before any current: pin 2 is up within 200 ms (FP-06)
+  // A measurement counts from this long after an event: the INA226 is 4 ms late, and `dark_` holds nothing older.
+  static constexpr std::uint32_t kFreshMs = 20;
+  static constexpr std::uint32_t kSeenMs = 10;  // it must be seen this soon, while `dark_` holds pin 3 of the same time
+  static constexpr int kDarkTicks = 16;         // more than kSeenMs and the 4 ms of the INA226
+  // 12 V counts as lost below 9 V only, and a panel of 9.5 V leaves pin 3 nothing from 10.2 V on. In between, 12 V may be
+  // on its way down: it has kFallMs to get there.
+  static constexpr std::int32_t kAmpleMv = 10500;
+  static constexpr std::int32_t kLostMv = 9000;
+  static constexpr std::uint32_t kFallMs = 1000;
+  static constexpr std::uint32_t kGiveUpMs = 3000;  // no measurement tells
+  // 12 V jumps again and again, or a short comes and goes: after so many times, with less than kCalmTicks of light in
+  // between, the light goes off.
+  static constexpr int kJumps = 5;
+  static constexpr int kCalmTicks = 10000;
   static constexpr std::uint32_t kRetryMs = 100;  // when the I/O expander did not answer
   // LEDs drop 2.5 V or more, also at the 0.1 mA through the divider. Half of that is 1.3 V, and the reading is wrong by
   // 0.5 V at most.
@@ -101,10 +121,11 @@ class LightOutput {
   void apply(std::int32_t current);
   void off();
   void latch();
-  void doubt();
+  void suspect(Doubt what);
+  void resolve(std::uint32_t now_ms);
   void judge(std::int32_t mv);
   void limit(std::int32_t mv);
-  void measure();
+  void measure(const InputSample& sample);
 
   LightPort& port_;
   const Settings& settings_;
@@ -117,8 +138,11 @@ class LightOutput {
   std::int32_t set_ = 0;     // as commanded, 0 after a fault
   std::int32_t actual_ = 0;
   bool ready_ = false;       // the supply is up, and rail_mv_ and scale_ are known
-  bool suspect_ = false;     // it looked like a short, and the input was not measured again since
+  Doubt doubt_ = Doubt::kNone;
   bool doubted_ = false;     // the main loop has not seen that yet
+  int jumps_ = 0, calm_ticks_ = 0;
+  std::int32_t dark_[kDarkTicks] = {};  // the last voltages of pin 3 during Doubt::kShort
+  int dark_next_ = 0;
   bool changed_ = false;     // a new command: no need to go up slowly
   std::uint32_t scale_ = 0;
   std::int32_t reach_ = 0;   // the current at the highest setpoint
@@ -131,9 +155,10 @@ class LightOutput {
   bool switching_to_ = false;
   bool supplied_ = false;
   bool unknown_ = false;  // the last switching failed
-  std::uint32_t since_ms_ = 0;  // the last switching, or doubt()
+  std::uint32_t since_ms_ = 0;  // the last switching, or suspect()
+  std::uint32_t doubt_ms_ = 0;  // the last suspect()
   bool measured_ = false;        // since the light was switched on
-  std::uint32_t measured_ms_ = 0;
+  std::uint32_t sampled_ms_ = 0;  // `at_ms` of the last measurement of the input that was used
   std::int32_t supply_mv_ = 0;
   std::int32_t gain_ = 0;
 };

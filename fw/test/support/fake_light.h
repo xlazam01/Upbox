@@ -12,6 +12,7 @@ struct FakeLight : upbox::LightPort {
   std::int32_t rail = 12000, led_mv = 2500, ohm = 6;
   double gain = 1.0, vdda = 3.301;  // of this board
   std::uint16_t code = 0;
+  std::uint32_t full = 4095, ua = 47741;
   bool measured = true, answers = true;
   int busy = 0;  // polls until a switching ends
   int left = 0;
@@ -19,7 +20,7 @@ struct FakeLight : upbox::LightPort {
   int switches = 0, locks = 0;
   bool sank_without_supply = false;
 
-  double ma() const { return on ? code / 4095.0 * vdda * 47.741 * gain : 0; }
+  double ma() const { return on ? 1.0 * code / full * vdda * ua / 1000 * gain : 0; }
   std::int32_t pin_mv() const {
     if (!on || wire == Wire::kGround || wire == Wire::kOpen) return 0;
     if (wire == Wire::kShorted) return rail;
@@ -27,7 +28,8 @@ struct FakeLight : upbox::LightPort {
   }
   double mw() const { return ma() * pin_mv() / 1000; }
 
-  std::uint32_t ua_per_volt() const override { return 47741; }
+  std::uint32_t ua_per_volt() const override { return ua; }
+  std::uint32_t full_code() const override { return full; }
   void set(std::uint16_t c) override {
     code = c;
     if (c > 0 && !on) sank_without_supply = true;

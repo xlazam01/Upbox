@@ -12,11 +12,12 @@ namespace upbox {
 struct InputSample {
   std::int16_t shunt;  // 2.5 uV per bit
   std::uint16_t bus;   // 1.25 mV per bit, 15 bits
+  std::uint32_t at_ms = 0;  // when the box began to read them; the INA226 measured them up to 4 ms before
 };
 
 class InputPort {
  public:
-  // The last measurement, some 100 ms old at most. False if there is none: safe mode, or the INA226 does not answer.
+  // The last measurement, some 100 ms old at most, or older while a save keeps the bus. False if there is none: safe mode, or the INA226 does not answer.
   virtual bool input(InputSample& sample) const = 0;
   // Temperature of the inside air in 0.1 °C. False if the sensor does not answer.
   virtual bool inside_air(std::int32_t& tenths) const = 0;

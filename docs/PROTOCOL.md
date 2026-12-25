@@ -209,7 +209,7 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 - `:83` with a current answers `ERR,21` after a short until `:86#`. The clear leaves the light off. A reset forgets the short.
 - `:83` with a current answers `ERR,19` without 12 V and with `fp.fitted` = 0. `:83,0#` always works, except in safe mode, where `:83` answers `ERR,19`. `fp.fitted` set to 0 switches the light off, also by a profile load (repeated from FW-53).
 - Firmware that does not drive the cover yet answers `cover` 0 and leaves `angle`, `servo_mA` and `servo_temp` empty; capability bit 2 is then 0.
-- When 12 V jumps up by more than about 1 V, the light can go dark for 0.3 s, while the box checks for a short; `light_state` is 0 then.
+- When 12 V jumps up by more than about 1 V, the light can go dark for 0.3 s, while the box checks for a short; `light_state` is 0 then. Proposed in #357, awaits MartinLaza's approval: after five such jumps with less than 10 s of light in between, the light goes off until commanded, without a fault. After a real short or without a panel, `light_state` is 0 for about 0.1 s before it is 3, or up to 1.1 s while the input is below 10.5 V.
 - Fan `state`: 0 not fitted, 1 idle, 2 running, 3 stalled, 4 failed.
 
 ## 7. Environment (90–99)

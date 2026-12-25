@@ -57,27 +57,52 @@ class SimClock {
   std::uint64_t ms_ = 0;
 };
 
-// 12 V at the input, and the input stage with its nominal thresholds (REQ-IP, UV / OV thresholds).
+// 12 V at the input, and the input stage with its nominal thresholds (REQ-IP, UV / OV thresholds). What the box knows of
+// it can be older: the INA226 is read every 100 ms, and HSWAP_PGD is high without a supply, so a loss is seen that late.
+// If 12 V is back before, HSWAP_PGD shows the loss while the hot-swap controller starts again.
 class Input {
  public:
   static constexpr int kMaxMv = 30000;
 
   void set_mv(int mv) {
+    const bool was_good = good_;
     mv_ = mv;
     if (mv < 10000 || mv > 15500) good_ = false;
     if (mv >= 10800 && mv <= 15000) good_ = true;
+    if (good_ && !was_good) {
+      starting_ = seen_;
+      seen_ = true;
+    }
   }
   void power_on() {
-    good_ = false;
+    good_ = seen_ = false;
     set_mv(mv_);
+    starting_ = false;
+    measured_mv_ = mv_;
+  }
+  // Once per millisecond of the box, after its tick. `bus_free`: no save keeps the INA226 waiting.
+  void step(std::uint32_t now_ms, bool bus_free) {
+    starting_ = false;
+    if (!bus_free || now_ms - measured_ms_ < kPeriodMs) return;
+    measured_ms_ = now_ms;
+    measured_mv_ = mv_;
+    if (mv_ < kSeenMv) seen_ = false;
   }
   bool present() const { return mv_ > 0; }
-  bool good() const { return good_; }
+  bool good() const { return good_; }  // it is switched through
+  bool known_good() const { return seen_ && !starting_ && (good_ || mv_ < kPgdMv); }
   int mv() const { return mv_; }
+  int measured_mv() const { return measured_mv_; }
+  std::uint32_t measured_ms() const { return measured_ms_; }
 
  private:
-  int mv_ = 12000;
-  bool good_ = true;
+  static constexpr std::uint32_t kPeriodMs = 100;
+  static constexpr int kSeenMv = 9000;
+  static constexpr int kPgdMv = 3000;  // below this the hot-swap controller cannot pull HSWAP_PGD down
+  int mv_ = 12000, measured_mv_ = 12000;
+  std::uint32_t measured_ms_ = 0;
+  bool good_ = true, seen_ = true;
+  bool starting_ = false;
 };
 
 class SimBoard final : public upbox::Board {
@@ -107,7 +132,7 @@ class SimBoard final : public upbox::Board {
   const char* model() const override { return "BASE1"; }
   const char* firmware() const override { return upbox::kFirmwareVersion; }
   const char* serial() const override { return "51AB00000001"; }
-  bool power_good() const override { return input_.good(); }
+  bool power_good() const override { return input_.known_good(); }
   bool crystal_ok() const override { return true; }
   bool safe_mode() const override { return false; }
   std::uint8_t reset_flags() const override { return reset_flags_; }
@@ -289,6 +314,7 @@ class SimLight final : public upbox::LightPort {
   explicit SimLight(const Input& input) : input_(input) {}
 
   std::uint32_t ua_per_volt() const override { return kUaPerVolt; }
+  std::uint32_t full_code() const override { return kFullCode; }
   void set(std::uint16_t code) override { code_ = code; }
   bool sense_uv(std::int32_t& uv) override {
     uv = pin_mv() * 3000 / 23;  // the inverse of upbox::light_pin_mv
@@ -314,6 +340,7 @@ class SimLight final : public upbox::LightPort {
 
  private:
   static constexpr std::uint32_t kUaPerVolt = 47741;
+  static constexpr std::uint32_t kFullCode = 4095;
   static constexpr int kPanelOhm = 6;
   static constexpr int kSaturatedMv = 200;  // of the sink, when the panel leaves it nothing
 
@@ -339,7 +366,8 @@ class SimInputSensors final : public upbox::InputPort {
     const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() + light_.ma() : 0;
     // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
     sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
-    sample.bus = static_cast<std::uint16_t>(input_.mv() * 4 / 5);
+    sample.bus = static_cast<std::uint16_t>(input_.measured_mv() * 4 / 5);
+    sample.at_ms = input_.measured_ms();
     return true;
   }
   bool inside_air(std::int32_t& tenths) const override {
@@ -509,7 +537,8 @@ class Box {
   SimMcu mcu{sensors};
 
   // Once per millisecond of the box.
-  void step() {
+  void step(bool bus_free) {
+    input.step(clock.now_ms(), bus_free);
     dew.step();
     for (int i = 0; i < SimDew::kCount; ++i) {
       if (!optics_[i]) continue;
@@ -768,7 +797,7 @@ int main(int argc, char** argv) {
         run_line();
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
-        box.step();
+        box.step(control->bus_idle());
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
         inside_air->poll(box.clock.now_ms(), true);
         control->regulate(box.clock.now_ms());
