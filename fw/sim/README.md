@@ -15,7 +15,7 @@ This needs a C++17 compiler as `g++` on the PATH: the one of the distribution on
 |---|---|
 | `--port N` | TCP port, 8732 by default. `0` picks a free one; the first line of output tells which |
 | `--eeprom FILE` | Keeps the stored settings in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
-| `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay` |
+| `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay`. On a PC that is too slow for `N`, the time of the box runs slower than asked, without a message; the line `time` shows it. At 1 it keeps real time and catches up after a pause of the PC |
 | `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox`. A link whose terminal still exists is in use and is refused; one that a killed simulator left is replaced |
 
 Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with the same file is the next power-on.
@@ -76,8 +76,11 @@ Write a line to the program's standard input. A line it does not understand is r
 | `optic <channel> <kind>` | Puts the strap of Dew Channel 1 or 2 on an optic, at first as warm as the air. Dew Probe `n` then measures it, until a line `probe <n>` ends that. The strap draws the current of its kind: `bare` 580 mA, else 1500 mA |
 | `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
 | `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
+| `hold` | The time of the box stands still. Commands are still answered, but a save (`:23#`, `:55#`) needs time. From here on only lines let it go on, by 1 ms each. `hold off` ends it |
+| `wait <ms>` | Takes so long of the time of the box instead of 1 ms, 1 to 86400000 ms: the next line acts that much later |
+| `time` | Prints `time <ms>` on standard output, the time of the box since the program started. All lines before it have acted then |
 
-A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
+A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
 ## Optics for the automatic dew control
 
@@ -88,7 +91,7 @@ A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these line
 | `lens` | The same, the probe on the lens | Estimated, not measured |
 | `plate` | An 18 W strap on an 11 inch plate, the probe on it. Reacts within an hour | Estimated, not measured |
 
-The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start, and an optic cools to 2 °C below it. The model and the reasons for its numbers are in [optic.h](optic.h). With `--speed 1000`, an hour takes 4 s: `ambient 8 93`, `optic 1 lens`, then `:66,1,2#`.
+The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start, and an optic cools to 2 °C below it. The model and the reasons for its numbers are in [optic.h](optic.h). With `--speed 1000`, an hour takes 4 s on a PC that is fast enough: `ambient 8 93`, `optic 1 lens`, then `:66,1,2#`.
 
 ## Add a function
 
@@ -96,4 +99,9 @@ The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start,
 
 ## Tests
 
-`python -m pytest fw/sim/tests` after the build, with `pyserial` and `pytest`. They include the hardware tests.
+`python -m pytest fw/sim/tests` after the build, with `pyserial` and `pytest`. They include the hardware tests, except the two that compare the time of the PC with the 20 ms of FW-61.
+
+A test must give the same result on a busy PC, so times and limits are in the time of the box: `sim = start().hold()`, then `sim.act(<lines>)`, `sim.wait(<seconds>)` and `sim.until(<condition>)`, which returns the seconds of the box it took. Do not compare the time of the PC with a limit of the box. Two ways to see what a busy PC does (#498):
+
+- Too slow for `--speed`: `taskset -c 0` for the tests and for three busy loops, or stop the program with SIGSTOP for some seconds at `--speed 1000`. Before #498 it answered only after it had caught up, so commands ran into their timeout of 1 s.
+- A late line: send `load 2 15000` 0.1 s before the rest of the flicker above. Without `hold` the overload lasts that much longer and latches the output.

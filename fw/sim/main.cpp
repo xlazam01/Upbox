@@ -37,24 +37,64 @@ constexpr std::uint8_t kMarkerCommands = 6;
 constexpr int kMaxSpeed = 1000;
 
 // The time of the box, which runs `speed` times as fast as real time. It goes in steps of 1 ms, and the main loop
-// calls the tick of the control layer in each, so no time factor makes the box less exact.
+// calls the tick of the control layer in each, so no time factor makes the box less exact. A PC that is too slow for
+// the time factor makes the time of the box slower. While it is held, it goes on only for lines of standard input.
 class SimClock {
  public:
   void set_speed(int speed) { speed_ = speed; }
   std::uint32_t now_ms() const { return static_cast<std::uint32_t>(ms_); }
-  // Goes 1 ms on, if that is due.
-  bool step() {
-    const auto passed = std::chrono::steady_clock::now() - start_;
-    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(passed).count();
-    if (ms_ >= static_cast<std::uint64_t>(us) * static_cast<std::uint64_t>(speed_) / 1000) return false;
+
+  // The steps between two looks at the Host take kRound at most, however many are due (#498).
+  void begin_round() {
+    round_end_ = Clock::now() + kRound;
+    cut_ = false;
+  }
+  bool cut() const { return cut_; }  // the last round left steps out that are due
+  // Goes 1 ms on, if that is due. `line`: a line of standard input waits.
+  bool step(bool line) {
+    const Clock::time_point now = Clock::now();
+    if (!due(now, line)) return false;
+    if (now >= round_end_) {
+      cut_ = true;
+      // Too slow: what is missing is left out. Not at speed 1, where the box keeps real time.
+      if (!held_ && speed_ > 1 && now - since_ > kMostBehind + real(ms_ - since_ms_)) restart_at(now - kMostBehind);
+      return false;
+    }
     ++ms_;
     return true;
   }
 
+  void hold(bool on) {
+    if (held_ && !on) restart_at(Clock::now());
+    held_ = on;
+  }
+  // The line that acts now takes `ms` instead of 1.
+  void wait(int ms) { next_line_ms_ = ms_ + static_cast<std::uint64_t>(ms); }
+  bool takes_line() const { return ms_ >= next_line_ms_; }
+
  private:
-  const std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
+  using Clock = std::chrono::steady_clock;
+  static constexpr auto kRound = std::chrono::milliseconds(5);
+  static constexpr auto kMostBehind = std::chrono::milliseconds(100);
+
+  bool due(Clock::time_point now, bool line) const {
+    if (held_) return ms_ + 1 < next_line_ms_ || line;
+    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(now - since_).count();
+    return ms_ - since_ms_ < static_cast<std::uint64_t>(us) * static_cast<std::uint64_t>(speed_) / 1000;
+  }
+  Clock::duration real(std::uint64_t ms) const {
+    return std::chrono::microseconds(ms * 1000 / static_cast<std::uint64_t>(speed_));
+  }
+  void restart_at(Clock::time_point since) {
+    since_ = since;
+    since_ms_ = ms_;
+  }
+
+  Clock::time_point since_ = Clock::now(), round_end_ = since_;
+  std::uint64_t since_ms_ = 0;  // the time of the box at `since_`
   int speed_ = 1;
-  std::uint64_t ms_ = 0;
+  bool held_ = false, cut_ = false;
+  std::uint64_t ms_ = 0, next_line_ms_ = 0;
 };
 
 // 12 V at the input, and the input stage with its nominal thresholds (REQ-IP, UV / OV thresholds). What the box knows of
@@ -460,6 +500,10 @@ class Console {
       }
     }).detach();
   }
+  bool has_line() {
+    const std::lock_guard<std::mutex> guard(mutex_);
+    return !lines_.empty();
+  }
   std::optional<std::string> take() {
     const std::lock_guard<std::mutex> guard(mutex_);
     if (lines_.empty()) return std::nullopt;
@@ -694,6 +738,17 @@ class Box {
       int ms;
       if (!number(w[1], 0, 60000, ms)) return false;
       link.delay = std::chrono::milliseconds(ms);
+    } else if (name == "hold") {
+      bool on;
+      if (!set_flag(w, on)) return false;
+      clock.hold(on);
+    } else if (name == "wait" && given == 1) {
+      int ms;
+      if (!number(w[1], 1, kMaxWaitMs, ms)) return false;
+      clock.wait(ms);
+    } else if (name == "time" && given == 0) {
+      std::printf("time %lu\n", static_cast<unsigned long>(clock.now_ms()));
+      std::fflush(stdout);
     } else if (name == "eeprom" && given == 2 && w[2] == "bad") {
       const bool both = w[1] == "both";
       if (!both && w[1] != "a" && w[1] != "b") return false;
@@ -737,6 +792,7 @@ class Box {
   }
 
  private:
+  static constexpr int kMaxWaitMs = 86400000;  // a day
   double air_ = 10;  // around the optics, also after the Ambient Sensor was unplugged
   std::optional<sim::Optic> optics_[SimDew::kCount];
 
@@ -791,7 +847,7 @@ int usage(const char* program) {
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
-               "  inside <t> <rh>, inside none, mcu <t>\n",
+               "  inside <t> <rh>, inside none, mcu <t>, hold, hold off, wait <ms>, time\n",
                program, static_cast<unsigned>(kDefaultPort), kMaxSpeed);
   return 2;
 }
@@ -848,6 +904,7 @@ int main(int argc, char** argv) {
   static Console console;  // its thread runs until the program ends
   console.start();
   const auto run_line = [] {
+    if (!box.clock.takes_line()) return;
     const std::optional<std::string> line = console.take();
     if (line && !box.run(*line)) std::fprintf(stderr, "not understood: %s\n", line->c_str());
   };
@@ -857,8 +914,9 @@ int main(int argc, char** argv) {
   std::optional<upbox::Control> control;
   while (true) {
     while (!box.supplied()) {
-      box.link.exchange(1);
-      while (!box.supplied() && box.clock.step()) run_line();
+      box.link.exchange(box.clock.cut() ? 0 : 1);
+      box.clock.begin_round();
+      while (!box.supplied() && box.clock.step(console.has_line())) run_line();
     }
     box.board.started();
     // A restart keeps only what the box keeps.
@@ -871,8 +929,10 @@ int main(int argc, char** argv) {
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
-      box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
-      while (!box.board.restarting() && box.clock.step()) {
+      // A save goes on without waiting for the Host, and so do steps that are due.
+      box.link.exchange(control->bus_idle() && !box.clock.cut() ? 1 : 0);
+      box.clock.begin_round();
+      while (!box.board.restarting() && box.clock.step(console.has_line())) {
         run_line();
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
@@ -882,6 +942,7 @@ int main(int argc, char** argv) {
         control->regulate(box.clock.now_ms());
         control->poll_light(box.clock.now_ms(), control->bus_idle());
         control->poll_fan(box.clock.now_ms(), control->bus_idle());
+        if (!control->bus_idle()) control->poll(box.clock.now_ms(), true);  // a save takes its time of the box
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }
