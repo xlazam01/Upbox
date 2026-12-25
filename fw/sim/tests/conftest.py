@@ -11,7 +11,7 @@ sys.path.insert(0, str(FW / "tools"))
 from upbox import UpBox  # noqa: E402
 
 # How long a test waits for an answer before it gives up. No limit of the box: those are in its own time.
-UpBox.ask.__defaults__ = (10.0,)
+UpBox.ask.__defaults__ = UpBox.do.__defaults__ = (10.0,)
 UpBox.read_answer.__defaults__ = (10.0, "")
 # The hardware tests that compare the time of the PC with the 20 ms of FW-61: a busy PC takes longer.
 # test_the_box_answers_without_waiting has their commands, in the time of the box.
