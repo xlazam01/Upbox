@@ -187,15 +187,28 @@ public class StatusTests
     [AvaloniaFact]
     public async Task Reset_information_that_got_lost_is_asked_for_again()
     {
-        int asked = 0;
-        using var box = new ScriptedBox { Answers = { [":46#"] = "R,C,0,0" }, Swallows = c => c == ":46#" && Interlocked.Increment(ref asked) == 1 };
+        // no answer until the test has looked, however late that is (#494)
+        bool hasLooked = false;
+        int answered = 0;
+        using var box = new ScriptedBox
+        {
+            Answers = { [":46#"] = "R,C,0,0" },
+            Swallows = c =>
+            {
+                if (c != ":46#") return false;
+                if (!Volatile.Read(ref hasLooked)) return true;
+                Interlocked.Increment(ref answered);
+                return false;
+            },
+        };
         (Rig rig, StatusViewModel page) = await Open(box.Address);
         await using (rig)
         {
             Assert.Empty(page.Reset);
             Assert.Contains(StatusTexts.AsksAgain, Visible(rig));
-            await Rig.Until(() => page.Reset.Count > 0, "the second answer");
-            Assert.Equal((2, ""), (Volatile.Read(ref asked), page.ResetProblem));
+            Volatile.Write(ref hasLooked, true);
+            await Rig.Until(() => page.Reset.Count > 0, "the answer");
+            Assert.Equal((1, ""), (Volatile.Read(ref answered), page.ResetProblem));
             Assert.True(rig.Shell.IsConnected);
         }
     }
