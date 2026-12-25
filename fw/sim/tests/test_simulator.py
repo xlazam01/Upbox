@@ -432,6 +432,141 @@ def test_the_light_when_12_v_moves(start):  # FW-42, #357
             time.sleep(0.1)
 
 
+def fan(box):
+    """[state, duty, rpm] of `:88#`; rpm is None while it is not known."""
+    tag, *values = box.do(":88#").split(",")
+    assert tag == "A"
+    return [int(v) if v else None for v in values]
+
+
+def until_fan(box, state, timeout=20):
+    end = time.monotonic() + timeout
+    while fan(box)[0] != state:
+        assert time.monotonic() < end, f"{fan(box)}, not state {state}"
+        time.sleep(0.01)
+
+
+def input_ma(box):
+    return int(box.do(":63#").split(",")[3])
+
+
+def test_the_fan_follows_the_temperature(start):  # FW-44, FN-08
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        idle = input_ma(box)
+        sim.line("mcu 60")
+        time.sleep(0.5)
+        assert fan(box) == [0, 0, 0]
+        assert input_ma(box) == idle  # nothing draws current from the Fan Output
+        sim.line("mcu 44")
+        time.sleep(0.2)
+        box.do(":52,fan.fitted,1#")
+        until_fan(box, 2)
+        time.sleep(1.5)
+        state, duty, rpm = fan(box)
+        assert (state, duty) == (2, 60) and 1800 <= rpm <= 1950
+        assert input_ma(box) >= idle + 50
+        sim.line("mcu 50")
+        time.sleep(1.5)
+        state, duty, rpm = fan(box)
+        assert (state, duty) == (2, 100) and 2970 <= rpm <= 3060
+        sim.line("12v 0")
+        until_fan(box, 1)
+        assert fan(box) == [1, 0, 0]
+        sim.line("12v 12000")
+        until_fan(box, 2)
+        sim.line("mcu 37.9")
+        until_fan(box, 1)
+        assert box.do(":33#") == "S,1,0,41,0"
+
+
+def test_a_fan_that_stops_and_starts_again(start):  # FN-08
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        sim.line("mcu 50")
+        box.do(":52,fan.fitted,1#")
+        until_fan(box, 2)
+        time.sleep(0.5)
+        sim.line("fan stall")
+        until_fan(box, 3)
+        assert box.do(":33#") == "S,1,0,41,1000"
+        until_fan(box, 2)
+        assert box.do(":33#") == "S,1,0,41,0"
+
+
+def dropout(sim, ms):
+    sim.line("\n".join(["12v 0"] * ms + ["12v 12000"]))  # each line acts for 1 ms
+
+
+def test_dropouts_of_12_v_are_no_stall(start):  # FN-08; each gave a false stall on the bench
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        def until_rpm(least):
+            end = time.monotonic() + 20
+            while True:
+                state, duty, rpm = fan(box)
+                assert state in (1, 2) and box.do(":33#").split(",")[4] == "0"
+                if state == 2 and rpm is not None and rpm >= least:
+                    return duty
+                assert time.monotonic() < end, f"{rpm} rpm"
+                time.sleep(0.005)
+
+        sim.line("mcu 50")
+        box.do(":52,fan.fitted,1#")
+        until_rpm(2500)
+        for ms in (5, 20, 50, 100, 300, 5, 50, 300, 1000, 2000):
+            dropout(sim, ms)
+            end = time.monotonic() + 5
+            while (fan(box)[2] or 0) >= 2000:  # the dropout has shown
+                assert time.monotonic() < end, f"no dropout of {ms} ms"
+            until_rpm(2500)
+        sim.line("fan blocked")
+        until_fan(box, 3)
+        restarts, before = 0, 0
+        end = time.monotonic() + 20
+        while (now := fan(box))[0] != 4:
+            restarts += now[1] == 100 and before == 0
+            before = now[1]
+            assert time.monotonic() < end
+            time.sleep(0.005)
+        assert restarts == 3  # no dropout used one
+
+
+@pytest.mark.parametrize("ms", [50, 1000])
+def test_a_dropout_at_the_lowest_duty(start, ms):  # FN-08
+    sim = start("--speed", 10)
+    with UpBox(sim.address) as box:
+        sim.line("mcu 40")
+        box.do(":52,fan.fitted,1#")
+        time.sleep(1.5)
+        assert fan(box)[:2] == [2, 20]
+        dropout(sim, ms)
+        time.sleep(0.5 + ms / 10000)  # 5 s of the box, the fan turns since 0.5 to 1 s
+        assert fan(box)[:2] == [2, 100]
+        time.sleep(1)
+        state, duty, rpm = fan(box)
+        assert (state, duty) == (2, 20) and rpm >= 600
+
+
+@pytest.mark.parametrize("trouble, duty", [("blocked", 100), ("short", 0)])
+def test_a_fan_that_fails_to_start(start, trouble, duty):  # FN-08
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        sim.line("mcu 50")
+        sim.line(f"fan {trouble}")
+        box.do(":52,fan.fitted,1#")
+        until_fan(box, 3)
+        until_fan(box, 4)
+        assert fan(box) == [4, duty, 0]
+        assert box.do(":33#") == "S,1,0,41,1000"
+        sim.line("fan ok")
+        time.sleep(1)
+        assert fan(box)[0] == 4
+        box.do(":89#")
+        until_fan(box, 2)
+        assert box.do(":33#") == "S,1,0,41,0"
+
+
 def test_wrong_lines_change_nothing(start):
     sim = start()
     with UpBox(sim.address) as box:
@@ -440,7 +575,8 @@ def test_wrong_lines_change_nothing(start):
                      "ambient", "ambient 20", "ambient off", "ambient 126 50", "ambient 20 101", "ambient 20 50 1",
                      "probe", "probe 1", "probe 0 20", "probe 5 20", "probe 1 -41", "probe 1 126", "probe 1 off",
                      "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3",
-                     "optic", "optic 1", "optic 1 moon", "optic 0 bare", "optic 3 bare", "optic 1 bare 2"):
+                     "optic", "optic 1", "optic 1 moon", "optic 0 bare", "optic 3 bare", "optic 1 bare 2",
+                     "fan", "fan off", "fan ok 1"):
             sim.line(line)
         sim.line("load 1 1600")
         until(box, "P,3,1,1600,0,0,0,0")

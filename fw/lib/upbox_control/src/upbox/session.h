@@ -8,6 +8,7 @@
 #include "upbox/ambient.h"
 #include "upbox/dew_channels.h"
 #include "upbox/dew_probe.h"
+#include "upbox/fan_output.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
 #include "upbox/inside_air.h"
@@ -46,10 +47,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light,
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FanOutput& fan,
           const InputMeter& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), input_(input), ambient_(ambient),
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), fan_(fan), input_(input), ambient_(ambient),
         probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
@@ -72,6 +73,7 @@ class Session {
   void describe(const char* params);
   void get(const char* key);
   Error set(const char* params);
+  void apply_fitted();
   Error begin_load(const char* params);
   Error commit_load(const char* params);  // kNone: the save has started
   void active_profile();
@@ -85,6 +87,7 @@ class Session {
   Error clear_dew_channel(const char* params);
   void flat_panel();
   Error set_light(const char* params);
+  void fan();
   void ambient();
   void housekeeping();
   bool inside_air_hot() const;
@@ -95,6 +98,7 @@ class Session {
   PowerOutputs& outputs_;
   DewChannels& dew_;
   LightOutput& light_;
+  FanOutput& fan_;
   const InputMeter& input_;
   const AmbientReader& ambient_;
   const ProbePort& probes_;
