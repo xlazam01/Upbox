@@ -13,7 +13,7 @@ public class UpdateTests
 {
     private const string Serial = "51AB00000002", Other = "51AB00000003";
 
-    private static readonly UpdateTiming Quick = new(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(60), TimeSpan.FromMilliseconds(20));
+    private static readonly UpdateTiming Quick = new(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60), TimeSpan.FromMilliseconds(20));
 
     /// <summary>A box that disappears with <c>:31#</c> and comes back when <see cref="IsBack"/> is set.</summary>
     private sealed class Bench : IAsyncDisposable
@@ -183,6 +183,41 @@ public class UpdateTests
         await bench.Start();
         Assert.Equal(UpdateTexts.SafeMode("FW0.1.0", "FW0.2.0"), await bench.Result());
         Assert.True(bench.Page.IsResultBad);
+    }
+
+    /// <summary>The new firmware hangs only after the page has said "done", and the watchdog restarts the box.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Safe_mode_soon_after_the_update_makes_it_a_failed_one(bool isThroughDriver)
+    {
+        FakeDriver? driver = null;
+        await using var bench = new Bench(open: isThroughDriver ? target => driver!.Open(target) : null, makeDriver: address => driver = new(address));
+        await bench.Start();
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
+
+        bench.Box.HangsUp = _ => true;
+        await Rig.Until(() => bench.Rig.Link.Snapshot is not { IsConnected: true }, "the hang", 30000);
+        bench.Box.Answers[":46#"] = "R,20,6,1";
+        bench.Box.Answers[":33#"] = "S,1,0,20,0";
+        bench.Box.HangsUp = _ => false;
+        await bench.Shows(UpdateTexts.SafeMode("FW0.1.0", "FW0.2.0"));
+        Assert.True(bench.Page.IsResultBad);
+        Assert.Contains("watchdog", bench.Named<SelectableTextBlock>("LastStartText").Text);
+    }
+
+    [AvaloniaFact]
+    public async Task The_next_update_need_not_wait_until_the_box_has_been_watched()
+    {
+        await using var bench = new Bench();
+        await bench.Start();
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
+        bench.Flasher.Waiting = () => [Serial.ToLowerInvariant()];
+        bench.Rig.Click(UpdateTexts.Update);
+        bench.Page.IsDirect = true;
+        bench.Rig.Click(UpdateTexts.UpdateNow);
+        Assert.Equal(UpdateTexts.Done("FW0.2.0", "FW0.2.0"), await bench.Result());
+        Assert.Equal(2, bench.Flasher.Written.Count);
     }
 
     [AvaloniaFact]

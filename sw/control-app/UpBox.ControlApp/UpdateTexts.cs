@@ -41,7 +41,7 @@ public static class UpdateTexts
     public const string StillWaits = "The box still waits in its bootloader. Leave it connected and switched on, and choose \"" + TryAgain + "\" after that.";
     public const string Left = "The firmware was written, but not checked, because the app was disconnected from the box. The page " + StatusTexts.Page + " tells whether the box is in safe mode.";
 
-    public const string NoDfuUtil = "The program dfu-util, which writes the firmware, does not start. Install the app again.";
+    public const string NoDfuUtil = "The program dfu-util, which writes the firmware, does not work. Install the app again.";
     public const string NoTemporaryFile = "The firmware could not be copied to the folder for temporary files. Check that the disk is not full.";
     public const string CannotClose = "The firmware is being written. Closing the app now could leave the box without working firmware.";
 

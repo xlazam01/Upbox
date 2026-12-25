@@ -30,7 +30,14 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
 
     public async Task<IReadOnlyList<string>> ListAsync()
     {
-        (List<string> lines, _) = await RunAsync(["-l"], _ => { });
+        (List<string> lines, int code, bool isStopped) = await RunAsync(["-l"], _ => { });
+        if (isStopped || !lines.Any(l => l.StartsWith("dfu-util 0.", StringComparison.Ordinal))) // the exit code tells nothing: without a device it can be an error
+        {
+            foreach (string line in lines) log.Write("dfu-util: " + line);
+            log.Write("dfu-util does not work: " + program + ", exit code " + code);
+            throw new FlasherException(UpdateTexts.NoDfuUtil);
+        }
+
         return [.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()]; // one line for each memory
     }
 
@@ -73,7 +80,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
 
     private async Task<bool> WriteAsync(string[] arguments, Action<int> progress)
     {
-        (List<string> lines, int code) = await RunAsync(arguments, line =>
+        (List<string> lines, int code, _) = await RunAsync(arguments, line =>
         {
             // it erases everything first, then it writes
             if (Bar().Match(line) is { Success: true } m)
@@ -87,7 +94,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
     }
 
     /// <summary>Gives the lines it printed without the progress bars, which go to <paramref name="printed"/> too.</summary>
-    private async Task<(List<string> Lines, int ExitCode)> RunAsync(string[] arguments, Action<string> printed)
+    private async Task<(List<string> Lines, int ExitCode, bool IsStopped)> RunAsync(string[] arguments, Action<string> printed)
     {
         var start = new ProcessStartInfo(program) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
@@ -116,7 +123,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
         });
         await Task.WhenAll(ReadAsync(process.StandardOutput, Take, quiet), ReadAsync(process.StandardError, Take, quiet));
         await process.WaitForExitAsync();
-        return (lines, process.ExitCode);
+        return (lines, process.ExitCode, quiet.IsCancellationRequested);
     }
 
     /// <summary>A progress bar ends with a carriage return in place of a new line, so it is a line here too.</summary>

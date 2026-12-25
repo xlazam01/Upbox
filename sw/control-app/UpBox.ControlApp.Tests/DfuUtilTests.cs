@@ -65,6 +65,31 @@ public class DfuUtilTests
         Assert.Contains(log.Lines, l => l.Contains("printed nothing"));
     }
 
+    /// <summary>It starts, but it cannot write: a DLL is missing, or it is another program. The box must not go into its bootloader for it.</summary>
+    [Theory]
+    [InlineData("mute")]
+    [InlineData("other")]
+    [InlineData("hangs")]
+    public async Task A_program_that_does_not_work_is_said_in_a_sentence(string fault)
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", fault); // only the tests of this class start the program, one after the other
+        try
+        {
+            DfuUtil tool = Tool(silenceMs: fault == "hangs" ? 3000 : 60000);
+            Assert.Equal(UpdateTexts.NoDfuUtil, (await Assert.ThrowsAsync<FlasherException>(tool.ListAsync)).Message);
+            Assert.Contains(log.Lines, l => l.Contains("does not work"));
+        }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", null); }
+    }
+
+    [Fact]
+    public async Task An_error_because_there_is_no_bootloader_is_not_a_fault_of_the_program()
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", "none");
+        try { Assert.Empty(await Tool().ListAsync()); }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", null); }
+    }
+
     [Fact]
     public async Task A_missing_program_is_said_in_a_sentence()
     {

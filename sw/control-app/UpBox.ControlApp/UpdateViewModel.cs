@@ -12,10 +12,11 @@ public sealed record SourceFile(string Name, Func<Task<Stream>> Open);
 
 /// <param name="Bootloader">For the box to appear as a bootloader. Windows can take a while with a new device.</param>
 /// <param name="Back">For the new firmware to answer. After that the page goes on looking, but says so.</param>
+/// <param name="Watch">For new firmware to run without a hang, after the page has said that the update is done.</param>
 /// <param name="Pause">Between two looks.</param>
-public sealed record UpdateTiming(TimeSpan Bootloader, TimeSpan Back, TimeSpan Pause)
+public sealed record UpdateTiming(TimeSpan Bootloader, TimeSpan Back, TimeSpan Watch, TimeSpan Pause)
 {
-    public static readonly UpdateTiming Usual = new(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(500));
+    public static readonly UpdateTiming Usual = new(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(500));
 }
 
 /// <summary>
@@ -381,6 +382,31 @@ public sealed partial class UpdateViewModel : Page
             null => UpdateTexts.NotChecked(job.Before, box.Firmware),
         }, bad: isSafeMode != false);
         if (job.IsThroughDriver && connection.Target == job.Target) connection.Connect(job.Target); // for the update the app had left it
+        if (isSafeMode != true) _ = WatchAsync(job, box.Firmware, mine); // not awaited: the page can be used meanwhile
+    }
+
+    /// <summary>
+    /// New firmware can hang a little later: the watchdog then restarts the box into safe mode, and the update has failed
+    /// after all. A box that is away at the end gets the time to come back.
+    /// </summary>
+    private async Task WatchAsync(Job job, string firmware, int mine)
+    {
+        var watched = Stopwatch.StartNew();
+        while (mine == round && connection.Target == job.Target)
+        {
+            BoxStatus? status = connection.Snapshot is { IsConnected: true } now ? now.Get(Polls.Status)?.Value : null;
+            if (status?.Flags.HasFlag(BoxFlags.SafeMode) == true)
+            {
+                ResetInfo? info = connection.Session is { } session ? (await session.ReadResetInfoAsync()).Value : null;
+                if (mine != round) return;
+                LastStart = info == null ? "" : UpdateTexts.LastStart(info);
+                Show(UpdateTexts.SafeMode(job.Before, firmware), bad: true);
+                return;
+            }
+
+            if (watched.Elapsed > (status != null ? timing.Watch : timing.Watch + timing.Back)) return;
+            await Task.Delay(timing.Pause);
+        }
     }
 
     private void Fail(string text)

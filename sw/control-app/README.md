@@ -92,7 +92,8 @@ The page **Firmware** writes a firmware file (`.bin`) to the connected box and c
 - While something moves, no update starts. Stop it first.
 - Only the box with this serial number is written, also when others wait in their bootloader.
 - The app shows the version before and after. It cannot tell beforehand which version a file has.
-- A box that is in safe mode after the update counts as a failed update.
+- A box that is in safe mode after the update counts as a failed update. The app goes on watching for about 10 s after "The update is done" and then changes the result. If the firmware hangs later than that, only the page *Status* shows it.
+- If dfu-util does not work, the app says so and leaves the box as it is.
 - The window cannot be closed while the firmware is written.
 - If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app, also after *Disconnect*. Until then, no other file or box can be updated.
 - If the firmware was written but the box does not come back, disconnect 12 V and USB from the box, then connect them again.
