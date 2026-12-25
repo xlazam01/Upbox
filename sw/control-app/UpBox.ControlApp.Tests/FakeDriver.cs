@@ -38,7 +38,7 @@ public sealed class FakeDriver(string address)
     {
         var device = new Device(this);
         device.Connect();
-        Assert.True(SpinWait.SpinUntil(() => !device.Connecting, 5000));
+        Assert.True(SpinWait.SpinUntil(() => !device.Connecting, Protocol.Tests.Waiting.LimitMs));
         return device;
     }
 

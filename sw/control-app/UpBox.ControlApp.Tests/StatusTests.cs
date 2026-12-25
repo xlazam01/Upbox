@@ -268,7 +268,7 @@ public class StatusTests
         {
             Assert.Equal("", page.HousekeepingProblem);
             Volatile.Write(ref silent, true);
-            await Rig.Until(() => Visible(rig).Any(t => t.StartsWith(StatusTexts.NoLongerAnswered) && t.Contains("These are the last values, from ")), "the mark", 30000);
+            await Rig.Until(() => Visible(rig).Any(t => t.StartsWith(StatusTexts.NoLongerAnswered) && t.Contains("These are the last values, from ")), "the mark");
             Assert.True(rig.Shell.IsConnected);
             Assert.Contains("41.2 °C", Visible(rig));
             Volatile.Write(ref silent, false);

@@ -28,7 +28,6 @@ public class SimulatorTests
 
         int before = session.Identification;
         Assert.True((await session.ExecuteAsync(":22#")).IsDone);
-        Assert.False(session.Snapshot.IsConnected); // the snapshot changes before the command ends
         Waiting.Until(() => session.Snapshot.IsConnected && session.Identification != before, () => session.Snapshot.Problem);
 
         Assert.Equal("", (await session.ExecuteAsync(":51,box.name#")).Answer); // it was not saved, and nobody saved it

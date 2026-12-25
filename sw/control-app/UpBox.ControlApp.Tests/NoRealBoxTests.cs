@@ -10,6 +10,13 @@ namespace UpBox.ControlApp.Tests;
 /// No test of the solution may reach a box that is plugged into this PC (#494). A session with a made-up serial number
 /// opens no port, because it opens only the port of the box with that number. So the tests use only made-up numbers,
 /// and whatever can open a port without one is used only where this list says why that is safe.
+/// <para>
+/// The two checks read the text of the code, line by line, to catch a mistake. They do not see: a way to a port that
+/// <see cref="WayToAPort"/> does not name, one behind an alias, reflection, <c>using static</c> or a line break in the
+/// middle of the name, a serial number that is put together or comes from outside the code (a file, a variable of the
+/// environment), and what a program or script does that a test starts. An allowed use is not looked at further: whoever
+/// changes what goes into it has to see to it that it stays safe.
+/// </para>
 /// </summary>
 public partial class NoRealBoxTests
 {
@@ -18,23 +25,28 @@ public partial class NoRealBoxTests
     /// <summary>Of a box that is not used, only refused.</summary>
     private static readonly string[] AlsoMadeUp = ["1122334455FF", "FFFFFFFFFFFF"];
 
+    /// <summary>Each entry allows one use. A second one needs its own, and one that is not used any more has to go.</summary>
     private static readonly (string File, string Use)[] Safe =
     [
         ("LinkTests.cs", "Link.To(Path.DirectorySeparatorChar == '/' ? \"/dev/upbox-no-such-port\" : \"COM0\")"), // no computer has them
-        ("LinkTests.cs", "Link.To(address)"), // tcp:// only
+        ("LinkTests.cs", "Assert.Throws<ArgumentException>(() => Link.To(address))"), // refused
+        ("LinkTests.cs", "new Channel(Link.To(address))"), // tcp:// only
         ("LinkTests.cs", "Link.To(\"tcp://127.0.0.1:\""),
         ("LinkTests.cs", "new SerialLink(\"COM0\")"), // not opened
         ("LinkTests.cs", "SerialLink.FaultOf("), // no link
+        ("LinkTests.cs", "SerialLink.FaultOf("),
+        ("UsbPortTests.cs", "foreach (UsbPort port in UsbPort.List()) output.WriteLine("), // only looks
         ("SimulatorTests.cs", "Link.To(simulator.Address)"),
-        ("Waiting.cs", "new BoxSession(simulator.Address, null, () => [], Link.To,"),
-        ("RegisteredDriverTests.cs", "new AscomDriver()"), // after the check that the driver is set to a simulator
+        ("RegisteredDriverTests.cs", "var nina = new AscomDriver()"), // after the check that the driver is set to a simulator
         ("RegisteredDriverTests.cs", "open: Route.Open)"),
     ];
 
     [GeneratedRegex("(?<![-0-9A-Fa-f])[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")] // not the end of a GUID
     private static partial Regex SerialNumber();
 
-    [GeneratedRegex(@"\b(ForAnyBox|SerialPort|SerialLink|Link\s*\.\s*To|Route\s*\.\s*Open|new\s+AscomDriver)\b")]
+    /// <summary>The library, the ways of the app, and COM, which starts the registered driver. That one uses the box it is set to.</summary>
+    [GeneratedRegex(@"\b(ForAnyBox|SerialPort|SerialLink|Link\s*\.\s*To|UsbPort\s*\.\s*List|new\s+BoxWatcher\s*\(\s*\)|BoxWatcher\s+\w+\s*=\s*new\s*\(\s*\)" +
+        @"|Route\s*\.\s*Open|AscomDriver(?!\s*\.\s*Setup\b)|GetTypeFromProgID|GetTypeFromCLSID|BindToMoniker|CreateObject|ComObject|DriverAccess)(?!\w)", RegexOptions.IgnoreCase)]
     private static partial Regex WayToAPort();
 
     [Fact]
@@ -48,8 +60,20 @@ public partial class NoRealBoxTests
     [Fact]
     public void The_tests_open_no_real_port()
     {
-        string[] unsafeUses = [.. Lines().Where(l => WayToAPort().Count(l.Text) > Safe.Count(s => s.File == l.File && l.Text.Contains(s.Use))).Select(l => l.ToString())];
-        Assert.True(unsafeUses.Length == 0, "this can open the port of a real box:\n" + string.Join("\n", unsafeUses));
+        List<(string File, string Use)> left = [.. Safe];
+        var unsafeUses = new List<string>();
+        foreach (Line line in Lines())
+        {
+            for (int uses = WayToAPort().Count(line.Text); uses > 0; uses--)
+            {
+                int entry = left.FindIndex(s => s.File == line.File && line.Text.Contains(s.Use));
+                if (entry >= 0) left.RemoveAt(entry);
+                else unsafeUses.Add(line.ToString());
+            }
+        }
+
+        Assert.True(unsafeUses.Count == 0, "this can open the port of a real box:\n" + string.Join("\n", unsafeUses));
+        Assert.True(left.Count == 0, "allowed, but not there any more:\n" + string.Join("\n", left));
     }
 
     /// <summary>Also while the real box is plugged in: the rig refuses before there is a session.</summary>

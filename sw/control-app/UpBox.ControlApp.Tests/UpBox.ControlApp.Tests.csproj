@@ -18,8 +18,9 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <!-- UpBox.Protocol's own helper starts the simulator; one copy of it is enough -->
+    <!-- UpBox.Protocol's own helpers start the simulator and wait; one copy of them is enough -->
     <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\Simulator.cs" Link="Simulator.cs" />
+    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\Waiting.cs" Link="Waiting.cs" />
   </ItemGroup>
 
   <ItemGroup>

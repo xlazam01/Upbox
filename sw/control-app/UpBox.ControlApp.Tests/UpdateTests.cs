@@ -76,7 +76,7 @@ public class UpdateTests
 
         public async Task<string> Result()
         {
-            await ControlApp.Tests.Rig.Until(() => !Page.IsRunning && Page.Result != "", "the result", 30000);
+            await ControlApp.Tests.Rig.Until(() => !Page.IsRunning && Page.Result != "", "the result");
             string text = Page.Result;
             CheckButtons();
             return text;
@@ -85,7 +85,7 @@ public class UpdateTests
         /// <summary>For a text that the news from the box brings: the page hears it later than the connection knows it.</summary>
         public async Task Shows(string text)
         {
-            await ControlApp.Tests.Rig.Until(() => Page.Result == text, text, 30000);
+            await ControlApp.Tests.Rig.Until(() => Page.Result == text, text);
             CheckButtons();
         }
 
@@ -197,7 +197,7 @@ public class UpdateTests
         Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
 
         bench.Box.HangsUp = _ => true;
-        await Rig.Until(() => bench.Rig.Link.Snapshot is not { IsConnected: true }, "the hang", 30000);
+        await Rig.Until(() => bench.Rig.Link.Snapshot is not { IsConnected: true }, "the hang");
         bench.Box.Answers[":46#"] = "R,20,6,1";
         bench.Box.Answers[":33#"] = "S,1,0,20,0";
         bench.Box.HangsUp = _ => false;
@@ -603,7 +603,7 @@ public class UpdateTests
         bench.Box.Answers[":46#"] = reset;
         await bench.Start();
         await bench.Result();
-        await Rig.Until(() => link.Snapshot is { IsConnected: true, Driver: not null } && driver!.Devices == 1, "the driver", 30000);
+        await Rig.Until(() => link.Snapshot is { IsConnected: true, Driver: not null } && driver!.Devices == 1, "the driver");
         Assert.Contains("FW0.2.0", bench.Page.Result);
         using FakeDriver.Device nina = driver!.Connect();
         Assert.Equal([":31#"], bench.Changes);

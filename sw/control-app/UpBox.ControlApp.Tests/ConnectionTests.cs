@@ -165,7 +165,7 @@ public class ConnectionTests
             Assert.False(rig.Shell.IsConnected);
             Page page = rig.Shell.SelectedPage;
             using var again = new Protocol.Tests.Simulator("--port " + port);
-            await Rig.Until(() => rig.Shell.IsConnected, "connected again", 20000);
+            await Rig.Until(() => rig.Shell.IsConnected, "connected again");
             Assert.Same(page, rig.Shell.SelectedPage);
             Assert.Equal(target, rig.Link.Target);
         }

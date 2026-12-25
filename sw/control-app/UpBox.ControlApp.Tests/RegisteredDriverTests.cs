@@ -33,7 +33,7 @@ public class RegisteredDriverTests
         try
         {
             await Task.Run(nina.Connect);
-            await Rig.Until(() => !nina.Connecting, "the other program", 20000);
+            await Rig.Until(() => !nina.Connecting, "the other program");
             await using (var rig = new Rig(Options.Parse(["--address", Address, "--page", "status"]), open: Route.Open))
             {
                 await rig.UntilConnected();
@@ -65,7 +65,7 @@ public class RegisteredDriverTests
                 CommandResult update = await rig.Link.ExecuteAsync(":31#");
                 Assert.NotEqual(CommandOutcome.NotSent, update.Outcome);
                 Assert.Contains(rig.Log.Lines, l => l.Contains(":31#"));
-                if (update.IsDone) await Rig.Until(() => rig.Link.Snapshot is { IsConnected: true, Driver: null }, "directly", 20000);
+                if (update.IsDone) await Rig.Until(() => rig.Link.Snapshot is { IsConnected: true, Driver: null }, "directly");
             }
         }
         finally { nina.Dispose(); }

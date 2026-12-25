@@ -22,17 +22,24 @@ public class ProfileLoadTests
     private static RigProfile File(string settings) => RigProfile.Parse(System.Text.Encoding.UTF8.GetBytes(ProfileLibraryTests.Text("Esprit 100", settings)));
 
     /// <summary>A box with other settings than the file "Esprit 100", which leaves out one setting and has one too many.</summary>
-    private static async Task<(Rig Rig, ProfilesViewModel Page, string Commit)> OpenWithFile(Folder folder, ScriptedBox box)
+    private static async Task<(Rig Rig, ProfilesViewModel Page, string Commit)> OpenWithFile(Folder folder, ScriptedBox box, Func<BoxTarget, IBoxSession>? open = null)
     {
         Script(box, "Guider");
         const string settings = "\"dew.1.offset\": 45,\n    \"po.2.name\": \"Camera\",\n    \"zz.new\": 5";
         string commit = ":55," + File(settings).Crc(Known) + "#";
         foreach (string command in new[] { Begin, Offset, Camera, commit, ":56#" }) box.Answers[command] = "OK";
-        (Rig rig, ProfilesViewModel page) = await Open(folder, box);
+        (Rig rig, ProfilesViewModel page) = await Open(folder, box, open);
         Put(rig, "Esprit 100.upbox.json", ProfileLibraryTests.Text("Esprit 100", settings));
         await Do(rig, page, Texts.ReadAgain);
         return (rig, page, commit);
     }
+
+    /// <summary>
+    /// On a busy PC an answer can come later than the 1 s or 3 s of the protocol, and the load then ends in another way
+    /// (#494). So only the answer to <c>:55</c> has a limit, and only where the box does not give it.
+    /// </summary>
+    private static Func<BoxTarget, IBoxSession> OnlyTheEndCanBeMissing(bool isUnplugged) =>
+        target => isUnplugged ? Protocol.Tests.Waiting.Session(target.Key) : Protocol.Tests.Waiting.Session(target.Key, slowCommandMs: 3000);
 
     /// <summary>What was sent apart from questions. None of it may go to the box before a yes.</summary>
     private static string[] Changes(ScriptedBox box) => [.. box.Received.Where(c => !CommandInfo.IsQuestion(c))];
@@ -185,7 +192,7 @@ public class ProfileLoadTests
     {
         using var folder = new Folder();
         using var box = new ScriptedBox();
-        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box, OnlyTheEndCanBeMissing(isUnplugged));
         await using (rig)
         {
             await Do(rig, page, ProfileTexts.Load);
@@ -244,7 +251,7 @@ public class ProfileLoadTests
     {
         using var folder = new Folder();
         using var box = new ScriptedBox();
-        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box);
+        (Rig rig, ProfilesViewModel page, string commit) = await OpenWithFile(folder, box, OnlyTheEndCanBeMissing(isUnplugged));
         await using (rig)
         {
             Script(box, "Guider", active: before);
@@ -310,7 +317,7 @@ public class ProfileLoadTests
             await page.ConfirmLoadCommand.ExecuteAsync(null);
             if (isAskedAgain) Assert.Equal((ProfileTexts.LoadNotTold, true), (page.Result, page.IsResultBad));
             string expected = ProfileTexts.Loaded("Esprit 100", 3) + ProfileTexts.ChangedSince;
-            await Rig.Until(() => page.Result == expected, "the answer", 15000);
+            await Rig.Until(() => page.Result == expected, "the answer");
             Assert.False(page.IsResultBad);
             Assert.Equal(["Stepper Channel 1 (Focuser 1)"], page.Motors);
             await Rig.Until(() => page.ActiveText.StartsWith("The box runs with Esprit 100, revision 3"), "the profile of the box");
@@ -389,7 +396,7 @@ public class ProfileLoadTests
             using var gone = new ManualResetEventSlim();
             box.Swallows = c =>
             {
-                if (c == ":57#") gone.Wait(5000); // the answer comes after the user has disconnected
+                if (c == ":57#") gone.Wait(Protocol.Tests.Waiting.LimitMs); // the answer comes after the user has disconnected
                 return false;
             };
             int before = box.Received.Count(c => c == ":57#");
@@ -434,7 +441,7 @@ public class ProfileLoadTests
             using var gone = new ManualResetEventSlim();
             box.Swallows = c =>
             {
-                if (c == ":57#") gone.Wait(5000);
+                if (c == ":57#") gone.Wait(Protocol.Tests.Waiting.LimitMs);
                 return false;
             };
             int before = box.Received.Count(c => c == ":57#");
@@ -480,12 +487,12 @@ public class ProfileLoadTests
             string said = page.Result;
             Assert.Equal(ProfileTexts.NotesSaved("Esprit 100"), said);
             int before = box.Received.Count(c => c == ":57#");
-            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question", 10000);
+            await Rig.Until(() => box.Received.Count(c => c == ":57#") > before, "the next question");
             await Task.Delay(200);
             Assert.Equal(said, page.Result);
 
             box.Answers[":57#"] = "F,Esprit 100,3," + commit[4..12] + ",0,1";
-            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer", 10000);
+            await Rig.Until(() => page.Result == ProfileTexts.Loaded("Esprit 100", 3), "the answer");
         }
     }
 
@@ -618,7 +625,7 @@ public class ProfileLoadTests
         other.Tell("delay 0");
         other.Tell("replug");
         await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
-        await Rig.Until(() => rig.Shell.IsConnected, "the box again", 20000);
+        await Rig.Until(() => rig.Shell.IsConnected, "the box again");
         Assert.Equal(before, (await rig.Link.Session!.ReadActiveProfileAsync()).Value);
 
         await Do(rig, page, ProfileTexts.Load);

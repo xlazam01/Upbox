@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using UpBox.ControlApp.Tests;
 using UpBox.Protocol;
+using UpBox.Protocol.Tests;
 using Xunit.Sdk;
 
 [assembly: AvaloniaTestApplication(typeof(TestApp))]
@@ -32,7 +33,7 @@ public sealed class SimulatorWindowFactAttribute : FactAttribute
 {
     public SimulatorWindowFactAttribute()
     {
-        if (string.IsNullOrEmpty(UpBox.Protocol.Tests.Simulator.Program)) Skip = "UPBOX_SIM is not set to the simulator program";
+        if (string.IsNullOrEmpty(Simulator.Program)) Skip = "UPBOX_SIM is not set to the simulator program";
     }
 }
 
@@ -92,13 +93,13 @@ public sealed class Rig : IAsyncDisposable
 
     public MainWindow Window { get; }
 
-    /// <summary>Waits without blocking the UI thread.</summary>
-    public static async Task Until(Func<bool> condition, string what, int withinMs = 10000)
+    /// <summary>Waits without blocking the UI thread, for what has to come, however long a busy PC takes for it (#494).</summary>
+    public static async Task Until(Func<bool> condition, string what)
     {
         var waited = Stopwatch.StartNew();
         while (!condition())
         {
-            Assert.True(waited.ElapsedMilliseconds < withinMs, "not within " + withinMs + " ms: " + what);
+            Assert.True(waited.ElapsedMilliseconds < Waiting.LimitMs, "not within " + Waiting.LimitMs + " ms: " + what);
             await Task.Delay(10);
         }
     }
