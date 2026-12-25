@@ -1644,6 +1644,37 @@ void test_the_fan_over_the_protocol() {
   TEST_ASSERT_FALSE(r.fan.on);
 }
 
+// The commands of one USB packet run at once, and no loop comes in between.
+void test_not_fitted_and_fitted_again_at_once() {
+  FakeEeprom e;
+  Rig r(e);
+  r.mcu.tenths = 440;
+  r.fan.blocked = true;
+  r.ask(":32#:52,fan.fitted,1#");
+  r.run(4000);
+  ASK(r, ":88#:33#", "A,3,0,0#S,1,0,41,1000#");
+  r.host.bytes = ":52,fan.fitted,0#:52,fan.fitted,1#:88#:33#";
+  r.board.sent.clear();
+  r.control.poll(r.now, true);
+  TEST_ASSERT_EQUAL_STRING("OK#OK#A,1,0,0#S,1,0,41,0#", r.board.sent.c_str());
+  r.run(60000);
+  TEST_ASSERT_EQUAL_INT(1 + 4, r.fan.starts);  // three new restarts
+
+  r.ask(":52,fp.fitted,1#:83,100#");
+  r.run(600);
+  TEST_ASSERT_TRUE(r.light.code > 0);
+  for (const char* off : {":52,fp.fitted,0#", ":24#"}) {
+    r.host.bytes = std::string(off) + ":52,fp.fitted,1#";
+    r.control.poll(r.now, true);
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(0, r.light.code, off);
+    r.run(600);
+    ASK(r, ":80#", "C,0,,0,0,0,,#");
+    r.ask(":83,100#");
+    r.run(600);
+    TEST_ASSERT_TRUE(r.light.code > 0);
+  }
+}
+
 void test_the_fan_in_safe_mode() {
   FakeEeprom e;
   Rig r(e, true);
@@ -1732,6 +1763,7 @@ int main() {
   RUN_TEST(test_a_restart_switches_the_light_off_first);
   RUN_TEST(test_a_profile_without_a_panel_switches_the_light_off);
   RUN_TEST(test_the_fan_over_the_protocol);
+  RUN_TEST(test_not_fitted_and_fitted_again_at_once);
   RUN_TEST(test_the_fan_in_safe_mode);
   RUN_TEST(test_every_lock_is_released);
   return UNITY_END();

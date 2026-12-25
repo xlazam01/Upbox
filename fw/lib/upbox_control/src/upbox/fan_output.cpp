@@ -4,6 +4,10 @@
 namespace upbox {
 
 bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
+  if (lost_) {
+    lost_ = false;
+    powered = false;
+  }
   if (transfer_ != Transfer::kNone) {
     if (port_.state() == FanPort::State::kBusy) return true;
     finish(now_ms);
@@ -11,6 +15,10 @@ bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
   if (!fitted()) {
     forget();
     begun_ = warm_ = regulated_ = false;
+    if (!on_ && !unknown_ && !doubt_) {  // nothing to switch or to judge
+      powered_ = powered;
+      return false;
+    }
   } else {
     if (!begun_) seen_ms_ = now_ms;
     begun_ = true;
@@ -23,7 +31,9 @@ bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
     if (restarting_) --restarts_;
     restarting_ = false;
   }
+  const bool returned = powered && !powered_;
   powered_ = powered;
+  if (returned && on_) begin(now_ms);  // the bus was taken, so it was never switched off
   if (doubt_ && now_ms - doubt_ms_ >= kConfirmMs) {
     doubt_ = false;
     fail(true);
@@ -66,15 +76,17 @@ void FanOutput::finish(std::uint32_t now_ms) {
   unknown_ = !done;
   since_ms_ = now_ms;
   if (what == Transfer::kOn && done) {
-    switched_on(now_ms);
+    on_ = true;
+    fault_read_ms_ = now_ms;
+    begin(now_ms);
   } else {
     switched_off();
   }
 }
 
-void FanOutput::switched_on(std::uint32_t now_ms) {
-  on_ = true;
-  fault_read_ms_ = now_ms;
+// The fan gets its 12 V now.
+void FanOutput::begin(std::uint32_t now_ms) {
+  since_ms_ = now_ms;
   if (alarm_ && !failed_) {
     restarting_ = true;
     ++restarts_;

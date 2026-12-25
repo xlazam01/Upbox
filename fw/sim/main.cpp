@@ -375,10 +375,13 @@ class SimFan final : public upbox::FanPort {
   void power_on() { on_ = false; }
   // Once per millisecond of the box.
   void step() {
-    const bool driven = on_ && input_.good() && trouble == Trouble::kNone;
+    const bool supplied = on_ && input_.good();
+    if (!supplied && rpm_ == 0) return;  // also without a fan: costs nothing
+    const bool driven = supplied && trouble == Trouble::kNone;
     if (trouble != Trouble::kNone) rpm_ = 0;  // held
-    rpm_ += ((driven ? 142.5 + 28.875 * duty_ : 0) - rpm_) / kSpinMs;
-    if (on_ && input_.good()) edges_ += rpm_ / 30000;  // the tach needs the supply
+    rpm_ += ((driven ? 142.5 + 28.875 * duty_ : 0) - rpm_) * kSpinPerMs;
+    if (!driven && rpm_ < 1) rpm_ = 0;
+    if (supplied) edges_ += rpm_ * kEdgesPerMs;  // the tach needs the supply
   }
   std::int32_t ma() const {
     if (!on_ || !input_.good()) return 0;
@@ -388,7 +391,8 @@ class SimFan final : public upbox::FanPort {
   Trouble trouble = Trouble::kNone;
 
  private:
-  static constexpr double kSpinMs = 3600;  // 1700 rpm 3 s after a start, as measured
+  static constexpr double kSpinPerMs = 1.0 / 3600;  // 1700 rpm 3 s after a start, as measured
+  static constexpr double kEdgesPerMs = 1.0 / 30000;  // at 1 rpm
   static constexpr std::int32_t kLimitMa = 550;  // of the eFuse, as measured
   static constexpr std::int32_t kHeldMa = 20;
   const Input& input_;

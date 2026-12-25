@@ -53,13 +53,18 @@ class FanOutput {
   // Once, after the settings were read. In safe mode they were not, and the fan stays off (FW-05).
   void start(bool safe) { safe_ = safe; }
 
+  // Every millisecond, on the box from an interrupt: sees a loss of 12 V that the main loop misses.
+  void tick(bool powered) {
+    if (!powered) lost_ = true;
+  }
+
   // The main loop calls this all the time. True while it uses the internal I2C bus. `may_start`: nobody else does.
   bool poll(std::uint32_t now_ms, bool may_start, bool powered);
   bool on_bus() const { return transfer_ != Transfer::kNone; }
 
   Reading read() const;
   bool faulty() const { return fitted() && (alarm_ || failed_); }
-  void clear();
+  void clear();  // also when `fan.fitted` is set to 0
 
  private:
   enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
@@ -85,7 +90,7 @@ class FanOutput {
   void regulate(std::uint32_t now_ms);
   void watch(std::uint32_t now_ms);
   void judge(std::uint32_t now_ms);
-  void switched_on(std::uint32_t now_ms);
+  void begin(std::uint32_t now_ms);
   void switched_off();
   void apply(std::int32_t duty);
   void fail(bool tripped);
@@ -106,10 +111,11 @@ class FanOutput {
   Transfer transfer_ = Transfer::kNone;
   bool on_ = false;
   bool unknown_ = false;  // the last switching failed
-  std::uint32_t since_ms_ = 0;  // the last switching
+  std::uint32_t since_ms_ = 0;  // the last switching, or 12 V came back
   std::uint32_t fault_read_ms_ = 0;
   int faults_seen_ = 0;  // in a row
   bool powered_ = false;
+  volatile bool lost_ = false;  // set by the tick
 
   // While it is on.
   std::int32_t duty_ = 0;

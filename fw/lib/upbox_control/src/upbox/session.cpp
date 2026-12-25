@@ -62,6 +62,7 @@ void Session::poll(std::uint32_t now_ms) {
         if (axis_changed(settings_, loading_, channel)) motion_.distrust_position(channel);
       }
       settings_.take_profile(loading_);
+      apply_fitted();
       load_open_ = false;
     } else {
       unsaved_[static_cast<int>(Scope::kBox)] = false;
@@ -134,6 +135,7 @@ void Session::run(int number, const char* params) {
       return;
     case 24:
       settings_.reset(Scope::kProfile);
+      apply_fitted();
       unsaved_[static_cast<int>(Scope::kProfile)] = true;
       return answer(Error::kNone);
     case 25:
@@ -386,8 +388,18 @@ protocol::Error Session::set(const char* params) {
     }
   }
   refused_ = "";
-  if (!load_open_) unsaved_[static_cast<int>(def.scope)] = true;
+  if (!load_open_) {
+    unsaved_[static_cast<int>(def.scope)] = true;
+    apply_fitted();
+  }
   return Error::kNone;
+}
+
+// The light and the fan see a changed setting by themselves, but not one that the next command of the same packet
+// changes back.
+void Session::apply_fitted() {
+  if (settings_.value(Key::fp_fitted) == 0) light_.stop();
+  if (settings_.value(Key::fan_fitted) == 0) fan_.clear();
 }
 
 // `name,revision`

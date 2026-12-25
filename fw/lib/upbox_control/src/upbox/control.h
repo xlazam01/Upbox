@@ -70,6 +70,7 @@ class Control {
     outputs_.tick(now_ms, powered);
     dew_.tick(now_ms, powered);
     light_.tick(powered);
+    fan_.tick(board_.power_good());
   }
 
   // The supply of the light, which the I/O expander on the internal I2C bus switches. The main loop calls it all the

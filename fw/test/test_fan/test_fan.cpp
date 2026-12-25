@@ -29,6 +29,7 @@ struct Rig {
   void run(std::uint32_t ms) {
     for (; ms > 0; --ms) {
       port.step(powered);
+      fan.tick(powered);
       for (int i = 0; i < 3 && fan.poll(now, !saving, powered); ++i) {
       }
       ++now;
@@ -171,6 +172,72 @@ void test_a_fan_that_never_turns() {
   TEST_ASSERT_UINT32_WITHIN(60, 3000, r.until(State::kStalled));
   TEST_ASSERT_UINT32_WITHIN(300, 39000, r.until(State::kFailed));
   TEST_ASSERT_EQUAL_INT(4, r.port.starts);
+}
+
+// At `fan.min` nothing else would tell, so the time at full speed has to be longer than a stall takes to show.
+void test_a_fan_that_never_turns_at_the_lowest_duty() {
+  Rig r(400);
+  r.port.blocked = true;
+  TEST_ASSERT_UINT32_WITHIN(60, 3000, r.until(State::kStalled));
+  r.until(State::kFailed);
+  TEST_ASSERT_EQUAL_INT(4, r.port.starts);
+
+  Rig s(400);
+  s.run(3990);
+  s.is(State::kRunning, 100);
+  s.run(20);
+  s.is(State::kRunning, 20);
+}
+
+// A save keeps the bus, so the supply stays switched on while 12 V goes and comes back: that is a new start too.
+void test_12_v_comes_back_during_a_save() {
+  Rig r(400);
+  r.run(10000);
+  r.saving = true;
+  r.run(100);
+  r.powered = false;
+  r.run(50);
+  r.is(State::kIdle, 0);
+  r.powered = true;
+  r.port.blocked = true;  // it does not start at the lowest duty
+  r.run(500);
+  r.is(State::kRunning, 100);
+  TEST_ASSERT_EQUAL_INT32(100, r.port.duty);
+  TEST_ASSERT_EQUAL_INT(1, r.port.starts);
+  r.saving = false;
+  TEST_ASSERT_UINT32_WITHIN(60, 2500, r.until(State::kStalled));
+  r.until(State::kFailed);
+  TEST_ASSERT_EQUAL_INT(4, r.port.starts);  // three restarts
+
+  Rig s(400);  // the same in a restart, which then counts once
+  s.port.blocked = true;
+  s.until(State::kStalled);
+  s.run(10100);
+  s.saving = true;
+  s.powered = false;
+  s.run(50);
+  s.powered = true;
+  s.run(500);
+  s.is(State::kStalled, 100);
+  s.saving = false;
+  s.until(State::kFailed);
+  TEST_ASSERT_EQUAL_INT(4, s.port.starts);
+}
+
+// The main loop can miss a short loss, the tick does not.
+void test_a_loss_of_12_v_between_two_polls() {
+  for (const bool saving : {false, true}) {
+    Rig r(400);
+    r.run(10000);
+    r.is(State::kRunning, 20);
+    r.saving = saving;
+    r.fan.tick(false);
+    r.fan.tick(true);
+    r.run(10);
+    r.is(State::kRunning, 100);
+    TEST_ASSERT_EQUAL_INT(saving ? 1 : 2, r.port.starts);
+    TEST_ASSERT_FALSE(r.fan.faulty());
+  }
 }
 
 void test_a_restart_that_helps_is_still_used() {
@@ -433,6 +500,9 @@ int main(int, char**) {
   RUN_TEST(test_without_a_temperature_it_runs_at_full_speed);
   RUN_TEST(test_a_fan_that_stops_is_restarted_three_times);
   RUN_TEST(test_a_fan_that_never_turns);
+  RUN_TEST(test_a_fan_that_never_turns_at_the_lowest_duty);
+  RUN_TEST(test_12_v_comes_back_during_a_save);
+  RUN_TEST(test_a_loss_of_12_v_between_two_polls);
   RUN_TEST(test_a_restart_that_helps_is_still_used);
   RUN_TEST(test_no_alarm_at_the_lowest_duty);
   RUN_TEST(test_the_threshold_is_a_tenth_of_the_nominal_speed);
