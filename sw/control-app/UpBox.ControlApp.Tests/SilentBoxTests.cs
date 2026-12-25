@@ -59,7 +59,7 @@ public class SilentBoxTests
         Assert.True(box.Received.Count(c => c == ":30#") <= 1, "the stop was repeated (HS-07)");
 
         box.Silent = false;
-        await Rig.Until(() => rig.Shell.IsConnected, "connected again", 20000);
+        await Rig.Until(() => rig.Shell.IsConnected, "connected again");
         watch.AssertNoPause();
     }
 

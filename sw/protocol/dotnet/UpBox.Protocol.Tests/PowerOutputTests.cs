@@ -19,7 +19,7 @@ public sealed class PowerOutputTests : IDisposable
         session = new BoxSession(null, null, () => [port], box.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs));
         session.Add(Polls.PowerOutputs);
         session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        Waiting.Until(() => session.Snapshot.IsConnected, () => session.Snapshot.Problem);
         return session;
     }
 
@@ -109,7 +109,7 @@ public sealed class PowerOutputTests : IDisposable
         Assert.Equal([TrafficSource.Poll, TrafficSource.Poll, TrafficSource.Poll], sources);
 
         s.Disconnect();
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        Waiting.Until(() => s.Snapshot.Connection == ConnectionState.Disconnected);
         Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync()).Result.Outcome);
     }
 
@@ -121,7 +121,7 @@ public sealed class PowerOutputTests : IDisposable
         Assert.NotNull((await s.ReadPowerOutputsAsync(before)).Value);
 
         box.Unplug();
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected && s.Identification != before, 5000));
+        Waiting.Until(() => s.Snapshot.IsConnected && s.Identification != before);
 
         Assert.Equal(CommandOutcome.NotSent, (await s.ReadPowerOutputsAsync(before)).Result.Outcome);
         Assert.NotNull((await s.ReadPowerOutputsAsync(s.Identification)).Value);
@@ -141,7 +141,7 @@ public sealed class PowerOutputTests : IDisposable
         Assert.True((await s.SwitchPowerOutputAsync(output, on)).IsDone);
 
         Assert.Equal([command], Switching);
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Get(Polls.PowerOutputs)!.Value!.Outputs[2].State == PowerOutputState.On, 3000));
+        Waiting.Until(() => s.Snapshot.Get(Polls.PowerOutputs)!.Value!.Outputs[2].State == PowerOutputState.On);
     }
 
     [Fact]
@@ -186,12 +186,12 @@ public sealed class PowerOutputTests : IDisposable
         Task<CommandResult> interrupted = s.SwitchPowerOutputAsync(2, true), waiting = s.SwitchPowerOutputAsync(3, true);
         queued.Set();
         await Task.WhenAll(interrupted, waiting);
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected, 5000));
+        Waiting.Until(() => s.Snapshot.IsConnected);
         Assert.Equal((CommandOutcome.Unknown, true), (interrupted.Result.Outcome, interrupted.Result.IsConnectionLost));
         Assert.Equal((CommandOutcome.NotSent, true), (waiting.Result.Outcome, waiting.Result.IsConnectionLost));
 
         s.Disconnect();
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.Connection == ConnectionState.Disconnected, 3000));
+        Waiting.Until(() => s.Snapshot.Connection == ConnectionState.Disconnected);
         CommandResult none = await s.SwitchPowerOutputAsync(2, true);
         Assert.Equal((CommandOutcome.NotSent, true), (none.Outcome, none.IsConnectionLost));
     }

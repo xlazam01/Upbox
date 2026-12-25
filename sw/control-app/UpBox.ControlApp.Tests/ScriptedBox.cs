@@ -7,7 +7,10 @@ using System.Text;
 
 namespace UpBox.ControlApp.Tests;
 
-/// <summary>A box on 127.0.0.1 that says what the test wants, or nothing at all.</summary>
+/// <summary>
+/// A box on 127.0.0.1 that says what the test wants, or nothing at all. It answers on a thread of its own: the app waits
+/// 1 s for an answer, and on a busy PC a thread of the pool can come later than that (#494).
+/// </summary>
 public sealed class ScriptedBox : IDisposable
 {
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
@@ -17,7 +20,7 @@ public sealed class ScriptedBox : IDisposable
     {
         listener.Start();
         Address = "tcp://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port;
-        _ = Serve();
+        new Thread(Serve) { IsBackground = true, Name = "Scripted box" }.Start();
     }
 
     public string Address { get; }
@@ -44,25 +47,25 @@ public sealed class ScriptedBox : IDisposable
 
     public void Dispose() => listener.Dispose();
 
-    private async Task Serve()
+    private void Serve()
     {
         try
         {
             while (true)
             {
-                using TcpClient client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
-                try { await Answer(client.GetStream()).ConfigureAwait(false); }
+                using TcpClient client = listener.AcceptTcpClient();
+                try { Answer(client.GetStream()); }
                 catch (IOException) { } // the app hung up
             }
         }
-        catch (Exception e) when (e is SocketException or ObjectDisposedException) { } // the end of the test
+        catch (Exception e) when (e is SocketException or InvalidOperationException) { } // the end of the test
     }
 
-    private async Task Answer(NetworkStream stream)
+    private void Answer(NetworkStream stream)
     {
         var command = new StringBuilder();
         var one = new byte[1];
-        while (await stream.ReadAsync(one).ConfigureAwait(false) == 1)
+        while (stream.Read(one) == 1)
         {
             command.Append((char)one[0]);
             if (one[0] != '#') continue;
@@ -70,7 +73,7 @@ public sealed class ScriptedBox : IDisposable
             command.Clear();
             received.Enqueue(text);
             if (HangsUp(text)) return;
-            if (!Silent && !Swallows(text)) await stream.WriteAsync(Encoding.ASCII.GetBytes((Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#")).ConfigureAwait(false);
+            if (!Silent && !Swallows(text)) stream.Write(Encoding.ASCII.GetBytes((Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#"));
         }
     }
 }

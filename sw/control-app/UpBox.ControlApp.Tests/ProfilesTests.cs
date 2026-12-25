@@ -38,9 +38,9 @@ public class ProfilesTests
         box.Answers.TryAdd(":50#", "N," + Known.Length + "," + Interlocked.Increment(ref schema)); // the library remembers a list per schema
     }
 
-    internal static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box)
+    internal static async Task<(Rig Rig, ProfilesViewModel Page)> Open(Folder folder, ScriptedBox? box, Func<BoxTarget, IBoxSession>? open = null)
     {
-        var rig = new Rig(new(box == null ? null : BoxTarget.Simulator(box.Address)), folder.Path);
+        var rig = new Rig(new(box == null ? null : BoxTarget.Simulator(box.Address)), folder.Path, open);
         Directory.CreateDirectory(rig.ProfileFolder);
         if (box != null) await rig.UntilConnected();
         return (rig, await Go(rig));

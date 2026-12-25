@@ -10,7 +10,7 @@ public class OptionsTests
     public void All_options_of_the_specification_are_understood()
     {
         Assert.Equal(new Options(), Options.Parse([]));
-        Assert.Equal(new Options(BoxTarget.Usb("206B35645830"), "status"), Options.Parse(["--box", "206b35645830", "--page", "status"]));
+        Assert.Equal(new Options(BoxTarget.Usb("51AB00000010"), "status"), Options.Parse(["--box", "51ab00000010", "--page", "status"]));
         Assert.Equal(new Options(BoxTarget.Simulator("tcp://127.0.0.1:8732")), Options.Parse(["--address", "tcp://127.0.0.1:8732"]));
         Assert.Equal(new Options(DfuUtil: "tools/dfu-util.exe"), Options.Parse(["--dfu-util", "tools/dfu-util.exe"]));
     }
@@ -22,7 +22,7 @@ public class OptionsTests
     [InlineData("--address", "COM5")]
     [InlineData("--address", "tcp://127.0.0.1")]
     [InlineData("--address", "http://127.0.0.1:80")]
-    [InlineData("--box", "206B35645830", "--address", "tcp://127.0.0.1:8732")]
+    [InlineData("--box", "51AB00000010", "--address", "tcp://127.0.0.1:8732")]
     public void A_wrong_command_line_connects_to_nothing_and_says_why(params string[] args)
     {
         Options options = Options.Parse(args);

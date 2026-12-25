@@ -24,7 +24,7 @@ public sealed class BoxSettingsTests : IDisposable
         UsbPort port = new("COM5", 0x1209, 0x0001, FakeBox.Serial);
         var s = new BoxSession(null, null, () => [port], box.Open, new(CommandMs: 300, RetryMs: 50));
         s.Connect();
-        Assert.True(SpinWait.SpinUntil(() => s.Snapshot.IsConnected, 5000));
+        Waiting.Until(() => s.Snapshot.IsConnected);
         return s;
     }
 

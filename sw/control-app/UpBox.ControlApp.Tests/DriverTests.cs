@@ -10,7 +10,7 @@ namespace UpBox.ControlApp.Tests;
 /// <summary>The app works through the ASCOM driver, beside NINA (#418).</summary>
 public class DriverTests
 {
-    private const string Serial = "206B35645830", Other = "206B35645831";
+    private const string Serial = "51AB00000010", Other = "51AB00000011";
 
     private static UsbPort Port(string name, string? serial) => new(name, UsbPort.UpBoxVendorId, UsbPort.UpBoxProductId, serial);
 
@@ -34,7 +34,7 @@ public class DriverTests
 
     [Theory]
     [InlineData(Serial, "", Serial, true)] // the box of the driver
-    [InlineData("206b35645830", "", Serial, true)]
+    [InlineData("51ab00000010", "", Serial, true)]
     [InlineData(Other, "", Serial, false)] // the driver has one box per computer
     [InlineData("", "", Serial, true)] // it will take the only one
     [InlineData("", "", Serial + "," + Other, false)] // it could take the other one, and keep it
@@ -59,7 +59,7 @@ public class DriverTests
         Assert.False(Route.IsThroughDriver(BoxTarget.Usb(Serial), null, () => [Port("COM5", Serial)]));
         Assert.False(Route.IsThroughDriver(BoxTarget.Simulator("tcp://127.0.0.1:8732"), null, () => []));
         if (!OperatingSystem.IsWindows()) Assert.Null(AscomDriver.Setup);
-        using IBoxSession session = BoxTarget.Usb(Serial).Open();
+        using IBoxSession session = BoxTarget.Usb(Serial).Open(); // not connected, and no box has this serial number
         Assert.IsType<BoxSession>(session);
     }
 

@@ -11,26 +11,24 @@ public class SimulatorTests
         using var channel = new Channel(Link.To(simulator.Address));
         channel.Open();
 
-        Assert.Equal(16, channel.Exchange(":33#", 1000).ErrorCode);
-        Assert.StartsWith("UPBOX,BASE1,", channel.Exchange(":32#", 1000).Text);
-        Assert.StartsWith("S,1,0,", channel.Exchange(":33#", 1000).Text);
+        Assert.Equal(16, channel.Exchange(":33#", Waiting.LimitMs).ErrorCode);
+        Assert.StartsWith("UPBOX,BASE1,", channel.Exchange(":32#", Waiting.LimitMs).Text);
+        Assert.StartsWith("S,1,0,", channel.Exchange(":33#", Waiting.LimitMs).Text);
         // the longest command there is: the frame is accepted (not ERR,11), the text is too long for the setting
-        Assert.Equal(7, channel.Exchange(":52,box.name," + new string('x', 50) + "#", 1000).ErrorCode);
+        Assert.Equal(7, channel.Exchange(":52,box.name," + new string('x', 50) + "#", Waiting.LimitMs).ErrorCode);
     }
 
     [SimulatorFact]
     public async Task A_session_survives_a_restart_of_the_box()
     {
         using var simulator = new Simulator();
-        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
-        session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        using BoxSession session = Waiting.Connected(simulator);
         Assert.Equal("51AB00000001", session.Snapshot.Identity!.Serial);
         Assert.True((await session.ExecuteAsync(":52,box.name,Shed 1#")).IsDone);
 
+        int before = session.Identification;
         Assert.True((await session.ExecuteAsync(":22#")).IsDone);
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Connection == ConnectionState.Reconnecting, 5000));
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 10000), session.Snapshot.Problem);
+        Waiting.Until(() => session.Snapshot.IsConnected && session.Identification != before, () => session.Snapshot.Problem);
 
         Assert.Equal("", (await session.ExecuteAsync(":51,box.name#")).Answer); // it was not saved, and nobody saved it
         session.Disconnect();
@@ -44,13 +42,13 @@ public class SimulatorTests
         {
             session = BoxSession.ForSimulator(simulator.Address);
             session.Connect();
-            Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+            Waiting.Until(() => session.Snapshot.IsConnected, () => session.Snapshot.Problem);
         }
 
         using (session)
         {
-            Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Connection == ConnectionState.Reconnecting, 5000));
-            Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Problem?.Contains("Nothing answers") == true, 10000), session.Snapshot.Problem);
+            Waiting.Until(() => session.Snapshot.Connection == ConnectionState.Reconnecting);
+            Waiting.Until(() => session.Snapshot.Problem?.Contains("Nothing answers") == true, () => session.Snapshot.Problem);
         }
     }
 
@@ -58,9 +56,7 @@ public class SimulatorTests
     public async Task Power_outputs_are_switched_and_their_states_come_back()
     {
         using var simulator = new Simulator();
-        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
-        session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        using BoxSession session = Waiting.Connected(simulator);
         Expect(PowerOutputState.On, PowerOutputState.Off, PowerOutputState.Off);
 
         Assert.True((await session.SwitchPowerOutputAsync(3, true)).IsDone);
@@ -76,18 +72,16 @@ public class SimulatorTests
         Assert.True((await session.ForceProtectedPowerOutputOffAsync(1)).IsDone);
         Expect(PowerOutputState.Off, PowerOutputState.On, PowerOutputState.Off);
 
-        void Expect(params PowerOutputState[] states) => Assert.True(SpinWait.SpinUntil(
-            () => session.Snapshot.Get(Polls.PowerOutputs)?.Value?.Outputs.Select(o => o.State).SequenceEqual(states) == true, 3000),
-            string.Join(",", states) + " expected, got " + session.Snapshot.Get(Polls.PowerOutputs));
+        void Expect(params PowerOutputState[] states) => Waiting.Until(
+            () => session.Snapshot.Get(Polls.PowerOutputs)?.Value?.Outputs.Select(o => o.State).SequenceEqual(states) == true,
+            () => string.Join(",", states) + " expected, got " + session.Snapshot.Get(Polls.PowerOutputs));
     }
 
     [SimulatorFact]
     public async Task Status_reset_information_and_every_setting_are_read_from_the_firmware()
     {
         using var simulator = new Simulator();
-        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
-        session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        using BoxSession session = Waiting.Connected(simulator);
 
         Assert.Equal(new BoxStatus(BoxState.Idle, 0, BoxFlags.PowerPresent, BoxFaults.None), session.Snapshot.Get(Polls.Status)!.Value);
         Assert.Equal(new ResetInfo(ResetCauses.PowerOn | ResetCauses.ResetPin, FirmwareStage.None, false), (await session.ReadResetInfoAsync()).Value);
@@ -114,6 +108,6 @@ public class SimulatorTests
         refused = await session.Settings.SetAsync("no.such.key", "1");
         Assert.Equal((7, "no.such.key"), (refused.ErrorCode, refused.KeyAtFault));
 
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SettingsNotSaved), 3000));
+        Waiting.Until(() => session.Snapshot.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SettingsNotSaved));
     }
 }

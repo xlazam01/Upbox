@@ -55,7 +55,7 @@ public class LogTests
         string file = Path.Combine(folder.Path, "report.txt");
         rig.AskForFile = _ => Chosen(file);
         await ClickSave(rig, page);
-        await Rig.Until(() => page.Result == ReportTexts.SavedAs(file), "the report", 30000);
+        await Rig.Until(() => page.Result == ReportTexts.SavedAs(file), "the report");
         Assert.False(page.IsResultBad);
         return File.ReadAllText(file);
     }
@@ -300,7 +300,7 @@ public class LogTests
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
         await rig.UntilConnected();
         box.Silent = true;
-        Assert.True(SpinWait.SpinUntil(() => !rig.Link.Snapshot!.IsConnected, 15000));
+        Assert.True(SpinWait.SpinUntil(() => !rig.Link.Snapshot!.IsConnected, Protocol.Tests.Waiting.LimitMs));
         Assert.True(rig.Shell.IsConnected);
         Task<string> report = Report.MakeAsync(rig.Link, rig.Log);
         Assert.True(report.IsCompleted); // so nothing else ran in between

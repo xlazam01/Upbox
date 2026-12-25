@@ -28,11 +28,12 @@ public class RegisteredDriverTests
     public async Task The_app_uses_the_box_together_with_another_program()
     {
         using var simulator = new Protocol.Tests.Simulator("--port " + Address!.Split(':')[^1]);
+        Assert.True(Route.IsThroughDriver(BoxTarget.Simulator(Address!), AscomDriver.Setup, () => []), "the driver is not set to the simulator, it would open the real box");
         var nina = new AscomDriver();
         try
         {
             await Task.Run(nina.Connect);
-            await Rig.Until(() => !nina.Connecting, "the other program", 20000);
+            await Rig.Until(() => !nina.Connecting, "the other program");
             await using (var rig = new Rig(Options.Parse(["--address", Address, "--page", "status"]), open: Route.Open))
             {
                 await rig.UntilConnected();
@@ -64,7 +65,7 @@ public class RegisteredDriverTests
                 CommandResult update = await rig.Link.ExecuteAsync(":31#");
                 Assert.NotEqual(CommandOutcome.NotSent, update.Outcome);
                 Assert.Contains(rig.Log.Lines, l => l.Contains(":31#"));
-                if (update.IsDone) await Rig.Until(() => rig.Link.Snapshot is { IsConnected: true, Driver: null }, "directly", 20000);
+                if (update.IsDone) await Rig.Until(() => rig.Link.Snapshot is { IsConnected: true, Driver: null }, "directly");
             }
         }
         finally { nina.Dispose(); }
