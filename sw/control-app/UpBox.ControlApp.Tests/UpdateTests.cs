@@ -394,7 +394,7 @@ public class UpdateTests
         Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
         bench.Flasher.Write = (_, _) => throw new FlasherException(UpdateTexts.NoTemporaryFile);
         await bench.Start();
-        Assert.Equal(UpdateTexts.NoTemporaryFile + " " + UpdateTexts.StillWaits, await bench.Result());
+        Assert.Equal(UpdateTexts.NoTemporaryFile + " " + UpdateTexts.AfterThat(Serial), await bench.Result());
         bench.Flasher.Write = write;
         bench.Rig.Click(UpdateTexts.TryAgain);
         Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
@@ -411,6 +411,66 @@ public class UpdateTests
         await bench.Shows(UpdateTexts.Done("FW0.1.0", "FW0.1.0"));
         Assert.False(bench.Page.IsResultBad);
         Assert.Contains("same version", bench.Page.Result);
+    }
+
+    public enum Failure
+    {
+        SearchThrows,
+        NotFound,
+        WriteThrows,
+        WriteFails,
+        NotBack,
+    }
+
+    public static TheoryData<Failure, Failure> Pairs()
+    {
+        var pairs = new TheoryData<Failure, Failure>();
+        foreach (Failure first in Enum.GetValues<Failure>())
+        {
+            foreach (Failure second in Enum.GetValues<Failure>()) pairs.Add(first, second);
+        }
+
+        return pairs;
+    }
+
+    /// <summary>What the page says after a failure depends on what the tries before have done to the box, and it must hold when the box comes back.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Pairs))]
+    public async Task Every_failure_after_every_other_one_says_only_what_is_true(Failure first, Failure second)
+    {
+        await using var bench = new Bench(timing: Quick with { Back = TimeSpan.FromMilliseconds(100) });
+        Func<string[]> waiting = bench.Flasher.Waiting;
+        bool isBegun = false, isWritten = false, wasWritten = false;
+        foreach (Failure failure in new[] { first, second })
+        {
+            bench.Flasher.Waiting = failure switch
+            {
+                Failure.SearchThrows => () => bench.IsInBootloader ? throw new FlasherException(UpdateTexts.NoDfuUtil) : [Other],
+                Failure.NotFound => () => [Other],
+                _ => waiting,
+            };
+            bench.Flasher.Write = failure == Failure.WriteThrows ? (_, _) => throw new FlasherException(UpdateTexts.NoTemporaryFile) : (_, _) => Task.FromResult(failure == Failure.NotBack);
+            if (failure is Failure.WriteFails or Failure.NotBack) (isBegun, isWritten) = (true, failure == Failure.NotBack);
+            wasWritten |= isWritten;
+
+            if (bench.Changes.Length == 0) await bench.Start();
+            else bench.Rig.Click(UpdateTexts.TryAgain);
+            string then = isWritten ? UpdateTexts.NotBack(Serial) : UpdateTexts.AfterThat(Serial);
+            await bench.Shows(failure switch
+            {
+                Failure.SearchThrows => UpdateTexts.NoDfuUtil + " " + then,
+                Failure.WriteThrows => UpdateTexts.NoTemporaryFile + " " + then,
+                Failure.WriteFails => UpdateTexts.NotWritten(Serial),
+                _ => isWritten ? UpdateTexts.NotBack(Serial) : isBegun ? UpdateTexts.NoBootloaderAgain(Serial) : UpdateTexts.NoBootloader(Serial),
+            });
+        }
+
+        if (wasWritten) bench.Box.Answers[":32#"] = "UPBOX,BASE1,FW0.2.0,1," + Serial + ",0";
+        bench.IsBack = true;
+        await bench.Shows(wasWritten ? UpdateTexts.Done("FW0.1.0", "FW0.2.0") : UpdateTexts.Runs(Serial, "FW0.1.0"));
+        Assert.Equal(!wasWritten, bench.Page.IsResultBad);
+        Assert.Equal(wasWritten, bench.Box.Received.Contains(":46#")); // the check
+        Assert.Equal([":31#"], bench.Changes);
     }
 
     /// <summary>The start of the firmware can get lost, and then the box still waits in its bootloader.</summary>

@@ -30,11 +30,14 @@ public sealed partial class UpdateViewModel : Page
     /// <param name="IsThroughDriver">The box was connected through the ASCOM driver, which others may want to use again.</param>
     private sealed record Job(BoxTarget Target, string Before, byte[] Firmware, bool IsThroughDriver)
     {
-        /// <summary>The old firmware is gone.</summary>
+        /// <summary>The old firmware can be gone.</summary>
         public bool IsBegun { get; set; }
 
         /// <summary>The new firmware is in the box, but the box has not answered with it.</summary>
         public bool IsWritten { get; set; }
+
+        /// <summary>As <see cref="IsWritten"/>, but a later try can have failed. If the box answers nevertheless, it runs the new firmware.</summary>
+        public bool WasWritten { get; set; }
     }
 
     private readonly BoxConnection connection;
@@ -145,8 +148,9 @@ public sealed partial class UpdateViewModel : Page
     /// <summary>Keeps the text and the buttons in step when the box answers after all, or is lost again.</summary>
     private void TellUnfinished()
     {
-        if (IsRunning || unfinished is not { IsWritten: false } job) return; // a written one is still looked for
-        if (IsAnswering(job))
+        if (IsRunning || unfinished is not { } job) return;
+        if (IsAnswering(job) && job.WasWritten) _ = CheckLateAsync(job);
+        else if (IsAnswering(job))
         {
             string text = UpdateTexts.Runs(job.Target.Key, connection.Snapshot!.Identity!.Firmware);
             if (Result != text) Show(text, bad: true);
@@ -246,8 +250,7 @@ public sealed partial class UpdateViewModel : Page
         await RunAsync(job, isWaiting: false);
     }
 
-    /// <remarks>An earlier try can still be looking for its box; it ends when a new one begins.</remarks>
-    [RelayCommand(CanExecute = nameof(CanTryAgain), AllowConcurrentExecutions = true)]
+    [RelayCommand(CanExecute = nameof(CanTryAgain))]
     private async Task TryAgainAsync()
     {
         if (unfinished is not { } job) return;
@@ -259,7 +262,8 @@ public sealed partial class UpdateViewModel : Page
     private async Task RunAsync(Job job, bool isWaiting)
     {
         int mine = ++round;
-        (IsRunning, IsWriting, Percent, current, unfinished, old) = (true, true, 0, job, null, null);
+        (IsRunning, IsWriting, Percent, current, unfinished) = (true, true, 0, job, null);
+        if (!isWaiting) old = null;
         Show("", bad: false);
         Refresh();
         try
@@ -268,8 +272,7 @@ public sealed partial class UpdateViewModel : Page
         }
         catch (FlasherException e)
         {
-            if (unfinished != null) unfinished.IsWritten = false; // nobody looks for it now
-            Fail(unfinished == null ? e.Message : e.Message + " " + UpdateTexts.StillWaits);
+            Fail(unfinished == null ? e.Message : e.Message + " " + (job.IsWritten ? UpdateTexts.NotBack(job.Target.Key) : UpdateTexts.AfterThat(job.Target.Key)));
         }
         finally
         {
@@ -312,10 +315,10 @@ public sealed partial class UpdateViewModel : Page
 
         old = connection.Target == job.Target ? connection.Snapshot?.Identity : null;
         Step = UpdateTexts.Writing;
-        (job.IsBegun, job.IsWritten) = (true, false);
-        bool isWritten = await flasher.WriteAsync(serial, job.Firmware, new Progress<int>(p => Percent = Math.Max(Percent, p)));
-        if (isWritten) job.IsWritten = true;
-        else Fail(UpdateTexts.NotWritten(job.Target.Key));
+        bool isWritten = await flasher.WriteAsync(serial, job.Firmware, new Progress<int>(p => Percent = Math.Max(Percent, p))); // throws if it has not begun
+        (job.IsBegun, job.IsWritten) = (true, isWritten);
+        job.WasWritten |= isWritten;
+        if (!isWritten) Fail(UpdateTexts.NotWritten(job.Target.Key));
         return isWritten;
     }
 
@@ -335,34 +338,42 @@ public sealed partial class UpdateViewModel : Page
     {
         (IsWriting, Step, unfinished) = (false, UpdateTexts.Waiting, null);
         var waited = Stopwatch.StartNew();
-        BoxIdentity box;
-        while (true)
+        while (!IsAnswering(job)) // the box was in its bootloader since then, so whoever answers is the new firmware
         {
-            if (IsRunning && connection.Target != job.Target)
+            if (connection.Target != job.Target)
             {
                 Show(UpdateTexts.Left, bad: true);
                 return;
             }
 
-            if (IsAnswering(job)) // the box was in its bootloader since then, so this is the new firmware
+            if (waited.Elapsed > timing.Back)
             {
-                box = connection.Snapshot!.Identity!;
-                break;
-            }
-
-            if (IsRunning && waited.Elapsed > timing.Back)
-            {
-                unfinished = job; // it may still be in its bootloader
+                unfinished = job; // it may still be in its bootloader. If it answers later, TellUnfinished has it checked
                 Fail(UpdateTexts.NotBack(job.Target.Key));
-                (IsRunning, Step) = (false, ""); // and go on looking, also when the user disconnects and connects again
-                Refresh();
+                return;
             }
 
             await Task.Delay(timing.Pause);
-            if (mine != round) return;
         }
 
-        (IsRunning, Step, unfinished) = (true, UpdateTexts.Checking, null);
+        await CheckAsync(job, mine);
+    }
+
+    /// <summary>For a box that answers after the page had given it up, also when the user has disconnected and connected again.</summary>
+    private async Task CheckLateAsync(Job job)
+    {
+        int mine = ++round;
+        IsRunning = true;
+        Show("", bad: false);
+        await CheckAsync(job, mine);
+        if (mine == round) (IsRunning, Step) = (false, "");
+        Refresh();
+    }
+
+    private async Task CheckAsync(Job job, int mine)
+    {
+        BoxIdentity box = connection.Snapshot!.Identity!;
+        (Step, unfinished) = (UpdateTexts.Checking, null);
         Refresh();
         ResetInfo? info = null;
         BoxStatus? status = null;

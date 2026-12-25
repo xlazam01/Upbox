@@ -63,8 +63,9 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new FlasherException(UpdateTexts.NoTemporaryFile, e); }
 
-            return await WriteAsync(WriteArguments(serial, AfterFirst, rest), p => progress.Report(p * MostPercent / 100))
-                && await WriteAsync(WriteArguments(serial, Start + ":leave", first), p => progress.Report(MostPercent + p * (100 - MostPercent) / 100));
+            if (!await WriteAsync(WriteArguments(serial, AfterFirst, rest), p => progress.Report(p * MostPercent / 100))) return false;
+            try { return await WriteAsync(WriteArguments(serial, Start + ":leave", first), p => progress.Report(MostPercent + p * (100 - MostPercent) / 100)); }
+            catch (FlasherException) { return false; } // dfu-util is gone since the first run, but the old firmware is gone too
         }
         finally
         {
