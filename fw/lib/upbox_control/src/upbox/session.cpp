@@ -111,7 +111,7 @@ void Session::run(int number, const char* params) {
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
     case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 40: case 46: case 50: case 56:
-    case 57: case 58: case 60: case 63: case 65: case 90:
+    case 57: case 58: case 60: case 63: case 65: case 80: case 86: case 90:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -121,6 +121,7 @@ void Session::run(int number, const char* params) {
   switch (number) {
     case 22:
     case 31:
+      light_.stop();
       answer(Error::kNone);
       board_.restart(number == 22 ? Board::Restart::kFirmware : Board::Restart::kBootloader);
       return;
@@ -143,7 +144,7 @@ void Session::run(int number, const char* params) {
                         .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
       return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
-                        .hex(outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4));
+                        .hex(outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (light_.faulty() ? 1U << 11 : 0U)));
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
       return answer(clear_error(params));
@@ -188,6 +189,13 @@ void Session::run(int number, const char* params) {
       return answer(set_dew_channel(params));
     case 67:
       return answer(clear_dew_channel(params));
+    case 80:
+      return flat_panel();
+    case 83:
+      return answer(set_light(params));
+    case 86:
+      light_.clear();
+      return answer(Error::kNone);
     case 90:
       return ambient();
     default:
@@ -276,6 +284,19 @@ protocol::Error Session::set_dew_channel(const char* params) {
 protocol::Error Session::clear_dew_channel(const char* params) {
   if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
   return dew_.clear(params[0] - '0');
+}
+
+// `C,<cover>,<angle>,<light_set>,<light_actual>,<light_state>,<servo_mA>,<servo_temp>`. The cover is not driven yet.
+void Session::flat_panel() {
+  const LightOutput::Reading light = light_.read();
+  answer(Reply().text("C,0,,").number(light.set).comma().number(light.actual).comma()
+             .number(static_cast<int>(light.state)).text(",,"));
+}
+
+protocol::Error Session::set_light(const char* params) {
+  std::int32_t current;
+  if (!protocol::parse_int(params, current)) return Error::kBadParameter;
+  return light_.set(current, outputs_powered(board_));
 }
 
 // `W,2,<t>,<rh>,<dew>`. Source 2 is a sensor outside the box. Safe mode does not switch it on, so it has none.

@@ -347,6 +347,65 @@ def test_a_short_latches_only_its_output_and_survives_a_restart(start):  # FW-11
         assert box.do(":60#") == "P,3,1,1500,1,800,1,300"
 
 
+def light(box):
+    """[set, actual, state] of `:80#`."""
+    tag, cover, angle, *values, servo_ma, servo_temp = box.do(":80#").split(",")
+    assert (tag, cover, angle, servo_ma, servo_temp) == ("C", "0", "", "", "")
+    return [int(v) for v in values]
+
+
+def test_the_light_and_its_power_cap(start):  # FW-42
+    sim = start("--speed", 10)
+    with UpBox(sim.address) as box:
+        assert light(box) == [0, 0, 0]
+        assert box.ask(":83,100#") == "ERR,19"
+        box.do(":52,fp.fitted,1#")
+        idle = int(box.do(":63#").split(",")[3])
+        box.do(":83,200#")
+        until(box, "C,0,,200,200,1,,", command=":80#")
+        assert 18 <= int(box.do(":63#").split(",")[3]) - idle <= 21
+        assert box.ask(":83,201#") == "ERR,7"  # above fp.light_max
+        box.do(":52,fp.light_max,1500#")
+        box.do(":83,1500#")
+        time.sleep(0.8)
+        wanted, actual, state = light(box)
+        assert (wanted, state) == (1500, 2) and 645 <= actual <= 665  # 0.6 W at 9.1 V
+        sim.line("12v 13800")
+        time.sleep(0.5)
+        wanted, actual, state = light(box)
+        assert (wanted, state) == (1500, 2) and 540 <= actual <= 560  # at 10.9 V
+        sim.line("panel 9500")
+        until(box, "C,0,,1500,1500,1,,", command=":80#")
+        box.do(":22#")
+    with UpBox(sim.address) as box:
+        assert light(box) == [0, 0, 0]
+
+
+@pytest.mark.parametrize("fault", ["short", "ground", "none"])
+def test_a_faulty_panel_switches_the_light_off(start, fault):  # FW-42
+    sim = start()
+    with UpBox(sim.address) as box:
+        box.do(":52,fp.fitted,1#")
+        box.do(":83,100#")
+        until(box, "C,0,,100,100,1,,", command=":80#")
+        sim.line(f"panel {fault}")
+        assert until(box, "C,0,,0,0,3,,", command=":80#") < 0.8
+        assert box.do(":33#") == "S,1,0,41,800"
+        assert box.ask(":83,100#") == "ERR,21"
+        sim.line("panel 2500")
+        box.do(":86#")
+        assert box.do(":33#") == "S,1,0,41,0"
+        time.sleep(0.5)
+        assert light(box) == [0, 0, 0]
+        box.do(":83,100#")
+        until(box, "C,0,,100,100,1,,", command=":80#")
+        sim.line("12v 0")
+        until(box, "C,0,,0,0,0,,", command=":80#")
+        sim.line("12v 12000")
+        time.sleep(0.5)
+        assert light(box) == [0, 0, 0]
+
+
 def test_wrong_lines_change_nothing(start):
     sim = start()
     with UpBox(sim.address) as box:

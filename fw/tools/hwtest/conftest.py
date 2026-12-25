@@ -22,12 +22,12 @@ def pytest_addoption(parser):
     parser.addoption("--bin", help="also run the update test with this image")
     parser.addoption("--dfu-util", default="dfu-util")
     parser.addoption("--switch-outputs", action="store_true",
-                     help="also run the tests that switch Power Outputs 2 and 3 and the dew straps on: know what is connected")
+                     help="also run the tests that switch Power Outputs 2 and 3, the dew straps and the light on: know what is connected")
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "usb: needs the USB port of a real box")
-    config.addinivalue_line("markers", "outputs: switches Power Outputs 2 and 3 or the dew straps on")
+    config.addinivalue_line("markers", "outputs: switches Power Outputs 2 and 3, the dew straps or the light on")
 
 
 def is_address(port):

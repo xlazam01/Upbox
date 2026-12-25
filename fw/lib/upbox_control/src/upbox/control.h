@@ -12,6 +12,7 @@
 #include "upbox/dew_probe.h"
 #include "upbox/input.h"
 #include "upbox/inside_air.h"
+#include "upbox/light_output.h"
 #include "upbox/mcu.h"
 #include "upbox/motion.h"
 #include "upbox/power_outputs.h"
@@ -37,17 +38,18 @@ class HostPort {
 
 class Control {
  public:
-  Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, const InputPort& input,
-          const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air, const McuPort& mcu,
-          HostPort& host, Board& board)
+  Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light,
+          const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
         store_(eeprom),
         outputs_(outputs, settings_),
         dew_(dew, settings_),
         dew_control_(dew_, settings_, ambient, probes),
+        light_(light, settings_, input, mcu),
         input_(input, settings_),
-        session_(settings_, store_, outputs_, dew_, input_, ambient, probes, inside_air, mcu, motion_, board) {}
+        session_(settings_, store_, outputs_, dew_, light_, input_, ambient, probes, inside_air, mcu, motion_, board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs and
   // Dew Channels.
@@ -64,7 +66,13 @@ class Control {
     const bool powered = outputs_powered(board_);
     outputs_.tick(now_ms, powered);
     dew_.tick(now_ms, powered);
+    light_.tick(powered);
   }
+
+  // The supply of the light, which the I/O expander on the internal I2C bus switches. The main loop calls it all the
+  // time, but not in safe mode. True while it uses the bus. `may_start`: nobody else does.
+  bool poll_light(std::uint32_t now_ms, bool may_start) { return light_.poll(now_ms, may_start); }
+  bool light_on_bus() const { return light_.on_bus(); }
 
   // True while no save runs, so another user may take the I2C bus.
   bool bus_idle() const { return session_.ready(); }
@@ -77,6 +85,7 @@ class Control {
   PowerOutputs outputs_;
   DewChannels dew_;
   DewControl dew_control_;
+  LightOutput light_;
   InputMeter input_;
   NoMotion motion_;
   Session session_;

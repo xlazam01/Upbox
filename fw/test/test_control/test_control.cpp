@@ -12,6 +12,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
+#include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
@@ -52,6 +53,7 @@ struct Rig {
   FakeHost host;
   FakeDew own_dew;
   FakeDew& dew;
+  FakeLight light;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -59,7 +61,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -73,12 +75,16 @@ struct Rig {
     host.bytes += s;
     do {
       control.poll(now, true);
-      control.tick(now++);
+      control.tick(now);
+      control.poll_light(now++, control.bus_idle());
     } while (!control.bus_idle() || !host.bytes.empty());
     return board.sent;
   }
   void run(std::uint32_t ms) {
-    for (; ms > 0; --ms) control.tick(now++);
+    for (; ms > 0; --ms) {
+      control.tick(now);
+      control.poll_light(now++, true);
+    }
   }
   // Milliseconds until the switch of `output` is off, or on, or `limit`.
   std::uint32_t off_after(int output, std::uint32_t limit) { return changes_after(output, 0, limit); }
@@ -1492,6 +1498,103 @@ void test_outputs_without_a_measurement_do_not_trip() {
   TEST_ASSERT_EQUAL_HEX8(3, r.switches.on);
 }
 
+// --- Light Output (FW-42); its rules are in test_light
+
+struct Lit : Rig {
+  explicit Lit(FakeEeprom& e, bool safe = false) : Rig(e, safe) { ask(":32#:52,fp.fitted,1#"); }
+};
+
+void test_the_light_over_the_protocol() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":80#:83,10#", "ERR,16#ERR,16#");
+  r.ask(":32#");
+  ASK(r, ":80#", "C,0,,0,0,0,,#");
+  ASK(r, ":83,10#:83,0#", "ERR,19#OK#");  // `fp.fitted` is 0
+  ASK(r, ":52,fp.fitted,1#:83,100#", "OK#OK#");
+  ASK(r, ":80#", "C,0,,100,0,0,,#");
+  r.run(300);
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+  TEST_ASSERT_FLOAT_WITHIN(0.03, 10, r.light.ma());
+  for (const char* c : {":83#", ":83,#", ":83,-1#", ":83,x#", ":83,1.5#", ":83,10,1#", ":83,201#", ":83,99999999999#",
+                        ":80,1#", ":86,1#"}) {
+    ASK(r, c, "ERR,7#");
+  }
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+  r.host.present = false;  // it stays on without a Host
+  r.run(60000);
+  r.host.present = true;
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+  ASK(r, ":52,fp.light_max,1500#:83,1500#", "OK#OK#");
+  r.run(5000);
+  const std::string limited = r.ask(":80#");  // by the power cap, at some 65.7 mA
+  TEST_ASSERT_EQUAL_STRING("C,0,,1500,65", limited.substr(0, 12).c_str());
+  TEST_ASSERT_EQUAL_STRING(",2,,#", limited.substr(13).c_str());
+  ASK(r, ":83,0#:80#", "OK#C,0,,0,0,0,,#");
+  TEST_ASSERT_EQUAL_UINT16(0, r.light.code);
+}
+
+void test_a_short_of_the_light_is_a_fault() {
+  FakeEeprom e;
+  Lit r(e);
+  r.ask(":83,100#");
+  r.run(300);
+  r.light.wire = FakeLight::Wire::kShorted;
+  r.run(10);
+  TEST_ASSERT_EQUAL_UINT16(0, r.light.code);
+  r.run(300);
+  ASK(r, ":80#:33#", "C,0,,0,0,3,,#S,1,0,41,800#");
+  ASK(r, ":83,100#:83,0#", "ERR,21#OK#");
+  ASK(r, ":86#:80#:33#", "OK#C,0,,0,0,0,,#S,1,0,41,0#");
+  r.light.wire = FakeLight::Wire::kPanel;
+  r.run(1000);
+  TEST_ASSERT_FALSE(r.light.on);
+}
+
+void test_the_light_is_off_after_every_start() {
+  for (bool safe : {false, true}) {
+    FakeEeprom e;
+    {
+      Lit r(e);
+      r.ask(":83,100#:23#");
+    }
+    Lit r(e, safe);
+    r.run(5000);
+    ASK(r, ":80#", "C,0,,0,0,0,,#");
+    TEST_ASSERT_EQUAL_INT(0, r.light.switches);
+    ASK(r, ":83,10#", safe ? "ERR,19#" : "OK#");
+    ASK(r, ":83,0#", safe ? "ERR,19#" : "OK#");
+  }
+}
+
+void test_a_restart_switches_the_light_off_first() {
+  for (const char* c : {":22#", ":31#"}) {
+    FakeEeprom e;
+    Lit r(e);
+    r.ask(":83,100#");
+    r.run(300);
+    TEST_ASSERT_TRUE(r.light.code > 0);
+    r.ask(c);
+    TEST_ASSERT_EQUAL_UINT16(0, r.light.code);
+  }
+}
+
+void test_a_profile_without_a_panel_switches_the_light_off() {
+  FakeEeprom e, other;
+  Lit r(e);
+  r.ask(":83,100#");
+  r.run(300);
+  Rig s(other);  // for the CRC
+  s.ask(":32#:52,po.2.name,Camera#");
+  const std::string crc = s.ask(":57#").substr(4, 8);
+  ASK(r, ":54,Rig,1#:52,po.2.name,Camera#", "OK#OK#");
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+  ASK(r, ":55," + crc + "#", "OK#");
+  r.run(5);
+  ASK(r, ":80#", "C,0,,0,0,0,,#");
+  TEST_ASSERT_FALSE(r.light.on);
+}
+
 void test_every_lock_is_released() {
   FakeEeprom e;
   Loaded r(e);
@@ -1570,6 +1673,11 @@ int main() {
   RUN_TEST(test_what_stops_a_retry);
   RUN_TEST(test_a_reset_keeps_the_retries_that_are_left);
   RUN_TEST(test_outputs_without_a_measurement_do_not_trip);
+  RUN_TEST(test_the_light_over_the_protocol);
+  RUN_TEST(test_a_short_of_the_light_is_a_fault);
+  RUN_TEST(test_the_light_is_off_after_every_start);
+  RUN_TEST(test_a_restart_switches_the_light_off_first);
+  RUN_TEST(test_a_profile_without_a_panel_switches_the_light_off);
   RUN_TEST(test_every_lock_is_released);
   return UNITY_END();
 }

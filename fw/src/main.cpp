@@ -13,6 +13,7 @@
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
 #include "drivers/inside_air.h"
+#include "drivers/light_sink.h"
 #include "drivers/mcu_sensors.h"
 #include "drivers/power_outputs.h"
 #include "drivers/supply.h"
@@ -107,15 +108,19 @@ BaseUnit board;
 upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
 upbox::DewChannelPins dew;
+upbox::LightSink light;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, input, ambient, probes, inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, light, input, ambient, probes, inside_air, mcu, board, board);
 
-// True while one of them uses the internal I2C bus. `may_start`: nobody else does.
-bool poll_sensors(std::uint32_t now_ms, bool may_start) {
+// The sensors, and the supply of the light. True while one of them uses the internal I2C bus. `may_start`: nobody else
+// does.
+bool poll_bus(std::uint32_t now_ms, bool may_start) {
   // Each time, because most of its work is on its own bus.
-  if (ambient.poll(now_ms, may_start && !supply.on_bus() && !inside_air.on_bus())) return true;
+  if (ambient.poll(now_ms, may_start && !supply.on_bus() && !inside_air.on_bus() && !control.light_on_bus())) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
+  if (supply.on_bus()) return supply.poll(now_ms, false);
+  if (control.poll_light(now_ms, may_start)) return true;  // before a new measurement: a fault switches it off
   return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start);
 }
 
@@ -153,9 +158,9 @@ int main() {
     cdc_poll();
 
     upbox::boot::mark(Marker::kLoopSession);
-    // One user of the internal I2C bus at a time: the sensors are read while no save runs, and no command starts
+    // One user of the internal I2C bus at a time: the others wait while a save runs, and no command starts
     // meanwhile.
-    const bool bus_taken = !upbox::boot::safe_mode() && poll_sensors(HAL_GetTick(), control.bus_idle());
+    const bool bus_taken = !upbox::boot::safe_mode() && poll_bus(HAL_GetTick(), control.bus_idle());
     control.poll(HAL_GetTick(), !bus_taken);
 
 #ifdef UPBOX_SCAN_RATE

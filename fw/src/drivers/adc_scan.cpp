@@ -24,8 +24,9 @@ constexpr std::uint8_t kChannels[] = {pins::kIsPo31AdcChannel, pins::kIsPo6BaseA
 constexpr std::uint8_t kSlow[] = {pins::kDewProbe1AdcChannel, pins::kDewProbe2AdcChannel, kTemperature};
 constexpr std::size_t kTemperatureAt = 2;
 constexpr std::uint8_t kDew[kDewChannels] = {pins::kIsDew1AdcChannel, pins::kIsDew2AdcChannel};
+constexpr std::uint8_t kLight = pins::kLightVsenseAdcChannel;
 constexpr pins::Pin kPins[] = {pins::kDewProbe2, pins::kDewProbe1, pins::kIsPo31, pins::kIsPo6Base,
-                               pins::kIsPo32,    pins::kIsDew1,    pins::kIsDew2};
+                               pins::kIsPo32,    pins::kIsDew1,    pins::kIsDew2, pins::kLightVsense};
 
 constexpr bool ascending() {
   for (std::size_t i = 1; i < std::size(kChannels); ++i) {
@@ -39,7 +40,7 @@ static_assert(ascending());
 // capacitor brings the voltage of the channel before to their 220 pF, which then settle through 5.2 kOhm. That leaves
 // 6 mA at most, but 36 mA with the shorter one. The probes have 100 nF.
 // The Dew Channels are read once per millisecond, so their 220 pF are settled when it begins: the shorter time leaves at
-// most 7 mA there.
+// most 7 mA there. Pin 3 of the Flat Panel Port has 100 nF behind its divider.
 constexpr std::size_t kProbeSampling = 79, kSampling = 159, kTemperatureSampling = 321;
 constexpr std::size_t ns(std::size_t half_cycles) { return half_cycles * 500 / 16; }
 static_assert(ns(kProbeSampling) >= 1129);        // for a source of 15 kOhm (REQ-MCU MC-07)
@@ -58,16 +59,16 @@ constexpr std::uint32_t kPauseMs = 333;
 // be as long as a pulse of 60 us.
 constexpr std::size_t kSlowNs = std::max(kSlowReadings * result_ns(kProbeSampling), result_ns(kTemperatureSampling));
 static_assert(kSlowNs <= 45000);
-// The Dew Channels, once per millisecond while they are on.
-constexpr std::size_t kDewNs = kDewChannels * result_ns(kProbeSampling);
-static_assert(kDewNs <= 45000);
+// The Dew Channels and pin 3 of the Flat Panel Port, once per millisecond while they are on, all in one pause.
+constexpr std::size_t kTickNs = (kDewChannels + 1) * result_ns(kProbeSampling);
+static_assert(kTickNs <= 45000);
 constexpr std::size_t kScans = kAdcScans;  // 44 ms, as FW-10 and PROTOCOL say
 static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
 constexpr std::size_t kNewest = kAdcNewest;
 static_assert(kNewest * kScanNs >= 1060000);  // a reader every millisecond misses none, also if it is 60 us late
-// The oldest sample, with the scan in progress, a pause for a slow channel and two for the Dew Channels, and 50 us for the
+// The oldest sample, with the scan in progress, a pause for a slow channel and two of a tick, and 50 us for the
 // instructions of each.
-static_assert((kNewest + 1) * kScanNs + kSlowNs + 2 * kDewNs + 3 * 50000 <= 1500000);
+static_assert((kNewest + 1) * kScanNs + kSlowNs + 2 * kTickNs + 3 * 50000 <= 1500000);
 volatile std::uint16_t ring[kScans][std::size(kChannels)];
 
 ADC_HandleTypeDef hadc;
@@ -172,8 +173,8 @@ constexpr std::uint32_t scan_channels() {
 
 class Hardware final : public AdcPausePort {
  public:
-  explicit Hardware(std::uint8_t slow_channel) : Hardware(slow_channel, slow_channel) {}
-  Hardware(std::uint8_t first, std::uint8_t then) : slow_channel_(first), then_(then) {}
+  explicit Hardware(std::uint8_t slow_channel) : slow_channels_{slow_channel, slow_channel, slow_channel} {}
+  explicit Hardware(const std::uint8_t (&in_turn)[kSlowReadings]) { std::copy(in_turn, in_turn + kSlowReadings, slow_channels_); }
 
   bool stop() override {
     if (converting()) LL_ADC_REG_StopConversion(ADC1);
@@ -182,13 +183,13 @@ class Hardware final : public AdcPausePort {
   bool convert_fast(std::size_t slot) override {
     return convert(1U << kChannels[slot], kOnceToRing) && wait([] { return !converting(); }) && taken();
   }
-  bool convert_slow(std::uint16_t& code) override {
+  bool convert_slow(std::uint16_t& code) override {  // at most kSlowReadings times
+    const std::uint8_t channel = slow_channels_[next_++];
     LL_ADC_SetSamplingTimeCommonChannels(ADC1, LL_ADC_SAMPLINGTIME_COMMON_1,
-                                         slow_channel_ == kTemperature ? LL_ADC_SAMPLINGTIME_160CYCLES_5
+                                         channel == kTemperature ? LL_ADC_SAMPLINGTIME_160CYCLES_5
                                                                        : LL_ADC_SAMPLINGTIME_39CYCLES_5);
-    if (!convert(1U << slow_channel_, kOnce) || !wait([] { return !converting(); })) return false;
+    if (!convert(1U << channel, kOnce) || !wait([] { return !converting(); })) return false;
     code = static_cast<std::uint16_t>(ADC1->DR);
-    slow_channel_ = then_;
     return true;
   }
   bool resume() override {
@@ -207,7 +208,8 @@ class Hardware final : public AdcPausePort {
     return wait([] { return (ADC1->ISR & ADC_ISR_EOC) == 0; });
   }
 
-  std::uint8_t slow_channel_, then_;
+  std::uint8_t slow_channels_[kSlowReadings];
+  std::size_t next_ = 0;
 };
 
 // Starts over with an empty ring, and without the readings of the slow channels: they would never get old.
@@ -288,6 +290,7 @@ bool start() {
   for (const std::uint8_t channel : kDew) {
     if (!add(channel, ADC_SAMPLINGTIME_COMMON_1)) return false;
   }
+  if (!add(kLight, ADC_SAMPLINGTIME_COMMON_1)) return false;
   for (const std::uint8_t channel : kChannels) {
     if (!add(channel, ADC_SAMPLINGTIME_COMMON_2)) return false;
   }
@@ -325,7 +328,10 @@ void poll(std::uint32_t now_ms) {
   restart();
 }
 
-bool convert_dew(std::uint8_t channels, std::int32_t (&uv)[kDewChannels]) {
+namespace {
+
+// `count` channels in one pause of the scan, against the reference in its newest part.
+bool convert_now(const std::uint8_t (&channels)[kSlowReadings], std::size_t count, std::int32_t (&uv)[kSlowReadings]) {
   if (!running()) return false;
   const std::size_t first = first_of_newest();
   if (!newest_complete(first)) return false;
@@ -333,15 +339,58 @@ bool convert_dew(std::uint8_t channels, std::int32_t (&uv)[kDewChannels]) {
   if (reference_sum < 4096 * kNewest) return false;  // adc_scale() counts on it
   const std::uint32_t scale = adc_scale(reference_sum, kNewest, reference_uv);
 
-  const bool both = channels == 3;
-  Hardware adc(kDew[channels == 2 ? 1 : 0], kDew[channels == 1 ? 0 : 1]);
+  Hardware adc(channels);
   std::uint16_t codes[kSlowReadings];
-  if (!pause_adc(adc, std::size(kChannels), sizeof ring / sizeof ring[0][0], both ? 2 : 1, codes)) {
+  if (!pause_adc(adc, std::size(kChannels), sizeof ring / sizeof ring[0][0], count, codes)) {
     restart();
     return false;
   }
-  uv[0] = adc_scaled_uv(codes[0], scale);
-  uv[1] = adc_scaled_uv(codes[1], scale);  // the same as codes[0] if only one was read
+  for (std::size_t i = 0; i < kSlowReadings; ++i) uv[i] = adc_scaled_uv(codes[i], scale);
+  return true;
+}
+
+// convert_light() tells here that it wants a value every millisecond, and convert_dew(), which comes first in a tick,
+// brings it one from the same pause. Two pauses in a millisecond would make the newest scans too old.
+std::uint32_t light_wanted_ms = 0;
+std::uint32_t light_taken_ms = 0;
+bool light_taken = false;
+std::int32_t light_uv = 0;
+
+}  // namespace
+
+bool convert_dew(std::uint8_t channels, std::int32_t (&uv)[kDewChannels]) {
+  std::uint8_t in_turn[kSlowReadings] = {kLight, kLight, kLight};
+  std::size_t count = 0;
+  for (int i = 0; i < kDewChannels; ++i) {
+    if ((channels >> i & 1) != 0) in_turn[count++] = kDew[i];
+  }
+  const std::size_t light_at = count;
+  const std::uint32_t now_ms = HAL_GetTick();
+  const bool with_light = now_ms - light_wanted_ms <= 1;
+  std::int32_t values[kSlowReadings];
+  if (!convert_now(in_turn, count + (with_light ? 1 : 0), values)) return false;
+  std::size_t next = 0;
+  for (int i = 0; i < kDewChannels; ++i) uv[i] = (channels >> i & 1) != 0 ? values[next++] : 0;
+  if (with_light) {
+    light_uv = values[light_at];
+    light_taken_ms = now_ms;
+    light_taken = true;
+  }
+  return true;
+}
+
+bool convert_light(std::int32_t& uv) {
+  const std::uint32_t now_ms = HAL_GetTick();
+  const bool expected = now_ms - light_wanted_ms <= 1;
+  light_wanted_ms = now_ms;
+  if (!expected) return false;  // convert_dew() did not know yet, and may have made its pause without it
+  if (light_taken && light_taken_ms == now_ms) {
+    uv = light_uv;
+    return true;
+  }
+  std::int32_t values[kSlowReadings];
+  if (!convert_now({kLight, kLight, kLight}, 1, values)) return false;
+  uv = values[0];
   return true;
 }
 

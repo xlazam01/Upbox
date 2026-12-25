@@ -280,15 +280,64 @@ class SimDew final : public upbox::DewChannelPort {
   std::optional<std::uint32_t> memory_;
 };
 
+// The Light Output with a panel. Without the filters of the box, so its light and pin 3 follow at once.
+class SimLight final : public upbox::LightPort {
+ public:
+  static constexpr int kMaxMv = 15000;
+  enum class Wire { kPanel, kNone, kShort, kGround };
+
+  explicit SimLight(const Input& input) : input_(input) {}
+
+  std::uint32_t ua_per_volt() const override { return kUaPerVolt; }
+  void set(std::uint16_t code) override { code_ = code; }
+  bool sense_uv(std::int32_t& uv) override {
+    uv = pin_mv() * 3000 / 23;  // the inverse of upbox::light_pin_mv
+    return true;
+  }
+  void switch_supply(bool on) override { on_ = on; }
+  State state() override { return State::kDone; }
+  void lock() override {}  // tick() runs in the same loop
+  void unlock() override {}
+
+  void power_on() {
+    on_ = false;
+    code_ = 0;
+  }
+  // The current of a nominal sink.
+  std::int32_t ma() const {
+    if (!on_ || !input_.good() || (wire != Wire::kPanel && wire != Wire::kShort)) return 0;
+    return static_cast<std::int32_t>(std::int64_t{code_} * 3300 * kUaPerVolt / kFullCode / 1000000);  // at most 6.5e11
+  }
+
+  Wire wire = Wire::kPanel;
+  int led_mv = 2500;  // the panel measured on the prototype: 2.5 V when dark, 2.9 V at 60 mA
+
+ private:
+  static constexpr std::uint32_t kUaPerVolt = 47741;
+  static constexpr int kPanelOhm = 6;
+  static constexpr int kSaturatedMv = 200;  // of the sink, when the panel leaves it nothing
+
+  std::int32_t pin_mv() const {
+    if (!on_ || !input_.good() || wire == Wire::kNone || wire == Wire::kGround) return 0;
+    if (wire == Wire::kShort) return input_.mv();
+    return std::max(input_.mv() - led_mv - ma() * kPanelOhm, kSaturatedMv);
+  }
+
+  const Input& input_;
+  bool on_ = false;
+  std::uint16_t code_ = 0;
+};
+
 // The INA226. The input carries what the outputs draw and the box itself.
 class SimInputSensors final : public upbox::InputPort {
  public:
-  SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), dew_(dew), air_(air) {}
+  SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const SimLight& light,
+                  const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), dew_(dew), light_(light), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() : 0;
-    // The inverse of upbox::input_ma. The largest product is 250015 * 121 + 62 = 3.0e7.
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() + light_.ma() : 0;
+    // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
     sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
     sample.bus = static_cast<std::uint16_t>(input_.mv() * 4 / 5);
     return true;
@@ -305,6 +354,7 @@ class SimInputSensors final : public upbox::InputPort {
   const Input& input_;
   const SimOutputs& outputs_;
   const SimDew& dew_;
+  const SimLight& light_;
   const upbox::InsideAirReader& air_;
 };
 
@@ -450,6 +500,7 @@ class Box {
   sim::LinkFaults link{port};
   SimOutputs outputs{clock, input};
   SimDew dew{clock, input};
+  SimLight light{input};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
@@ -495,6 +546,20 @@ class Box {
       int channel;
       if (!number(w[1], 1, SimDew::kCount, channel)) return false;
       dew.short_circuit(channel);
+    } else if (name == "panel" && given == 1) {
+      int mv;
+      if (w[1] == "none") {
+        light.wire = SimLight::Wire::kNone;
+      } else if (w[1] == "short") {
+        light.wire = SimLight::Wire::kShort;
+      } else if (w[1] == "ground") {
+        light.wire = SimLight::Wire::kGround;
+      } else if (number(w[1], 0, SimLight::kMaxMv, mv)) {
+        light.wire = SimLight::Wire::kPanel;
+        light.led_mv = mv;
+      } else {
+        return false;
+      }
     } else if (name == "12v" && given == 1) {
       int mv;
       if (!number(w[1], 0, Input::kMaxMv, mv)) return false;
@@ -615,7 +680,7 @@ int usage(const char* program) {
                "  --speed N      the time of the box runs N times as fast, 1 to %d\n"
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
-               "  dewload <channel> <mA>, dewshort <channel>,\n"
+               "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
@@ -692,9 +757,10 @@ int main(int argc, char** argv) {
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, box.dew, *inside_air);
-    control.emplace(box.eeprom, box.outputs, box.dew, *input_sensors, *ambient, box.probes, *inside_air, box.mcu,
-                    box.link, box.board);
+    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, *inside_air);
+    box.light.power_on();  // every start switches it off
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, *input_sensors, *ambient, box.probes, *inside_air,
+                    box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
@@ -706,6 +772,7 @@ int main(int argc, char** argv) {
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
         inside_air->poll(box.clock.now_ms(), true);
         control->regulate(box.clock.now_ms());
+        control->poll_light(box.clock.now_ms(), control->bus_idle());
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }

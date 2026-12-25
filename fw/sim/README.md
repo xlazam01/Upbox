@@ -40,8 +40,9 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - Each Dew Channel has a strap: 1200 and 600 mA while it is switched through, times its gain `cal.dew.n`. The input current contains their mean over 100 ms.
 - An optic does not touch anything but its own Dew Probe: two straps on one optic are not simulated.
 - The control code runs for every millisecond of the box, but on Windows up to 16 ms at once, so a trip can come that much later than on the box.
+- The Light Output has a panel, but `fp.fitted` is 0 at first, as on the box. Its sink is a nominal one, so `cal.light` changes the current of the input. The light and pin 3 follow at once, without the filters of the box. The cover is not simulated yet.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
-- The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on and the dew straps, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
+- The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps and the light, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
 - 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
@@ -57,6 +58,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `short <output>` | A short circuit. A switch that is on, or is switched on, latches itself off and signals a fault, as the BTS7008 does |
 | `dewload <channel> <mA>` | The strap on Dew Channel 1 or 2, 0 to 50000 mA. It also ends a short |
 | `dewshort <channel>` | A shorted strap. It behaves like `short` |
+| `panel <mV>` | A panel on the Light Output whose LEDs drop so much, 0 to 15000 mV, 2500 at the start, and 6 mV more per mA. It also ends the faults of the next line |
+| `panel none`, `panel short`, `panel ground` | No panel, shorted LEDs, or LED− touching ground |
 | `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB |
 | `silent` | Commands still run, but no answer comes. `silent off` ends it |
 | `garbage` | Every byte of an answer except the `#` has its top bit set. `garbage off` ends it |
