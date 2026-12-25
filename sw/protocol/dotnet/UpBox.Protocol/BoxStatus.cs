@@ -96,7 +96,7 @@ public static class BoxText
         [(uint)BoxFaults.MotorSupplyBase] = "Motor supply fault, Base Unit",
         [(uint)BoxFaults.MotorSupplyExtension] = "Motor supply fault, Extension Module",
         [(uint)BoxFaults.FlatPanelSupply] = "Flat Panel supply fault",
-        [(uint)BoxFaults.LightOutput] = "Light Output short circuit",
+        [(uint)BoxFaults.LightOutput] = "Light Output off: short, no panel, or the panel needs too much voltage",
         [(uint)BoxFaults.Fan] = "Fan fault",
         [(uint)BoxFaults.Input] = "Input switched off by a fault",
         [(uint)BoxFaults.StepperDriver1] = "Driver fault, Stepper Channel 1",
