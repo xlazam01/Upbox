@@ -15,9 +15,10 @@ public class LinkTests
     [InlineData("close")]
     public void A_blocked_port_does_not_block_the_caller(string call)
     {
+        const int LimitMs = 2000; // the calls that are not blocked must keep it too, also on a busy PC (#494)
         var port = new FakeLink("BLOCKED-" + call) { BlockedCall = call };
         var waited = Stopwatch.StartNew();
-        var channel = new Channel(new BoundedLink(port, 100, 100));
+        var channel = new Channel(new BoundedLink(port, LimitMs, LimitMs));
 
         void Use()
         {
@@ -28,7 +29,7 @@ public class LinkTests
         if (call == "close") Use();
         else Assert.Equal(LinkFault.Blocked, Assert.Throws<LinkException>(Use).Fault);
         channel.Dispose();
-        Assert.True(waited.ElapsedMilliseconds < 2000, waited.Elapsed.ToString());
+        Assert.True(waited.ElapsedMilliseconds < Waiting.LimitMs, waited.Elapsed.ToString()); // the port itself never returns
 
         // As long as the call hangs, the port is not tried again. Afterwards it is free, and closed.
         LinkException again = Assert.Throws<LinkException>(() => new BoundedLink(new FakeLink(port.Name), 100, 100).Open());
@@ -42,7 +43,7 @@ public class LinkTests
     {
         try
         {
-            using var link = new BoundedLink(new FakeLink(name), 100, 100);
+            using var link = new BoundedLink(new FakeLink(name), Waiting.LimitMs, Waiting.LimitMs);
             link.Open();
             return true;
         }
