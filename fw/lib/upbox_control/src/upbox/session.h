@@ -11,6 +11,7 @@
 #include "upbox/frame.h"
 #include "upbox/input.h"
 #include "upbox/inside_air.h"
+#include "upbox/light_output.h"
 #include "upbox/mcu.h"
 #include "upbox/motion.h"
 #include "upbox/power_outputs.h"
@@ -45,10 +46,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew,
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light,
           const InputMeter& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), input_(input), ambient_(ambient),
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), input_(input), ambient_(ambient),
         probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
@@ -82,6 +83,8 @@ class Session {
   void dew_channels();
   Error set_dew_channel(const char* params);
   Error clear_dew_channel(const char* params);
+  void flat_panel();
+  Error set_light(const char* params);
   void ambient();
   void housekeeping();
   bool inside_air_hot() const;
@@ -91,6 +94,7 @@ class Session {
   SettingsStore& store_;
   PowerOutputs& outputs_;
   DewChannels& dew_;
+  LightOutput& light_;
   const InputMeter& input_;
   const AmbientReader& ambient_;
   const ProbePort& probes_;

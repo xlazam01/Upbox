@@ -35,7 +35,10 @@ class SupplyReader {
   // after a power-on: 1.1 ms for each of the two values, without a mean.
   bool poll(std::uint32_t now_ms, bool may_start) {
     if (step_ == Step::kIdle) {
-      if (may_start && now_ms - since_ms_ >= wait_ms_) read(Step::kBus, kBusVoltage);
+      if (may_start && now_ms - since_ms_ >= wait_ms_) {
+        at_ms_ = now_ms;
+        read(Step::kBus, kBusVoltage);
+      }
       return step_ != Step::kIdle;
     }
     const Ina226Port::State s = port_.state();
@@ -56,7 +59,7 @@ class SupplyReader {
       wait_ms_ = kPeriodMs;
     }
     measured_ = ok;
-    if (ok) sample_ = {static_cast<std::int16_t>(value), bus_};
+    if (ok) sample_ = {static_cast<std::int16_t>(value), bus_, at_ms_};
     since_ms_ = now_ms;
     step_ = Step::kIdle;
     return false;
@@ -84,6 +87,7 @@ class SupplyReader {
   bool measured_ = false;
   bool input_seen_ = false;
   std::uint32_t since_ms_ = 0;
+  std::uint32_t at_ms_ = 0;
   std::uint32_t wait_ms_ = 0;
 };
 

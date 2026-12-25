@@ -103,7 +103,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         [
             Choice("Cover", "not present", "closed", "moving", "open", "unknown", "error"), Amount("Servo angle"),
             Tenths("Light, set", "mA"), Tenths("Light, actual", "mA"),
-            Choice("Light, state", "off", "at the set current", "limited by the power cap", "off after a short circuit"),
+            Choice("Light, state", "off", "at the set current", "dimmer than set", "off: short, no panel, or the panel needs too much voltage"),
             Amount("Servo current", "mA"), Tenths("Servo temperature", "°C"),
         ]),
         [88] = new("A", [Choice("State", "not fitted", "idle", "running", "stalled", "failed"), Amount("Duty", "%"), Amount("Speed", "rpm")]),

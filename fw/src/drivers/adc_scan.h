@@ -2,7 +2,7 @@
 // The ADC converts the three output currents and its reference in an endless scan, and DMA writes every scan into a
 // ring: a reader takes the mean of the ring, a fast check that of the newest scans. The slow channels, the Dew Probes
 // and the temperature sensor of the MCU, are read in short pauses of the scan, and so are the Dew
-// Channels while they are on.
+// Channels and pin 3 of the Flat Panel Port while they are on.
 #pragma once
 
 #include <cstdint>
@@ -37,6 +37,11 @@ bool read_peak_uv(std::uint8_t channel, std::int32_t& uv);
 // scan. From the interrupt of poll() only, after it has judged the currents of the scan. False if there is no value.
 constexpr int kDewChannels = 2;
 bool convert_dew(std::uint8_t channels, std::int32_t (&uv)[kDewChannels]);
+
+// The voltage behind the divider on pin 3 of the Flat Panel Port, converted once. Also from that interrupt only, and after
+// convert_dew(), so that both share one pause. The first call
+// after a break has no value yet.
+bool convert_light(std::int32_t& uv);
 
 // Dew Probe 1 or 2, not as a voltage but as a part of the reference VREF+: the mean, lowest and highest reading of the
 // last two pauses, a second apart. False before there were two.
