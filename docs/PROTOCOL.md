@@ -105,6 +105,20 @@ S,<state>,<error>,<flags>,<faults>#
 | 8 | temperature warning (inside air or motor driver) | | 17 | servo not answering or in error |
 | 9 | crystal not running | | | |
 
+### Status LEDs
+
+No command reads or sets them; the setting is `led.on` (FW-45).
+
+| Green | Red | Meaning |
+|---|---|---|
+| steady | off | running, a Host has identified the box |
+| 0.1 s every 2 s | off | running, no Host |
+| off | 0.1 s every 2 s | running from USB, no 12 V |
+| off | steady | `faults` is not 0, also while an output or the fan waits for its own retry |
+| off | 0.2 s on, 0.2 s off | safe mode, or flag 4 (EEPROM fault) |
+
+If several apply, the lowest row wins. With `led.on` = 0 only the last two rows are shown. The power LED is hard-wired. While settings are being stored the LEDs do not change, so a blink can last longer. If the I/O expander does not answer, the box tries again every 3 s and reports nothing. If the watchdog ends a run in safe mode, the LEDs stay dark until `:22#` or a power-on.
+
 ### Housekeeping (`:40#`)
 
 ```

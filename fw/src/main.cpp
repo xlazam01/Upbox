@@ -69,7 +69,8 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
     const std::uint32_t since = HAL_GetTick();
     while (!cdc_tx_idle() && HAL_GetTick() - since < 100) cdc_poll();
     HAL_Delay(20);  // the Host reads the answer before the port goes away
-    if (into == Restart::kBootloader) {
+    // A run without I2C has switched nothing on there, and its own reset made all pins inputs.
+    if (into == Restart::kBootloader && !upbox::boot::safe_mode_failed()) {
       if (safe_mode()) upbox::i2c::internal.start();
       upbox::expander::release_outputs();
     }
