@@ -307,7 +307,8 @@ public class LogTests
         Assert.Contains(Section(await report, ReportTexts.LogSection), l => l.Contains(": Reconnecting"));
 
         await Rig.Until(() => !rig.Shell.IsConnected, "the news");
-        Assert.Single(rig.Log.Lines, l => l.Contains(": Reconnecting") && l.Contains("stopped answering")); // not twice
+        string[] told = [.. rig.Log.Lines.Where(l => l.Contains(": Reconnecting")).Select(l => l[l.IndexOf(box.Address)..])];
+        Assert.Equal(told.Distinct(), told); // not twice. After a while there is another reason, which is news (#500)
     }
 
     /// <summary>Of Windows, or a DBusException on Linux. Nothing that the desktop throws may end the app.</summary>

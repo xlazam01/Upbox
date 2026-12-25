@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Net.NetworkInformation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -613,18 +614,18 @@ public class ProfileLoadTests
         Assert.Equal(["dew.1.offset", "mot.1.fitted", "mot.1.max", "mot.1.name", "po.2.name"], page.Comparison!.Rows.Select(r => r.Key).Order(StringComparer.Ordinal));
         Assert.Equal(("", ""), (page.Comparison.Missing, page.Comparison.Unknown));
 
-        // the cable is pulled in the middle
+        // the cable is pulled in the middle. The load waits until it is out, or it could be over before (#500)
         int settings = 0;
         rig.Link.Exchanged += t =>
         {
-            if (t.Command.StartsWith(":52") && ++settings == 20) other.Tell("unplug");
+            if (!t.Command.StartsWith(":52") || ++settings != 20) return;
+            other.Tell("unplug");
+            Protocol.Tests.Waiting.Until(() => !IsPluggedIn(other));
         };
-        other.Tell("delay 5"); // so that the load is not over before
         await Do(rig, page, page.Comparison.LoadText);
         Assert.StartsWith("Not loaded. The box keeps the Rig Profile it had.", page.Result);
-        other.Tell("delay 0");
+        await Rig.Until(() => !rig.Shell.IsConnected, "the loss"); // before "replug", which ends it (#500)
         other.Tell("replug");
-        await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
         await Rig.Until(() => rig.Shell.IsConnected, "the box again");
         Assert.Equal(before, (await rig.Link.Session!.ReadActiveProfileAsync()).Value);
 
@@ -652,4 +653,8 @@ public class ProfileLoadTests
         await Do(rig, page, Texts.Dismiss);
         Assert.Empty(page.Motors);
     }
+
+    /// <summary>The simulator closes the connection when its cable is pulled.</summary>
+    private static bool IsPluggedIn(Protocol.Tests.Simulator simulator) => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpConnections()
+        .Any(c => c.RemoteEndPoint.Port == new Uri(simulator.Address).Port && c.State == TcpState.Established);
 }
