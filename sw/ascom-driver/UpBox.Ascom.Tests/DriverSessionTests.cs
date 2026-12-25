@@ -220,6 +220,9 @@ public sealed class DriverSessionTests : IDisposable
         DriverSession session = Session();
         nina.CommandString(command, true);
         Eventually(() => traffic.Any(t => t.Command == command));
+
+        // The news comes after the traffic of the same look at the log. A command ends after that look, and after one of its own.
+        Assert.True((await session.ExecuteAsync(":33#")).IsDone);
         Assert.Equal(isNews ? 1 : 0, changedElsewhere);
         Assert.True((await session.ExecuteAsync(command)).IsDone);
         Assert.Equal(isNews ? 1 : 0, changedElsewhere);
