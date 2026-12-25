@@ -82,6 +82,13 @@ public class UpdateTests
             return text;
         }
 
+        /// <summary>For a text that the news from the box brings: the page hears it later than the connection knows it.</summary>
+        public async Task Shows(string text)
+        {
+            await ControlApp.Tests.Rig.Until(() => Page.Result == text, text, 30000);
+            CheckButtons();
+        }
+
         /// <summary>A text names a button exactly when it is there and works. For every way in which an update can end.</summary>
         public void CheckButtons()
         {
@@ -244,8 +251,7 @@ public class UpdateTests
         Func<string[]> waiting = bench.Flasher.Waiting;
         bench.Flasher.Waiting = () => [Other];
         await bench.Start();
-        await Rig.Until(() => bench.Page.CanTryAgain, "a second try");
-        Assert.Equal(UpdateTexts.NoBootloader(Serial), await bench.Result());
+        await bench.Shows(UpdateTexts.NoBootloader(Serial));
         Assert.Empty(bench.Flasher.Written);
 
         bench.Flasher.Waiting = waiting;
@@ -319,15 +325,12 @@ public class UpdateTests
         bench.Box.HangsUp = _ => false;
         bench.Flasher.Waiting = () => [Other];
         await bench.Start();
-        await Rig.Until(() => bench.Page.Result == UpdateTexts.Runs(Serial, "FW0.1.0"), "the box", 30000);
-        await bench.Result();
+        await bench.Shows(UpdateTexts.Runs(Serial, "FW0.1.0"));
 
         bench.Box.HangsUp = _ => true; // it went into its bootloader after all, only late
-        await Rig.Until(() => bench.Page.CanTryAgain, "a second try", 30000);
-        Assert.Equal(UpdateTexts.NoBootloader(Serial), await bench.Result());
+        await bench.Shows(UpdateTexts.NoBootloader(Serial));
         bench.Box.HangsUp = _ => false; // the user has switched it off and on
-        await Rig.Until(() => !bench.Page.CanTryAgain, "the box", 30000);
-        Assert.Equal(UpdateTexts.Runs(Serial, "FW0.1.0"), await bench.Result());
+        await bench.Shows(UpdateTexts.Runs(Serial, "FW0.1.0"));
 
         bench.Rig.Click(UpdateTexts.Update);
         Assert.Equal("", bench.Page.Result);
@@ -342,7 +345,7 @@ public class UpdateTests
         bench.Box.HangsUp = _ => false;
         bench.Flasher.Waiting = () => [Other];
         await bench.Start();
-        await Rig.Until(() => bench.Page.Result == UpdateTexts.Runs(Serial, "FW0.1.0"), "the box", 30000);
+        await bench.Shows(UpdateTexts.Runs(Serial, "FW0.1.0"));
         await bench.Rig.Link.Disconnect();
         Assert.Equal("", bench.Page.Result);
         Assert.False(bench.Page.CanTryAgain);
@@ -370,10 +373,9 @@ public class UpdateTests
         await bench.Start();
         Assert.Equal(UpdateTexts.NotBack(Serial), await bench.Result());
         bench.IsBack = true;
-        await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.1.0"), "the result", 30000);
+        await bench.Shows(UpdateTexts.Done("FW0.1.0", "FW0.1.0"));
         Assert.False(bench.Page.IsResultBad);
         Assert.Contains("same version", bench.Page.Result);
-        await bench.Result();
     }
 
     /// <summary>The start of the firmware can get lost, and then the box still waits in its bootloader.</summary>
@@ -393,8 +395,7 @@ public class UpdateTests
 
         bench.Flasher.Write = write;
         bench.Rig.Click(UpdateTexts.TryAgain);
-        await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.2.0"), "the result", 30000);
-        await bench.Result();
+        await bench.Shows(UpdateTexts.Done("FW0.1.0", "FW0.2.0"));
         Assert.Equal(2, bench.Flasher.Written.Count);
     }
 
@@ -409,8 +410,7 @@ public class UpdateTests
         bench.Rig.Click(UpdateTexts.TryAgain);
         Assert.Equal(UpdateTexts.NotBack(Serial), await bench.Result());
         bench.IsBack = true;
-        await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.1.0"), "the result", 30000);
-        await bench.Result();
+        await bench.Shows(UpdateTexts.Done("FW0.1.0", "FW0.1.0"));
         Assert.Single(bench.Flasher.Written);
     }
 
