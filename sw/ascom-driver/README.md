@@ -36,17 +36,35 @@ The settings are read from the box at each connecting. All members other than th
 
 ### Switch
 
-One on/off switch per Power Output. Switch 0 is Power Output 1, the Host Output, and the numbers never change.
+One on/off switch per Power Output, and the current of each. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
+
+| Number | Switch | Range | Access |
+|---|---|---|---|
+| 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected |
+| 3 to 9 | Kept for dew ([#367](https://github.com/xlazam01/Upbox/issues/367)) and the input ([#368](https://github.com/xlazam01/Upbox/issues/368)). ASCOM allows no gap, so they are listed as "... (not in this version)" and are always 0 | 0 to 1 | read |
+| 10, 11, 12 | Current of Power Output 1, 2, 3 | -1 to 40 A, step 0.01 A | read |
+
+**The currents** come from the poll of `:60#`, about once a second:
+
+| The output | Current |
+|---|---|
+| is on | the measured one |
+| is off, latched or without 12 V | 0 |
+| is on, but the box does not know its current | -1. An error would leave the last value standing in NINA |
+
+The name is that of the output with "current", for example "Camera current". The description has the unit and the meaning of -1, because NINA shows no unit. `GetSwitch` is true above 0 A.
+
+The members, for a Power Output if not said otherwise:
 
 | Member | Meaning |
 |---|---|
 | `GetSwitchName` | `po.n.name` from the box, or "Host Output" / "Power Output n" while it is empty. It cannot be set here |
-| `CanWrite`, `CanAsync` | false for a protected output (`po.n.protect`), and while the protection is not known |
+| `CanWrite`, `CanAsync` | false for a reading, for a protected output (`po.n.protect`), and while the protection is not known |
 | `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and whether it is protected |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
-| `CancelAsync`, `SetSwitchName`, writing a protected output | `MethodNotImplementedException` |
+| `CancelAsync`, `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
