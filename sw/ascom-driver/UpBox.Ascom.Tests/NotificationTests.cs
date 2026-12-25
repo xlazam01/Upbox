@@ -31,7 +31,7 @@ public sealed class NotificationTests : IDisposable
         fake.Answers[":61,2,1#"] = fake.Answers[":62,2#"] = "OK";
         shared = Box(_ =>
         {
-            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 20));
+            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
