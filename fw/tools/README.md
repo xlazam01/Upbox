@@ -33,7 +33,7 @@ dfu-util -d 0483:df11 -S <serial> -a 0 -s 0x08000000:leave -D fw/.pio/build/g0b1
 
 `<serial>` is the one `:32#` reports; the ROM bootloader has the same. The Power Outputs return to their last state after the update.
 
-To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b1_hang` the same way. Its main loop hangs 20 s after a start, once: the box then restarts in safe mode (`:46#` has bit 5 of `reset_flags`). Flash the normal image again afterwards.
+To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b1_hang` the same way. Its main loop hangs 20 s after a start, once: the box then restarts in safe mode (`:46#` has bit 5 of `reset_flags`). With `g0b1_hang_safe` it hangs 20 s after every start: from the second hang on, safe mode does not use the I²C bus and the status LEDs stay dark. Flash the normal image again afterwards.
 
 `pio run -d fw -e g0b1_scanrate` measures how often the ADC samples every channel: some seconds after a start, `:32#` has the scans per second and the number of scan restarts behind the firmware version (`FW0.1.0+10868.0`). Any restart is a fault. The scans are counted against the crystal.
 

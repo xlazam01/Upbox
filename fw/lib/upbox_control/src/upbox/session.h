@@ -64,6 +64,9 @@ class Session {
   void feed(std::uint8_t byte);
   void poll(std::uint32_t now_ms);
 
+  bool identified() const { return identified_; }  // also after the cable went
+  std::uint32_t faults() const;                    // of `:33#`: what is latched off or in a fault
+
  private:
   using Error = protocol::Error;
 
