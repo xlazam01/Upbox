@@ -334,7 +334,7 @@ public class SettingsTests
         {
             Type(rig, page, "po.2.name", "Guider");
             Type(rig, page, "po.3.name", "Hub");
-            box.Silent = true;
+            box.Swallows = c => box.Silent |= c == ":52,po.2.name,Guider#"; // not before: the app could notice the loss first and send nothing (#500)
             rig.Click("Apply 2 changes");
             await Rig.Until(() => page.Result != "", "the result");
             Assert.True(page.IsResultBad);
