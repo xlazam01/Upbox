@@ -659,29 +659,31 @@ public sealed class SwitchTests : IDisposable
         Assert.True(device.GetSwitch(1));
     }
 
+    /// <summary>
+    /// The time stands still while the other program works, so the switching cannot end before it: what it asks for comes
+    /// back only if it does not wait for that. A limit in real time failed on a busy PC.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void Without_steady_12_V_switching_on_fails_and_the_others_do_not_wait(bool stays)
     {
         fake.Answers[":30#"] = "OK";
-        ISwitchV3 device = Connected(), other = Connected();
-        AfterSwitchingOn(ms => stays ? 4 : Flicker(ms));
+        long time = 0, step = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, Interlocked.Read(ref step))), other = Connected();
+        AfterSwitchingOn(ms => stays ? 4 : Flicker(ms), () => Interlocked.Read(ref time));
 
         device.SetAsync(1, true);
-        var waited = System.Diagnostics.Stopwatch.StartNew();
-        while (waited.ElapsedMilliseconds < 1000)
+        for (int i = 0; i < 20; i++)
         {
-            var call = System.Diagnostics.Stopwatch.StartNew();
             other.GetSwitch(1);
             Assert.False(device.StateChangeComplete(1));
             Assert.Contains("Done", other.Action("UpBox:HaltAll", ""));
-            Assert.InRange(call.ElapsedMilliseconds, 0, 300);
-            Thread.Sleep(50);
         }
 
+        Interlocked.Exchange(ref step, 5);
         Exception? error = null;
-        Assert.True(SpinWait.SpinUntil(() => (error = Record.Exception(() => device.StateChangeComplete(1))) != null, 8000));
+        Assert.True(SpinWait.SpinUntil(() => (error = Record.Exception(() => device.StateChangeComplete(1))) != null, 60000));
         Assert.Contains("12 V is not steady", Assert.IsType<ASCOM.InvalidOperationException>(error).Message);
         Assert.Equal([":61,2,1#"], SwitchingAndClearing);
     }
