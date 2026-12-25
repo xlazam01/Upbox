@@ -27,7 +27,14 @@ public sealed partial class UpdateViewModel : Page
     /// <param name="Target">Its key is the serial number of the box.</param>
     /// <param name="Before">The firmware version.</param>
     /// <param name="IsThroughDriver">The box was connected through the ASCOM driver, which others may want to use again.</param>
-    private sealed record Job(BoxTarget Target, string Before, byte[] Firmware, bool IsThroughDriver);
+    private sealed record Job(BoxTarget Target, string Before, byte[] Firmware, bool IsThroughDriver)
+    {
+        /// <summary>The old firmware is gone.</summary>
+        public bool IsBegun { get; set; }
+
+        /// <summary>The new firmware is in the box, but the box has not answered with it.</summary>
+        public bool IsWritten { get; set; }
+    }
 
     private readonly BoxConnection connection;
     private readonly Log log;
@@ -39,8 +46,10 @@ public sealed partial class UpdateViewModel : Page
     private string? checkedFor; // the model that content was checked for
     private Job? asked;
     private Job? current; // the last one that was begun
-    private Job? unfinished; // its box waits in the bootloader
-    private BoxIdentity? old; // from before the box went into its bootloader
+    private Job? unfinished; // its box waits in the bootloader. It stays until the update has ended or the box runs, also when the user disconnects
+    private string failure = ""; // why it is unfinished
+    private bool isRunsShown; // its box answers after all
+    private BoxIdentity? old; // from before the box went into its bootloader. Null if the box did not get there
     private int round; // only the latest one may still tell its result
 
     public UpdateViewModel(BoxConnection connection, Log log, Preferences preferences, IFlasher flasher, Func<Task<SourceFile?>> askForFile, UpdateTiming timing)
@@ -103,28 +112,56 @@ public sealed partial class UpdateViewModel : Page
     [ObservableProperty]
     public partial string LastStart { get; private set; } = "";
 
-    public bool CanTryAgain => !IsRunning && unfinished != null && connection.Target == unfinished.Target && connection.Snapshot is not { IsConnected: true };
+    public bool CanTryAgain => !IsRunning && IsUnfinished;
 
-    private bool CanChoose => !IsRunning;
+    /// <summary>"Try again" writes the same file to the same box, so nothing else can be chosen until then.</summary>
+    private bool CanChoose => !IsRunning && !IsUnfinished;
 
-    private bool CanUpdate => !IsRunning && content != null && FileText != "" && !IsFileBad && Question == "" && connection is { Target.IsSimulator: false, Snapshot.IsConnected: true };
+    private bool IsUnfinished => unfinished != null && !IsAnswering(unfinished);
+
+    private bool CanUpdate => !IsRunning && !IsUnfinished && content != null && FileText != "" && !IsFileBad && Question == "" && connection is { Target.IsSimulator: false, Snapshot.IsConnected: true };
 
     private bool CanConfirm => IsDirect;
 
     public override void Closed() => Cancel();
 
+    /// <summary>The box runs a firmware. The loss of the box is noticed late, so what was known before its bootloader does not count.</summary>
+    private bool IsAnswering(Job job) =>
+        connection.Target == job.Target && connection.Snapshot is { IsConnected: true, Identity: { } identity } && !ReferenceEquals(identity, old);
+
     private void Refresh()
     {
+        TellUnfinished();
         BoxIdentity? box = connection.Snapshot is { IsConnected: true } now ? now.Identity : null;
-        BoxText = connection.Target is { IsSimulator: true } ? UpdateTexts.NotASimulator : box != null ? Texts.Serial(box.Serial) + ". " + Texts.Firmware(box) + "."
+        bool isAway = IsRunning || (unfinished != null && (connection.Target == null || (connection.Target == unfinished.Target && !IsAnswering(unfinished))));
+        BoxText = isAway ? UpdateTexts.Updating(current!.Target.Key, current.Before) : connection.Target is { IsSimulator: true } ? UpdateTexts.NotASimulator : box != null ? Texts.Serial(box.Serial) + ". " + Texts.Firmware(box) + "."
             : current != null && current.Target == connection.Target ? UpdateTexts.Updating(current.Target.Key, current.Before) : UpdateTexts.NeedsABox;
         if (Question != "" && (box == null || connection.Target != asked!.Target)) Cancel(); // it was about another box
         if (content != null && !IsRunning && checkedFor != box?.Model) Check(box?.Model);
         Tell();
     }
 
+    /// <summary>Keeps the text and the buttons in step when the box answers after all, or is lost again.</summary>
+    private void TellUnfinished()
+    {
+        if (IsRunning || unfinished is not { IsWritten: false } job) return; // a written one is still looked for
+        if (IsAnswering(job))
+        {
+            string text = UpdateTexts.Runs(job.Target.Key, connection.Snapshot!.Identity!.Firmware);
+            if (Result != text) Show(text, bad: true);
+            isRunsShown = true;
+        }
+        else if (isRunsShown)
+        {
+            isRunsShown = false;
+            if (connection.Target != job.Target) unfinished = null; // the user has left a box that runs
+            Show(unfinished == null ? "" : failure, bad: true);
+        }
+    }
+
     private void Tell()
     {
+        ChooseFileCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanTryAgain));
         UpdateCommand.NotifyCanExecuteChanged();
         TryAgainCommand.NotifyCanExecuteChanged();
@@ -151,7 +188,7 @@ public sealed partial class UpdateViewModel : Page
             return;
         }
 
-        if (file == null || IsRunning) return;
+        if (file == null || !CanChoose) return;
         Cancel();
         (content, FileName) = (null, file.Name);
         try
@@ -178,6 +215,7 @@ public sealed partial class UpdateViewModel : Page
     private void Update()
     {
         BoxSnapshot now = connection.Snapshot!;
+        (unfinished, isRunsShown) = (null, false); // the box runs
         Show("", bad: false);
         if (connection.IsShared || now.Driver is { IsSetupOpen: true })
         {
@@ -207,27 +245,35 @@ public sealed partial class UpdateViewModel : Page
         await RunAsync(job, isWaiting: false);
     }
 
-    [RelayCommand(CanExecute = nameof(CanTryAgain))]
+    /// <remarks>An earlier try can still be looking for its box; it ends when a new one begins.</remarks>
+    [RelayCommand(CanExecute = nameof(CanTryAgain), AllowConcurrentExecutions = true)]
     private async Task TryAgainAsync()
     {
-        if (unfinished is { } job) await RunAsync(job, isWaiting: true);
+        if (unfinished is not { } job) return;
+        if (connection.Target != job.Target || !connection.IsWanted) connection.Connect(job.Target); // for the check at the end
+        await RunAsync(job, isWaiting: true);
     }
 
     /// <param name="isWaiting">The box is in its bootloader already.</param>
     private async Task RunAsync(Job job, bool isWaiting)
     {
         int mine = ++round;
-        (IsRunning, IsWriting, Percent, current, unfinished) = (true, true, 0, job, null);
+        (IsRunning, IsWriting, Percent, current, unfinished, old) = (true, true, 0, job, null, null);
         Show("", bad: false);
+        Refresh();
         try
         {
             if (await WriteAsync(job, isWaiting)) await CheckBoxAsync(job, mine);
         }
-        catch (FlasherException e) { Show(e.Message, bad: true); }
+        catch (FlasherException e)
+        {
+            if (unfinished != null) unfinished.IsWritten = false; // nobody looks for it now
+            Fail(unfinished == null ? e.Message : e.Message + " " + UpdateTexts.StillWaits);
+        }
         finally
         {
             if (mine == round) (IsRunning, IsWriting, Step) = (false, false, "");
-            Tell();
+            Refresh();
         }
     }
 
@@ -258,22 +304,18 @@ public sealed partial class UpdateViewModel : Page
         Step = UpdateTexts.Looking;
         if (await FindAsync(job.Target.Key) is not { } serial)
         {
-            Show(UpdateTexts.NoBootloader, bad: true);
+            if (job.IsWritten) return true; // it may have started since then
+            Fail(job.IsBegun ? UpdateTexts.NoBootloaderAgain(job.Target.Key) : UpdateTexts.NoBootloader(job.Target.Key));
             return false;
         }
 
-        old = connection.Snapshot?.Identity;
+        old = connection.Target == job.Target ? connection.Snapshot?.Identity : null;
         Step = UpdateTexts.Writing;
+        (job.IsBegun, job.IsWritten) = (true, false);
         bool isWritten = await flasher.WriteAsync(serial, job.Firmware, new Progress<int>(p => Percent = Math.Max(Percent, p)));
-        IsWriting = false;
-        if (!isWritten)
-        {
-            Show(UpdateTexts.NotWritten, bad: true);
-            return false;
-        }
-
-        unfinished = null;
-        return true;
+        if (isWritten) job.IsWritten = true;
+        else Fail(UpdateTexts.NotWritten(job.Target.Key));
+        return isWritten;
     }
 
     /// <summary>The serial number as the bootloader spells it. Null if it did not appear.</summary>
@@ -290,41 +332,47 @@ public sealed partial class UpdateViewModel : Page
 
     private async Task CheckBoxAsync(Job job, int mine)
     {
-        Step = UpdateTexts.Waiting;
+        (IsWriting, Step, unfinished) = (false, UpdateTexts.Waiting, null);
         var waited = Stopwatch.StartNew();
         BoxIdentity box;
         while (true)
         {
-            if (connection.Target != job.Target)
+            if (IsRunning && connection.Target != job.Target)
             {
-                if (mine == round) Show(UpdateTexts.Left, bad: true);
+                Show(UpdateTexts.Left, bad: true);
                 return;
             }
 
-            // the box was in its bootloader since then, so another object means that the new firmware has answered
-            if (connection.Snapshot is { IsConnected: true, Identity: { } identity } && !ReferenceEquals(identity, old))
+            if (IsAnswering(job)) // the box was in its bootloader since then, so this is the new firmware
             {
-                box = identity;
+                box = connection.Snapshot!.Identity!;
                 break;
             }
 
             if (IsRunning && waited.Elapsed > timing.Back)
             {
-                Show(UpdateTexts.NotBack, bad: true);
-                (IsRunning, Step) = (false, ""); // and go on looking
-                Tell();
+                unfinished = job; // it may still be in its bootloader
+                Fail(UpdateTexts.NotBack(job.Target.Key));
+                (IsRunning, Step) = (false, ""); // and go on looking, also when the user disconnects and connects again
+                Refresh();
             }
 
             await Task.Delay(timing.Pause);
             if (mine != round) return;
         }
 
-        Step = UpdateTexts.Checking;
+        (IsRunning, Step, unfinished) = (true, UpdateTexts.Checking, null);
+        Refresh();
         ResetInfo? info = null;
-        for (int i = 0; i < 3 && info == null && connection is { Session: { } session, Snapshot.IsConnected: true }; i++)
-            info = (await session.ReadResetInfoAsync()).Value;
+        BoxStatus? status = null;
+        for (int i = 0; i < 3 && (info == null || status == null) && connection is { Session: { } session, Snapshot.IsConnected: true }; i++)
+        {
+            info ??= (await session.ReadResetInfoAsync()).Value;
+            status ??= (await session.ReadStatusAsync()).Value; // the snapshot has none yet when the box has just come back
+        }
+
         if (mine != round) return;
-        bool? isSafeMode = connection.Snapshot?.Get(Polls.Status)?.Value?.Flags.HasFlag(BoxFlags.SafeMode) == true ? true : info?.SafeMode;
+        bool? isSafeMode = status?.Flags.HasFlag(BoxFlags.SafeMode) == true ? true : info?.SafeMode;
         LastStart = info == null ? "" : UpdateTexts.LastStart(info);
         Show(isSafeMode switch
         {
@@ -333,6 +381,12 @@ public sealed partial class UpdateViewModel : Page
             null => UpdateTexts.NotChecked(job.Before, box.Firmware),
         }, bad: isSafeMode != false);
         if (job.IsThroughDriver && connection.Target == job.Target) connection.Connect(job.Target); // for the update the app had left it
+    }
+
+    private void Fail(string text)
+    {
+        failure = text;
+        Show(text, bad: true);
     }
 
     private void Show(string text, bool bad)

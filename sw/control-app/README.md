@@ -94,7 +94,8 @@ The page **Firmware** writes a firmware file (`.bin`) to the connected box and c
 - The app shows the version before and after. It cannot tell beforehand which version a file has.
 - A box that is in safe mode after the update counts as a failed update.
 - The window cannot be closed while the firmware is written.
-- If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app.
+- If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app, also after *Disconnect*. Until then, no other file or box can be updated.
+- If the firmware was written but the box does not come back, disconnect 12 V and USB from the box, then connect them again.
 - After an update that ended without the check, the app stays on USB until you click *Connect*.
 
 Firmware is written with dfu-util 0.11 (GPL-2.0-or-later), which uses libusb (LGPL-2.1-or-later). Both are separate, unchanged programs; their licences and source are part of the release. A build from source does not have them on Windows: use `--dfu-util`.

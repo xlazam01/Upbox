@@ -38,15 +38,31 @@ public static class UpdateTexts
     public const string Checking = "Checking the box.";
 
     public const string Moves = "Something moves, so the update did not start and nothing was changed. Choose \"" + Texts.StopAll + "\" or wait, then try again.";
-    public const string NoBootloader = "This computer did not find the bootloader of the box. Nothing was written. Choose \"" + TryAgain +
-        "\" to look again, or switch the box off and on: it starts with its old firmware.";
-    public const string NotWritten = "The update failed. The firmware was not written completely. Leave the box connected and switched on, and choose \"" + TryAgain + "\".";
-    public const string NotBack = "The firmware was written, but the box has not come back. Unplug its USB cable and plug it in again. This page tells the result as soon as the box is there.";
+    public const string StillWaits = "The box still waits in its bootloader. Leave it connected and switched on, and choose \"" + TryAgain + "\" after that.";
     public const string Left = "The firmware was written, but not checked, because the app was disconnected from the box. The page " + StatusTexts.Page + " tells whether the box is in safe mode.";
 
     public const string NoDfuUtil = "The program dfu-util, which writes the firmware, does not start. Install the app again.";
     public const string NoTemporaryFile = "The firmware could not be copied to the folder for temporary files. Check that the disk is not full.";
     public const string CannotClose = "The firmware is being written. Closing the app now could leave the box without working firmware.";
+
+    // These stay on the page when another box is connected, so they name theirs.
+
+    public static string NoBootloader(string serial) => "This computer did not find the bootloader of the box with serial number " + serial + ". Nothing was written. Choose \"" + TryAgain +
+        "\" to look again, or disconnect 12 V and USB from the box and connect them again: it then starts with its old firmware.";
+
+    /// <summary>After a write has begun, so the old firmware is gone.</summary>
+    public static string NoBootloaderAgain(string serial) => "This computer did not find the bootloader of the box with serial number " + serial +
+        ". Its firmware is not complete. Check its USB cable, leave it switched on, and choose \"" + TryAgain + "\".";
+
+    public static string NotWritten(string serial) => "The update of the box with serial number " + serial +
+        " failed. The firmware was not written completely. Leave the box connected and switched on, and choose \"" + TryAgain + "\".";
+
+    public static string NotBack(string serial) => "The firmware was written, but the box with serial number " + serial +
+        " has not come back. Disconnect 12 V and USB from the box, then connect them again. This page tells the result as soon as the app is connected to the box. If it does not come back, choose \"" +
+        TryAgain + "\" to write the firmware once more.";
+
+    /// <summary>The box answers although the update has not ended well.</summary>
+    public static string Runs(string serial, string firmware) => "The update was not completed. The box with serial number " + serial + " runs " + firmware + ". Choose \"" + Update + "\" to start again.";
 
     public static string Updating(string serial, string firmware) => Texts.Serial(serial) + ". Before the update: " + firmware + ".";
 

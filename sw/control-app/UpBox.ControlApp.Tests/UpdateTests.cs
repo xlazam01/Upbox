@@ -77,7 +77,19 @@ public class UpdateTests
         public async Task<string> Result()
         {
             await ControlApp.Tests.Rig.Until(() => !Page.IsRunning && Page.Result != "", "the result", 30000);
-            return Page.Result;
+            string text = Page.Result;
+            CheckButtons();
+            return text;
+        }
+
+        /// <summary>A text names a button exactly when it is there and works. For every way in which an update can end.</summary>
+        public void CheckButtons()
+        {
+            Rig.Window.UpdateLayout();
+            bool Works(string button) => Rig.Window.GetVisualDescendants().OfType<Button>().Any(b => b.Content as string == button && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+            Assert.True(Page.Result.Contains('"' + UpdateTexts.TryAgain + '"') == Works(UpdateTexts.TryAgain), "Try again: " + Page.Result);
+            if (Page.Result.Contains('"' + UpdateTexts.Update + '"')) Assert.True(Works(UpdateTexts.Update), "Update firmware: " + Page.Result);
+            Assert.False(Works(UpdateTexts.TryAgain) && Works(UpdateTexts.ChooseFile), "another file could be chosen, but the old one would be written");
         }
 
         public async ValueTask DisposeAsync()
@@ -143,6 +155,7 @@ public class UpdateTests
     {
         await using var bench = new Bench();
         bench.Box.Answers[":33#"] = status;
+        await Rig.Until(() => bench.Rig.Link.Snapshot?.Get(Polls.Status)?.Value != null, "the status");
         await bench.Ask();
         Assert.Equal(warning, bench.Page.UnsavedWarning);
     }
@@ -231,11 +244,11 @@ public class UpdateTests
         Func<string[]> waiting = bench.Flasher.Waiting;
         bench.Flasher.Waiting = () => [Other];
         await bench.Start();
-        Assert.Equal(UpdateTexts.NoBootloader, await bench.Result());
+        await Rig.Until(() => bench.Page.CanTryAgain, "a second try");
+        Assert.Equal(UpdateTexts.NoBootloader(Serial), await bench.Result());
         Assert.Empty(bench.Flasher.Written);
 
         bench.Flasher.Waiting = waiting;
-        await Rig.Until(() => bench.Page.CanTryAgain, "a second try");
         bench.Rig.Click(UpdateTexts.TryAgain);
         Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
         Assert.Equal([":31#"], bench.Changes); // sent once
@@ -248,13 +261,105 @@ public class UpdateTests
         Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
         bench.Flasher.Write = (_, _) => Task.FromResult(false);
         await bench.Start();
-        Assert.Equal(UpdateTexts.NotWritten, await bench.Result());
+        Assert.Equal(UpdateTexts.NotWritten(Serial), await bench.Result());
 
         bench.Flasher.Write = write;
-        await Rig.Until(() => bench.Page.CanTryAgain, "a second try");
         bench.Rig.Click(UpdateTexts.TryAgain);
         Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
         Assert.False(bench.Page.CanTryAgain);
+    }
+
+    /// <summary>A box in its bootloader has no serial port, so after this it is not in the list of boxes either.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_failed_write_can_be_repeated_after_the_user_has_disconnected(bool isOtherConnected)
+    {
+        using var other = new ScriptedBox { Answers = { [":32#"] = "UPBOX,BASE1,FW0.1.0,1," + Other + ",0" } };
+        string own = "";
+        await using var bench = new Bench(open: target => BoxSession.ForSimulator(target.Key == Other ? other.Address : own), makeDriver: address => own = address);
+        Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
+        bench.Flasher.Write = (_, _) => Task.FromResult(false);
+        await bench.Start();
+        await bench.Result();
+        await bench.Rig.Link.Disconnect();
+        if (isOtherConnected)
+        {
+            bench.Rig.Link.Connect(BoxTarget.Usb(Other));
+            await bench.Rig.UntilConnected();
+        }
+
+        Assert.Equal(UpdateTexts.NotWritten(Serial), await bench.Result()); // it names its box
+        Assert.False(bench.Page.UpdateCommand.CanExecute(null));
+
+        bench.Flasher.Write = write;
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
+        Assert.Equal([":31#"], bench.Changes);
+        Assert.DoesNotContain(":31#", other.Received);
+        Assert.All(bench.Flasher.Written, w => Assert.Equal(Serial.ToLowerInvariant(), w.Serial));
+    }
+
+    [AvaloniaFact]
+    public async Task A_box_without_firmware_is_not_said_to_have_its_old_one()
+    {
+        await using var bench = new Bench();
+        bench.Flasher.Write = (_, _) => Task.FromResult(false);
+        await bench.Start();
+        await bench.Result();
+        bench.Flasher.Waiting = () => [];
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.NoBootloaderAgain(Serial), await bench.Result());
+    }
+
+    [AvaloniaFact]
+    public async Task A_box_that_goes_on_with_its_firmware_can_be_updated_again()
+    {
+        await using var bench = new Bench();
+        bench.Box.HangsUp = _ => false;
+        bench.Flasher.Waiting = () => [Other];
+        await bench.Start();
+        await Rig.Until(() => bench.Page.Result == UpdateTexts.Runs(Serial, "FW0.1.0"), "the box", 30000);
+        await bench.Result();
+
+        bench.Box.HangsUp = _ => true; // it went into its bootloader after all, only late
+        await Rig.Until(() => bench.Page.CanTryAgain, "a second try", 30000);
+        Assert.Equal(UpdateTexts.NoBootloader(Serial), await bench.Result());
+        bench.Box.HangsUp = _ => false; // the user has switched it off and on
+        await Rig.Until(() => !bench.Page.CanTryAgain, "the box", 30000);
+        Assert.Equal(UpdateTexts.Runs(Serial, "FW0.1.0"), await bench.Result());
+
+        bench.Rig.Click(UpdateTexts.Update);
+        Assert.Equal("", bench.Page.Result);
+        Assert.NotEqual("", bench.Page.Question);
+        Assert.Empty(bench.Flasher.Written);
+    }
+
+    [AvaloniaFact]
+    public async Task Nothing_is_left_to_repeat_after_the_user_has_left_a_box_that_runs()
+    {
+        await using var bench = new Bench();
+        bench.Box.HangsUp = _ => false;
+        bench.Flasher.Waiting = () => [Other];
+        await bench.Start();
+        await Rig.Until(() => bench.Page.Result == UpdateTexts.Runs(Serial, "FW0.1.0"), "the box", 30000);
+        await bench.Rig.Link.Disconnect();
+        Assert.Equal("", bench.Page.Result);
+        Assert.False(bench.Page.CanTryAgain);
+        Assert.True(bench.Page.ChooseFileCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task A_problem_with_the_computer_while_the_box_waits_can_be_repeated()
+    {
+        await using var bench = new Bench();
+        Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
+        bench.Flasher.Write = (_, _) => throw new FlasherException(UpdateTexts.NoTemporaryFile);
+        await bench.Start();
+        Assert.Equal(UpdateTexts.NoTemporaryFile + " " + UpdateTexts.StillWaits, await bench.Result());
+        bench.Flasher.Write = write;
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
     }
 
     [AvaloniaFact]
@@ -263,11 +368,69 @@ public class UpdateTests
         await using var bench = new Bench(timing: Quick with { Back = TimeSpan.FromMilliseconds(100) });
         bench.Flasher.Write = (_, _) => Task.FromResult(true);
         await bench.Start();
-        Assert.Equal(UpdateTexts.NotBack, await bench.Result());
+        Assert.Equal(UpdateTexts.NotBack(Serial), await bench.Result());
         bench.IsBack = true;
         await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.1.0"), "the result", 30000);
         Assert.False(bench.Page.IsResultBad);
         Assert.Contains("same version", bench.Page.Result);
+        await bench.Result();
+    }
+
+    /// <summary>The start of the firmware can get lost, and then the box still waits in its bootloader.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_box_that_does_not_come_back_can_be_written_once_more(bool isDisconnected)
+    {
+        await using var bench = new Bench(timing: Quick with { Back = TimeSpan.FromMilliseconds(100) });
+        Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
+        bench.Flasher.Write = (_, _) => Task.FromResult(true);
+        await bench.Start();
+        await bench.Result();
+        if (isDisconnected) await bench.Rig.Link.Disconnect();
+        await Task.Delay(100); // the page goes on looking
+        Assert.Equal(UpdateTexts.NotBack(Serial), await bench.Result());
+
+        bench.Flasher.Write = write;
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.2.0"), "the result", 30000);
+        await bench.Result();
+        Assert.Equal(2, bench.Flasher.Written.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task A_written_box_that_has_left_its_bootloader_is_checked_and_not_written_again()
+    {
+        await using var bench = new Bench(timing: Quick with { Back = TimeSpan.FromMilliseconds(100) });
+        bench.Flasher.Write = (_, _) => Task.FromResult(true);
+        await bench.Start();
+        await bench.Result();
+        bench.Flasher.Waiting = () => [];
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.NotBack(Serial), await bench.Result());
+        bench.IsBack = true;
+        await Rig.Until(() => bench.Page.Result == UpdateTexts.Done("FW0.1.0", "FW0.1.0"), "the result", 30000);
+        await bench.Result();
+        Assert.Single(bench.Flasher.Written);
+    }
+
+    /// <summary>The page hears late that the box has gone. Until then it must not show the old firmware as the one that runs.</summary>
+    [AvaloniaFact]
+    public async Task The_old_firmware_is_not_shown_as_running_while_the_new_one_is_written()
+    {
+        await using var bench = new Bench();
+        var shown = new List<string>();
+        await bench.Ask();
+        bench.Page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(UpdateViewModel.Step) or nameof(UpdateViewModel.BoxText) or nameof(UpdateViewModel.Result)) shown.Add(bench.Page.BoxText);
+        };
+        bench.Flasher.Write = (_, _) => Task.FromResult(false);
+        bench.Page.IsDirect = true;
+        bench.Rig.Click(UpdateTexts.UpdateNow);
+        Assert.Equal(UpdateTexts.NotWritten(Serial), await bench.Result());
+        Assert.All(shown, text => Assert.Equal(UpdateTexts.Updating(Serial, "FW0.1.0"), text));
+        Assert.NotEmpty(shown);
     }
 
     [AvaloniaFact]
