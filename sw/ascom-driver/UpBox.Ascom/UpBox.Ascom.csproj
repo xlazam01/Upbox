@@ -6,6 +6,8 @@
     <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x86</PlatformTarget>
     <AssemblyName>UpBox.Ascom.Server</AssemblyName>
+    <!-- the name that Windows shows for the program, for example with its notifications -->
+    <AssemblyTitle>UpBox ASCOM Driver</AssemblyTitle>
     <Version>0.1.0</Version>
     <LangVersion>12</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>

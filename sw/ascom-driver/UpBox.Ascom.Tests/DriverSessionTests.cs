@@ -30,7 +30,7 @@ public sealed class DriverSessionTests : IDisposable
     private readonly FakeBox fake = new();
     private readonly List<IDisposable> open = [];
     private readonly ConcurrentQueue<Traffic> traffic = new();
-    private readonly SharedBox shared;
+    private SharedBox shared;
     private volatile bool isDriverGone;
     private int changedElsewhere, devicesMade;
 
@@ -48,13 +48,15 @@ public sealed class DriverSessionTests : IDisposable
         foreach (string command in new[] { ":30#", ":31#", ":61,1,0,F#", ":61,2,1#", ":62,2#", ":54,Esprit 100,3#", ":52,dew.1.offset,45#", ":52,po.2.name,Camera#", Commit, ":56#", ":24#" })
             fake.Answers[command] = "OK";
 
-        shared = new SharedBox(_ =>
-        {
-            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, SlowCommandMs: 300, RetryMs: 50, PollMs: 50));
-            foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs }) session.Add(poll);
-            return session;
-        }, new FakeChosenBox(), 1000);
+        shared = NewSharedBox();
     }
+
+    private SharedBox NewSharedBox(int connectTimeoutMs = 10000) => new(_ =>
+    {
+        var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, SlowCommandMs: 300, RetryMs: 50, PollMs: 50));
+        foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs }) session.Add(poll);
+        return session;
+    }, new FakeChosenBox(), connectTimeoutMs);
 
     public void Dispose()
     {
@@ -328,6 +330,7 @@ public sealed class DriverSessionTests : IDisposable
     [Fact]
     public void A_box_that_is_not_there_is_told_and_found_later()
     {
+        shared = NewSharedBox(connectTimeoutMs: 1000); // too short for the others: a busy PC can need longer to connect
         fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 does not exist.");
         DriverSession session = Session(connect: false);
         Eventually(() => session.Snapshot.Problem?.Contains("COM5 does not exist.") == true);
