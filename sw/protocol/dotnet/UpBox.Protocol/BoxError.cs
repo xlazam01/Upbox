@@ -5,6 +5,7 @@ namespace UpBox.Protocol;
 /// <summary>The error codes of the box (PROTOCOL section 8) as sentences that say what to do (HS-10).</summary>
 public static class BoxError
 {
+    public const int Busy = 8;
     public const int UnknownCommand = 10;
     public const int NotIdentified = 16;
     public const int Protected = 18;

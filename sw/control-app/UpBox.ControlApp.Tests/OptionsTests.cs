@@ -12,6 +12,7 @@ public class OptionsTests
         Assert.Equal(new Options(), Options.Parse([]));
         Assert.Equal(new Options(BoxTarget.Usb("206B35645830"), "status"), Options.Parse(["--box", "206b35645830", "--page", "status"]));
         Assert.Equal(new Options(BoxTarget.Simulator("tcp://127.0.0.1:8732")), Options.Parse(["--address", "tcp://127.0.0.1:8732"]));
+        Assert.Equal(new Options(DfuUtil: "tools/dfu-util.exe"), Options.Parse(["--dfu-util", "tools/dfu-util.exe"]));
     }
 
     [Theory]
