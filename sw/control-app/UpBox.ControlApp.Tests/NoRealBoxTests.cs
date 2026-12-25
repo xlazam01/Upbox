@@ -26,6 +26,7 @@ public partial class NoRealBoxTests
         ("LinkTests.cs", "new SerialLink(\"COM0\")"), // not opened
         ("LinkTests.cs", "SerialLink.FaultOf("), // no link
         ("SimulatorTests.cs", "Link.To(simulator.Address)"),
+        ("Waiting.cs", "new BoxSession(simulator.Address, null, () => [], Link.To,"),
         ("RegisteredDriverTests.cs", "new AscomDriver()"), // after the check that the driver is set to a simulator
         ("RegisteredDriverTests.cs", "open: Route.Open)"),
     ];

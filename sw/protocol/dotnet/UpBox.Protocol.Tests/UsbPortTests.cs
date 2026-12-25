@@ -74,17 +74,27 @@ public class UsbPortTests(ITestOutputHelper output)
         Assert.False((Box with { VendorId = 0x0483 }).MayBeUpBox);
     }
 
+    /// <summary>The watcher looks twice a second, so what one look finds is reported within 2 s.</summary>
     [Fact]
-    public void Plugging_and_unplugging_is_reported_within_2_seconds()
+    public void Plugging_and_unplugging_is_reported_by_the_look_that_sees_it()
     {
         UsbPort other = new("COM7", 0x1A86, 0x7523, null);
         UsbPort[] plugged = [other];
         bool broken = false;
-        var events = new System.Collections.Concurrent.BlockingCollection<string>();
+        int looks = 0, changedAt = 0; // only the watcher's thread uses them
+        UsbPort[] last = plugged;
+        var events = new System.Collections.Concurrent.BlockingCollection<(string Event, int LooksLate)>();
         using var watcher = new BoxWatcher(
-            () => Volatile.Read(ref broken) ? throw new IOException() : Volatile.Read(ref plugged), TimeSpan.FromMilliseconds(500));
-        watcher.Appeared += p => events.Add("+" + p.Name);
-        watcher.Disappeared += p => events.Add("-" + p.Name);
+            () =>
+            {
+                looks++;
+                if (Volatile.Read(ref broken)) throw new IOException();
+                UsbPort[] now = Volatile.Read(ref plugged);
+                if (now != last) (last, changedAt) = (now, looks);
+                return now;
+            }, TimeSpan.FromMilliseconds(500));
+        watcher.Appeared += p => events.Add(("+" + p.Name, looks - changedAt));
+        watcher.Disappeared += p => events.Add(("-" + p.Name, looks - changedAt));
         watcher.Start();
 
         Volatile.Write(ref plugged, [other, Box]);
@@ -102,7 +112,12 @@ public class UsbPortTests(ITestOutputHelper output)
         Volatile.Write(ref broken, false);
         Assert.Equal("-COM6", Next());
 
-        string? Next() => events.TryTake(out string? e, 2000) ? e : null;
+        string Next()
+        {
+            Assert.True(events.TryTake(out (string Event, int LooksLate) next, Waiting.LimitMs));
+            Assert.Equal(0, next.LooksLate);
+            return next.Event;
+        }
     }
 
     [Fact]
@@ -116,9 +131,9 @@ public class UsbPortTests(ITestOutputHelper output)
         watcher.Appeared += p => seen.Add(p.Name);
         watcher.Start();
 
-        Assert.True(seen.TryTake(out string? name, 2000));
+        Assert.True(seen.TryTake(out string? name, Waiting.LimitMs));
         Assert.Equal("COM5", name);
         int before = Volatile.Read(ref lists);
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref lists) > before + 1, 2000)); // still looking
+        Waiting.Until(() => Volatile.Read(ref lists) > before + 1); // still looking
     }
 }

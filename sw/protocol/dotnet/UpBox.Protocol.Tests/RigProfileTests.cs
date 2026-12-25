@@ -368,9 +368,7 @@ public sealed class RigProfileTests : IDisposable
     public async Task The_settings_of_a_box_become_a_file()
     {
         using var simulator = new Simulator();
-        using BoxSession session = BoxSession.ForSimulator(simulator.Address);
-        session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000), session.Snapshot.Problem);
+        using BoxSession session = Waiting.Connected(simulator);
         Assert.True((await session.Settings.SetAsync("box.name", "Secret shed")).IsDone);
         Assert.True((await session.Settings.SetAsync("po.2.name", "Camera")).IsDone);
 

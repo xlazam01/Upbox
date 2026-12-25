@@ -34,7 +34,7 @@ public class LinkTests
         LinkException again = Assert.Throws<LinkException>(() => new BoundedLink(new FakeLink(port.Name), 100, 100).Open());
         Assert.Equal(LinkFault.Blocked, again.Fault);
         port.Unblock();
-        Assert.True(SpinWait.SpinUntil(() => CanOpen(port.Name), 2000));
+        Waiting.Until(() => CanOpen(port.Name));
         Assert.False(port.IsOpen);
     }
 
@@ -106,18 +106,17 @@ public class LinkTests
         TcpClient box = listener.AcceptTcpClient();
         listener.Stop();
 
-        // On a thread of its own: on a busy PC a pool thread can come later than the time-out below.
-        Task answering = Task.Factory.StartNew(() =>
+        Task answering = Task.Run(() =>
         {
             byte[] command = new byte[4];
             Assert.Equal(4, box.GetStream().Read(command, 0, 4));
             box.GetStream().Write(new[] { (byte)'O', (byte)'K', (byte)'#' }, 0, 3);
-        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        Assert.Equal(ReplyKind.Ok, channel.Exchange(":25#", 2000).Kind);
+        });
+        Assert.Equal(ReplyKind.Ok, channel.Exchange(":25#", Waiting.LimitMs).Kind);
         await answering;
 
         box.Dispose();
-        Assert.Throws<LinkException>(() => channel.Exchange(":25#", 2000));
+        Assert.Throws<LinkException>(() => channel.Exchange(":25#", Waiting.LimitMs));
     }
 
     [Fact]
