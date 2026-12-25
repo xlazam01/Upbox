@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Security.Cryptography;
+
 // Prints what dfu-util 0.11 prints. The last digit of the serial number chooses what happens.
 if (args is ["-l"])
 {
@@ -18,7 +20,7 @@ if (args is ["-l"])
 string Value(string option) => args[Array.IndexOf(args, option) + 1];
 
 string file = Value("-D");
-File.AppendAllText(Path.Combine(Path.GetDirectoryName(file)!, "started.txt"), string.Join('|', args) + "|" + new FileInfo(file).Length + "\n");
+Console.Write("fake: " + string.Join(' ', args[..^1]) + " " + Path.GetFileName(file) + " " + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))) + "\n"); // for the test
 char kind = Value("-S")[^1];
 
 void Bar(string label, int percent) => Console.Write("\r" + label + "\t[" + new string('=', percent / 4).PadRight(25) + "] " + percent.ToString().PadLeft(3) + "%" + (percent * 100).ToString().PadLeft(13) + " bytes");
@@ -44,6 +46,8 @@ foreach (string label in new[] { "Erase   ", "Download" })
     Console.Write("\n" + label.Trim() + "    done.\n");
 }
 
-Console.Write("File downloaded successfully\nSubmitting leave request...\n");
+Console.Write("File downloaded successfully\n");
+if (!Value("-s").EndsWith(":leave")) return 74; // the real one gives 0 here, but the app must not look at it
+Console.Write("Submitting leave request...\n");
 Console.Error.Write("dfu-util: Error during download get_status\n"); // the chip has restarted
 return 74;

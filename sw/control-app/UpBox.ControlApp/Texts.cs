@@ -88,7 +88,7 @@ public static class Texts
 
     // command line
     public const string BoxAndAddress = "Use either --box or --address, not both.";
-    private const string OptionList = "The options are --box <serial>, --address tcp://<host>:<port> and --page <name>.";
+    private const string OptionList = "The options are --box <serial>, --address tcp://<host>:<port>, --page <name> and --dfu-util <path>.";
 
     public static string ConnectedOn(string? address, DriverUse? driver = null) => "Connected on " + address +
         (driver == null ? "" : " through the ASCOM driver" + (driver.OtherDevices > 0 ? ", which another program uses too" : ""));

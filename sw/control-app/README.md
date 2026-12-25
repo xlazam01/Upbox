@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the log with the report file, and the command console.
+So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
 
 | Light | Dark | Red |
 |---|---|---|
@@ -22,7 +22,7 @@ With the [UpBox ASCOM Driver](../ascom-driver/README.md) installed, the app work
 - **Settings are for all programs.** While another program is connected, *Apply*, *Load into box* and a console command that changes settings (`:24#`, `:52`, `:55`, `:85`) warn first. The app does not see whether the other program is running a sequence.
 - What another program changes shows up in the app.
 - The console cannot begin the load of a Rig Profile (`:54`) through the driver, because settings of other programs would get lost in it. *Load into box* does it.
-- **Firmware update** (`:31#`): disconnect the other programs and close the setup dialog of the driver first; the app tells you what is still open. It then leaves the driver and opens the USB port itself. It stays there, and other programs cannot connect, until you click *Connect* again or close the app.
+- **Firmware update:** disconnect the other programs and close the setup dialog of the driver first; the app tells you what is still open. While another program uses the box, no update starts. The app then leaves the driver and opens the USB port itself. After the check the app goes back to the ASCOM driver by itself, so that other programs can connect again. After `:31#` in the console it stays on USB until you click *Connect*.
 - If the driver is installed but does not start, the app says so and does not take the USB port instead.
 
 The app opens the USB port itself, and then no other program can use the box, in these cases:
@@ -78,6 +78,27 @@ Everything the box says about itself, in words: faults with their reason, all co
 - After a connection loss the last values stay, with their time.
 - What a newer firmware reports and the app does not know is shown by its number.
 
+## Firmware update
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Firmware, light theme](docs/firmware-light.png) | ![Firmware, dark theme](docs/firmware-dark.png) | ![Firmware, red theme](docs/firmware-red.png) |
+
+The page **Firmware** writes a firmware file (`.bin`) to the connected box and checks that the box runs with it.
+
+- An update through a USB hub that is powered by this box can fail, because the hub can lose its power. Connect the box directly to the computer.
+- The app refuses a file that is damaged, or made for something else than this box, before anything is sent.
+- Settings that are not saved in the box are lost. The app says so if there are any.
+- While something moves, no update starts. Stop it first.
+- Only the box with this serial number is written, also when others wait in their bootloader.
+- The app shows the version before and after. It cannot tell beforehand which version a file has.
+- A box that is in safe mode after the update counts as a failed update.
+- The window cannot be closed while the firmware is written.
+- If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app.
+- After an update that ended without the check, the app stays on USB until you click *Connect*.
+
+Firmware is written with dfu-util 0.11 (GPL-2.0-or-later), which uses libusb (LGPL-2.1-or-later). Both are separate, unchanged programs; their licences and source are part of the release. A build from source does not have them on Windows: use `--dfu-util`.
+
 ## Log and report
 
 | Light | Dark | Red |
@@ -108,7 +129,8 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers. Through the driver if it is set to the same address |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `profiles`, `status`, `log` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
+| `--dfu-util <path>` | Use this dfu-util, for developers. Without it the app uses only the one that is installed with it |
 
 ## Files on this computer
 
@@ -126,12 +148,12 @@ dotnet test sw/control-app/UpBox.ControlApp.Tests
 
 On Linux the window needs `libx11-6`, `libice6`, `libsm6` and `libfontconfig1`, and your user must be in the group that owns the port, usually `dialout`.
 
-The tests run the real window without a screen. Those against the simulator are skipped unless `UPBOX_SIM` holds the path of the program. Those that look at the pixels of the red theme run on Windows only.
+The tests run the real window without a screen. Those against the simulator are skipped unless `UPBOX_SIM` holds the path of the program. No test starts the real dfu-util: `FakeDfuUtil` prints what it would print. Those that look at the pixels of the red theme run on Windows only.
 
 `tools/check-driver.ps1 -Simulator <program>` runs the app with the registered ASCOM driver and a second COM program, against the simulator. It is not part of CI, where no driver is registered.
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

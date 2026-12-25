@@ -49,10 +49,11 @@ public sealed class DrawingFactAttribute : FactAttribute
 /// <summary>The real window with the real connection. Nothing is kept on disk unless a folder is given.</summary>
 public sealed class Rig : IAsyncDisposable
 {
-    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, IBoxSession>? open = null, IFlasher? flasher = null, UpdateTiming? updateTiming = null)
+    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, IBoxSession>? open = null, IFlasher? flasher = null, UpdateTiming? updateTiming = null,
+        Func<BoxTarget, IBoxSession>? openDirectly = null)
     {
         Log = new(folder);
-        Link = new(open ?? (target => target.Open()), Log);
+        Link = new(open ?? (target => target.Open()), Log, openDirectly);
         Preferences = Preferences.Load(folder);
         Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), new(name => AskForFile(name), start => AskForFolder(start), path => ShowFolder(path), () => AskForFirmware()),
             ProfileFolder = Path.Combine(folder ?? Path.Combine(Path.GetTempPath(), "upbox-none-" + Guid.NewGuid().ToString("N")), "profiles"),

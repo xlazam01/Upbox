@@ -18,8 +18,9 @@ public class UpdateTests
     /// <summary>A box that disappears with <c>:31#</c> and comes back when <see cref="IsBack"/> is set.</summary>
     private sealed class Bench : IAsyncDisposable
     {
-        public Bench(string? model = "BASE1", UpdateTiming? timing = null, Func<BoxTarget, IBoxSession>? open = null)
+        public Bench(string? model = "BASE1", UpdateTiming? timing = null, Func<BoxTarget, IBoxSession>? open = null, Action<string>? makeDriver = null)
         {
+            makeDriver?.Invoke(Box.Address);
             Box.Answers[":31#"] = "OK";
             Box.Answers[":46#"] = "R,10,0,0";
             Box.HangsUp = command => command != ":31#" && IsInBootloader;
@@ -30,7 +31,8 @@ public class UpdateTests
                 IsBack = true;
                 return Task.FromResult(true);
             };
-            Rig = new(new(BoxTarget.Usb(Serial), "firmware"), open: open ?? (_ => BoxSession.ForSimulator(Box.Address)), flasher: Flasher, updateTiming: timing ?? Quick);
+            Rig = new(new(BoxTarget.Usb(Serial), "firmware"), open: open ?? (_ => BoxSession.ForSimulator(Box.Address)), flasher: Flasher, updateTiming: timing ?? Quick,
+                openDirectly: _ => BoxSession.ForSimulator(Box.Address));
             File = Image(model);
             Rig.AskForFirmware = () => Task.FromResult<SourceFile?>(new("upbox.bin", () => Task.FromResult<Stream>(new MemoryStream(File))));
         }
@@ -122,7 +124,7 @@ public class UpdateTests
         await bench.Ask();
         Assert.Contains(Serial, bench.Page.Question);
         Assert.True(bench.Named<Border>("QuestionPanel").IsEffectivelyVisible);
-        Assert.Contains("hub that is powered by this box", bench.Named<TextBlock>("HubText").Text);
+        Assert.Contains("hub that is powered by this box can fail", bench.Named<TextBlock>("HubText").Text);
         Assert.False(bench.Page.ConfirmCommand.CanExecute(null));
         bench.Rig.Click(bench.Named<CheckBox>("DirectBox"));
         Assert.True(bench.Page.ConfirmCommand.CanExecute(null));
@@ -329,6 +331,24 @@ public class UpdateTests
         await bench.Ask();
         Assert.Equal((isNina ? Texts.DisconnectOthers : Texts.CloseSetup, ""), (bench.Page.Result, bench.Page.Question));
         Assert.DoesNotContain(":31#", box.Received);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("R,10,0,0")]
+    [InlineData("R,20,6,1")]
+    public async Task After_the_check_the_app_goes_back_to_the_driver(string reset)
+    {
+        FakeDriver? driver = null;
+        BoxConnection? link = null;
+        await using var bench = new Bench(open: target => driver!.Open(target), makeDriver: address => driver = new(address));
+        link = bench.Rig.Link;
+        bench.Box.Answers[":46#"] = reset;
+        await bench.Start();
+        await bench.Result();
+        await Rig.Until(() => link.Snapshot is { IsConnected: true, Driver: not null } && driver!.Devices == 1, "the driver", 30000);
+        Assert.Contains("FW0.2.0", bench.Page.Result);
+        using FakeDriver.Device nina = driver!.Connect();
+        Assert.Equal([":31#"], bench.Changes);
     }
 
     [AvaloniaFact]

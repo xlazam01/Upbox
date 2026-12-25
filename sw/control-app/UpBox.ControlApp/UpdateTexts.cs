@@ -23,7 +23,7 @@ public static class UpdateTexts
     public const string NeedsABox = "Connect to the box on the page Boxes.";
     public const string NotASimulator = "A simulator has no firmware that can be updated.";
 
-    public const string Hub = "An update through a USB hub that is powered by this box fails, because the hub loses its power. Connect the box directly to the computer.";
+    public const string Hub = "An update through a USB hub that is powered by this box can fail, because the hub can lose its power. Connect the box directly to the computer.";
     public const string IsDirect = "The USB cable goes directly to this computer, not through a hub that this box powers.";
 
     public const string WhatHappens = "During the update Power Outputs 2 and 3, the Dew Channels, the motors and the light go off. The Host Output stays on. " +

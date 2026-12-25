@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace UpBox.ControlApp.Tests;
 
@@ -27,24 +28,33 @@ public class DfuUtilTests
     {
         var progress = new Percents();
         Assert.True(await Tool().WriteAsync("206b35645830", new byte[1234], progress));
-        Assert.Equal([0, 12, 25, 37, 50, 50, 62, 75, 87, 100], progress);
-
-        string started = Assert.Single(log.Lines, l => l.Contains("exit code"));
-        Assert.EndsWith("74", started);
+        Assert.Equal([0, 11, 23, 35, 47, 47, 58, 71, 82, 95, 95, 95, 96, 96, 97, 97, 98, 98, 99, 100], progress);
+        Assert.Equal(2, log.Lines.Count(l => l.EndsWith("exit code 74")));
         Assert.Contains(log.Lines, l => l.EndsWith("dfu-util: File downloaded successfully"));
         Assert.DoesNotContain(log.Lines, l => l.Contains('%')); // no progress bars
     }
 
     [Fact]
-    public void The_command_is_the_one_from_the_bench() =>
-        Assert.Equal("-d|0483:df11|-S|206B35645830|-a|0|-s|0x08000000:leave|-D|x.bin", string.Join('|', DfuUtil.WriteArguments("206B35645830", "x.bin")));
+    public async Task The_first_double_word_is_written_last_and_only_then_the_firmware_starts()
+    {
+        byte[] firmware = [.. Enumerable.Range(0, 5000).Select(i => (byte)(i * 7 / 3))];
+        Assert.True(await Tool().WriteAsync("206b35645830", firmware, new Percents()));
+
+        string[] runs = [.. log.Lines.Where(l => l.Contains("fake: ")).Select(l => l.Split("fake: ")[1])];
+        Assert.Equal(
+        [
+            "-d 0483:df11 -S 206b35645830 -a 0 -s 0x08000008 -D rest.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(8))),
+            "-d 0483:df11 -S 206b35645830 -a 0 -s 0x08000000:leave -D first-page.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(0, 2048))),
+        ], runs);
+    }
 
     [Fact]
     public async Task A_write_that_breaks_off_has_failed()
     {
         var progress = new Percents();
         Assert.False(await Tool().WriteAsync("206B35645831", new byte[10], progress));
-        Assert.Equal(75, progress.Max());
+        Assert.Equal(71, progress.Max());
+        Assert.Single(log.Lines, l => l.Contains("fake: ")); // the first page stays erased
         Assert.Contains(log.Lines, l => l.Contains("LIBUSB_ERROR_NO_DEVICE"));
     }
 

@@ -14,7 +14,16 @@ namespace UpBox.ControlApp;
 public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) : IFlasher
 {
     /// <summary>The bootloader in the ROM of the STM32, and the start of its flash.</summary>
-    private const string Bootloader = "0483:df11", Flash = "0x08000000";
+    private const string Bootloader = "0483:df11";
+
+    /// <summary>Where the flash starts, and the same after its first double word.</summary>
+    private const string Start = "0x08000000", AfterFirst = "0x08000008";
+
+    /// <summary>What the chip programs at once, and what it erases at once.</summary>
+    private const int DoubleWord = 8, FirstPage = 2048;
+
+    /// <summary>Of the progress, for everything but the first page.</summary>
+    private const int MostPercent = 95;
 
     /// <summary>The copy that comes with the app. Never one from the PATH, which could be any program.</summary>
     public static string Installed => OperatingSystem.IsWindows() ? Path.Combine(AppContext.BaseDirectory, "dfu-util", "dfu-util.exe") : "/usr/bin/dfu-util";
@@ -25,32 +34,30 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
         return [.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()]; // one line for each memory
     }
 
+    /// <remarks>
+    /// Without power the box forgets that it was in its bootloader. At power-on the chip starts the bootloader again only
+    /// if the first double word of the flash was erased and not written since (RM0444 section 2.5.4). dfu-util erases
+    /// everything first and then writes from the start, so after a power cut the chip would start half a firmware.
+    /// Therefore the first run leaves out that double word, and the second one writes the first page again as a whole.
+    /// Writing 0xFF there is not the same: the chip looks at the check bits (ECC) too.
+    /// </remarks>
     public async Task<bool> WriteAsync(string serial, byte[] firmware, IProgress<int> progress)
     {
         DirectoryInfo? folder = null;
         try
         {
-            string file;
+            string rest, first;
             try
             {
                 folder = Directory.CreateTempSubdirectory("upbox-update-");
-                file = Path.Combine(folder.FullName, "firmware.bin");
-                await File.WriteAllBytesAsync(file, firmware);
+                (rest, first) = (Path.Combine(folder.FullName, "rest.bin"), Path.Combine(folder.FullName, "first-page.bin"));
+                await File.WriteAllBytesAsync(rest, firmware[DoubleWord..]);
+                await File.WriteAllBytesAsync(first, firmware[..Math.Min(FirstPage, firmware.Length)]);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new FlasherException(UpdateTexts.NoTemporaryFile, e); }
 
-            // dfu-util compares the serial number exactly, so it must be spelt as the bootloader has it
-            (List<string> lines, int code) = await RunAsync(WriteArguments(serial, file), line =>
-            {
-                // it erases everything first, then it writes
-                if (Bar().Match(line) is { Success: true } m)
-                    progress.Report((int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) + (m.Groups[1].Value == "Download" ? 100 : 0)) / 2);
-            });
-            foreach (string line in lines) log.Write("dfu-util: " + line);
-            log.Write("dfu-util ended with exit code " + code);
-
-            // The exit code does not count: the box restarts before dfu-util has asked for the last state.
-            return lines.Contains("File downloaded successfully");
+            return await WriteAsync(WriteArguments(serial, AfterFirst, rest), p => progress.Report(p * MostPercent / 100))
+                && await WriteAsync(WriteArguments(serial, Start + ":leave", first), p => progress.Report(MostPercent + p * (100 - MostPercent) / 100));
         }
         finally
         {
@@ -59,8 +66,25 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
         }
     }
 
-    /// <summary>Only this box is written, also when others wait in their bootloader. After the last byte it starts the firmware.</summary>
-    public static string[] WriteArguments(string serial, string file) => ["-d", Bootloader, "-S", serial, "-a", "0", "-s", Flash + ":leave", "-D", file];
+    /// <summary>Only this box is written, also when others wait in their bootloader.</summary>
+    /// <param name="serial">As the bootloader spells it: dfu-util compares it exactly.</param>
+    /// <param name="address">With ":leave" the box starts the firmware after the last byte.</param>
+    public static string[] WriteArguments(string serial, string address, string file) => ["-d", Bootloader, "-S", serial, "-a", "0", "-s", address, "-D", file];
+
+    private async Task<bool> WriteAsync(string[] arguments, Action<int> progress)
+    {
+        (List<string> lines, int code) = await RunAsync(arguments, line =>
+        {
+            // it erases everything first, then it writes
+            if (Bar().Match(line) is { Success: true } m)
+                progress((int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) + (m.Groups[1].Value == "Download" ? 100 : 0)) / 2);
+        });
+        foreach (string line in lines) log.Write("dfu-util: " + line);
+        log.Write("dfu-util ended with exit code " + code);
+
+        // The exit code does not count: at the end the box restarts before dfu-util has asked for the last state.
+        return lines.Contains("File downloaded successfully");
+    }
 
     /// <summary>Gives the lines it printed without the progress bars, which go to <paramref name="printed"/> too.</summary>
     private async Task<(List<string> Lines, int ExitCode)> RunAsync(string[] arguments, Action<string> printed)

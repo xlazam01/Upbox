@@ -26,7 +26,8 @@ public sealed partial class UpdateViewModel : Page
 {
     /// <param name="Target">Its key is the serial number of the box.</param>
     /// <param name="Before">The firmware version.</param>
-    private sealed record Job(BoxTarget Target, string Before, byte[] Firmware);
+    /// <param name="IsThroughDriver">The box was connected through the ASCOM driver, which others may want to use again.</param>
+    private sealed record Job(BoxTarget Target, string Before, byte[] Firmware, bool IsThroughDriver);
 
     private readonly BoxConnection connection;
     private readonly Log log;
@@ -184,7 +185,7 @@ public sealed partial class UpdateViewModel : Page
             return;
         }
 
-        asked = new(connection.Target!, now.Identity!.Firmware, content!);
+        asked = new(connection.Target!, now.Identity!.Firmware, content!, now.Driver != null);
         IsDirect = false;
         UnsavedWarning = now.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.SettingsNotSaved) ? UpdateTexts.Unsaved : "";
         Question = UpdateTexts.Question(NameOf(asked.Target), asked.Target.Key, asked.Before, FileName);
@@ -331,6 +332,7 @@ public sealed partial class UpdateViewModel : Page
             true => UpdateTexts.SafeMode(job.Before, box.Firmware),
             null => UpdateTexts.NotChecked(job.Before, box.Firmware),
         }, bad: isSafeMode != false);
+        if (job.IsThroughDriver && connection.Target == job.Target) connection.Connect(job.Target); // for the update the app had left it
     }
 
     private void Show(string text, bool bad)
