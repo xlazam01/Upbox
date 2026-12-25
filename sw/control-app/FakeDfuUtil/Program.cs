@@ -17,8 +17,8 @@ if (args is ["-l"])
     if (fault == "hangs") Thread.Sleep(Timeout.Infinite);
     if (fault == "none") return 74; // no device, and an error for it
     Console.Error.Write("dfu-util: Cannot open DFU device 0483:df11 found on devnum 7 (LIBUSB_ERROR_NOT_SUPPORTED)\n");
-    Console.Write("Found Runtime: [0a12:0001] ver=0100, devnum=2, cfg=1, intf=0, path=\"1-2\", alt=0, name=\"UNKNOWN\", serial=\"206B35645839\"\n");
-    foreach (string serial in new[] { "206b35645830", "206B35645831" })
+    Console.Write("Found Runtime: [0a12:0001] ver=0100, devnum=2, cfg=1, intf=0, path=\"1-2\", alt=0, name=\"UNKNOWN\", serial=\"51AB00000019\"\n");
+    foreach (string serial in new[] { "51ab00000010", "51AB00000011" })
     {
         for (int alt = 1; alt >= 0; alt--)
             Console.Write("Found DFU: [0483:df11] ver=0200, devnum=9, cfg=1, intf=0, path=\"1-3\", alt=" + alt + ", name=\"@Internal Flash   /0x08000000/128*02Kg\", serial=\"" + serial + "\"\n");

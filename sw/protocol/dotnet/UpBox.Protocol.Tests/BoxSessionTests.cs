@@ -39,8 +39,7 @@ public sealed class BoxSessionTests : IDisposable
     }
 
     private void Until(Func<BoxSnapshot, bool> condition) =>
-        Assert.True(SpinWait.SpinUntil(() => condition(session!.Snapshot), 5000),
-            "still " + session!.Snapshot.Connection + ": " + session.Snapshot.Problem);
+        Waiting.Until(() => condition(session!.Snapshot), () => "still " + session!.Snapshot.Connection + ": " + session.Snapshot.Problem);
 
     private int Count(string command) => box.Sent.Count(c => c == command);
 
@@ -258,7 +257,7 @@ public sealed class BoxSessionTests : IDisposable
         CommandResult result = await s.ExecuteAsync(Switch);
 
         Assert.Equal(CommandOutcome.Unknown, result.Outcome);
-        Assert.True(SpinWait.SpinUntil(() => Count(":33#") > polls, 2000));
+        Waiting.Until(() => Count(":33#") > polls);
         Thread.Sleep(200);
         Assert.Equal(1, Count(Switch));
         Assert.True(s.Snapshot.IsConnected);
@@ -363,7 +362,7 @@ public sealed class BoxSessionTests : IDisposable
     [InlineData("\u00ff\u00fe")]
     public void Three_failed_answers_lose_the_connection(string? answer)
     {
-        Connected(timing: Fast with { CommandMs = 60 });
+        Connected(timing: Fast with { CommandMs = 60, RetryMs = 60000 }); // the next attempt would bring another problem
         var failed = new System.Collections.Concurrent.ConcurrentQueue<string>();
         box.OnCommand = failed.Enqueue;
         box.Answers[":32#"] = answer;
@@ -376,6 +375,7 @@ public sealed class BoxSessionTests : IDisposable
 
         box.Answers[":33#"] = "S,1,0,1,0";
         box.Answers.TryRemove(":32#", out _);
+        session.Connect(); // at once
         Until(s => s.IsConnected);
     }
 
@@ -432,7 +432,7 @@ public sealed class BoxSessionTests : IDisposable
         box.Answers[":33#"] = "S,2,0,1,0";
         box.Answers[":71,1,500#"] = "OK";
         await session!.ExecuteAsync(":71,1,500#");
-        Assert.True(SpinWait.SpinUntil(() => Count(":33#") > 5, 3000));
+        Waiting.Until(() => Count(":33#") > 5);
     }
 
     [Fact]
@@ -475,7 +475,7 @@ public sealed class BoxSessionTests : IDisposable
         using var blocked = new ManualResetEventSlim();
         using var reached = new ManualResetEventSlim();
         box.OnCommand = _ => { reached.Set(); blocked.Wait(); };
-        Assert.True(reached.Wait(2000));
+        Assert.True(reached.Wait(Waiting.LimitMs));
 
         try
         {
@@ -500,14 +500,14 @@ public sealed class BoxSessionTests : IDisposable
         int calls = 0;
         BoxSnapshot? last = null;
         Start(changed: s => { Interlocked.Increment(ref calls); Volatile.Write(ref last, s); });
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        Waiting.Until(() => Volatile.Read(ref last)?.IsConnected == true);
         int before = Volatile.Read(ref calls);
 
         Thread.Sleep(300);
         Assert.Equal(before, Volatile.Read(ref calls));
 
         box.Answers[":33#"] = "S,1,4,1,0";
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Get(Status)!.Value!.Value == "S,1,4,1,0", 2000));
+        Waiting.Until(() => Volatile.Read(ref last)?.Get(Status)!.Value!.Value == "S,1,4,1,0");
         Thread.Sleep(100);
         Assert.Equal(before + 1, Volatile.Read(ref calls));
     }
@@ -561,9 +561,9 @@ public sealed class BoxSessionTests : IDisposable
         handlers += s => Volatile.Write(ref last, s);
         Start(changed: handlers);
 
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.IsConnected == true, 5000));
+        Waiting.Until(() => Volatile.Read(ref last)?.IsConnected == true);
         box.Unplug();
-        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref last)?.Connection == ConnectionState.Reconnecting || box.Openings == 2, 5000));
+        Waiting.Until(() => Volatile.Read(ref last)?.Connection == ConnectionState.Reconnecting || box.Openings == 2);
         Until(s => s.IsConnected);
     }
 }

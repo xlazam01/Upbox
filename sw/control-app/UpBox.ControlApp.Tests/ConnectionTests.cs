@@ -17,19 +17,19 @@ public class ConnectionTests
         Assert.True(boxes.IsEmpty);
         Assert.Equal(Texts.NoBoxChosen, rig.Shell.Connection);
 
-        boxes.Appeared(Port("COM5", "206B35645830"));
-        boxes.Appeared(Port("COM8", "206B35645831"));
+        boxes.Appeared(Port("COM5", "51AB00000010"));
+        boxes.Appeared(Port("COM8", "51AB00000011"));
         boxes.Appeared(Port("COM9", null)); // not an UpBox: it would have a serial number
-        Assert.Equal(["206B35645830", "206B35645831"], boxes.Boxes.Select(b => b.Target.Key));
+        Assert.Equal(["51AB00000010", "51AB00000011"], boxes.Boxes.Select(b => b.Target.Key));
         Assert.Contains("COM5", boxes.Boxes[0].Detail);
 
         BoxEntry first = boxes.Boxes[0];
-        boxes.Disappeared(Port("COM5", "206B35645830"));
-        boxes.Appeared(Port("COM6", "206B35645830"));
+        boxes.Disappeared(Port("COM5", "51AB00000010"));
+        boxes.Appeared(Port("COM6", "51AB00000010"));
         Assert.Contains("COM6", boxes.Boxes.Single(b => b.Target == first.Target).Detail);
 
-        boxes.Disappeared(Port("COM6", "206B35645830"));
-        boxes.Disappeared(Port("COM8", "206B35645831"));
+        boxes.Disappeared(Port("COM6", "51AB00000010"));
+        boxes.Disappeared(Port("COM8", "51AB00000011"));
         Assert.True(boxes.IsEmpty);
     }
 
@@ -165,7 +165,7 @@ public class ConnectionTests
             Assert.False(rig.Shell.IsConnected);
             Page page = rig.Shell.SelectedPage;
             using var again = new Protocol.Tests.Simulator("--port " + port);
-            await Rig.Until(() => rig.Shell.IsConnected, "connected again", 20000);
+            await Rig.Until(() => rig.Shell.IsConnected, "connected again");
             Assert.Same(page, rig.Shell.SelectedPage);
             Assert.Equal(target, rig.Link.Target);
         }

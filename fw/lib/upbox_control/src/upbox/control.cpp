@@ -8,6 +8,7 @@ void Control::start() {
   outputs_.start();
   dew_.start(board_.safe_mode());
   light_.start(board_.safe_mode());
+  fan_.start(board_.safe_mode());
 }
 
 void Control::poll(std::uint32_t now_ms, bool bus_free) {

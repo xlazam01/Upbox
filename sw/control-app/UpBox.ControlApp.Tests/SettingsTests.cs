@@ -345,7 +345,7 @@ public class SettingsTests
             // it had arrived after all, which the app finds out by reading, not by sending it again (HS-07)
             box.Answers[":51,po.2.name#"] = "Guider";
             box.Silent = false;
-            await Rig.Until(() => Entry(page, "po.2.name").InBox == "Guider", "the values read again", 20000);
+            await Rig.Until(() => Entry(page, "po.2.name").InBox == "Guider", "the values read again");
             Assert.False(Entry(page, "po.2.name").IsChanged);
             Assert.Equal(("Mount", "Hub"), (Entry(page, "po.3.name").InBox, Entry(page, "po.3.name").Text));
             Assert.Single(box.Received, ":52,po.2.name,Guider#");

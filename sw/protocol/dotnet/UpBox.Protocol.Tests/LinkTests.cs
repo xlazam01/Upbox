@@ -15,9 +15,10 @@ public class LinkTests
     [InlineData("close")]
     public void A_blocked_port_does_not_block_the_caller(string call)
     {
+        const int LimitMs = 2000; // the calls that are not blocked must keep it too, also on a busy PC (#494)
         var port = new FakeLink("BLOCKED-" + call) { BlockedCall = call };
         var waited = Stopwatch.StartNew();
-        var channel = new Channel(new BoundedLink(port, 100, 100));
+        var channel = new Channel(new BoundedLink(port, LimitMs, LimitMs));
 
         void Use()
         {
@@ -28,13 +29,13 @@ public class LinkTests
         if (call == "close") Use();
         else Assert.Equal(LinkFault.Blocked, Assert.Throws<LinkException>(Use).Fault);
         channel.Dispose();
-        Assert.True(waited.ElapsedMilliseconds < 2000, waited.Elapsed.ToString());
+        Assert.True(waited.ElapsedMilliseconds < Waiting.LimitMs, waited.Elapsed.ToString()); // the port itself never returns
 
         // As long as the call hangs, the port is not tried again. Afterwards it is free, and closed.
         LinkException again = Assert.Throws<LinkException>(() => new BoundedLink(new FakeLink(port.Name), 100, 100).Open());
         Assert.Equal(LinkFault.Blocked, again.Fault);
         port.Unblock();
-        Assert.True(SpinWait.SpinUntil(() => CanOpen(port.Name), 2000));
+        Waiting.Until(() => CanOpen(port.Name));
         Assert.False(port.IsOpen);
     }
 
@@ -42,7 +43,7 @@ public class LinkTests
     {
         try
         {
-            using var link = new BoundedLink(new FakeLink(name), 100, 100);
+            using var link = new BoundedLink(new FakeLink(name), Waiting.LimitMs, Waiting.LimitMs);
             link.Open();
             return true;
         }
@@ -55,7 +56,7 @@ public class LinkTests
     [Fact]
     public void A_port_that_does_not_exist_is_not_found()
     {
-        using ILink link = Link.To(Path.DirectorySeparatorChar == '/' ? "/dev/ttyACM250" : "COM250");
+        using ILink link = Link.To(Path.DirectorySeparatorChar == '/' ? "/dev/upbox-no-such-port" : "COM0");
 
         Assert.Equal(LinkFault.NotFound, Assert.Throws<LinkException>(link.Open).Fault);
     }
@@ -77,12 +78,12 @@ public class LinkTests
     public void Messages_do_not_contain_the_text_of_the_system()
     {
         var system = new InvalidOperationException("Port je zavřen.");
-        var link = new SerialLink("COM5");
+        var link = new SerialLink("COM0");
 
         LinkException lost = link.Broken(system), closed = link.CannotOpen(system);
 
-        Assert.Equal("The connection on COM5 is lost.", lost.Message);
-        Assert.Equal("COM5 cannot be opened (error 0x80131509).", closed.Message);
+        Assert.Equal("The connection on COM0 is lost.", lost.Message);
+        Assert.Equal("COM0 cannot be opened (error 0x80131509).", closed.Message);
         Assert.Same(system, lost.InnerException);
         Assert.Same(system, closed.InnerException);
     }
@@ -106,18 +107,17 @@ public class LinkTests
         TcpClient box = listener.AcceptTcpClient();
         listener.Stop();
 
-        // On a thread of its own: on a busy PC a pool thread can come later than the time-out below.
-        Task answering = Task.Factory.StartNew(() =>
+        Task answering = Task.Run(() =>
         {
             byte[] command = new byte[4];
             Assert.Equal(4, box.GetStream().Read(command, 0, 4));
             box.GetStream().Write(new[] { (byte)'O', (byte)'K', (byte)'#' }, 0, 3);
-        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        Assert.Equal(ReplyKind.Ok, channel.Exchange(":25#", 2000).Kind);
+        });
+        Assert.Equal(ReplyKind.Ok, channel.Exchange(":25#", Waiting.LimitMs).Kind);
         await answering;
 
         box.Dispose();
-        Assert.Throws<LinkException>(() => channel.Exchange(":25#", 2000));
+        Assert.Throws<LinkException>(() => channel.Exchange(":25#", Waiting.LimitMs));
     }
 
     [Fact]

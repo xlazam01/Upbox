@@ -12,6 +12,7 @@
 #include "drivers/dew_probes.h"
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
+#include "drivers/fan_pins.h"
 #include "drivers/inside_air.h"
 #include "drivers/light_sink.h"
 #include "drivers/mcu_sensors.h"
@@ -109,18 +110,22 @@ upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
 upbox::DewChannelPins dew;
 upbox::LightSink light;
+upbox::FanPins fan;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, input, ambient, probes, inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, light, fan, input, ambient, probes, inside_air, mcu, board, board);
 
-// The sensors, and the supply of the light. True while one of them uses the internal I2C bus. `may_start`: nobody else
+// The sensors, and the supplies of the light and the fan. True while one of them uses the internal I2C bus. `may_start`: nobody else
 // does.
 bool poll_bus(std::uint32_t now_ms, bool may_start) {
   // Each time, because most of its work is on its own bus.
-  if (ambient.poll(now_ms, may_start && !supply.on_bus() && !inside_air.on_bus() && !control.light_on_bus())) return true;
+  const bool others = supply.on_bus() || inside_air.on_bus() || control.light_on_bus() || control.fan_on_bus();
+  if (ambient.poll(now_ms, may_start && !others)) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
   if (supply.on_bus()) return supply.poll(now_ms, false);
+  if (control.fan_on_bus()) return control.poll_fan(now_ms, false);
   if (control.poll_light(now_ms, may_start)) return true;  // before a new measurement: a fault switches it off
+  if (control.poll_fan(now_ms, may_start)) return true;
   return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start);
 }
 

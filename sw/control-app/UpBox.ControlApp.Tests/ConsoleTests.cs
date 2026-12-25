@@ -12,9 +12,9 @@ namespace UpBox.ControlApp.Tests;
 
 public class ConsoleTests
 {
-    private static async Task<(Rig Rig, ConsoleViewModel Page)> Open(string address)
+    private static async Task<(Rig Rig, ConsoleViewModel Page)> Open(string address, Func<BoxTarget, IBoxSession>? open = null)
     {
-        var rig = new Rig(new(BoxTarget.Simulator(address)));
+        var rig = new Rig(new(BoxTarget.Simulator(address)), open: open);
         await rig.UntilConnected();
         return (rig, Show(rig));
     }
@@ -219,11 +219,12 @@ public class ConsoleTests
     [AvaloniaFact]
     public async Task A_command_without_an_answer_is_marked()
     {
-        using var box = new ScriptedBox();
-        (Rig rig, ConsoleViewModel page) = await Open(box.Address);
+        // everything else is answered: if a poll found the box silent first, the command would not even be sent (#494)
+        using var box = new ScriptedBox { Swallows = c => c == ":61,2,1#" };
+        // the usual 1 s for an answer can be too short for the others on a busy PC
+        (Rig rig, ConsoleViewModel page) = await Open(box.Address, target => Protocol.Tests.Waiting.Session(target.Key, commandMs: 5000));
         await using (rig)
         {
-            box.Silent = true;
             Enter(rig, "61,2,1");
             await Rig.Until(() => page.Problem != "", "the reason");
             Assert.Contains("may or may not", page.Problem);

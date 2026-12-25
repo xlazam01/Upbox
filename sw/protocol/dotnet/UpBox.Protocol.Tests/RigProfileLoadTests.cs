@@ -26,7 +26,7 @@ public sealed class RigProfileLoadTests : IDisposable
         UsbPort port = new("COM5", 0x1209, 0x0001, FakeBox.Serial);
         session = new BoxSession(null, null, () => [port], box.Open, new(CommandMs: 300, SlowCommandMs: 300, RetryMs: 50));
         session.Connect();
-        Assert.True(SpinWait.SpinUntil(() => session.Snapshot.IsConnected, 5000));
+        Waiting.Until(() => session.Snapshot.IsConnected);
     }
 
     private string[] Sent => [.. box.Sent.Where(c => c.StartsWith(":5"))];
@@ -123,7 +123,7 @@ public sealed class RigProfileLoadTests : IDisposable
         using var polling = new BoxSession(null, null, () => [new("COM5", 0x1209, 0x0001, FakeBox.Serial)], box.Open, new(CommandMs: 300, PollMs: 1));
         polling.Add(Polls.Status);
         polling.Connect();
-        Assert.True(SpinWait.SpinUntil(() => polling.Snapshot.IsConnected, 5000));
+        Waiting.Until(() => polling.Snapshot.IsConnected);
         On(":54,Esprit 100,3#", () =>
         {
             Thread.Sleep(20); // so a poll is due right after it
@@ -176,9 +176,7 @@ public sealed class RigProfileLoadTests : IDisposable
     public async Task A_simulated_box_runs_with_the_loaded_profile()
     {
         using var simulator = new Simulator();
-        using BoxSession real = BoxSession.ForSimulator(simulator.Address);
-        real.Connect();
-        Assert.True(SpinWait.SpinUntil(() => real.Snapshot.IsConnected, 5000));
+        using BoxSession real = Waiting.Connected(simulator);
         IReadOnlyList<SettingInfo> known = (await real.Settings.ListAsync()).Value!;
 
         Assert.Equal(new(CommandOutcome.Done, 0, null, ""), await real.LoadProfileAsync(profile, known));

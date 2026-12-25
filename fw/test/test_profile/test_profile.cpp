@@ -11,6 +11,7 @@
 #include "../support/fake_board.h"
 #include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_fan.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
@@ -52,7 +53,9 @@ struct Rig {
   FakeMcu mcu;
   FakeLight sink;
   LightOutput light{sink, settings, sensors, mcu};
-  Session session{settings, store, outputs, dew, light, input, ambient, probes, inside_air, mcu, motion, board};
+  FakeFan fan_port;
+  FanOutput fan{fan_port, settings, mcu};
+  Session session{settings, store, outputs, dew, light, fan, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {
