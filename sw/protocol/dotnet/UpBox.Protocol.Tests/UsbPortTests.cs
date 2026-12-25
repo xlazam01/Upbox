@@ -74,7 +74,10 @@ public class UsbPortTests(ITestOutputHelper output)
         Assert.False((Box with { VendorId = 0x0483 }).MayBeUpBox);
     }
 
-    /// <summary>The watcher looks twice a second, so what one look finds is reported within 2 s.</summary>
+    /// <summary>
+    /// The first look that sees a change reports it. How often the watcher looks is not checked: on a busy PC the looks
+    /// come later, whatever the pause is.
+    /// </summary>
     [Fact]
     public void Plugging_and_unplugging_is_reported_by_the_look_that_sees_it()
     {

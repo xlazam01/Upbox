@@ -41,6 +41,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // The slowest short on the bench latched after 2.7 s, on a 5 A power brick (#469).
     private const int WatchMs = 5000;
 
+    private const string ClearBySwitching = "Remove the cause, then switch it on again, which clears the fault.";
+
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each switch; also its lock
 
     private readonly Func<long> clock;
@@ -336,8 +338,17 @@ public sealed class Switch : DeviceBase, ISwitchV3
     private static void ThrowIfLatched(int output, PowerOutputState? state)
     {
         if (state is not { } known || BoxText.DescribeFault(known) is not { } fault) return;
-        string problem = "Power Output " + output + " was " + fault + ". Remove the cause, then switch it on again, which clears the fault.";
+        string problem = "Power Output " + output + " was " + fault + ". " + ClearBySwitching;
         Log.Write(problem);
         throw new ASCOM.InvalidOperationException(problem);
+    }
+
+    /// <summary>What the user reads when a fault has switched an output off, also one that is no switch of this device.</summary>
+    internal static string DescribeTrip(BoxSnapshot now, int output, string fault)
+    {
+        string number = "Power Output " + output, name = OutputSettings.Name(now, output);
+        bool isWritable = output <= OutputCount && !OutputSettings.IsProtected(now, output);
+        return number + (name == number ? "" : " (" + name + ")") + " was " + fault + ". " + (isWritable ? ClearBySwitching
+            : "Remove the cause, then clear the fault with :62," + output + "# and switch it on with :61," + output + ",1# in the console of the Control App.");
     }
 }

@@ -45,7 +45,7 @@ public class SilentBoxTests
         await Rig.Until(() => rig.Shell.BoxName == "Garden rig", "the name of the box");
         using var watch = new Responsiveness();
 
-        box.Silent = true;
+        box.Swallows = c => box.Silent |= c == ":30#"; // not before: the app could notice the loss first and send no stop (#500)
         rig.Click(Texts.StopAll);
         Assert.Equal(Texts.StopSending, rig.Shell.Notice);
         rig.Shell.Theme = Theme.Light; // something else works meanwhile
@@ -56,7 +56,7 @@ public class SilentBoxTests
         await Rig.Until(() => rig.Shell.Connection.StartsWith(Texts.Lost), "the loss");
         Assert.Equal("Garden rig", rig.Shell.BoxName);
         Assert.Equal("", rig.Shell.Power); // no old value as if it were live
-        Assert.True(box.Received.Count(c => c == ":30#") <= 1, "the stop was repeated (HS-07)");
+        Assert.Single(box.Received, ":30#"); // not repeated (HS-07)
 
         box.Silent = false;
         await Rig.Until(() => rig.Shell.IsConnected, "connected again");

@@ -10,7 +10,8 @@ namespace UpBox.Ascom;
 /// one closes the port. It is always the same box: the first one ever used is remembered by its serial (HS-03).
 /// </summary>
 /// <param name="open">Makes a session for a serial number, or for any box if that is empty.</param>
-internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen, int connectTimeoutMs = 10000)
+/// <param name="notifier">Tells the user when a fault switches an output off. Null for no notifications.</param>
+internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen, int connectTimeoutMs = 10000, INotifier? notifier = null)
 {
     private readonly object gate = new();
     private volatile BoxSession? session;
@@ -87,14 +88,24 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
         BoxSession? opened = session;
         if (opened == null)
         {
-            opened = open(chosen.Serial);
+            BoxSession made = opened = open(chosen.Serial);
             opened.Exchanged += Traffic.Add;
+            opened.Exchanged += new FaultWatch((output, fault) => Tell(made, output, fault)).Add;
             foreach (Poll poll in OutputSettings.Polls) opened.Add(poll);
             session = opened;
         }
 
         opened.Connect(); // again, if it had given up, and at once if it waits to try again
         return opened;
+    }
+
+    /// <summary>Programs such as NINA write the reason only to their log, and see nothing at all if nobody clicked.</summary>
+    private void Tell(BoxSession used, int output, string fault)
+    {
+        if (!IsUsed) return; // only the setup dialog is open, which shows the faults
+        string text = Switch.DescribeTrip(used.Snapshot, output, fault);
+        Log.Write("Fault: " + text);
+        notifier?.Show("UpBox", text);
     }
 
     private void CloseIfUnused()

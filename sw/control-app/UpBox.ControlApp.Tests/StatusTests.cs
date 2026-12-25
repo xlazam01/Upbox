@@ -331,15 +331,19 @@ public class StatusTests
     {
         int forgets = 0;
         using var box = new ScriptedBox { Answers = { [":46#"] = "R,C,0,0" } };
-        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
+        box.Forgets = c =>
+        {
+            if (c != ":33#" || Interlocked.Exchange(ref forgets, 0) == 0) return false;
+            (box.Answers[":33#"], box.Answers[":46#"]) = ("S,1,0,30,0", "R,24,6,1"); // so whoever sees safe mode has identified the box again (#500)
+            return true;
+        };
         (Rig rig, StatusViewModel page) = await Open(box.Address);
         await using (rig)
         {
             Assert.NotEmpty(page.Reset);
             rig.Shell.SelectedPage = rig.Shell.Boxes;
-            (box.Answers[":33#"], box.Answers[":46#"]) = ("S,1,0,30,0", "R,24,6,1");
             Interlocked.Exchange(ref forgets, 1);
-            await Rig.Until(() => Volatile.Read(ref forgets) == 0 && rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode), "the restart into safe mode");
+            await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode), "the restart into safe mode");
             box.Silent = true;
             await Rig.Until(() => !rig.Shell.IsConnected, "the loss");
 

@@ -18,8 +18,9 @@ public class UpdateTests
     /// <summary>A box that disappears with <c>:31#</c> and comes back when <see cref="IsBack"/> is set.</summary>
     private sealed class Bench : IAsyncDisposable
     {
-        public Bench(string? model = "BASE1", UpdateTiming? timing = null, Func<BoxTarget, IBoxSession>? open = null, Action<string>? makeDriver = null)
+        public Bench(string? model = "BASE1", UpdateTiming? timing = null, Func<BoxTarget, IBoxSession>? open = null, Action<string>? makeDriver = null, bool isSilent = false)
         {
+            Box.Silent = isSilent; // before the app connects
             makeDriver?.Invoke(Box.Address);
             Box.Answers[":31#"] = "OK";
             Box.Answers[":46#"] = "R,10,0,0";
@@ -245,8 +246,7 @@ public class UpdateTests
     [AvaloniaFact]
     public async Task A_file_chosen_before_the_box_is_connected_is_checked_against_it_then()
     {
-        await using var bench = new Bench("BASE2");
-        bench.Box.Silent = true;
+        await using var bench = new Bench("BASE2", isSilent: true);
         await bench.Page.ChooseFileCommand.ExecuteAsync(null);
         Assert.Equal((UpdateTexts.FileNotChecked, false), (bench.Page.FileText, bench.Page.IsFileBad));
         bench.Box.Silent = false;

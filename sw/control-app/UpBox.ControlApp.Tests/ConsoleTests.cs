@@ -412,9 +412,11 @@ public class ConsoleTests
                 Assert.True(has || command.Number is not (32 or 33 or 46 or 50 or 51 or 53 or 57 or 60 or 61), text + " is refused");
             }
 
+            // the box is away for a moment only, so look for what stays: it was identified again (#500)
+            BoxIdentity before = rig.Link.Snapshot!.Identity!;
             Enter(rig, "22");
             rig.Click(Texts.SendAnyway);
-            await Rig.Until(() => !rig.Shell.IsConnected, "the restart");
+            await Rig.Until(() => rig.Link.Snapshot is { IsConnected: true, Identity: { } now } && !ReferenceEquals(now, before), "the box after the restart");
         }
     }
 }

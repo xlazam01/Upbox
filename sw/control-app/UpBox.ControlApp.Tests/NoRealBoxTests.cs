@@ -41,7 +41,7 @@ public partial class NoRealBoxTests
         ("RegisteredDriverTests.cs", "open: Route.Open)"),
     ];
 
-    [GeneratedRegex("(?<![-0-9A-Fa-f])[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")] // not the end of a GUID
+    [GeneratedRegex("(?<![0-9A-Fa-f]|[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-)[0-9A-Fa-f]{12}(?![0-9A-Fa-f])")] // not the end of a GUID
     private static partial Regex SerialNumber();
 
     /// <summary>The library, the ways of the app, and COM, which starts the registered driver. That one uses the box it is set to.</summary>
@@ -56,6 +56,14 @@ public partial class NoRealBoxTests
             .Any(s => !s.StartsWith(MadeUp) && !AlsoMadeUp.Contains(s))).Select(l => l.ToString())];
         Assert.True(real.Length == 0, "begin a serial number with " + MadeUp + ", it could be the one of a real box:\n" + string.Join("\n", real));
     }
+
+    [Theory]
+    [InlineData("\"0123456789AB\"", true)]
+    [InlineData("\"UpBox-0123456789ab\"", true)]
+    [InlineData("1209-0001-0123456789AB", true)]
+    [InlineData("{6F9619FF-8B86-D011-B42D-0123456789AB}", false)] // a GUID
+    [InlineData("0123456789ABCDEF", false)]
+    public void A_serial_number_is_found_also_after_a_hyphen(string text, bool isFound) => Assert.Equal(isFound, SerialNumber().IsMatch(text));
 
     [Fact]
     public void The_tests_open_no_real_port()
