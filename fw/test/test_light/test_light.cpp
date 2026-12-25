@@ -393,6 +393,71 @@ void test_no_panel_or_a_grounded_cathode() {
   }
 }
 
+// FP-08: 9.5 V panel, 11 V input. Pin 3 is at 1.5 V, or 1.3 V behind the eFuse and the cable.
+void test_the_highest_panel_at_the_lowest_input_is_no_missing_panel() {
+  for (int current : {1, 10, 100, 1500}) {
+    Rig r;
+    r.rail(11000);
+    r.port.led_mv = 9700;
+    r.port.ohm = 0;
+    r.set(current);
+    r.run(5000);
+    r.expect(State::kOn, current, current);
+  }
+}
+
+void test_a_limited_panel_is_no_missing_panel() {
+  for (int led_mv = 2500; led_mv <= 9700; led_mv += 400) {
+    Rig r;
+    r.rail(11000);
+    r.port.led_mv = led_mv;
+    r.port.ohm = 0;
+    r.set(1500);
+    r.run(5000);
+    TEST_ASSERT_FALSE(r.light.faulty());
+    if (led_mv < 6000) SAME(State::kLimited, r.light.read().state);
+  }
+}
+
+// Beyond FP-08: the LEDs leave the sink too little voltage to hold the current, which looks like no panel.
+void test_a_panel_that_needs_too_much_voltage() {
+  Rig r;
+  r.rail(11000);
+  r.port.led_mv = 9500;
+  r.port.ohm = 10;
+  r.set(500);
+  r.run(1000);
+  r.expect(State::kOn, 500, 500);
+  r.set(1500);
+  r.run(20);
+  r.expect(State::kFault, 0, 0);
+  r.light.clear();
+  r.set(500);
+  r.run(1000);
+  r.expect(State::kOn, 500, 500);
+}
+
+void test_the_rise_of_the_supply_is_no_missing_panel() {
+  for (int current : {1, 1500}) {
+    Rig r;
+    r.rail(11000);
+    r.port.led_mv = 9500;
+    r.port.ohm = 0;
+    r.port.rail = 0;
+    r.set(current);
+    while (!r.port.on) r.run(1);
+    for (int ms = 0; ms < 200; ++ms) {  // the slowest start of the eFuse (FP-06)
+      r.port.rail = 11000 * ms / 200;
+      r.run(1);
+      TEST_ASSERT_FALSE(r.light.faulty());
+      TEST_ASSERT_EQUAL_UINT16(0, r.port.code);
+    }
+    r.port.rail = 11000;
+    r.run(1000);
+    r.expect(State::kOn, current, current);
+  }
+}
+
 void test_one_odd_reading_is_no_short() {
   Rig r;
   r.set(100);
@@ -573,6 +638,10 @@ int main() {
   RUN_TEST(test_a_doubt_ends_with_the_light);
   RUN_TEST(test_the_filter_on_pin_3_leaves_time_for_the_cut);
   RUN_TEST(test_no_panel_or_a_grounded_cathode);
+  RUN_TEST(test_the_highest_panel_at_the_lowest_input_is_no_missing_panel);
+  RUN_TEST(test_a_limited_panel_is_no_missing_panel);
+  RUN_TEST(test_a_panel_that_needs_too_much_voltage);
+  RUN_TEST(test_the_rise_of_the_supply_is_no_missing_panel);
   RUN_TEST(test_one_odd_reading_is_no_short);
   RUN_TEST(test_a_loss_of_12_v_switches_off_for_good);
   RUN_TEST(test_without_a_panel_fitted);

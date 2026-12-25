@@ -204,11 +204,12 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 - The Rotator uses the same commands in steps; `mot.n.cdeg_per_rev` and `mot.n.steps_per_rev` of its channel let the Host convert to an angle.
 - `cover` follows ASCOM `CoverStatus`: 0 not present, 1 closed, 2 moving, 3 open, 4 unknown, 5 error. `angle` is the servo's own reading, 0–4095.
 - `light_state`: 0 off, 1 at the set current, 2 dimmer than set: limited by the power cap, by `fp.light_max` lowered later, or by what this box can reach (at least 140 mA), 3 off after a short, or because no panel is connected (fault 11). A client taking flats must check for 2, because the light is then dimmer than asked.
-- **Light.** `light_actual` is the current the box sets after all limits, not a measured one. The light comes on about 0.3 s after `:83`. Until then `light_state` and `light_actual` are 0, while `light_set` already has the new value. It stays on until `:83,0#`, also without a Host, but not through a reset or a loss of 12 V.
-- `:83` above `fp.light_max` answers `ERR,7`. A limit lowered later dims the light at once, and `light_set` stays. A limited light goes down at once and up at most once a second; take flats when `light_actual` no longer changes. When 12 V jumps up by more than about 1 V, the light can go dark for 0.3 s, while the box checks for a short; `light_state` is 0 then.
-- `:83` with a current answers `ERR,19` without 12 V and with `fp.fitted` = 0, and `ERR,21` after a short until `:86#`. The clear leaves the light off. A reset forgets the short. `:83,0#` always works, except in safe mode, where `:83` answers `ERR,19`. `fp.fitted` set to 0 switches the light off, also by a profile load.
+- **Light.** `light_actual` is the current the box sets after all limits, not a measured one. The light comes on about 0.3 s after `:83`. Until then `light_state` is 0 and `light_actual` 0, while `light_set` already has the new value. The light stays on until `:83,0#`, also without a Host. After a loss of 12 V or a reset it stays off until commanded.
+- `:83` above `fp.light_max` answers `ERR,7`. A limit lowered later dims the light at once, and `light_set` stays. A limited light goes down at once and up at most once a second; take flats when `light_actual` no longer changes.
+- `:83` with a current answers `ERR,21` after a short until `:86#`. The clear leaves the light off. A reset forgets the short.
+- `:83` with a current answers `ERR,19` without 12 V and with `fp.fitted` = 0. `:83,0#` always works, except in safe mode, where `:83` answers `ERR,19`. `fp.fitted` set to 0 switches the light off, also by a profile load.
 - Firmware that does not drive the cover yet answers `cover` 0 and leaves `angle`, `servo_mA` and `servo_temp` empty; capability bit 2 is then 0.
-- The rules for the light above are proposed in #357 and await MartinLaza's approval.
+- Proposed in #357, awaits MartinLaza's approval: when 12 V jumps up by more than about 1 V, the light can go dark for 0.3 s, while the box checks for a short; `light_state` is 0 then.
 - Fan `state`: 0 not fitted, 1 idle, 2 running, 3 stalled, 4 failed.
 
 ## 7. Environment (90–99)
