@@ -460,7 +460,9 @@ def test_a_restart_answers_then_the_terminal_goes(terminal, command):
 def test_the_link_of_a_killed_simulator_is_replaced_and_a_file_is_not(start, program, tmp_path):
     link = tmp_path / "upbox"
     start("--pty", link).kill()
-    assert os.path.lexists(link)
+    assert os.readlink(link).startswith("/dev/pts/")
+    link.unlink()
+    link.symlink_to("/dev/pts/99999999")  # the number of the killed one is free, so another program can have it now
     start("--pty", link)
     with UpBox(str(link)) as box:
         assert box.do(":25#") == "OK"
