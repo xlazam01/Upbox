@@ -139,8 +139,8 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `cal.light` | 800–1200 ‰ | 1000 | Light Output gain: measured current / set current, taken at 1000 |
 | `fan.fitted` | 0/1 | 0 | |
 | `fan.full` | 200–800 (0.1 °C) | 480 | MCU temperature for full speed |
-| `fan.min` | 0–100 % | 20 | Lowest duty |
+| `fan.min` | 0–100 % | 20 | Duty at `fan.start`; from there it rises in a straight line to 100 % at `fan.full` |
 | `fan.rpm` | 100–12000 | 3000 | Speed at full duty, for the stall alarm |
-| `fan.start` | 200–800 (0.1 °C) | 400 | MCU temperature where the fan starts |
+| `fan.start` | 200–800 (0.1 °C) | 400 | The fan starts at `fan.start` and stops 2 °C below it (MCU temperature). In between it runs at `fan.min` |
 
 Rules between settings, checked by `:52` (during a profile load only by `:55`, so the order of keys does not matter): `hold_ma` ≤ `run_ma`; `home_pos` ≤ `max`; `in.warn_ma` ≤ `in.trip_ma`; `fan.start` < `fan.full`; `mot.2.role` = 1 only with `mot.3.fitted` = 0.
