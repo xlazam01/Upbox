@@ -349,6 +349,6 @@ public sealed class Switch : DeviceBase, ISwitchV3
         string number = "Power Output " + output, name = OutputSettings.Name(now, output);
         bool isWritable = output <= OutputCount && !OutputSettings.IsProtected(now, output);
         return number + (name == number ? "" : " (" + name + ")") + " was " + fault + ". " + (isWritable ? ClearBySwitching
-            : "Remove the cause, then clear the fault with :62," + output + "# in the console of the Control App.");
+            : "Remove the cause, then clear the fault with :62," + output + "# and switch it on with :61," + output + ",1# in the console of the Control App.");
     }
 }

@@ -115,8 +115,8 @@ public sealed class NotificationTests : IDisposable
 
         Assert.Equal(
             [
-                "UpBox: Power Output 1 (Host Output) " + Overcurrent + "Remove the cause, then clear the fault with :62,1# in the console of the Control App.",
-                "UpBox: Power Output 4 " + Overcurrent + "Remove the cause, then clear the fault with :62,4# in the console of the Control App.",
+                "UpBox: Power Output 1 (Host Output) " + Overcurrent + "Remove the cause, then clear the fault with :62,1# and switch it on with :61,1,1# in the console of the Control App.",
+                "UpBox: Power Output 4 " + Overcurrent + "Remove the cause, then clear the fault with :62,4# and switch it on with :61,4,1# in the console of the Control App.",
             ],
             notifier.Shown);
     }
@@ -125,12 +125,13 @@ public sealed class NotificationTests : IDisposable
     [Fact]
     public void The_longest_text_fits_into_a_notification()
     {
-        for (int n = 1; n <= 3; n++) fake.Answers[$":51,po.{n}.name#"] = "Name of 15 char";
+        fake.Answers[":60#"] = "P,4,1,,1,,1,,1,";
+        for (int n = 1; n <= 4; n++) fake.Answers[$":51,po.{n}.name#"] = "Name of 15 char";
         Connected();
 
-        Outputs("P,3,3,0,3,0,2,0");
+        Outputs("P,4,3,0,3,0,2,0,3,0"); // 1 is protected and 4 is not in the driver, which have the longer text
 
-        Assert.Equal(3, notifier.Shown.Length);
+        Assert.Equal(4, notifier.Shown.Length);
         Assert.All(notifier.Shown, text => Assert.InRange(text.Length, 1, 255));
     }
 
@@ -265,6 +266,37 @@ public sealed class NotificationTests : IDisposable
         Thread.Sleep(100); // until the simulator has read the line
         device.SetSwitch(1, true);
         Thread.Sleep(1500); // a later reading
+        Assert.Equal(2, notifier.Shown.Length);
+    }
+
+    /// <summary>What the notification tells the user to send, for the Host Output and another protected one.</summary>
+    [SimulatorFact]
+    public void The_commands_in_the_text_bring_a_protected_output_back_in_the_simulator()
+    {
+        using var simulator = new Simulator();
+        Switch device = Connected(Box(_ => BoxSession.ForSimulator(simulator.Address)));
+        device.SetSwitch(1, true);
+        Assert.Equal("OK", device.CommandString(":52,po.2.protect,1#", true));
+        Eventually(() => !device.CanWrite(1));
+
+        for (int output = 1; output <= 2; output++)
+        {
+            short id = (short)(output - 1);
+            Assert.False(device.CanWrite(id));
+            simulator.Tell("short " + output);
+            Eventually(() => notifier.Shown.Length == output);
+            simulator.Tell("load " + output + " 800");
+            Thread.Sleep(100); // until the simulator has read the line
+
+            string[] commands = [.. System.Text.RegularExpressions.Regex.Matches(notifier.Shown[output - 1], ":6[^ ]*#").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value)];
+            Assert.Equal([$":62,{output}#", $":61,{output},1#"], commands);
+            Assert.Equal("OK", device.CommandString(commands[0], true));
+            Eventually(() => !device.GetSwitchDescription(id).Contains("switched off"));
+            Assert.False(device.GetSwitch(id)); // the clear alone leaves it off
+            Assert.Equal("OK", device.CommandString(commands[1], true));
+            Eventually(() => device.GetSwitch(id));
+        }
+
         Assert.Equal(2, notifier.Shown.Length);
     }
 
