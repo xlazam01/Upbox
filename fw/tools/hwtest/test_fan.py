@@ -47,3 +47,29 @@ def test_cold_starts(connect, port, usb_serial):  # FN-02, test plan 7.3
             assert (state, duty) == (2, 100) and rpm > 300
             assert int(b.do(":33#").split(",")[4], 16) & 1 << 12 == 0
             b.do(":52,fan.fitted,0#")
+
+
+@pytest.mark.outputs
+def test_short_interruptions(connect, port, usb_serial):  # FN-08
+    """The eFuse takes the supply from a turning fan. A dropout of 12 V itself needs somebody at the supply."""
+    simulated = usb_serial is None
+    with connect() as b:
+        b.do(":52,fan.fitted,1#")
+        for gap in (0.05,) if simulated else (0.005, 0.05, 0.3, 1, 2):
+            end = time.monotonic() + 25
+            while (fan(b)[2] or 0) < 2400:
+                assert time.monotonic() < end, "not at full speed"
+                time.sleep(0.1)
+            b.do(":52,fan.fitted,0#")
+            time.sleep(gap)
+            b.do(":52,fan.fitted,1#")
+            start = time.monotonic()
+            turns = None
+            while (after := time.monotonic() - start) < 10.5:
+                time.sleep(0.05)
+                state, _, rpm = fan(b)
+                assert state == 2, f"state {state} {after:.1f} s after a gap of {gap} s"
+                if turns is None and rpm and after > 3 and rpm >= 300:
+                    turns = after
+            assert turns is not None, f"stands still after a gap of {gap} s"
+            print(f"gap {gap} s: 300 rpm after {turns:.1f} s")

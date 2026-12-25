@@ -494,6 +494,60 @@ def test_a_fan_that_stops_and_starts_again(start):  # FN-08
         assert box.do(":33#") == "S,1,0,41,0"
 
 
+def dropout(sim, ms):
+    sim.line("\n".join(["12v 0"] * ms + ["12v 12000"]))  # each line acts for 1 ms
+
+
+def test_dropouts_of_12_v_are_no_stall(start):  # FN-08; each gave a false stall on the bench
+    sim = start("--speed", 20)
+    with UpBox(sim.address) as box:
+        def until_rpm(least):
+            end = time.monotonic() + 20
+            while True:
+                state, duty, rpm = fan(box)
+                assert state in (1, 2) and box.do(":33#").split(",")[4] == "0"
+                if state == 2 and rpm is not None and rpm >= least:
+                    return duty
+                assert time.monotonic() < end, f"{rpm} rpm"
+                time.sleep(0.005)
+
+        sim.line("mcu 50")
+        box.do(":52,fan.fitted,1#")
+        until_rpm(2500)
+        for ms in (5, 20, 50, 100, 300, 5, 50, 300, 1000, 2000):
+            dropout(sim, ms)
+            end = time.monotonic() + 5
+            while (fan(box)[2] or 0) >= 2000:  # the dropout has shown
+                assert time.monotonic() < end, f"no dropout of {ms} ms"
+            until_rpm(2500)
+        sim.line("fan blocked")
+        until_fan(box, 3)
+        restarts, before = 0, 0
+        end = time.monotonic() + 20
+        while (now := fan(box))[0] != 4:
+            restarts += now[1] == 100 and before == 0
+            before = now[1]
+            assert time.monotonic() < end
+            time.sleep(0.005)
+        assert restarts == 3  # no dropout used one
+
+
+@pytest.mark.parametrize("ms", [50, 1000])
+def test_a_dropout_at_the_lowest_duty(start, ms):  # FN-08
+    sim = start("--speed", 10)
+    with UpBox(sim.address) as box:
+        sim.line("mcu 40")
+        box.do(":52,fan.fitted,1#")
+        time.sleep(1.5)
+        assert fan(box)[:2] == [2, 20]
+        dropout(sim, ms)
+        time.sleep(0.5 + ms / 10000)  # 5 s of the box, the fan turns since 0.5 to 1 s
+        assert fan(box)[:2] == [2, 100]
+        time.sleep(1)
+        state, duty, rpm = fan(box)
+        assert (state, duty) == (2, 20) and rpm >= 600
+
+
 @pytest.mark.parametrize("trouble, duty", [("blocked", 100), ("short", 0)])
 def test_a_fan_that_fails_to_start(start, trouble, duty):  # FN-08
     sim = start("--speed", 20)

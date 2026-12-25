@@ -72,11 +72,13 @@ class FanOutput {
   static constexpr std::uint32_t kRegulateMs = 1000;
   static constexpr std::int32_t kHysteresis = 20;      // 0.1 °C below `fan.start` it goes off
   static constexpr std::uint32_t kBlindMs = 10000;     // so long without a temperature, then full speed
-  // Full speed after each switch-on, because `fan.min` may not start a fan. Longer than a stall takes to show, 3 s.
-  static constexpr std::uint32_t kKickMs = 4000;
+  // A start: full speed, because `fan.min` may not start a fan, until it has turned for kTurnedMs. A fan that still turned
+  // when its 12 V came back took 4.8 s on the bench, and gave some pulses from coasting before.
+  static constexpr std::uint32_t kStartLeastMs = 4000, kStartMostMs = 10000;
+  static constexpr std::uint32_t kTurnedMs = 2000;
   static constexpr std::uint32_t kSampleMs = 100;
   static constexpr int kSamples = 11;                  // the speed is the mean over the 1 s between the first and last
-  static constexpr std::uint32_t kStallMs = 2000;
+  static constexpr std::uint32_t kStallMs = 2000;      // after the start
   static constexpr int kRestarts = 3;
   static constexpr std::uint32_t kPauseMs = 10000;     // off before a restart, as in the ten cold starts of test plan 7.3
   static constexpr std::uint32_t kFaultReadMs = 20;    // the eFuse signals 110 ms or longer, then tries again by itself
@@ -118,6 +120,9 @@ class FanOutput {
   volatile bool lost_ = false;  // set by the tick
 
   // While it is on.
+  bool starting_ = false;
+  bool turning_ = false;  // in the start, without a break
+  std::uint32_t turning_ms_ = 0;  // since when
   std::int32_t duty_ = 0;
   struct Sample {
     std::uint32_t ms, edges;

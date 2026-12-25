@@ -169,24 +169,94 @@ void test_a_fan_that_stops_is_restarted_three_times() {
 void test_a_fan_that_never_turns() {
   Rig r;
   r.port.blocked = true;
-  TEST_ASSERT_UINT32_WITHIN(60, 3000, r.until(State::kStalled));
-  TEST_ASSERT_UINT32_WITHIN(300, 39000, r.until(State::kFailed));
+  TEST_ASSERT_UINT32_WITHIN(60, 10060, r.until(State::kStalled));
+  TEST_ASSERT_UINT32_WITHIN(300, 60200, r.until(State::kFailed));  // 70 s together
   TEST_ASSERT_EQUAL_INT(4, r.port.starts);
 }
 
-// At `fan.min` nothing else would tell, so the time at full speed has to be longer than a stall takes to show.
+// At `fan.min` nothing else would tell, so the start is judged before the duty goes down.
 void test_a_fan_that_never_turns_at_the_lowest_duty() {
   Rig r(400);
   r.port.blocked = true;
-  TEST_ASSERT_UINT32_WITHIN(60, 3000, r.until(State::kStalled));
+  r.run(9990);
+  r.is(State::kRunning, 100);
+  TEST_ASSERT_UINT32_WITHIN(60, 70, r.until(State::kStalled));
   r.until(State::kFailed);
   TEST_ASSERT_EQUAL_INT(4, r.port.starts);
+}
 
-  Rig s(400);
-  s.run(3990);
-  s.is(State::kRunning, 100);
-  s.run(20);
-  s.is(State::kRunning, 20);
+// Full speed until it has turned for 2 s, but for at least 4 s and at most 10 s.
+void test_a_start_waits_until_the_fan_turns() {
+  // From the supply to the end of the start: the fan, up to 1 s of the mean until it counts as turning, and 2 s.
+  struct {
+    std::uint32_t start_ms, end_ms;
+  } const cases[] = {{0, 4050}, {1500, 4100}, {4400, 6650}, {7000, 9250}, {9000, 10050}};
+  for (const std::int32_t tenths : {400, 440, 480}) {
+    for (const auto& c : cases) {
+      Rig r(tenths);
+      r.port.start_ms = c.start_ms;
+      std::uint32_t full = 0;
+      for (int ms = 0; ms < 30000; ++ms) {
+        r.run(1);
+        TEST_ASSERT_EQUAL_INT(static_cast<int>(State::kRunning), static_cast<int>(r.fan.read().state));
+        if (r.port.duty == 100) ++full;
+      }
+      if (tenths < 480) TEST_ASSERT_UINT32_WITHIN(150, c.end_ms, full);
+      TEST_ASSERT_TRUE(r.port.turning);
+      TEST_ASSERT_GREATER_THAN_INT32(500, r.fan.read().rpm);
+      TEST_ASSERT_EQUAL_INT(1, r.port.starts);
+    }
+  }
+  Rig r(400);  // it does not make it
+  r.port.start_ms = 10500;
+  TEST_ASSERT_UINT32_WITHIN(60, 10060, r.until(State::kStalled));
+}
+
+// After a gap of 1 s the fan of the bench gives some pulses because it still turns, then none, and then starts.
+void test_pulses_from_coasting_do_not_end_a_start() {
+  Rig r(400);
+  r.port.start_ms = 4500;
+  r.port.coast_from = 1500;
+  r.port.coast_to = 2600;
+  r.run(6000);
+  r.is(State::kRunning, 100);
+  r.run(4000);
+  r.is(State::kRunning, 20);
+  TEST_ASSERT_TRUE(r.port.turning);
+
+  Rig s(400);  // almost 2 s, then it stands still for good
+  s.port.start_ms = 60000;
+  s.port.coast_from = 3000;
+  s.port.coast_to = 4000;
+  TEST_ASSERT_UINT32_WITHIN(60, 10060, s.until(State::kStalled));
+}
+
+// The bench, 2026-12-25: each of these gave a false stall and used a restart.
+void test_dropouts_of_12_v_are_no_stall() {
+  for (const std::int32_t tenths : {400, 480}) {
+    Rig r(tenths);
+    r.port.start_ms = 1500;
+    r.run(20000);
+    r.port.start_ms = 4400;
+    for (const std::uint32_t gap : {5, 20, 50, 100, 300, 5, 20, 1000, 2000, 300}) {
+      r.port.coast_from = gap < 1000 ? 0 : 1500;
+      r.port.coast_to = gap < 1000 ? 0 : 2200;
+      r.powered = false;
+      r.run(gap);
+      r.powered = true;
+      for (int ms = 0; ms < 12000; ++ms) {
+        r.run(1);
+        TEST_ASSERT_FALSE(r.fan.faulty());
+      }
+      r.is(State::kRunning, tenths == 400 ? 20 : 100);
+      TEST_ASSERT_TRUE(r.port.turning);
+    }
+    if (tenths == 400) continue;  // at the lowest duty no alarm
+    const int before = r.port.starts;
+    r.port.blocked = true;
+    r.until(State::kFailed);
+    TEST_ASSERT_EQUAL_INT(before + 3, r.port.starts);  // all three are left
+  }
 }
 
 // A save keeps the bus, so the supply stays switched on while 12 V goes and comes back: that is a new start too.
@@ -205,7 +275,7 @@ void test_12_v_comes_back_during_a_save() {
   TEST_ASSERT_EQUAL_INT32(100, r.port.duty);
   TEST_ASSERT_EQUAL_INT(1, r.port.starts);
   r.saving = false;
-  TEST_ASSERT_UINT32_WITHIN(60, 2500, r.until(State::kStalled));
+  TEST_ASSERT_UINT32_WITHIN(60, 9550, r.until(State::kStalled));
   r.until(State::kFailed);
   TEST_ASSERT_EQUAL_INT(4, r.port.starts);  // three restarts
 
@@ -227,16 +297,24 @@ void test_12_v_comes_back_during_a_save() {
 // The main loop can miss a short loss, the tick does not.
 void test_a_loss_of_12_v_between_two_polls() {
   for (const bool saving : {false, true}) {
-    Rig r(400);
-    r.run(10000);
-    r.is(State::kRunning, 20);
-    r.saving = saving;
-    r.fan.tick(false);
-    r.fan.tick(true);
-    r.run(10);
-    r.is(State::kRunning, 100);
-    TEST_ASSERT_EQUAL_INT(saving ? 1 : 2, r.port.starts);
-    TEST_ASSERT_FALSE(r.fan.faulty());
+    for (const bool busy : {false, true}) {  // and while a transfer runs
+      Rig r(400);
+      r.run(10000);
+      r.is(State::kRunning, 20);
+      if (busy) {
+        r.port.busy = 5;
+        while (!r.fan.on_bus()) r.run(1);
+      }
+      r.saving = saving;
+      r.fan.tick(false);
+      r.fan.poll(r.now, !saving, true);
+      if (busy) TEST_ASSERT_TRUE(r.fan.on_bus());
+      r.fan.tick(true);
+      r.run(20);
+      r.is(State::kRunning, 100);
+      TEST_ASSERT_EQUAL_INT(saving ? 1 : 2, r.port.starts);
+      TEST_ASSERT_FALSE(r.fan.faulty());
+    }
   }
 }
 
@@ -386,7 +464,7 @@ void test_a_restart_without_a_verdict_does_not_count() {
       r.mcu.tenths = 440;
     }
     r.is(State::kStalled, 0);
-    r.run(i % 2 != 0 ? 100 : 1100);  // it must not get 3 s for a verdict
+    r.run(i % 2 != 0 ? 100 : 1100);
   }
   r.until(State::kFailed);
   TEST_ASSERT_EQUAL_INT(1 + 10 + 3, r.port.starts);
@@ -501,6 +579,9 @@ int main(int, char**) {
   RUN_TEST(test_a_fan_that_stops_is_restarted_three_times);
   RUN_TEST(test_a_fan_that_never_turns);
   RUN_TEST(test_a_fan_that_never_turns_at_the_lowest_duty);
+  RUN_TEST(test_a_start_waits_until_the_fan_turns);
+  RUN_TEST(test_pulses_from_coasting_do_not_end_a_start);
+  RUN_TEST(test_dropouts_of_12_v_are_no_stall);
   RUN_TEST(test_12_v_comes_back_during_a_save);
   RUN_TEST(test_a_loss_of_12_v_between_two_polls);
   RUN_TEST(test_a_restart_that_helps_is_still_used);

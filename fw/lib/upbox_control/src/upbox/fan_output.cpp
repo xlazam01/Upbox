@@ -4,13 +4,13 @@
 namespace upbox {
 
 bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
+  if (transfer_ != Transfer::kNone) {
+    if (port_.state() == FanPort::State::kBusy) return true;  // `lost_` waits
+    finish(now_ms);
+  }
   if (lost_) {
     lost_ = false;
     powered = false;
-  }
-  if (transfer_ != Transfer::kNone) {
-    if (port_.state() == FanPort::State::kBusy) return true;
-    finish(now_ms);
   }
   if (!fitted()) {
     forget();
@@ -87,6 +87,8 @@ void FanOutput::finish(std::uint32_t now_ms) {
 // The fan gets its 12 V now.
 void FanOutput::begin(std::uint32_t now_ms) {
   since_ms_ = now_ms;
+  starting_ = true;
+  turning_ = false;
   if (alarm_ && !failed_) {
     restarting_ = true;
     ++restarts_;
@@ -126,9 +128,9 @@ void FanOutput::regulate(std::uint32_t now_ms) {
   }
 }
 
-// While it is on: the duty, the speed, and whether it turns.
+// While it is on: the duty, the speed, and whether it turns. A start is judged before its duty goes down.
 void FanOutput::watch(std::uint32_t now_ms) {
-  const std::int32_t duty = now_ms - since_ms_ < kKickMs ? 100 : target_;
+  const std::int32_t duty = starting_ ? 100 : target_;
   if (duty != duty_) apply(duty);
 
   const Sample& last = samples_[(next_ + kSamples - 1) % kSamples];
@@ -145,11 +147,22 @@ void FanOutput::watch(std::uint32_t now_ms) {
 }
 
 void FanOutput::judge(std::uint32_t now_ms) {
+  const bool turns = rpm_ * 10 >= settings_.value(Key::fan_rpm);  // at most 2.0e9 / 1000 * 10
+  bool over = false;  // the start, at this moment
+  if (starting_) {
+    if (turns && !turning_) turning_ms_ = now_ms;
+    turning_ = turns;
+    const std::uint32_t age = now_ms - since_ms_;
+    over = age >= kStartMostMs || (age >= kStartLeastMs && turns && now_ms - turning_ms_ >= kTurnedMs);
+    starting_ = !over;
+  }
   if (failed_ || doubt_ || pause_) return;
-  if (rpm_ * 10 >= settings_.value(Key::fan_rpm)) {  // at most 2.0e9 / 1000 * 10
+  if (turns) {
     slow_ = alarm_ = restarting_ = false;
     return;
   }
+  if (over) fail(false);
+  if (over || starting_) return;
   // FN-08: at the lowest duty a fan may stand still.
   if (duty_ <= settings_.value(Key::fan_min) && duty_ < 100) {
     slow_ = false;

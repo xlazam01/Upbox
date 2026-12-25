@@ -1634,7 +1634,7 @@ void test_the_fan_over_the_protocol() {
   r.fan.blocked = true;
   r.run(3200);
   ASK(r, ":88#:33#", "A,3,0,0#S,1,0,41,1000#");
-  r.run(60000);
+  r.run(65000);
   ASK(r, ":88#:33#", "A,4,60,0#S,1,0,41,1000#");
   ASK(r, ":88,1#:89,1#", "ERR,7#ERR,7#");
   ASK(r, ":89#:88#:33#", "OK#A,2,60,0#S,1,0,41,0#");
@@ -1651,13 +1651,13 @@ void test_not_fitted_and_fitted_again_at_once() {
   r.mcu.tenths = 440;
   r.fan.blocked = true;
   r.ask(":32#:52,fan.fitted,1#");
-  r.run(4000);
+  r.run(11000);
   ASK(r, ":88#:33#", "A,3,0,0#S,1,0,41,1000#");
   r.host.bytes = ":52,fan.fitted,0#:52,fan.fitted,1#:88#:33#";
   r.board.sent.clear();
   r.control.poll(r.now, true);
   TEST_ASSERT_EQUAL_STRING("OK#OK#A,1,0,0#S,1,0,41,0#", r.board.sent.c_str());
-  r.run(60000);
+  r.run(80000);
   TEST_ASSERT_EQUAL_INT(1 + 4, r.fan.starts);  // three new restarts
 
   r.ask(":52,fp.fitted,1#:83,100#");

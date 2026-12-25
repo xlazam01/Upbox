@@ -376,12 +376,21 @@ class SimFan final : public upbox::FanPort {
   // Once per millisecond of the box.
   void step() {
     const bool supplied = on_ && input_.good();
-    if (!supplied && rpm_ == 0) return;  // also without a fan: costs nothing
-    const bool driven = supplied && trouble == Trouble::kNone;
+    if (!supplied) {
+      supplied_ms_ = 0;
+      if (rpm_ == 0) return;  // also without a fan: costs nothing
+      ++gap_ms_;
+    } else if (supplied_ms_++ == 0) {
+      const bool turning = rpm_ > kTurningRpm;
+      drive_ms_ = turning ? kTurningStartMs : kColdStartMs;
+      tach_ms_ = turning && gap_ms_ < kLongGapMs ? kTurningStartMs : kTachMs;
+      gap_ms_ = 0;
+    }
+    const bool driven = supplied && trouble == Trouble::kNone && supplied_ms_ > drive_ms_;
     if (trouble != Trouble::kNone) rpm_ = 0;  // held
-    rpm_ += ((driven ? 142.5 + 28.875 * duty_ : 0) - rpm_) * kSpinPerMs;
+    rpm_ += driven ? (142.5 + 28.875 * duty_ - rpm_) * kSpinPerMs : -rpm_ * kCoastPerMs;
     if (!driven && rpm_ < 1) rpm_ = 0;
-    if (supplied) edges_ += rpm_ * kEdgesPerMs;  // the tach needs the supply
+    if (supplied_ms_ > tach_ms_) edges_ += rpm_ * kEdgesPerMs;  // the tach needs the supply
   }
   std::int32_t ma() const {
     if (!on_ || !input_.good()) return 0;
@@ -391,7 +400,13 @@ class SimFan final : public upbox::FanPort {
   Trouble trouble = Trouble::kNone;
 
  private:
-  static constexpr double kSpinPerMs = 1.0 / 3600;  // 1700 rpm 3 s after a start, as measured
+  // As measured on the bench, 2026-12-25: the first pulses come 1.5 s after a cold start and 4.2 to 4.4 s after a dropout
+  // of 5 to 300 ms, 300 rpm as the mean over 1 s after 2.0 s and 4.6 to 4.8 s. After a gap of 1 or 2 s some pulses from
+  // coasting come at 1.5 s, and it turns at 4.5 to 4.7 s. A fan that turns when its supply comes back waits longer.
+  static constexpr std::int64_t kColdStartMs = 1200, kTurningStartMs = 3900, kTachMs = 1400;
+  static constexpr std::int64_t kLongGapMs = 500;
+  static constexpr double kTurningRpm = 50;
+  static constexpr double kSpinPerMs = 1.0 / 3600, kCoastPerMs = 1.0 / 800;
   static constexpr double kEdgesPerMs = 1.0 / 30000;  // at 1 rpm
   static constexpr std::int32_t kLimitMa = 550;  // of the eFuse, as measured
   static constexpr std::int32_t kHeldMa = 20;
@@ -399,6 +414,7 @@ class SimFan final : public upbox::FanPort {
   bool on_ = false, signals_ = false;
   std::int32_t duty_ = 0;
   double rpm_ = 0, edges_ = 0;
+  std::int64_t supplied_ms_ = 0, gap_ms_ = 0, drive_ms_ = 0, tach_ms_ = 0;
 };
 
 // The INA226. The input carries what the outputs draw and the box itself.
