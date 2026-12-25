@@ -137,6 +137,7 @@ class FanOutput {
   // Faults, kept until clear() or a start of the box.
   bool alarm_ = false;    // it stood still or tripped, and has not turned since
   bool failed_ = false;   // no restart is left
+  bool again_ = false;    // it was cleared then: the next poll begins a new start
   bool tripped_ = false;  // the last fault was the eFuse
   int restarts_ = 0;
   bool restarting_ = false;  // a restart that has not shown yet whether it helped

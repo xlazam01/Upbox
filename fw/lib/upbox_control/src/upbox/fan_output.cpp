@@ -33,7 +33,9 @@ bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
   }
   const bool returned = powered && !powered_;
   powered_ = powered;
-  if (returned && on_) begin(now_ms);  // the bus was taken, so it was never switched off
+  // The bus was taken while 12 V was away, or a clear came: the supply is still switched on, and it is a new start.
+  if ((returned || again_) && on_) begin(now_ms);
+  again_ = false;
   if (doubt_ && now_ms - doubt_ms_ >= kConfirmMs) {
     doubt_ = false;
     fail(true);
@@ -190,7 +192,10 @@ void FanOutput::forget() {
   restarts_ = 0;
 }
 
-void FanOutput::clear() { forget(); }
+void FanOutput::clear() {
+  if (failed_) again_ = true;
+  forget();
+}
 
 FanOutput::Reading FanOutput::read() const {
   if (!fitted()) return {State::kNotFitted, 0, true, 0};

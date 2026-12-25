@@ -185,6 +185,41 @@ void test_a_fan_that_never_turns_at_the_lowest_duty() {
   TEST_ASSERT_EQUAL_INT(4, r.port.starts);
 }
 
+// A failed fan that stood still has its supply. The clear begins a start all the same, or `fan.min` would hide it.
+void test_a_clear_begins_a_new_start() {
+  for (const bool released : {false, true}) {
+    Rig r(400);
+    r.port.blocked = true;
+    r.until(State::kFailed);
+    r.run(20000);
+    r.is(State::kFailed, 20);
+    TEST_ASSERT_TRUE(r.port.on);
+    r.port.blocked = !released;
+    r.fan.clear();
+    r.run(5);
+    r.is(State::kRunning, 100);
+    TEST_ASSERT_EQUAL_INT(4, r.port.starts);  // the supply stayed on
+    TEST_ASSERT_FALSE(r.fan.faulty());
+    r.run(3900);
+    r.is(State::kRunning, 100);
+    if (released) {
+      r.run(60000);
+      r.is(State::kRunning, 20);
+      TEST_ASSERT_INT32_WITHIN(30, 600, r.fan.read().rpm);
+      TEST_ASSERT_EQUAL_INT(4, r.port.starts);
+    } else {
+      TEST_ASSERT_UINT32_WITHIN(100, 6150, r.until(State::kStalled));
+      TEST_ASSERT_UINT32_WITHIN(300, 60200, r.until(State::kFailed));
+      TEST_ASSERT_EQUAL_INT(4 + 3, r.port.starts);  // three new restarts
+    }
+  }
+  Rig r(400);  // a fan without a fault goes on as it is
+  r.run(20000);
+  r.fan.clear();
+  r.run(100);
+  r.is(State::kRunning, 20);
+}
+
 // Full speed until it has turned for 2 s, but for at least 4 s and at most 10 s.
 void test_a_start_waits_until_the_fan_turns() {
   // From the supply to the end of the start: the fan, up to 1 s of the mean until it counts as turning, and 2 s.
@@ -579,6 +614,7 @@ int main(int, char**) {
   RUN_TEST(test_a_fan_that_stops_is_restarted_three_times);
   RUN_TEST(test_a_fan_that_never_turns);
   RUN_TEST(test_a_fan_that_never_turns_at_the_lowest_duty);
+  RUN_TEST(test_a_clear_begins_a_new_start);
   RUN_TEST(test_a_start_waits_until_the_fan_turns);
   RUN_TEST(test_pulses_from_coasting_do_not_end_a_start);
   RUN_TEST(test_dropouts_of_12_v_are_no_stall);
