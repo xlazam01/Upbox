@@ -70,7 +70,8 @@ internal static class Server
     private static int Serve()
     {
         Log.Write("Started, version " + typeof(Server).Assembly.GetName().Version.ToString(3));
-        var box = new SharedBox(OpenBox, new DriverSettings());
+        using var notifier = new NotifierThread(() => new TrayIcon());
+        var box = new SharedBox(OpenBox, new DriverSettings(), notifier: notifier);
         var cookies = new List<uint>();
         foreach (Device device in Devices.All)
         {

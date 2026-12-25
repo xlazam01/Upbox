@@ -89,6 +89,27 @@ The members, for a Power Output if not said otherwise:
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
 
+### Notifications
+
+NINA writes the reason of a fault only to its log. So the driver shows a Windows notification when a fault switches a Power Output off while a program is connected, also if nobody clicked anything:
+
+> **UpBox**: Power Output 2 (Camera) was switched off by too much current, an overload or a short circuit. Remove the cause, then switch it on again, which clears the fault.
+
+| When | Notification |
+|---|---|
+| An output trips | One, within about a second, however many programs are connected. Several outputs give one each |
+| It stays latched, also through a loss of the box | No other one |
+| It is switched on and trips again, or the box itself tries again (`po.n.retry`) and it trips | A new one each time |
+| It was latched already when the first program connected | None. The description of the switch tells it |
+| Only the setup dialog is open | None. The dialog shows the faults |
+| The output is protected, or is Power Output 4 | It names the command for the console of the Control App that clears the fault, because the output cannot be switched here |
+| Switching on fails for another reason, such as no or unsteady 12 V | None. The error goes to the program |
+
+- Dew Channels, the light, the fan and the input give no notification.
+- It does not take the keyboard. Windows decides how long it shows, whether it makes a sound, and whether it only goes to the notification list, for example with "Do not disturb". If notifications are switched off in Windows, everything else works as before.
+- The first one puts a warning icon next to the clock. Clicking it does nothing. It goes away when the driver ends, about 5 s after the last program has let go of its devices.
+- The same text is in the log file, after "Fault:".
+
 ## Several programs at once
 
 Windows starts one driver process for all programs, 32-bit and 64-bit, and all their devices share one connection to the box.
