@@ -15,7 +15,7 @@ public class CommandInfoTests
     /// <summary>An answer to every command that gives a value, and the fields a user must see.</summary>
     public static TheoryData<string, string, string[]> Answers => new()
     {
-        { ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,11", ["Model=BASE1", "Firmware=FW0.1.0", "Protocol version=1", "Serial number=206B35645830", "Supports=power and dew; Rig Profiles"] },
+        { ":32#", "UPBOX,BASE1,FW0.1.0,1,51AB00000001,11", ["Model=BASE1", "Firmware=FW0.1.0", "Protocol version=1", "Serial number=51AB00000001", "Supports=power and dew; Rig Profiles"] },
         { ":33#", "S,1,0,1,0", ["State=idle", "Sticky error=none", "Flags=12 V present", "Faults=none"] },
         { ":33#", "S,2,5,41,20001", ["State=busy, something moves", "Sticky error=5: " + BoxError.Describe(5), "Flags=12 V present; Settings changed but not saved", "Faults=Power Output 1 (Host Output) switched off by a fault; Servo not answering or in error"] },
         { ":34#", "E,0", ["Sticky error=none"] },
