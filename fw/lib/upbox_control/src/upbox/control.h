@@ -8,6 +8,7 @@
 
 #include "upbox/ambient.h"
 #include "upbox/dew_channels.h"
+#include "upbox/dew_control.h"
 #include "upbox/dew_probe.h"
 #include "upbox/input.h"
 #include "upbox/inside_air.h"
@@ -44,6 +45,7 @@ class Control {
         store_(eeprom),
         outputs_(outputs, settings_),
         dew_(dew, settings_),
+        dew_control_(dew_, settings_, ambient, probes),
         input_(input, settings_),
         session_(settings_, store_, outputs_, dew_, input_, ambient, probes, inside_air, mcu, motion_, board) {}
 
@@ -53,6 +55,9 @@ class Control {
 
   // The main loop calls this all the time. `bus_free`: nobody else uses the I2C bus, so a command may start.
   void poll(std::uint32_t now_ms, bool bus_free);
+
+  // Slow control, which poll() does too. The simulator calls it in every millisecond of the box.
+  void regulate(std::uint32_t now_ms) { dew_control_.poll(now_ms, outputs_powered(board_)); }
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
   void tick(std::uint32_t now_ms) {
@@ -71,6 +76,7 @@ class Control {
   SettingsStore store_;
   PowerOutputs outputs_;
   DewChannels dew_;
+  DewControl dew_control_;
   InputMeter input_;
   NoMotion motion_;
   Session session_;

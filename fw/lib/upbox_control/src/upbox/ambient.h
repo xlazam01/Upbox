@@ -40,6 +40,11 @@ class AmbientReader {
     if (known_) reading = reading_;
     return known_;
   }
+  // The same, with the age of the reading.
+  bool read(AirReading& reading, std::uint32_t now_ms, std::uint32_t& age_ms) const {
+    age_ms = now_ms - read_ms_;
+    return read(reading);
+  }
 
   // True while it uses the internal I2C bus. `may_start`: nobody else is using that. The sensor has its own bus.
   bool poll(std::uint32_t now_ms, bool may_start);

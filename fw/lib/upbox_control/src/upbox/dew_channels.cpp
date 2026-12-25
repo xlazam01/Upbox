@@ -40,13 +40,17 @@ void DewChannels::start(bool safe) {
       c.duty = static_cast<std::uint8_t>(std::min<std::uint32_t>(s & 0x7F, 100));
       if ((s >> kOvercurrentAt & 1) != 0) overcurrent_ |= bit(i + 1);
       if ((s >> kSwitchFaultAt & 1) != 0) switch_fault_ |= bit(i + 1);
-      c.on = (s >> kModeAt & 3) == static_cast<std::uint32_t>(Mode::kManual) && (latched() & bit(i + 1)) == 0;
+      const std::uint32_t mode = s >> kModeAt & 3;
+      if (mode <= static_cast<std::uint32_t>(Mode::kAutomatic) && (latched() & bit(i + 1)) == 0) c.mode = static_cast<Mode>(mode);
     } else {
       c.duty = static_cast<std::uint8_t>(settings_.value(kManual[i]));
-      // Automatic control does not exist yet (#344), so such a channel stays off.
-      c.on = settings_.value(kBoot[i]) == static_cast<std::int32_t>(Mode::kManual);
+      c.mode = static_cast<Mode>(settings_.value(kBoot[i]));
     }
     if (safe) c.limit = reset ? c.duty : 0;
+    if (reset && c.mode == Mode::kAutomatic) {
+      c.automatic = c.duty;
+      if (!safe) c.duty = static_cast<std::uint8_t>(settings_.value(kManual[i]));  // only one duty was kept
+    }
   }
   align(1);
   port_.write(0);
@@ -197,7 +201,7 @@ void DewChannels::forget(Channel& c) {
 
 void DewChannels::latch(int channel, std::uint8_t& kind) {
   Channel& c = channels_[channel - 1];
-  c.on = false;
+  c.mode = Mode::kOff;
   forget(c);
   kind |= bit(channel);
   remember();
@@ -211,7 +215,7 @@ void DewChannels::remember() {
     c.kept = static_cast<std::uint8_t>(allowed(c));
     std::uint32_t s = c.kept;
     // Not one that is being cleared: a reset would switch it on at once (FW-12).
-    if (c.on && !c.clearing) s |= static_cast<std::uint32_t>(Mode::kManual) << kModeAt;
+    if (!c.clearing) s |= static_cast<std::uint32_t>(c.mode) << kModeAt;
     if ((overcurrent_ & bit(i + 1)) != 0) s |= 1U << kOvercurrentAt;
     if ((switch_fault_ & bit(i + 1)) != 0) s |= 1U << kSwitchFaultAt;
     state |= s << (kBitsPerChannel * i);
@@ -224,11 +228,28 @@ DewChannels::State DewChannels::state(int channel, bool powered) const {
   const Lock lock(port_);
   if ((switch_fault_ & bit(channel)) != 0) return State::kSwitchFault;
   if ((overcurrent_ & bit(channel)) != 0) return State::kOvercurrent;
-  return channels_[channel - 1].on ? State::kOn : State::kOff;
+  return channels_[channel - 1].mode != Mode::kOff ? State::kOn : State::kOff;
 }
 
-int DewChannels::allowed(const Channel& c) const {
-  return std::min<int>({c.duty, c.limit, settings_.value(kMax[&c - channels_])});
+int DewChannels::limited(const Channel& c, int duty) const {
+  return std::min<int>({duty, c.limit, settings_.value(kMax[&c - channels_])});
+}
+
+int DewChannels::automatic(int channel) const {
+  const Lock lock(port_);
+  return limited(channels_[channel - 1], channels_[channel - 1].automatic);
+}
+
+// 0 % is off-time like that between two pulses, so what was measured stays. The next tick remembers the duty.
+void DewChannels::set_automatic(int channel, int duty) {
+  const Lock lock(port_);
+  Channel& c = channels_[channel - 1];
+  if (c.mode == Mode::kAutomatic) c.automatic = static_cast<std::uint8_t>(duty);
+}
+
+bool DewChannels::can_heat(int channel) const {
+  const Lock lock(port_);
+  return !held(channel);
 }
 
 int DewChannels::duty(int channel, bool powered) const {
@@ -251,14 +272,19 @@ bool DewChannels::current_ma(int channel, bool powered, std::int32_t& ma) const 
 
 protocol::Error DewChannels::set(int channel, Mode mode, int duty, bool powered) {
   if (channel < 1 || channel > 4 || duty > 100) return protocol::Error::kBadParameter;
-  if (channel > kCount || mode == Mode::kAutomatic) return protocol::Error::kNotAvailable;  // #344
+  if (channel > kCount) return protocol::Error::kNotAvailable;
   if (mode != Mode::kOff && !powered) return protocol::Error::kNotAvailable;
 
   const Lock lock(port_);
   if (mode != Mode::kOff && (latched() & bit(channel)) != 0) return protocol::Error::kLatchedFault;
   Channel& c = channels_[channel - 1];
+  // Automatic mode goes on from the duty that is applied now.
+  if (mode == Mode::kAutomatic && c.mode != mode) {
+    c.automatic = static_cast<std::uint8_t>(wanted(channel));
+    ++c.starts;
+  }
   if (duty != kSameDuty) c.duty = static_cast<std::uint8_t>(duty);
-  c.on = mode == Mode::kManual;
+  c.mode = mode;
   if (!heats(channel)) forget(c);  // the next tick switches it off
   remember();
   return protocol::Error::kNone;
