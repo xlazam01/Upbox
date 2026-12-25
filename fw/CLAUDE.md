@@ -6,7 +6,7 @@ The requirements are in [REQ-FW](../docs/requirements/REQ-FW-firmware.md), the c
 
 - `lib/upbox_control/`: all control logic, free of hardware. The firmware and the simulator both run it, so a new function goes here with an interface for its hardware.
 - `src/drivers/`, `src/platform/`: the STM32 side of those interfaces. `src/main.cpp` only connects them.
-- `sim/`: the simulated side of the same interfaces. A new interface needs its simulated part in the same pull request.
+- `sim/`: the simulated side of the same interfaces. A new interface needs its simulated part in the same pull request, with the times and levels measured on the real part. If nobody has measured them, ask for the measurement first: the simulated fan started at once, the real one needs up to 5 s after a dropout, and only the bench showed the false alarm (#496).
 - `../sw/protocol/cpp/`: framing and error codes, shared with the INDI driver, MIT licence.
 - `include/`, `pinmap/`: generated from the CubeMX `.ioc`; never edit the pins by hand (ADR 0009).
 - `bringup/`: bench firmware, not the product.
@@ -32,6 +32,7 @@ The last three need `g++`, which Windows on this PC does not have. Use WSL, or p
 - Integer arithmetic: write the largest intermediate value of every product as a comment or a test. Raw ADC times microvolts passed 32 bits once, and only the load test showed it (#322).
 - Every conversion and state change has a unit test in `test/`, with zero, full range and the fault value.
 - An output comes on only by command, at a start that finds it on (at a power-on by `boot`, the Host Output always; after a reset only if it was on before), or by a retry it still has. Clear what you measured while it was on (counters, timers, samples) when it leaves "on". Fault latches and used retries stay until `:62` or a power-on (FW-12); settle at the trip whether a retry follows. Test each new state with an old value left from before, and add it to `test_an_output_never_comes_on_by_itself`, which alone does not find it. Two reviews of #455 found an output that switched itself on.
+- Test every output with 12 V going away and coming back while it is on, for 5 ms to 2 s: no false fault, no used retry. The Light Output (#491) and the Fan Output (#496) both reported a fault that was only a dropout.
 - Flash limit 230 KB, static RAM 100 KB; put both numbers in the pull request.
 - A setting is changed in `settings_table.inc` and `docs/PROFILES.md` together.
 - The prototype is one box shared by all sessions. Ask MartinLaza before you open its COM port or flash it; a builder started by the conductor asks the conductor instead.
