@@ -10,6 +10,7 @@
 #include "../support/fake_board.h"
 #include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
+#include "../support/fake_fan.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
@@ -54,6 +55,7 @@ struct Rig {
   FakeDew own_dew;
   FakeDew& dew;
   FakeLight light;
+  FakeFan fan;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -61,7 +63,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, fan, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -78,14 +80,17 @@ struct Rig {
       control.poll(now, true);
       control.tick(now);
       control.poll_light(now, control.bus_idle());
+      control.poll_fan(now, control.bus_idle());
       ++now;
     } while (!control.bus_idle() || !host.bytes.empty());
     return board.sent;
   }
   void run(std::uint32_t ms) {
     for (; ms > 0; --ms) {
+      fan.step(board.power);
       control.tick(now);
       control.poll_light(now, true);
+      control.poll_fan(now, true);
       ++now;
     }
   }
@@ -1605,6 +1610,51 @@ void test_every_lock_is_released() {
   TEST_ASSERT_EQUAL_INT(0, r.switches.locks);
 }
 
+// --- Fan Output (FW-44); its rules are in test_fan
+
+void test_the_fan_over_the_protocol() {
+  FakeEeprom e;
+  Rig r(e);
+  r.mcu.tenths = 440;
+  ASK(r, ":88#", "ERR,16#");
+  r.ask(":32#");
+  r.run(20000);
+  ASK(r, ":88#", "A,0,0,0#");
+  TEST_ASSERT_EQUAL_INT(0, r.fan.starts);
+  ASK(r, ":52,fan.fitted,1#", "OK#");
+  r.run(500);
+  ASK(r, ":88#", "A,2,100,#");
+  r.run(10000);
+  ASK(r, ":88#", "A,2,60,1800#");
+  r.board.power = false;
+  r.run(10);
+  ASK(r, ":88#", "A,1,0,0#");
+  r.board.power = true;
+  r.run(10000);
+  r.fan.blocked = true;
+  r.run(3200);
+  ASK(r, ":88#:33#", "A,3,0,0#S,1,0,41,1000#");
+  r.run(60000);
+  ASK(r, ":88#:33#", "A,4,60,0#S,1,0,41,1000#");
+  ASK(r, ":88,1#:89,1#", "ERR,7#ERR,7#");
+  ASK(r, ":89#:88#:33#", "OK#A,2,60,0#S,1,0,41,0#");
+  r.run(3200);
+  ASK(r, ":52,fan.fitted,0#:88#:33#", "OK#A,0,0,0#S,1,0,41,0#");
+  r.run(10);
+  TEST_ASSERT_FALSE(r.fan.on);
+}
+
+void test_the_fan_in_safe_mode() {
+  FakeEeprom e;
+  Rig r(e, true);
+  r.mcu.tenths = 1000;
+  r.ask(":32#");
+  ASK(r, ":52,fan.fitted,1#:89#", "OK#OK#");
+  r.run(20000);
+  ASK(r, ":88#", "A,0,0,0#");
+  TEST_ASSERT_EQUAL_INT(0, r.fan.starts);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_settings_survive_a_restart);
@@ -1681,6 +1731,8 @@ int main() {
   RUN_TEST(test_the_light_is_off_after_every_start);
   RUN_TEST(test_a_restart_switches_the_light_off_first);
   RUN_TEST(test_a_profile_without_a_panel_switches_the_light_off);
+  RUN_TEST(test_the_fan_over_the_protocol);
+  RUN_TEST(test_the_fan_in_safe_mode);
   RUN_TEST(test_every_lock_is_released);
   return UNITY_END();
 }

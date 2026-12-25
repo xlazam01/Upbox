@@ -355,15 +355,57 @@ class SimLight final : public upbox::LightPort {
   std::uint16_t code_ = 0;
 };
 
+// The Fan Output with a 4-wire fan, about the Arctic P12 Pro of the bench: 720 rpm at 20 %, 3030 rpm at 100 %.
+class SimFan final : public upbox::FanPort {
+ public:
+  enum class Trouble { kNone, kStall, kBlocked, kShort };
+
+  explicit SimFan(const Input& input) : input_(input) {}
+
+  void set_duty(std::int32_t percent) override { duty_ = percent; }
+  std::uint32_t tach_edges() const override { return static_cast<std::uint32_t>(edges_); }
+  void switch_supply(bool on) override {
+    if (on && !on_ && trouble == Trouble::kStall) trouble = Trouble::kNone;
+    on_ = on;
+  }
+  void read_fault() override { signals_ = on_ && trouble == Trouble::kShort && input_.good(); }
+  State state() override { return State::kDone; }
+  bool fault() const override { return signals_; }
+
+  void power_on() { on_ = false; }
+  // Once per millisecond of the box.
+  void step() {
+    const bool driven = on_ && input_.good() && trouble == Trouble::kNone;
+    if (trouble != Trouble::kNone) rpm_ = 0;  // held
+    rpm_ += ((driven ? 142.5 + 28.875 * duty_ : 0) - rpm_) / kSpinMs;
+    if (on_ && input_.good()) edges_ += rpm_ / 30000;  // the tach needs the supply
+  }
+  std::int32_t ma() const {
+    if (!on_ || !input_.good()) return 0;
+    return trouble == Trouble::kShort ? kLimitMa : trouble == Trouble::kNone ? static_cast<std::int32_t>(rpm_ / 30) : kHeldMa;
+  }
+
+  Trouble trouble = Trouble::kNone;
+
+ private:
+  static constexpr double kSpinMs = 3600;  // 1700 rpm 3 s after a start, as measured
+  static constexpr std::int32_t kLimitMa = 550;  // of the eFuse, as measured
+  static constexpr std::int32_t kHeldMa = 20;
+  const Input& input_;
+  bool on_ = false, signals_ = false;
+  std::int32_t duty_ = 0;
+  double rpm_ = 0, edges_ = 0;
+};
+
 // The INA226. The input carries what the outputs draw and the box itself.
 class SimInputSensors final : public upbox::InputPort {
  public:
   SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const SimLight& light,
-                  const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), dew_(dew), light_(light), air_(air) {}
+                  const SimFan& fan, const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), dew_(dew), light_(light), fan_(fan), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() + light_.ma() : 0;
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() + light_.ma() + fan_.ma() : 0;
     // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
     sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
     sample.bus = static_cast<std::uint16_t>(input_.measured_mv() * 4 / 5);
@@ -383,6 +425,7 @@ class SimInputSensors final : public upbox::InputPort {
   const SimOutputs& outputs_;
   const SimDew& dew_;
   const SimLight& light_;
+  const SimFan& fan_;
   const upbox::InsideAirReader& air_;
 };
 
@@ -529,6 +572,7 @@ class Box {
   SimOutputs outputs{clock, input};
   SimDew dew{clock, input};
   SimLight light{input};
+  SimFan fan{input};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
@@ -540,6 +584,7 @@ class Box {
   void step(bool bus_free) {
     input.step(clock.now_ms(), bus_free);
     dew.step();
+    fan.step();
     for (int i = 0; i < SimDew::kCount; ++i) {
       if (!optics_[i]) continue;
       optics_[i]->step(0.001, dew.watts(i + 1), air_);
@@ -586,6 +631,18 @@ class Box {
       } else if (number(w[1], 0, SimLight::kMaxMv, mv)) {
         light.wire = SimLight::Wire::kPanel;
         light.led_mv = mv;
+      } else {
+        return false;
+      }
+    } else if (name == "fan" && given == 1) {
+      if (w[1] == "ok") {
+        fan.trouble = SimFan::Trouble::kNone;
+      } else if (w[1] == "stall") {
+        fan.trouble = SimFan::Trouble::kStall;
+      } else if (w[1] == "blocked") {
+        fan.trouble = SimFan::Trouble::kBlocked;
+      } else if (w[1] == "short") {
+        fan.trouble = SimFan::Trouble::kShort;
       } else {
         return false;
       }
@@ -710,6 +767,7 @@ int usage(const char* program) {
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
+               "  fan <ok|stall|blocked|short>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
@@ -786,10 +844,11 @@ int main(int argc, char** argv) {
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, *inside_air);
-    box.light.power_on();  // every start switches it off
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, *input_sensors, *ambient, box.probes, *inside_air,
-                    box.mcu, box.link, box.board);
+    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.fan, *inside_air);
+    box.light.power_on();  // every start switches both off, because it resets the I/O expander
+    box.fan.power_on();
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, *input_sensors, *ambient, box.probes,
+                    *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
       box.link.exchange(control->bus_idle() ? 1 : 0);  // a save goes on without waiting for the Host
@@ -802,6 +861,7 @@ int main(int argc, char** argv) {
         inside_air->poll(box.clock.now_ms(), true);
         control->regulate(box.clock.now_ms());
         control->poll_light(box.clock.now_ms(), control->bus_idle());
+        control->poll_fan(box.clock.now_ms(), control->bus_idle());
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);
     }
