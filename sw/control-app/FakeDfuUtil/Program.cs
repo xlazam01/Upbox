@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Prints what dfu-util 0.11 prints. The last digit of the serial number chooses what happens.
+if (args is ["-l"])
+{
+    Console.Write("dfu-util 0.11\n\n");
+    Console.Error.Write("dfu-util: Cannot open DFU device 0483:df11 found on devnum 7 (LIBUSB_ERROR_NOT_SUPPORTED)\n");
+    Console.Write("Found Runtime: [0a12:0001] ver=0100, devnum=2, cfg=1, intf=0, path=\"1-2\", alt=0, name=\"UNKNOWN\", serial=\"206B35645839\"\n");
+    foreach (string serial in new[] { "206b35645830", "206B35645831" })
+    {
+        for (int alt = 1; alt >= 0; alt--)
+            Console.Write("Found DFU: [0483:df11] ver=0200, devnum=9, cfg=1, intf=0, path=\"1-3\", alt=" + alt + ", name=\"@Internal Flash   /0x08000000/128*02Kg\", serial=\"" + serial + "\"\n");
+    }
+
+    return 0;
+}
+
+string Value(string option) => args[Array.IndexOf(args, option) + 1];
+
+string file = Value("-D");
+File.AppendAllText(Path.Combine(Path.GetDirectoryName(file)!, "started.txt"), string.Join('|', args) + "|" + new FileInfo(file).Length + "\n");
+char kind = Value("-S")[^1];
+
+void Bar(string label, int percent) => Console.Write("\r" + label + "\t[" + new string('=', percent / 4).PadRight(25) + "] " + percent.ToString().PadLeft(3) + "%" + (percent * 100).ToString().PadLeft(13) + " bytes");
+
+Console.Write("dfu-util 0.11\n\nDownloading element to address = 0x08000000, size = 10000\n");
+foreach (string label in new[] { "Erase   ", "Download" })
+{
+    for (int percent = 0; percent <= 100; percent += 25)
+    {
+        Bar(label, percent);
+        if (label == "Download" && percent == 50)
+        {
+            if (kind == '1') // the cable was pulled
+            {
+                Console.Error.Write("\ndfu-util: Error during download get_status (LIBUSB_ERROR_NO_DEVICE)\n");
+                return 74;
+            }
+
+            if (kind == '2') Thread.Sleep(Timeout.Infinite);
+        }
+    }
+
+    Console.Write("\n" + label.Trim() + "    done.\n");
+}
+
+Console.Write("File downloaded successfully\nSubmitting leave request...\n");
+Console.Error.Write("dfu-util: Error during download get_status\n"); // the chip has restarted
+return 74;

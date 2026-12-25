@@ -18,11 +18,13 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly SettingsViewModel[] settings;
     private readonly StatusViewModel status;
     private readonly ConsoleViewModel console;
+    private readonly UpdateViewModel update;
     private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
 
     /// <param name="profileFolder">The folder for Rig Profiles until the user chooses another one.</param>
-    public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Desktop desktop, string profileFolder)
+    public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Desktop desktop, string profileFolder,
+        IFlasher flasher, UpdateTiming? updateTiming = null)
     {
         this.connection = connection;
         this.preferences = preferences;
@@ -31,7 +33,8 @@ public sealed partial class ShellViewModel : ObservableObject
         settings = [SettingsViewModel.ForRigProfile(connection), SettingsViewModel.ForBox(connection)];
         status = new(connection);
         console = new(connection);
-        pages = [Boxes, .. settings, new ProfilesViewModel(connection, log, preferences, desktop, profileFolder), status, new LogViewModel(connection, log, desktop.AskForFile)];
+        update = new(connection, log, preferences, flasher, desktop.AskForFirmware, updateTiming ?? UpdateTiming.Usual);
+        pages = [Boxes, .. settings, new ProfilesViewModel(connection, log, preferences, desktop, profileFolder), status, update, new LogViewModel(connection, log, desktop.AskForFile)];
         IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;
@@ -194,6 +197,13 @@ public sealed partial class ShellViewModel : ObservableObject
             { ErrorCode: BoxError.UnknownCommand } => Texts.StopNotInFirmware,
             _ => Texts.StopFailed(result.Message),
         }, bad: !result.IsDone);
+    }
+
+    /// <summary>False while firmware is written; the user is then told why.</summary>
+    public bool MayClose()
+    {
+        if (update.IsWriting) Tell(UpdateTexts.CannotClose, bad: true);
+        return !update.IsWriting;
     }
 
     [RelayCommand]

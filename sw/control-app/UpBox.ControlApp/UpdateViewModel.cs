@@ -1,0 +1,342 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using UpBox.Protocol;
+
+namespace UpBox.ControlApp;
+
+/// <summary>A file to read.</summary>
+public sealed record SourceFile(string Name, Func<Task<Stream>> Open);
+
+/// <param name="Bootloader">For the box to appear as a bootloader. Windows can take a while with a new device.</param>
+/// <param name="Back">For the new firmware to answer. After that the page goes on looking, but says so.</param>
+/// <param name="Pause">Between two looks.</param>
+public sealed record UpdateTiming(TimeSpan Bootloader, TimeSpan Back, TimeSpan Pause)
+{
+    public static readonly UpdateTiming Usual = new(TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(500));
+}
+
+/// <summary>
+/// Updates the firmware of the connected box: check the file, ask, start the bootloader, write, and check what the box
+/// says about itself afterwards (#302).
+/// </summary>
+public sealed partial class UpdateViewModel : Page
+{
+    /// <param name="Target">Its key is the serial number of the box.</param>
+    /// <param name="Before">The firmware version.</param>
+    private sealed record Job(BoxTarget Target, string Before, byte[] Firmware);
+
+    private readonly BoxConnection connection;
+    private readonly Log log;
+    private readonly Preferences preferences;
+    private readonly IFlasher flasher;
+    private readonly Func<Task<SourceFile?>> askForFile;
+    private readonly UpdateTiming timing;
+    private byte[]? content;
+    private string? checkedFor; // the model that content was checked for
+    private Job? asked;
+    private Job? current; // the last one that was begun
+    private Job? unfinished; // its box waits in the bootloader
+    private BoxIdentity? old; // from before the box went into its bootloader
+    private int round; // only the latest one may still tell its result
+
+    public UpdateViewModel(BoxConnection connection, Log log, Preferences preferences, IFlasher flasher, Func<Task<SourceFile?>> askForFile, UpdateTiming timing)
+        : base("firmware", UpdateTexts.Page)
+    {
+        (this.connection, this.log, this.preferences, this.flasher, this.askForFile, this.timing) = (connection, log, preferences, flasher, askForFile, timing);
+        connection.Changed += Refresh;
+        Refresh();
+    }
+
+    /// <summary>The box and its version, or why there can be no update.</summary>
+    [ObservableProperty]
+    public partial string BoxText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string FileName { get; private set; } = UpdateTexts.NoFile;
+
+    /// <summary>What the check of the file says. Empty without a file.</summary>
+    [ObservableProperty]
+    public partial string FileText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsFileBad { get; private set; }
+
+    /// <summary>Empty when nothing waits for an answer of the user.</summary>
+    [ObservableProperty]
+    public partial string Question { get; private set; } = "";
+
+    /// <summary>Empty if nothing gets lost.</summary>
+    [ObservableProperty]
+    public partial string UnsavedWarning { get; private set; } = "";
+
+    /// <summary>The user says that no hub of this box is in between. The app cannot see that.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
+    public partial bool IsDirect { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(TryAgainCommand), nameof(ChooseFileCommand))]
+    public partial bool IsRunning { get; private set; }
+
+    /// <summary>From the start of the bootloader to the last byte. The window must not be closed.</summary>
+    [ObservableProperty]
+    public partial bool IsWriting { get; private set; }
+
+    [ObservableProperty]
+    public partial string Step { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial int Percent { get; private set; }
+
+    /// <summary>How the update ended. Empty before.</summary>
+    [ObservableProperty]
+    public partial string Result { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsResultBad { get; private set; }
+
+    /// <summary>What the box says about its last start.</summary>
+    [ObservableProperty]
+    public partial string LastStart { get; private set; } = "";
+
+    public bool CanTryAgain => !IsRunning && unfinished != null && connection.Target == unfinished.Target && connection.Snapshot is not { IsConnected: true };
+
+    private bool CanChoose => !IsRunning;
+
+    private bool CanUpdate => !IsRunning && content != null && FileText != "" && !IsFileBad && Question == "" && connection is { Target.IsSimulator: false, Snapshot.IsConnected: true };
+
+    private bool CanConfirm => IsDirect;
+
+    public override void Closed() => Cancel();
+
+    private void Refresh()
+    {
+        BoxIdentity? box = connection.Snapshot is { IsConnected: true } now ? now.Identity : null;
+        BoxText = connection.Target is { IsSimulator: true } ? UpdateTexts.NotASimulator : box != null ? Texts.Serial(box.Serial) + ". " + Texts.Firmware(box) + "."
+            : current != null && current.Target == connection.Target ? UpdateTexts.Updating(current.Target.Key, current.Before) : UpdateTexts.NeedsABox;
+        if (Question != "" && (box == null || connection.Target != asked!.Target)) Cancel(); // it was about another box
+        if (content != null && !IsRunning && checkedFor != box?.Model) Check(box?.Model);
+        Tell();
+    }
+
+    private void Tell()
+    {
+        OnPropertyChanged(nameof(CanTryAgain));
+        UpdateCommand.NotifyCanExecuteChanged();
+        TryAgainCommand.NotifyCanExecuteChanged();
+    }
+
+    private string NameOf(BoxTarget target) => preferences.BoxNames.GetValueOrDefault(target.Key) is { Length: > 0 } name ? name : Texts.UnnamedBox;
+
+    private void Check(string? model)
+    {
+        checkedFor = model;
+        string? problem = FirmwareFile.Check(content!, model).Problem;
+        (FileText, IsFileBad) = (problem ?? (model == null ? UpdateTexts.FileNotChecked : UpdateTexts.FileFits), problem != null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChoose))]
+    private async Task ChooseFileAsync()
+    {
+        SourceFile? file;
+        try { file = await askForFile(); }
+        catch (Exception e) // the desktop can throw anything
+        {
+            log.Write("No file dialog: " + e);
+            (FileText, IsFileBad) = (UpdateTexts.NoDialog, content == null || IsFileBad);
+            return;
+        }
+
+        if (file == null || IsRunning) return;
+        Cancel();
+        (content, FileName) = (null, file.Name);
+        try
+        {
+            await using Stream from = await file.Open();
+            var bytes = new byte[FirmwareFile.MaxSize + 1]; // one more shows that the file is too big
+            int size = await from.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false);
+            content = bytes[..size];
+        }
+        catch (Exception e)
+        {
+            log.Write("Firmware file not read: " + e);
+            (FileText, IsFileBad) = (UpdateTexts.CannotRead, true);
+            Tell();
+            return;
+        }
+
+        Check(connection.Snapshot is { IsConnected: true } now ? now.Identity?.Model : null);
+        log.Write("Firmware file " + file.Name + ", " + content.Length + " bytes: " + FileText);
+        Tell();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUpdate))]
+    private void Update()
+    {
+        BoxSnapshot now = connection.Snapshot!;
+        Show("", bad: false);
+        if (connection.IsShared || now.Driver is { IsSetupOpen: true })
+        {
+            Show(connection.IsShared ? Texts.DisconnectOthers : Texts.CloseSetup, bad: true);
+            return;
+        }
+
+        asked = new(connection.Target!, now.Identity!.Firmware, content!);
+        IsDirect = false;
+        UnsavedWarning = now.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.SettingsNotSaved) ? UpdateTexts.Unsaved : "";
+        Question = UpdateTexts.Question(NameOf(asked.Target), asked.Target.Key, asked.Before, FileName);
+        Tell();
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        (Question, asked, IsDirect) = ("", null, false);
+        Tell();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanConfirm))]
+    private async Task ConfirmAsync()
+    {
+        if (asked is not { } job) return;
+        Cancel();
+        await RunAsync(job, isWaiting: false);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanTryAgain))]
+    private async Task TryAgainAsync()
+    {
+        if (unfinished is { } job) await RunAsync(job, isWaiting: true);
+    }
+
+    /// <param name="isWaiting">The box is in its bootloader already.</param>
+    private async Task RunAsync(Job job, bool isWaiting)
+    {
+        int mine = ++round;
+        (IsRunning, IsWriting, Percent, current, unfinished) = (true, true, 0, job, null);
+        Show("", bad: false);
+        try
+        {
+            if (await WriteAsync(job, isWaiting)) await CheckBoxAsync(job, mine);
+        }
+        catch (FlasherException e) { Show(e.Message, bad: true); }
+        finally
+        {
+            if (mine == round) (IsRunning, IsWriting, Step) = (false, false, "");
+            Tell();
+        }
+    }
+
+    /// <summary>False if there is no new firmware in the box; the user knows why then.</summary>
+    private async Task<bool> WriteAsync(Job job, bool isWaiting)
+    {
+        if (!isWaiting)
+        {
+            Step = UpdateTexts.Starting;
+            await flasher.ListAsync(); // if dfu-util does not start, the box must not go into its bootloader
+            if (connection.Target != job.Target)
+            {
+                Show(UpdateTexts.NeedsABox, bad: true);
+                return false;
+            }
+
+            CommandResult started = await connection.ExecuteAsync(":31#");
+            if (started.Outcome is CommandOutcome.Refused or CommandOutcome.NotSent)
+            {
+                Show(started.ErrorCode == BoxError.Busy ? UpdateTexts.Moves : started.Message, bad: true);
+                return false;
+            }
+
+            // Without an answer the box may have started its bootloader or not. Looking for it tells.
+        }
+
+        unfinished = job;
+        Step = UpdateTexts.Looking;
+        if (await FindAsync(job.Target.Key) is not { } serial)
+        {
+            Show(UpdateTexts.NoBootloader, bad: true);
+            return false;
+        }
+
+        old = connection.Snapshot?.Identity;
+        Step = UpdateTexts.Writing;
+        bool isWritten = await flasher.WriteAsync(serial, job.Firmware, new Progress<int>(p => Percent = Math.Max(Percent, p)));
+        IsWriting = false;
+        if (!isWritten)
+        {
+            Show(UpdateTexts.NotWritten, bad: true);
+            return false;
+        }
+
+        unfinished = null;
+        return true;
+    }
+
+    /// <summary>The serial number as the bootloader spells it. Null if it did not appear.</summary>
+    private async Task<string?> FindAsync(string wanted)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            string? found = (await flasher.ListAsync()).FirstOrDefault(s => s.Equals(wanted, StringComparison.OrdinalIgnoreCase));
+            if (found != null || waited.Elapsed > timing.Bootloader) return found;
+            await Task.Delay(timing.Pause);
+        }
+    }
+
+    private async Task CheckBoxAsync(Job job, int mine)
+    {
+        Step = UpdateTexts.Waiting;
+        var waited = Stopwatch.StartNew();
+        BoxIdentity box;
+        while (true)
+        {
+            if (connection.Target != job.Target)
+            {
+                if (mine == round) Show(UpdateTexts.Left, bad: true);
+                return;
+            }
+
+            // the box was in its bootloader since then, so another object means that the new firmware has answered
+            if (connection.Snapshot is { IsConnected: true, Identity: { } identity } && !ReferenceEquals(identity, old))
+            {
+                box = identity;
+                break;
+            }
+
+            if (IsRunning && waited.Elapsed > timing.Back)
+            {
+                Show(UpdateTexts.NotBack, bad: true);
+                (IsRunning, Step) = (false, ""); // and go on looking
+                Tell();
+            }
+
+            await Task.Delay(timing.Pause);
+            if (mine != round) return;
+        }
+
+        Step = UpdateTexts.Checking;
+        ResetInfo? info = null;
+        for (int i = 0; i < 3 && info == null && connection is { Session: { } session, Snapshot.IsConnected: true }; i++)
+            info = (await session.ReadResetInfoAsync()).Value;
+        if (mine != round) return;
+        bool? isSafeMode = connection.Snapshot?.Get(Polls.Status)?.Value?.Flags.HasFlag(BoxFlags.SafeMode) == true ? true : info?.SafeMode;
+        LastStart = info == null ? "" : UpdateTexts.LastStart(info);
+        Show(isSafeMode switch
+        {
+            false => UpdateTexts.Done(job.Before, box.Firmware),
+            true => UpdateTexts.SafeMode(job.Before, box.Firmware),
+            null => UpdateTexts.NotChecked(job.Before, box.Firmware),
+        }, bad: isSafeMode != false);
+    }
+
+    private void Show(string text, bool bad)
+    {
+        if (text == "") LastStart = "";
+        else log.Write("Firmware update: " + text);
+        (Result, IsResultBad) = (text, bad);
+    }
+}

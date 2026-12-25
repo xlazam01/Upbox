@@ -49,13 +49,14 @@ public sealed class DrawingFactAttribute : FactAttribute
 /// <summary>The real window with the real connection. Nothing is kept on disk unless a folder is given.</summary>
 public sealed class Rig : IAsyncDisposable
 {
-    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, IBoxSession>? open = null)
+    public Rig(Options? options = null, string? folder = null, Func<BoxTarget, IBoxSession>? open = null, IFlasher? flasher = null, UpdateTiming? updateTiming = null)
     {
         Log = new(folder);
         Link = new(open ?? (target => target.Open()), Log);
         Preferences = Preferences.Load(folder);
-        Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), new(name => AskForFile(name), start => AskForFolder(start), path => ShowFolder(path)),
-            ProfileFolder = Path.Combine(folder ?? Path.Combine(Path.GetTempPath(), "upbox-none-" + Guid.NewGuid().ToString("N")), "profiles"));
+        Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), new(name => AskForFile(name), start => AskForFolder(start), path => ShowFolder(path), () => AskForFirmware()),
+            ProfileFolder = Path.Combine(folder ?? Path.Combine(Path.GetTempPath(), "upbox-none-" + Guid.NewGuid().ToString("N")), "profiles"),
+            flasher ?? new FakeFlasher(), updateTiming);
         Window = new() { DataContext = Shell };
         Window.Show();
         Shell.Start(options ?? new());
@@ -66,6 +67,9 @@ public sealed class Rig : IAsyncDisposable
 
     /// <summary>What the user answers to the question for a folder.</summary>
     public Func<string, Task<string?>> AskForFolder { get; set; } = _ => Task.FromResult<string?>(null);
+
+    /// <summary>What the user answers to the question for the firmware file.</summary>
+    public Func<Task<SourceFile?>> AskForFirmware { get; set; } = () => Task.FromResult<SourceFile?>(null);
 
     /// <summary>What the file manager does.</summary>
     public Func<string, Task<bool>> ShowFolder { get; set; } = _ => Task.FromResult(true);

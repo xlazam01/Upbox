@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Concurrent;
+
+namespace UpBox.ControlApp.Tests;
+
+/// <summary>How dfu-util is started and understood, with a program that only prints the same (FakeDfuUtil).</summary>
+public class DfuUtilTests
+{
+    private static readonly string Fake = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "FakeDfuUtil.exe" : "FakeDfuUtil");
+
+    private readonly Log log = new(null);
+
+    private sealed class Percents : ConcurrentQueue<int>, IProgress<int>
+    {
+        public void Report(int value) => Enqueue(value);
+    }
+
+    private DfuUtil Tool(int silenceMs = 60000) => new(Fake, log, TimeSpan.FromMilliseconds(silenceMs));
+
+    [Fact]
+    public async Task Only_bootloaders_are_listed_each_once_and_as_they_spell_themselves() =>
+        Assert.Equal(["206b35645830", "206B35645831"], await Tool().ListAsync());
+
+    [Fact]
+    public async Task Only_the_chosen_box_is_written_and_a_wrong_exit_code_does_not_matter()
+    {
+        var progress = new Percents();
+        Assert.True(await Tool().WriteAsync("206b35645830", new byte[1234], progress));
+        Assert.Equal([0, 12, 25, 37, 50, 50, 62, 75, 87, 100], progress);
+
+        string started = Assert.Single(log.Lines, l => l.Contains("exit code"));
+        Assert.EndsWith("74", started);
+        Assert.Contains(log.Lines, l => l.EndsWith("dfu-util: File downloaded successfully"));
+        Assert.DoesNotContain(log.Lines, l => l.Contains('%')); // no progress bars
+    }
+
+    [Fact]
+    public void The_command_is_the_one_from_the_bench() =>
+        Assert.Equal("-d|0483:df11|-S|206B35645830|-a|0|-s|0x08000000:leave|-D|x.bin", string.Join('|', DfuUtil.WriteArguments("206B35645830", "x.bin")));
+
+    [Fact]
+    public async Task A_write_that_breaks_off_has_failed()
+    {
+        var progress = new Percents();
+        Assert.False(await Tool().WriteAsync("206B35645831", new byte[10], progress));
+        Assert.Equal(75, progress.Max());
+        Assert.Contains(log.Lines, l => l.Contains("LIBUSB_ERROR_NO_DEVICE"));
+    }
+
+    [Fact]
+    public async Task A_program_that_hangs_is_stopped()
+    {
+        Assert.False(await Tool(silenceMs: 3000).WriteAsync("206B35645832", new byte[10], new Percents()));
+        Assert.Contains(log.Lines, l => l.Contains("printed nothing"));
+    }
+
+    [Fact]
+    public async Task A_missing_program_is_said_in_a_sentence()
+    {
+        var tool = new DfuUtil(Path.Combine(AppContext.BaseDirectory, "not-there.exe"), log, TimeSpan.FromSeconds(1));
+        Assert.Equal(UpdateTexts.NoDfuUtil, (await Assert.ThrowsAsync<FlasherException>(tool.ListAsync)).Message);
+    }
+}
