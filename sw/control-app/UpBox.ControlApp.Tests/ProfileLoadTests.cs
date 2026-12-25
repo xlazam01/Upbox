@@ -197,8 +197,15 @@ public class ProfileLoadTests
             };
             if (isUnplugged) box.HangsUp = last;
             else box.Swallows = last;
+
+            // the page shows the doubt only until the box is back, and a busy PC can look too late (#494)
+            List<(string, bool)> shown = [];
+            page.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(page.Result) or nameof(page.IsResultBad)) shown.Add((page.Result, page.IsResultBad));
+            };
             Task load = page.ConfirmLoadCommand.ExecuteAsync(null);
-            if (isUnplugged) await Rig.Until(() => page.Result == ProfileTexts.LoadUnsure && page.IsResultBad, "the doubt");
+            if (isUnplugged) await Rig.Until(() => shown.Contains((ProfileTexts.LoadUnsure, true)), "the doubt");
             rig.Shell.SelectedPage = rig.Shell.Pages[0]; // the user does not have to wait on this page
             string expected = isStored ? ProfileTexts.Loaded("Esprit 100", 3) : ProfileTexts.NotLoaded("");
             await Rig.Until(() => page.Result == expected, "the answer");

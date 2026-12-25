@@ -6,7 +6,7 @@ namespace UpBox.Protocol.Tests;
 
 public class UsbPortTests(ITestOutputHelper output)
 {
-    private static readonly UsbPort Box = new("COM5", 0x1209, 0x0001, "206B35645830");
+    private static readonly UsbPort Box = new("COM5", 0x1209, 0x0001, "51AB00000010");
 
     [Fact]
     public void Lists_the_ports_of_this_computer()
@@ -16,7 +16,7 @@ public class UsbPortTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(@"USB\VID_1209&PID_0001\206B35645830", 0x1209, 0x0001, "206B35645830")]
+    [InlineData(@"USB\VID_1209&PID_0001\51AB00000010", 0x1209, 0x0001, "51AB00000010")]
     [InlineData(@"USB\VID_1A86&PID_7523\5&2C5D0B7&0&3", 0x1A86, 0x7523, null)]
     [InlineData(@"USB\VID_0483&PID_374B&MI_02\7&1F3A9E1&0&0002", 0x0483, 0x374B, null)]
     public void A_windows_device_id_holds_vid_pid_and_serial(string id, int vendor, int product, string? serial)
@@ -40,13 +40,13 @@ public class UsbPortTests(ITestOutputHelper output)
         try
         {
             // the kernel names interfaces 1-2:1.0; Windows, where this test also runs, forbids the colon
-            Device("1-2", "1209", "0001", "206B35645830", "1-2_1.0/tty/ttyACM0", "1-2_1.1");
+            Device("1-2", "1209", "0001", "51AB00000010", "1-2_1.0/tty/ttyACM0", "1-2_1.1");
             Device("1-3", "1a86", "7523", null, "1-3_1.0/ttyUSB0/tty/ttyUSB0");
             Device("usb1", "1d6b", "0002", "0000:00:14.0", "1-2"); // a hub holds its devices, not their ports
 
             UsbPort[] expected =
             [
-                new("/dev/ttyACM0", 0x1209, 0x0001, "206B35645830"),
+                new("/dev/ttyACM0", 0x1209, 0x0001, "51AB00000010"),
                 new("/dev/ttyUSB0", 0x1A86, 0x7523, null),
             ];
             Assert.Equal(expected, LinuxUsb.List(root).OrderBy(p => p.Name));

@@ -219,11 +219,11 @@ public class ConsoleTests
     [AvaloniaFact]
     public async Task A_command_without_an_answer_is_marked()
     {
-        using var box = new ScriptedBox();
+        // everything else is answered: if a poll found the box silent first, the command would not even be sent (#494)
+        using var box = new ScriptedBox { Swallows = c => c == ":61,2,1#" };
         (Rig rig, ConsoleViewModel page) = await Open(box.Address);
         await using (rig)
         {
-            box.Silent = true;
             Enter(rig, "61,2,1");
             await Rig.Until(() => page.Problem != "", "the reason");
             Assert.Contains("may or may not", page.Problem);

@@ -55,7 +55,7 @@ public class LinkTests
     [Fact]
     public void A_port_that_does_not_exist_is_not_found()
     {
-        using ILink link = Link.To(Path.DirectorySeparatorChar == '/' ? "/dev/ttyACM250" : "COM250");
+        using ILink link = Link.To(Path.DirectorySeparatorChar == '/' ? "/dev/upbox-no-such-port" : "COM0");
 
         Assert.Equal(LinkFault.NotFound, Assert.Throws<LinkException>(link.Open).Fault);
     }
@@ -77,12 +77,12 @@ public class LinkTests
     public void Messages_do_not_contain_the_text_of_the_system()
     {
         var system = new InvalidOperationException("Port je zavřen.");
-        var link = new SerialLink("COM5");
+        var link = new SerialLink("COM0");
 
         LinkException lost = link.Broken(system), closed = link.CannotOpen(system);
 
-        Assert.Equal("The connection on COM5 is lost.", lost.Message);
-        Assert.Equal("COM5 cannot be opened (error 0x80131509).", closed.Message);
+        Assert.Equal("The connection on COM0 is lost.", lost.Message);
+        Assert.Equal("COM0 cannot be opened (error 0x80131509).", closed.Message);
         Assert.Same(system, lost.InnerException);
         Assert.Same(system, closed.InnerException);
     }

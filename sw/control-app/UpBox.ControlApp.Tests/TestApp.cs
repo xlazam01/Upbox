@@ -53,7 +53,7 @@ public sealed class Rig : IAsyncDisposable
         Func<BoxTarget, IBoxSession>? openDirectly = null)
     {
         Log = new(folder);
-        Link = new(open ?? (target => target.Open()), Log, openDirectly);
+        Link = new(open ?? OpenSimulator, Log, openDirectly ?? OpenSimulator);
         Preferences = Preferences.Load(folder);
         Shell = new(Link, Log, Preferences, theme => Themes.Apply(Application.Current!, theme), new(name => AskForFile(name), start => AskForFolder(start), path => ShowFolder(path), () => AskForFirmware()),
             ProfileFolder = Path.Combine(folder ?? Path.Combine(Path.GetTempPath(), "upbox-none-" + Guid.NewGuid().ToString("N")), "profiles"),
@@ -62,6 +62,10 @@ public sealed class Rig : IAsyncDisposable
         Window.Show();
         Shell.Start(options ?? new());
     }
+
+    /// <summary>A real box can be plugged into this PC, and no test may touch it (#494).</summary>
+    private static IBoxSession OpenSimulator(BoxTarget target) =>
+        target.IsSimulator ? target.Open() : throw new InvalidOperationException("A test with a box on USB says itself how to open it: give the rig an open.");
 
     /// <summary>What the user answers to the question for a file name.</summary>
     public Func<string, Task<ChosenFile?>> AskForFile { get; set; } = _ => Task.FromResult<ChosenFile?>(null);

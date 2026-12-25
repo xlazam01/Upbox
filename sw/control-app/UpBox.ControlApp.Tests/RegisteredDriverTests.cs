@@ -28,6 +28,7 @@ public class RegisteredDriverTests
     public async Task The_app_uses_the_box_together_with_another_program()
     {
         using var simulator = new Protocol.Tests.Simulator("--port " + Address!.Split(':')[^1]);
+        Assert.True(Route.IsThroughDriver(BoxTarget.Simulator(Address!), AscomDriver.Setup, () => []), "the driver is not set to the simulator, it would open the real box");
         var nina = new AscomDriver();
         try
         {

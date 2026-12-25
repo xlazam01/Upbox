@@ -21,13 +21,13 @@ public class DfuUtilTests
 
     [Fact]
     public async Task Only_bootloaders_are_listed_each_once_and_as_they_spell_themselves() =>
-        Assert.Equal(["206b35645830", "206B35645831"], await Tool().ListAsync());
+        Assert.Equal(["51ab00000010", "51AB00000011"], await Tool().ListAsync());
 
     [Fact]
     public async Task Only_the_chosen_box_is_written_and_a_wrong_exit_code_does_not_matter()
     {
         var progress = new Percents();
-        Assert.True(await Tool().WriteAsync("206b35645830", new byte[1234], progress));
+        Assert.True(await Tool().WriteAsync("51ab00000010", new byte[1234], progress));
         Assert.Equal([0, 11, 23, 35, 47, 47, 58, 71, 82, 95, 95, 95, 96, 96, 97, 97, 98, 98, 99, 100], progress);
         Assert.Equal(2, log.Lines.Count(l => l.EndsWith("exit code 74")));
         Assert.Contains(log.Lines, l => l.EndsWith("dfu-util: File downloaded successfully"));
@@ -38,13 +38,13 @@ public class DfuUtilTests
     public async Task The_first_double_word_is_written_last_and_only_then_the_firmware_starts()
     {
         byte[] firmware = [.. Enumerable.Range(0, 5000).Select(i => (byte)(i * 7 / 3))];
-        Assert.True(await Tool().WriteAsync("206b35645830", firmware, new Percents()));
+        Assert.True(await Tool().WriteAsync("51ab00000010", firmware, new Percents()));
 
         string[] runs = [.. log.Lines.Where(l => l.Contains("fake: ")).Select(l => l.Split("fake: ")[1])];
         Assert.Equal(
         [
-            "-d 0483:df11 -S 206b35645830 -a 0 -s 0x08000008 -D rest.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(8))),
-            "-d 0483:df11 -S 206b35645830 -a 0 -s 0x08000000:leave -D first-page.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(0, 2048))),
+            "-d 0483:df11 -S 51ab00000010 -a 0 -s 0x08000008 -D rest.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(8))),
+            "-d 0483:df11 -S 51ab00000010 -a 0 -s 0x08000000:leave -D first-page.bin " + Convert.ToHexString(SHA256.HashData(firmware.AsSpan(0, 2048))),
         ], runs);
     }
 
@@ -52,7 +52,7 @@ public class DfuUtilTests
     public async Task A_write_that_breaks_off_has_failed()
     {
         var progress = new Percents();
-        Assert.False(await Tool().WriteAsync("206B35645831", new byte[10], progress));
+        Assert.False(await Tool().WriteAsync("51AB00000011", new byte[10], progress));
         Assert.Equal(71, progress.Max());
         Assert.Single(log.Lines, l => l.Contains("fake: ")); // the first page stays erased
         Assert.Contains(log.Lines, l => l.Contains("LIBUSB_ERROR_NO_DEVICE"));
@@ -61,7 +61,7 @@ public class DfuUtilTests
     [Fact]
     public async Task A_program_that_hangs_is_stopped()
     {
-        Assert.False(await Tool(silenceMs: 3000).WriteAsync("206B35645832", new byte[10], new Percents()));
+        Assert.False(await Tool(silenceMs: 3000).WriteAsync("51AB00000012", new byte[10], new Percents()));
         Assert.Contains(log.Lines, l => l.Contains("printed nothing"));
     }
 
