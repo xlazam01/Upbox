@@ -15,7 +15,8 @@ public sealed class ActionsTests : IDisposable
     private readonly FakeBox fake = new();
     private readonly List<Switch> devices = [];
     private readonly SharedBox shared;
-    private int pollMs = 50, queueMs = 5000;
+    private int pollMs = 50;
+    private Func<long>? clock; // of the session, instead of the real one
 
     public ActionsTests()
     {
@@ -32,7 +33,7 @@ public sealed class ActionsTests : IDisposable
 
         shared = new SharedBox(_ =>
         {
-            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs, QueueMs: queueMs));
+            var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: pollMs), clock);
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
             return session;
@@ -600,16 +601,17 @@ public sealed class ActionsTests : IDisposable
     public void A_load_is_closed_when_the_next_one_in_the_sequence_was_not_sent()
     {
         fake.Answers[":54,A,1#"] = fake.Answers[":52,po.2.name,B#"] = fake.Answers[":54,B,1#"] = fake.Answers[":56#"] = "OK";
-        queueMs = 100;
-        bool armed = false;
-        fake.OnCommand = command =>
+
+        // Time stands still, so nothing waits too long on a busy PC. Only when this thread queues the second :54 does it
+        // jump, right after the :54 has got its time.
+        int me = Environment.CurrentManagedThreadId;
+        long now = 0;
+        clock = () =>
         {
-            if (command == ":52,po.2.name,B#") armed = true;
-            else if (command == ":33#" && armed)
-            {
-                armed = false;
-                Thread.Sleep(200); // the :54 waits for longer than it may
-            }
+            long read = Volatile.Read(ref now);
+            if (read == 0 && Environment.CurrentManagedThreadId == me && fake.Sent.Contains(":52,po.2.name,B#"))
+                Volatile.Write(ref now, new BoxSession.Timing().QueueMs + 1);
+            return read;
         };
 
         var results = (List<object>)Json.Parse(Connected().Action("UpBox:RawSequence", ":54,A,1#\n:52,po.2.name,B#\n:54,B,1#"));

@@ -34,7 +34,7 @@ public sealed class BoxSession : IBoxSession
     private readonly Func<IReadOnlyList<UsbPort>> listPorts;
     private readonly Func<string, ILink> openLink;
     private readonly Timing timing;
-    private readonly Stopwatch clock = Stopwatch.StartNew();
+    private readonly Func<long> clock;
     private readonly AutoResetEvent wake = new(false);
     private readonly Thread worker;
 
@@ -62,8 +62,11 @@ public sealed class BoxSession : IBoxSession
     private long nextAttempt;
     private int pause;
 
-    internal BoxSession(string? address, string? serial, Func<IReadOnlyList<UsbPort>> listPorts, Func<string, ILink> openLink, Timing timing)
+    /// <param name="clock">The time in ms by which commands wait and polls are due. Only a test gives one of its own.</param>
+    internal BoxSession(string? address, string? serial, Func<IReadOnlyList<UsbPort>> listPorts, Func<string, ILink> openLink, Timing timing, Func<long>? clock = null)
     {
+        var running = Stopwatch.StartNew();
+        this.clock = clock ?? (() => running.ElapsedMilliseconds);
         this.address = address;
         this.serial = serial;
         this.listPorts = listPorts;
@@ -166,7 +169,7 @@ public sealed class BoxSession : IBoxSession
     internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused, int? identification = null)
     {
         return Channel.WhyNotACommand(command) is { } why ? Task.FromResult(NotSent(why))
-            : Enqueue(new(command, askIfRefused, identification, clock.ElapsedMilliseconds));
+            : Enqueue(new(command, askIfRefused, identification, clock()));
     }
 
     /// <summary>
@@ -175,7 +178,7 @@ public sealed class BoxSession : IBoxSession
     /// </summary>
     /// <param name="identification">Polls only while <see cref="Identification"/> has still this value.</param>
     internal Task<CommandResult> PollNowAsync(Poll poll, int? identification = null) =>
-        Enqueue(new(poll.Command, null, identification, clock.ElapsedMilliseconds) { Poll = poll });
+        Enqueue(new(poll.Command, null, identification, clock()) { Poll = poll });
 
     private Task<CommandResult> Enqueue(Job job)
     {
@@ -236,7 +239,7 @@ public sealed class BoxSession : IBoxSession
             {
                 Publish(ConnectionState.Reconnecting, e.Message); // before the waiting commands end, see RunJob
                 Close(e.Message);
-                nextAttempt = clock.ElapsedMilliseconds + timing.RetryMs;
+                nextAttempt = clock() + timing.RetryMs;
             }
             catch (Exception e) when (e is not EndedException)
             {
@@ -246,7 +249,7 @@ public sealed class BoxSession : IBoxSession
                 string problem = "Internal error, please report it: " + e.GetType().Name + ".";
                 Trace.TraceError("UpBox: " + e);
                 Close(problem);
-                nextAttempt = clock.ElapsedMilliseconds + pause;
+                nextAttempt = clock() + pause;
                 pause = Math.Min(pause * 2, timing.MaxRetryMs);
                 Publish(snapshot.Connection == ConnectionState.Connecting ? ConnectionState.Connecting : ConnectionState.Reconnecting, problem);
             }
@@ -294,7 +297,7 @@ public sealed class BoxSession : IBoxSession
         ConnectionState state = snapshot.Connection == ConnectionState.Reconnecting ? ConnectionState.Reconnecting : ConnectionState.Connecting;
         if (snapshot.Connection != state) Publish(state, null);
 
-        long wait = nextAttempt - clock.ElapsedMilliseconds;
+        long wait = nextAttempt - clock();
         if (wait > 0)
         {
             wake.WaitOne((int)wait);
@@ -305,7 +308,7 @@ public sealed class BoxSession : IBoxSession
         if (channel != null) return;
 
         // Only opening a port gets rarer. A box that is not there is noticed within a second of being plugged in.
-        nextAttempt = clock.ElapsedMilliseconds + (tried ? pause : timing.RetryMs);
+        nextAttempt = clock() + (tried ? pause : timing.RetryMs);
         pause = tried ? Math.Min(pause * 2, timing.MaxRetryMs) : timing.RetryMs;
         Publish(state, problem);
     }
@@ -428,7 +431,7 @@ public sealed class BoxSession : IBoxSession
         if (job != null) RunJob(job);
 
         // One poll after each command, so that neither holds up the other.
-        long now = clock.ElapsedMilliseconds, next = now + timing.PollMs;
+        long now = clock(), next = now + timing.PollMs;
         Poll? first = null;
         foreach (Poll poll in polls)
         {
@@ -442,7 +445,7 @@ public sealed class BoxSession : IBoxSession
 
     private void RunJob(Job job)
     {
-        if (clock.ElapsedMilliseconds - job.QueuedAt > timing.QueueMs)
+        if (clock() - job.QueuedAt > timing.QueueMs)
         {
             job.Result.SetResult(NotSent("The box was busy for too long. Try again."));
             return;
@@ -513,7 +516,7 @@ public sealed class BoxSession : IBoxSession
     private BoxSnapshot RunPoll(Poll poll, BoxSnapshot before)
     {
         Reply reply = Ask(poll.Command, poll.Understands);
-        long now = clock.ElapsedMilliseconds;
+        long now = clock();
         due[poll] = now + timing.PollMs;
         BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity; // Ask may have identified the box again
         if (reply.Kind == ReplyKind.NoAnswer || reply.ErrorCode == BoxError.NotIdentified)
@@ -539,10 +542,10 @@ public sealed class BoxSession : IBoxSession
     private Reply Exchange(Channel to, string command, int timeoutMs, TrafficSource source, Func<string, bool>? expect = null)
     {
         DateTimeOffset time = DateTimeOffset.UtcNow;
-        long start = clock.ElapsedMilliseconds;
+        long start = clock();
         Reply reply = new(ReplyKind.NoAnswer, ""); // also when the link breaks
         try { return reply = to.Exchange(command, timeoutMs, expect); }
-        finally { Handlers.Raise(Exchanged, new(time, source, command, reply, (int)(clock.ElapsedMilliseconds - start))); }
+        finally { Handlers.Raise(Exchanged, new(time, source, command, reply, (int)(clock() - start))); }
     }
 
     /// <summary>
