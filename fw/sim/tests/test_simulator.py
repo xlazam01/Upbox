@@ -50,7 +50,7 @@ def test_outputs_follow_boot_after_a_start_and_keep_their_state_after_a_restart(
         assert box.do(":60#") == "P,3,1,1500,0,0,0,0"
         assert box.ask(":61,1,0#") == "ERR,18"
         box.do(":52,po.2.boot,1#")
-        box.do(":23#", 3)
+        box.do(":23#")
         box.do(":61,3,1#")
         box.do(":22#")
     with UpBox(sim.address) as box:
@@ -619,7 +619,7 @@ def test_one_host_at_a_time(start):
 def test_a_host_that_reconnects_at_once_gets_in_and_is_locked(start):
     sim = start()
     for _ in range(50):
-        with socket.create_connection(("127.0.0.1", sim.port), timeout=3) as s:
+        with socket.create_connection(("127.0.0.1", sim.port), timeout=30) as s:
             s.sendall(b":33#")
             assert s.recv(100) == b"ERR,16#"
             s.sendall(b":32#")
@@ -642,21 +642,28 @@ def test_restart_answers_then_hangs_up(start, command):
 
 def test_a_save_ends_when_its_host_is_gone(start, tmp_path):
     sim = start("--eeprom", tmp_path / "eeprom.bin")
-    with socket.create_connection(("127.0.0.1", sim.port), timeout=3) as s:
-        s.sendall(b":32#:52,box.name,Gone#:23#")
-        time.sleep(0.02)
+    sim.hold()
+    with socket.create_connection(("127.0.0.1", sim.port), timeout=30) as s:
+        s.sendall(b":32#:52,box.name,Gone#:25#:23#")
+        answers = b""
+        while answers.count(b"#") < 3:  # the box took all four together, so it saves now
+            assert (got := s.recv(100)), answers
+            answers += got
+        assert answers.endswith(b"#OK#OK#")  # `:23#` has no answer yet, and the time stands still
+    sim.sync()  # its Host is gone
+    sim.wait(0.5)
     with UpBox(sim.address) as box:
         assert box.do(":33#").split(",")[2:4] == ["0", "1"]  # no error, nothing unsaved
 
 
 def test_a_port_in_use_and_a_wrong_file_are_refused(start, program, tmp_path):
     sim = start()
-    r = subprocess.run([program, "--port", str(sim.port)], capture_output=True, text=True, timeout=10)
+    r = subprocess.run([program, "--port", str(sim.port)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "in use" in r.stderr
 
     other = tmp_path / "notes.txt"
     other.write_text("not an EEPROM")
-    r = subprocess.run([program, "--port", "0", "--eeprom", str(other)], capture_output=True, text=True, timeout=10)
+    r = subprocess.run([program, "--port", "0", "--eeprom", str(other)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "not an EEPROM image" in r.stderr
     assert other.read_text() == "not an EEPROM"
 
@@ -699,7 +706,7 @@ def old_profile(start, tmp_path):
         crc = zlib.crc32("".join(f"{k}={v}\n" for k, v in {
             **{s["key"]: s["default"] for s in box.settings() if s["scope"] == "P"}, "po.2.name": "Old camera"
         }.items()).encode())
-        box.do(f":55,{crc:08X}#", 3)
+        box.do(f":55,{crc:08X}#")
         active = box.do(":57#")
         assert active == f"F,Old rig,1,{crc:08X},0,1"
     sim.kill()
@@ -711,7 +718,10 @@ def test_a_profile_loads_and_survives_a_power_cut(start, old_profile):
     *_, active, settings = example()
     sim = start("--eeprom", file)
     with UpBox(sim.address) as box:
-        assert box.do(begin_example(box), 3) == "OK"
+        sim.hold()
+        begin_commit(box)
+        sim.wait(3)
+        assert box.read_answer() == "OK"
         assert box.do(":57#") == active
     sim.kill()
     with UpBox(start("--eeprom", file).address) as box:

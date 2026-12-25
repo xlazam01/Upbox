@@ -77,8 +77,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
 | `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
 | `hold` | The time of the box stands still. Commands are still answered, but a save (`:23#`, `:55#`) needs time. From here on only lines let it go on, by 1 ms each. `hold off` ends it |
-| `wait <ms>` | Takes so long of the time of the box instead of 1 ms, 1 to 86400000 ms: the next line acts that much later |
-| `time` | Prints `time <ms>` on standard output, the time of the box since the program started. All lines before it have acted then |
+| `wait <ms>` | Takes so long of the time of the box instead of 1 ms, 1 to 86400000 ms: the next line acts that much later, also `hold off`, and nothing ends it early |
+| `time` | Prints `time <ms>` on standard output, the time of the box since the program started. All lines before it have acted then, and what the Host sent before it has reached the box when the next `time` is answered |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
@@ -101,7 +101,9 @@ The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start,
 
 `python -m pytest fw/sim/tests` after the build, with `pyserial` and `pytest`. They include the hardware tests, except the two that compare the time of the PC with the 20 ms of FW-61.
 
-A test must give the same result on a busy PC, so times and limits are in the time of the box: `sim = start().hold()`, then `sim.act(<lines>)`, `sim.wait(<seconds>)` and `sim.until(<condition>)`, which returns the seconds of the box it took. Do not compare the time of the PC with a limit of the box. Two ways to see what a busy PC does (#498):
+A test must give the same result on a busy PC, so times and limits are in the time of the box: `sim = start().hold()`, then `sim.act(<lines>)`, `sim.wait(<seconds>)` and `sim.until(<condition>)`, which returns the seconds of the box it took. Do not compare the time of the PC with a limit of the box. After a command that gets no answer, call `sim.sync()` before a close, a kill or a look at the result. Ways to see what a busy PC does (#498), where `$P` is the process of the simulator:
 
 - Too slow for `--speed`: `taskset -c 0` for the tests and for three busy loops, or stop the program with SIGSTOP for some seconds at `--speed 1000`. Before #498 it answered only after it had caught up, so commands ran into their timeout of 1 s.
 - A late line: send `load 2 15000` 0.1 s before the rest of the flicker above. Without `hold` the overload lasts that much longer and latches the output.
+- A late answer: `while sleep 0.03; do kill -STOP $P; sleep 0.05; kill -CONT $P; done` while `python -m pytest fw/tools/hwtest -k answers_within_20_ms` runs. The PC stood still, not the box, so the simulator suite leaves this test out.
+- A Host that is gone too early: `kill -STOP $P`, send `:32#:52,box.name,Gone#:23#`, close the connection, `kill -CONT $P`. The commands arrive together with the end of the connection, and the name is not saved. A test that slept 0.02 s before the close had this on a busy PC.

@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests of the simulator: python -m pytest fw/sim/tests, after pio run -d fw -e sim. Need pyserial."""
+import contextlib
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -24,13 +26,31 @@ def pytest_addoption(parser):
 
 
 class Simulator:
+    limit = 120  # seconds of the PC for one call: only to end a test whose simulator hangs
+
     def __init__(self, program, *args):
         self.process = subprocess.Popen([program, "--port", "0", *args], stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        self.greeting = self.process.stdout.readline()
+        with self.or_kill():
+            self.greeting = self.process.stdout.readline()
         self.address = next((w for w in self.greeting.split() if w.startswith("socket://127.")), None)
         assert self.address, f"no address in {self.greeting!r}"
         self.port = int(self.address.rpartition(":")[2])
+
+    @contextlib.contextmanager
+    def or_kill(self):
+        """A simulator that hangs is killed after `limit`, which ends every read and write that waits for it."""
+        hangs = threading.Event()
+        timer = threading.Timer(self.limit, lambda: (hangs.set(), self.process.kill()))
+        timer.start()
+        try:
+            yield
+        except (AssertionError, OSError) as e:
+            if not hangs.is_set():
+                raise
+            raise AssertionError(f"the simulator did not react for {self.limit} s and was killed") from e
+        finally:
+            timer.cancel()
 
     def line(self, text):
         """A load or a fault (sim/README.md)."""
@@ -39,11 +59,17 @@ class Simulator:
 
     def act(self, *texts):
         """Lines that have acted when this returns: the time of the box then, in ms."""
-        self.line("\n".join((*texts, "time")))
-        while answer := self.process.stdout.readline():
-            if answer.startswith("time "):
-                return int(answer.split()[1])
-        raise AssertionError("the simulator ended")
+        with self.or_kill():
+            self.line("\n".join((*texts, "time")))
+            while answer := self.process.stdout.readline():
+                if answer.startswith("time "):
+                    return int(answer.split()[1])
+            raise AssertionError("the simulator ended")
+
+    def sync(self):
+        """The box has taken what the Host sent or closed before. For commands without an answer."""
+        self.act()  # after a `time` the simulator looks at the Host
+        self.act()
 
     def hold(self):
         """From here on the time of the box goes on only for lines, so nothing depends on how busy the PC is."""

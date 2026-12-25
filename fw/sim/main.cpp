@@ -50,6 +50,7 @@ class SimClock {
     cut_ = false;
   }
   bool cut() const { return cut_; }  // the last round left steps out that are due
+  void end_round() { round_end_ = Clock::time_point::min(); }
   // Goes 1 ms on, if that is due. `line`: a line of standard input waits.
   bool step(bool line) {
     const Clock::time_point now = Clock::now();
@@ -749,6 +750,7 @@ class Box {
     } else if (name == "time" && given == 0) {
       std::printf("time %lu\n", static_cast<unsigned long>(clock.now_ms()));
       std::fflush(stdout);
+      clock.end_round();  // so what the Host sent before is taken before the next `time` is answered
     } else if (name == "eeprom" && given == 2 && w[2] == "bad") {
       const bool both = w[1] == "both";
       if (!both && w[1] != "a" && w[1] != "b") return false;

@@ -41,10 +41,11 @@ def errors(sim, *texts):
     for text in (*texts, "end-of-lines"):
         sim.line(text)
     got = ""
-    while "end-of-lines" not in got:
-        line = sim.process.stderr.readline()
-        assert line, "the simulator ended"
-        got += line
+    with sim.or_kill():
+        while "end-of-lines" not in got:
+            line = sim.process.stderr.readline()
+            assert line, "the simulator ended"
+            got += line
     return got
 
 
@@ -75,6 +76,7 @@ def test_silent_runs_commands_but_never_answers(start):
     with UpBox(sim.address) as box:
         sim.act("silent")
         box.serial.write(b":61,2,1#")
+        sim.sync()
         assert raw(box) == b""
         sim.act("silent off")
         assert box.do(":60#") == "P,3,1,1500,1,800,0,0"  # still identified, and the output is on
@@ -130,6 +132,7 @@ def test_a_late_answer_does_not_reach_the_next_host(start):
     with UpBox(sim.address) as box:
         sim.act("delay 700")
         box.serial.write(b":25#")
+        sim.sync()
     with UpBox(sim.address, identify=False) as box:
         assert raw(box, seconds=1) == b""
 
@@ -160,7 +163,7 @@ def test_powercut_is_a_power_on(start, tmp_path):
     box = UpBox(sim.address)
     box.do(":52,box.name,Saved#")
     box.do(":52,po.3.boot,1#")
-    box.do(":23#", 3)
+    box.do(":23#")
     box.do(":52,box.name,Lost#")
     box.do(":61,2,1#")
     box.do(":61,3,0#")
@@ -240,7 +243,7 @@ def saved_twice(start, tmp_path):
     with UpBox(sim.address) as box:
         for name in ("First", "Second"):
             box.do(f":52,box.name,{name}#")
-            box.do(":23#", 3)
+            box.do(":23#")
     return sim
 
 
@@ -257,7 +260,7 @@ def test_a_damaged_copy(saved_twice, copy, name, fault):  # FW-57, FW-58
         assert box.do(":51,box.name#") == (name or default)
         assert bool(int(box.do(":33#").split(",")[3], 16) & EEPROM_FAULT) == fault
         box.do(":52,box.name,Third#")  # a save repairs it
-        box.do(":23#", 3)
+        box.do(":23#")
         sim.line("powercut")
         until(lambda: not is_open(box))
     with reopen(sim) as box:
@@ -322,6 +325,15 @@ def test_speed_does_not_make_the_box_less_exact(start):
 
 
 @linux
+def test_a_simulator_that_hangs_ends_the_test(start):
+    sim = start()
+    sim.limit = 1
+    sim.process.send_signal(signal.SIGSTOP)
+    with pytest.raises(AssertionError, match="did not react for 1 s"):
+        sim.act()
+
+
+@linux
 @pytest.mark.parametrize("speed", [1, 1000])
 def test_a_box_that_falls_behind_still_answers(start, speed):  # #498
     """The program stands still for 2 s, as on a PC that has no time for it."""
@@ -359,7 +371,8 @@ def test_a_save_takes_its_time_of_the_box(start):
         box.do(":52,box.name,Held#")
         box.serial.write(b":25#:23#")
         assert box.read_answer() == "OK"  # so `:23#` is there too
-        sim.act("wait 4")  # one page takes 5 ms
+        sim.act("wait 2")  # one page takes 5 ms
+        sim.sync()
         assert raw(box) == b""
         sim.act("wait 500")
         assert box.read_answer() == "OK"
@@ -367,7 +380,7 @@ def test_a_save_takes_its_time_of_the_box(start):
 
 @pytest.mark.parametrize("args", [["--speed", "0"], ["--speed", "1001"], ["--speed", "2x"], ["--speed"], ["--pty"]])
 def test_wrong_options(program, args):
-    r = subprocess.run([program, "--port", "0", *args], capture_output=True, text=True, timeout=10)
+    r = subprocess.run([program, "--port", "0", *args], capture_output=True, text=True, timeout=60)
     assert r.returncode == 2 and "usage" in r.stderr
 
 
@@ -469,7 +482,7 @@ def test_the_link_of_a_killed_simulator_is_replaced_and_a_file_is_not(start, pro
 
     file = tmp_path / "notes.txt"
     file.write_text("mine")
-    r = subprocess.run([program, "--port", "0", "--pty", str(file)], capture_output=True, text=True, timeout=10)
+    r = subprocess.run([program, "--port", "0", "--pty", str(file)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "not a link to a terminal" in r.stderr
     assert file.read_text() == "mine"
 
@@ -478,7 +491,7 @@ def test_the_link_of_a_killed_simulator_is_replaced_and_a_file_is_not(start, pro
 def test_a_link_in_use_is_refused(terminal, program):
     sim, link = terminal
     target = os.readlink(link)
-    r = subprocess.run([program, "--port", "0", "--pty", link], capture_output=True, text=True, timeout=10,
+    r = subprocess.run([program, "--port", "0", "--pty", link], capture_output=True, text=True, timeout=60,
                        stdin=subprocess.DEVNULL)
     assert r.returncode == 1 and "in use" in r.stderr
     assert os.readlink(link) == target
@@ -523,5 +536,5 @@ def test_hardware_tests_on_the_terminal(terminal):
 
 @pytest.mark.skipif(sys.platform == "linux", reason="Linux has one")
 def test_a_terminal_is_refused_elsewhere(program, tmp_path):
-    r = subprocess.run([program, "--port", "0", "--pty", str(tmp_path / "x")], capture_output=True, text=True, timeout=10)
+    r = subprocess.run([program, "--port", "0", "--pty", str(tmp_path / "x")], capture_output=True, text=True, timeout=60)
     assert r.returncode == 1 and "needs Linux" in r.stderr
