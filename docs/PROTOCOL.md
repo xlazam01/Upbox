@@ -98,7 +98,7 @@ S,<state>,<error>,<flags>,<faults>#
 | 1 | input current above the warning level | | 4–7 | Dew Channel 1–4 latched off |
 | 2 | dew heating reduced to protect the input | | 8, 9 | motor supply, Base Unit / Extension Module |
 | 3 | Extension Module fitted | | 10 | Flat Panel supply |
-| 4 | EEPROM fault, defaults in use | | 11 | Light Output short |
+| 4 | EEPROM fault, defaults in use | | 11 | Light Output off by a fault, see `light_state` 3 |
 | 5 | safe mode | | 12 | fan |
 | 6 | settings changed but not saved | | 13 | input latched off |
 | 7 | active profile changed since it was loaded | | 14–16 | Stepper Channel 1–3 driver |
@@ -193,7 +193,7 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 | 80 | Flat Panel Port | | `C,<cover>,<angle>,<light_set>,<light_actual>,<light_state>,<servo_mA>,<servo_temp>#` |
 | 81 | move the cover | `0` close, `1` open | `OK#` / `ERR,8` / `ERR,9` / `ERR,19` |
 | 82 | halt the cover | | `OK#` |
-| 83 | set the light | 0.1 mA, `0` = off | `OK#` / `ERR,7` / `ERR,19` |
+| 83 | set the light | 0.1 mA, `0` = off | `OK#` / `ERR,7` / `ERR,19` / `ERR,21` |
 | 84 | release (`0`) or hold (`1`) the servo, to move the cover by hand | `0/1` | `OK#` / `ERR,8` / `ERR,19` |
 | 85 | take the present angle as closed (`0`) or open (`1`) | `0/1` | `OK#` / `ERR,8` / `ERR,19` |
 | 86 | clear a Flat Panel fault | | `OK#` |
@@ -203,7 +203,13 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 - Motor `state`: 0 not available, 1 idle, 2 moving, 3 homing, 4 halting. `target` is empty when idle. Motor `flags` (hex): bit 0 position not trusted, bit 1 home switch active, bit 2 coils powered.
 - The Rotator uses the same commands in steps; `mot.n.cdeg_per_rev` and `mot.n.steps_per_rev` of its channel let the Host convert to an angle.
 - `cover` follows ASCOM `CoverStatus`: 0 not present, 1 closed, 2 moving, 3 open, 4 unknown, 5 error. `angle` is the servo's own reading, 0–4095.
-- `light_state`: 0 off, 1 at the set current, 2 limited by the power cap, 3 off after a short. A client taking flats must check for 2, because the light is then dimmer than asked.
+- `light_state`: 0 off, 1 at the set current, 2 dimmer than set: limited by the power cap, by `fp.light_max` lowered later, or by what this box can reach (at least 140 mA), 3 off after a short, or because no panel is connected, or because the panel needs more voltage than the 12 V input leaves (fault 11). State 3 can also come with a healthy panel when the input is above 13.9 V: at 13.94 to 14.95 V, depending on the box, the port's own over-voltage protection switches its supply off. A client taking flats must check for 2, because the light is then dimmer than asked.
+- **Light.** `light_actual` is the current the box sets after all limits, not a measured one. The light comes on about 0.3 s after `:83`. Until then `light_state` is 0 and `light_actual` 0, while `light_set` already has the new value. The light stays on until `:83,0#`, also without a Host; the one exception is a 12 V that keeps jumping, see below. After a loss of 12 V or a reset it stays off until commanded (repeated from FW-42).
+- `:83` above `fp.light_max` answers `ERR,7`. A limit lowered later dims the light at once, and `light_set` stays. A limited light goes down at once and up at most once a second; take flats when `light_actual` no longer changes.
+- `:83` with a current answers `ERR,21` after a short until `:86#`. The clear leaves the light off. A reset forgets the short.
+- `:83` with a current answers `ERR,19` without 12 V and with `fp.fitted` = 0. `:83,0#` always works, except in safe mode, where `:83` answers `ERR,19`. `fp.fitted` set to 0 switches the light off, also by a profile load (repeated from FW-53).
+- Firmware that does not drive the cover yet answers `cover` 0 and leaves `angle`, `servo_mA` and `servo_temp` empty; capability bit 2 is then 0.
+- When 12 V jumps up by more than about 1 V, the light can go dark for 0.3 s, while the box checks for a short; `light_state` is 0 then. After five such jumps with less than 10 s of light in between, the light goes off until commanded, without a fault. After a real short or without a panel, `light_state` is 0 for about 0.1 s before it is 3, or up to 1.1 s while the input is below 10.5 V.
 - Fan `state`: 0 not fitted, 1 idle, 2 running, 3 stalled, 4 failed.
 
 ## 7. Environment (90–99)

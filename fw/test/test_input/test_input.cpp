@@ -165,9 +165,11 @@ void test_supply_is_read_every_100_ms() {
   TEST_ASSERT_TRUE(r.reader.sample(r.s));
   TEST_ASSERT_EQUAL_INT(9600, r.s.bus);
   TEST_ASSERT_EQUAL_INT(968, r.s.shunt);
+  TEST_ASSERT_EQUAL_UINT32(0, r.s.at_ms);
   r.chip.shunt = 0xFFF9;  // -7
   r.run(110);
   r.reader.sample(r.s);
+  TEST_ASSERT_UINT32_WITHIN(3, 102, r.s.at_ms);  // when the reading began
   TEST_ASSERT_EQUAL_INT(-7, r.s.shunt);
   r.chip.bus = 7199;  // 8.999 V
   r.run(110);

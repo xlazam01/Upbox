@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TCA6416A. Its pins start as inputs, where the bias resistors hold every load off (IO-05). So far only the supply of
-// the Ambient Sensor is switched.
+// TCA6416A. Its pins start as inputs, where the bias resistors hold every load off (IO-05). The first switching of a
+// supply makes its pins outputs. It has two users, and each writes the pins of both as they are to be.
 #pragma once
 
 #include "platform/i2c_bus.h"
@@ -8,9 +8,8 @@
 
 namespace upbox::expander {
 
-constexpr std::uint8_t kOutputPort1 = 0x03;  // P10 to P17
+constexpr std::uint8_t kOutputs = 0x02;  // each is a pair of registers: P00 to P07, then P10 to P17
 constexpr std::uint8_t kConfiguration = 0x06;
-constexpr std::uint8_t kConfigurationPort1 = 0x07;
 
 // The expander keeps its outputs through a reset of the MCU. Waits for the bus, 60 ms at most.
 inline bool release_outputs() {
@@ -22,16 +21,21 @@ inline bool release_outputs() {
   return s == i2c::State::kDone;
 }
 
-// Two transfers, the level before the direction. Both only start here. AMB_PWR_EN_N is on when low. The other pins of
-// the port stay inputs, so their level does not matter yet.
-inline void write_outputs() {
-  static constexpr std::uint8_t kLow = 0x00;
-  i2c::internal.write(pins::expander_base::kAddress, kOutputPort1, 1, &kLow, 1);
+// What the outputs are to be, and which pins are inputs. Changed only while no transfer of them runs.
+inline std::uint8_t levels[2] = {0x00, 0x00};
+inline std::uint8_t inputs[2] = {0xFF, 0xFF};
+
+// Before a write_levels(), which start only here, as write_directions() does. The level goes before the direction, so
+// that no pin shows the wrong one.
+inline void set(std::uint8_t pin, bool high) {
+  const auto bit = static_cast<std::uint8_t>(1U << (pin & 7));
+  std::uint8_t& level = levels[pin >> 3];
+  level = static_cast<std::uint8_t>(high ? level | bit : level & ~bit);
+  inputs[pin >> 3] = static_cast<std::uint8_t>(inputs[pin >> 3] & ~bit);
 }
-inline void connect_ambient_switch() {
-  static_assert(pins::expander_base::kAmbPwrEnN >= 8);
-  static constexpr std::uint8_t kInputs = 0xFF & ~(1U << (pins::expander_base::kAmbPwrEnN - 8));
-  i2c::internal.write(pins::expander_base::kAddress, kConfigurationPort1, 1, &kInputs, 1);
+inline void write_levels() { i2c::internal.write(pins::expander_base::kAddress, kOutputs, 1, levels, sizeof levels); }
+inline void write_directions() {
+  i2c::internal.write(pins::expander_base::kAddress, kConfiguration, 1, inputs, sizeof inputs);
 }
 
 }  // namespace upbox::expander

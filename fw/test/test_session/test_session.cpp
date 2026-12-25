@@ -11,6 +11,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
+#include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
@@ -39,7 +40,9 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Session session{settings, store, outputs, dew, input, ambient, probes, inside_air, mcu, motion, board};
+  FakeLight sink;
+  LightOutput light{sink, settings, sensors, mcu};
+  Session session{settings, store, outputs, dew, light, input, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {

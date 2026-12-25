@@ -136,7 +136,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `cal.in.gain` | 9000–11000 (0.01 %) | 10000 | Input current gain |
 | `cal.in.heat` | 0–10000 (0.001 K/A²) | 0 | Shunt copper self-heating |
 | `cal.in.temp` | −400–1000 (0.1 °C) | 250 | Copper temperature at calibration |
-| `cal.light` | 800–1200 ‰ | 1000 | Light Output gain |
+| `cal.light` | 800–1200 ‰ | 1000 | Light Output gain: measured current / set current, taken at 1000 |
 | `fan.fitted` | 0/1 | 0 | |
 | `fan.full` | 200–800 (0.1 °C) | 480 | MCU temperature for full speed |
 | `fan.min` | 0–100 % | 20 | Lowest duty |

@@ -7,10 +7,12 @@
 struct FakeInput : upbox::InputPort {
   bool measured = true;
   upbox::InputSample sample{968, 9600};  // 1 A at 12 V
+  const std::uint32_t* clock = nullptr;  // measured in every millisecond of it
   bool air_known = true;
   std::int32_t air = 250;
   bool input(upbox::InputSample& s) const override {
     if (measured) s = sample;
+    if (clock != nullptr) s.at_ms = *clock;
     return measured;
   }
   bool inside_air(std::int32_t& tenths) const override {

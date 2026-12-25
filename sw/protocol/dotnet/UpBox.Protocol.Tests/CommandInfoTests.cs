@@ -19,6 +19,7 @@ public class CommandInfoTests
         { ":33#", "S,1,0,1,0", ["State=idle", "Sticky error=none", "Flags=12 V present", "Faults=none"] },
         { ":33#", "S,2,5,41,20001", ["State=busy, something moves", "Sticky error=5: " + BoxError.Describe(5), "Flags=12 V present; Settings changed but not saved", "Faults=Power Output 1 (Host Output) switched off by a fault; Servo not answering or in error"] },
         { ":34#", "E,0", ["Sticky error=none"] },
+        { ":33#", "S,1,0,1,800", ["State=idle", "Sticky error=none", "Flags=12 V present", "Faults=Light Output off: short, no panel, or the panel needs too much voltage"] },
         { ":34#", "E,13", ["Sticky error=13: " + BoxError.Describe(13)] },
         { ":40#", "H,412,3301,,,120,12,-15,455,0,120,", ["MCU temperature=41.2 °C", "MCU supply=3301 mV", "Hottest motor driver=120 °C or more", "Warnings=motor driver hot; inside air above its limit", "Inside air temperature=-1.5 °C", "Inside air humidity=45.5 %", "Motor driver 1=below 120 °C", "Motor driver 2=120 °C or more", "Motor driver 3=not available"] },
         { ":41,1#", "G,10,214,180,300", ["Threshold=10", "Last reading=214", "Lowest reading=180", "Highest reading=300"] },
@@ -39,7 +40,8 @@ public class CommandInfoTests
         { ":65#", "D,1,1,2,46,620,64", ["Number of Dew Channels=1", "Dew Channel 1, state=on", "Dew Channel 1, mode=automatic", "Dew Channel 1, duty=46 %", "Dew Channel 1, current=620 mA", "Dew Channel 1, Dew Probe=6.4 °C"] },
         { ":70,1#", "M,2,-14250,300,5", ["State=moving", "Position=-14250 steps", "Target=300 steps", "Flags=position not trusted; coils powered"] },
         { ":70,1#", "M,1,14250,,0", ["State=idle", "Position=14250 steps", "Target=none", "Flags=none"] },
-        { ":80#", "C,3,2048,155,150,2,90,310", ["Cover=open", "Servo angle=2048", "Light, set=15.5 mA", "Light, actual=15.0 mA", "Light, state=limited by the power cap", "Servo current=90 mA", "Servo temperature=31.0 °C"] },
+        { ":80#", "C,3,2048,155,150,2,90,310", ["Cover=open", "Servo angle=2048", "Light, set=15.5 mA", "Light, actual=15.0 mA", "Light, state=dimmer than set", "Servo current=90 mA", "Servo temperature=31.0 °C"] },
+        { ":80#", "C,0,,0,0,3,,", ["Cover=not present", "Servo angle=not available", "Light, set=0.0 mA", "Light, actual=0.0 mA", "Light, state=off: short, no panel, or the panel needs too much voltage", "Servo current=not available", "Servo temperature=not available"] },
         { ":88#", "A,2,40,1800", ["State=running", "Duty=40 %", "Speed=1800 rpm"] },
         { ":90#", "W,2,48,870,28", ["Source=external sensor", "Temperature=4.8 °C", "Humidity=87.0 %", "Dew point=2.8 °C"] },
     };

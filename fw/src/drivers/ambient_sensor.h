@@ -11,7 +11,8 @@ namespace upbox {
 class AmbientSensorPort final : public AmbientPort {
  public:
   void switch_on() override {
-    expander::write_outputs();
+    expander::set(pins::expander_base::kAmbPwrEnN, false);  // on when low
+    expander::write_levels();
     step_ = Step::kLevel;
   }
   void measure() override {
@@ -29,7 +30,7 @@ class AmbientSensorPort final : public AmbientPort {
     if (s == i2c::State::kBusy) return State::kBusy;
     if (s != i2c::State::kDone) return State::kFailed;
     if (step_ == Step::kLevel) {
-      expander::connect_ambient_switch();
+      expander::write_directions();
       step_ = Step::kDirection;
       return State::kBusy;
     }
