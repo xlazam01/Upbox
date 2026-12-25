@@ -1,0 +1,66 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.UpdateView"
+             x:DataType="local:UpdateViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="SelectableTextBlock.bad"><Setter Property="Foreground" Value="{DynamicResource Bad}" /></Style>
+    <Style Selector="SelectableTextBlock.dim"><Setter Property="Foreground" Value="{DynamicResource Dim}" /></Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Padding="16,14">
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="760" /></Grid.ColumnDefinitions>
+      <StackPanel Spacing="10">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{x:Static local:UpdateTexts.Introduction}" Classes="dim" TextWrapping="Wrap" />
+          <TextBlock x:Name="BoxText" Text="{Binding BoxText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Classes="box">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel>
+              <SelectableTextBlock x:Name="FileNameText" Text="{Binding FileName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <SelectableTextBlock x:Name="FileText" Text="{Binding FileText}" Classes="dim" Classes.bad="{Binding IsFileBad}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                   IsVisible="{Binding FileText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="{x:Static local:UpdateTexts.ChooseFile}" Command="{Binding ChooseFileCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Button Content="{x:Static local:UpdateTexts.Update}" Command="{Binding UpdateCommand}" />
+
+        <Border x:Name="QuestionPanel" Classes="notice" CornerRadius="6" Padding="14,10" IsVisible="{Binding Question, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <TextBlock x:Name="QuestionText" Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Text="{x:Static local:UpdateTexts.WhatHappens}" TextWrapping="Wrap" />
+            <TextBlock x:Name="UnsavedText" Text="{Binding UnsavedWarning}" Classes="warn" TextWrapping="Wrap"
+                       IsVisible="{Binding UnsavedWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock x:Name="HubText" Text="{x:Static local:UpdateTexts.Hub}" Classes="warn" TextWrapping="Wrap" />
+            <CheckBox x:Name="DirectBox" IsChecked="{Binding IsDirect}">
+              <TextBlock Text="{x:Static local:UpdateTexts.IsDirect}" TextWrapping="Wrap" />
+            </CheckBox>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+              <Button Content="{x:Static local:UpdateTexts.UpdateNow}" Command="{Binding ConfirmCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="ProgressPanel" Spacing="6" IsVisible="{Binding IsRunning}">
+          <TextBlock x:Name="StepText" Text="{Binding Step}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <ProgressBar x:Name="Progress" Value="{Binding Percent}" ShowProgressText="True" Height="20" AutomationProperties.Name="{Binding Step}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock x:Name="ResultText" Text="{Binding Result}" Classes.bad="{Binding IsResultBad}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+          <SelectableTextBlock x:Name="LastStartText" Text="{Binding LastStart}" Classes="dim" TextWrapping="Wrap"
+                               IsVisible="{Binding LastStart, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Button Content="{x:Static local:UpdateTexts.TryAgain}" Command="{Binding TryAgainCommand}" IsVisible="{Binding CanTryAgain}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

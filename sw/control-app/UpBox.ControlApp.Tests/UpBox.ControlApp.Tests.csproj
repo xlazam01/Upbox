@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UpBox.ControlApp\UpBox.ControlApp.csproj" />
+    <ProjectReference Include="..\FakeDfuUtil\FakeDfuUtil.csproj" />
   </ItemGroup>
 
 </Project>

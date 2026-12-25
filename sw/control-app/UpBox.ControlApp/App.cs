@@ -24,7 +24,8 @@ public class App(Options options) : Application
             var log = new Log(folder);
             var connection = new BoxConnection(Route.Open, log);
             var shell = new ShellViewModel(connection, log, Preferences.Load(folder), theme => Themes.Apply(this, theme), Desktop.Of(() => desktop.MainWindow!),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify), "UpBox", "profiles"));
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify), "UpBox", "profiles"),
+                new DfuUtil(options.DfuUtil ?? DfuUtil.Installed, log, TimeSpan.FromSeconds(30)));
 
             var watcher = new BoxWatcher();
             watcher.Appeared += port => Dispatcher.UIThread.Post(() => shell.Boxes.Appeared(port));
