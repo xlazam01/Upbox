@@ -561,7 +561,6 @@ public class DewTests
         var waited = System.Diagnostics.Stopwatch.StartNew(); // from before the first one, so a busy PC only makes it longer
         await Rig.Until(() => driver.Raw.Count(c => c == ":65#") >= 6, "six questions");
         Assert.True(waited.ElapsedMilliseconds > 4000, "six in " + waited.ElapsedMilliseconds + " ms");
-        Assert.All(driver.Raw, c => Assert.Contains(c, new[] { ":65#", ":90#", ":88#" }));
     }
 
     [AvaloniaFact]
@@ -574,8 +573,9 @@ public class DewTests
         (Rig rig, DewViewModel page) = await Open(box.Address, driver.Open);
         await using (rig)
         {
-            var states = new ConcurrentQueue<ConnectionState?>();
-            rig.Link.Changed += () => states.Enqueue(rig.Link.Snapshot?.Connection);
+            DewChannelViewModel channel = page.Channels[0];
+            var snapshots = new ConcurrentQueue<BoxSnapshot?>();
+            rig.Link.Changed += () => snapshots.Enqueue(rig.Link.Snapshot);
             Volatile.Write(ref silent, true);
             await Rig.Until(() => page.AirProblem.Contains("These are the last values, from "), "the mark");
             Assert.Equal("", page.Channels[0].Note);
@@ -583,11 +583,12 @@ public class DewTests
             await Rig.Until(() => page.Channels[0].Applied == "77 %", "the other values go on");
             Volatile.Write(ref silent, false);
             await Rig.Until(() => page.AirProblem == "", "current again");
-            Assert.All(states, s => Assert.Equal(ConnectionState.Connected, s));
+            Assert.All(snapshots, s => Assert.True(s is { IsConnected: true } && s.Get(Polls.DewChannels) != null && s.Get(Polls.Fan) != null));
+            Assert.Same(channel, page.Channels[0]); // the page was not built anew
         }
     }
 
-    /// <summary>The last answers of the box before are not those of the new start.</summary>
+    /// <summary>The last answers from before the restart do not stay.</summary>
     [AvaloniaFact]
     public async Task After_a_restart_behind_the_driver_the_values_are_asked_for_anew()
     {

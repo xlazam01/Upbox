@@ -34,7 +34,7 @@ public sealed class DriverSession : IBoxSession
     private readonly List<string> mine = []; // settings that this session is changing, as the log will show them
     private readonly HashSet<string> repeated = []; // what the driver asks by itself
     private readonly HashSet<string> waiting = []; // polls of this session that are not sent yet
-    private readonly Dictionary<string, Reply> own = []; // the answers to those that the driver does not ask, since the box was identified
+    private readonly Dictionary<string, Reply> own = []; // the last answers to those that the driver does not ask
     private readonly Dictionary<string, DateTimeOffset> ownTimes = [];
     private string? polling; // the command of such a poll while it is on its way
     private volatile IDriverDevice? device;
@@ -369,7 +369,10 @@ public sealed class DriverSession : IBoxSession
             {
                 changed |= identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
                 identity = null; // the next one is another object, which tells the pages about a restart
-                own.Clear();
+
+                // The driver also identifies the box again after a missed answer, so the readings stay until the next ones,
+                // as those of the driver do. Only what the firmware did not know is asked for again: it can be another one.
+                foreach (string unknown in own.Where(o => o.Value.ErrorCode == BoxError.UnknownCommand).Select(o => o.Key).ToArray()) own.Remove(unknown);
             }
 
             if (traffic.Source != TrafficSource.Command || !CommandInfo.ChangesSettings(traffic.Command)) continue;
