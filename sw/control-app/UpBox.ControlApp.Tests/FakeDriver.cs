@@ -21,6 +21,18 @@ public sealed class FakeDriver(string address)
 
     public volatile bool IsSetupOpen;
 
+    /// <summary>A newer driver that asks the box more by itself.</summary>
+    public Poll[] AlsoRepeats { get; init; } = [];
+
+    /// <summary>What programs have sent with <c>UpBox:Raw</c>.</summary>
+    public ConcurrentQueue<string> Raw { get; } = new();
+
+    /// <summary>From now on the driver asks this by itself too.</summary>
+    public void Repeat(Poll poll)
+    {
+        lock (gate) session!.Add(poll);
+    }
+
     /// <summary>Connected devices of all programs.</summary>
     public int Devices
     {
@@ -51,6 +63,7 @@ public sealed class FakeDriver(string address)
             {
                 session = BoxSession.ForSimulator(address);
                 session.Exchanged += t => log.Enqueue((Interlocked.Increment(ref seq), t));
+                foreach (Poll poll in AlsoRepeats) session.Add(poll);
                 session.Connect();
             }
             else if (devices == 0)
@@ -81,7 +94,13 @@ public sealed class FakeDriver(string address)
 
         public void Dispose() => Disconnect();
 
-        public string Action(string name, string parameters) => JsonSerializer.Serialize(name switch
+        public string Action(string name, string parameters)
+        {
+            if (name == "UpBox:Raw") driver.Raw.Enqueue(parameters);
+            return JsonSerializer.Serialize(Answer(name, parameters));
+        }
+
+        private object Answer(string name, string parameters) => name switch
         {
             "UpBox:Snapshot" => Snapshot(),
             "UpBox:Log" => driver.log.Where(e => e.Seq > long.Parse(parameters)).Select(e => new
@@ -96,7 +115,7 @@ public sealed class FakeDriver(string address)
             "UpBox:SetSetting" => Set(parameters.Split(',')),
             "UpBox:RawSequence" => Sequence(parameters.Split('\n')),
             _ => throw new NotSupportedException(name),
-        });
+        };
 
         private BoxSession Session => driver.session is { Snapshot.IsConnected: true } s && isUsed ? s
             : throw DriverCallException.Of(new COMException("The UpBox is not connected.", unchecked((int)0x80040407)));
@@ -105,11 +124,7 @@ public sealed class FakeDriver(string address)
         {
             BoxSnapshot? now = driver.session?.Snapshot;
             var readings = new Dictionary<string, object>();
-            foreach (Reading? r in new Reading?[] { now?.Get(Polls.Status), now?.Get(Polls.Housekeeping), now?.Get(Polls.PowerOutputs) })
-            {
-                string command = r is Reading<BoxStatus> ? ":33#" : r is Reading<Housekeeping> ? ":40#" : ":60#";
-                if (r != null) readings[command] = new { answer = r.Answer, time = r.Time.UtcDateTime.ToString("o") };
-            }
+            foreach ((string command, Reading r) in now?.Readings ?? new Dictionary<string, Reading>()) readings[command] = new { answer = r.Answer, time = r.Time.UtcDateTime.ToString("o") };
 
             return new
             {
