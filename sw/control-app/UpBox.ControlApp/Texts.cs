@@ -6,7 +6,7 @@ using UpBox.Protocol;
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// Every text of the app, in one place (#314); those of the settings are in <see cref="SettingTexts"/>, those of the status page in <see cref="StatusTexts"/>, those of the log page and the report in <see cref="ReportTexts"/>, those of the Rig Profiles in <see cref="ProfileTexts"/>, those of the firmware update in <see cref="UpdateTexts"/>. Sentences about a connection or a refused command come from
+/// Every text of the app, in one place (#314); those of the settings are in <see cref="SettingTexts"/>, those of the status page in <see cref="StatusTexts"/>, those of the log page and the report in <see cref="ReportTexts"/>, those of the Rig Profiles in <see cref="ProfileTexts"/>, those of the firmware update in <see cref="UpdateTexts"/>, those of the page Dew and sensors in <see cref="DewTexts"/>. Sentences about a connection or a refused command come from
 /// UpBox.Protocol, so that all Host programs say the same.
 /// </summary>
 public static class Texts

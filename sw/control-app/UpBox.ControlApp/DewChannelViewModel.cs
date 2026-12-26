@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using UpBox.Protocol;
+
+namespace UpBox.ControlApp;
+
+/// <summary>The settings of a Dew Channel that its card shows. Null for what is not read.</summary>
+/// <param name="Offset">0.1 °C</param>
+public sealed record DewChannelSettings(string? Name = null, int? Offset = null, int? Fallback = null, int? Max = null);
+
+/// <summary>What a Dew Channel depends on besides its own state.</summary>
+/// <param name="IsCurrent">Connected, and the state is not an old one.</param>
+/// <param name="DewPoint">°C, null if it is missing or not known.</param>
+/// <param name="IsAirMissing">The box says that there is no Ambient Sensor.</param>
+public sealed record DewSurroundings(bool IsCurrent, bool IsSafeMode, double? DewPoint, bool IsAirMissing);
+
+/// <summary>
+/// One Dew Channel. It shows what the box reports. What the user has just chosen stays visible until the box has
+/// reported its state after the command, and no command is repeated (HS-07).
+/// </summary>
+public sealed partial class DewChannelViewModel : ObservableObject
+{
+    /// <summary>A slider that is moved gives many values. The box gets the one at which it rests.</summary>
+    public static readonly TimeSpan RestsAfter = TimeSpan.FromMilliseconds(300);
+
+    private readonly BoxConnection connection;
+    private readonly Action refresh;
+    private readonly int number;
+    private readonly DispatcherTimer rest;
+    private DewChannel? channel;
+    private DewMode? chosen; // by the user, until the box has reported its state after the command
+    private DateTimeOffset shown, sentAfter; // times of readings; one of sentAfter is from before the last command was done
+    private int onTheWay; // commands
+    private bool isShowing; // the values change because of the box, not because of the user
+
+    /// <param name="refresh">Shows the last reading again, after a command.</param>
+    public DewChannelViewModel(BoxConnection connection, int number, Action refresh)
+    {
+        (this.connection, this.number, this.refresh) = (connection, number, refresh);
+        Title = Name = SettingTexts.Group("dew." + number + ".name").Title;
+        rest = new(RestsAfter, DispatcherPriority.Background, (_, _) => SendLevel());
+        rest.Stop(); // that constructor starts it
+    }
+
+    /// <summary>The Dew Channel by its number.</summary>
+    public string Title { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNamed))]
+    public partial string Name { get; private set; }
+
+    public bool IsNamed => Name != Title;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOff), nameof(IsManual), nameof(IsAutomatic))]
+    public partial DewMode? Mode { get; private set; }
+
+    public bool IsOff => Mode == DewMode.Off;
+
+    public bool IsManual => Mode == DewMode.Manual;
+
+    public bool IsAutomatic => Mode == DewMode.Automatic;
+
+    /// <summary>What the box applies now.</summary>
+    [ObservableProperty]
+    public partial string Applied { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string Current { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string Probe { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsProbeMissing { get; private set; }
+
+    /// <summary>The slider of the manual mode, in %.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LevelText))]
+    public partial double Level { get; set; }
+
+    public string LevelText => DewTexts.Percent((int)Math.Round(Level));
+
+    [ObservableProperty]
+    public partial double HighestLevel { get; private set; } = 100;
+
+    /// <summary>What the mode does now, or why it cannot do it. Empty for nothing to say.</summary>
+    [ObservableProperty]
+    public partial string Note { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsNoteWarning { get; private set; }
+
+    /// <summary>Why the channel is latched off. Empty if it is not.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLatched))]
+    public partial string Fault { get; private set; } = "";
+
+    public bool IsLatched => Fault != "";
+
+    /// <summary>Why the last command was not carried out. Empty if it was.</summary>
+    [ObservableProperty]
+    public partial string Problem { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SwitchOffCommand))]
+    private partial bool CanSwitchOff { get; set; }
+
+    /// <summary>Also the slider.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SetManualCommand), nameof(SetAutomaticCommand))]
+    public partial bool CanHeat { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearCommand))]
+    private partial bool CanClear { get; set; }
+
+    internal void Show(DewChannel now, DateTimeOffset time, DewChannelSettings settings, DewSurroundings around)
+    {
+        channel = now;
+        shown = time;
+        bool isSettled = onTheWay == 0 && time != sentAfter;
+        if (isSettled) chosen = null;
+        isShowing = true;
+        try
+        {
+            Name = string.IsNullOrEmpty(settings.Name) ? Title : settings.Name;
+            Mode = chosen ?? now.Mode;
+            Applied = DewTexts.Percent(now.Duty);
+            Current = DewTexts.Amperes(now.Current);
+            (Probe, IsProbeMissing) = (DewTexts.Celsius(now.Probe), now.Probe == null);
+            Fault = BoxText.DescribeFault(now.State) is { } why ? DewTexts.Fault(why) : "";
+
+            bool hasPower = now.State != PowerOutputState.NotAvailable;
+            int max = around.IsSafeMode ? 100 : settings.Max ?? 100; // in safe mode the setting is not read
+            Level = Math.Min(Level, max); // before the limit, or the slider would do it and it would look like the user
+            HighestLevel = max;
+            if (isSettled && !rest.IsEnabled && hasPower && now.Mode == DewMode.Manual) Level = Math.Min(now.Duty, max);
+
+            CanSwitchOff = around.IsCurrent;
+            CanHeat = around.IsCurrent && !IsLatched && hasPower;
+            CanClear = around.IsCurrent && IsLatched;
+            (Note, IsNoteWarning) = IsLatched ? ("", false)
+                : !hasPower ? (now.Mode == DewMode.Off ? DewTexts.NoPower : DewTexts.WaitsForPower, true)
+                : NoteOf(now, settings, around);
+        }
+        finally { isShowing = false; }
+    }
+
+    private static (string Text, bool IsWarning) NoteOf(DewChannel now, DewChannelSettings settings, DewSurroundings around) => now.Mode switch
+    {
+        DewMode.Manual when around.IsSafeMode => (DewTexts.SafeModeManual, true),
+        DewMode.Manual when settings.Max is < 100 and { } max => (DewTexts.HighestLevel(max), false),
+        DewMode.Automatic when around.IsSafeMode => (DewTexts.SafeModeAutomatic, true),
+        DewMode.Automatic when around.IsAirMissing =>
+            (DewTexts.NoAmbientSensor(settings is { Fallback: { } level, Max: { } limit } ? Math.Min(level, limit) : null), true),
+        DewMode.Automatic when now.Probe == null => (DewTexts.NoProbe, true),
+        DewMode.Automatic when around.DewPoint is { } dewPoint && settings.Offset is { } offset => (DewTexts.Target(dewPoint, offset / 10.0), false),
+        DewMode.Off or DewMode.Manual or DewMode.Automatic => ("", false),
+        _ => (DewTexts.Unknown((int)now.Mode), true),
+    };
+
+    // ---------------------------------------------------------------- the user
+
+    [RelayCommand(CanExecute = nameof(CanSwitchOff), AllowConcurrentExecutions = true)]
+    private Task SwitchOffAsync() => SetAsync(DewMode.Off);
+
+    /// <summary>With the manual level that the box has.</summary>
+    [RelayCommand(CanExecute = nameof(CanHeat), AllowConcurrentExecutions = true)]
+    private Task SetManualAsync() => SetAsync(DewMode.Manual);
+
+    [RelayCommand(CanExecute = nameof(CanHeat), AllowConcurrentExecutions = true)]
+    private Task SetAutomaticAsync() => SetAsync(DewMode.Automatic);
+
+    [RelayCommand(CanExecute = nameof(CanClear))]
+    private Task ClearAsync() => SendAsync(DewCommands.Clear(number));
+
+    private Task SetAsync(DewMode mode)
+    {
+        rest.Stop(); // a level that waits would bring the manual mode back
+        if (Mode == mode && mode != DewMode.Off) return Task.CompletedTask; // Off goes out in any case: to be sure costs nothing
+        Mode = chosen = mode;
+        return SendAsync(DewCommands.Set(number, mode));
+    }
+
+    partial void OnLevelChanged(double value)
+    {
+        if (isShowing) return;
+        rest.Stop();
+        rest.Start();
+    }
+
+    private void SendLevel()
+    {
+        rest.Stop();
+        if (CanHeat && Mode == DewMode.Manual) _ = SendAsync(DewCommands.Set(number, DewMode.Manual, (int)Math.Round(Level)));
+    }
+
+    private async Task SendAsync(string command)
+    {
+        IBoxSession? session = connection.Session;
+        Problem = "";
+        onTheWay++;
+        CommandResult result = await connection.ExecuteAsync(command);
+        onTheWay--;
+        if (connection.Session != session) return;
+        Problem = result.Message;
+        sentAfter = result.IsDone ? connection.Snapshot?.Get(Polls.DewChannels)?.Time ?? shown : default; // a refused command changes nothing
+        refresh();
+    }
+
+    /// <summary>Another box is chosen: nothing that waits may go to it.</summary>
+    internal void Forget() => rest.Stop();
+}
