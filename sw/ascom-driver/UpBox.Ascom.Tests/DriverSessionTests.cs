@@ -391,6 +391,25 @@ public sealed class DriverSessionTests : IDisposable
         Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
     }
 
+    /// <summary>The driver has identified the box again meanwhile, and the app does not see that in the log any more.</summary>
+    [Fact]
+    public void What_the_firmware_did_not_know_is_asked_again_after_the_app_was_away()
+    {
+        fake.Answers[":88#"] = "ERR,10";
+        Nina(); // keeps the driver and its connection
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.ErrorCode == BoxError.UnknownCommand);
+        session.Disconnect();
+        Eventually(() => session.Snapshot.Connection == ConnectionState.Disconnected);
+
+        fake.Answers[":88#"] = "A,2,35,1230"; // newer firmware
+        int before = fake.Sent.Count(c => c == ":32#");
+        fake.Restart();
+        Eventually(() => fake.Sent.Count(c => c == ":32#") > before && shared.Snapshot!.IsConnected);
+        session.Connect();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
+    }
+
     [Fact]
     public void A_refusal_because_of_a_new_start_is_no_reading()
     {

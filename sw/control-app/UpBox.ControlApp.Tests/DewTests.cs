@@ -773,14 +773,25 @@ public class DewTests
             first.Level = 45;
             await Rig.Until(() => first.Applied == "45 %", "the level");
             simulator.Tell("hold");
-            for (int i = 0; i < 3; i++) // the channel sees only a loss in its on-time, which is the first 45 of each 100 ms
-                foreach (string line in new[] { "wait 30", "12v 0", "12v 12000" }) simulator.Tell(line);
+            for (int i = 0; i < 20 && first.Applied != "0 %"; i++)
+            {
+                // The channel does not see every short loss: not in its off-time, 55 of each 100 ms, and not while the box measures.
+                foreach (string line in new[] { "wait 33", "12v 0", "12v 12000" }) simulator.Tell(line);
+                for (int n = 0; n < 2; n++)
+                {
+                    DateTimeOffset last = Time();
+                    await Rig.Until(() => Time() != last, "the next reading");
+                }
+            }
+
             await Rig.Until(() => first is { Applied: "0 %", CanHeat: true, Note: DewTexts.LastLevel }, "the pause");
             Assert.Equal(45, first.Level);
             simulator.Tell("hold off");
             await Rig.Until(() => first is { Applied: "45 %", Note: "" }, "heating again");
             Assert.Equal(45, first.Level);
         }
+
+        DateTimeOffset Time() => rig.Link.Snapshot!.Get(Polls.DewChannels)!.Time;
     }
 
     [SimulatorWindowFact]
