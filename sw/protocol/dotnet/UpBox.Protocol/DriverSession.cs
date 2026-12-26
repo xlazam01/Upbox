@@ -279,6 +279,7 @@ public sealed class DriverSession : IBoxSession
         (device, isReady) = (null, false);
         own.Clear();
         understood.Clear();
+        identity = null; // the box can start again without this session seeing it
         try { old.Disconnect(); }
         catch (DriverCallException) { } // it has ended
         old.Dispose();

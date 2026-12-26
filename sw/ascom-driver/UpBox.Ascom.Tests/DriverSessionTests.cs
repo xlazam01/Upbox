@@ -3,6 +3,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using ASCOM.DeviceInterface;
+using UpBox.ControlApp;
 using UpBox.Protocol;
 using UpBox.Protocol.Tests;
 
@@ -469,6 +470,79 @@ public sealed class DriverSessionTests : IDisposable
 
         Assert.True((await last).IsDone);
         Assert.InRange(raw.TakeWhile(c => c != ":62,2#").Count(c => c == ":88#") - before, 0, 2); // the one on its way and one that waits
+    }
+
+    // ---------------------------------------------------------------- the manual level, as the page of the app finds it
+
+    /// <summary>Looks at the session again and again, as the page does: a reading with the same values raises no event.</summary>
+    /// <param name="condition">Gets the level, and the channel unless its reading can be from before a restart.</param>
+    private static void Until(DriverSession session, ManualLevel level, Func<int?, DewChannel?, bool> condition) => Assert.True(SpinWait.SpinUntil(() =>
+    {
+        BoxSnapshot now = session.Snapshot;
+        if (now is not { IsConnected: true } || now.Get(Polls.DewChannels) is not { Value: { } dew } reading) return false;
+        bool isTold = level.See(dew.Channels[0], reading.Time, now.Identity, true);
+        return condition(level.Value, isTold ? dew.Channels[0] : null);
+    }, 60000));
+
+    [Fact]
+    public void After_a_restart_behind_the_driver_the_level_is_not_known()
+    {
+        DriverSession session = DewSession();
+        var level = new ManualLevel();
+        fake.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Until(session, level, (value, _) => value == 45);
+        fake.Answers[":65#"] = "D,1,0,0,0,0,64";
+        fake.Restart();
+        Until(session, level, (value, channel) => value == null && channel is { Mode: DewMode.Off });
+    }
+
+    /// <summary>Then nothing tells the app that the box was identified again.</summary>
+    [Fact]
+    public void After_the_driver_was_gone_the_box_counts_as_started_again()
+    {
+        Nina(); // keeps the driver and its connection
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.DewChannels) != null);
+        BoxIdentity before = session.Snapshot.Identity!;
+        isDriverGone = true;
+        Eventually(() => session.Snapshot.Connection == ConnectionState.Reconnecting);
+        isDriverGone = false;
+        Eventually(() => session.Snapshot.IsConnected);
+        Assert.NotSame(before, session.Snapshot.Identity);
+    }
+
+    /// <summary>The firmware behind the real driver: a reboot, 0 % from another program, a power cut and a pause.</summary>
+    [SimulatorFact]
+    public async Task The_manual_level_follows_the_simulator()
+    {
+        using var simulator = new Simulator();
+        shared = new SharedBox(_ =>
+        {
+            var box = BoxSession.ForSimulator(simulator.Address);
+            foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs, Polls.DewChannels }) box.Add(poll);
+            return box;
+        }, new FakeChosenBox());
+        ISwitchV3 nina = Nina();
+        DriverSession session = Session(serial: null, connect: false, pollMs: 500);
+        session.Add(Polls.DewChannels);
+        var level = new ManualLevel();
+        Until(session, level, (_, channel) => channel is { State: PowerOutputState.Off });
+        Assert.Equal("OK", nina.CommandString(":66,1,1,45#", true));
+        Until(session, level, (value, _) => value == 45);
+
+        BoxIdentity before = session.Snapshot.Identity!;
+        Assert.True((await session.ExecuteAsync(":22#")).IsDone);
+        Until(session, level, (value, channel) => !ReferenceEquals(before, session.Snapshot.Identity) && value == 45 && channel is { Mode: DewMode.Manual, Duty: 45 });
+
+        Assert.Equal("OK", nina.CommandString(":66,1,1,0#", true));
+        Until(session, level, (_, channel) => channel is { Mode: DewMode.Manual, Duty: 0 });
+        Assert.Equal(45, level.Value); // it can still be a pause
+        Until(session, level, (value, _) => value == 0);
+
+        Assert.Equal("OK", nina.CommandString(":66,1,1,45#", true));
+        Until(session, level, (value, _) => value == 45);
+        simulator.Tell("powercut");
+        Until(session, level, (value, channel) => value == null && channel is { Mode: DewMode.Off, State: PowerOutputState.Off });
     }
 
     // ---------------------------------------------------------------- losses

@@ -130,7 +130,7 @@ public sealed partial class DewViewModel : Page
         Inside = Changed(Inside, housekeeping?.Value is { } h ? InsideRows(h, isSafeMode) : []);
 
         DewProblem = ProblemOf(now, Polls.DewChannels, at);
-        ShowChannels(dew, new(isConnected && DewProblem == "", isSafeMode, isAirCurrent ? air?.Value?.DewPoint : null, isAirMissing));
+        ShowChannels(dew, new(isConnected && DewProblem == "", isSafeMode, isAirCurrent ? air?.Value?.DewPoint : null, isAirMissing, now.Identity));
 
         FanProblem = ProblemOf(now, Polls.Fan, at);
         FanRows = Changed(FanRows, fan?.Value is { } f ? RowsOf(f, isSafeMode) : []);

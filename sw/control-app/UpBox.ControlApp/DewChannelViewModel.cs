@@ -15,7 +15,8 @@ public sealed record DewChannelSettings(string? Name = null, int? Offset = null,
 /// <param name="IsCurrent">Connected, and the state is not an old one.</param>
 /// <param name="DewPoint">°C, null if it is missing or not known.</param>
 /// <param name="IsAirMissing">The box says that there is no Ambient Sensor.</param>
-public sealed record DewSurroundings(bool IsCurrent, bool IsSafeMode, double? DewPoint, bool IsAirMissing);
+/// <param name="Box">Another object after each identification.</param>
+public sealed record DewSurroundings(bool IsCurrent, bool IsSafeMode, double? DewPoint, bool IsAirMissing, BoxIdentity? Box);
 
 /// <summary>
 /// One Dew Channel. It shows what the box reports. What the user has just chosen stays visible until the box has
@@ -34,7 +35,9 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private DewMode? chosen; // by the user, until the box has reported its state after the command
     private DateTimeOffset shown, sentAfter; // times of readings; one of sentAfter is from before the last command was done
     private int onTheWay; // commands
-    private int? manualLevel; // the last one known
+    private readonly ManualLevel manual = new();
+    private CommandResult? failed; // what Problem tells
+    private DateTimeOffset failedAt; // the time of the last reading then
     private bool isShowing; // the values change because of the box, not because of the user
 
     /// <param name="refresh">Shows the last reading again, after a command.</param>
@@ -139,23 +142,30 @@ public sealed partial class DewChannelViewModel : ObservableObject
             int max = around.IsSafeMode ? 100 : settings.Max ?? 100; // in safe mode the setting is not read
             Level = Math.Min(Level, max); // before the limit, or the slider would do it and it would look like the user
             HighestLevel = max;
-            bool isManual = isSettled && hasPower && now.Mode == DewMode.Manual;
-            if (isManual && now.Duty > 0) manualLevel = now.Duty;
-
-            // At 0 % the channel can also be in a pause, which the box does not tell, nor the level to which it returns.
-            if (isManual && !rest.IsEnabled) Level = Math.Min(manualLevel ?? 0, max);
-            bool isUnsure = isManual && now.Duty == 0 && manualLevel != 0;
+            if (!isSettled) manual.Interrupt();
+            bool isTold = isSettled && manual.See(now, time, around.Box, around.IsCurrent);
+            if (isTold && !rest.IsEnabled) Level = Math.Min(manual.Value ?? 0, max); // in each mode: a click on Manual shows it at once
+            bool isUnsure = isTold && hasPower && now.Mode == DewMode.Manual && now.Duty == 0 && manual.Value != 0;
+            if (failed != null && time != failedAt && around.IsCurrent && IsCauseGone(failed, now)) (failed, Problem) = (null, "");
 
             CanSwitchOff = around.IsCurrent;
             CanHeat = around.IsCurrent && !IsLatched && hasPower;
             CanClear = around.IsCurrent && IsLatched;
             (Note, IsNoteWarning) = IsLatched ? ("", false)
                 : !hasPower ? (now.Mode == DewMode.Off ? DewTexts.NoPower : DewTexts.WaitsForPower, true)
-                : isUnsure && !around.IsSafeMode ? (manualLevel == null ? DewTexts.LevelNotKnown : DewTexts.LastLevel, false)
+                : isUnsure && !around.IsSafeMode ? (manual.Value == null ? DewTexts.LevelNotKnown : DewTexts.LastLevel, false)
                 : NoteOf(now, settings, around);
         }
         finally { isShowing = false; }
     }
+
+    /// <summary>Not for a command whose result is not known, nor for one that the box has lost: that stays true.</summary>
+    private static bool IsCauseGone(CommandResult result, DewChannel now) => result.ErrorCode switch
+    {
+        BoxError.NotAvailable => now.State != PowerOutputState.NotAvailable,
+        BoxError.LatchedFault => BoxText.DescribeFault(now.State) == null,
+        _ => result is { Outcome: CommandOutcome.NotSent, IsConnectionLost: true },
+    };
 
     private static (string Text, bool IsWarning) NoteOf(DewChannel now, DewChannelSettings settings, DewSurroundings around) => now.Mode switch
     {
@@ -206,7 +216,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         if (CanHeat && Mode == DewMode.Manual) _ = SendLevelAsync((int)Math.Round(Level));
     }
 
-    private Task SendLevelAsync(int level) => SendAsync(DewCommands.Set(number, DewMode.Manual, level), () => manualLevel = level);
+    private Task SendLevelAsync(int level) => SendAsync(DewCommands.Set(number, DewMode.Manual, level), () => manual.Set(level));
 
     /// <param name="done">Only after the box has taken it.</param>
     private async Task SendAsync(string command, Action? done = null)
@@ -219,7 +229,9 @@ public sealed partial class DewChannelViewModel : ObservableObject
         if (connection.Session != session) return;
         Problem = result.Message;
         if (result.IsDone) done?.Invoke();
-        sentAfter = result.IsDone ? connection.Snapshot?.Get(Polls.DewChannels)?.Time ?? shown : default; // a refused command changes nothing
+        DateTimeOffset last = connection.Snapshot?.Get(Polls.DewChannels)?.Time ?? shown;
+        (failed, failedAt) = (result.IsDone ? null : result, last);
+        sentAfter = result.IsDone ? last : default; // a refused command changes nothing
         refresh();
     }
 
