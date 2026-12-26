@@ -50,12 +50,16 @@ class InputGuard {
   protocol::Error release();  // `:64#`
 
  private:
-  // The mean of the last readings of the current. At about 7 ms each they take 0.2 s, which is two periods of the Dew
-  // Channels at 10 Hz, so a pulsed load counts as what it draws on average.
-  static constexpr int kMean = 28;
+  // The mean of the current covers whole periods of the Dew Channels, so their pulses count as what they draw on average:
+  // as near to 0.2 s as possible, 143 to 250 ms from 5 Hz up, and one period below, up to 1 s.
+  static constexpr int kMaxMean = 1000;
+  static int mean_ms(int pwm_hz);
   static constexpr std::uint32_t kLatchMs = 2000;  // the mean above `in.trip_ma`
   // The most that one step between two readings counts. While a save keeps the bus, nothing is measured.
-  static constexpr std::uint32_t kStepMs = 50;
+  static constexpr std::uint32_t kStepMs = 5;
+  // After so long without a reading all starts again. Longer than a save (0.3 s) or some failed readings, and shorter than
+  // the 3 s after which SupplyReader asks a silent INA226 again.
+  static constexpr std::uint32_t kSilentMs = 1000;
 
   // The window, and how long the voltage is outside or back inside before the input is switched.
   static constexpr std::int32_t kLowMv = 10000, kHighMv = 15500;
@@ -65,6 +69,8 @@ class InputGuard {
   // hw/calc/input_protection.py).
   static constexpr std::int32_t kOwnHighMv = 14070;
   static constexpr std::uint32_t kGoneMs = 2000;      // without 12 V: the plug is out
+  // The hot-swap controller needs a moment to start (its fault time is 42 ms at most, REQ-IP). That is no loss of 12 V.
+  static constexpr std::uint32_t kStartMs = 500;
   static constexpr std::uint32_t kUnknownMs = 10000;  // without a measurement: hold nothing off that nobody sees
 
   // A condition that every measurement has shown since `since_ms`.
@@ -78,7 +84,7 @@ class InputGuard {
     }
   };
 
-  void watch_current(bool powered);
+  void watch_current(std::uint32_t now_ms, bool powered);
   void watch_voltage(std::uint32_t now_ms);
   void forget_current();
   void latch(std::int32_t ma);
@@ -94,10 +100,15 @@ class InputGuard {
   bool latched_ = false;
   bool held_ = false;
   bool warning_ = false;
+  bool off_ = false;
+  bool starting_ = false;  // the input was just let on
+  Lasting start_;
 
-  std::int16_t readings_[kMean] = {};
-  std::int32_t sum_ = 0;  // at most 28 * 32768
-  int count_ = 0, next_ = 0;
+  // One value for each millisecond that counts.
+  std::int16_t values_[kMaxMean] = {};
+  std::int32_t sum_ = 0;  // at most 1000 * 32768 = 3.3e7
+  std::int32_t pwm_hz_ = 0;  // for which mean_ was calculated
+  int mean_ = 0, count_ = 0, next_ = 0;
   std::uint32_t over_ms_ = 0;
   bool read_ = false;         // at read_ms_ there was a reading
   std::uint32_t read_ms_ = 0;

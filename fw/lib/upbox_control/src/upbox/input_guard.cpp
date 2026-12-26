@@ -15,34 +15,55 @@ void InputGuard::start(bool safe_mode) {
 void InputGuard::poll(std::uint32_t now_ms, bool powered) {
   if (safe_mode_) return;
   watch_voltage(now_ms);
-  watch_current(powered);
+  watch_current(now_ms, powered);
+  if (starting_ && (powered || start_.update(true, now_ms, kStartMs))) starting_ = false;
 }
 
-void InputGuard::watch_current(bool powered) {
+int InputGuard::mean_ms(int pwm_hz) {
+  const int periods = std::max(1, (pwm_hz + 2) / 5);
+  return (1000 * periods + pwm_hz / 2) / pwm_hz;
+}
+
+void InputGuard::watch_current(std::uint32_t now_ms, bool powered) {
   ShuntReading reading;
-  if (!powered || latched_ || held_ || !input_.shunt(reading)) return forget_current();
-  if (read_ && reading.at_ms == read_ms_) return;
-  const std::uint32_t step = reading.at_ms - read_ms_;
-  read_ = true;
-  read_ms_ = reading.at_ms;
-
-  if (count_ < kMean) {
-    ++count_;
-  } else {
-    sum_ -= readings_[next_];
+  const bool fresh = input_.shunt(reading) && !(read_ && reading.at_ms == read_ms_);
+  const std::uint32_t step = fresh && read_ ? std::min(reading.at_ms - read_ms_, kStepMs) : 1;
+  if (fresh) {
+    read_ = true;
+    read_ms_ = reading.at_ms;
   }
-  readings_[next_] = reading.value;
-  sum_ += reading.value;
-  next_ = (next_ + 1) % kMean;
-  if (count_ < kMean) return;
+  const std::int32_t pwm_hz = settings_.value(Key::dew_pwm_hz);
+  if (pwm_hz != pwm_hz_) {
+    pwm_hz_ = pwm_hz;
+    mean_ = mean_ms(pwm_hz);
+    return forget_current();
+  }
+  if (!powered || latched_ || held_) return forget_current();
+  if (!fresh) {
+    if (now_ms - read_ms_ >= kSilentMs) forget_current();
+    return;
+  }
 
-  const std::int32_t ma = meter_.current(static_cast<std::int16_t>(sum_ / kMean));
+  // A reading stands for the time since the one before, so one that is late does not shift the mean.
+  for (std::uint32_t i = 0; i < step; ++i) {
+    if (count_ < mean_) {
+      ++count_;
+    } else {
+      sum_ -= values_[next_];
+    }
+    values_[next_] = reading.value;
+    sum_ += reading.value;
+    if (++next_ == mean_) next_ = 0;
+  }
+  if (count_ < mean_) return;
+
+  const std::int32_t ma = meter_.current(static_cast<std::int16_t>(sum_ / mean_));
   warning_ = ma > settings_.value(Key::in_warn_ma);
   if (ma <= settings_.value(Key::in_trip_ma)) {
     over_ms_ = 0;
     return;
   }
-  over_ms_ += std::min(step, kStepMs);
+  over_ms_ += step;
   if (over_ms_ >= kLatchMs) latch(ma);
 }
 
@@ -99,7 +120,12 @@ void InputGuard::unlatch() {
   apply();
 }
 
-void InputGuard::apply() { port_.switch_off(latched_ || held_); }
+void InputGuard::apply() {
+  const bool off = latched_ || held_;
+  if (off_ && !off) starting_ = true, start_.on = false;
+  off_ = off;
+  port_.switch_off(off);
+}
 
 InputGuard::State InputGuard::state(bool powered) const {
   if (latched_) return State::kOvercurrent;
@@ -107,7 +133,8 @@ InputGuard::State InputGuard::state(bool powered) const {
   if (powered) return State::kOn;
   // The hot-swap controller is off by its own limits, before or without this guard.
   const bool own = measured_ && mv_ >= kPresentMv && (mv_ < kLowBackMv || mv_ >= kOwnHighMv);
-  return own ? State::kVoltage : State::kNoPower;
+  if (own) return State::kVoltage;
+  return starting_ && measured_ && mv_ >= kPresentMv ? State::kOn : State::kNoPower;
 }
 
 protocol::Error InputGuard::release() {

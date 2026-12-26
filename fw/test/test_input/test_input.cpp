@@ -137,6 +137,14 @@ struct FakeIna226 : Ina226Port {
     data[0] = static_cast<std::uint8_t>(value >> 8);
     data[1] = static_cast<std::uint8_t>(value);
   }
+  std::uint16_t config = 0;
+  int writes = 0;
+  void start_write(std::uint8_t reg, const std::uint8_t data[2]) override {
+    ++writes;
+    busy = true;
+    failed = bus_fails;
+    if (!failed && reg == 0) config = static_cast<std::uint16_t>(data[0] << 8 | data[1]);
+  }
   State state() override {
     if (busy) {
       busy = false;
@@ -165,11 +173,11 @@ void test_supply_is_read_every_100_ms() {
   TEST_ASSERT_TRUE(r.reader.sample(r.s));
   TEST_ASSERT_EQUAL_INT(9600, r.s.bus);
   TEST_ASSERT_EQUAL_INT(968, r.s.shunt);
-  TEST_ASSERT_EQUAL_UINT32(0, r.s.at_ms);
+  TEST_ASSERT_UINT32_WITHIN(2, 3, r.s.at_ms);  // after its settings
   r.chip.shunt = 0xFFF9;  // -7
   r.run(110);
   r.reader.sample(r.s);
-  TEST_ASSERT_UINT32_WITHIN(3, 102, r.s.at_ms);  // when the reading began
+  TEST_ASSERT_UINT32_WITHIN(4, 106, r.s.at_ms);  // when the reading began
   TEST_ASSERT_EQUAL_INT(-7, r.s.shunt);
   r.chip.bus = 7199;  // 8.999 V
   r.run(110);
@@ -179,28 +187,44 @@ void test_supply_is_read_every_100_ms() {
   TEST_ASSERT_TRUE(r.reader.input_seen());
 }
 
-// Between the measurements, and at another moment of the 100 ms each time.
-void test_the_current_is_read_every_7_ms() {
+// A conversion of 0.33 ms, and 0.14 ms for the voltage, so that a reading shows one millisecond.
+void test_the_ina226_gets_its_settings() {
+  Reading r;
+  r.run(1000);
+  TEST_ASSERT_EQUAL_HEX16(0x4017, r.chip.config);
+  TEST_ASSERT_EQUAL_INT(1, r.chip.writes);
+  r.chip.bus_fails = true;
+  r.run(1000);
+  r.chip.bus_fails = false;
+  r.chip.config = 0x4127;  // it lost its supply
+  r.run(3000);
+  TEST_ASSERT_EQUAL_HEX16(0x4017, r.chip.config);
+  TEST_ASSERT_TRUE(r.reader.input_seen());
+  Reading silent;
+  silent.chip.bus_fails = true;
+  silent.run(10000);
+  TEST_ASSERT_EQUAL_INT(0, silent.chip.reads);
+  TEST_ASSERT_EQUAL_INT(4, silent.chip.writes);  // every 3 s
+  TEST_ASSERT_FALSE(silent.reader.input_seen());
+}
+
+// Between the measurements. This bus needs a millisecond for each transfer, so it is every third one here.
+void test_the_current_is_read_all_the_time() {
   Reading r;
   ShuntReading c{};
   TEST_ASSERT_FALSE(r.reader.shunt(c));
-  bool seen[100] = {};
   int readings = 0;
   std::uint32_t last = 0;
   for (int i = 0; i < 5000; ++i) {
     r.chip.shunt = static_cast<std::uint16_t>(r.now);
     r.run(1);
     if (!r.reader.shunt(c) || c.at_ms == last) continue;
-    TEST_ASSERT_LESS_OR_EQUAL_UINT32(10, c.at_ms - last);
+    if (last != 0) TEST_ASSERT_LESS_OR_EQUAL_UINT32(5, c.at_ms - last);
     TEST_ASSERT_UINT32_WITHIN(2, c.at_ms, static_cast<std::uint32_t>(c.value));  // its own value, not an older one
     last = c.at_ms;
     ++readings;
-    seen[last % 100] = true;
   }
-  TEST_ASSERT_GREATER_THAN_INT(600, readings);
-  int moments = 0;
-  for (const bool s : seen) moments += s;
-  TEST_ASSERT_GREATER_THAN_INT(80, moments);
+  TEST_ASSERT_GREATER_THAN_INT(1600, readings);
 }
 
 void test_the_current_alone_changes_no_measurement() {
@@ -217,8 +241,10 @@ void test_the_current_alone_changes_no_measurement() {
   TEST_ASSERT_TRUE(r.reader.shunt(c));
   TEST_ASSERT_EQUAL_INT(5000, c.value);
   r.chip.shunt_fails = true;
+  r.chip.shunt = 6000;
   r.run(20);
-  TEST_ASSERT_FALSE(r.reader.shunt(c));
+  TEST_ASSERT_TRUE(r.reader.shunt(c));  // the last good one, as old as it is
+  TEST_ASSERT_EQUAL_INT(5000, c.value);
   TEST_ASSERT_TRUE(r.reader.sample(r.s));
   TEST_ASSERT_TRUE(r.reader.input_seen());
 }
@@ -234,7 +260,9 @@ void test_supply_waits_for_the_bus() {
   Reading r;
   r.run(500, false);
   TEST_ASSERT_EQUAL_INT(0, r.chip.reads);
-  TEST_ASSERT_TRUE(r.reader.poll(r.now, true));
+  TEST_ASSERT_EQUAL_INT(0, r.chip.writes);
+  while (r.chip.reads == 0 && r.now < 520) r.run(1);
+  TEST_ASSERT_TRUE(r.reader.on_bus());
   r.run(5, false);  // what it began, it finishes
   TEST_ASSERT_TRUE(r.reader.sample(r.s));
   TEST_ASSERT_EQUAL_INT(2, r.chip.reads);
@@ -296,7 +324,8 @@ int main() {
   RUN_TEST(test_meter_without_the_inside_air);
   RUN_TEST(test_meter_without_a_measurement);
   RUN_TEST(test_supply_is_read_every_100_ms);
-  RUN_TEST(test_the_current_is_read_every_7_ms);
+  RUN_TEST(test_the_ina226_gets_its_settings);
+  RUN_TEST(test_the_current_is_read_all_the_time);
   RUN_TEST(test_the_current_alone_changes_no_measurement);
   RUN_TEST(test_without_12_v_the_current_is_not_read_alone);
   RUN_TEST(test_supply_waits_for_the_bus);

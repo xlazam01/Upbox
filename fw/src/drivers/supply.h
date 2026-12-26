@@ -13,6 +13,9 @@ namespace upbox {
 class Ina226 final : public Ina226Port {
  public:
   void start_read(std::uint8_t reg, std::uint8_t data[2]) override { i2c::internal.read(kDevice, reg, 1, data, 2); }
+  void start_write(std::uint8_t reg, const std::uint8_t data[2]) override {
+    i2c::internal.write(kDevice, reg, 1, data, 2);
+  }
   State state() override {
     switch (i2c::internal.state()) {
       case i2c::State::kDone: return State::kDone;

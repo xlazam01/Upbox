@@ -517,14 +517,13 @@ class SimInputSensors final : public upbox::InputPort {
   }
 
   // Once per millisecond of the box, after its other parts. The current alone is read as often as on the box, and shows
-  // the pulses of the Dew Channels.
+  // the pulses of the Dew Channels in this millisecond.
   void step(std::uint32_t now_ms, bool bus_free) {
-    if (bus_free && now_ms - reading_.at_ms >= kShuntMs) reading_ = {shunt_of(dew_.now_ma()), now_ms};
+    if (bus_free) reading_ = {shunt_of(dew_.now_ma()), now_ms};
   }
 
  private:
   static constexpr std::int32_t kIdleMa = 15;
-  static constexpr std::uint32_t kShuntMs = 7;
 
   std::int16_t shunt_of(std::int32_t dew_ma) const {
     const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + fan_.ma() : 0;

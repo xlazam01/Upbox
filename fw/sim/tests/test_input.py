@@ -62,8 +62,8 @@ def test_warning_and_latch(start, tmp_path):
 
         sim.act("load 1 1500")
         box.do(":64#")
-        assert sim.until(lambda: state(box) == ON) <= 0.02
-        assert flags_and_faults(box) == [0x41, 0]
+        assert state(box) == ON  # at once, not "no 12 V"
+        assert sim.until(lambda: flags_and_faults(box) == [0x41, 0]) <= 0.02
         assert box.do(":60#").startswith("P,3,1,1500,1,")  # as before the latch
         sim.act("load 1 5200")
         sim.until(lambda: state(box) == LATCHED)

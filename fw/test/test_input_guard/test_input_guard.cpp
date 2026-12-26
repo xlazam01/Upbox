@@ -2,10 +2,13 @@
 // The latch and the voltage window of the 12 V input (FW-13, FW-16), with the real reader of the INA226 in front of it.
 #include <unity.h>
 
+#include <algorithm>
 #include <functional>
 #include <initializer_list>
 #include <string>
+#include <vector>
 
+#include "../support/fake_dew.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input_switch.h"
 #include "upbox/input_guard.h"
@@ -24,6 +27,9 @@ struct Stage : Ina226Port, InputPort {
   std::function<std::int32_t(std::uint32_t)> load = [](std::uint32_t) { return 1000; };  // mA at a time
   std::int32_t sag_mohm = 0;  // of the cable
   bool silent = false, shunt_fails = false;
+  int fail_every = 0;  // of the readings of the current
+  bool slow = false;   // a transfer ends in the next millisecond. On the box both usually end in the same one
+  bool converts = false;  // the reading is the last conversion of the INA226, with its own clock, 10 % slow
   FakeInputSwitch pin;
   std::uint32_t now = 0;
   SupplyReader reader{*this};
@@ -35,12 +41,28 @@ struct Stage : Ina226Port, InputPort {
   bool good() const { return reader.input_seen() && through(); }
 
   void start_read(std::uint8_t reg, std::uint8_t data[2]) override {
-    busy_ = true;
-    failed_ = silent || (reg == 1 && shunt_fails);
-    const int value = reg == 1 ? (ma() * 121 + 62) / 125 : tap_mv() * 4 / 5;
+    busy_ = slow;
+    failed_ = silent || (reg == 1 && (shunt_fails || (fail_every != 0 && ++reads_ % fail_every == 0)));
+    const int value = reg == 1 ? ((converts ? converted_ma() : ma()) * 121 + 62) / 125 : tap_mv() * 4 / 5;
     if (failed_) return;
     data[0] = static_cast<std::uint8_t>(value >> 8);
     data[1] = static_cast<std::uint8_t>(value);
+  }
+  void start_write(std::uint8_t reg, const std::uint8_t data[2]) override {
+    busy_ = slow;
+    failed_ = silent;
+    fast_ = !failed_ && reg == 0 && data[0] == 0x40 && data[1] == 0x17;  // shunt 332 us, bus 140 us, continuous
+  }
+  // The load changes with the millisecond, and the reading comes 0.02 to 0.3 ms into it.
+  std::int32_t converted_ma() const {
+    const std::int64_t shunt_us = fast_ ? 365 : 1210, cycle_us = fast_ ? 519 : 2420;
+    const std::int64_t at_us = std::int64_t{now} * 1000 + 20 + now * 37 % 280;
+    const std::int64_t begin = (at_us - shunt_us) / cycle_us * cycle_us;
+    const auto first = static_cast<std::uint32_t>(begin / 1000);
+    const std::int64_t in_first = std::min<std::int64_t>((first + 1) * std::int64_t{1000} - begin, shunt_us);
+    std::int64_t sum = load(first) * in_first;
+    if (in_first < shunt_us) sum += load(first + 1) * (shunt_us - in_first);
+    return through() ? static_cast<std::int32_t>(sum / shunt_us) : 0;
   }
   Ina226Port::State state() override {
     if (busy_) {
@@ -54,7 +76,8 @@ struct Stage : Ina226Port, InputPort {
   bool inside_air(std::int32_t&) const override { return false; }
 
  private:
-  bool busy_ = false, failed_ = false;
+  bool busy_ = false, failed_ = false, fast_ = false;
+  int reads_ = 0;
 };
 
 struct Rig {
@@ -74,7 +97,9 @@ struct Rig {
   }
   void step() {
     const bool stored = !safe_ && guard.poll_store(stage.now, !save && !stage.reader.on_bus());
-    if (!safe_) stage.reader.poll(stage.now, !save && !stored);
+    if (!safe_) {
+      for (int i = 0; i < 3; ++i) stage.reader.poll(stage.now, !save && !stored);  // the main loop is faster
+    }
     guard.poll(stage.now, stage.good());
     ++stage.now;
   }
@@ -107,6 +132,118 @@ struct Rig {
 };
 
 // ---- The latch
+
+void test_the_level_itself_is_not_above_it() {
+  Rig r;
+  r.draw(5000);
+  r.run(100);
+  std::int32_t mv, at;
+  TEST_ASSERT_TRUE(r.meter.read(mv, at));  // 5000 mA as the box measures it
+  r.settings.set_value(Key::in_warn_ma, at);
+  r.settings.set_value(Key::in_trip_ma, at);
+  r.run(60000);
+  TEST_ASSERT_FALSE(r.guard.warning());
+  r.expect_on();
+  r.settings.set_value(Key::in_warn_ma, at - 1);
+  r.run(2);
+  TEST_ASSERT_TRUE(r.guard.warning());
+  r.run(60000);
+  r.expect_on();
+  r.settings.set_value(Key::in_trip_ma, at - 1);
+  TEST_ASSERT_UINT32_WITHIN(5, 2000, r.until(true, 5000));
+}
+
+// The real PWM of the Dew Channels, which changes in whole milliseconds like the readings, and the INA226 between them.
+void test_dew_pulses_count_as_their_mean() {
+  constexpr std::uint32_t kMs = 9000;
+  for (const int hz : {1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 20, 27, 33, 50, 52, 70, 80, 85, 99, 100}) {
+    for (const int duty : {2, 13, 20, 26, 33, 44, 48, 66, 92, 99}) {
+      for (const int straps : {1, 2}) {
+        Settings settings;
+        settings.set_value(Key::dew_pwm_hz, hz);
+        FakeDew port;
+        DewChannels dew{port, settings};
+        dew.start(false);
+        std::uint32_t t = 0;
+        for (; t < 2000; ++t) dew.tick(t, true);
+        for (int c = 1; c <= straps; ++c) {
+          port.load(c, 1500);
+          dew.set(c, DewChannels::Mode::kManual, duty, true);
+        }
+        std::vector<std::int32_t> pulses(kMs);
+        std::int64_t sum = 0;
+        for (std::int32_t& ma : pulses) {
+          dew.tick(t++, true);
+          ma = 1500 * ((port.on & 1) + (port.on >> 1 & 1));
+          sum += ma;
+        }
+        const auto mean = static_cast<int>(sum / kMs);
+        for (const int level : {1000, 1700, 2000, 11500}) {
+          for (const int part : {980, 1020}) {
+            const int base = level * part / 1000 - mean;  // the other loads
+            if (base < 0) continue;
+            Rig r;
+            r.stage.converts = true;
+            r.settings.set_value(Key::dew_pwm_hz, hz);
+            r.settings.set_value(Key::in_trip_ma, level);
+            const bool above = part > 1000;
+            // Their on-time itself varies by 1 ms, so near 1000 mA the latch can need a little more. It never comes early.
+            const int more = above ? std::max(0, 45 - level / 50) : 0;
+            r.stage.load = [&, base, more](std::uint32_t now) { return base + more + pulses[now % kMs]; };
+            const std::string what = std::to_string(hz) + " Hz, " + std::to_string(duty) + " %, " + std::to_string(straps) +
+                                     " straps, level " + std::to_string(level);
+            r.until(true, kMs);
+            TEST_ASSERT_EQUAL_MESSAGE(above, r.guard.latched(), what.c_str());
+          }
+        }
+      }
+    }
+  }
+}
+
+// `dew.pwm_hz` sets the time of the mean, so a new value begins a new one.
+void test_a_new_pwm_frequency_starts_the_mean_again() {
+  Rig r;
+  r.draw(12000);
+  r.run(2100);
+  r.settings.set_value(Key::dew_pwm_hz, 7);
+  r.run(2100);
+  r.expect_on();
+  TEST_ASSERT_LESS_THAN_UINT32(100, r.until(true, 1000));
+}
+
+// Time without a measurement does not count, and one failed reading does not start the 2 s again.
+void test_failed_readings_only_pause_the_2_s() {
+  for (const int every : {2, 3, 300}) {
+    Rig r;
+    r.stage.fail_every = every;
+    r.draw(11450);
+    r.run(60000);
+    r.expect_on();
+    r.draw(14000);
+    TEST_ASSERT_LESS_THAN_UINT32_MESSAGE(2300, r.until(true, 10000), std::to_string(every).c_str());
+  }
+  for (const std::uint32_t silence : {900, 1100}) {  // it forgets after 1 s
+    Rig r;
+    r.draw(12000);
+    r.run(2000);
+    r.stage.shunt_fails = true;
+    r.run(silence);
+    r.stage.shunt_fails = false;
+    r.run(1000);
+    TEST_ASSERT_EQUAL(silence < 1000, r.guard.latched());
+  }
+}
+
+void test_a_slow_bus_changes_nothing() {
+  Rig r;
+  r.stage.slow = true;
+  r.draw(11400);
+  r.run(60000);
+  r.expect_on();
+  r.draw(11600);
+  TEST_ASSERT_UINT32_WITHIN(150, 2150, r.until(true, 5000));
+}
 
 void test_latches_above_the_level_after_2_s() {
   for (const int level : {1000, 5000, 11500}) {
@@ -355,6 +492,51 @@ void test_warning() {
 
 // ---- Release
 
+// The hot-swap controller needs a moment to start. That is no loss of 12 V.
+void test_state_while_the_input_comes_on() {
+  Rig r;
+  r.draw(12000);
+  r.until(true, 5000);
+  r.draw(1000);
+  r.run(100);
+  r.stage.limits_ok = false;  // it starts
+  TEST_ASSERT_EQUAL(0, static_cast<int>(r.guard.release()));
+  TEST_ASSERT_TRUE(r.state() == State::kOn);
+  for (int i = 0; i < 400; ++i) {
+    r.step();
+    TEST_ASSERT_TRUE(r.state() == State::kOn);
+  }
+  r.stage.limits_ok = true;
+  r.run(300);
+  TEST_ASSERT_TRUE(r.state() == State::kOn);
+  r.stage.limits_ok = false;  // off again without the firmware
+  r.step();
+  TEST_ASSERT_TRUE(r.state() == State::kNoPower);
+
+  Rig stuck;
+  stuck.draw(12000);
+  stuck.until(true, 5000);
+  stuck.stage.limits_ok = false;
+  stuck.guard.release();
+  stuck.run(600);
+  TEST_ASSERT_TRUE(stuck.state() == State::kNoPower);
+
+  Rig held;
+  held.stage.mv = 9500;
+  held.run(3000);
+  held.stage.mv = 12000;
+  held.stage.limits_ok = false;
+  held.until(false, 6000);
+  TEST_ASSERT_TRUE(held.state() == State::kOn);
+
+  Rig unplugged;
+  unplugged.draw(12000);
+  unplugged.until(true, 5000);
+  unplugged.stage.mv = 0;
+  TEST_ASSERT_LESS_THAN_UINT32(3000, unplugged.until(false, 3000));
+  TEST_ASSERT_TRUE(unplugged.state() == State::kNoPower);
+}
+
 void test_release() {
   Rig r;
   r.draw(12000);
@@ -519,7 +701,11 @@ void test_voltage_recovery() {
       r.stage.mv = outside;
       r.run(3000);
       r.stage.mv = mv;
-      TEST_ASSERT_UINT32_WITHIN(110, 5100, r.until(false, 60000));
+      const std::uint32_t changed = r.stage.now;
+      InputSample first{};
+      for (int i = 0; i < 200 && (!r.stage.reader.sample(first) || first.at_ms < changed); ++i) r.step();
+      r.until(false, 60000);
+      TEST_ASSERT_UINT32_WITHIN(25, 5025, r.stage.now - first.at_ms);  // since the first good measurement
       r.run(60000);
       r.expect_on();
     }
@@ -720,6 +906,12 @@ void test_a_write_that_fails() {
 
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_the_level_itself_is_not_above_it);
+  RUN_TEST(test_dew_pulses_count_as_their_mean);
+  RUN_TEST(test_a_new_pwm_frequency_starts_the_mean_again);
+  RUN_TEST(test_failed_readings_only_pause_the_2_s);
+  RUN_TEST(test_a_slow_bus_changes_nothing);
+  RUN_TEST(test_state_while_the_input_comes_on);
   RUN_TEST(test_latches_above_the_level_after_2_s);
   RUN_TEST(test_an_overload_shorter_than_2_s_does_not_latch);
   RUN_TEST(test_a_break_starts_the_2_s_again);
