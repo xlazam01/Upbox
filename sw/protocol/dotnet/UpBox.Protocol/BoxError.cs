@@ -10,6 +10,7 @@ public static class BoxError
     public const int NoSensor = 14;
     public const int NotIdentified = 16;
     public const int Protected = 18;
+    public const int NotAvailable = 19;
     public const int LatchedFault = 21;
 
     private static readonly Dictionary<int, string> Texts = new()
