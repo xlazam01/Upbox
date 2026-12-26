@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Switches the whole 12 V input off: latched after a lasting overcurrent, and held off while the voltage is outside its
+// window (FW-13). It takes the Host down too when that runs from the box, so in doubt the input stays on.
+#pragma once
+
+#include <cstdint>
+
+#include "upbox/frame.h"
+#include "upbox/input.h"
+#include "upbox/settings.h"
+#include "upbox/trip_store.h"
+
+namespace upbox {
+
+// The hot-swap controller's shutdown, and a memory that lasts through every reset but not through a power-on.
+class InputSwitchPort {
+ public:
+  virtual void switch_off(bool off) = 0;  // false lets the hot-swap controller run by its own limits
+  virtual void remember(bool latched) = 0;
+  virtual bool remembered() const = 0;  // of the last remember(); false after a power-on
+
+ protected:
+  ~InputSwitchPort() = default;
+};
+
+class InputGuard {
+ public:
+  enum class State : std::uint8_t { kNoPower = 0, kOn = 1, kOvercurrent = 2, kVoltage = 3 };  // `:63#`
+
+  InputGuard(InputSwitchPort& port, const InputPort& input, const InputMeter& meter, const Settings& settings,
+             EepromPort& eeprom)
+      : port_(port), input_(input), meter_(meter), settings_(settings), trip_(eeprom) {}
+
+  void start(bool safe_mode);  // once, before the main loop runs. Safe mode does not measure, so it only keeps a latch
+
+  // The main loop calls this all the time. `powered`: 12 V is there and switched through.
+  void poll(std::uint32_t now_ms, bool powered);
+
+  // Stores the current of a new latch. The main loop calls it all the time, but not in safe mode. True while it uses the
+  // internal I2C bus. `may_start`: nobody else does.
+  bool poll_store(std::uint32_t now_ms, bool may_start) { return trip_.poll(now_ms, may_start); }
+  bool on_bus() const { return trip_.on_bus(); }
+  bool store_failed() { return trip_.failed(); }  // true once after each value that could not be stored
+
+  State state(bool powered) const;
+  bool latched() const { return latched_; }
+  bool warning() const { return warning_; }
+  bool last_trip(std::int32_t& ma) const { return trip_.read(ma); }
+
+  protocol::Error release();  // `:64#`
+
+ private:
+  // The mean of the last readings of the current. At about 7 ms each they take 0.2 s, which is two periods of the Dew
+  // Channels at 10 Hz, so a pulsed load counts as what it draws on average.
+  static constexpr int kMean = 28;
+  static constexpr std::uint32_t kLatchMs = 2000;  // the mean above `in.trip_ma`
+  // The most that one step between two readings counts. While a save keeps the bus, nothing is measured.
+  static constexpr std::uint32_t kStepMs = 50;
+
+  // The window, and how long the voltage is outside or back inside before the input is switched.
+  static constexpr std::int32_t kLowMv = 10000, kHighMv = 15500;
+  static constexpr std::int32_t kLowBackMv = 10800, kHighBackMv = 15000;
+  static constexpr std::uint32_t kOutsideMs = 2000, kInsideMs = 5000;
+  // The hot-swap controller's own limits can switch off up to here, depending on the box (REQ-IP, UV / OV thresholds).
+  static constexpr std::int32_t kOwnHighMv = 14720;
+  static constexpr std::uint32_t kGoneMs = 2000;      // without 12 V: the plug is out
+  static constexpr std::uint32_t kUnknownMs = 10000;  // without a measurement: hold nothing off that nobody sees
+
+  // A condition that every measurement has shown since `since_ms`.
+  struct Lasting {
+    bool on = false;
+    std::uint32_t since_ms = 0;
+    bool update(bool now_on, std::uint32_t at_ms, std::uint32_t for_ms) {
+      if (now_on && !on) since_ms = at_ms;
+      on = now_on;
+      return on && at_ms - since_ms >= for_ms;
+    }
+  };
+
+  void watch_current(bool powered);
+  void watch_voltage(std::uint32_t now_ms);
+  void forget_current();
+  void latch(std::int32_t ma);
+  void unlatch();
+  void apply();
+
+  InputSwitchPort& port_;
+  const InputPort& input_;
+  const InputMeter& meter_;
+  const Settings& settings_;
+  TripStore trip_;
+  bool safe_mode_ = true;
+  bool latched_ = false;
+  bool held_ = false;
+  bool warning_ = false;
+
+  std::int16_t readings_[kMean] = {};
+  std::int32_t sum_ = 0;  // at most 28 * 32768
+  int count_ = 0, next_ = 0;
+  std::uint32_t over_ms_ = 0;
+  bool read_ = false;         // at read_ms_ there was a reading
+  std::uint32_t read_ms_ = 0;
+
+  bool measured_ = false;       // at measured_ms_ the voltage was mv_
+  std::uint32_t measured_ms_ = 0;
+  std::int32_t mv_ = 0;
+  Lasting outside_, inside_, gone_, unknown_;
+};
+
+}  // namespace upbox

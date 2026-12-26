@@ -11,6 +11,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_fan.h"
 #include "../support/fake_input.h"
+#include "../support/fake_input_switch.h"
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
@@ -34,6 +35,8 @@ struct Rig {
   DewChannels dew{dew_switches, settings};
   FakeInput sensors;
   InputMeter input{sensors, settings};
+  FakeInputSwitch input_switch;
+  InputGuard guard{input_switch, sensors, input, settings, eeprom};
   NoMotion motion;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -45,7 +48,7 @@ struct Rig {
   LightOutput light{sink, settings, sensors, mcu};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
-  Session session{settings, store, outputs, dew, light, fan, input, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, light, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {

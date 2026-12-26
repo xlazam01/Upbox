@@ -95,7 +95,7 @@ S,<state>,<error>,<flags>,<faults>#
 | Flag | Meaning | | Fault | Meaning |
 |---|---|---|---|---|
 | 0 | 12 V present and switched through | | 0–3 | Power Output 1–4 latched off |
-| 1 | input current above the warning level | | 4–7 | Dew Channel 1–4 latched off |
+| 1 | mean of the input current over 0.2 s above `in.warn_ma` | | 4–7 | Dew Channel 1–4 latched off |
 | 2 | dew heating reduced to protect the input | | 8, 9 | motor supply, Base Unit / Extension Module |
 | 3 | Extension Module fitted | | 10 | Flat Panel supply |
 | 4 | EEPROM fault, defaults in use | | 11 | Light Output off by a fault, see `light_state` 3 |
@@ -113,7 +113,7 @@ No command reads or sets them; the setting is `led.on` (FW-45).
 |---|---|---|
 | steady | off | running, a Host has identified the box |
 | 0.1 s every 2 s | off | running, no Host |
-| off | 0.1 s every 2 s | running from USB, no 12 V |
+| off | 0.1 s every 2 s | running from USB, no 12 V, or the input is held off by its voltage |
 | off | steady | `faults` is not 0, also while an output or the fan waits for its own retry |
 | off | 0.2 s on, 0.2 s off | safe mode, or flag 4 (EEPROM fault) |
 
@@ -173,7 +173,7 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 | 61 | switch a Power Output | `n,0/1[,F]` | `OK#` / `ERR,18` / `ERR,19` / `ERR,21` |
 | 62 | clear the latched fault of a Power Output | `n` | `OK#` (the output stays off) / `ERR,19` |
 | 63 | input | | `I,<state>,<mV>,<mA>,<last_trip>#` |
-| 64 | release the input latch | | `OK#` / `ERR,7` (voltage outside the window) |
+| 64 | release the input latch | | `OK#` / `ERR,7` (voltage outside the window) / `ERR,19` |
 | 65 | Dew Channels | | `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…#` |
 | 66 | set a Dew Channel | `n,<mode>[,<duty>]` | `OK#` / `ERR,7` / `ERR,19` / `ERR,21` |
 | 67 | clear the latched fault of a Dew Channel | `n` | `OK#` (the channel stays off) / `ERR,19` |
@@ -186,7 +186,11 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
 - **A short that takes 12 V down.** 12 V can come and go many times a second, so `:60#` changes between state 4 and state 1 and commands can answer `ERR,19`. The output then latches in state 2, usually within 0.1 s, and 12 V returns for the others. A healthy output with a large input capacitor can latch as well: clear it with `:62` once the short is gone. A short that is there when 12 V comes for the first time is not found.
 - **Retry.** With `po.n.retry` = 1 at the trip, an output latched by overcurrent (state 2) comes on again by itself 30 s after the trip, at most three times, then it stays latched. While it waits it is in state 2, has its bit in `faults`, and answers `ERR,21` to `:61,n,1`. `:61,n,0`, or setting `po.n.retry` to 0, ends the retries: the output stays latched. Setting it to 1 later, also by a profile load, does not switch a latched output on. Only `:62` or a power-on gives three new ones (MartinLaza, 2026-12-23, #326: "Only clear or power-on"); a reset keeps the count and starts the 30 s again. State 3 is never retried. Safe mode ends the retries, because the settings are not read.
 - `:61,n,0#` on a protected output answers `ERR,18`; the `F` (force) parameter overrides it. An output switched off by force stays off through a reboot, the Host Output too, until the next power-on.
-- Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty. `state`, `mV` and `mA` are empty in safe mode, because the box does not measure its input then. `mV` and `mA` are empty when the INA226 does not answer.
+- Input `state`: 0 no 12 V, 1 on, 2 latched by overcurrent, 3 held off by voltage. `last_trip` is the input current in mA at the last overcurrent latch, kept over a power loss, or empty. `mV`, `mA` and `last_trip` are empty in safe mode, because the box does not measure its input or read the EEPROM then; `state` is empty too, or 2 if the input was latched before. `mV` and `mA` are empty when the INA226 does not answer.
+- **Input latch.** The input switches off and stays off (state 2, fault 13) when the mean of its current over 0.2 s stays above `in.trip_ma` for 2 s without a break. Time without a measurement, for example during a save, does not count, and a loss of 12 V starts the 2 s again. The latch ends with `:64#`, a power-on, or when 12 V was away for 2 s. It survives `:22#` and a watchdog reset; during the reset 12 V returns for a moment. In the bootloader the latch is off, so 12 V and the outputs that the bootloader leaves on are supplied until the new firmware starts. `last_trip` is the 0.2 s mean at the latch. A current that cannot be stored sets the sticky error 4, and `last_trip` keeps it until the next restart.
+- `:64#` answers `ERR,7` when the voltage is not between 10.0 and 15.5 V, when it still holds the input off, or when it is not measured, and `ERR,19` in safe mode. Without a latch it answers `OK#` and changes nothing. After it the outputs return to their state from before the latch, as after a loss of 12 V. If the overload is still there, the input latches again after 2 s.
+- **Voltage window.** The input is held off (state 3) when every measurement for 2 s is below 10.0 V or above 15.5 V. It comes on again by itself when the voltage was between 10.8 and 15.0 V for 5 s; until then the state stays 3. A hold-off also ends after 10 s without a measurement of the voltage. No bit in `faults` shows it. The input circuit also has limits of its own, which act at once and depend on the box: off below 9.51 to 10.20 V and above 14.72 to 16.49 V. State 3 shows these too. Below 9 V the state is 0. Far above 15.5 V it can also be 0, with `mV` near 0: from 15.17 to 16.71 V on, depending on the box, an over-voltage cut-off disconnects the measurement too, and the box then runs from USB only.
+- The warning (flag 1) has no delay and no hysteresis: near its limit it can change from one poll to the next.
 - **Dew Channels.** `:66,n,1` without a duty takes the last one, which is `dew.n.manual` after a power-on. A duty above `dew.n.max` is accepted, but only `dew.n.max` is applied, and a reset keeps the applied duty. In safe mode `dew.n.max` is not known, so the highest duty is the one that was kept: `:66` can lower it, not raise it. Without 12 V, `:66` can only switch off.
 - **Automatic mode.** `:66,n,2` is accepted without an Ambient Sensor: the channel then heats with `dew.n.fallback`. Automatic mode keeps the manual duty: `:66,n,1` returns to it, and a duty in `:66,n,2` only sets it. After a reset in automatic mode it is `dew.n.manual`, in safe mode the duty kept at the reset. In automatic mode `duty` changes up to once a second, and the state is 1 also at 0 %.
 - **Latched Dew Channels.** The channel goes to mode 0. `:66,n,1` and `:66,n,2` answer `ERR,21` until `:67,n#`, and there is no retry. Switched on within 100 ms after the clear, it is in state 1 at once but heats when the 100 ms are over. A latched fault survives a reboot by command and a watchdog reset, not a power-on.

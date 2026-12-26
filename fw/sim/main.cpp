@@ -99,7 +99,8 @@ class SimClock {
   std::uint64_t ms_ = 0, next_line_ms_ = 0;
 };
 
-// 12 V at the input, and the input stage with its nominal thresholds (REQ-IP, UV / OV thresholds). What the box knows of
+// 12 V at the input, and the input stage with limits near the middle of their ranges (README.md, input stage). An
+// over-voltage cut-off comes first, and the measurement and the supply of the logic behind it. What the box knows of
 // it can be older: the INA226 is read every 100 ms, and HSWAP_PGD is high without a supply, so a loss is seen that late.
 // If 12 V is back before, HSWAP_PGD shows the loss while the hot-swap controller starts again.
 class Input {
@@ -107,18 +108,23 @@ class Input {
   static constexpr int kMaxMv = 30000;
 
   void set_mv(int mv) {
-    const bool was_good = good_;
-    mv_ = mv;
-    if (mv < 10000 || mv > 15500) good_ = false;
-    if (mv >= 10800 && mv <= 15000) good_ = true;
-    if (good_ && !was_good) {
-      starting_ = true;  // so no loss is missed, also when the input was measured in it (#498)
-      seen_ = true;
-    }
+    if (mv > kCutOffMv) cut_off_ = true;
+    if (mv <= kConnectMv) cut_off_ = false;
+    mv_ = cut_off_ ? 0 : mv;
+    if (mv_ < 9850 || mv_ > 15600) in_limits_ = false;
+    if (mv_ >= 10200 && mv_ <= 15000) in_limits_ = true;
+    update();
+  }
+  // By the firmware (IP-08).
+  void switch_off(bool off) {
+    if (off == off_) return;
+    off_ = off;
+    update();
   }
   void power_on() {
-    good_ = seen_ = false;
-    set_mv(mv_);
+    good_ = seen_ = off_ = false;
+    in_limits_ = mv_ >= 10200 && mv_ <= 15000;
+    update();
     starting_ = false;
     measured_mv_ = mv_;
   }
@@ -133,7 +139,7 @@ class Input {
   bool present() const { return mv_ > 0; }
   bool good() const { return good_; }  // it is switched through
   bool known_good() const { return seen_ && !starting_ && (good_ || mv_ < kPgdMv); }
-  int mv() const { return mv_; }
+  int mv() const { return mv_; }  // behind the over-voltage cut-off
   int measured_mv() const { return measured_mv_; }
   std::uint32_t measured_ms() const { return measured_ms_; }
 
@@ -141,10 +147,36 @@ class Input {
   static constexpr std::uint32_t kPeriodMs = 100;
   static constexpr int kSeenMv = 9000;
   static constexpr int kPgdMv = 3000;  // below this the hot-swap controller cannot pull HSWAP_PGD down
+  static constexpr int kCutOffMv = 15900, kConnectMv = 14500;  // calculated: off at 15.17 to 16.71 V, back from 13.85 V
+
+  void update() {
+    const bool was_good = good_;
+    good_ = in_limits_ && !off_;
+    if (good_ && !was_good) {
+      starting_ = true;  // so no loss is missed, also when the input was measured in it (#498)
+      seen_ = true;
+    }
+  }
+
   int mv_ = 12000, measured_mv_ = 12000;
   std::uint32_t measured_ms_ = 0;
   bool good_ = true, seen_ = true;
+  bool in_limits_ = true, cut_off_ = false, off_ = false;
   bool starting_ = false;
+};
+
+// The switch of the input stage. What it remembers lasts through a restart, not through a power-on.
+class SimInputSwitch final : public upbox::InputSwitchPort {
+ public:
+  explicit SimInputSwitch(Input& input) : input_(input) {}
+  void switch_off(bool off) override { input_.switch_off(off); }
+  void remember(bool latched) override { latched_ = latched; }
+  bool remembered() const override { return latched_; }
+  void power_on() { latched_ = false; }
+
+ private:
+  Input& input_;
+  bool latched_ = false;
 };
 
 class SimBoard final : public upbox::Board {
@@ -315,6 +347,7 @@ class SimDew final : public upbox::DewChannelPort {
     const Strap& s = straps_[channel - 1];
     return s.on && !s.latched && input_.good() ? s.load_ma / 1000.0 * input_.mv() / 1000 : 0;
   }
+  std::int32_t now_ma() const { return drawn_[(next_ + kMeanMs - 1) % kMeanMs]; }
   // The mean over 100 ms, one period at 10 Hz, about as the INA226 of the box sees it.
   std::int32_t mean_ma() const { return sum_ / kMeanMs; }
 
@@ -467,11 +500,13 @@ class SimInputSensors final : public upbox::InputPort {
       : input_(input), outputs_(outputs), dew_(dew), light_(light), fan_(fan), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_.mean_ma() + light_.ma() + fan_.ma() : 0;
-    // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
-    sample.shunt = static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
+    sample.shunt = shunt_of(dew_.mean_ma());
     sample.bus = static_cast<std::uint16_t>(input_.measured_mv() * 4 / 5);
     sample.at_ms = input_.measured_ms();
+    return true;
+  }
+  bool shunt(upbox::ShuntReading& reading) const override {
+    reading = reading_;
     return true;
   }
   bool inside_air(std::int32_t& tenths) const override {
@@ -481,8 +516,23 @@ class SimInputSensors final : public upbox::InputPort {
     return true;
   }
 
+  // Once per millisecond of the box, after its other parts. The current alone is read as often as on the box, and shows
+  // the pulses of the Dew Channels.
+  void step(std::uint32_t now_ms, bool bus_free) {
+    if (bus_free && now_ms - reading_.at_ms >= kShuntMs) reading_ = {shunt_of(dew_.now_ma()), now_ms};
+  }
+
  private:
   static constexpr std::int32_t kIdleMa = 15;
+  static constexpr std::uint32_t kShuntMs = 7;
+
+  std::int16_t shunt_of(std::int32_t dew_ma) const {
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + fan_.ma() : 0;
+    // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
+    return static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
+  }
+
+  upbox::ShuntReading reading_ = {};
   const Input& input_;
   const SimOutputs& outputs_;
   const SimDew& dew_;
@@ -668,6 +718,7 @@ class Box {
   SimLight light{input};
   SimFan fan{input};
   SimLeds leds{clock};
+  SimInputSwitch input_switch{input};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
@@ -835,6 +886,7 @@ class Box {
   // Also when it goes off: what it forgets, it has forgotten when it comes back.
   void power_on() {
     input.power_on();
+    input_switch.power_on();
     outputs.power_on();
     dew.power_on();
     leds.power_on();
@@ -964,7 +1016,7 @@ int main(int argc, char** argv) {
     box.leds.power_on();
     box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, box.leds, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
@@ -976,9 +1028,11 @@ int main(int argc, char** argv) {
         if (box.board.restarting()) break;
         control->tick(box.clock.now_ms());
         box.step(control->bus_idle());
+        input_sensors->step(box.clock.now_ms(), control->bus_idle());
         ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
         inside_air->poll(box.clock.now_ms(), true);
         control->regulate(box.clock.now_ms());
+        control->poll_trip(box.clock.now_ms(), control->bus_idle());
         control->poll_light(box.clock.now_ms(), control->bus_idle());
         control->poll_fan(box.clock.now_ms(), control->bus_idle());
         control->poll_leds(box.clock.now_ms(), control->bus_idle());

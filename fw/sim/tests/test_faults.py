@@ -205,12 +205,12 @@ def test_12_v_goes_and_comes_back(start):  # FW-08
         until(lambda: box.do(":60#") == "P,3,1,1500,1,800,0,0")
 
 
-@pytest.mark.parametrize("mv, good", [(10700, "0"), (10800, "1"), (10000, "1"), (9999, "0"), (15000, "1"),
-                                      (15500, "1"), (15501, "0"), (15001, "0")])
-def test_the_input_stage_has_hysteresis(start, mv, good):
+@pytest.mark.parametrize("mv, good", [(10199, "0"), (10200, "1"), (9850, "1"), (9849, "0"), (15000, "1"),
+                                      (15600, "1"), (15601, "0"), (15001, "0")])
+def test_the_input_stage_has_hysteresis(start, mv, good):  # its own limits; test_input.py has those of the firmware
     sim = start()
     with UpBox(sim.address) as box:
-        first = 0 if mv in (10700, 10800) else 16000 if mv == 15001 else 12000
+        first = 0 if mv in (10199, 10200) else 15700 if mv == 15001 else 12000
         sim.act(f"12v {first}", f"12v {mv}", "wait 200")
         assert box.do(":33#").split(",")[3] == good
 

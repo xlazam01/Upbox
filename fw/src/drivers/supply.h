@@ -29,6 +29,7 @@ class Supply {
  public:
   bool good() const { return reader_.input_seen() && gpio::read(pins::kHswapPgd); }
   bool sample(InputSample& s) const { return reader_.sample(s); }
+  bool shunt(ShuntReading& r) const { return reader_.shunt(r); }
   bool on_bus() const { return reader_.on_bus(); }
   bool poll(std::uint32_t now_ms, bool may_start) { return reader_.poll(now_ms, may_start); }
 

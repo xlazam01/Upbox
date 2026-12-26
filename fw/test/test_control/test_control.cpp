@@ -12,6 +12,7 @@
 #include "../support/fake_eeprom.h"
 #include "../support/fake_fan.h"
 #include "../support/fake_input.h"
+#include "../support/fake_input_switch.h"
 #include "../support/fake_inside_air.h"
 #include "../support/fake_leds.h"
 #include "../support/fake_light.h"
@@ -58,6 +59,7 @@ struct Rig {
   FakeLight light;
   FakeFan fan;
   FakeLeds leds;
+  FakeInputSwitch input_switch;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -65,7 +67,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, fan, leds, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -1795,6 +1797,146 @@ void test_the_fan_in_safe_mode() {
   TEST_ASSERT_EQUAL_INT(0, r.fan.starts);
 }
 
+// ---- The input latch (FW-13, FW-16)
+
+// The box as a whole: an input latch takes 12 V from everything behind it.
+struct Whole : Rig {
+  using Rig::Rig;
+  std::int32_t idle_ma = 1000;
+  void go(std::uint32_t ms) {
+    for (; ms > 0; --ms) {
+      board.power = !input_switch.off && input.sample.bus >= 7200;
+      input.sample.shunt = static_cast<std::int16_t>(board.power ? idle_ma * 121 / 125 : 0);
+      control.poll(now, !control.poll_trip(now, control.bus_idle()));  // as the main loop does
+      run(1);
+    }
+  }
+  std::string say(const std::string& s) {
+    board.sent.clear();
+    host.bytes += s;
+    go(20);
+    return board.sent;
+  }
+  void trip() {
+    idle_ma = 12000;
+    go(2300);
+    TEST_ASSERT_TRUE(input_switch.off);
+  }
+};
+
+void test_the_input_latch_over_the_protocol() {
+  FakeEeprom e;
+  Whole r(e);
+  r.say(":32#:61,2,1#");
+  TEST_ASSERT_EQUAL_STRING("I,1,12000,1000,#", r.say(":63#").c_str());
+  r.idle_ma = 11200;
+  r.go(300);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,3,0#", r.say(":33#").c_str());  // the warning
+  r.trip();
+  r.go(100);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,0,2000#I,2,12000,0,12000#", r.say(":33#:63#").c_str());
+  TEST_ASSERT_EQUAL_STRING("P,3,4,,4,,4,#ERR,19#", r.say(":60#:61,3,1#").c_str());
+  TEST_ASSERT_TRUE(r.leds.red);
+  TEST_ASSERT_FALSE(r.leds.green);
+  TEST_ASSERT_EQUAL_STRING("ERR,7#ERR,7#", r.say(":64,1#:64 1#").c_str());
+  TEST_ASSERT_TRUE(r.input_switch.off);
+  r.idle_ma = 1000;
+  TEST_ASSERT_EQUAL_STRING("OK#", r.say(":64#").c_str());
+  TEST_ASSERT_FALSE(r.input_switch.off);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#I,1,12000,1000,12000#", r.say(":33#:63#").c_str());
+  TEST_ASSERT_EQUAL(3, r.switches.on);  // as before the latch
+}
+
+void test_the_input_held_off_over_the_protocol() {
+  FakeEeprom e;
+  Whole r(e);
+  r.say(":32#");
+  r.input.sample.bus = 7920;  // 9.9 V
+  r.go(1900);
+  TEST_ASSERT_EQUAL_STRING("I,1,9900,1000,#", r.say(":63#").c_str());
+  r.go(200);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,0,0#I,3,9900,0,#ERR,7#", r.say(":33#:63#:64#").c_str());
+  TEST_ASSERT_FALSE(r.leds.red);  // as without 12 V
+  r.input.sample.bus = 9600;
+  r.go(5100);
+  TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#I,1,12000,1000,#", r.say(":33#:63#").c_str());
+}
+
+void test_the_last_trip_survives_a_power_cut() {
+  FakeEeprom e;
+  {
+    Whole r(e);
+    r.trip();
+    r.go(20);
+  }
+  Whole r(e);  // a power-on: the switch is a new one
+  TEST_ASSERT_FALSE(r.input_switch.off);
+  r.say(":32#");
+  TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#I,1,12000,1000,12000#", r.say(":33#:63#").c_str());
+}
+
+void test_a_trip_that_cannot_be_stored() {
+  FakeEeprom e;
+  Whole r(e);
+  r.say(":32#");
+  e.protect = true;
+  r.trip();
+  r.go(100);
+  TEST_ASSERT_EQUAL_STRING("S,1,4,0,2000#I,2,12000,0,12000#", r.say(":33#:63#").c_str());
+  TEST_ASSERT_EQUAL_STRING("OK#S,1,0,0,2000#", r.say(":34,0#:33#").c_str());
+}
+
+// The value goes first, and a save that a Host asks for in the same moment waits.
+void test_a_save_right_after_the_latch() {
+  for (std::uint32_t phase = 0; phase < 30; ++phase) {
+    FakeEeprom e;
+    {
+      Whole r(e);
+      r.say(":32#:52,box.name,Shed#");
+      r.idle_ma = 12000;
+      while (!r.input_switch.off) r.go(1);
+      r.go(phase);
+      r.host.bytes = ":23#";
+      r.board.sent.clear();
+      for (int i = 0; i < 2000 && r.board.sent.empty(); ++i) r.go(1);
+      TEST_ASSERT_EQUAL_STRING("OK#", r.board.sent.c_str());
+    }
+    Whole r(e);
+    r.say(":32#");
+    TEST_ASSERT_EQUAL_STRING("Shed#I,1,12000,1000,12000#", r.say(":51,box.name#:63#").c_str());
+  }
+}
+
+void test_a_latched_input_in_safe_mode() {
+  FakeEeprom e;
+  Whole r(e, true);
+  r.say(":32#");
+  TEST_ASSERT_EQUAL_STRING("I,,12000,1000,#ERR,19#", r.say(":63#:64#").c_str());
+  r.input_switch.memory = true;
+  r.control.start();
+  TEST_ASSERT_EQUAL_STRING("2000#", r.say(":33#").substr(r.board.sent.rfind(',') + 1).c_str());
+  TEST_ASSERT_EQUAL_STRING("I,2,", r.say(":63#").substr(0, 4).c_str());
+}
+
+// 12 V goes with a pulse of the heating three times: that is no fault of the strap (FW-10).
+void test_an_input_latch_is_no_fault_of_an_output() {
+  FakeEeprom e;
+  Whole r(e);
+  r.say(":32#:61,2,1#:66,1,1,100#");
+  r.load(1, 4000);
+  r.load(2, 2500);
+  r.go(1500);
+  for (int i = 0; i < 6; ++i) {
+    r.trip();
+    r.go(50);
+    r.idle_ma = 1000;
+    TEST_ASSERT_EQUAL_STRING("OK#", r.say(":64#").c_str());
+    r.go(i % 2 == 0 ? 100 : 1500);
+    TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#", r.say(":33#").c_str());
+  }
+  TEST_ASSERT_EQUAL(3, r.switches.on);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_settings_survive_a_restart);
@@ -1880,5 +2022,12 @@ int main() {
   RUN_TEST(test_the_leds_in_safe_mode);
   RUN_TEST(test_damaged_settings_blink_until_a_save);
   RUN_TEST(test_every_lock_is_released);
+  RUN_TEST(test_the_input_latch_over_the_protocol);
+  RUN_TEST(test_the_input_held_off_over_the_protocol);
+  RUN_TEST(test_the_last_trip_survives_a_power_cut);
+  RUN_TEST(test_a_trip_that_cannot_be_stored);
+  RUN_TEST(test_a_save_right_after_the_latch);
+  RUN_TEST(test_a_latched_input_in_safe_mode);
+  RUN_TEST(test_an_input_latch_is_no_fault_of_an_output);
   return UNITY_END();
 }
