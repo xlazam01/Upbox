@@ -91,7 +91,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
             BoxSession made = opened = open(chosen.Serial);
             opened.Exchanged += Traffic.Add;
             opened.Exchanged += new FaultWatch((output, fault) => Tell(made, output, fault)).Add;
-            foreach (Poll poll in OutputSettings.Polls) opened.Add(poll);
+            foreach (Poll poll in OutputSettings.Polls.Concat(DewSettings.Polls).Concat(SwitchReading.Queries)) opened.Add(poll);
             session = opened;
         }
 
