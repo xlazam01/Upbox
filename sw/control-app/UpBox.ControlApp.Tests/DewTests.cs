@@ -528,6 +528,65 @@ public class DewTests
         Assert.Equal("", page.AirProblem);
     }
 
+    /// <summary>First the app asks, then the driver does: one value after the other, and never two questions for one.</summary>
+    [AvaloniaFact]
+    public async Task When_the_driver_begins_to_ask_the_app_stops()
+    {
+        using ScriptedBox box = NewBox();
+        var driver = new FakeDriver(box.Address);
+        (Rig rig, DewViewModel page) = await Open(box.Address, driver.Open);
+        await using (rig)
+        {
+            Assert.Contains(":65#", driver.Raw);
+            driver.Repeat(Polls.DewChannels);
+            await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.DewChannels) != null && Settled(), "the app has seen it");
+            int asked = Asked(":65#"), fan = Asked(":88#");
+            box.Answers[":65#"] = "D,2,1,2,77,580,64,0,0,0,0,";
+            await Rig.Until(() => page.Channels[0].Applied == "77 %" && Asked(":88#") >= fan + 3, "the value of the driver, and the app still asks for the fan");
+            Assert.Equal(asked, Asked(":65#"));
+        }
+
+        int Asked(string command) => driver.Raw.Count(c => c == command);
+
+        // the fan was asked for twice since the last question about the Dew Channels
+        bool Settled() => driver.Raw.Reverse().TakeWhile(c => c != ":65#").Count(c => c == ":88#") >= 2;
+    }
+
+    [AvaloniaFact]
+    public async Task Through_the_driver_each_value_is_asked_for_about_once_a_second()
+    {
+        using ScriptedBox box = NewBox();
+        var driver = new FakeDriver(box.Address);
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "dew"), open: driver.Open);
+        var waited = System.Diagnostics.Stopwatch.StartNew(); // from before the first one, so a busy PC only makes it longer
+        await Rig.Until(() => driver.Raw.Count(c => c == ":65#") >= 6, "six questions");
+        Assert.True(waited.ElapsedMilliseconds > 4000, "six in " + waited.ElapsedMilliseconds + " ms");
+        Assert.All(driver.Raw, c => Assert.Contains(c, new[] { ":65#", ":90#", ":88#" }));
+    }
+
+    [AvaloniaFact]
+    public async Task A_late_answer_through_the_driver_is_an_old_value_and_no_lost_box()
+    {
+        bool silent = false;
+        using ScriptedBox box = NewBox();
+        box.Swallows = c => c == ":90#" && Volatile.Read(ref silent);
+        var driver = new FakeDriver(box.Address);
+        (Rig rig, DewViewModel page) = await Open(box.Address, driver.Open);
+        await using (rig)
+        {
+            var states = new ConcurrentQueue<ConnectionState?>();
+            rig.Link.Changed += () => states.Enqueue(rig.Link.Snapshot?.Connection);
+            Volatile.Write(ref silent, true);
+            await Rig.Until(() => page.AirProblem.Contains("These are the last values, from "), "the mark");
+            Assert.Equal("", page.Channels[0].Note);
+            box.Answers[":65#"] = "D,2,1,2,77,580,64,0,0,0,0,";
+            await Rig.Until(() => page.Channels[0].Applied == "77 %", "the other values go on");
+            Volatile.Write(ref silent, false);
+            await Rig.Until(() => page.AirProblem == "", "current again");
+            Assert.All(states, s => Assert.Equal(ConnectionState.Connected, s));
+        }
+    }
+
     /// <summary>The last answers of the box before are not those of the new start.</summary>
     [AvaloniaFact]
     public async Task After_a_restart_behind_the_driver_the_values_are_asked_for_anew()

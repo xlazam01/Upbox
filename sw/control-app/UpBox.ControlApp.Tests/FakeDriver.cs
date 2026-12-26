@@ -24,6 +24,15 @@ public sealed class FakeDriver(string address)
     /// <summary>A newer driver that asks the box more by itself.</summary>
     public Poll[] AlsoRepeats { get; init; } = [];
 
+    /// <summary>What programs have sent with <c>UpBox:Raw</c>.</summary>
+    public ConcurrentQueue<string> Raw { get; } = new();
+
+    /// <summary>From now on the driver asks this by itself too.</summary>
+    public void Repeat(Poll poll)
+    {
+        lock (gate) session!.Add(poll);
+    }
+
     /// <summary>Connected devices of all programs.</summary>
     public int Devices
     {
@@ -85,7 +94,13 @@ public sealed class FakeDriver(string address)
 
         public void Dispose() => Disconnect();
 
-        public string Action(string name, string parameters) => JsonSerializer.Serialize(name switch
+        public string Action(string name, string parameters)
+        {
+            if (name == "UpBox:Raw") driver.Raw.Enqueue(parameters);
+            return JsonSerializer.Serialize(Answer(name, parameters));
+        }
+
+        private object Answer(string name, string parameters) => name switch
         {
             "UpBox:Snapshot" => Snapshot(),
             "UpBox:Log" => driver.log.Where(e => e.Seq > long.Parse(parameters)).Select(e => new
@@ -100,7 +115,7 @@ public sealed class FakeDriver(string address)
             "UpBox:SetSetting" => Set(parameters.Split(',')),
             "UpBox:RawSequence" => Sequence(parameters.Split('\n')),
             _ => throw new NotSupportedException(name),
-        });
+        };
 
         private BoxSession Session => driver.session is { Snapshot.IsConnected: true } s && isUsed ? s
             : throw DriverCallException.Of(new COMException("The UpBox is not connected.", unchecked((int)0x80040407)));
