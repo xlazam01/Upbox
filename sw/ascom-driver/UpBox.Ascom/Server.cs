@@ -85,7 +85,7 @@ internal static class Server
 
         while (true)
         {
-            WaitUntilIdle();
+            WaitUntilIdle(IdleMs);
 
             // From here on Windows starts a new process for a new program, so none gets an object of this one as it ends.
             Marshal.ThrowExceptionForHR(CoSuspendClassObjects());
@@ -99,10 +99,11 @@ internal static class Server
     }
 
     /// <summary>Objects that the clients have released count down when they are finalized.</summary>
-    private static void WaitUntilIdle()
+    /// <param name="idleMs">How long there must be none.</param>
+    internal static void WaitUntilIdle(int idleMs)
     {
         var idle = Stopwatch.StartNew();
-        while (idle.ElapsedMilliseconds < IdleMs)
+        while (idle.ElapsedMilliseconds < idleMs)
         {
             Thread.Sleep(1000);
             GC.Collect();

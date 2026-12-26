@@ -66,6 +66,9 @@ public abstract class DeviceBase : IDisposable
 
     public abstract IStateValueCollection DeviceState { get; }
 
+    /// <summary>In local time: programs take a time without a zone as that, and COM does not hand on that it is UTC.</summary>
+    private protected static StateValue TimeStamp(DateTimeOffset time) => new("TimeStamp", time.LocalDateTime);
+
     public string DriverInfo => "UpBox ASCOM Driver " + DriverVersion + ". Open source, https://github.com/xlazam01/Upbox";
 
     public string DriverVersion => typeof(DeviceBase).Assembly.GetName().Version.ToString(2);

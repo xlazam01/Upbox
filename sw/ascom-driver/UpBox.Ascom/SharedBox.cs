@@ -11,10 +11,13 @@ namespace UpBox.Ascom;
 /// </summary>
 /// <param name="open">Makes a session for a serial number, or for any box if that is empty.</param>
 /// <param name="notifier">Tells the user when a fault switches an output off. Null for no notifications.</param>
-internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen, int connectTimeoutMs = 10000, INotifier? notifier = null)
+/// <param name="clock">The time in ms for the age of the values of the Ambient Sensor. Only a test gives one of its own.</param>
+internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen, int connectTimeoutMs = 10000, INotifier? notifier = null,
+    Func<long>? clock = null)
 {
     private readonly object gate = new();
     private volatile BoxSession? session;
+    private volatile AirHistory air = new(clock);
     private volatile int users; // connected devices
     private volatile int watchers; // open setup dialogs
 
@@ -34,6 +37,9 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
 
     /// <summary>What went to the box and came back, also over earlier connections of this process.</summary>
     public TrafficLog Traffic { get; } = new();
+
+    /// <summary>When the box that is or was connected last gave the values of the Ambient Sensor.</summary>
+    public AirHistory Air => air;
 
     /// <summary>Held while the commands of one program must not mix with those of another.</summary>
     public SemaphoreSlim Turn { get; } = new(1);
@@ -90,6 +96,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
         {
             BoxSession made = opened = open(chosen.Serial);
             opened.Exchanged += Traffic.Add;
+            opened.Exchanged += (air = new(clock)).Add; // the session can be for another box
             opened.Exchanged += new FaultWatch((output, fault) => Tell(made, output, fault)).Add;
             foreach (Poll poll in OutputSettings.Polls.Concat(DewSettings.Polls).Concat(SwitchReading.Queries)) opened.Add(poll);
             session = opened;
