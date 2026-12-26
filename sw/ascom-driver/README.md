@@ -22,11 +22,10 @@ GPL-3.0-or-later. The LocalServer is adapted from the [AstroUniBoard](https://gi
 
 They are in `Devices.cs` and never change, because programs store them.
 
-**Only the Switch works so far.** The others are registered, but connecting one always fails with the reason, so that none of them looks as if it worked:
+**The Switch and ObservingConditions work so far.** The others are registered, but connecting one always fails with the reason, so that none of them looks as if it worked:
 
 | Device | Not fitted when | Fitted: "This version of the driver cannot ... yet", until |
 |---|---|---|
-| ObservingConditions | - | #294 |
 | Focuser | `mot.1.fitted` = 0 | #370 |
 | Focuser2 | `mot.2.fitted` = 0, or `mot.2.role` = 1 | #370 |
 | Rotator | `mot.3.fitted` = 0, and `mot.2.fitted` = 0 or `mot.2.role` = 0. Also `mot.3.fitted` = 1 without an Extension Module | #372 |
@@ -101,6 +100,25 @@ The members, for a Power Output if not said otherwise:
 `UpBox:Log` shows this as polls of `:60#`, one after the other.
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
+
+### ObservingConditions
+
+The weather device: temperature, humidity and dew point from the Ambient Sensor. It connects also without a sensor, and stays connected when the sensor is unplugged.
+
+| Member | Meaning |
+|---|---|
+| `Temperature`, `Humidity`, `DewPoint` | The last answer to `:90#`, in °C, % and °C, in steps of 0.1. Without a valid reading `ValueNotSetException`, and NINA then shows nothing. Any other error would leave the last value standing in NINA |
+| `AveragePeriod` | 0. Any other value is an `InvalidValueException` |
+| `Refresh` | Asks `:90#` once and returns when the answer is there. That there is no sensor is no error. If the box does not answer, it is a `DriverException` |
+| `SensorDescription` | For the three values, also without connecting |
+| `TimeSinceLastUpdate` | Seconds since the box gave this value last, also after the sensor was unplugged. With an empty name, the newest of the three. -1 if there was none since the driver opened the port |
+| `DeviceState` | Those of the three values that are valid, and `TimeStamp`, the time of the last answer to `:90#` |
+| The other sensor properties, and their `SensorDescription` and `TimeSinceLastUpdate` | `PropertyNotImplementedException`, `MethodNotImplementedException` |
+
+- The box measures every 5 s, and `Refresh` does not make it measure. After the sensor is unplugged, the box gives the last value for up to 15 s more.
+- The switches 20 to 22 show the same values, but -100 or -1 instead of nothing.
+- The air inside the box is only in switch 17, never here.
+- With firmware that does not know `:90#`, connecting fails and says so.
 
 ### Notifications
 
@@ -279,6 +297,7 @@ With the driver registered:
 - `tools/check-simulator.ps1 -Simulator <program>` uses all devices through COM against the simulator. Run it with the 32-bit PowerShell (`C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe`) too.
 - `tools/check-sharing.ps1 -Simulator <program>` runs a 32-bit and a 64-bit program at the same time, with a loss of the box and a program that crashes. With `-Box` it asks you to unplug a real box instead and switches nothing.
 - `tools/check-box.ps1` checks with a real box that it is remembered and found again, and that no other one is used. It switches nothing.
+- `tools/check-weather.ps1` checks the Ambient Sensor of a real box, and asks you to unplug it and to plug it in again. It switches nothing.
 - `tools/registry-snapshot.ps1 <file>` before `/regserver` and after `/unregserver` shows whether anything stays behind.
 
 ### ConformU
@@ -295,7 +314,7 @@ powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Box [-Register]
 | `-Simulator <program>` | Starts this simulator on a port of its own, and stops it at the end |
 | `-Box` | Uses the real UpBox that the driver remembers, or the first one found. **It switches the Power Outputs that are not protected**, so disconnect what must not be switched. It does not start while Power Output 1 is not protected |
 | `-Register` | Registers the driver built in this checkout, if another one or none is registered. Windows asks for administrator rights. Without it, the script tests the registered driver and prints which one that is |
-| `-Devices Switch,...` | Only these |
+| `-Devices Switch,...` | Only these. With a real box, ObservingConditions needs an Ambient Sensor. The simulator gets one |
 | `-Fault 'short 2'` | Sends the simulator a [line](../../fw/sim/README.md#loads-and-faults), to see a run fail. Use `-Reports <folder>` with it, or the report replaces the good one of the day |
 
 The exit code is 1 if ConformU reports an error, an issue or a configuration alert, or does not get to the end of its test. A member that is slower than its target time is counted in the report and does not fail the run, as in ConformU itself.
