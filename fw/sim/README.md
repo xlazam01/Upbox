@@ -15,7 +15,7 @@ This needs a C++17 compiler as `g++` on the PATH: the one of the distribution on
 |---|---|
 | `--port N` | TCP port, 8732 by default. `0` picks a free one; the first line of output tells which |
 | `--eeprom FILE` | Keeps the stored settings in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
-| `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay` |
+| `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay`. On a PC that is too slow for `N`, the time of the box runs slower than asked, without a message; the line `time` shows it. At 1 it keeps real time and catches up after a pause of the PC |
 | `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox`. A link whose terminal still exists is in use and is refused; one that a killed simulator left is replaced |
 
 Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with the same file is the next power-on.
@@ -44,7 +44,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - The Fan Output has a fan, about the one measured on the prototype: 720 rpm at 20 % and 3030 rpm at 100 %, and some seconds to get there. It turns about 1.5 s after a start from standstill, but only about 4.5 s after its supply came back while it still turned; after a gap of 0.5 s or more it gives a few pulses from coasting before that. `fan.fitted` is 0 at first, as on the box, and `mcu <t>` is the temperature it follows. Its current is in the input current.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
 - The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps, the light and the fan, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
-- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came. A loss it sees as late as the box: below 3 V only with the next measurement of the input, every 100 ms and not during a save. The voltage of `:63#` is as old, but the current is not.
+- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came. The simulator shows every loss of 12 V to the firmware. The box can miss one: if the input itself is below 9 V when the box measures it, the box takes 12 V as lost until its next measurement, 0.1 s later, and does not count further losses in that time. A short that takes the input down so far can latch later than FW-10 says, or not at all. This is from the code and a calculation; nobody has seen it on the prototype. The simulator is better than the box here, so a test that passes on it proves nothing about this gap. A loss it sees as late as the box: below 3 V only with the next measurement of the input, every 100 ms and not during a save. The voltage of `:63#` is as old, but the current is not.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.
@@ -76,8 +76,11 @@ Write a line to the program's standard input. A line it does not understand is r
 | `optic <channel> <kind>` | Puts the strap of Dew Channel 1 or 2 on an optic, at first as warm as the air. Dew Probe `n` then measures it, until a line `probe <n>` ends that. The strap draws the current of its kind: `bare` 580 mA, else 1500 mA |
 | `inside <t> <rh>`, `inside none` | What the inside-air sensor of `:40#` measures, −40 to 125 °C and 0 to 100 %, or that it does not answer. 25 °C and 40 % at the start. A change shows after 5 s of the box at most |
 | `mcu <t>` | The temperature of the MCU in `:40#`, −40 to 125 °C, 35 °C at the start |
+| `hold` | The time of the box stands still. Commands are still answered, but a save (`:23#`, `:55#`) needs time. From here on only lines let it go on, by 1 ms each. `hold off` ends it |
+| `wait <ms>` | Takes so long of the time of the box instead of 1 ms, 1 to 86400000 ms: the next line acts that much later, also `hold off`, and nothing ends it early |
+| `time` | Prints `time <ms>` on standard output, the time of the box since the program started, which does not start again after 49.7 days as the 32 bits of the box do. All lines before it have acted then, and what the Host sent before it has reached the box when the next `time` is answered |
 
-A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines in one write, after 12 V was there for 1 s: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
+A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
 ## Optics for the automatic dew control
 
@@ -88,7 +91,7 @@ A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these line
 | `lens` | The same, the probe on the lens | Estimated, not measured |
 | `plate` | An 18 W strap on an 11 inch plate, the probe on it. Reacts within an hour | Estimated, not measured |
 
-The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start, and an optic cools to 2 °C below it. The model and the reasons for its numbers are in [optic.h](optic.h). With `--speed 1000`, an hour takes 4 s: `ambient 8 93`, `optic 1 lens`, then `:66,1,2#`.
+The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start, and an optic cools to 2 °C below it. The model and the reasons for its numbers are in [optic.h](optic.h). With `--speed 1000`, an hour takes 4 s on a PC that is fast enough: `ambient 8 93`, `optic 1 lens`, then `:66,1,2#`.
 
 ## Add a function
 
@@ -96,4 +99,12 @@ The air has the temperature of the last `ambient <t> <rh>`, 10 °C at the start,
 
 ## Tests
 
-`python -m pytest fw/sim/tests` after the build, with `pyserial` and `pytest`. They include the hardware tests.
+`python -m pytest fw/sim/tests` after the build, with `pyserial` and `pytest`. They include the hardware tests, except the two that compare the time of the PC with the 20 ms of FW-61.
+
+A test must give the same result on a busy PC, so times and limits are in the time of the box: `sim = start().hold()`, then `sim.act(<lines>)`, `sim.wait(<seconds>)` and `sim.until(<condition>)`, which returns the seconds of the box it took. Do not compare the time of the PC with a limit of the box. After a command that gets no answer, call `sim.sync()` before a close, a kill or a look at the result. Ways to see what a busy PC does (#498), where `$P` is the process of the simulator:
+
+- Too slow for `--speed`: `taskset -c 0` for the tests and for three busy loops, or stop the program with SIGSTOP for some seconds at `--speed 1000`. Before #498 it answered only after it had caught up, so commands ran into their timeout of 1 s.
+- A late line: send `load 2 15000` 0.1 s before the rest of the flicker above. Without `hold` the overload lasts that much longer and latches the output.
+- A late answer: `while sleep 0.03; do kill -STOP $P; sleep 0.05; kill -CONT $P; done` while `python -m pytest fw/tools/hwtest -k answers_within_20_ms` runs. The PC stood still, not the box, so the simulator suite leaves this test out.
+- A Host that is gone too early: `kill -STOP $P`, send `:32#:52,box.name,Gone#:23#`, close the connection, `kill -CONT $P`. The commands arrive together with the end of the connection, and the name is not saved. A test that slept 0.02 s before the close had this on a busy PC.
+- Another moment between two measurements of the input, which the box takes when its time is a multiple of 100 ms: after `hold`, send `time` and then `wait <ms>`, so that the next lines start at the millisecond you want. How busy the PC is before `hold` decides that millisecond, so a test must pass at all 100. Before #498 a `12v 0` in which a measurement fell was lost when 12 V came back 1 ms later: the flicker above counted four losses instead of five and did not latch.
