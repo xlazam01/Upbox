@@ -99,7 +99,7 @@ class SimClock {
   std::uint64_t ms_ = 0, next_line_ms_ = 0;
 };
 
-// 12 V at the input, and the input stage with limits in the middle of their tolerance (REQ-IP, UV / OV thresholds). An
+// 12 V at the input, and the input stage with limits near the middle of their ranges (README.md, input stage). An
 // over-voltage cut-off comes first, and the measurement and the supply of the logic behind it. What the box knows of
 // it can be older: the INA226 is read every 100 ms, and HSWAP_PGD is high without a supply, so a loss is seen that late.
 // If 12 V is back before, HSWAP_PGD shows the loss while the hot-swap controller starts again.
