@@ -83,7 +83,7 @@ Write a line to the program's standard input. A line it does not understand is r
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
-An input overload (FW-13): `load 1 5400` with `:52,in.warn_ma,5000#` and `:52,in.trip_ma,5000#`. The warning comes after 0.2 s and the latch after 2.2 s. With the default limits, load all outputs and straps: `load 1 5400`, `load 2 3200`, `load 3 3200` latches at 11.8 A. A higher load latches its own output first.
+An input overload (FW-13): `load 1 5400` with `:52,in.warn_ma,5000#` and `:52,in.trip_ma,5000#`. The warning comes after 0.2 s and the latch after 2.2 s, with `dew.pwm_hz` at 10. With the default limits, load all outputs and straps: `load 1 5400`, `load 2 3200`, `load 3 3200` latches at 11.8 A. A higher load latches its own output first.
 
 ## Optics for the automatic dew control
 
