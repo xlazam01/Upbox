@@ -233,6 +233,52 @@ public class DewTests
         }
     }
 
+    /// <summary>The duty is 0 while the box waits for steady 12 V, but it returns to the manual level.</summary>
+    [AvaloniaFact]
+    public async Task In_a_pause_the_slider_keeps_the_manual_level()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Accept(box, ":66,1,1,46#", "D,1,1,1,0,0,64"); // taken, but still in the pause
+        Accept(box, ":66,1,1,0#", "D,1,1,1,0,0,64");
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel.Level == 45, "the level");
+            box.Answers[":65#"] = "D,1,1,1,0,0,64";
+            await Rig.Until(() => channel.Note == DewTexts.LastLevel, "the pause");
+            Assert.Equal(("0 %", 45, false), (channel.Applied, channel.Level, channel.IsNoteWarning));
+
+            Slider slider = Assert.Single(In<Slider>(rig, channel));
+            slider.Focus();
+            rig.Window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            await Rig.Until(() => Changes(box).Length == 1 && channel.Note == DewTexts.LastLevel, "one step up from the level, and not from 0");
+            Assert.Equal((":66,1,1,46#", 46), (Changes(box)[0], channel.Level));
+
+            channel.Level = 0; // now 0 % is what the user wants
+            await Rig.Until(() => Changes(box).Length == 2 && channel.Note == "", "no pause any more");
+            Assert.Equal(0, channel.Level);
+            box.Answers[":65#"] = "D,1,1,1,30,580,64";
+            await Rig.Until(() => channel.Level == 30, "another program");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_manual_level_that_was_never_seen_is_said_to_be_unknown()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,0,0,64";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[0].Note == DewTexts.LevelNotKnown, "the note");
+            box.Answers[":65#"] = "D,1,1,1,45,580,64";
+            await Rig.Until(() => page.Channels[0] is { Level: 45, Note: "" }, "the level");
+            Assert.Empty(Changes(box));
+        }
+    }
+
     [AvaloniaFact]
     public async Task What_the_box_reports_sends_nothing_back()
     {
@@ -588,7 +634,7 @@ public class DewTests
         }
     }
 
-    /// <summary>The last answers from before the restart do not stay.</summary>
+    /// <summary>The last answers from before the restart stay until the next ones, and those come by themselves.</summary>
     [AvaloniaFact]
     public async Task After_a_restart_behind_the_driver_the_values_are_asked_for_anew()
     {
@@ -627,24 +673,46 @@ public class DewTests
         }
     }
 
+    /// <summary>With the longest texts of all values, at the widths where the columns are narrowest.</summary>
     [AvaloniaTheory]
-    [InlineData(1366, 768)]
-    [InlineData(640, 400)]
-    public async Task Nothing_is_cut_off_at_the_side(double width, double height)
+    [InlineData("D,2,1,1,100,1500,-100,2,0,0,,", "W,2,-100,1000,-100", "H,412,3301,,,0,0,-100,1000,0,0,0", "A,3,100,", "S,1,0,1,0")]
+    [InlineData("D,2,4,1,0,,,4,2,0,,-100", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,4,100,10000", "S,1,0,0,0")]
+    [InlineData("D,2,1,1,0,,,1,2,100,,", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,0,0,0", "S,1,0,30,0")]
+    public async Task No_text_is_cut_off_at_any_width(string dew, string air, string housekeeping, string fan, string status)
     {
         using ScriptedBox box = NewBox();
-        box.Answers[":65#"] = "D,2,1,1,100,1500,-10,2,0,0,0,";
-        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        (box.Answers[":65#"], box.Answers[":90#"], box.Answers[":40#"], box.Answers[":88#"], box.Answers[":33#"]) = (dew, air, housekeeping, fan, status);
+        (Rig rig, DewViewModel page) = await Open(box.Address);
         await using (rig)
         {
-            (rig.Window.Width, rig.Window.Height) = (width, height);
-            await Rig.Until(() => rig.Window.ClientSize.Width == width, "the size");
-            rig.Window.UpdateLayout();
-            ListBox pages = rig.Window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Classes.Contains("pages"));
-            foreach (TextBlock title in pages.GetVisualDescendants().OfType<TextBlock>())
-                Assert.True(title.TranslatePoint(new(title.Bounds.Width, 0), pages)!.Value.X <= pages.Bounds.Width - 8, title.Text);
-            foreach (Control c in page.Channels.SelectMany(channel => In<Control>(rig, channel)).Where(c => c is Button or TextBlock or Slider))
-                Assert.True(c.TranslatePoint(new(c.Bounds.Width, 0), rig.Window)!.Value.X <= width - 16, c + " " + (c as TextBlock)?.Text);
+            await Rig.Until(() => page.Channels[0].Name == "Esprit dew", "the settings");
+            foreach (double width in new double[] { 640, 800, 928, 960, 1000, 1027, 1028, 1040, 1100, 1180, 1366 })
+            {
+                (rig.Window.Width, rig.Window.Height) = (width, 680);
+                await Rig.Until(() => rig.Window.ClientSize.Width == width, "the size");
+                rig.Window.UpdateLayout();
+                DewView view = rig.Window.GetVisualDescendants().OfType<DewView>().Single();
+                TextBlock[] texts = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text))];
+                Assert.True(texts.Length > 30, texts.Length + " texts");
+
+                // what a text needs against what its own column gives it
+                foreach (TextBlock t in texts)
+                {
+                    double needs = t.TextLayout.TextLines.Max(l => l.Width); // without the space at the end of a line
+                    Assert.True(needs <= t.Bounds.Width + 0.5, $"{t.Text} at {width}: needs {needs}, has {t.Bounds.Width}");
+                    for (Visual? v = t; v != null && v != view; v = v.GetVisualParent())
+                    {
+                        if (v.GetVisualParent() is not { } parent || v.TranslatePoint(new(v.Bounds.Width, 0), parent) is not { } end) continue;
+                        Assert.True(end.X <= parent.Bounds.Width + 0.5, $"{t.Text} at {width}: outside its {parent.GetType().Name}");
+                    }
+                }
+
+                foreach (Control c in page.Channels.SelectMany(channel => In<Control>(rig, channel)).Where(c => c is Button or Slider))
+                    Assert.True(c.TranslatePoint(new(c.Bounds.Width, 0), rig.Window)!.Value.X <= width - 16, c + " at " + width);
+                ListBox pages = rig.Window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Classes.Contains("pages"));
+                foreach (TextBlock title in pages.GetVisualDescendants().OfType<TextBlock>())
+                    Assert.True(title.TranslatePoint(new(title.Bounds.Width, 0), pages)!.Value.X <= pages.Bounds.Width - 8, title.Text);
+            }
         }
     }
 
@@ -687,6 +755,31 @@ public class DewTests
             Click(rig, first, DewTexts.Off);
             await Rig.Until(() => first is { IsOff: true, Applied: "0 %" }, "off");
             Assert.Equal("", first.Problem);
+        }
+    }
+
+    /// <summary>The time of the box stands still in the pause after a loss of 12 V.</summary>
+    [SimulatorWindowFact]
+    public async Task In_the_pause_of_the_simulator_the_slider_keeps_its_level()
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0");
+        (Rig rig, DewViewModel page) = await Open(simulator.Address);
+        await using (rig)
+        {
+            DewChannelViewModel first = page.Channels[0];
+            await Rig.Until(() => first.CanHeat, "12 V");
+            Click(rig, first, DewTexts.Manual);
+            await Rig.Until(() => first.IsManual, "manual");
+            first.Level = 45;
+            await Rig.Until(() => first.Applied == "45 %", "the level");
+            simulator.Tell("hold");
+            for (int i = 0; i < 3; i++) // the channel sees only a loss in its on-time, which is the first 45 of each 100 ms
+                foreach (string line in new[] { "wait 30", "12v 0", "12v 12000" }) simulator.Tell(line);
+            await Rig.Until(() => first is { Applied: "0 %", CanHeat: true, Note: DewTexts.LastLevel }, "the pause");
+            Assert.Equal(45, first.Level);
+            simulator.Tell("hold off");
+            await Rig.Until(() => first is { Applied: "45 %", Note: "" }, "heating again");
+            Assert.Equal(45, first.Level);
         }
     }
 

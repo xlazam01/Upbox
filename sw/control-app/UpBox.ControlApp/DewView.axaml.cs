@@ -6,7 +6,8 @@ namespace UpBox.ControlApp;
 
 public partial class DewView : UserControl
 {
-    private const double NarrowBelow = 760;
+    /// <summary>Two columns from here on: the longest value of a Dew Channel, "not measured", needs 133 pixels.</summary>
+    private const double NarrowBelow = 860;
 
     public DewView()
     {

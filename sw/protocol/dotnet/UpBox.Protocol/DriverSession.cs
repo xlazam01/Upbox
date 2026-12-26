@@ -36,6 +36,7 @@ public sealed class DriverSession : IBoxSession
     private readonly HashSet<string> waiting = []; // polls of this session that are not sent yet
     private readonly Dictionary<string, Reply> own = []; // the last answers to those that the driver does not ask
     private readonly Dictionary<string, DateTimeOffset> ownTimes = [];
+    private readonly Dictionary<string, Reading> understood = []; // by command, the last answer that could be read
     private string? polling; // the command of such a poll while it is on its way
     private volatile IDriverDevice? device;
     private bool isReady;
@@ -277,6 +278,7 @@ public sealed class DriverSession : IBoxSession
         if (device is not { } old) return;
         (device, isReady) = (null, false);
         own.Clear();
+        understood.Clear();
         try { old.Disconnect(); }
         catch (DriverCallException) { } // it has ended
         old.Dispose();
@@ -439,8 +441,9 @@ public sealed class DriverSession : IBoxSession
             else if (own.TryGetValue(poll.Command, out reply)) time = ownTimes[poll.Command];
             else continue;
 
-            if (reply.Kind == ReplyKind.Error || (reply.IsAnswer && poll.Understands(reply.Text))) readings[poll.Command] = poll.Read(reply, time);
+            if (reply.Kind == ReplyKind.Error || (reply.IsAnswer && poll.Understands(reply.Text))) understood[poll.Command] = poll.Read(reply, time);
             else spoiled[poll.Command] = reply.Text;
+            if (understood.TryGetValue(poll.Command, out Reading? last)) readings[poll.Command] = last;
         }
 
         return new(state, Text(json, "address"), identity, Text(json, "problem"), readings, spoiled) { Driver = UseOf(json) };

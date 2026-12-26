@@ -68,7 +68,7 @@
             <Button Classes="mode" Classes.chosen="{Binding IsAutomatic}" Content="{x:Static local:DewTexts.Automatic}" Command="{Binding SetAutomaticCommand}" />
           </StackPanel>
 
-          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+          <Grid ColumnDefinitions="3*,4*,3*" ColumnSpacing="12">
             <StackPanel>
               <TextBlock Text="{x:Static local:DewTexts.Level}" Classes="dim" FontSize="13" />
               <TextBlock Text="{Binding Applied}" Classes="value" />
