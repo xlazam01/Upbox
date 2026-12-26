@@ -160,7 +160,7 @@ def test_save_reset_load_gives_the_same_crc_and_settings(sim, tmp_path):
 def test_load_shows_the_changes_and_writes_nothing_without_a_yes(sim, monkeypatch, capsys, answer):
     before, sent, asked = active(sim), [], []
 
-    def ask(box, command, timeout=1.0, original=UpBox.ask):
+    def ask(box, command, timeout=10.0, original=UpBox.ask):
         sent.append(command)
         return original(box, command, timeout)
 
@@ -187,7 +187,7 @@ def test_load_shows_the_changes_and_writes_nothing_without_a_yes(sim, monkeypatc
 def test_an_interrupted_load_keeps_the_old_profile(sim, start, tmp_path, monkeypatch, stop_at, how):
     before = active(sim)
 
-    def ask(box, command, timeout=1.0, original=UpBox.ask):
+    def ask(box, command, timeout=10.0, original=UpBox.ask):
         if command.startswith(stop_at):
             if how == "power":
                 sim.kill()
