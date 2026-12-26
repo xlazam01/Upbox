@@ -126,7 +126,6 @@ public sealed class DevicesTests : IDisposable
     // ---------------------------------------------------------------- fitted, but not in this driver yet
 
     [Theory]
-    [InlineData(Devices.ObservingConditionsProgId, "read the Ambient Sensor")]
     [InlineData(Devices.FocuserProgId, "move a focuser")]
     [InlineData(Devices.Focuser2ProgId, "move a focuser")]
     [InlineData(Devices.RotatorProgId, "move a rotator")]
@@ -141,7 +140,7 @@ public sealed class DevicesTests : IDisposable
         Assert.Contains("cannot " + what + " yet", Refusal(progId));
 
         // Whatever a program tries then, nothing pretends to work.
-        Type[] interfaces = [typeof(IFocuserV4), typeof(IRotatorV4), typeof(ICoverCalibratorV2), typeof(IObservingConditionsV2)];
+        Type[] interfaces = [typeof(IFocuserV4), typeof(IRotatorV4), typeof(ICoverCalibratorV2)];
         string[] general =
         [
             "Connect", "Disconnect", "Dispose", "SetupDialog", "Action", "CommandBlind", "CommandBool", "CommandString", "get_Connected", "set_Connected",

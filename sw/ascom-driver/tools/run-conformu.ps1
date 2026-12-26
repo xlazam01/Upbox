@@ -17,9 +17,11 @@ param(
 . "$PSScriptRoot\conformu.ps1"
 
 # Every device that works. Add one here with the issue that makes it work. Fit is what the simulator is sent first, so
-# that the device can be used, for example ':52,mot.1.fitted,1#'. A real box must have the function already.
+# that the device can be used, for example ':52,mot.1.fitted,1#'. Line is a line of fw/sim/README.md for the same, and Ready
+# a question with the answer that shows it. A real box must have the function already.
 $all = @(
     @{ Name = 'Switch'; Fit = '' }
+    @{ Name = 'ObservingConditions'; Fit = ''; Line = 'ambient 8 93'; Ready = ':90#', 'W,*' }
 )
 
 if ([bool] $Simulator -eq [bool] $Box) { throw 'Give the path of the simulator program, -Simulator <path>, or -Box' }
@@ -50,7 +52,11 @@ try {
         $against = 'the UpBox simulator'
         # The driver returns when an output has switched, so ConformU need not wait long before it reads it back.
         $settings = @{ SwitchReadDelay = 100; SwitchWriteDelay = 500 }
-        $sim, $port = Open-Simulator $Simulator -ReadErrors:$hasFault
+        $sim, $port = Open-Simulator $Simulator -ReadErrors
+        foreach ($device in $chosen | Where-Object { $_.Line }) {
+            Send-Fault $sim $device.Line
+            if (-not (Wait-Box $port $device.Ready[0] $device.Ready[1])) { throw "The simulator does not get ready for $($device.Name)" }
+        }
         if ($hasFault) { Send-Fault $sim $Fault }
     }
     else {
@@ -65,6 +71,15 @@ try {
                 Write-Output "ConformU switches these outputs on and off: $($switched -join ', ')"
             }
             finally { Remove-Device $switch }
+        }
+        if ('ObservingConditions' -in $chosen.Name) {
+            $weather = New-Object -ComObject $weatherId
+            try {
+                Set-Property $weather 'Connected' $true
+                $e = Get-Failure { Get-Property $weather 'Temperature' }
+                if ($e) { throw "ObservingConditions needs a sensor: $($e.Message)" }
+            }
+            finally { Remove-Device $weather }
         }
     }
 

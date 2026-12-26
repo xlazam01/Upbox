@@ -137,7 +137,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                 values.Add(new StateValue("StateChangeComplete" + id, IsComplete(id)));
             }
 
-            values.Add(new StateValue("TimeStamp", now.Get(Polls.PowerOutputs)!.Time.UtcDateTime));
+            values.Add(TimeStamp(now.Get(Polls.PowerOutputs)!.Time));
             return new StateValueCollection(values);
         }
     }

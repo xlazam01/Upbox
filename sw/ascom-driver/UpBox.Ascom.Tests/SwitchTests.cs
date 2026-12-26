@@ -489,7 +489,7 @@ public sealed class SwitchTests : IDisposable
         Assert.Equal(true, state["GetSwitch0"]);
         Assert.Equal(0.0, state["GetSwitchValue2"]);
         Assert.Equal(true, state["StateChangeComplete1"]);
-        Assert.InRange((DateTime)state["TimeStamp"], DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddSeconds(1));
+        Assert.InRange((DateTime)state["TimeStamp"], DateTime.Now.AddMinutes(-1), DateTime.Now.AddSeconds(1));
     }
 
     // ---------------------------------------------------------------- switching
@@ -1106,8 +1106,11 @@ public sealed class SwitchTests : IDisposable
 
         simulator.Tell("probe 1 none\nambient none\nshort 1\ndewshort 1");
         Eventually(() => device.GetSwitchValue(15) == -100 && device.GetSwitchValue(20) == -100 && device.GetSwitchValue(18) == 2);
+        Assert.Equal(2, Faults());
         Reads(device, 21, -1, -100);
         Reads(device, 16, -3.4);
+
+        double Faults() => Convert.ToString(Convert.ToUInt32(device.CommandString(":33#", true).Split(',')[4], 16), 2).Count(bit => bit == '1');
 
         double[] Direct()
         {
@@ -1116,7 +1119,7 @@ public sealed class SwitchTests : IDisposable
             [
                 Math.Round(input[2] / 1000, 2), Math.Round(input[3] / 1000, 2), Math.Round(input[2] * input[3] / 1e6, 1),
                 Math.Round(dew[5] / 1000, 2), Math.Round(dew[10] / 1000, 2), dew[6] / 10, dew[11] / 10,
-                inside[7] / 10, 0, air[2] / 10, air[3] / 10, air[4] / 10,
+                inside[7] / 10, Faults(), air[2] / 10, air[3] / 10, air[4] / 10,
             ];
         }
 
