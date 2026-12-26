@@ -116,8 +116,46 @@ try {
     $device.Connected = $false
     Check 'Connected = false disconnects' (-not $device.Connected)
 
+    # The weather device, together with the Switch device in the same driver process.
+    $weather = New-Object -ComObject $weatherId
+    Check "$weatherId is '$($weather.Name)', InterfaceVersion 2" ((Get-Property $weather 'InterfaceVersion') -eq 2)
+    Check 'not connected: Temperature throws NotConnected' ((Get-ErrorCode { Get-Property $weather 'Temperature' }) -eq $notConnected)
+    Check "not connected: SensorDescription is '$($weather.SensorDescription('temperature'))'" ($weather.SensorDescription('temperature') -like '*temperature*')
+    $weather.Connect()
+    Check 'Connect() ends with Connecting = false and Connected = true' ((Wait-Until { -not $weather.Connecting }) -and $weather.Connected)
+    $device.Connected = $true
+    Check 'both devices are connected, by one driver process' ($device.Connected -and $weather.Connected -and @(Get-Server).Count -eq 1)
+    Check "weather: $($weather.Temperature) C, $($weather.Humidity) %, dew point $($weather.DewPoint) C" (
+        $weather.Temperature -eq 8 -and $weather.Humidity -eq 93 -and $weather.DewPoint -gt 6 -and $weather.DewPoint -lt 8)
+    Check 'the switches 20 to 22 show the same' (
+        $device.GetSwitchValue(20) -eq $weather.Temperature -and $device.GetSwitchValue(21) -eq $weather.Humidity -and $device.GetSwitchValue(22) -eq $weather.DewPoint)
+    $weather.Refresh()
+    $age = $weather.TimeSinceLastUpdate('Temperature')
+    Check "TimeSinceLastUpdate after Refresh: $age s" ($age -ge 0 -and $age -lt 5)
+    Check 'AveragePeriod is 0 and nothing else' ($weather.AveragePeriod -eq 0 -and (Get-ErrorCode { Set-Property $weather 'AveragePeriod' 5.0 }) -eq $invalidValue)
+    Check 'WindSpeed throws NotImplemented' ((Get-ErrorCode { Get-Property $weather 'WindSpeed' }) -eq $notImplemented)
+    $state = @($weather.DeviceState | ForEach-Object { $_.Name })
+    Check "DeviceState has $($state -join ', ')" (($state -join ',') -eq 'Temperature,Humidity,DewPoint,TimeStamp')
+
+    $sim.StandardInput.WriteLine('ambient none')
+    Check 'unplugged: Temperature throws ValueNotSet' (Wait-Until { (Get-ErrorCode { Get-Property $weather 'Temperature' }) -eq $valueNotSet } 25)
+    Check 'and the device stays connected' $weather.Connected
+    $sim.StandardInput.WriteLine('ambient -5 80')
+    Check 'plugged in: the values are back' (Wait-Until { -not (Get-Failure { Get-Property $weather 'Temperature' }) -and $weather.Temperature -eq -5 } 15)
+
+    $device.Disconnect()
+    Check 'the Switch device disconnects, the weather device works on' (-not $device.Connected -and $weather.Connected -and $weather.Temperature -eq -5)
+    Remove-Device $device
+    Start-Sleep -Seconds 8 # longer than the driver process stays without devices
+    Check 'without the Switch device the driver process stays' (@(Get-Server).Count -eq 1 -and $weather.Temperature -eq -5)
+    $device = New-Object -ComObject $progId
+    $device.Connected = $true
+    Remove-Device $weather
+    Check 'the weather device goes, the Switch device works on' ($device.Connected -and $device.GetSwitch(0))
+    $device.Connected = $false
+
     # The other devices: each says at once what is missing.
-    $all = 'ObservingConditions', 'Focuser', 'Focuser2', 'Rotator', 'CoverCalibrator' | ForEach-Object { "ASCOM.UpBox.$_" }
+    $all = 'Focuser', 'Focuser2', 'Rotator', 'CoverCalibrator' | ForEach-Object { "ASCOM.UpBox.$_" }
     $version = @{ 'ASCOM.UpBox.Focuser' = 4; 'ASCOM.UpBox.Focuser2' = 4; 'ASCOM.UpBox.Rotator' = 4 }
     foreach ($id in $all) {
         $other = New-Object -ComObject $id
@@ -126,24 +164,23 @@ try {
         Remove-Device $other
     }
 
-    Test-Refusal $all[0] 'always' 'cannot read the Ambient Sensor yet'
-    Test-Refusal $all[1] 'not fitted' 'mot.1.fitted = 0'
+    Test-Refusal $all[0] 'not fitted' 'mot.1.fitted = 0'
+    Test-Refusal $all[1] 'not fitted' 'mot.2.fitted = 0'
     Test-Refusal $all[2] 'not fitted' 'mot.2.fitted = 0'
-    Test-Refusal $all[3] 'not fitted' 'mot.2.fitted = 0'
-    Test-Refusal $all[4] 'not fitted' 'fp.fitted = 0'
+    Test-Refusal $all[3] 'not fitted' 'fp.fitted = 0'
 
     Send-Box $port ':52,fp.fitted,1#:52,mot.1.fitted,1#:52,mot.2.fitted,1#'
+    Test-Refusal $all[0] 'fitted' 'cannot move a focuser yet'
     Test-Refusal $all[1] 'fitted' 'cannot move a focuser yet'
-    Test-Refusal $all[2] 'fitted' 'cannot move a focuser yet'
-    Test-Refusal $all[3] 'role of a focuser' 'mot.2.role = 0'
-    Test-Refusal $all[4] 'fitted' 'cannot use a Flat Panel Cover yet'
+    Test-Refusal $all[2] 'role of a focuser' 'mot.2.role = 0'
+    Test-Refusal $all[3] 'fitted' 'cannot use a Flat Panel Cover yet'
 
     Send-Box $port ':52,mot.2.role,1#'
-    Test-Refusal $all[2] 'role of a rotator' 'mot.2.role = 1'
-    Test-Refusal $all[3] 'fitted' 'cannot move a rotator yet'
+    Test-Refusal $all[1] 'role of a rotator' 'mot.2.role = 1'
+    Test-Refusal $all[2] 'fitted' 'cannot move a rotator yet'
 
     Send-Box $port ':52,mot.2.role,0#:52,mot.3.fitted,1#'
-    Test-Refusal $all[3] 'on channel 3' 'no Extension Module'
+    Test-Refusal $all[2] 'on channel 3' 'no Extension Module'
 
     Check 'the simulator did not become the remembered box' ($profileStore.GetValue($progId, 'BoxSerial', '', '') -eq $chosen)
 }

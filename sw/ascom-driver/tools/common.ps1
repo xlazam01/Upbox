@@ -4,7 +4,8 @@
 $ErrorActionPreference = 'Stop'
 
 $switchId = 'ASCOM.UpBox.Switch'
-$notImplemented = 0x80040400; $invalidValue = 0x80040401; $notConnected = 0x80040407; $invalidOperation = 0x8004040B
+$weatherId = 'ASCOM.UpBox.ObservingConditions'
+$notImplemented = 0x80040400; $invalidValue = 0x80040401; $valueNotSet = 0x80040402; $notConnected = 0x80040407; $invalidOperation = 0x8004040B
 $script:failed = 0
 
 function Check([string] $what, [bool] $ok) {
@@ -72,6 +73,28 @@ function Send-Box([int] $port, [string] $commands) {
     $tcp.GetStream().Write($bytes, 0, $bytes.Length)
     Start-Sleep -Milliseconds 300
     $tcp.Close()
+}
+
+# Asks the simulator until the answer is like $pattern, for example a sensor that needs some seconds. Only while the driver
+# is not connected, as Send-Box.
+function Wait-Box([int] $port, [string] $question, [string] $pattern, [int] $seconds = 15) {
+    return Wait-Until {
+        $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
+        try {
+            $tcp.ReceiveTimeout = 1000
+            $bytes = [Text.Encoding]::ASCII.GetBytes(":32#$question")
+            $tcp.GetStream().Write($bytes, 0, $bytes.Length)
+            $answers = ''
+            while (($answers -split '#').Count -lt 3) {
+                $byte = $tcp.GetStream().ReadByte()
+                if ($byte -lt 0) { return $false }
+                $answers += [char] $byte
+            }
+            return ($answers -split '#')[1] -like $pattern
+        }
+        catch [IO.IOException] { return $false }
+        finally { $tcp.Close() }
+    } $seconds
 }
 
 function Complete-Check {

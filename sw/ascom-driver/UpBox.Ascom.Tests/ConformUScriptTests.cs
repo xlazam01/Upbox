@@ -115,6 +115,13 @@ public sealed class ConformUScriptTests : IDisposable
             "try { foreach ($fault in 'short 2', '12v 0', 'shrt 2', 'short 9', ' ') { try { Send-Fault $sim $fault; 'taken' } " +
             "catch { \"$_\" -replace '^The simulator does not understand the fault', 'refused' } } } finally { $sim.Kill() }")));
 
+    /// <summary>What ConformU needs for the weather device: the simulator starts without a sensor, and shows a new one after 5 s at most.</summary>
+    [SimulatorFact]
+    public void The_simulator_is_ready_when_it_gives_the_wanted_answer() => Assert.Equal(
+        ["False", "True"],
+        Lines(PowerShell($"$sim, $port = Open-Simulator '{Simulator.Program}' -ReadErrors; " +
+            "try { Wait-Box $port ':90#' 'W,*' 1; Send-Fault $sim 'ambient 8 93'; Wait-Box $port ':90#' 'W,2,80,930,*' } finally { $sim.Kill() }")));
+
     private static string[] Lines(string output) => output.Split(["\r\n"], StringSplitOptions.None);
 
     /// <summary>A ConformU that leaves this log, these results and this exit code.</summary>
