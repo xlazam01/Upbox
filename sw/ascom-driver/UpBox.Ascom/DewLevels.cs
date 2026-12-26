@@ -6,8 +6,9 @@ using UpBox.Protocol;
 namespace UpBox.Ascom;
 
 /// <summary>
-/// The manual level of each Dew Channel, for display. <c>:65#</c> tells only the duty that is applied now: 0 in a pause,
-/// and never more than <c>dew.n.max</c>. All programs reach the box through this driver, so their commands tell the rest.
+/// The manual level of each Dew Channel, for display, and to tell whether a channel should heat. <c>:65#</c> tells only the
+/// duty that is applied now: 0 in a pause, and never more than <c>dew.n.max</c>. All programs reach the box through this
+/// driver, so their commands tell the rest.
 /// Nothing is ever sent because of it: the box itself keeps the level that automatic mode returns to.
 /// </summary>
 internal sealed class DewLevels
