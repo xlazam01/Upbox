@@ -673,12 +673,19 @@ public class DewTests
         }
     }
 
-    /// <summary>With the longest texts of all values, at the widths where the columns are narrowest.</summary>
-    [AvaloniaTheory]
-    [InlineData("D,2,1,1,100,1500,-100,2,0,0,,", "W,2,-100,1000,-100", "H,412,3301,,,0,0,-100,1000,0,0,0", "A,3,100,", "S,1,0,1,0")]
-    [InlineData("D,2,4,1,0,,,4,2,0,,-100", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,4,100,10000", "S,1,0,0,0")]
-    [InlineData("D,2,1,1,0,,,1,2,100,,", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,0,0,0", "S,1,0,30,0")]
-    public async Task No_text_is_cut_off_at_any_width(string dew, string air, string housekeeping, string fan, string status)
+    /// <summary>
+    /// With the longest texts of all values, at the widths where the columns are narrowest. Only where the tests draw with
+    /// the font of the app: without it every letter is equally wide.
+    /// </summary>
+    [DrawingFact]
+    public async Task No_text_is_cut_off_at_any_width()
+    {
+        await NoTextIsCutOff("D,2,1,1,100,1500,-100,2,0,0,,", "W,2,-100,1000,-100", "H,412,3301,,,0,0,-100,1000,0,0,0", "A,3,100,", "S,1,0,1,0");
+        await NoTextIsCutOff("D,2,4,1,0,,,4,2,0,,-100", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,4,100,10000", "S,1,0,0,0");
+        await NoTextIsCutOff("D,2,1,1,0,,,1,2,100,,", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,0,0,0", "S,1,0,30,0");
+    }
+
+    private static async Task NoTextIsCutOff(string dew, string air, string housekeeping, string fan, string status)
     {
         using ScriptedBox box = NewBox();
         (box.Answers[":65#"], box.Answers[":90#"], box.Answers[":40#"], box.Answers[":88#"], box.Answers[":33#"]) = (dew, air, housekeeping, fan, status);
