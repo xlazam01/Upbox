@@ -26,6 +26,7 @@ public sealed class SwitchTests : IDisposable
             fake.Answers[$":51,po.{n}.protect#"] = n == 1 ? "1" : "0";
         }
 
+        fake.Answers[":51,dew.1.name#"] = fake.Answers[":51,dew.2.name#"] = "";
         fake.OnCommand = command =>
         {
             if (command.StartsWith(":61,2,", StringComparison.Ordinal) && fake.Answers.TryGetValue(command, out string? answer) && answer == "OK")
@@ -39,6 +40,7 @@ public sealed class SwitchTests : IDisposable
             var session = new BoxSession(null, null, () => [Port], fake.Open, new(CommandMs: 300, RetryMs: 50, PollMs: 50));
             session.Add(Polls.Status);
             session.Add(Polls.PowerOutputs);
+            session.Add(Polls.Housekeeping);
             return session;
         }, new FakeChosenBox());
     }
@@ -103,7 +105,7 @@ public sealed class SwitchTests : IDisposable
         hold.Set();
         Eventually(() => !device.Connecting);
         Assert.True(device.Connected);
-        Assert.Equal(13, device.MaxSwitch);
+        Assert.Equal(23, device.MaxSwitch);
 
         device.Disconnect();
         Assert.False(device.Connected);
@@ -151,7 +153,7 @@ public sealed class SwitchTests : IDisposable
     {
         Connected().Connected = false;
 
-        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|60|51,po\.[1-4]\.(name|protect))#$", c));
+        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|40|60|63|65|90|51,po\.[1-4]\.(name|protect)|51,dew\.[12]\.name)#$", c));
     }
 
     [Fact]
@@ -221,8 +223,11 @@ public sealed class SwitchTests : IDisposable
                 "Host Output", "Power Output 2", "Power Output 3",
                 "Dew 1 (not in this version)", "Dew 2 (not in this version)",
                 "Dew 1 automatic (not in this version)", "Dew 2 automatic (not in this version)",
-                "Input voltage (not in this version)", "Input current (not in this version)", "Input power (not in this version)",
+                "Input voltage", "Input current", "Input power",
                 "Host Output current", "Power Output 2 current", "Power Output 3 current",
+                "Dew 1 current", "Dew 2 current", "Dew Probe 1", "Dew Probe 2",
+                "Inside temperature", "Latched faults", "Dew heating reduced (not in this version)",
+                "Air temperature", "Humidity", "Dew point",
             ],
             Enumerable.Range(0, device.MaxSwitch).Select(id => device.GetSwitchName((short)id)));
     }
@@ -241,7 +246,7 @@ public sealed class SwitchTests : IDisposable
         fake.Answers[":60#"] = answer;
         ISwitchV3 device = Connected();
 
-        Assert.Equal(13, device.MaxSwitch);
+        Assert.Equal(23, device.MaxSwitch);
         Assert.Equal([first, second, third], new short[] { 10, 11, 12 }.Select(device.GetSwitchValue));
         Assert.Equal([first > 0, second > 0, third > 0], new short[] { 10, 11, 12 }.Select(device.GetSwitch));
     }
@@ -282,7 +287,8 @@ public sealed class SwitchTests : IDisposable
         fake.Answers[":60#"] = "P,3,1,1500,1,800,1,300";
         ISwitchV3 device = Connected();
 
-        for (short id = 3; id <= 9; id++)
+        fake.Answers[":33#"] = "S,1,0,5,0"; // also if a newer box reduces the dew heating
+        foreach (short id in new short[] { 3, 4, 5, 6, 19 })
         {
             Assert.Equal(0, device.GetSwitchValue(id));
             Assert.False(device.GetSwitch(id));
@@ -291,6 +297,137 @@ public sealed class SwitchTests : IDisposable
             Assert.Equal(1, device.SwitchStep(id));
             Assert.Contains("not in this version", device.GetSwitchDescription(id));
         }
+    }
+
+    private static void Reads(ISwitchV3 device, int first, params double[] values) =>
+        Assert.Equal(values, values.Select((_, i) => device.GetSwitchValue((short)(first + i))));
+
+    [Theory]
+    [InlineData("I,1,12034,1250,", 12.03, 1.25, 15.0)] // 15.0425 W
+    [InlineData("I,1,12600,11500,", 12.6, 11.5, 144.9)]
+    [InlineData("I,1,40959,37200,", 40.96, 37.2, 1523.7)] // the most the box can report
+    [InlineData("I,0,5,0,", 0.01, 0, 0)] // no 12 V, but measured
+    [InlineData("I,1,,,", -1, -1, -1)] // the INA226 does not answer
+    [InlineData("I,,,,", -1, -1, -1)] // safe mode
+    [InlineData("I,1,12000,,", 12, -1, -1)]
+    [InlineData("ERR,10", -1, -1, -1)] // older firmware
+    public void The_input_is_read_in_V_A_and_W(string answer, double voltage, double current, double power)
+    {
+        fake.Answers[":63#"] = answer;
+        Reads(Connected(), 7, voltage, current, power);
+    }
+
+    [Theory]
+    [InlineData("D,2,1,1,40,1204,52,1,2,0,0,-13", 1.2, 0, 5.2, -1.3)]
+    [InlineData("D,2,0,0,0,0,,4,1,0,,0", 0, 0, -100, 0)] // off without a probe, no 12 V
+    [InlineData("D,2,1,1,40,,1250,2,0,0,,-400", -1, 0, 125, -40)] // not measured yet, latched
+    [InlineData("D,1,1,1,40,500,52", 0.5, -1, 5.2, -100)] // one channel less than there should be
+    [InlineData("D,4,1,1,40,500,52,0,0,0,0,53,1,1,40,900,54,1,1,40,900,55", 0.5, 0, 5.2, 5.3)] // the Extension Module has numbers of its own
+    [InlineData("ERR,10", -1, -1, -100, -100)]
+    public void Each_dew_channel_has_its_current_and_its_probe(string answer, double current1, double current2, double probe1, double probe2)
+    {
+        fake.Answers[":65#"] = answer;
+        Reads(Connected(), 13, current1, current2, probe1, probe2);
+    }
+
+    [Theory]
+    [InlineData("H,350,3300,,,,0,284,412,,,", 28.4)]
+    [InlineData("H,350,3300,,,,0,-55,412,,,", -5.5)]
+    [InlineData("H,350,3300,,,,0,,,,,", -100)]
+    [InlineData("ERR,10", -100)]
+    public void The_inside_temperature_is_that_of_the_air_and_not_of_the_MCU(string answer, double temperature)
+    {
+        fake.Answers[":40#"] = answer;
+        Reads(Connected(), 17, temperature);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("2", 1)]
+    [InlineData("1012", 3)]
+    [InlineData("80000001", 2)] // one of newer firmware
+    public void Latched_faults_are_counted(string faults, double count)
+    {
+        fake.Answers[":33#"] = "S,1,0,1," + faults;
+        Reads(Connected(), 18, count);
+    }
+
+    [Theory]
+    [InlineData("W,2,83,931,72", 8.3, 93.1, 7.2)]
+    [InlineData("W,2,-152,1000,-152", -15.2, 100, -15.2)]
+    [InlineData("ERR,14", -100, -1, -100)] // no sensor
+    [InlineData("ERR,10", -100, -1, -100)]
+    public void The_ambient_sensor_gives_air_temperature_humidity_and_dew_point(string answer, double temperature, double humidity, double dewPoint)
+    {
+        fake.Answers[":90#"] = answer;
+        Reads(Connected(), 20, temperature, humidity, dewPoint);
+    }
+
+    [Fact]
+    public void A_sensor_that_is_unplugged_or_not_understood_leaves_no_old_value()
+    {
+        fake.Answers[":90#"] = "W,2,83,931,72";
+        fake.Answers[":65#"] = "D,2,0,0,0,0,52,0,0,0,0,53";
+        ISwitchV3 device = Connected();
+        Reads(device, 15, 5.2, 5.3);
+        Reads(device, 20, 8.3, 93.1, 7.2);
+
+        fake.Answers[":90#"] = "ERR,14";
+        fake.Answers[":65#"] = "D,2,0,0,0,0,,0,0,0,0,53";
+        Eventually(() => device.GetSwitchValue(20) == -100 && device.GetSwitchValue(15) == -100);
+        Reads(device, 21, -1, -100);
+        Reads(device, 16, 5.3);
+
+        fake.Answers[":90#"] = "W,2,84,931,73";
+        Eventually(() => device.GetSwitchValue(20) == 8.4);
+        fake.Answers[":90#"] = "W,garbage";
+        Eventually(() => device.GetSwitchValue(20) == -100);
+        Assert.True(device.Connected);
+    }
+
+    [Fact]
+    public void Each_reading_tells_its_unit_and_what_an_unknown_value_reads()
+    {
+        ISwitchV3 device = Connected();
+        (int Id, string Unit, double Min, double Max, double Step)[] expected =
+        [
+            (7, "in V.", -1, 50, 0.01), (8, "in A.", -1, 40, 0.01), (9, "in W.", -1, 2000, 0.1),
+            (13, "Dew Channel 1 in A", -1, 40, 0.01), (14, "Dew Channel 2 in A", -1, 40, 0.01),
+            (15, "in °C.", -100, 150, 0.1), (16, "in °C.", -100, 150, 0.1), (17, "in °C.", -100, 150, 0.1),
+            (18, "Number of faults", -1, 32, 1),
+            (20, "in °C.", -100, 150, 0.1), (21, "in %.", -1, 100, 0.1), (22, "in °C.", -100, 150, 0.1),
+        ];
+        foreach (var (number, unit, min, max, step) in expected)
+        {
+            short id = (short)number;
+            Assert.Contains(unit, device.GetSwitchDescription(id));
+            Assert.Contains(min + ": ", device.GetSwitchDescription(id));
+            Assert.Equal((min, max, step), (device.MinSwitchValue(id), device.MaxSwitchValue(id), device.SwitchStep(id)));
+        }
+    }
+
+    [Fact]
+    public void GetSwitch_of_a_temperature_tells_whether_it_is_known()
+    {
+        fake.Answers[":90#"] = "W,2,-152,400,-200";
+        fake.Answers[":65#"] = "D,2,0,0,0,0,0,0,0,0,0,";
+        fake.Answers[":63#"] = "I,1,12000,0,";
+        ISwitchV3 device = Connected();
+
+        Assert.Equal([true, false, false, true, false, false, false, true, true, true],
+            new short[] { 7, 8, 9, 15, 16, 17, 18, 20, 21, 22 }.Select(device.GetSwitch));
+    }
+
+    [Fact]
+    public void A_dew_current_has_the_name_of_its_channel()
+    {
+        fake.Answers[":51,dew.2.name#"] = "Esprit dew";
+        ISwitchV3 device = Connected();
+        Assert.Equal("Dew 1 current", device.GetSwitchName(13));
+        Assert.Equal("Esprit dew current", device.GetSwitchName(14));
+
+        fake.Answers[":51,dew.1.name#"] = "Guide dew";
+        Eventually(() => device.GetSwitchName(13) == "Guide dew current");
     }
 
     [Fact]
@@ -319,7 +456,8 @@ public sealed class SwitchTests : IDisposable
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(13)]
+    [InlineData(23)]
+    [InlineData(30)] // the Extension Module, #293
     public void A_switch_that_does_not_exist_is_an_invalid_value(short id)
     {
         ISwitchV3 device = Connected();
@@ -343,7 +481,7 @@ public sealed class SwitchTests : IDisposable
 
         Dictionary<string, object> state = ((System.Collections.IEnumerable)device.DeviceState).Cast<IStateValue>().ToDictionary(v => v.Name, v => v.Value);
 
-        Assert.Equal(13 * 3 + 1, state.Count);
+        Assert.Equal(23 * 3 + 1, state.Count);
         Assert.Equal(1.5, state["GetSwitchValue10"]);
         Assert.Equal(true, state["GetSwitch10"]);
         Assert.Equal(0.0, state["GetSwitchValue3"]);
@@ -913,7 +1051,7 @@ public sealed class SwitchTests : IDisposable
         ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
         device.Connected = true;
 
-        Assert.Equal(13, device.MaxSwitch);
+        Assert.Equal(23, device.MaxSwitch);
         Assert.Equal("Host Output", device.GetSwitchName(0));
         Assert.True(device.GetSwitch(0));
         Assert.False(device.CanWrite(0));
@@ -947,5 +1085,42 @@ public sealed class SwitchTests : IDisposable
 
         device.SetSwitch(1, false);
         Assert.Equal(0, device.GetSwitchValue(11));
+    }
+
+    /// <summary>All values against a direct query, with numbers that differ from each other.</summary>
+    [SimulatorFact]
+    public void The_readings_agree_with_a_direct_query_of_the_simulator()
+    {
+        using var simulator = new Simulator("--port 0 --speed 10"); // the sensors take 5 s
+        ISwitchV3 device = Device(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox()));
+        device.Connected = true;
+        Assert.Equal([-100, -100, -100, -1, -100], new short[] { 15, 16, 20, 21, 22 }.Select(device.GetSwitchValue)); // nothing is plugged in at the start
+
+        simulator.Tell("12v 12340\nprobe 1 5.2\nprobe 2 -3.4\nambient 8 93\ninside 21.5 40\nload 1 2345");
+        device.CommandString(":66,1,1,100#", true);
+        Eventually(() => device.GetSwitchValue(20) == 8 && device.GetSwitchValue(17) == 21.5 && device.GetSwitchValue(13) > 1 && device.GetSwitchValue(8) > 3);
+        double[] direct = [], shown = [];
+        SpinWait.SpinUntil(() => (direct = Direct()).SequenceEqual(shown = [.. new short[] { 7, 8, 9, 13, 14, 15, 16, 17, 18, 20, 21, 22 }.Select(device.GetSwitchValue)]), 5000);
+        Assert.Equal(direct, shown);
+        Reads(device, 15, 5.2, -3.4);
+
+        simulator.Tell("probe 1 none\nambient none\nshort 1\ndewshort 1");
+        Eventually(() => device.GetSwitchValue(15) == -100 && device.GetSwitchValue(20) == -100 && device.GetSwitchValue(18) == 2);
+        Reads(device, 21, -1, -100);
+        Reads(device, 16, -3.4);
+
+        double[] Direct()
+        {
+            double[] input = Ask(":63#"), dew = Ask(":65#"), inside = Ask(":40#"), air = Ask(":90#");
+            return
+            [
+                Math.Round(input[2] / 1000, 2), Math.Round(input[3] / 1000, 2), Math.Round(input[2] * input[3] / 1e6, 1),
+                Math.Round(dew[5] / 1000, 2), Math.Round(dew[10] / 1000, 2), dew[6] / 10, dew[11] / 10,
+                inside[7] / 10, 0, air[2] / 10, air[3] / 10, air[4] / 10,
+            ];
+        }
+
+        double[] Ask(string command) =>
+            [.. device.CommandString(command, true).Split(',').Select(f => double.TryParse(f, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : double.NaN)];
     }
 }

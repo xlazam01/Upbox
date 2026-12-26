@@ -13,6 +13,7 @@
 #include "../support/fake_fan.h"
 #include "../support/fake_input.h"
 #include "../support/fake_inside_air.h"
+#include "../support/fake_leds.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
@@ -56,6 +57,7 @@ struct Rig {
   FakeDew& dew;
   FakeLight light;
   FakeFan fan;
+  FakeLeds leds;
   FakeInput input;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
@@ -63,7 +65,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, fan, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, fan, leds, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -81,6 +83,7 @@ struct Rig {
       control.tick(now);
       control.poll_light(now, control.bus_idle());
       control.poll_fan(now, control.bus_idle());
+      control.poll_leds(now, control.bus_idle());
       ++now;
     } while (!control.bus_idle() || !host.bytes.empty());
     return board.sent;
@@ -91,6 +94,7 @@ struct Rig {
       control.tick(now);
       control.poll_light(now, true);
       control.poll_fan(now, true);
+      control.poll_leds(now, true);
       ++now;
     }
   }
@@ -1603,6 +1607,111 @@ void test_a_profile_without_a_panel_switches_the_light_off() {
   TEST_ASSERT_FALSE(r.light.on);
 }
 
+// How long each LED is lit in 4 s, as "green red".
+std::string lit(Rig& r) {
+  int green = 0, red = 0;
+  for (int i = 0; i < 4000; ++i) {
+    r.run(1);
+    green += r.leds.green, red += r.leds.red;
+  }
+  return std::to_string(green) + " " + std::to_string(red);
+}
+void expect_lit(const char* expected, Rig& r) {
+  r.run(2);  // a change shows with the next poll
+  TEST_ASSERT_EQUAL_STRING(expected, lit(r).c_str());
+}
+
+void test_the_leds_follow_the_host() {
+  FakeEeprom e;
+  Rig r(e);
+  expect_lit("200 0", r);
+  r.ask(":25#");  // no identify
+  expect_lit("200 0", r);
+  r.ask(":32#");
+  expect_lit("4000 0", r);
+  r.host.present = false;  // the cable
+  expect_lit("200 0", r);
+  r.host.present = true;
+  expect_lit("4000 0", r);
+  r.host.begun = true;  // the port was closed, or opened again
+  r.control.poll(r.now, true);
+  expect_lit("200 0", r);
+}
+
+void test_the_leds_without_12_v() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.board.power = false;
+  expect_lit("0 200", r);
+  r.board.power = true;
+  expect_lit("4000 0", r);
+}
+
+// Every fault that `:33#` can report now, until it is cleared.
+void test_every_fault_lights_the_red_led() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:52,fp.fitted,1#:52,fan.fitted,1#:52,led.on,0#");
+  expect_lit("0 0", r);
+
+  r.ask(":61,2,1#");
+  r.run(1000);
+  r.load(2, 8000);
+  r.run(3000);
+  expect_lit("0 4000", r);
+  r.load(2, 0);
+  r.ask(":62,2#");
+  expect_lit("0 0", r);
+
+  r.dew.load(1, 100);
+  r.dew.load(2, 100);
+  r.ask(":66,1,1,100#");
+  r.run(1000);
+  r.dew.load(1, 20000);
+  r.run(3000);
+  expect_lit("0 4000", r);
+  r.ask(":67,1#");
+  expect_lit("0 0", r);
+
+  r.ask(":83,100#");
+  r.run(300);
+  r.light.wire = FakeLight::Wire::kShorted;
+  r.run(300);
+  expect_lit("0 4000", r);
+  r.ask(":86#");
+  expect_lit("0 0", r);
+
+  r.mcu.tenths = 440;
+  r.run(15000);
+  r.fan.blocked = true;
+  r.run(3200);
+  expect_lit("0 4000", r);  // it waits for a restart
+  r.ask(":89#:52,fan.fitted,0#");
+  expect_lit("0 0", r);
+}
+
+void test_the_leds_in_safe_mode() {
+  FakeEeprom e;
+  Rig r(e, true);
+  r.ask(":32#");
+  expect_lit("0 2000", r);
+}
+
+void test_damaged_settings_blink_until_a_save() {
+  FakeEeprom e;
+  {
+    Rig r(e);
+    r.ask(":32#:52,led.on,0#:23#");
+  }
+  for (auto& byte : e.memory) byte = 0x55;
+  Rig r(e);
+  r.ask(":32#");
+  expect_lit("0 2000", r);
+  r.ask(":23#");
+  expect_lit("4000 0", r);
+}
+
 void test_every_lock_is_released() {
   FakeEeprom e;
   Loaded r(e);
@@ -1765,6 +1874,11 @@ int main() {
   RUN_TEST(test_the_fan_over_the_protocol);
   RUN_TEST(test_not_fitted_and_fitted_again_at_once);
   RUN_TEST(test_the_fan_in_safe_mode);
+  RUN_TEST(test_the_leds_follow_the_host);
+  RUN_TEST(test_the_leds_without_12_v);
+  RUN_TEST(test_every_fault_lights_the_red_led);
+  RUN_TEST(test_the_leds_in_safe_mode);
+  RUN_TEST(test_damaged_settings_blink_until_a_save);
   RUN_TEST(test_every_lock_is_released);
   return UNITY_END();
 }

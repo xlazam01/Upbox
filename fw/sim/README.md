@@ -79,6 +79,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `hold` | The time of the box stands still. Commands are still answered, but a save (`:23#`, `:55#`) needs time. From here on only lines let it go on, by 1 ms each. `hold off` ends it |
 | `wait <ms>` | Takes so long of the time of the box instead of 1 ms, 1 to 86400000 ms: the next line acts that much later, also `hold off`, and nothing ends it early |
 | `time` | Prints `time <ms>` on standard output, the time of the box since the program started, which does not start again after 49.7 days as the 32 bits of the box do. All lines before it have acted then, and what the Host sent before it has reached the box when the next `time` is answered |
+| `leds` | Prints the status LEDs on standard output, and from then on each change: `leds <ms> <green> <red>`, with the time of the box as in `time` and 1 for lit. `leds off` ends it |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 

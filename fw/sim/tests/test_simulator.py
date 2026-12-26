@@ -548,6 +548,119 @@ def test_a_fan_that_fails_to_start(start, trouble, duty):  # FN-08
         assert box.do(":33#") == "S,1,0,41,0"
 
 
+BLINK, FAST = (100, 2000), (200, 400)  # ms lit, and from one to the next
+
+
+def watch(sim, seconds):
+    """What each LED does in the next `seconds` of the box: "off", "on", or its blink as (ms lit, period)."""
+    sim.leds.clear()
+    begin = sim.act("leds")
+    end = sim.wait(seconds)
+    sim.act("leds off")
+    result = []
+    for color in (1, 2):
+        states = [(change[0], change[color]) for change in sim.leds]
+        edges = [states[0]] + [b for a, b in zip(states, states[1:]) if a[1] != b[1]]
+        if len(edges) == 1:
+            result.append("on" if edges[0][1] else "off")
+            continue
+        on = [ms for ms, lit in edges[1:] if lit]
+        lit = {after - ms for (ms, state), (after, _) in zip(edges[1:], edges[2:]) if state}
+        periods = {b - a for a, b in zip(on, on[1:])}
+        assert len(lit) == len(periods) == 1, f"irregular from {begin} to {end}: {edges}"
+        result.append((lit.pop(), periods.pop()))
+    return tuple(result)
+
+
+def test_the_leds_tell_the_state(start):  # FW-45: each row of the table, from the last but one to the first and back
+    sim = start().hold()
+    sim.wait(1)
+    assert watch(sim, 7) == (BLINK, "off")
+    with UpBox(sim.address) as box:
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("on", "off")
+        sim.act("12v 0")
+        sim.wait(0.2)
+        assert watch(sim, 7) == ("off", BLINK)
+        sim.act("12v 12000", "load 2 8000")
+        sim.wait(1)
+        assert watch(sim, 7) == ("on", "off")
+        box.do(":61,2,1#")
+        until(sim, box, "P,3,1,1500,2,0,0,0")
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("off", "on")
+        sim.act("12v 0")
+        sim.wait(0.2)
+        assert watch(sim, 7) == ("off", "on")  # the lower row wins
+        sim.act("12v 12000")
+        sim.wait(1)
+        box.do(":62,2#")
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("on", "off")
+    sim.sync()
+    sim.wait(0.01)
+    assert watch(sim, 7) == (BLINK, "off")
+
+
+def test_the_leds_when_the_cable_goes(start):  # FW-45
+    sim = start().hold()
+    with UpBox(sim.address):
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("on", "off")
+        sim.act("unplug")
+        sim.sync()
+        sim.wait(0.01)
+        assert watch(sim, 7) == (BLINK, "off")
+
+
+def test_damaged_settings_blink_fast_until_a_save(start):  # FW-45, FW-58
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,led.on,0#")
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("off", "off")
+        sim.act("eeprom both bad", "powercut")
+    sim.wait(1)
+    assert watch(sim, 7) == ("off", FAST)
+    with UpBox(sim.address) as box:
+        assert int(box.do(":33#").split(",")[3], 16) & 1 << 4
+        box.do(":52,led.on,0#")
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("off", FAST)  # also at a dark site
+        sim.act("hold off")
+        box.do(":23#")
+        sim.hold()
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("off", "off")
+
+
+def test_a_dark_site_still_shows_a_fault(start):  # FW-45
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,led.on,0#")
+        sim.act("12v 0")
+        sim.wait(0.2)
+        assert watch(sim, 7) == ("off", "off")
+        sim.act("12v 12000", "short 2")
+        sim.wait(1)
+        box.do(":61,2,1#")
+        until(sim, box, "P,3,1,1500,3,0,0,0")
+        sim.wait(0.01)
+        assert watch(sim, 7) == ("off", "on")
+
+
+@pytest.mark.parametrize("ms", [5, 100, 1000, 1890])
+def test_a_short_loss_of_12_v_shows_no_red(start, ms):  # FW-45
+    sim = start().hold()
+    with UpBox(sim.address):
+        sim.wait(1)
+        sim.act("leds")
+        dropout(sim, ms)
+        sim.wait(3)
+        assert not any(red for _, _, red in sim.leds)
+        assert sim.leds[-1][1:] == (1, 0)
+
+
 def test_wrong_lines_change_nothing(start):
     sim = start().hold()
     with UpBox(sim.address) as box:
@@ -558,7 +671,8 @@ def test_wrong_lines_change_nothing(start):
                      "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3",
                      "optic", "optic 1", "optic 1 moon", "optic 0 bare", "optic 3 bare", "optic 1 bare 2",
                      "fan", "fan off", "fan ok 1",
-                     "hold on", "wait", "wait 0", "wait x", "wait 86400001", "time 1"):
+                     "hold on", "wait", "wait 0", "wait x", "wait 86400001", "time 1",
+                     "leds on", "leds 1"):
             sim.act(line)
         sim.act("load 1 1600")
         until(sim, box, "P,3,1,1600,0,0,0,0")

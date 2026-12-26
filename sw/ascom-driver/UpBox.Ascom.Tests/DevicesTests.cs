@@ -45,7 +45,7 @@ public sealed class DevicesTests : IDisposable
         device.Connect();
         Assert.True(SpinWait.SpinUntil(() => Record.Exception(() => device.Connecting) is DriverException e && e.Message == message, 5000));
         Assert.False(device.Connected);
-        Assert.All(fake.Sent, c => Assert.Matches("^:(25|32|33|51,[a-z0-9.]+)#$", c)); // it only asks
+        Assert.All(fake.Sent, c => Assert.Matches("^:(25|32|33|63|65|90|51,[a-z0-9.]+)#$", c)); // it only asks
         return message;
     }
 

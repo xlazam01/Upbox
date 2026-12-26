@@ -106,6 +106,11 @@ std::uint32_t Session::flags() const {
   return f;
 }
 
+std::uint32_t Session::faults() const {
+  return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (light_.faulty() ? 1U << 11 : 0U) |
+         (fan_.faulty() ? 1U << 12 : 0U);
+}
+
 void Session::run(int number, const char* params) {
   if (!identified_ && number != 25 && number != 32) return answer(Error::kNotIdentified);
 
@@ -146,8 +151,7 @@ void Session::run(int number, const char* params) {
                         .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
       return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
-                        .hex(outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (light_.faulty() ? 1U << 11 : 0U) |
-                             (fan_.faulty() ? 1U << 12 : 0U)));
+                        .hex(faults()));
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
       return answer(clear_error(params));

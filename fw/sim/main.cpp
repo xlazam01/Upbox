@@ -627,6 +627,34 @@ class SimProbes final : public upbox::ProbePort {
   const Sensors& sensors_;
 };
 
+// The status LEDs. While they are watched, each change is printed with the time of the box.
+class SimLeds final : public upbox::LedPort {
+ public:
+  explicit SimLeds(const SimClock& clock) : clock_(clock) {}
+
+  void show(bool green, bool red) override {
+    if (green == green_ && red == red_) return;
+    green_ = green;
+    red_ = red;
+    if (watched_) print();
+  }
+  State state() override { return State::kDone; }
+
+  void power_on() { show(false, false); }
+  void watch(bool on) {
+    watched_ = on;
+    if (on) print();
+  }
+
+ private:
+  void print() const {
+    std::printf("leds %llu %d %d\n", static_cast<unsigned long long>(clock_.total_ms()), green_ ? 1 : 0, red_ ? 1 : 0);
+    std::fflush(stdout);
+  }
+  const SimClock& clock_;
+  bool green_ = false, red_ = false, watched_ = false;
+};
+
 // The simulated box: its parts, and what happens to them from outside.
 class Box {
  public:
@@ -639,6 +667,7 @@ class Box {
   SimDew dew{clock, input};
   SimLight light{input};
   SimFan fan{input};
+  SimLeds leds{clock};
   SimBoard board{link, input};
   Sensors sensors;
   SimAmbient ambient{sensors};
@@ -748,6 +777,10 @@ class Box {
       int ms;
       if (!number(w[1], 1, kMaxWaitMs, ms)) return false;
       clock.wait(ms);
+    } else if (name == "leds") {
+      bool on;
+      if (!set_flag(w, on)) return false;
+      leds.watch(on);
     } else if (name == "time" && given == 0) {
       std::printf("time %llu\n", static_cast<unsigned long long>(clock.total_ms()));
       std::fflush(stdout);
@@ -804,6 +837,7 @@ class Box {
     input.power_on();
     outputs.power_on();
     dew.power_on();
+    leds.power_on();
     board.power_on();
   }
 
@@ -850,7 +884,8 @@ int usage(const char* program) {
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
-               "  inside <t> <rh>, inside none, mcu <t>, hold, hold off, wait <ms>, time\n",
+               "  inside <t> <rh>, inside none, mcu <t>, hold, hold off, wait <ms>, time,\n"
+               "  leds, leds off\n",
                program, static_cast<unsigned>(kDefaultPort), kMaxSpeed);
   return 2;
 }
@@ -926,9 +961,10 @@ int main(int argc, char** argv) {
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
     input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.fan, *inside_air);
-    box.light.power_on();  // every start switches both off, because it resets the I/O expander
+    box.leds.power_on();
+    box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, box.leds, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
@@ -945,6 +981,7 @@ int main(int argc, char** argv) {
         control->regulate(box.clock.now_ms());
         control->poll_light(box.clock.now_ms(), control->bus_idle());
         control->poll_fan(box.clock.now_ms(), control->bus_idle());
+        control->poll_leds(box.clock.now_ms(), control->bus_idle());
         if (!control->bus_idle()) control->poll(box.clock.now_ms(), true);  // a save takes its time of the box
       }
       if (!box.board.restarting()) control->poll(box.clock.now_ms(), true);

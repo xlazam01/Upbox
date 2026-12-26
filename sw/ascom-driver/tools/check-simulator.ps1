@@ -36,7 +36,7 @@ try {
 
     $device.Connect()
     Check 'Connect() ends with Connecting = false and Connected = true' ((Wait-Until { -not $device.Connecting }) -and $device.Connected)
-    Check 'thirteen switches' ($device.MaxSwitch -eq 13)
+    Check 'twenty-three switches' ($device.MaxSwitch -eq 23)
     $names = 0..2 | ForEach-Object { $device.GetSwitchName($_) }
     Check "names: $($names -join ', ')" (($names -join ',') -eq 'Host Output,Camera,Power Output 3')
     $states = 0..2 | ForEach-Object { $device.GetSwitch($_) }
@@ -59,6 +59,11 @@ try {
 
     $device.SetSwitch(1, $true)
     Check 'the current of switch 1 shows while it is on' (Wait-Until { $device.GetSwitchValue(11) -gt 0.75 -and $device.GetSwitchValue(11) -lt 0.85 })
+    Check 'the input is read' ($device.GetSwitchValue(7) -eq 12 -and $device.GetSwitchValue(8) -gt 1 -and $device.GetSwitchValue(9) -gt 12)
+    Check 'without sensors the readings are at their minimum' ($device.GetSwitchValue(15) -eq -100 -and $device.GetSwitchValue(20) -eq -100 -and $device.GetSwitchValue(21) -eq -1)
+    $sim.StandardInput.WriteLine('probe 1 5.2')
+    $sim.StandardInput.WriteLine('ambient 8 93')
+    Check 'and they follow when the sensors are plugged in' (Wait-Until { $device.GetSwitchValue(15) -eq 5.2 -and $device.GetSwitchValue(20) -eq 8 -and $device.GetSwitchValue(21) -eq 93 } 15)
     $sim.StandardInput.WriteLine('short 2')
     Check 'a short: switch 1 reads off' (Wait-Until { -not $device.GetSwitch(1) })
     Check "a short: $($device.GetSwitchDescription(1))" ($device.GetSwitchDescription(1) -like '*short circuit*')
@@ -99,9 +104,9 @@ try {
     $second.Connected = $false
     Remove-Device $second
     Check 'the protected switch 0 is still on' $device.GetSwitch(0)
-    Check 'GetSwitch(13) throws InvalidValue' ((Get-ErrorCode { $device.GetSwitch(13) }) -eq $invalidValue)
+    Check 'GetSwitch(23) throws InvalidValue' ((Get-ErrorCode { $device.GetSwitch(23) }) -eq $invalidValue)
     $state = @($device.DeviceState | ForEach-Object { $_.Name })
-    Check "DeviceState has $($state.Count) values" ($state.Count -eq 40 -and $state -contains 'GetSwitch12' -and $state -contains 'TimeStamp')
+    Check "DeviceState has $($state.Count) values" ($state.Count -eq 70 -and $state -contains 'GetSwitch22' -and $state -contains 'TimeStamp')
 
     $device.Disconnect()
     Check 'Disconnect() ends with Connected = false' ((Wait-Until { -not $device.Connecting }) -and -not $device.Connected)

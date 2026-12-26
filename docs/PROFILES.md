@@ -98,7 +98,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `fp.speed` | 1–1000 (0.1 °/s) | 300 | |
 | `in.trip_ma` | 1000–11500 | 11500 | Input latch |
 | `in.warn_ma` | 1000–11000 | 11000 | Input warning |
-| `led.on` | 0/1 | 1 | Status LEDs, for a dark site. A fault still shows |
+| `led.on` | 0/1 | 1 | Status LEDs, for a dark site. 0 shows only a fault, safe mode and damaged settings. Counts at once |
 | `mot.n.accel` (1–3) | 1–100000 steps/s² | 2000 | |
 | `mot.n.backlash` | 0–10000 steps | 0 | 0 when the client compensates itself |
 | `mot.n.fitted` | 0/1 | 0 | |

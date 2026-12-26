@@ -75,7 +75,7 @@ public sealed class ActionsTests : IDisposable
         else Assert.Contains(message, (string)Get(json, "message")!);
     }
 
-    private string[] SentByPrograms => [.. fake.Sent.Where(c => !c.StartsWith(":51,po.", StringComparison.Ordinal) && c is not (":25#" or ":32#" or ":33#" or ":40#" or ":60#"))];
+    private string[] SentByPrograms => [.. fake.Sent.Where(c => !c.StartsWith(":51,po.", StringComparison.Ordinal) && !c.StartsWith(":51,dew.", StringComparison.Ordinal) && c is not (":25#" or ":32#" or ":33#" or ":40#" or ":60#" or ":63#" or ":65#" or ":90#"))];
 
     // ---------------------------------------------------------------- the list
 

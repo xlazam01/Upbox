@@ -20,6 +20,7 @@
 #include "upbox/session.h"
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
+#include "upbox/status_leds.h"
 
 namespace upbox {
 
@@ -40,7 +41,7 @@ class HostPort {
 class Control {
  public:
   Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light, FanPort& fan,
-          const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          LedPort& leds, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
@@ -51,6 +52,7 @@ class Control {
         light_(light, settings_, input, mcu),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
+        leds_(leds, settings_),
         session_(settings_, store_, outputs_, dew_, light_, fan_, input_, ambient, probes, inside_air, mcu, motion_,
                  board) {}
 
@@ -82,6 +84,14 @@ class Control {
   bool poll_fan(std::uint32_t now_ms, bool may_start) { return fan_.poll(now_ms, may_start, board_.power_good()); }
   bool fan_on_bus() const { return fan_.on_bus(); }
 
+  // The status LEDs, on the same bus: the same rules, but the main loop calls it in safe mode too.
+  bool poll_leds(std::uint32_t now_ms, bool may_start) {
+    return leds_.poll(now_ms, may_start,
+                      {board_.safe_mode() || store_.fault(), session_.faults() != 0, board_.power_good(),
+                       session_.identified() && host_.connected()});
+  }
+  bool leds_on_bus() const { return leds_.on_bus(); }
+
   // True while no save runs, so another user may take the I2C bus.
   bool bus_idle() const { return session_.ready(); }
 
@@ -96,6 +106,7 @@ class Control {
   LightOutput light_;
   FanOutput fan_;
   InputMeter input_;
+  StatusLeds leds_;
   NoMotion motion_;
   Session session_;
 };

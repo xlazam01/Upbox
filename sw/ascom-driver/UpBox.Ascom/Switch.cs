@@ -9,9 +9,9 @@ using UpBox.Protocol;
 namespace UpBox.Ascom;
 
 /// <summary>
-/// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1, and their currents as
-/// readings. The numbers never change, because NINA sequences store a switch by its number. A protected output is
-/// read-only. An output that a fault has latched reads off, and is cleared by switching it on or off.
+/// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1, and then the readings of
+/// <see cref="SwitchReading"/>. The numbers never change, because NINA sequences store a switch by its number. A
+/// protected output is read-only. An output that a fault has latched reads off, and is cleared by switching it on or off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -20,16 +20,9 @@ namespace UpBox.Ascom;
 [ComDefaultInterface(typeof(ISwitchV3))]
 public sealed class Switch : DeviceBase, ISwitchV3
 {
-    // The numbers of #293. ASCOM allows no gap, so those of later versions are listed as readings that are always 0.
-    // The Extension Module gets 30 to 39: a fourth Power Output must not become switch 3.
+    // The first numbers of #293. A fourth Power Output, on the Extension Module, must not become switch 3.
     private const int OutputCount = 3;
-    private static readonly string[] Later =
-        ["Dew 1", "Dew 2", "Dew 1 automatic", "Dew 2 automatic", "Input voltage", "Input current", "Input power"];
-    private static readonly int FirstCurrent = OutputCount + Later.Length; // 10
-    private static readonly int SwitchCount = FirstCurrent + OutputCount;
-
-    // In A. More than the box can report: 23.7 A, where it takes the signal for a fault, with the highest gain setting.
-    private const double MaxCurrent = 40, CurrentStep = 0.01, UnknownCurrent = -1;
+    private static readonly int SwitchCount = OutputCount + SwitchReading.All.Length;
 
     // How long an output has to stay on before switching it on counts as done. On the bench a short latched 51 to 143 ms
     // after the first loss of 12 V, and the box can wait 100 ms after a clear before it switches the output on.
@@ -57,7 +50,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     public override string Name => "UpBox Switch";
 
-    public override string Description => "UpBox Power Outputs and their currents";
+    public override string Description => "UpBox Power Outputs and readings";
 
     public override short InterfaceVersion => 3;
 
@@ -89,16 +82,14 @@ public sealed class Switch : DeviceBase, ISwitchV3
     public string GetSwitchName(short id)
     {
         BoxSnapshot now = Checked(id).Now;
-        if (IsOutput(id)) return OutputSettings.Name(now, id + 1);
-        return IsCurrent(id) ? OutputSettings.Name(now, CurrentOf(id)) + " current" : LaterName(id);
+        return IsOutput(id) ? OutputSettings.Name(now, id + 1) : ReadingOf(id).Name(now);
     }
 
     /// <summary>NINA reads it only when it connects, and shows no unit of its own.</summary>
     public string GetSwitchDescription(short id)
     {
         var (_, now, outputs) = Checked(id);
-        if (IsCurrent(id)) return "Current of Power Output " + CurrentOf(id) + " in A. -1: not known";
-        if (!IsOutput(id)) return LaterName(id) + ". Always 0";
+        if (!IsOutput(id)) return ReadingOf(id).Description;
 
         int output = id + 1;
         PowerOutputState state = Get(outputs, output).State;
@@ -117,16 +108,20 @@ public sealed class Switch : DeviceBase, ISwitchV3
         return IsOutput(id) && !OutputSettings.IsProtected(now, id + 1);
     }
 
-    /// <summary>Whether the output has power: false too after a fault or without 12 V. For a reading, whether it is above 0.</summary>
-    public bool GetSwitch(short id) => GetSwitchValue(id) > 0;
+    /// <summary>Whether the output has power: false too after a fault or without 12 V. For a reading, see <see cref="SwitchReading.IsOn"/>.</summary>
+    public bool GetSwitch(short id) => IsOn(id, GetSwitchValue(id));
 
-    public double GetSwitchValue(short id) => Value(Checked(id).Outputs, id);
+    public double GetSwitchValue(short id)
+    {
+        var (_, now, outputs) = Checked(id);
+        return Value(now, outputs, id);
+    }
 
-    public double MinSwitchValue(short id) => Constant(id, UnknownCurrent, 0);
+    public double MinSwitchValue(short id) => Limit(id, reading => reading.Min, 0);
 
-    public double MaxSwitchValue(short id) => Constant(id, MaxCurrent, 1);
+    public double MaxSwitchValue(short id) => Limit(id, reading => reading.Max, 1);
 
-    public double SwitchStep(short id) => Constant(id, CurrentStep, 1);
+    public double SwitchStep(short id) => Limit(id, reading => reading.Step, 1);
 
     public override IStateValueCollection DeviceState
     {
@@ -136,8 +131,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
             var values = new List<IStateValue>();
             for (short id = 0; id < SwitchCount; id++)
             {
-                double value = Value(outputs, id);
-                values.Add(new StateValue("GetSwitch" + id, value > 0));
+                double value = Value(now, outputs, id);
+                values.Add(new StateValue("GetSwitch" + id, IsOn(id, value)));
                 values.Add(new StateValue("GetSwitchValue" + id, value));
                 values.Add(new StateValue("StateChangeComplete" + id, IsComplete(id)));
             }
@@ -149,24 +144,12 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private static bool IsOutput(short id) => id < OutputCount;
 
-    private static bool IsCurrent(short id) => id >= FirstCurrent;
+    private static SwitchReading ReadingOf(short id) => SwitchReading.All[id - OutputCount];
 
-    /// <summary>The Power Output that a current belongs to, counted from 1 as in the protocol and on the box.</summary>
-    private static int CurrentOf(short id) => id - FirstCurrent + 1;
+    private static bool IsOn(short id, double value) => IsOutput(id) ? value > 0 : ReadingOf(id).IsOn(value);
 
-    private static string LaterName(short id) => Later[id - OutputCount] + " (not in this version)";
-
-    private static double Value(IReadOnlyList<PowerOutput> outputs, short id)
-    {
-        if (IsOutput(id)) return Get(outputs, id + 1).State == PowerOutputState.On ? 1 : 0;
-        return IsCurrent(id) ? Current(Get(outputs, CurrentOf(id))) : 0;
-    }
-
-    private static double Current(PowerOutput output) =>
-        output.State == PowerOutputState.NotAvailable ? 0 // the box sends no current without 12 V
-        : output.Current is { } milliamps ? (double)Math.Round(milliamps / 1000m, 2, MidpointRounding.AwayFromZero)
-        : output.State is PowerOutputState.Off or PowerOutputState.Overcurrent or PowerOutputState.SwitchFault ? 0
-        : UnknownCurrent;
+    private static double Value(BoxSnapshot now, IReadOnlyList<PowerOutput> outputs, short id) =>
+        !IsOutput(id) ? ReadingOf(id).Value(now) : Get(outputs, id + 1).State == PowerOutputState.On ? 1 : 0;
 
     /// <summary>An output that the box does not report has a state that says nothing.</summary>
     private static PowerOutput Get(IReadOnlyList<PowerOutput> outputs, int output) =>
@@ -181,10 +164,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
         return box;
     }
 
-    private double Constant(short id, double current, double other)
+    private double Limit(short id, Func<SwitchReading, double> ofReading, double ofOutput)
     {
         Checked(id);
-        return IsCurrent(id) ? current : other;
+        return IsOutput(id) ? ofOutput : ofReading(ReadingOf(id));
     }
 
     // ---------------------------------------------------------------- switching

@@ -34,6 +34,7 @@ class Simulator:
         with self.or_kill():
             self.greeting = self.process.stdout.readline()
         self.address = next((w for w in self.greeting.split() if w.startswith("socket://127.")), None)
+        self.leds = []  # after the line `leds`: (ms, green, red) of each change
         assert self.address, f"no address in {self.greeting!r}"
         self.port = int(self.address.rpartition(":")[2])
 
@@ -64,6 +65,8 @@ class Simulator:
             while answer := self.process.stdout.readline():
                 if answer.startswith("time "):
                     return int(answer.split()[1])
+                if answer.startswith("leds "):
+                    self.leds.append(tuple(map(int, answer.split()[1:])))
             raise AssertionError("the simulator ended")
 
     def sync(self):

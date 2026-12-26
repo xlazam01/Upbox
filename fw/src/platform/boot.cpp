@@ -19,18 +19,21 @@ constexpr std::uint32_t kInputLatched = 0x1A7C4ED5;
 // same way. A register that lost its content never matches a request.
 volatile std::uint32_t& bootloader_request() { return TAMP->BKP0R; }
 volatile std::uint32_t& bootloader_request_check() { return TAMP->BKP1R; }
-// The marker in the low byte, the state of the Dew Channels in the next 22 bits, and kDewKnown in the highest two.
+// The marker in the low 7 bits, kSafeRun, the state of the Dew Channels in the next 22 bits, and kDewKnown in the highest two.
 volatile std::uint32_t& marker_register() { return TAMP->BKP2R; }
 volatile std::uint32_t& input_latch() { return TAMP->BKP3R; }  // set by the input guard (#23)
 volatile std::uint32_t& outputs_register() { return TAMP->BKP4R; }  // the last one: low half the state, high half ~state
 
 std::uint8_t reset_flags_ = 0;
 std::uint8_t last_marker_ = 0;
+bool safe_run_before_ = false;
 std::uint16_t outputs_before_ = 0;
 bool outputs_known_ = false;
 bool power_on_ = false;
 std::uint32_t dew_before_ = 0;
 
+constexpr std::uint32_t kMarkerMask = 0x7F;
+constexpr std::uint32_t kSafeRun = 0x80;  // this run is in safe mode
 constexpr int kDewAt = 8;
 constexpr std::uint32_t kDewMask = 0x3FFFFFU << kDewAt;
 constexpr std::uint32_t kDewKnown = 2U << 30, kDewKnownMask = 3U << 30;
@@ -129,7 +132,10 @@ void safe_start() {
   // 4: the watchdog.
   reset_flags_ = static_cast<std::uint8_t>(RCC->CSR >> 24);
   RCC->CSR |= RCC_CSR_RMVF;
-  last_marker_ = static_cast<std::uint8_t>(marker_register());
+  const std::uint32_t before = marker_register();
+  last_marker_ = static_cast<std::uint8_t>(before & kMarkerMask);
+  safe_run_before_ = (before & kSafeRun) != 0;
+  write_marker_register(safe_mode() ? kSafeRun : 0, kSafeRun);
   mark(Marker::kStart);
   start_watchdog();
 
@@ -145,13 +151,14 @@ void safe_start() {
   gpio::configure(pins::kHswapPgd, GPIO_MODE_INPUT);
 }
 
-void mark(Marker marker) { write_marker_register(static_cast<std::uint32_t>(marker), 0xFF); }
+void mark(Marker marker) { write_marker_register(static_cast<std::uint32_t>(marker), kMarkerMask); }
 
 void feed_watchdog() { IWDG->KR = 0xAAAA; }
 
 std::uint8_t reset_flags() { return reset_flags_; }
 std::uint8_t last_marker() { return last_marker_; }
 bool safe_mode() { return (reset_flags_ & (RCC_CSR_IWDGRSTF >> 24)) != 0; }
+bool safe_mode_failed() { return safe_mode() && safe_run_before_; }
 
 void set_outputs(std::uint8_t on) {
   for (std::size_t i = 0; i < std::size(kOutputPins); ++i) gpio::write(kOutputPins[i], (on >> i & 1) != 0);
