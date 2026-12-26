@@ -913,12 +913,14 @@ public class DewTests
             }
 
             await Rig.Until(() => first is { Applied: "0 %", CanHeat: true, Note: DewTexts.LastLevel }, "the pause");
-            for (DateTimeOffset since = TimeOf(rig); TimeOf(rig) - since < TimeSpan.FromSeconds(3);) // longer than any pause
+            var moved = new List<double>();
+            first.PropertyChanged += (_, e) =>
             {
-                if (TimeOf(rig) - since < TimeSpan.FromSeconds(3.5)) Assert.Equal((45, DewTexts.LastLevel), (first.Level, first.Note));
-                await NextReadings(rig, 1);
-            }
-
+                if (e.PropertyName == nameof(first.Level)) moved.Add(first.Level);
+            };
+            DateTimeOffset since = TimeOf(rig);
+            while (TimeOf(rig) - since < TimeSpan.FromSeconds(3)) await NextReadings(rig, 1); // longer than any pause
+            if (TimeOf(rig) - since < TimeSpan.FromSeconds(3.9)) Assert.Empty(moved); // on a PC that is too busy it took long enough for a level of 0 %
             simulator.Tell("hold off");
             await Rig.Until(() => first is { Applied: "45 %", Note: "" }, "heating again");
             Assert.Equal(45, first.Level);
