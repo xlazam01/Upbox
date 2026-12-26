@@ -137,9 +137,15 @@ try {
     $state = @($weather.DeviceState | ForEach-Object { $_.Name })
     Check "DeviceState has $($state -join ', ')" (($state -join ',') -eq 'Temperature,Humidity,DewPoint,TimeStamp')
 
+    foreach ($d in $device, $weather) {
+        $time = ($d.DeviceState | Where-Object { $_.Name -eq 'TimeStamp' }).Value
+        Check "$($d.Name): TimeStamp $time is local time" ([Math]::Abs(((Get-Date) - $time).TotalSeconds) -lt 60)
+    }
+
     $sim.StandardInput.WriteLine('ambient none')
     Check 'unplugged: Temperature throws ValueNotSet' (Wait-Until { (Get-ErrorCode { Get-Property $weather 'Temperature' }) -eq $valueNotSet } 25)
     Check 'and the device stays connected' $weather.Connected
+    Check 'DeviceState is empty then' (@($weather.DeviceState | ForEach-Object { $_.Name }).Count -eq 0)
     $sim.StandardInput.WriteLine('ambient -5 80')
     Check 'plugged in: the values are back' (Wait-Until { -not (Get-Failure { Get-Property $weather 'Temperature' }) -and $weather.Temperature -eq -5 } 15)
 
@@ -153,6 +159,9 @@ try {
     Remove-Device $weather
     Check 'the weather device goes, the Switch device works on' ($device.Connected -and $device.GetSwitch(0))
     $device.Connected = $false
+    # The weather device was released without disconnecting, so the driver lets go of the simulator only when it cleans up.
+    # Until then the simulator would drop what Send-Box sends.
+    Check 'the port is free after a release without disconnecting' (Wait-Box $port ':25#' 'OK')
 
     # The other devices: each says at once what is missing.
     $all = 'Focuser', 'Focuser2', 'Rotator', 'CoverCalibrator' | ForEach-Object { "ASCOM.UpBox.$_" }

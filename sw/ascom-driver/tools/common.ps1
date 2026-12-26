@@ -75,12 +75,13 @@ function Send-Box([int] $port, [string] $commands) {
     $tcp.Close()
 }
 
-# Asks the simulator until the answer is like $pattern, for example a sensor that needs some seconds. Only while the driver
-# is not connected, as Send-Box.
+# Asks the simulator until the answer is like $pattern, for example for a sensor that needs some seconds. While another
+# program has the simulator, for example the driver, there is no answer.
 function Wait-Box([int] $port, [string] $question, [string] $pattern, [int] $seconds = 15) {
     return Wait-Until {
-        $tcp = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
+        $tcp = [Net.Sockets.TcpClient]::new()
         try {
+            $tcp.Connect('127.0.0.1', $port)
             $tcp.ReceiveTimeout = 1000
             $bytes = [Text.Encoding]::ASCII.GetBytes(":32#$question")
             $tcp.GetStream().Write($bytes, 0, $bytes.Length)
@@ -92,7 +93,7 @@ function Wait-Box([int] $port, [string] $question, [string] $pattern, [int] $sec
             }
             return ($answers -split '#')[1] -like $pattern
         }
-        catch [IO.IOException] { return $false }
+        catch { return $false }
         finally { $tcp.Close() }
     } $seconds
 }

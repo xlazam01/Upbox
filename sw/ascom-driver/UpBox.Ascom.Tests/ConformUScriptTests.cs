@@ -122,6 +122,13 @@ public sealed class ConformUScriptTests : IDisposable
         Lines(PowerShell($"$sim, $port = Open-Simulator '{Simulator.Program}' -ReadErrors; " +
             "try { Wait-Box $port ':90#' 'W,*' 1; Send-Fault $sim 'ambient 8 93'; Wait-Box $port ':90#' 'W,2,80,930,*' } finally { $sim.Kill() }")));
 
+    /// <summary>The simulator takes one program at a time, and drops or refuses another one.</summary>
+    [SimulatorFact]
+    public void Another_program_that_has_the_simulator_is_waited_for() => Assert.Equal(
+        ["False", "True"],
+        Lines(PowerShell($"$sim, $port = Open-Simulator '{Simulator.Program}' -ReadErrors; try {{ " +
+            "$other = [Net.Sockets.TcpClient]::new('127.0.0.1', $port); Wait-Box $port ':25#' 'OK' 2; $other.Close(); Wait-Box $port ':25#' 'OK' } finally { $sim.Kill() }")));
+
     private static string[] Lines(string output) => output.Split(["\r\n"], StringSplitOptions.None);
 
     /// <summary>A ConformU that leaves this log, these results and this exit code.</summary>

@@ -489,7 +489,7 @@ public sealed class SwitchTests : IDisposable
         Assert.Equal(true, state["GetSwitch0"]);
         Assert.Equal(0.0, state["GetSwitchValue2"]);
         Assert.Equal(true, state["StateChangeComplete1"]);
-        Assert.InRange((DateTime)state["TimeStamp"], DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow.AddSeconds(1));
+        Assert.InRange((DateTime)state["TimeStamp"], DateTime.Now.AddMinutes(-1), DateTime.Now.AddSeconds(1));
     }
 
     // ---------------------------------------------------------------- switching

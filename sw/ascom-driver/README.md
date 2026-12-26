@@ -76,6 +76,7 @@ The members, for a Power Output if not said otherwise:
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
+| `DeviceState` | State and value of all switches, and `TimeStamp`, the local time of the last answer to `:60#` |
 | `CancelAsync`, `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
@@ -109,10 +110,10 @@ The weather device: temperature, humidity and dew point from the Ambient Sensor.
 |---|---|
 | `Temperature`, `Humidity`, `DewPoint` | The last answer to `:90#`, in °C, % and °C, in steps of 0.1. Without a valid reading `ValueNotSetException`, and NINA then shows nothing. Any other error would leave the last value standing in NINA |
 | `AveragePeriod` | 0. Any other value is an `InvalidValueException` |
-| `Refresh` | Asks `:90#` once and returns when the answer is there. That there is no sensor is no error. If the box does not answer, it is a `DriverException` |
+| `Refresh` | Asks `:90#` once and returns when the answer is there. That there is no sensor is no error. If the box does not answer, it is a `DriverException`. If it does not answer at all, that is a `NotConnectedException`, which is a `DriverException` too, after about 3 s |
 | `SensorDescription` | For the three values, also without connecting |
 | `TimeSinceLastUpdate` | Seconds since the box gave this value last, also after the sensor was unplugged. With an empty name, the newest of the three. -1 if there was none since the driver opened the port |
-| `DeviceState` | Those of the three values that are valid, and `TimeStamp`, the time of the last answer to `:90#` |
+| `DeviceState` | Those of the three values that are valid, and `TimeStamp`, the local time of the last answer to `:90#`. Empty, also without `TimeStamp`, if none is valid |
 | The other sensor properties, and their `SensorDescription` and `TimeSinceLastUpdate` | `PropertyNotImplementedException`, `MethodNotImplementedException` |
 
 - The box measures every 5 s, and `Refresh` does not make it measure. After the sensor is unplugged, the box gives the last value for up to 15 s more.

@@ -136,7 +136,7 @@ public sealed class ObservingConditionsTests : IDisposable
         fake.Answers[":90#"] = NoSensor;
         Eventually(() => HasNoValue(device, "Temperature"));
         Assert.All(Measured, name => Assert.True(HasNoValue(device, name)));
-        Assert.Equal(["TimeStamp"], State(device).Keys);
+        Assert.Empty(State(device)); // without a time too
         Assert.True(device.Connected);
 
         fake.Answers[":90#"] = "W,2,84,931,73";
@@ -182,9 +182,23 @@ public sealed class ObservingConditionsTests : IDisposable
         Dictionary<string, object> state = State(Connected());
         Assert.Equal(4, state.Count);
         Assert.Equal((8.3, 93.1, 7.2), ((double)state["Temperature"], (double)state["Humidity"], (double)state["DewPoint"]));
-        var time = (DateTime)state["TimeStamp"];
-        Assert.Equal(DateTimeKind.Utc, time.Kind);
-        Assert.InRange(DateTime.UtcNow - time, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+        Assert.InRange((DateTime)state["TimeStamp"], DateTime.Now.AddMinutes(-1), DateTime.Now.AddSeconds(1));
+    }
+
+    /// <summary>The PC of a test can have UTC, where a wrong time looks right. So this one runs with the time of India, 5.5 h ahead.</summary>
+    [Fact]
+    public void Both_devices_give_the_local_time()
+    {
+        AppDomain domain = AppDomain.CreateDomain("driver in India", null, AppDomain.CurrentDomain.SetupInformation);
+        try
+        {
+            DriverProcess driver = NewProcess(domain);
+            driver.SetLocalZone("India Standard Time");
+            driver.Start();
+            DateTime there = DateTime.UtcNow.AddHours(5.5);
+            Assert.All(driver.TimeStamps, ticks => Assert.InRange(new DateTime(ticks), there.AddMinutes(-1), there.AddMinutes(1)));
+        }
+        finally { AppDomain.Unload(domain); }
     }
 
     // ---------------------------------------------------------------- the other members
@@ -272,6 +286,19 @@ public sealed class ObservingConditionsTests : IDisposable
         Interlocked.Add(ref now, 60000);
         Eventually(() => device.Connected && HasNoValue(device, "Temperature"));
         Assert.Equal(60, device.TimeSinceLastUpdate("Temperature"));
+    }
+
+    [Fact]
+    public void After_the_port_was_closed_the_age_starts_anew()
+    {
+        IObservingConditionsV2 device = Connected();
+        Assert.True(device.TimeSinceLastUpdate("") >= 0);
+        device.Disconnect(); // the last one
+
+        fake.Answers[":90#"] = NoSensor;
+        device.Connected = true;
+        Assert.Equal(2, fake.Openings);
+        Assert.All(Measured.Append(""), name => Assert.Equal(-1, device.TimeSinceLastUpdate(name)));
     }
 
     // ---------------------------------------------------------------- Refresh
@@ -388,7 +415,7 @@ public sealed class ObservingConditionsTests : IDisposable
         AppDomain domain = AppDomain.CreateDomain("driver", null, AppDomain.CurrentDomain.SetupInformation);
         try
         {
-            var driver = (DriverProcess)domain.CreateInstanceAndUnwrap(typeof(DriverProcess).Assembly.FullName, typeof(DriverProcess).FullName);
+            DriverProcess driver = NewProcess(domain);
             driver.Start();
             driver.DisposeSwitch();
             Assert.False(driver.EndsWithin(4000)); // more than the 1 s without devices that end it here, and its look once a second
@@ -401,6 +428,9 @@ public sealed class ObservingConditionsTests : IDisposable
         finally { AppDomain.Unload(domain); }
     }
 
+    private static DriverProcess NewProcess(AppDomain domain) =>
+        (DriverProcess)domain.CreateInstanceAndUnwrap(typeof(DriverProcess).Assembly.FullName, typeof(DriverProcess).FullName);
+
     public sealed class DriverProcess : MarshalByRefObject
     {
         private readonly Thread waiting = new(() => Server.WaitUntilIdle(1000)) { IsBackground = true };
@@ -411,6 +441,20 @@ public sealed class ObservingConditionsTests : IDisposable
         public double Temperature => weather!.Temperature;
 
         public bool IsPortOpen => link!.IsOpen;
+
+        /// <summary>Of the Switch and of the weather device. As ticks, because a DateTime can change on its way to another AppDomain.</summary>
+        public long[] TimeStamps => [.. new DeviceBase[] { outputs!, weather! }.Select(device =>
+            ((DateTime)((System.Collections.IEnumerable)device.DeviceState).Cast<IStateValue>().Single(v => v.Name == "TimeStamp").Value).Ticks)];
+
+        /// <summary>.NET Framework has no way to do this but its own cache, which each AppDomain has for itself.</summary>
+        public void SetLocalZone(string id)
+        {
+            const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+            _ = TimeZoneInfo.Local; // fills the cache
+            object cache = typeof(TimeZoneInfo).GetField("s_cachedData", hidden)!.GetValue(null);
+            cache.GetType().GetField("m_localTimeZone", hidden)!.SetValue(cache, TimeZoneInfo.FindSystemTimeZoneById(id));
+            Assert.Equal(id, TimeZoneInfo.Local.Id);
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         public void Start()

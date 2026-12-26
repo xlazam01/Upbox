@@ -50,6 +50,7 @@ public sealed class ObservingConditions : DeviceBase, IObservingConditionsV2
 
     public double DewPoint => Read(AirValue.DewPoint);
 
+    /// <summary>Empty if there is no value at all: ASCOM wants no time then.</summary>
     public override IStateValueCollection DeviceState
     {
         get
@@ -61,7 +62,7 @@ public sealed class ObservingConditions : DeviceBase, IObservingConditionsV2
                 if (Of(now, value) is { } known) values.Add(new StateValue(value.Property, known));
             }
 
-            if (now.Get(Polls.AmbientAir) is { } answer) values.Add(new StateValue("TimeStamp", answer.Time.UtcDateTime));
+            if (values.Count > 0) values.Add(TimeStamp(now.Get(Polls.AmbientAir)!.Time));
             return new StateValueCollection(values);
         }
     }
