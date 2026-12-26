@@ -28,6 +28,9 @@ public interface IBoxSession : IDisposable
     /// <summary>The state now. Reading it never waits.</summary>
     BoxSnapshot Snapshot { get; }
 
+    /// <summary>Repeats a query once a second from now on. Its answers are in <see cref="BoxSnapshot.Get{T}"/>.</summary>
+    void Add(Poll poll);
+
     /// <summary>Starts looking for the box and returns at once. It goes on until <see cref="Disconnect"/>.</summary>
     void Connect();
 

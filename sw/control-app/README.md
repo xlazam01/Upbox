@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
+So far it has the window, the list of boxes, the connection, the Dew Channels with the sensors and the fan, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
 
 | Light | Dark | Red |
 |---|---|---|
@@ -30,6 +30,25 @@ The app opens the USB port itself, and then no other program can use the box, in
 - on Linux, or without the driver
 - for a box that is not the one of the driver, which has one box per computer
 - when the driver has no box yet and several boxes are plugged in: it could take the wrong one and keep it
+
+## Dew and sensors
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Dew and sensors, light theme](docs/dew-light.png) | ![Dew and sensors, dark theme](docs/dew-dark.png) | ![Dew and sensors, red theme](docs/dew-red.png) |
+
+The page works in the same way when other programs use the box through the ASCOM driver. A change works at once, for all programs and without a question.
+
+- ***Off*, *Manual*, *Automatic*** set the mode of a Dew Channel. *Manual* starts with the last manual level of the box. The slider sends its level when it has rested for 0.3 s; it ends at *Highest level* of the settings.
+- **Heating level** is what the box applies now. **Current while on** is the current while the heater is switched on, not the average.
+- **Automatic** keeps the optic above the dew point, and the card shows the target temperature. Without an Ambient Sensor, without a Dew Probe or in safe mode the box heats in another way, and the card says how.
+- **A sensor that is not there is shown as *missing***, never with 0 or an old value.
+- After a short circuit or too much current the channel is off, with the reason. *Clear fault* does not switch it on again.
+- The fan is run by the box. *Clear fault* is there when the box has given up starting it.
+- What a channel does at power-up is a setting. This page does not change settings.
+- After a connection loss the last values stay, with their time.
+
+![An Ambient Sensor and Dew Probes that are missing](docs/dew-missing-dark.png)
 
 ## Settings
 
@@ -131,7 +150,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers. Through the driver if it is set to the same address |
-| `--page <name>` | Open with this page. So far there are `boxes`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `dew`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
 | `--dfu-util <path>` | Use this dfu-util, for developers. Without it the app uses only the one that is installed with it |
 
 ## Files on this computer
@@ -156,6 +175,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

@@ -19,8 +19,6 @@ public sealed class DriverSession : IBoxSession
     /// <summary>What the driver adds to the last result of a sequence when it could not close the load (its README).</summary>
     private const string StillOpen = " The load of the Rig Profile may still be open: send :56#.";
 
-    private static readonly Poll[] Known = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
-
     private readonly Func<IDriverDevice> open;
     private readonly string? serial;
     private readonly Timing timing;
@@ -28,11 +26,17 @@ public sealed class DriverSession : IBoxSession
     private readonly BlockingCollection<Action> commands = [];
     private readonly Thread watcher, sender;
     private volatile bool wanted, stop;
+    private volatile Poll[] polls = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
     private volatile BoxSnapshot snapshot = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
 
     // Held for the short questions about state and log, never while a command is on its way.
     private readonly object talking = new();
     private readonly List<string> mine = []; // settings that this session is changing, as the log will show them
+    private readonly HashSet<string> repeated = []; // what the driver asks by itself
+    private readonly HashSet<string> waiting = []; // polls of this session that are not sent yet
+    private readonly Dictionary<string, Reply> own = []; // the answers to those that the driver does not ask, since the box was identified
+    private readonly Dictionary<string, DateTimeOffset> ownTimes = [];
+    private string? polling; // the command of such a poll while it is on its way
     private volatile IDriverDevice? device;
     private bool isReady;
     private long seen; // of the log
@@ -66,6 +70,14 @@ public sealed class DriverSession : IBoxSession
     public BoxSettings Settings { get; }
 
     public BoxSnapshot Snapshot => snapshot;
+
+    public void Add(Poll poll)
+    {
+        lock (talking)
+        {
+            if (polls.All(p => p.Command != poll.Command)) polls = [.. polls, poll];
+        }
+    }
 
     public void Connect()
     {
@@ -185,6 +197,45 @@ public sealed class DriverSession : IBoxSession
             foreach (string change in changes) mine.Remove(change); // those that never came to the box
         }
 
+        if (!lines.All(CommandInfo.IsQuestion)) AskOwnPolls(); // see what it did
+
+        return result;
+    }
+
+    // ---------------------------------------------------------------- polls that the driver does not repeat
+
+    private void AskOwnPolls()
+    {
+        List<Poll> asked = [];
+        lock (talking)
+        {
+            if (!snapshot.IsConnected) return;
+            foreach (Poll poll in polls)
+            {
+                bool isUnknown = own.TryGetValue(poll.Command, out Reply? last) && last.ErrorCode == BoxError.UnknownCommand; // until the box starts again
+                if (!repeated.Contains(poll.Command) && !isUnknown && waiting.Add(poll.Command)) asked.Add(poll);
+            }
+        }
+
+        foreach (Poll poll in asked) _ = Enqueue(() => AskOwn(poll.Command));
+    }
+
+    private CommandResult AskOwn(string command)
+    {
+        lock (talking)
+        {
+            waiting.Remove(command);
+            polling = command;
+        }
+
+        try { return Call("UpBox:Raw", command, [command], json => Keep(command, ResultOf(json)), failed => failed); }
+        finally { lock (talking) polling = null; }
+    }
+
+    private CommandResult Keep(string command, CommandResult result)
+    {
+        if (result.Outcome is not (CommandOutcome.Done or CommandOutcome.Refused) || result.ErrorCode == BoxError.NotIdentified) return result;
+        lock (talking) (own[command], ownTimes[command]) = (Reply.Parse(result.Answer), DateTimeOffset.UtcNow);
         return result;
     }
 
@@ -192,6 +243,7 @@ public sealed class DriverSession : IBoxSession
 
     private void Watch()
     {
+        int looks = 0;
         while (!stop)
         {
             if (!wanted)
@@ -203,6 +255,7 @@ public sealed class DriverSession : IBoxSession
 
             bool isFine;
             lock (talking) isFine = TryRead();
+            if (looks++ % 2 == 0) AskOwnPolls(); // once a second
             if (wanted) wake.WaitOne(isFine ? timing.PollMs : timing.RetryMs);
         }
 
@@ -223,6 +276,7 @@ public sealed class DriverSession : IBoxSession
     {
         if (device is not { } old) return;
         (device, isReady) = (null, false);
+        own.Clear();
         try { old.Disconnect(); }
         catch (DriverCallException) { } // it has ended
         old.Dispose();
@@ -304,11 +358,18 @@ public sealed class DriverSession : IBoxSession
             seen = Math.Max(seen, number);
             if (isBefore) continue;
 
+            if (traffic.Source == TrafficSource.Command && traffic.Command == polling)
+            {
+                polling = null;
+                traffic = traffic with { Source = TrafficSource.Poll };
+            }
+
             Handlers.Raise(Exchanged, traffic);
             if (traffic.Source == TrafficSource.Connection && traffic.Command == ":32#" && traffic.Reply.Kind == ReplyKind.Value)
             {
                 changed |= identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
                 identity = null; // the next one is another object, which tells the pages about a restart
+                own.Clear();
             }
 
             if (traffic.Source != TrafficSource.Command || !CommandInfo.ChangesSettings(traffic.Command)) continue;
@@ -362,11 +423,20 @@ public sealed class DriverSession : IBoxSession
         var answers = (JsonObject)Member(json, "readings");
         var readings = new Dictionary<string, Reading>();
         var spoiled = new Dictionary<string, string>();
-        foreach (Poll poll in Known)
+        repeated.Clear();
+        foreach (Poll poll in polls)
         {
-            if (answers.Find(a => a.Key == poll.Command).Value is not JsonObject answer) continue;
-            Reply reply = Reply.Parse(Text(answer, "answer")!);
-            if (reply.Kind == ReplyKind.Error || (reply.IsAnswer && poll.Understands(reply.Text))) readings[poll.Command] = poll.Read(reply, Time(answer));
+            Reply? reply;
+            DateTimeOffset time;
+            if (answers.Find(a => a.Key == poll.Command).Value is JsonObject answer)
+            {
+                repeated.Add(poll.Command);
+                (reply, time) = (Reply.Parse(Text(answer, "answer")!), Time(answer));
+            }
+            else if (own.TryGetValue(poll.Command, out reply)) time = ownTimes[poll.Command];
+            else continue;
+
+            if (reply.Kind == ReplyKind.Error || (reply.IsAnswer && poll.Understands(reply.Text))) readings[poll.Command] = poll.Read(reply, time);
             else spoiled[poll.Command] = reply.Text;
         }
 

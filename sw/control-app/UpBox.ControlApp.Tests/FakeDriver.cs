@@ -21,6 +21,9 @@ public sealed class FakeDriver(string address)
 
     public volatile bool IsSetupOpen;
 
+    /// <summary>A newer driver that asks the box more by itself.</summary>
+    public Poll[] AlsoRepeats { get; init; } = [];
+
     /// <summary>Connected devices of all programs.</summary>
     public int Devices
     {
@@ -51,6 +54,7 @@ public sealed class FakeDriver(string address)
             {
                 session = BoxSession.ForSimulator(address);
                 session.Exchanged += t => log.Enqueue((Interlocked.Increment(ref seq), t));
+                foreach (Poll poll in AlsoRepeats) session.Add(poll);
                 session.Connect();
             }
             else if (devices == 0)
@@ -105,11 +109,7 @@ public sealed class FakeDriver(string address)
         {
             BoxSnapshot? now = driver.session?.Snapshot;
             var readings = new Dictionary<string, object>();
-            foreach (Reading? r in new Reading?[] { now?.Get(Polls.Status), now?.Get(Polls.Housekeeping), now?.Get(Polls.PowerOutputs) })
-            {
-                string command = r is Reading<BoxStatus> ? ":33#" : r is Reading<Housekeeping> ? ":40#" : ":60#";
-                if (r != null) readings[command] = new { answer = r.Answer, time = r.Time.UtcDateTime.ToString("o") };
-            }
+            foreach ((string command, Reading r) in now?.Readings ?? new Dictionary<string, Reading>()) readings[command] = new { answer = r.Answer, time = r.Time.UtcDateTime.ToString("o") };
 
             return new
             {

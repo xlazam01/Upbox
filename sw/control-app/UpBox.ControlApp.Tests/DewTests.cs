@@ -1,0 +1,651 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Collections.Concurrent;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using UpBox.Protocol;
+
+namespace UpBox.ControlApp.Tests;
+
+/// <summary>The page with the Dew Channels, the sensors and the fan (#379).</summary>
+public class DewTests
+{
+    private const string Housekeeping = "H,412,3301,,,0,0,312,405,0,0,0";
+
+    /// <summary>Channel 1 is automatic with a probe, channel 2 is off without one.</summary>
+    private static ScriptedBox NewBox() => new()
+    {
+        Answers =
+        {
+            [":65#"] = "D,2,1,2,46,580,64,0,0,0,0,", [":90#"] = "W,2,48,871,28", [":40#"] = Housekeeping, [":88#"] = "A,0,0,0",
+            [":51,dew.1.name#"] = "Esprit dew", [":51,dew.1.offset#"] = "30", [":51,dew.1.fallback#"] = "30", [":51,dew.1.max#"] = "100",
+            [":51,dew.2.name#"] = "", [":51,dew.2.offset#"] = "45", [":51,dew.2.fallback#"] = "80", [":51,dew.2.max#"] = "60",
+        },
+    };
+
+    private static async Task<(Rig Rig, DewViewModel Page)> Open(string address, Func<BoxTarget, IBoxSession>? open = null)
+    {
+        var rig = new Rig(new(BoxTarget.Simulator(address), "dew"), open: open);
+        await rig.UntilConnected();
+        var page = Assert.IsType<DewViewModel>(rig.Shell.SelectedPage);
+        await Rig.Until(() => page.Channels.Count > 0 && page.Air.Count > 0 && page.Inside.Count > 0 && page.FanRows.Count > 0, "the values");
+        return (rig, page);
+    }
+
+    /// <summary>The settings are read, so no button moves any more: a name adds a line above the buttons.</summary>
+    private static async Task<(Rig Rig, DewViewModel Page)> OpenWithSettings(ScriptedBox box)
+    {
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await Rig.Until(() => page.Channels[0].Name == "Esprit dew" && (page.Channels.Count < 2 || page.Channels[1].HighestLevel == 60), "the settings");
+        return (rig, page);
+    }
+
+    private static string[] Visible(Rig rig)
+    {
+        rig.Window.UpdateLayout();
+        return [.. rig.Window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)).Select(t => t.Text!)];
+    }
+
+    private static string[] Changes(ScriptedBox box) => [.. box.Received.Where(c => !CommandInfo.IsQuestion(c))];
+
+    private static T[] In<T>(Rig rig, object content)
+        where T : Control
+    {
+        rig.Window.UpdateLayout();
+        return [.. rig.Window.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible && c.DataContext == content)];
+    }
+
+    private static Button ButtonOf(Rig rig, DewChannelViewModel channel, string text) => In<Button>(rig, channel).Single(b => b.Content as string == text);
+
+    private static void Click(Rig rig, DewChannelViewModel channel, string text)
+    {
+        Button button = ButtonOf(rig, channel, text);
+        Assert.True(button.IsEffectivelyEnabled, text + " is disabled");
+        rig.Click(button);
+    }
+
+    /// <summary>The box takes a command and shows it from then on.</summary>
+    private static void Accept(ScriptedBox box, string command, string dew)
+    {
+        box.Answers[command] = "OK";
+        Func<string, bool> before = box.Swallows;
+        box.Swallows = c =>
+        {
+            if (c == command) box.Answers[":65#"] = dew;
+            return before(c);
+        };
+    }
+
+    // ---------------------------------------------------------------- what the page shows
+
+    [AvaloniaFact]
+    public async Task All_values_are_shown_with_their_units()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":88#"] = "A,2,35,1230";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            DewChannelViewModel first = page.Channels[0], second = page.Channels[1];
+            Assert.Equal(("Esprit dew", "Dew Channel 1", true, true), (first.Name, first.Title, first.IsNamed, first.IsAutomatic));
+            Assert.Equal(("46 %", "0.58 A", "6.4 °C"), (first.Applied, first.Current, first.Probe));
+            Assert.Equal(("Target 5.8 °C, 3.0 °C above the dew point.", false), (first.Note, first.IsNoteWarning));
+            Assert.Equal(("Dew Channel 2", false, true, ""), (second.Name, second.IsNamed, second.IsOff, second.Note));
+            Assert.Equal(["4.8 °C", "87.1 %", "2.8 °C"], page.Air.Select(r => r.Value));
+            Assert.Equal(["31.2 °C", "40.5 %", "41.2 °C"], page.Inside.Select(r => r.Value));
+            Assert.Equal(["running", "35 %", "1230 rpm"], page.FanRows.Select(r => r.Value));
+            Assert.Equal(("", "", "", "", ""), (page.Message, page.DewProblem, page.AirProblem, page.InsideProblem, page.FanProblem));
+
+            string[] visible = Visible(rig);
+            Assert.All(new[] { first.Name, first.Title, first.Applied, first.Current, first.Probe, first.Note }, t => Assert.Contains(t, visible));
+            Assert.All(page.Air.Concat(page.Inside).Concat(page.FanRows), r => Assert.True(visible.Contains(r.Name) && visible.Contains(r.Value), r.Name));
+            Assert.Empty(In<Slider>(rig, first));
+            Assert.DoesNotContain(DewTexts.ClearFault, In<Button>(rig, first).Select(b => b.Content as string));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_missing_sensor_is_shown_as_missing_and_never_as_an_old_value_or_0()
+    {
+        using ScriptedBox box = NewBox();
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Assert.Equal((DewTexts.Missing, true), (page.Channels[1].Probe, page.Channels[1].IsProbeMissing)); // from the start
+            Assert.Equal(1, Visible(rig).Count(t => t == DewTexts.Missing));
+
+            (box.Answers[":90#"], box.Answers[":65#"], box.Answers[":40#"]) = ("ERR,14", "D,2,1,2,30,580,,0,0,0,0,", "H,412,3301,,,0,0,,,0,0,0");
+            await Rig.Until(() => page.Air[0].Value == DewTexts.Missing && page.Channels[0].Probe == DewTexts.Missing && page.Inside[0].Value == DewTexts.Missing, "all sensors are gone");
+            Assert.Equal(BoxError.Describe(BoxError.NoSensor), page.AirProblem);
+            Assert.All(page.Air, r => Assert.Equal((DewTexts.Missing, true), (r.Value, r.IsWarning)));
+            Assert.Equal([DewTexts.Missing, DewTexts.Missing, "41.2 °C"], page.Inside.Select(r => r.Value));
+
+            string[] visible = Visible(rig);
+            Assert.Equal(7, visible.Count(t => t == DewTexts.Missing));
+            Assert.All(new[] { "4.8 °C", "87.1 %", "2.8 °C", "6.4 °C", "31.2 °C", "40.5 %", "0.0 °C", "0.0 %" }, t => Assert.DoesNotContain(t, visible));
+            Assert.DoesNotContain(visible, t => t.StartsWith("Target"));
+
+            box.Answers[":90#"] = "W,2,0,871,-18"; // 0 °C is a temperature
+            await Rig.Until(() => page.Air[0].Value == "0.0 °C", "the sensor is back");
+            Assert.Equal("", page.AirProblem);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("D,1,1,2,30,580,64", "ERR,14", "S,1,0,1,0", 30, 100, "The Ambient Sensor is missing. The box heats with 30 %, at the latest 60 s after the last reading.", true)]
+    [InlineData("D,1,1,2,60,580,", "ERR,14", "S,1,0,1,0", 80, 60, "The Ambient Sensor is missing. The box heats with 60 %, at the latest 60 s after the last reading.", true)]
+    [InlineData("D,1,1,2,60,580,", "W,2,48,871,28", "S,1,0,1,0", 30, 100, DewTexts.NoProbe, true)]
+    [InlineData("D,1,1,2,0,0,64", "W,2,48,871,28", "S,1,0,1,0", 30, 100, "Target 5.8 °C, 3.0 °C above the dew point.", false)]
+    [InlineData("D,1,1,2,30,580,64", "W,2,48,871,28", "S,1,0,30,0", 30, 100, DewTexts.SafeModeAutomatic, true)]
+    [InlineData("D,1,1,1,30,580,64", "W,2,48,871,28", "S,1,0,30,0", 30, 60, DewTexts.SafeModeManual, true)]
+    [InlineData("D,1,1,1,30,580,64", "W,2,48,871,28", "S,1,0,1,0", 30, 60, "The highest level in the settings is 60 %.", false)]
+    [InlineData("D,1,4,2,0,,64", "W,2,48,871,28", "S,1,0,0,0", 30, 100, DewTexts.WaitsForPower, true)]
+    [InlineData("D,1,4,0,0,,64", "W,2,48,871,28", "S,1,0,0,0", 30, 100, DewTexts.NoPower, true)]
+    public async Task Each_mode_says_what_it_does_now(string dew, string air, string status, int fallback, int max, string note, bool isWarning)
+    {
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":90#"], box.Answers[":33#"]) = (dew, air, status);
+        (box.Answers[":51,dew.1.fallback#"], box.Answers[":51,dew.1.max#"]) = (fallback.ToString(), max.ToString());
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[0].Note == note, note);
+            Assert.Equal(isWarning, page.Channels[0].IsNoteWarning);
+            Assert.Contains(note, Visible(rig));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task What_a_newer_firmware_reports_is_shown_by_its_number()
+    {
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":88#"]) = ("D,1,1,7,10,20,30,new", "A,9,10,20,new");
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.Equal("unknown (7)", page.Channels[0].Note);
+            Assert.False(page.Channels[0].IsOff || page.Channels[0].IsManual || page.Channels[0].IsAutomatic);
+            Assert.Equal("unknown (9)", page.FanRows[0].Value);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_firmware_without_these_functions_says_so()
+    {
+        using var box = new ScriptedBox();
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "dew"));
+        await rig.UntilConnected();
+        var page = (DewViewModel)rig.Shell.SelectedPage;
+        string text = BoxError.Describe(BoxError.UnknownCommand);
+        await Rig.Until(() => (page.DewProblem, page.AirProblem, page.FanProblem, page.InsideProblem) == (text, text, text, StatusTexts.NoHousekeeping), "the texts");
+        Assert.Empty(page.Channels);
+        Assert.DoesNotContain(DewTexts.Missing, Visible(rig)); // nobody knows
+    }
+
+    // ---------------------------------------------------------------- switching
+
+    [AvaloniaTheory]
+    [InlineData(DewTexts.Off, ":66,1,0#", "D,2,0,0,0,0,64,0,0,0,0,")]
+    [InlineData(DewTexts.Manual, ":66,1,1#", "D,2,1,1,25,580,64,0,0,0,0,")]
+    public async Task A_click_sets_the_mode(string button, string command, string dew)
+    {
+        using ScriptedBox box = NewBox();
+        Accept(box, command, dew);
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Click(rig, page.Channels[0], button);
+            await Rig.Until(() => page.Channels[0].Applied != "46 %", "the new state");
+            Assert.Equal([command], Changes(box));
+            Assert.Contains("chosen", ButtonOf(rig, page.Channels[0], button).Classes);
+            Assert.DoesNotContain("chosen", ButtonOf(rig, page.Channels[0], DewTexts.Automatic).Classes);
+            Assert.True(page.Channels[1].IsOff);
+            if (button == DewTexts.Manual) await Rig.Until(() => page.Channels[0].Level == 25, "the level that the box had kept");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_slider_sends_the_level_at_which_it_rests()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,20,580,64";
+        for (int level = 0; level <= 100; level++) Accept(box, DewCommands.Set(1, DewMode.Manual, level), "D,1,1,1," + level + ",580,64");
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel.Level == 20, "the level of the box");
+            Slider slider = Assert.Single(In<Slider>(rig, channel));
+            Point At(double part) => slider.TranslatePoint(new(slider.Bounds.Width * part, slider.Bounds.Height / 2), rig.Window)!.Value;
+            rig.Window.MouseDown(At(0.2), MouseButton.Left);
+            for (double part = 0.2; part <= 0.8; part += 0.02) rig.Window.MouseMove(At(part), RawInputModifiers.LeftMouseButton);
+            rig.Window.MouseUp(At(0.8), MouseButton.Left);
+            double set = channel.Level;
+            Assert.InRange(set, 70, 90);
+            Assert.Equal(set + " %", channel.LevelText);
+            await Rig.Until(() => channel.Applied == set + " %", "the box has it");
+            Assert.Equal(DewCommands.Set(1, DewMode.Manual, (int)set), Changes(box).Last());
+            Assert.Equal(set, channel.Level);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task What_the_box_reports_sends_nothing_back()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,2,1,1,20,580,64,1,1,60,580,";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[1].Level == 60, "the level");
+            box.Answers[":65#"] = "D,2,1,1,80,580,64,1,1,10,580,"; // another program
+            await Rig.Until(() => page.Channels[0].Level == 80 && page.Channels[1].Level == 10, "the new levels");
+            box.Answers[":51,dew.1.max#"] = "50";
+            box.Answers[":65#"] = "D,2,1,1,50,580,64,1,1,10,580,";
+            rig.Shell.SelectedPage = rig.Shell.Boxes;
+            rig.Shell.SelectedPage = page; // reads the settings again
+            await Rig.Until(() => page.Channels[0] is { HighestLevel: 50, Level: 50 }, "the lower limit");
+            rig.Window.UpdateLayout();
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            Assert.Empty(Changes(box));
+        }
+
+        Assert.Empty(Changes(box));
+    }
+
+    [AvaloniaFact]
+    public async Task Off_right_after_the_slider_stays_off()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,20,580,64";
+        Accept(box, ":66,1,0#", "D,1,0,0,0,0,64");
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[0].Level == 20, "the level");
+            page.Channels[0].Level = 70;
+            Click(rig, page.Channels[0], DewTexts.Off);
+            await Rig.Until(() => page.Channels[0].Applied == "0 %", "off");
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            Assert.Equal(":66,1,0#", Changes(box).Last()); // on a slow PC the level can go out before the click
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_command_shows_the_reason_and_the_state_of_the_box()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":66,1,1#"] = "ERR,19";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Click(rig, page.Channels[0], DewTexts.Manual);
+            await Rig.Until(() => page.Channels[0].Problem != "", "the reason");
+            Assert.Equal((BoxError.Describe(19), true, ""), (page.Channels[0].Problem, page.Channels[0].IsAutomatic, page.Channels[1].Problem));
+            Assert.Contains(BoxError.Describe(19), Visible(rig));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_command_without_an_answer_is_not_repeated()
+    {
+        using ScriptedBox box = NewBox();
+        box.Swallows = c => c == ":66,1,1#";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Click(rig, page.Channels[0], DewTexts.Manual);
+            Assert.True(page.Channels[0].IsManual); // what the user has chosen, while the box is asked
+            await Rig.Until(() => page.Channels[0].Problem != "", "the reason");
+            await Rig.Until(() => page.Channels[0].IsAutomatic, "the state of the box");
+            Assert.Contains("did not answer", page.Channels[0].Problem);
+            Assert.Equal([":66,1,1#"], Changes(box));
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(2, "too much current")]
+    [InlineData(3, "short circuit")]
+    public async Task A_latched_channel_tells_why_and_can_be_cleared(int state, string reason)
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1," + state + ",0,0,0,64";
+        Accept(box, ":67,1#", "D,1,0,0,0,0,64");
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Assert.Contains(reason, page.Channels[0].Fault);
+            Assert.Contains(page.Channels[0].Fault, Visible(rig));
+            Assert.False(ButtonOf(rig, page.Channels[0], DewTexts.Automatic).IsEffectivelyEnabled);
+            Click(rig, page.Channels[0], DewTexts.ClearFault);
+            await Rig.Until(() => !page.Channels[0].IsLatched, "cleared");
+            Assert.Equal([":67,1#"], Changes(box));
+            Assert.True(ButtonOf(rig, page.Channels[0], DewTexts.Automatic).IsEffectivelyEnabled);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Without_12_V_a_channel_can_only_be_switched_off()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,20,580,64";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[0].Level == 20, "the level");
+            box.Answers[":65#"] = "D,1,4,1,0,,64";
+            await Rig.Until(() => page.Channels[0].Applied == "0 %", "no 12 V");
+            Assert.Equal((20, DewTexts.NotMeasured), (page.Channels[0].Level, page.Channels[0].Current)); // the box returns to it
+            Assert.False(Assert.Single(In<Slider>(rig, page.Channels[0])).IsEffectivelyEnabled);
+            Assert.False(ButtonOf(rig, page.Channels[0], DewTexts.Automatic).IsEffectivelyEnabled);
+            Assert.True(ButtonOf(rig, page.Channels[0], DewTexts.Off).IsEffectivelyEnabled);
+        }
+    }
+
+    // ---------------------------------------------------------------- the fan
+
+    [AvaloniaTheory]
+    [InlineData("A,0,0,0", "S,1,0,1,0", "not connected")]
+    [InlineData("A,0,0,0", "S,1,0,30,0", "off in safe mode")]
+    [InlineData("A,1,0,0", "S,1,0,1,0", "off|0 %|0 rpm")]
+    [InlineData("A,2,100,", "S,1,0,1,0", "running|100 %|not measured")]
+    [InlineData("A,3,0,0", "S,1,0,1,1000", "standing still|0 %|0 rpm")]
+    [InlineData("A,4,20,0", "S,1,0,1,1000", "failed|20 %|0 rpm")]
+    public async Task The_fan_is_shown_in_words(string fan, string status, string expected)
+    {
+        using ScriptedBox box = NewBox();
+        (box.Answers[":88#"], box.Answers[":33#"]) = (fan, status);
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            Assert.Equal(expected, string.Join("|", page.FanRows.Select(r => r.Value)));
+            Assert.Equal(status.EndsWith(",1000"), page.FanRows[0].IsBad);
+            Assert.Equal(fan.StartsWith("A,4"), page.HasFanFailed);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_failed_fan_is_cleared()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":88#"] = "A,4,0,0";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            rig.Click(DewTexts.ClearFault);
+            await Rig.Until(() => page.FanResult == BoxError.Describe(BoxError.UnknownCommand), "refused");
+            box.Answers[":89#"] = "OK";
+            box.Swallows = c =>
+            {
+                if (c == ":89#") box.Answers[":88#"] = "A,2,100,";
+                return false;
+            };
+            rig.Click(DewTexts.ClearFault);
+            await Rig.Until(() => !page.HasFanFailed, "it starts again");
+            Assert.Equal((":89#,:89#", ""), (string.Join(",", Changes(box)), page.FanResult));
+        }
+    }
+
+    // ---------------------------------------------------------------- the connection
+
+    [AvaloniaFact]
+    public async Task Without_a_box_the_page_says_where_to_connect()
+    {
+        await using var rig = new Rig(new(Page: "dew"));
+        Assert.Contains(DewTexts.NeedsABox, Visible(rig));
+        Assert.DoesNotContain(DewTexts.AirSection, Visible(rig));
+    }
+
+    [AvaloniaFact]
+    public async Task After_a_loss_the_values_are_marked_as_old_and_nothing_can_be_switched()
+    {
+        using ScriptedBox other = NewBox();
+        (other.Answers[":65#"], other.Answers[":90#"], other.Answers[":51,dew.1.name#"]) = ("D,1,0,0,0,0,", "ERR,14", "Guide dew");
+        using ScriptedBox box = NewBox();
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            box.Silent = true;
+            await Rig.Until(() => !rig.Shell.IsConnected && page.Message != "", "the loss");
+            Assert.StartsWith("Connection lost. These are the last values, from ", page.Message);
+            Assert.Contains(page.Message, Visible(rig));
+            Assert.All(In<Button>(rig, page.Channels[0]), b => Assert.False(b.IsEffectivelyEnabled));
+
+            rig.Link.Connect(BoxTarget.Simulator(other.Address));
+            Assert.Empty(page.Channels);
+            await Rig.Until(() => page.Channels.Count == 1 && page.Channels[0].Name == "Guide dew" && page.Air.Count == 3, "the other box");
+            Assert.All(page.Air, r => Assert.Equal(DewTexts.Missing, r.Value));
+            Assert.Equal("", page.Message);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Values_that_the_box_no_longer_gives_are_marked_as_old()
+    {
+        bool silent = false;
+        using ScriptedBox box = NewBox();
+        box.Swallows = c => c == ":90#" && Volatile.Read(ref silent);
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            Volatile.Write(ref silent, true);
+            await Rig.Until(() => page.AirProblem.StartsWith(StatusTexts.NoLongerAnswered) && page.AirProblem.Contains("These are the last values, from "), "the mark");
+            Assert.True(rig.Shell.IsConnected);
+            Assert.Equal("", page.Channels[0].Note); // no target from an old dew point
+            Assert.Contains(page.AirProblem, Visible(rig));
+            Volatile.Write(ref silent, false);
+            await Rig.Until(() => page.AirProblem == "", "current again");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Changed_settings_are_read_again()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":52,dew.1.name,Main#"] = "OK";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            (box.Answers[":51,dew.1.name#"], box.Answers[":51,dew.1.offset#"]) = ("Main", "50");
+            await rig.Link.SetAsync("dew.1.name", "Main");
+            await Rig.Until(() => page.Channels[0] is { Name: "Main", Note: "Target 7.8 °C, 5.0 °C above the dew point." }, "the new settings");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_setting_that_got_lost_is_asked_for_again()
+    {
+        bool isLost = true;
+        using ScriptedBox box = NewBox();
+        box.Swallows = c => c == ":51,dew.1.offset#" && Volatile.Read(ref isLost);
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            await Rig.Until(() => box.Received.Contains(":51,dew.1.offset#"), "the question");
+            Volatile.Write(ref isLost, false);
+            await Rig.Until(() => page.Channels[0].Note.StartsWith("Target"), "the answer");
+        }
+    }
+
+    // ---------------------------------------------------------------- through the ASCOM driver
+
+    [AvaloniaFact]
+    public async Task Beside_another_program_the_page_shows_live_values_and_switches()
+    {
+        using ScriptedBox box = NewBox();
+        Accept(box, ":66,2,2#", "D,2,1,2,46,580,64,1,2,12,300,");
+        var driver = new FakeDriver(box.Address);
+        using FakeDriver.Device nina = driver.Connect();
+        (Rig rig, DewViewModel page) = await Open(box.Address, driver.Open);
+        await using (rig)
+        {
+            await Rig.Until(() => page.Channels[0].Name == "Esprit dew", "the settings");
+            Assert.Contains("through the ASCOM driver", rig.Shell.Connection);
+            box.Answers[":90#"] = "ERR,14";
+            await Rig.Until(() => page.Air[0].Value == DewTexts.Missing, "the sensor is gone");
+            Click(rig, page.Channels[1], DewTexts.Automatic);
+            await Rig.Until(() => page.Channels[1].Applied == "12 %", "the new state");
+            Assert.Equal([":66,2,2#"], Changes(box));
+            Assert.Equal(("", "", ""), (page.DewProblem, page.FanProblem, page.Message));
+        }
+    }
+
+    /// <summary>The driver does not ask for these values, so the app does, but that is no command of the user.</summary>
+    [AvaloniaFact]
+    public async Task What_the_app_asks_through_the_driver_counts_as_polling()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers.TryRemove(":88#", out _); // older firmware
+        var driver = new FakeDriver(box.Address);
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "dew"), open: driver.Open);
+        var traffic = new ConcurrentQueue<Traffic>();
+        rig.Link.Exchanged += traffic.Enqueue;
+        await rig.UntilConnected();
+        await Rig.Until(() => traffic.Count(t => t.Command == ":65#") >= 3, "three polls");
+        Assert.All(traffic.Where(t => t.Command is ":65#" or ":90#" or ":88#"), t => Assert.Equal(TrafficSource.Poll, t.Source));
+        Assert.Single(traffic, t => t.Command == ":88#"); // it does not know that one
+        Assert.True((await rig.Link.ExecuteAsync(":65#")).IsDone);
+        Assert.Single(traffic, t => t is { Command: ":65#", Source: TrafficSource.Command });
+    }
+
+    [AvaloniaFact]
+    public async Task What_a_newer_driver_asks_by_itself_the_app_does_not_ask_again()
+    {
+        using ScriptedBox box = NewBox();
+        var driver = new FakeDriver(box.Address) { AlsoRepeats = [Polls.DewChannels, Polls.AmbientAir, Polls.Fan] };
+        var traffic = new ConcurrentQueue<Traffic>();
+        await using var rig = new Rig(new(Page: "dew"), open: driver.Open);
+        rig.Link.Exchanged += traffic.Enqueue;
+        rig.Link.Connect(BoxTarget.Simulator(box.Address));
+        var page = (DewViewModel)rig.Shell.SelectedPage;
+        await Rig.Until(() => page.Air.Count == 3 && page.FanRows.Count > 0 && traffic.Count(t => t.Command == ":65#") >= 3, "three polls of the driver");
+        DateTimeOffset[] times = [.. traffic.Where(t => t.Command == ":65#").Select(t => t.Time)];
+        Assert.All(times.Zip(times.Skip(1)), p => Assert.True(p.Second - p.First > TimeSpan.FromMilliseconds(500), "asked twice in a second"));
+        Assert.Equal("", page.AirProblem);
+    }
+
+    /// <summary>The last answers of the box before are not those of the new start.</summary>
+    [AvaloniaFact]
+    public async Task After_a_restart_behind_the_driver_the_values_are_asked_for_anew()
+    {
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
+        var driver = new FakeDriver(box.Address);
+        (Rig rig, DewViewModel page) = await Open(box.Address, driver.Open);
+        await using (rig)
+        {
+            box.Answers[":65#"] = "D,2,0,0,0,0,64,0,0,0,0,";
+            Interlocked.Exchange(ref forgets, 1);
+            await Rig.Until(() => page.Channels.Count == 2 && page.Channels[0].IsOff, "the new state");
+            Assert.True(rig.Shell.IsConnected);
+        }
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    [DrawingFact]
+    public async Task The_red_theme_draws_no_green_or_blue()
+    {
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":90#"], box.Answers[":88#"]) = ("D,2,1,1,46,580,,2,0,0,0,", "ERR,14", "A,4,0,0");
+        (Rig rig, _) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            rig.Shell.Theme = Theme.Red;
+            byte red = 0;
+            await Rig.Until(() => // the first frame can still be one from before the change
+            {
+                (red, byte other) = ThemeTests.Brightest(rig.Window.CaptureRenderedFrame()!);
+                return other <= 0x60;
+            }, "no green or blue");
+            Assert.InRange(red, 200, 255); // something was drawn
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1366, 768)]
+    [InlineData(640, 400)]
+    public async Task Nothing_is_cut_off_at_the_side(double width, double height)
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,2,1,1,100,1500,-10,2,0,0,0,";
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            (rig.Window.Width, rig.Window.Height) = (width, height);
+            await Rig.Until(() => rig.Window.ClientSize.Width == width, "the size");
+            rig.Window.UpdateLayout();
+            ListBox pages = rig.Window.GetVisualDescendants().OfType<ListBox>().Single(l => l.Classes.Contains("pages"));
+            foreach (TextBlock title in pages.GetVisualDescendants().OfType<TextBlock>())
+                Assert.True(title.TranslatePoint(new(title.Bounds.Width, 0), pages)!.Value.X <= pages.Bounds.Width - 8, title.Text);
+            foreach (Control c in page.Channels.SelectMany(channel => In<Control>(rig, channel)).Where(c => c is Button or TextBlock or Slider))
+                Assert.True(c.TranslatePoint(new(c.Bounds.Width, 0), rig.Window)!.Value.X <= width - 16, c + " " + (c as TextBlock)?.Text);
+        }
+    }
+
+    // ---------------------------------------------------------------- the firmware in the simulator
+
+    [SimulatorWindowFact]
+    public async Task All_modes_are_set_in_the_simulator_and_lost_sensors_are_missing()
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0 --speed 20"); // unplugging the Ambient Sensor shows after 15 s
+        simulator.Tell("ambient 8 93");
+        simulator.Tell("probe 1 6.5");
+        (Rig rig, DewViewModel page) = await Open(simulator.Address);
+        await using (rig)
+        {
+            DewChannelViewModel first = page.Channels[0];
+            Assert.Equal((2, true, DewTexts.Missing), (page.Channels.Count, first.IsOff, page.Channels[1].Probe));
+            await Rig.Until(() => page.Air[0].Value == "8.0 °C" && first.Probe == "6.5 °C", "the sensors");
+
+            Click(rig, first, DewTexts.Manual);
+            await Rig.Until(() => first.IsManual && first.CanHeat, "manual");
+            first.Level = 45;
+            await Rig.Until(() => first is { Applied: "45 %", Current: "1.20 A", Level: 45 }, "the level");
+            Click(rig, first, DewTexts.Automatic);
+            await Rig.Until(() => first.IsAutomatic && first.Applied != "45 %" && first.Note.StartsWith("Target "), "automatic");
+
+            simulator.Tell("ambient none");
+            simulator.Tell("probe 1 none");
+            await Rig.Until(() => page.Air.All(r => r.Value == DewTexts.Missing) && first.Probe == DewTexts.Missing, "both sensors are missing");
+            await Rig.Until(() => first is { Applied: "30 %", Note: "The Ambient Sensor is missing. The box heats with 30 %, at the latest 60 s after the last reading." }, "the fallback");
+
+            Click(rig, first, DewTexts.Manual);
+            await Rig.Until(() => first is { Applied: "45 %", IsManual: true, Level: 45 }, "the manual level is still there");
+            simulator.Tell("dewshort 1");
+            await Rig.Until(() => first.IsLatched && first.IsOff, "the short circuit");
+            simulator.Tell("dewload 1 1200");
+            Click(rig, first, DewTexts.ClearFault);
+            await Rig.Until(() => !first.IsLatched && first.CanHeat, "cleared");
+            Click(rig, first, DewTexts.Automatic);
+            await Rig.Until(() => first is { IsAutomatic: true, Applied: "30 %" }, "on again");
+            Click(rig, first, DewTexts.Off);
+            await Rig.Until(() => first is { IsOff: true, Applied: "0 %" }, "off");
+            Assert.Equal("", first.Problem);
+        }
+    }
+
+    [SimulatorWindowFact]
+    public async Task The_fan_of_the_simulator_runs_fails_and_starts_again()
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0 --speed 20");
+        (Rig rig, DewViewModel page) = await Open(simulator.Address);
+        await using (rig)
+        {
+            Assert.Equal(DewTexts.FanNotFitted, page.FanRows[0].Value);
+            await rig.Link.SetAsync("fan.fitted", "1");
+            simulator.Tell("mcu 60");
+            await Rig.Until(() => page.FanRows is [{ Value: "running" }, { Value: "100 %" }, { Value: not ("0 rpm" or DewTexts.NotMeasured) }], "running");
+            simulator.Tell("fan blocked");
+            await Rig.Until(() => page.HasFanFailed, "given up");
+            simulator.Tell("fan ok");
+            rig.Click(DewTexts.ClearFault);
+            await Rig.Until(() => !page.HasFanFailed && page.FanRows[0].Value == "running" && page.FanRows[2].Value is not ("0 rpm" or DewTexts.NotMeasured), "running again");
+        }
+    }
+}

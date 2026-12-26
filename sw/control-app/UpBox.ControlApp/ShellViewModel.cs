@@ -34,7 +34,7 @@ public sealed partial class ShellViewModel : ObservableObject
         status = new(connection);
         console = new(connection);
         update = new(connection, log, preferences, flasher, desktop.AskForFirmware, updateTiming ?? UpdateTiming.Usual);
-        pages = [Boxes, .. settings, new ProfilesViewModel(connection, log, preferences, desktop, profileFolder), status, update, new LogViewModel(connection, log, desktop.AskForFile)];
+        pages = [Boxes, new DewViewModel(connection), .. settings, new ProfilesViewModel(connection, log, preferences, desktop, profileFolder), status, update, new LogViewModel(connection, log, desktop.AskForFile)];
         IsAdvanced = preferences.Advanced;
         SelectedPage = Boxes;
         Theme = preferences.Theme;
