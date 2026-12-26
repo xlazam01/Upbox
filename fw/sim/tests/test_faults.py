@@ -233,6 +233,22 @@ def test_a_short_that_takes_12_v_down_latches_its_output(start):  # FW-10, #326
         assert box.do(":60#") == "P,3,1,1500,1,800,1,300"  # four times are not enough
 
 
+def test_every_loss_of_12_v_counts_whenever_it_starts(start):  # FW-10, #498
+    """The input is measured every 100 ms. A loss in which that happened did not count, so a short did not latch."""
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":61,2,1#")
+        sim.act("wait 1200")
+        for ms in range(100):
+            for losses, state in (4, "1,800"), (5, "2,0"):
+                sim.act(f"wait {(ms - sim.act()) % 100 + 100}")
+                sim.act("load 2 15000", *["12v 0", "12v 12000"] * losses, "load 2 800", "wait 150")
+                assert box.do(":60#") == f"P,3,1,1500,{state},0,0", (ms, losses)
+            box.do(":62,2#")
+            box.do(":61,2,1#")
+            sim.act("wait 300")
+
+
 # Damaged storage
 
 
@@ -339,7 +355,7 @@ def test_a_box_that_falls_behind_still_answers(start, speed):  # #498
     """The program stands still for 2 s, as on a PC that has no time for it."""
     sim = start("--speed", speed)
     with UpBox(sim.address) as box:
-        begin, ms = time.monotonic(), sim.act()
+        begin, ms, after = time.monotonic(), sim.act(), time.monotonic()
         sim.process.send_signal(signal.SIGSTOP)
         time.sleep(2)
         sim.process.send_signal(signal.SIGCONT)
@@ -347,7 +363,7 @@ def test_a_box_that_falls_behind_still_answers(start, speed):  # #498
         assert box.do(":25#") == "OK"
         passed = sim.act() - ms
         if speed == 1:  # it keeps real time
-            until(lambda: sim.act() - ms >= (time.monotonic() - begin) * 1000 - 50)
+            until(lambda: sim.act() - ms >= (time.monotonic() - after) * 1000 - 50)
         else:  # what it missed is left out, but for 0.1 s, so it did not have to catch up before it answered
             assert passed < (since - begin - 2 + time.monotonic() - since + 0.2) * 1000 * speed
 

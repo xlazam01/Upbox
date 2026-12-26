@@ -42,7 +42,8 @@ constexpr int kMaxSpeed = 1000;
 class SimClock {
  public:
   void set_speed(int speed) { speed_ = speed; }
-  std::uint32_t now_ms() const { return static_cast<std::uint32_t>(ms_); }
+  std::uint32_t now_ms() const { return static_cast<std::uint32_t>(ms_); }  // as on the box, it starts again after 49.7 days
+  std::uint64_t total_ms() const { return ms_; }
 
   // The steps between two looks at the Host take kRound at most, however many are due (#498).
   void begin_round() {
@@ -111,7 +112,7 @@ class Input {
     if (mv < 10000 || mv > 15500) good_ = false;
     if (mv >= 10800 && mv <= 15000) good_ = true;
     if (good_ && !was_good) {
-      starting_ = seen_;
+      starting_ = true;  // so no loss is missed, also when the input was measured in it (#498)
       seen_ = true;
     }
   }
@@ -748,7 +749,7 @@ class Box {
       if (!number(w[1], 1, kMaxWaitMs, ms)) return false;
       clock.wait(ms);
     } else if (name == "time" && given == 0) {
-      std::printf("time %lu\n", static_cast<unsigned long>(clock.now_ms()));
+      std::printf("time %llu\n", static_cast<unsigned long long>(clock.total_ms()));
       std::fflush(stdout);
       clock.end_round();  // so what the Host sent before is taken before the next `time` is answered
     } else if (name == "eeprom" && given == 2 && w[2] == "bad") {
