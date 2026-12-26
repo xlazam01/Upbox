@@ -221,8 +221,7 @@ public sealed class SwitchTests : IDisposable
         Assert.Equal(
             [
                 "Host Output", "Power Output 2", "Power Output 3",
-                "Dew 1 (not in this version)", "Dew 2 (not in this version)",
-                "Dew 1 automatic (not in this version)", "Dew 2 automatic (not in this version)",
+                "Dew 1", "Dew 2", "Dew 1 automatic", "Dew 2 automatic",
                 "Input voltage", "Input current", "Input power",
                 "Host Output current", "Power Output 2 current", "Power Output 3 current",
                 "Dew 1 current", "Dew 2 current", "Dew Probe 1", "Dew Probe 2",
@@ -288,15 +287,10 @@ public sealed class SwitchTests : IDisposable
         ISwitchV3 device = Connected();
 
         fake.Answers[":33#"] = "S,1,0,5,0"; // also if a newer box reduces the dew heating
-        foreach (short id in new short[] { 3, 4, 5, 6, 19 })
-        {
-            Assert.Equal(0, device.GetSwitchValue(id));
-            Assert.False(device.GetSwitch(id));
-            Assert.Equal(0, device.MinSwitchValue(id));
-            Assert.Equal(1, device.MaxSwitchValue(id));
-            Assert.Equal(1, device.SwitchStep(id));
-            Assert.Contains("not in this version", device.GetSwitchDescription(id));
-        }
+        Assert.Equal(0, device.GetSwitchValue(19));
+        Assert.False(device.GetSwitch(19));
+        Assert.Equal((0, 1, 1), (device.MinSwitchValue(19), device.MaxSwitchValue(19), device.SwitchStep(19)));
+        Assert.Contains("not in this version", device.GetSwitchDescription(19));
     }
 
     private static void Reads(ISwitchV3 device, int first, params double[] values) =>
@@ -431,13 +425,13 @@ public sealed class SwitchTests : IDisposable
     }
 
     [Fact]
-    public void Only_the_outputs_can_be_written()
+    public void Only_the_outputs_and_the_dew_channels_can_be_written()
     {
         fake.Answers[":51,po.1.protect#"] = "0";
         ISwitchV3 device = Connected();
 
-        Assert.Equal([0, 1, 2], Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id)));
-        for (short i = 3; i < device.MaxSwitch; i++)
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6], Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id)));
+        for (short i = 7; i < device.MaxSwitch; i++)
         {
             short id = i;
             Assert.False(device.CanAsync(id));

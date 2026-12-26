@@ -4,7 +4,8 @@
 # exit code 1 if ConformU finds anything.
 #   powershell -ExecutionPolicy Bypass -File run-conformu.ps1 -Simulator <path of the simulator program>
 #   powershell -ExecutionPolicy Bypass -File run-conformu.ps1 -Box
-# -Box uses a real UpBox and SWITCHES its Power Outputs, except the protected ones. Disconnect what must not be switched.
+# -Box uses a real UpBox and SWITCHES its Power Outputs, except the protected ones, and HEATS its Dew Channels with up to
+# 100 %. Disconnect what must not be switched or heated.
 # -Register registers the driver of this checkout first, if another one or none is registered. Windows asks for
 # administrator rights.
 # -Devices Switch,... runs only these. -Fault 'short 2' sends the simulator a line of fw/sim/README.md, to see a run fail.
@@ -47,6 +48,8 @@ if ($profileStore.GetValue($switchId, 'SimulatorAddress', '', '')) { throw 'Simu
 $null = New-Item -ItemType Directory -Force $Reports
 $version = (Get-Item $ConformU).VersionInfo.ProductVersion -replace '\+.*'
 $sim = $null
+$dewLevels = 3, 4
+$heats = $false
 try {
     if ($Simulator) {
         $against = 'the UpBox simulator'
@@ -68,7 +71,10 @@ try {
                 Set-Property $switch 'Connected' $true
                 if ($switch.CanWrite(0)) { throw 'Power Output 1 is not protected, and it can be the supply of this PC. Set po.1.protect to 1 first' }
                 $switched = 0..($switch.MaxSwitch - 1) | Where-Object { $switch.CanWrite($_) } | ForEach-Object { $switch.GetSwitchName($_) }
-                Write-Output "ConformU switches these outputs on and off: $($switched -join ', ')"
+                # ConformU ends with the values from before, and a level from automatic mode would then stay on for ever.
+                if (3..6 | Where-Object { $switch.GetSwitchValue($_) -ne 0 }) { throw 'A Dew Channel is on. Switch both off first' }
+                $heats = $switch.CanWrite($dewLevels[0])
+                Write-Output "ConformU switches these on and off, and heats Dew Channels with up to 100 %: $($switched -join ', ')"
             }
             finally { Remove-Device $switch }
         }
@@ -98,6 +104,17 @@ try {
     }
 }
 finally {
+    if ($heats) {
+        # ConformU may have been stopped at 100 %
+        $switch = New-Object -ComObject $switchId
+        try {
+            Set-Property $switch 'Connected' $true
+            $dewLevels | ForEach-Object { $switch.SetSwitchValue($_, 0) }
+            Check 'both Dew Channels are off' (-not (3..6 | Where-Object { $switch.GetSwitchValue($_) -ne 0 }))
+        }
+        catch { Check "DEW CHANNELS MAY STILL HEAT, switch them off: $($_.Exception.Message)" $false }
+        finally { Remove-Device $switch }
+    }
     if ($sim) {
         $profileStore.DeleteValue($switchId, 'SimulatorAddress', '')
         if (-not $sim.HasExited) { $sim.Kill() }

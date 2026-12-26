@@ -35,20 +35,23 @@ The settings are read from the box at each connecting. All members other than th
 
 ### Switch
 
-One on/off switch per Power Output, and the readings of the box. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
+One on/off switch per Power Output, level and automatic mode of the Dew Channels, and the readings of the box. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
 
 | Number | Switch | Range | Access |
 |---|---|---|---|
 | 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected |
-| 3 to 6 | Kept for the Dew Channels ([#367](https://github.com/xlazam01/Upbox/issues/367)). ASCOM allows no gap, so they are listed as "... (not in this version)" and are always 0 | 0 to 1 | read |
+| 3, 4 | Level of Dew Channel 1, 2 | 0 to 100 %, step 1 % | write |
+| 5, 6 | Automatic mode of Dew Channel 1, 2 | 0 or 1 | write |
 | 7, 8, 9 | Input voltage, current, power | -1 to 50 V, 40 A, 2000 W, step 0.01 V, 0.01 A, 0.1 W | read |
 | 10, 11, 12 | Current of Power Output 1, 2, 3 | -1 to 40 A, step 0.01 A | read |
 | 13, 14 | Current of Dew Channel 1, 2 | -1 to 40 A, step 0.01 A | read |
 | 15, 16 | Dew Probe 1, 2 | -100 to 150 °C, step 0.1 °C | read |
 | 17 | Inside temperature: the air in the box | -100 to 150 °C, step 0.1 °C | read |
 | 18 | Latched faults: how many the box reports | -1 to 32 | read |
-| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. Listed like 3 to 6 | 0 to 1 | read |
+| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. ASCOM allows no gap, so it is listed as "... (not in this version)" and is always 0 | 0 to 1 | read |
 | 20, 21, 22 | Air temperature, humidity, dew point of the Ambient Sensor | -100 to 150 °C, -1 to 100 %, -100 to 150 °C, step 0.1 | read |
+
+NINA's *Set Switch Value* stores the place in the list of the writable switches, not the number. The Dew Channels come after the Power Outputs and are always writable, so they move no place. Changing the protection of a Power Output does: a stored "1" for an output can then go to a Dew Channel. Look through the sequences after such a change.
 
 **The readings** come from the polls of `:33#`, `:40#`, `:60#`, `:63#`, `:65#` and `:90#`, about once a second:
 
@@ -87,6 +90,32 @@ The members, for a Power Output if not said otherwise:
 - Switching it off clears the fault too, and the output stays off.
 - If the cause is still there, the output trips again: switching on then fails with an `InvalidOperationException` that gives the reason. The driver does not try again by itself. A sequence can therefore also switch into a short. An overload can trip later than the switching on ends: then the output reads off, with the reason in its description.
 - A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
+
+**Dew Channels.** The names are those of `dew.n.name`, or "Dew 1" and "Dew 2", and for the automatic mode the same with "automatic".
+
+| Write | What the box does |
+|---|---|
+| Level 1 to 100 | Heats with this level, and ends automatic mode. A value between two steps goes to the nearest |
+| Level 0 | Switches the channel off, also out of automatic mode and without 12 V. The manual level is 0 afterwards |
+| Automatic = 1 | Starts automatic mode, also without a Dew Probe or Ambient Sensor. The box then heats as described in [REQ-FW](../../docs/requirements/REQ-FW-firmware.md), without the Ambient Sensor with `dew.n.fallback` |
+| Automatic = 0 | Returns to the last manual level, whichever program set it. A channel that is off or in manual mode stays as it is. To switch off, write level 0 |
+| `SetSwitch(true)` on a level | 100 %, as ASCOM demands. NINA does not use it |
+
+- The box keeps the last manual level, and the driver never sends one of its own. So neither a pause nor the level of the control can become the manual level. If nobody has set one since the box got power, it is `dew.n.manual`, by default 0 %. It is that too after a restart of the box in automatic mode.
+- The driver sends nothing again after a restart or a loss of the connection. The switches then show what the box does.
+
+| Reading | When |
+|---|---|
+| The level that was set | in manual mode, also while the box pauses the heating for a moment, and also if `dew.n.max` allows less. NINA waits for the value that it has set, and would report an error otherwise. The Control App shows the applied level, and the log file has the limit |
+| The level that the box applies now | in automatic mode, in safe mode, and in manual mode until the driver has seen the level. In a pause it is 0 |
+| 0 | off, after a fault, without 12 V, or with firmware without Dew Channels |
+
+The automatic switch shows the mode, also without 12 V.
+
+- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. It watches for a short like a Power Output, see below.
+- A latched Dew Channel reads 0 in both switches, and their descriptions say why. Writing a level or automatic = 1 clears the fault and heats again, level 0 clears it and leaves the channel off. If the cause is still there, writing fails with the reason. In automatic mode at 0 % a short shows only later, when the channel heats: then it reads off.
+- Without 12 V, writing anything but level 0 or automatic = 0 on a channel that is not in automatic mode is an `InvalidOperationException`.
+- In safe mode the box allows no more than the level before the restart. If that is 0, writing a level fails after 5 s.
 
 **Switching on into a short.** A short can take 12 V away from the whole box, for up to 0.42 s at a time, before the box latches the output. That took up to 2.7 s on a small supply ([#469](https://github.com/xlazam01/Upbox/issues/469)). So switching on watches the output, while other programs and commands go on:
 
@@ -321,5 +350,7 @@ powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Box [-Register]
 The exit code is 1 if ConformU reports an error, an issue or a configuration alert, or does not get to the end of its test. A member that is slower than its target time is counted in the report and does not fail the run, as in ConformU itself.
 
 ConformU gets settings of its own, so what is chosen in its window does not count. Against the simulator it waits 0.5 s after switching instead of 3 s: the driver returns when the output has switched. With a real box it waits the 3 s.
+
+With `-Box`, ConformU also heats both Dew Channels with up to 100 %. Unplug the straps, or lay them where they can get warm. The script starts only while both channels are off, and switches them off at the end.
 
 A new device gets a line in the list at the top of the script.
