@@ -607,13 +607,19 @@ void test_state_when_the_hot_swap_controller_is_off() {
   };
   for (const Case& c : {Case{0, State::kNoPower}, {8998, State::kNoPower}, {9000, State::kVoltage},
                         {10000, State::kVoltage}, {10798, State::kVoltage}, {10800, State::kNoPower},
-                        {12000, State::kNoPower}, {14720, State::kNoPower}, {14722, State::kVoltage},
+                        {12000, State::kNoPower}, {14068, State::kNoPower}, {14070, State::kVoltage},
                         {16000, State::kVoltage}}) {
     Rig r;
     r.stage.mv = c.mv;
     r.stage.limits_ok = false;
     r.run(500);
     TEST_ASSERT_TRUE_MESSAGE(r.state() == c.state, std::to_string(c.mv).c_str());
+  }
+  for (const std::int32_t mv : {14070, 14720, 15000, 15500}) {  // it is on
+    Rig r;
+    r.stage.mv = mv;
+    r.run(500);
+    TEST_ASSERT_TRUE_MESSAGE(r.state() == State::kOn, std::to_string(mv).c_str());
   }
 }
 

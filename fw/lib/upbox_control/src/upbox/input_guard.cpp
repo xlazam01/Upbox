@@ -106,7 +106,7 @@ InputGuard::State InputGuard::state(bool powered) const {
   if (held_) return State::kVoltage;
   if (powered) return State::kOn;
   // The hot-swap controller is off by its own limits, before or without this guard.
-  const bool own = measured_ && mv_ >= kPresentMv && (mv_ < kLowBackMv || mv_ > kOwnHighMv);
+  const bool own = measured_ && mv_ >= kPresentMv && (mv_ < kLowBackMv || mv_ >= kOwnHighMv);
   return own ? State::kVoltage : State::kNoPower;
 }
 

@@ -61,8 +61,9 @@ class InputGuard {
   static constexpr std::int32_t kLowMv = 10000, kHighMv = 15500;
   static constexpr std::int32_t kLowBackMv = 10800, kHighBackMv = 15000;
   static constexpr std::uint32_t kOutsideMs = 2000, kInsideMs = 5000;
-  // The hot-swap controller's own limits can switch off up to here, depending on the box (REQ-IP, UV / OV thresholds).
-  static constexpr std::int32_t kOwnHighMv = 14720;
+  // After an over-voltage the hot-swap controller of some boxes stays off down to here (`ov_window()` in
+  // hw/calc/input_protection.py).
+  static constexpr std::int32_t kOwnHighMv = 14070;
   static constexpr std::uint32_t kGoneMs = 2000;      // without 12 V: the plug is out
   static constexpr std::uint32_t kUnknownMs = 10000;  // without a measurement: hold nothing off that nobody sees
 
