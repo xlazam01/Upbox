@@ -42,6 +42,7 @@ public sealed class DewSwitchTests : IDisposable
         }
 
         fake.Answers[":51,dew.1.name#"] = fake.Answers[":51,dew.2.name#"] = "";
+        fake.Answers[":51,dew.pwm_hz#"] = "10";
         fake.OnCommand = Answer;
         shared = new SharedBox(_ =>
         {
@@ -328,6 +329,30 @@ public sealed class DewSwitchTests : IDisposable
             Answer(command);
         };
         Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0));
+    }
+
+    /// <summary>Until the next on-time the box tells the current from before the command, and does not see the short yet.</summary>
+    [Theory]
+    [InlineData(1, Level1, 50)]
+    [InlineData(1, Automatic1, 0)]
+    [InlineData(1, Automatic1, 1)]
+    [InlineData(3, Level1, 50)]
+    [InlineData(10, Level1, 50)]
+    public void A_short_shows_only_with_the_next_pulse(int hz, short id, double value)
+    {
+        fake.Answers[":51,dew.pwm_hz#"] = hz.ToString();
+        (channels[0].Mode, channels[0].Manual) = (id == Automatic1 && value == 0 ? 2 : 1, 60);
+        long time = 0, sent = -1;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 10));
+        fake.OnCommand = command =>
+        {
+            Answer(command);
+            if (command.StartsWith(":66", StringComparison.Ordinal)) sent = Interlocked.Read(ref time);
+            if (command != ":65#" || sent < 0 || Interlocked.Read(ref time) - sent < 1000 / hz + 10) return;
+            (channels[0].Mode, channels[0].Latched) = (0, 3);
+            Answer(command);
+        };
+        Assert.Contains("short circuit", Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(id, value)).Message);
     }
 
     [Fact]
@@ -669,23 +694,18 @@ public sealed class DewSwitchTests : IDisposable
     {
         using var simulator = new Simulator();
         ISwitchV3 device = OfSimulator(simulator);
-        device.SetSwitchValue(Level1, 40);
-        device.SetSwitchValue(Automatic1, 1);
+        device.SetSwitchValue(Level1, 100); // always on, because a loss of 12 V in an off-time makes no pause
+        device.SetSwitchValue(Automatic1, 1); // goes on with 100 % for the first minute without a sensor
 
-        // A channel can miss a loss that is not near an on-time, so lose 12 V until the pause shows.
-        simulator.Tell("hold");
-        Eventually(() =>
-        {
-            simulator.Tell("12v 0\n12v 12000\n12v 12000\n12v 12000");
-            return Dew(device, 1).SequenceEqual(["1", "2", "0"]);
-        });
+        simulator.Tell("hold\n12v 0\n12v 12000"); // the pause lasts 200 ms of the box, whose time now stands still
+        Eventually(() => Dew(device, 1).SequenceEqual(["1", "2", "0"]));
         device.SetAsyncValue(Automatic1, 0);
         Eventually(() => Dew(device, 1).SequenceEqual(["1", "1", "0"]));
         Assert.False(device.StateChangeComplete(Automatic1)); // it waits for the heating
         simulator.Tell("hold off");
         Eventually(() => device.StateChangeComplete(Automatic1));
-        Assert.Equal("40", Dew(device, 1)[2]);
-        Assert.Equal(40, device.GetSwitchValue(Level1));
+        Assert.Equal("100", Dew(device, 1)[2]);
+        Assert.Equal(100, device.GetSwitchValue(Level1));
     }
 
     [SimulatorFact]
@@ -715,6 +735,21 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal("OK", device.CommandString(":66,1,2,60#", true));
         Assert.Contains("short circuit", Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0)).Message);
         Assert.Equal(["3", "0", "0"], Dew(device, 1));
+    }
+
+    /// <summary>The channel has heated before, so the box has a current from then.</summary>
+    [SimulatorFact]
+    public void At_1_Hz_a_short_in_the_simulator_fails()
+    {
+        using var simulator = new Simulator();
+        ISwitchV3 device = OfSimulator(simulator);
+        simulator.Tell("ambient 20 10\nprobe 1 30"); // nothing to heat in automatic mode
+        Assert.Equal("OK", device.CommandString(":52,dew.pwm_hz,1#", true));
+        device.SetSwitchValue(Level1, 40);
+        device.SetSwitchValue(Automatic1, 1);
+        Eventually(() => Dew(device, 1).SequenceEqual(["1", "2", "0"]));
+        simulator.Tell("dewshort 1");
+        Assert.Contains("short circuit", Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0)).Message);
     }
 
     /// <summary>From off, automatic mode begins at 0 %. Here it heats after a minute without a sensor, with dew.1.fallback.</summary>

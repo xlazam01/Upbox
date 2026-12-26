@@ -153,7 +153,7 @@ public sealed class SwitchTests : IDisposable
     {
         Connected().Connected = false;
 
-        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|40|60|63|65|90|51,po\.[1-4]\.(name|protect)|51,dew\.[12]\.name)#$", c));
+        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|40|60|63|65|90|51,po\.[1-4]\.(name|protect)|51,dew\.[12]\.name|51,dew\.pwm_hz)#$", c));
     }
 
     [Fact]
@@ -618,6 +618,89 @@ public sealed class SwitchTests : IDisposable
         }
 
         Assert.Equal(60, Switching.Length);
+    }
+
+    // ---------------------------------------------------------------- the order of the changes
+
+    /// <summary>A raw command waits with a thread and the switches without one. Both must be in one queue.</summary>
+    [Theory]
+    [InlineData(1, 1, ":61,2,0#")]
+    [InlineData(3, 40, ":66,1,0,0#")]
+    public void Off_never_passes_an_earlier_on_while_a_raw_command_waits(short id, double value, string off)
+    {
+        fake.Answers[":66,1,1,40#"] = fake.Answers[":66,1,0,0#"] = "OK";
+        fake.Answers[":65#"] = "D,2,1,1,40,1200,,0,0,0,0,"; // it reads on, so that "on" ends too
+        ISwitchV3 device = Connected(), other = Connected();
+        for (int i = 0; i < 50; i++)
+        {
+            int before = fake.Sent.Length;
+            shared.Turn.Wait();
+            Task raw = Task.Factory.StartNew(() => other.Action("UpBox:Raw", ":46#"), TaskCreationOptions.LongRunning);
+            Thread.Sleep(5); // it waits by now, or the test shows less
+            device.SetAsyncValue(id, value);
+            shared.Turn.Release();
+            device.SetAsyncValue(id, 0);
+            Eventually(() => device.StateChangeComplete(id));
+            raw.Wait();
+            Eventually(() => Sent().Length == 2);
+            Assert.Equal(off, Sent()[1]);
+
+            string[] Sent() => [.. fake.Sent.Skip(before).Where(c => c.StartsWith(":61", StringComparison.Ordinal) || c.StartsWith(":66", StringComparison.Ordinal))];
+        }
+    }
+
+    /// <summary>The box restarts during a poll. "On" is then not sent and tried again, while "off" waits.</summary>
+    [Fact]
+    public void Off_never_passes_an_on_that_is_repeated_after_a_restart()
+    {
+        ISwitchV3 device = Connected();
+        using var polled = new AutoResetEvent(false);
+        using var go = new AutoResetEvent(false);
+        int armed = 0;
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":60#" && Interlocked.Exchange(ref armed, 0) == 1)
+            {
+                fake.Restart();
+                polled.Set();
+                go.WaitOne(250);
+            }
+
+            switching(command);
+        };
+        for (int i = 0; i < 10; i++)
+        {
+            int before = Switching.Length;
+            armed = 1;
+            Assert.True(polled.WaitOne(5000));
+            device.SetAsync(1, true);
+            device.SetAsync(1, false);
+            go.Set();
+            Eventually(() => device.StateChangeComplete(1));
+            Eventually(() => Switching.Length == before + 2);
+            Assert.Equal([":61,2,1#", ":61,2,0#"], Switching.Skip(before));
+        }
+    }
+
+    [Fact]
+    public async Task The_turn_goes_round_in_the_order_of_coming()
+    {
+        var turn = new Turn();
+        var order = new List<int>();
+        turn.Wait();
+        Task[] all = [.. Enumerable.Range(0, 100).Select(Act)]; // each takes its place at once
+        turn.Release();
+        await Task.WhenAll(all);
+        Assert.Equal(Enumerable.Range(0, 100), order);
+
+        async Task Act(int i)
+        {
+            await turn.WaitAsync();
+            order.Add(i); // no lock: only one acts at a time
+            await Task.Yield();
+            turn.Release();
+        }
     }
 
     /// <summary>The first change goes on after the cancel. It must not clear the fault and switch on after the second one.</summary>

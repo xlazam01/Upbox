@@ -113,7 +113,7 @@ The members, for a Power Output if not said otherwise:
 
 The automatic switch shows the mode, also without 12 V.
 
-- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the driver has not seen the level and the channel stays at 0 %, it returns after 5 s without an error.
+- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. With `dew.pwm_hz` of 6 or less it is one period and 0.1 s, so 1.1 s at 1 Hz: the box tells the current from before until the next pulse, and only that one shows a short. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the driver has not seen the level and the channel stays at 0 %, it returns after 5 s without an error.
 - A latched Dew Channel reads 0 in both switches, and their descriptions say why. Writing a level or automatic = 1 clears the fault and heats again, level 0 clears it and leaves the channel off. If the cause is still there, writing fails with the reason. In automatic mode at 0 % a short shows only later, when the channel heats: then it reads off.
 - Without 12 V, writing anything but level 0 or automatic = 0 on a channel that is not in automatic mode is an `InvalidOperationException`.
 - A channel that does not heat steadily within 5 s is an error, and the setting stays. One reason is safe mode, in which the box allows no more than the level before the restart, also if that is 0. Another is a long pause.
@@ -228,13 +228,15 @@ A setting changed with `:52` works for all programs. The names and the protectio
 | `UpBox:SetSetting` | `key,value` | A result with `keyAtFault` instead of `answer`: the setting to correct, or null |
 | `UpBox:Raw` | one command | A result |
 | `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done, and leaves no Rig Profile load open. If the driver refuses one of them, it sends none and returns only that result |
-| `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected. **Ask the user first**: output 1 can be the supply of this computer |
+| `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected. It does not wait for its turn, see below. **Ask the user first**: output 1 can be the supply of this computer |
 
 - `UpBox:Snapshot` and `UpBox:Log` also work without connecting, and then open no port. The others throw `NotConnectedException` while the device or the box is not connected.
 - A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
 - **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If a sequence with `:54` ends without a successful `:55`, the driver drops the load with `:56#` before it lets them go on, and the settings that run now stay. This `:56#` is in the log, but not in the results. If it fails while the box is connected, the `message` of the last result says so, or its own result follows if all commands were done. So put the whole load into one sequence, and start again from `:54` after an error. `:58#` then still names the setting at fault, until the next `:52`.
 - A sequence also ends, with `NotSent`, when the box may have restarted after its `:54`. The load is gone then, and the next `:52` would change the settings that run now.
 - A single `:54` is refused, because nobody would close its load: `:52` and `UpBox:SetSetting` of every program would go into it, answer `OK` and change nothing.
+- **Order.** Raw commands, sequences, `UpBox:SetSetting` and writes to the switches go to the box in the order in which they came, each one as a whole. So switching an output or a Dew Channel waits for a `UpBox:RawSequence` of another program that is on its way: 3.7 s for one of 200 commands.
+- `UpBox:ForceOutputOff`, `UpBox:HaltAll` and `UpBox:ClearFaults` do not wait. What came earlier and still waits goes to the box after them: an output that was forced off goes on again if an "on" for it was waiting.
 - Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
 
 A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):

@@ -31,7 +31,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // after the first loss of 12 V, and the box can wait 100 ms after a clear before it switches the output on.
     private const int SteadyMs = 250;
 
-    // The same once 12 V was lost, which a short can do for 0.42 s at a time, with short losses before and after it.
+    // The time after the begin of an on-time in which a shorted strap surely latches.
+    private const int DewPulseMs = 100;
+
+    // The same as SteadyMs once 12 V was lost, which a short can do for 0.42 s at a time, with short losses before and after it.
     private const int SteadyAfterLossMs = 1000;
 
     // The slowest short on the bench latched after 2.7 s, on a 5 A power brick (#469).
@@ -289,17 +292,22 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     private async Task SwitchAsync(BoxSession session, int output, bool on)
     {
-        CommandResult result;
-        int identification;
-        do
+        int identification = 0;
+
+        // All in one turn, or an "off" that came later could get in before the last "on", and the output would stay on.
+        CommandResult result = await InTurn(async () =>
         {
-            // Read before, or a loss right after the command could be missed. If the box was identified again in between,
-            // the command was not sent. One that a loss has dropped stays an error.
-            identification = session.Identification;
-            // In turn, or an "off" could get between the clear and the "on" that follows it, and the output would stay on.
-            result = await InTurn(() => on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
-        }
-        while (on && result.Outcome == CommandOutcome.NotSent && !result.IsConnectionLost && session.Identification != identification);
+            CommandResult sent;
+            do
+            {
+                // Read before, or a loss right after the command could be missed. If the box was identified again in between,
+                // the command was not sent. One that a loss has dropped stays an error.
+                identification = session.Identification;
+                sent = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+            }
+            while (on && sent.Outcome == CommandOutcome.NotSent && !sent.IsConnectionLost && session.Identification != identification);
+            return sent;
+        }).ConfigureAwait(false);
 
         string name = "Power Output " + output, what = name + (on ? " on" : " off");
         Log.Write(what + ": " + (result.IsDone ? "OK" : result.Message));
@@ -328,9 +336,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// about it any more, also if the box is back before this method notices.</param>
     /// <param name="whatToDo">The advice after a fault.</param>
     /// <param name="read">Asks for the state now. No state: not known, or on but not to be counted as on yet.</param>
+    /// <param name="steadyMs">How long it has to stay on.</param>
     /// <param name="whyNotOn">Why there was no such state all the time, or null if that is good enough.</param>
     private async Task WatchSwitchedOn(BoxSession session, string what, int identification, string whatToDo,
-        Func<Task<(CommandResult Result, PowerOutputState? State)>> read, Func<string?>? whyNotOn = null)
+        Func<Task<(CommandResult Result, PowerOutputState? State)>> read, int steadyMs = SteadyMs, Func<string?>? whyNotOn = null)
     {
         await Task.Yield(); // SetAsync returns now, also if the answers come at once
         long began = clock();
@@ -361,7 +370,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                     break;
                 case PowerOutputState.On:
                     onSince ??= clock();
-                    if (asked - onSince >= (powerLost ? SteadyAfterLossMs : SteadyMs)) return;
+                    if (asked - onSince >= (powerLost ? Math.Max(SteadyAfterLossMs, steadyMs) : steadyMs)) return;
                     break;
                 default:
                     return; // another program has switched it off
@@ -447,6 +456,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
     /// <summary>Ends when the channel has heated for a while, see <see cref="WatchSwitchedOn"/>. Gives the last state.</summary>
     private async Task<DewChannel?> WatchDew(BoxSession session, int channel, int identification)
     {
+        // The box can still give the current from before the command, until the next on-time.
+        int steadyMs = Math.Max(SteadyMs, DewSettings.PeriodMs(session.Snapshot) + DewPulseMs);
         DewChannel? last = null;
         await WatchSwitchedOn(session, "Dew Channel " + channel, identification, ClearDew, async () =>
         {
@@ -455,7 +466,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
             // A pause shows as on with 0 %, and a short only with the first current. Automatic mode can want 0 %.
             bool counts = last is not { State: PowerOutputState.On } || (last.Duty > 0 ? last.Current != null : last.Mode == DewMode.Automatic);
             return (answer.Result, counts ? last?.State : null);
-        }, () => last == null ? NoState
+        }, steadyMs, () => last == null ? NoState
             : last.Duty > 0 || box.Dew.Manual(channel) is null or 0 ? null // a level that is not known can be 0
             : "it did not heat steadily within " + WatchMs / 1000 + " s. Its setting stays. Look at its state in the Control App.").ConfigureAwait(false);
         return last;

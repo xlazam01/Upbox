@@ -46,7 +46,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     public DewLevels Dew => dew;
 
     /// <summary>Held while the commands of one program must not mix with those of another.</summary>
-    public SemaphoreSlim Turn { get; } = new(1);
+    public Turn Turn { get; } = new();
 
     /// <summary>What went wrong last with each question of a program that has got no value, for the log file.</summary>
     public ConcurrentDictionary<string, string> FailedQuestions { get; } = new();
