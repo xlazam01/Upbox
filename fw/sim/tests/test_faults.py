@@ -309,17 +309,17 @@ def test_lines_for_later_issues_are_accepted_and_wrong_ones_are_not(start):
 @pytest.mark.parametrize("speed", [1, 10, 1000])
 def test_the_box_runs_at_its_speed(start, speed):
     """Never faster, and as fast in at least one look: a busy PC can only delay it. At 1000 a PC may be too slow."""
-    begin = time.monotonic()
+    begin = time.perf_counter()  # monotonic() goes in steps of 15.6 ms on Windows: the box would look too fast
     sim = start("--speed", speed)
-    since, ms = time.monotonic(), sim.act()
+    since, ms = time.perf_counter(), sim.act()
     give_up = since + 60
     while True:
         time.sleep(0.5)
-        before, now = time.monotonic(), sim.act()
-        assert now <= (time.monotonic() - begin) * 1000 * speed
+        before, now = time.perf_counter(), sim.act()
+        assert now <= (time.perf_counter() - begin) * 1000 * speed
         if speed == 1000 or now - ms >= (before - since) * 1000 * speed * 0.8 - 100:
             break
-        since, ms = time.monotonic(), sim.act()
+        since, ms = time.perf_counter(), sim.act()
         assert since < give_up, "too slow"
 
 
