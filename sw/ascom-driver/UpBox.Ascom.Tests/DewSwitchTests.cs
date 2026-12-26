@@ -141,7 +141,8 @@ public sealed class DewSwitchTests : IDisposable
             Assert.True(device.CanWrite(id) && device.CanAsync(id) && device.StateChangeComplete(id));
             Assert.Contains("Dew Channel " + (id % 2 == 1 ? 1 : 2) + ":", device.GetSwitchDescription(id));
             Assert.Throws<MethodNotImplementedException>(() => device.SetSwitchName(id, "x"));
-            Assert.Throws<MethodNotImplementedException>(() => device.CancelAsync(id));
+            device.CancelAsync(id); // nothing is running
+            Assert.True(device.StateChangeComplete(id));
         }
 
         Assert.Contains("in %", device.GetSwitchDescription(Level1));
@@ -213,6 +214,46 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal(100, device.GetSwitchValue(Level1));
         device.SetSwitch(Level1, false);
         Assert.Equal(0, device.GetSwitchValue(Level1));
+    }
+
+    // ---------------------------------------------------------------- canceling
+
+    [Fact]
+    public void After_a_cancel_the_channel_heats_and_the_next_change_counts()
+    {
+        channels[0].Paused = true; // so that the first change waits
+        ISwitchV3 device = Connected();
+        device.SetAsyncValue(Level1, 40);
+        Assert.False(device.StateChangeComplete(Level1));
+        device.CancelAsync(Level1);
+        Assert.Throws<ASCOM.OperationCancelledException>(() => device.StateChangeComplete(Level1));
+        Eventually(() => device.GetSwitchValue(Level1) == 40);
+
+        device.SetAsyncValue(Level1, 70);
+        Assert.False(device.StateChangeComplete(Level1));
+        channels[0].Paused = false;
+        Eventually(() => device.StateChangeComplete(Level1));
+        Assert.Equal((70, 70), (device.GetSwitchValue(Level1), channels[0].Duty));
+        Assert.Equal([":66,1,1,40#", ":66,1,1,70#"], Commands);
+    }
+
+    /// <summary>The first change goes on after the cancel, and here clears a fault. The second one must still be the last.</summary>
+    [Theory]
+    [InlineData(Level1, 40)]
+    [InlineData(Automatic1, 1)]
+    public void Level_0_right_after_a_canceled_change_stays_off(short id, double value)
+    {
+        ISwitchV3 device = Connected();
+        for (int i = 0; i < 20; i++)
+        {
+            channels[0].Latched = 3;
+            device.SetAsyncValue(id, value);
+            device.CancelAsync(id);
+            device.SetAsyncValue(Level1, 0);
+            Eventually(() => device.StateChangeComplete(Level1));
+            Assert.Equal((0, 0), (channels[0].Mode, channels[0].Latched));
+            Assert.Equal(":66,1,0,0#", Commands.Last());
+        }
     }
 
     // ---------------------------------------------------------------- the manual level

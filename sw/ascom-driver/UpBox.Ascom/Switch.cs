@@ -240,11 +240,18 @@ public sealed class Switch : DeviceBase, ISwitchV3
         return true;
     }
 
-    /// <summary>A command on its way to the box cannot be called back.</summary>
+    /// <summary>
+    /// Ends the waiting, not the change: the box still carries out what it was told. The log file has its end. Without a
+    /// change that is running, also for a read-only switch, it does nothing, as ASCOM demands.
+    /// </summary>
     public void CancelAsync(short id)
     {
         Checked(id);
-        throw new MethodNotImplementedException(nameof(CancelAsync));
+        lock (changes)
+        {
+            if (changes.TryGetValue(id, out Task change) && !change.IsCompleted) changes[id] = Task.FromException(new OperationCancelledException(
+                "The waiting for the change of switch " + id + " was canceled. The box still carries out what it was told."));
+        }
     }
 
     private bool IsComplete(short id)
@@ -289,7 +296,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
             // Read before, or a loss right after the command could be missed. If the box was identified again in between,
             // the command was not sent. One that a loss has dropped stays an error.
             identification = session.Identification;
-            result = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+            // In turn, or an "off" could get between the clear and the "on" that follows it, and the output would stay on.
+            result = await InTurn(() => on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
         }
         while (on && result.Outcome == CommandOutcome.NotSent && !result.IsConnectionLost && session.Identification != identification);
 

@@ -80,7 +80,8 @@ The members, for a Power Output if not said otherwise:
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `DeviceState` | State and value of all switches, and `TimeStamp`, the local time of the last answer to `:60#` |
-| `CancelAsync`, `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
+| `CancelAsync` | ends the waiting for an asynchronous change, not the change: the box still carries out what it was told, and the switch shows what the box does. `StateChangeComplete` then throws `OperationCancelledException` until the next asynchronous change of this switch. If no change is running, or the switch is read-only, `CancelAsync` does nothing |
+| `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:

@@ -439,9 +439,10 @@ public sealed class SwitchTests : IDisposable
             Action[] calls =
             [
                 () => device.SetSwitch(id, true), () => device.SetSwitchValue(id, 0), () => device.SetSwitchName(id, "x"),
-                () => device.SetAsync(id, false), () => device.SetAsyncValue(id, 0), () => device.CancelAsync(id),
+                () => device.SetAsync(id, false), () => device.SetAsyncValue(id, 0),
             ];
             Assert.All(calls, call => Assert.Throws<MethodNotImplementedException>(call));
+            device.CancelAsync(id); // ASCOM does not allow an error here
             Assert.True(device.StateChangeComplete(id));
         }
 
@@ -540,7 +541,109 @@ public sealed class SwitchTests : IDisposable
         device.SetAsyncValue(1, 0);
         Eventually(() => device.StateChangeComplete(1));
         Assert.False(device.GetSwitch(1));
-        Assert.Throws<MethodNotImplementedException>(() => device.CancelAsync(1));
+        device.CancelAsync(1); // too late, so it changes nothing
+        Assert.True(device.StateChangeComplete(1));
+    }
+
+    // ---------------------------------------------------------------- canceling
+
+    /// <summary>Decision 11 of #367: canceling ends the waiting, not the change.</summary>
+    [Theory]
+    [InlineData("OK", true)]
+    [InlineData("ERR,19", false)] // the program does not hear of an error any more
+    public void After_a_cancel_the_box_still_does_what_it_was_told(string answer, bool isOn)
+    {
+        fake.Answers[":61,2,1#"] = answer;
+        ISwitchV3 device = Connected();
+        using var hold = new ManualResetEventSlim();
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":61,2,1#") hold.Wait(250);
+            switching(command);
+        };
+
+        device.SetAsync(1, true);
+        device.CancelAsync(1);
+        AssertCanceled(device);
+        device.CancelAsync(1); // again: nothing is running
+        hold.Set();
+        Eventually(() => Switching.Length == 1 && device.GetSwitch(1) == isOn);
+        int asked = fake.Sent.Count(c => c == ":60#");
+        Eventually(() => fake.Sent.Count(c => c == ":60#") > asked + 5); // the change has ended by now
+        AssertCanceled(device);
+        Assert.Equal(isOn, device.GetSwitch(1));
+        Assert.True(device.StateChangeComplete(2)); // another switch
+        Assert.Contains(((System.Collections.IEnumerable)device.DeviceState).Cast<IStateValue>(), v => v.Name == "StateChangeComplete1" && (bool)v.Value);
+
+        fake.Answers[":61,2,0#"] = "OK";
+        device.SetAsync(1, false);
+        Eventually(() => device.StateChangeComplete(1));
+        Assert.False(device.GetSwitch(1));
+    }
+
+    private static void AssertCanceled(ISwitchV3 device)
+    {
+        for (int i = 0; i < 2; i++) Assert.Throws<ASCOM.OperationCancelledException>(() => device.StateChangeComplete(1));
+    }
+
+    [Fact]
+    public void A_cancel_after_the_end_keeps_the_error_of_the_change()
+    {
+        fake.Answers[":61,2,1#"] = "ERR,19";
+        ISwitchV3 device = Connected();
+        device.SetAsync(1, true);
+        Eventually(() => Record.Exception(() => device.StateChangeComplete(1)) is ASCOM.InvalidOperationException);
+        device.CancelAsync(1);
+        Assert.Throws<ASCOM.InvalidOperationException>(() => device.StateChangeComplete(1));
+    }
+
+    /// <summary>The cancel comes at the moment in which the change ends, a little earlier or later each time.</summary>
+    [Fact]
+    public void A_cancel_that_meets_the_end_gives_one_of_both_and_it_stays()
+    {
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 200)); // switching on ends after a few readings
+        for (int i = 0; i < 60; i++)
+        {
+            bool on = i % 2 == 0;
+            int before = fake.Sent.Length;
+            device.SetAsync(1, on);
+            if (i % 3 != 0) SpinWait.SpinUntil(() => fake.Sent.Length > before + i % 5, 100);
+            device.CancelAsync(1);
+            Exception? first = Record.Exception(() => Assert.True(device.StateChangeComplete(1)));
+            Assert.True(first is null or ASCOM.OperationCancelledException, first?.ToString());
+            Eventually(() => device.GetSwitch(1) == on); // the box did it in any case
+            Assert.Equal(first?.GetType(), Record.Exception(() => device.StateChangeComplete(1))?.GetType());
+        }
+
+        Assert.Equal(60, Switching.Length);
+    }
+
+    /// <summary>The first change goes on after the cancel. It must not clear the fault and switch on after the second one.</summary>
+    [Fact]
+    public void Off_right_after_a_canceled_on_stays_off()
+    {
+        ISwitchV3 device = Connected();
+        bool latched = false;
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":62,2#") (latched, fake.Answers[command]) = (false, "OK");
+            fake.Answers[":61,2,1#"] = latched ? "ERR,21" : "OK";
+            fake.Answers[":33#"] = "S,1,0,1," + (latched ? "2" : "0");
+            switching(command);
+        };
+        for (int i = 0; i < 20; i++)
+        {
+            latched = true;
+            device.SetAsync(1, true);
+            device.CancelAsync(1);
+            device.SetAsync(1, false);
+            Eventually(() => device.StateChangeComplete(1)); // of the second one
+            Assert.Equal(":61,2,0#", Switching.Last());
+            Assert.False(device.GetSwitch(1));
+        }
     }
 
     [Theory]
