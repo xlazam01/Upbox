@@ -588,6 +588,21 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal(["1", "1", "25"], Dew(device, 2));
     }
 
+    /// <summary>From off, automatic mode begins at 0 %. Here it heats after a minute without a sensor, with dew.1.fallback.</summary>
+    [SimulatorFact]
+    public void A_short_in_automatic_mode_shows_when_the_channel_heats()
+    {
+        using var simulator = new Simulator("--port 0 --speed 20");
+        ISwitchV3 device = OfSimulator(simulator);
+        simulator.Tell("dewshort 1");
+        device.SetSwitchValue(Automatic1, 1);
+
+        Eventually(() => device.GetSwitchValue(Automatic1) == 0);
+        Assert.Equal(0, device.GetSwitchValue(Level1));
+        Assert.Contains("short circuit", device.GetSwitchDescription(Automatic1));
+        Assert.Contains("short circuit", device.GetSwitchDescription(Level1));
+    }
+
     [SimulatorFact]
     public void The_limit_and_the_level_after_a_restart_in_the_simulator()
     {
