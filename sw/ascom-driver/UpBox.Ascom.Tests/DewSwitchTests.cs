@@ -224,7 +224,8 @@ public sealed class DewSwitchTests : IDisposable
     public void Automatic_off_returns_to_the_level_that_the_box_kept(bool isPaused)
     {
         (channels[0].Mode, channels[0].Manual, channels[0].Paused) = (2, 45, isPaused); // the driver has never seen the 45
-        ISwitchV3 device = Connected();
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 50));
         Assert.Equal(isPaused ? 0 : 35, device.GetSwitchValue(Level1));
 
         device.SetSwitchValue(Automatic1, 0);
@@ -251,11 +252,85 @@ public sealed class DewSwitchTests : IDisposable
     [Fact]
     public void After_0_percent_automatic_off_heats_with_nothing()
     {
-        ISwitchV3 device = Connected();
+        long time = 0;
+        ISwitchV3 device = Connected(() => time >= 0 ? Interlocked.Add(ref time, 50) : throw new Xunit.Sdk.XunitException("It waits for the heating"));
         foreach (double level in new[] { 70, 0 }) device.SetSwitchValue(Level1, level);
         device.SetSwitchValue(Automatic1, 1);
+        time = long.MinValue; // the clock now fails the test
         device.SetSwitchValue(Automatic1, 0);
         Assert.Equal((0, 0, 0), (channels[0].Duty, device.GetSwitchValue(Level1), device.GetSwitchValue(Automatic1)));
+    }
+
+    /// <summary>The channel begins to heat with the manual level, so a short shows now.</summary>
+    [Fact]
+    public void Automatic_off_into_a_short_fails_with_the_reason()
+    {
+        channels[0].Automatic = 0; // as from off
+        ISwitchV3 device = Connected();
+        device.Action("UpBox:Raw", ":66,1,2,60#");
+        channels[0].Shorted = true;
+        Assert.Contains("short circuit", Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0)).Message);
+        Assert.Equal((0, 0), (device.GetSwitchValue(Level1), device.GetSwitchValue(Automatic1)));
+        Assert.Equal([":66,1,2,60#", ":66,1,1#"], Commands);
+    }
+
+    /// <summary>The latch comes some time after the command, as on the bench.</summary>
+    [Fact]
+    public void Automatic_off_waits_until_the_channel_has_heated()
+    {
+        (channels[0].Mode, channels[0].Manual) = (2, 60);
+        ISwitchV3 device = Connected();
+        int readings = 0;
+        fake.OnCommand = command =>
+        {
+            if (command == ":65#" && Commands.Length > 0 && ++readings == 3) (channels[0].Mode, channels[0].Latched) = (0, 3);
+            Answer(command);
+        };
+        Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0));
+    }
+
+    [Fact]
+    public void Automatic_off_fails_if_the_known_level_does_not_heat()
+    {
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 50));
+        device.SetSwitchValue(Level1, 40);
+        device.SetSwitchValue(Automatic1, 1);
+        channels[0].Paused = true;
+        string message = Assert.Throws<DriverException>(() => device.SetSwitchValue(Automatic1, 0)).Message;
+        Assert.Contains("did not heat steadily within 5 s", message);
+        Assert.DoesNotContain("safe mode", message); // the driver does not know the cause
+    }
+
+    /// <summary>The driver learns of a restart only from the answer to its next command.</summary>
+    [Fact]
+    public void Automatic_off_right_after_a_restart_looks_at_the_mode_again()
+    {
+        (channels[0].Mode, channels[0].Manual) = (2, 60);
+        ISwitchV3 device = Connected();
+        for (int i = 0; i < 10; i++)
+        {
+            channels[0].Mode = 2;
+            fake.Restart();
+            device.SetSwitchValue(Automatic1, 0);
+            Assert.Equal(1, channels[0].Mode);
+        }
+    }
+
+    [Fact]
+    public void Automatic_off_says_that_nothing_was_changed_if_the_mode_is_not_known()
+    {
+        (channels[0].Mode, channels[0].Manual) = (2, 60);
+        ISwitchV3 device = Connected();
+        fake.OnCommand = command =>
+        {
+            Answer(command);
+            if (command == ":65#") fake.Answers[command] = null;
+        };
+        string message = Assert.ThrowsAny<DriverException>(() => device.SetSwitchValue(Automatic1, 0)).Message;
+        Assert.Contains("Nothing was changed", message);
+        Assert.DoesNotContain("carried out", message);
+        Assert.Empty(Commands);
     }
 
     /// <summary>The box would switch on a channel that is off, with a level from long ago.</summary>
@@ -417,7 +492,7 @@ public sealed class DewSwitchTests : IDisposable
         channels[0].Max = 0;
         long time = 0;
         ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 50));
-        Assert.Contains("safe mode", Assert.Throws<DriverException>(() => device.SetSwitchValue(Level1, 80)).Message);
+        Assert.Contains("did not heat steadily within 5 s", Assert.Throws<DriverException>(() => device.SetSwitchValue(Level1, 80)).Message);
         Assert.Equal(0, device.GetSwitchValue(Level1));
     }
 
@@ -563,11 +638,13 @@ public sealed class DewSwitchTests : IDisposable
             simulator.Tell("12v 0\n12v 12000\n12v 12000\n12v 12000");
             return Dew(device, 1).SequenceEqual(["1", "2", "0"]);
         });
-        device.SetSwitchValue(Automatic1, 0);
-        Assert.Equal(["1", "1", "0"], Dew(device, 1));
-        Assert.Equal(40, device.GetSwitchValue(Level1));
+        device.SetAsyncValue(Automatic1, 0);
+        Eventually(() => Dew(device, 1).SequenceEqual(["1", "1", "0"]));
+        Assert.False(device.StateChangeComplete(Automatic1)); // it waits for the heating
         simulator.Tell("hold off");
-        Eventually(() => Dew(device, 1)[2] == "40");
+        Eventually(() => device.StateChangeComplete(Automatic1));
+        Assert.Equal("40", Dew(device, 1)[2]);
+        Assert.Equal(40, device.GetSwitchValue(Level1));
     }
 
     [SimulatorFact]
@@ -586,6 +663,17 @@ public sealed class DewSwitchTests : IDisposable
         device.SetSwitchValue(Level1, 40);
         Assert.Equal(["1", "1", "40"], Dew(device, 1));
         Assert.Equal(["1", "1", "25"], Dew(device, 2));
+    }
+
+    [SimulatorFact]
+    public void Automatic_off_into_a_short_in_the_simulator_fails()
+    {
+        using var simulator = new Simulator();
+        ISwitchV3 device = OfSimulator(simulator);
+        simulator.Tell("dewshort 1");
+        Assert.Equal("OK", device.CommandString(":66,1,2,60#", true));
+        Assert.Contains("short circuit", Assert.Throws<ASCOM.InvalidOperationException>(() => device.SetSwitchValue(Automatic1, 0)).Message);
+        Assert.Equal(["3", "0", "0"], Dew(device, 1));
     }
 
     /// <summary>From off, automatic mode begins at 0 %. Here it heats after a minute without a sensor, with dew.1.fallback.</summary>

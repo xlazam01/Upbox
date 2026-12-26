@@ -44,7 +44,13 @@ internal sealed class DewLevels
     public int Level(int channel, DewChannel now, bool isSafeMode)
     {
         if (now is not { State: PowerOutputState.On, Mode: DewMode.Manual } || isSafeMode) return now.Duty;
-        lock (known) return known.TryGetValue(channel, out int level) ? level : now.Duty;
+        return Manual(channel) ?? now.Duty;
+    }
+
+    /// <summary>The manual level, or null while the driver has not seen it.</summary>
+    public int? Manual(int channel)
+    {
+        lock (known) return known.TryGetValue(channel, out int level) ? level : null;
     }
 
     /// <summary>A channel that heats in manual mode has at least the level that it applies.</summary>

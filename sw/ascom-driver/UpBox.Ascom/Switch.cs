@@ -40,6 +40,8 @@ public sealed class Switch : DeviceBase, ISwitchV3
     private const string ClearBySwitching = "Remove the cause, then switch it on again, which clears the fault.";
     private const string ClearDew = "Remove the cause, then set its level or automatic mode again, which clears the fault.";
 
+    private const string NoState = "the box does not tell its state. Read it before you switch again.";
+
     private readonly Dictionary<int, Task> changes = []; // the last asynchronous one of each switch; also its lock
 
     private readonly SharedBox box;
@@ -359,7 +361,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         }
 
         string? why = powerLost ? "12 V is not steady. Check it for a short circuit, and the 12 V supply. It stays switched on, and has power whenever 12 V is there."
-            : whyNotOn == null ? "the box does not tell its state. Read it before you switch again." : whyNotOn();
+            : whyNotOn == null ? NoState : whyNotOn();
         if (why == null) return;
         string problem = what + " was switched on, but " + why;
         Log.Write(problem);
@@ -430,6 +432,13 @@ public sealed class Switch : DeviceBase, ISwitchV3
         }
 
         Log.Write("Dew Channel " + channel + " " + what + ": OK");
+        DewChannel? last = await WatchDew(session, channel, identification).ConfigureAwait(false);
+        if (last is { Mode: DewMode.Manual } && last.Duty < percent) Log.Write("Dew Channel " + channel + ": the box limits it to " + last.Duty + " %");
+    }
+
+    /// <summary>Ends when the channel has heated for a while, see <see cref="WatchSwitchedOn"/>. Gives the last state.</summary>
+    private async Task<DewChannel?> WatchDew(BoxSession session, int channel, int identification)
+    {
         DewChannel? last = null;
         await WatchSwitchedOn(session, "Dew Channel " + channel, identification, ClearDew, async () =>
         {
@@ -438,25 +447,39 @@ public sealed class Switch : DeviceBase, ISwitchV3
             // A pause shows as on with 0 %, and a short only with the first current. Automatic mode can want 0 %.
             bool counts = last is not { State: PowerOutputState.On } || (last.Duty > 0 ? last.Current != null : last.Mode == DewMode.Automatic);
             return (answer.Result, counts ? last?.State : null);
-        }, () => last is { State: PowerOutputState.On, Duty: > 0 } ? null
-            : "it does not heat. In safe mode the box allows no more than the level that it had before. Look at its state in the Control App.").ConfigureAwait(false);
-        if (last is { Mode: DewMode.Manual } && last.Duty < percent) Log.Write("Dew Channel " + channel + ": the box limits it to " + last.Duty + " %");
+        }, () => last == null ? NoState
+            : last.Duty > 0 || box.Dew.Manual(channel) is null or 0 ? null // a level that is not known can be 0
+            : "it did not heat steadily within " + WatchMs / 1000 + " s. Its setting stays. Look at its state in the Control App.").ConfigureAwait(false);
+        return last;
     }
 
     /// <summary>
     /// Returns to the manual level that the box has kept, whoever set it. A channel that is not in automatic mode stays as
-    /// it is: the command would switch on one that is off.
+    /// it is: the command would switch on one that is off. The channel can heat then, so this waits as for a level.
     /// </summary>
     private async Task EndAutomaticAsync(BoxSession session, int channel)
     {
+        int identification = 0;
+        bool isSent = false;
         CommandResult result = await InTurn(async () =>
         {
-            int identification = session.Identification; // after a restart the mode can be another one
-            Answer<DewChannels> now = await ReadDewAsync(session, identification).ConfigureAwait(false);
-            return Get(now.Value, channel) is { Mode: DewMode.Automatic }
-                ? await session.ExecuteAsync(DewCommands.Set(channel, DewMode.Manual), null, identification).ConfigureAwait(false) : now.Result;
+            while (true)
+            {
+                identification = session.Identification; // after a restart the mode can be another one
+                Answer<DewChannels> now = await ReadDewAsync(session, identification).ConfigureAwait(false);
+                CommandResult answer = now.Result;
+                if (Get(now.Value, channel) is { Mode: DewMode.Automatic })
+                {
+                    answer = await session.ExecuteAsync(DewCommands.Set(channel, DewMode.Manual), null, identification).ConfigureAwait(false);
+                    isSent = answer.Outcome != CommandOutcome.NotSent;
+                }
+
+                if (isSent || answer.IsDone || answer.IsConnectionLost || session.Identification == identification)
+                    return isSent || answer.Outcome != CommandOutcome.Unknown ? answer : answer with { Message = "The box did not tell the mode. Nothing was changed." };
+            }
         }).ConfigureAwait(false);
         await FinishDew(session, channel, "automatic mode off", result).ConfigureAwait(false);
+        if (isSent && box.Dew.Manual(channel) != 0) await WatchDew(session, channel, identification).ConfigureAwait(false);
     }
 
     /// <summary>Reads the new state into the snapshot, and throws if the command was not done.</summary>

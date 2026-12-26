@@ -108,6 +108,25 @@ public sealed class ConformUScriptTests : IDisposable
             empty => Assert.StartsWith(none, empty), blank => Assert.StartsWith(none, blank));
     }
 
+    /// <summary>What run-conformu.ps1 does at its end, with a script object in place of the driver. Channel 1 refuses the first writes.</summary>
+    [Theory]
+    [InlineData(0, "done", "3 4")]
+    [InlineData(2, "done", "3 3 3 4")]
+    [InlineData(99, "Dew Channel 1: no answer|done", "3 3 3 4")]
+    public void Each_Dew_Channel_is_switched_off_also_if_the_other_one_fails(int failures, string output, string writes) => Assert.Equal(
+        [.. output.Split('|'), writes],
+        Lines(PowerShell($"$levels = @{{ 3 = 100; 4 = 100 }}; $failures = {failures}; $writes = @(); $switch = New-Object psobject; " +
+            "$switch | Add-Member ScriptMethod SetSwitchValue { param($id, $value) $script:writes += $id; " +
+            "if ($id -eq 3 -and $script:failures-- -gt 0) { throw 'no answer' }; $script:levels[$id] = $value }; " +
+            "$switch | Add-Member ScriptMethod GetSwitchValue { param($id) if ($id -lt 5) { $script:levels[$id] } else { 0 } }; " +
+            "(Stop-DewChannel $switch (3, 4) 3 1) -replace '(: ).*(no answer).*', '$1$2'; 'done'; $writes -join ' '")));
+
+    [Fact]
+    public void A_Dew_Channel_that_stays_on_is_named() => Assert.Equal(
+        ["Dew Channel 1: it is still on", "Dew Channel 2: it is still on"],
+        Lines(PowerShell("$switch = New-Object psobject; $switch | Add-Member ScriptMethod SetSwitchValue { }; " +
+            "$switch | Add-Member ScriptMethod GetSwitchValue { param($id) if ($id -in 3, 6) { 1 } else { 0 } }; Stop-DewChannel $switch (3, 4) 2 1")));
+
     [SimulatorFact]
     public void A_fault_that_the_simulator_does_not_take_fails_the_run() => Assert.Equal(
         ["taken", "taken", "refused 'shrt 2'", "refused 'short 9'", "refused ' '"],

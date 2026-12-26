@@ -106,14 +106,16 @@ try {
 finally {
     if ($heats) {
         # ConformU may have been stopped at 100 %
-        $switch = New-Object -ComObject $switchId
-        try {
+        $switch = $null
+        $on = try {
+            $switch = New-Object -ComObject $switchId
             Set-Property $switch 'Connected' $true
-            $dewLevels | ForEach-Object { $switch.SetSwitchValue($_, 0) }
-            Check 'both Dew Channels are off' (-not (3..6 | Where-Object { $switch.GetSwitchValue($_) -ne 0 }))
+            Stop-DewChannel $switch $dewLevels
         }
-        catch { Check "DEW CHANNELS MAY STILL HEAT, switch them off: $($_.Exception.Message)" $false }
-        finally { Remove-Device $switch }
+        catch { "Dew Channel 1 and 2: $($_.Exception.Message)" }
+        finally { if ($switch) { Remove-Device $switch } }
+        if ($on) { Check "THESE MAY STILL HEAT, switch them off: $($on -join ' ')" $false }
+        else { Check 'both Dew Channels are off' $true }
     }
     if ($sim) {
         $profileStore.DeleteValue($switchId, 'SimulatorAddress', '')

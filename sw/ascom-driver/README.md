@@ -112,10 +112,10 @@ The members, for a Power Output if not said otherwise:
 
 The automatic switch shows the mode, also without 12 V.
 
-- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. It watches for a short like a Power Output, see below.
+- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the driver has not seen the level and the channel stays at 0 %, it returns after 5 s without an error.
 - A latched Dew Channel reads 0 in both switches, and their descriptions say why. Writing a level or automatic = 1 clears the fault and heats again, level 0 clears it and leaves the channel off. If the cause is still there, writing fails with the reason. In automatic mode at 0 % a short shows only later, when the channel heats: then it reads off.
 - Without 12 V, writing anything but level 0 or automatic = 0 on a channel that is not in automatic mode is an `InvalidOperationException`.
-- In safe mode the box allows no more than the level before the restart. If that is 0, writing a level fails after 5 s.
+- A channel that does not heat steadily within 5 s is an error, and the setting stays. One reason is safe mode, in which the box allows no more than the level before the restart, also if that is 0. Another is a long pause.
 
 **Switching on into a short.** A short can take 12 V away from the whole box, for up to 0.42 s at a time, before the box latches the output. That took up to 2.7 s on a small supply ([#469](https://github.com/xlazam01/Upbox/issues/469)). So switching on watches the output, while other programs and commands go on:
 
@@ -332,7 +332,7 @@ With the driver registered:
 
 ### ConformU
 
-`tools/run-conformu.ps1` runs [ConformU](https://github.com/ASCOMInitiative/ConformU) for every device that works and stores one report per device in `conformance/`, `ConformU-<date>-<device>-<simulator or box>.txt`. It needs the ASCOM Platform 7 and ConformU, and takes about half a minute per device against the simulator.
+`tools/run-conformu.ps1` runs [ConformU](https://github.com/ASCOMInitiative/ConformU) for every device that works and stores one report per device in `conformance/`, `ConformU-<date>-<device>-<simulator or box>.txt`. It needs the ASCOM Platform 7 and ConformU, and takes about half a minute per device against the simulator, about two minutes for the Switch device. With a real box the Switch device takes about 10 minutes, and up to 15 if the heating is slow to become steady.
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Simulator <program> [-Register]
@@ -351,6 +351,6 @@ The exit code is 1 if ConformU reports an error, an issue or a configuration ale
 
 ConformU gets settings of its own, so what is chosen in its window does not count. Against the simulator it waits 0.5 s after switching instead of 3 s: the driver returns when the output has switched. With a real box it waits the 3 s.
 
-With `-Box`, ConformU also heats both Dew Channels with up to 100 %. Unplug the straps, or lay them where they can get warm. The script starts only while both channels are off, and switches them off at the end.
+With `-Box`, ConformU also heats both Dew Channels with up to 100 %. Unplug the straps, or lay them where they can get warm. The script starts only while both channels are off, and switches them off at the end, each one by itself and up to five times. It fails and names the channels that may still heat.
 
 A new device gets a line in the list at the top of the script.
