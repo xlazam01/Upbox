@@ -35,6 +35,7 @@ struct MeasuredInput : InputPort {
   SupplyReader reader{ina};
   bool measured = true;
   bool input(InputSample& s) const override { return measured && reader.sample(s); }
+  bool shunt(ShuntReading& r) const override { return measured && reader.shunt(r); }
   bool inside_air(std::int32_t&) const override { return false; }
 };
 

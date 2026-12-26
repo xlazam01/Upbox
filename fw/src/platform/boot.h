@@ -28,6 +28,11 @@ void set_outputs(std::uint8_t on);
 void remember_outputs(std::uint16_t state);
 bool outputs_before_reset(std::uint16_t& state);  // false after a power-on
 
+// The input stage: true switches it off. safe_start() switches it off again when it was latched before the reset.
+void switch_input_off(bool off);
+void remember_input_latch(bool latched);  // kept through a reset, not through a power-on
+bool input_latched_before_reset();        // false after a power-on
+
 // Dew Channels 1 and 2, bit 0 = 1. safe_start() leaves them off.
 void set_dew(std::uint8_t on);
 void remember_dew(std::uint32_t state);  // 22 bits

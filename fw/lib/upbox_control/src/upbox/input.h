@@ -15,16 +15,26 @@ struct InputSample {
   std::uint32_t at_ms = 0;  // when the box began to read them; the INA226 measured them up to 4 ms before
 };
 
+// One reading of the current alone.
+struct ShuntReading {
+  std::int16_t value;  // as InputSample::shunt
+  std::uint32_t at_ms;
+};
+
 class InputPort {
  public:
   // The last measurement, some 100 ms old at most, or older while a save keeps the bus. False if there is none: safe mode, or the INA226 does not answer.
   virtual bool input(InputSample& sample) const = 0;
+  // The newest reading of the current, some 7 ms old at most while 12 V is there. Else as input().
+  virtual bool shunt(ShuntReading& reading) const = 0;
   // Temperature of the inside air in 0.1 °C. False if the sensor does not answer.
   virtual bool inside_air(std::int32_t& tenths) const = 0;
 
  protected:
   ~InputPort() = default;
 };
+
+constexpr std::int32_t kPresentMv = 9000;  // 12 V is there. Below the lowest switch-off level of the input, 9.51 V
 
 constexpr std::int32_t input_mv(std::uint16_t bus) { return bus * 5 / 4; }  // the product is at most 327675
 
@@ -45,6 +55,7 @@ class InputMeter {
 
   // False if there is no measurement. Without the inside air, the air counts as warm as the copper at calibration.
   bool read(std::int32_t& mv, std::int32_t& ma) const;
+  std::int32_t current(std::int16_t shunt) const;  // in mA, with the same corrections
 
  private:
   const InputPort& port_;

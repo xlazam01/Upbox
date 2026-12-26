@@ -179,6 +179,57 @@ void test_supply_is_read_every_100_ms() {
   TEST_ASSERT_TRUE(r.reader.input_seen());
 }
 
+// Between the measurements, and at another moment of the 100 ms each time.
+void test_the_current_is_read_every_7_ms() {
+  Reading r;
+  ShuntReading c{};
+  TEST_ASSERT_FALSE(r.reader.shunt(c));
+  bool seen[100] = {};
+  int readings = 0;
+  std::uint32_t last = 0;
+  for (int i = 0; i < 5000; ++i) {
+    r.chip.shunt = static_cast<std::uint16_t>(r.now);
+    r.run(1);
+    if (!r.reader.shunt(c) || c.at_ms == last) continue;
+    TEST_ASSERT_LESS_OR_EQUAL_UINT32(10, c.at_ms - last);
+    TEST_ASSERT_UINT32_WITHIN(2, c.at_ms, static_cast<std::uint32_t>(c.value));  // its own value, not an older one
+    last = c.at_ms;
+    ++readings;
+    seen[last % 100] = true;
+  }
+  TEST_ASSERT_GREATER_THAN_INT(600, readings);
+  int moments = 0;
+  for (const bool s : seen) moments += s;
+  TEST_ASSERT_GREATER_THAN_INT(80, moments);
+}
+
+void test_the_current_alone_changes_no_measurement() {
+  Reading r;
+  r.run(10);
+  r.reader.sample(r.s);
+  const std::uint32_t at = r.s.at_ms;
+  r.chip.shunt = 5000;
+  r.run(60);
+  r.reader.sample(r.s);
+  TEST_ASSERT_EQUAL_INT(968, r.s.shunt);
+  TEST_ASSERT_EQUAL_UINT32(at, r.s.at_ms);
+  ShuntReading c{};
+  TEST_ASSERT_TRUE(r.reader.shunt(c));
+  TEST_ASSERT_EQUAL_INT(5000, c.value);
+  r.chip.shunt_fails = true;
+  r.run(20);
+  TEST_ASSERT_FALSE(r.reader.shunt(c));
+  TEST_ASSERT_TRUE(r.reader.sample(r.s));
+  TEST_ASSERT_TRUE(r.reader.input_seen());
+}
+
+void test_without_12_v_the_current_is_not_read_alone() {
+  Reading r;
+  r.chip.bus = 0;
+  r.run(1000);
+  TEST_ASSERT_LESS_OR_EQUAL_INT(20, r.chip.reads);  // ten measurements
+}
+
 void test_supply_waits_for_the_bus() {
   Reading r;
   r.run(500, false);
@@ -245,6 +296,9 @@ int main() {
   RUN_TEST(test_meter_without_the_inside_air);
   RUN_TEST(test_meter_without_a_measurement);
   RUN_TEST(test_supply_is_read_every_100_ms);
+  RUN_TEST(test_the_current_is_read_every_7_ms);
+  RUN_TEST(test_the_current_alone_changes_no_measurement);
+  RUN_TEST(test_without_12_v_the_current_is_not_read_alone);
   RUN_TEST(test_supply_waits_for_the_bus);
   RUN_TEST(test_a_failed_shunt_read_does_not_keep_12_v);
   RUN_TEST(test_failed_shunt_reads_are_no_loss_of_12_v);

@@ -29,6 +29,13 @@ class SupplyReader {
     return measured_;
   }
 
+  // The newest reading of the current: between the measurements it is read alone, because one reading shows only 1 ms and
+  // the Dew Channels switch in the rhythm of the measurements.
+  bool shunt(ShuntReading& r) const {
+    if (shunt_known_) r = shunt_;
+    return shunt_known_;
+  }
+
   bool on_bus() const { return step_ != Step::kIdle; }
 
   // True while it uses the bus. `may_start`: nobody else is using it. The INA226 measures by itself, in its state
@@ -38,6 +45,9 @@ class SupplyReader {
       if (may_start && now_ms - since_ms_ >= wait_ms_) {
         at_ms_ = now_ms;
         read(Step::kBus, kBusVoltage);
+      } else if (may_start && input_seen_ && now_ms - shunt_ms_ >= kShuntMs) {
+        shunt_ms_ = now_ms;
+        read(Step::kShuntAlone, kShuntVoltage);
       }
       return step_ != Step::kIdle;
     }
@@ -45,13 +55,23 @@ class SupplyReader {
     if (s == Ina226Port::State::kBusy) return true;
     const auto value = static_cast<std::uint16_t>(data_[0] << 8 | data_[1]);
     const bool ok = s == Ina226Port::State::kDone;
+    if (step_ != Step::kBus) {
+      shunt_known_ = ok;
+      shunt_ = {static_cast<std::int16_t>(value), shunt_ms_};
+      if (step_ == Step::kShuntAlone) {  // a failure changes nothing else: the next measurement shows what is wrong
+        step_ = Step::kIdle;
+        return false;
+      }
+    }
     if (step_ == Step::kBus) {
       input_seen_ = ok && input_mv(value) >= kPresentMv;
       if (ok) {
         bus_ = value;
+        shunt_ms_ = now_ms;
         read(Step::kShunt, kShuntVoltage);
         return true;
       }
+      shunt_known_ = false;
       wait_ms_ = kRetryMs;
     } else {
       // Also after a failure: input_seen() is true then, and must not get old. Clearing it instead would look like a
@@ -68,11 +88,12 @@ class SupplyReader {
  private:
   static constexpr std::uint8_t kShuntVoltage = 0x01;
   static constexpr std::uint8_t kBusVoltage = 0x02;
-  static constexpr std::int32_t kPresentMv = 9000;  // below the lowest switch-off level of the input, 9.51 V
   static constexpr std::uint32_t kPeriodMs = 100;
+  // No divisor of 100 ms, the period of the Dew Channels at 10 Hz, so the readings pass over all of it.
+  static constexpr std::uint32_t kShuntMs = 7;
   static constexpr std::uint32_t kRetryMs = 3000;  // while the INA226 does not answer
 
-  enum class Step : std::uint8_t { kIdle, kBus, kShunt };
+  enum class Step : std::uint8_t { kIdle, kBus, kShunt, kShuntAlone };
 
   void read(Step step, std::uint8_t reg) {
     port_.start_read(reg, data_);
@@ -86,6 +107,9 @@ class SupplyReader {
   InputSample sample_ = {};
   bool measured_ = false;
   bool input_seen_ = false;
+  ShuntReading shunt_ = {};
+  bool shunt_known_ = false;
+  std::uint32_t shunt_ms_ = 0;  // when the last reading of the current began
   std::uint32_t since_ms_ = 0;
   std::uint32_t at_ms_ = 0;
   std::uint32_t wait_ms_ = 0;

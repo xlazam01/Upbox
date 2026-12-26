@@ -43,8 +43,8 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - The Light Output has a panel, but `fp.fitted` is 0 at first, as on the box. Its sink is a nominal one, so `cal.light` changes the current of the input. The light and pin 3 follow at once, without the filters of the box. The cover is not simulated yet.
 - The Fan Output has a fan, about the one measured on the prototype: 720 rpm at 20 % and 3030 rpm at 100 %, and some seconds to get there. It turns about 1.5 s after a start from standstill, but only about 4.5 s after its supply came back while it still turned; after a gap of 0.5 s or more it gives a few pulses from coasting before that. `fan.fitted` is 0 at first, as on the box, and `mcu <t>` is the temperature it follows. Its current is in the input current.
 - A `short` does not take 12 V down by itself. Lines can do that, see below.
-- The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps, the light and the fan, times `cal.in.gain`. It is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
-- 12 V is judged at once, with the nominal thresholds of the input stage: off below 10.0 V and above 15.5 V, on again from 10.8 V and up to 15.0 V. The box can need 0.1 s more to see that 12 V came. The simulator shows every loss of 12 V to the firmware. The box can miss one: if the input itself is below 9 V when the box measures it, the box takes 12 V as lost until its next measurement, 0.1 s later, and does not count further losses in that time. A short that takes the input down so far can latch later than FW-10 says, or not at all. This is from the code and a calculation; nobody has seen it on the prototype. The simulator is better than the box here, so a test that passes on it proves nothing about this gap. A loss it sees as late as the box: below 3 V only with the next measurement of the input, every 100 ms and not during a save. The voltage of `:63#` is as old, but the current is not.
+- The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps, the light and the fan, times `cal.in.gain`. The latch of the input reads the current alone every 7 ms, as on the box, and sees the pulses of the straps. The current is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
+- The input stage switches at once, with limits in the middle of their calculated tolerance: off below 9.85 V and above 15.6 V, on again from 10.2 V and up to 15.0 V. The limits of the firmware, 10.0 and 15.5 V, act after 2 s. Above 15.9 V the over-voltage cut-off opens and closes again at 14.5 V: the box then measures 0 V and runs from USB only. The box can need 0.1 s more to see that 12 V came. The simulator shows every loss of 12 V to the firmware. The box can miss one: if the input itself is below 9 V when the box measures it, the box takes 12 V as lost until its next measurement, 0.1 s later, and does not count further losses in that time. A short that takes the input down so far can latch later than FW-10 says, or not at all. This is from the code and a calculation; nobody has seen it on the prototype. The simulator is better than the box here, so a test that passes on it proves nothing about this gap. A loss it sees as late as the box: below 3 V only with the next measurement of the input, every 100 ms and not during a save. The voltage of `:63#` is as old, but the current is not.
 - The supply of its MCU in `:40#` is always 3300 mV.
 - It always has a running crystal, and never starts in safe mode.
 - The serial number is always `51AB00000001`.
@@ -63,7 +63,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `panel none`, `panel short`, `panel ground` | No panel, shorted LEDs, or LED− touching ground |
 | `fan stall` | The fan stops, and turns again the next time its supply is switched on |
 | `fan blocked`, `fan short` | The fan stops and does not start, or its supply is shorted, so that the eFuse signals a fault. `fan ok` ends both |
-| `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB |
+| `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB. `12v 9900` or `12v 15550` for 2 s holds the input off |
 | `silent` | Commands still run, but no answer comes. `silent off` ends it |
 | `garbage` | Every byte of an answer except the `#` has its top bit set. `garbage off` ends it |
 | `nohash` | Answers come without the `#`. `nohash off` ends it |
@@ -82,6 +82,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `leds` | Prints the status LEDs on standard output, and from then on each change: `leds <ms> <green> <red>`, with the time of the box as in `time` and 1 for lit. `leds off` ends it |
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
+
+An input overload (FW-13): `load 1 5400` with `:52,in.warn_ma,5000#` and `:52,in.trip_ma,5000#`. The warning comes after 0.2 s and the latch after 2.2 s. With the default limits, load all outputs and straps: `load 1 5400`, `load 2 3200`, `load 3 3200` latches at 11.8 A. A higher load latches its own output first.
 
 ## Optics for the automatic dew control
 
