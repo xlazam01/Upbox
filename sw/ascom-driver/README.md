@@ -110,7 +110,7 @@ The weather device: temperature, humidity and dew point from the Ambient Sensor.
 |---|---|
 | `Temperature`, `Humidity`, `DewPoint` | The last answer to `:90#`, in °C, % and °C, in steps of 0.1. Without a valid reading `ValueNotSetException`, and NINA then shows nothing. Any other error would leave the last value standing in NINA |
 | `AveragePeriod` | 0. Any other value is an `InvalidValueException` |
-| `Refresh` | Asks `:90#` once and returns when the answer is there. That there is no sensor is no error. If the box does not answer, it is a `DriverException`. If it does not answer at all, that is a `NotConnectedException`, which is a `DriverException` too, after about 3 s |
+| `Refresh` | Asks `:90#` once and returns when the answer is there. That there is no sensor is no error. If the box does not answer, it is a `DriverException` after about 1 s. If the connection is lost meanwhile, it is a `NotConnectedException`, which is a `DriverException` too |
 | `SensorDescription` | For the three values, also without connecting |
 | `TimeSinceLastUpdate` | Seconds since the box gave this value last, also after the sensor was unplugged. With an empty name, the newest of the three. -1 if there was none since the driver opened the port |
 | `DeviceState` | Those of the three values that are valid, and `TimeStamp`, the local time of the last answer to `:90#`. Empty, also without `TimeStamp`, if none is valid |
