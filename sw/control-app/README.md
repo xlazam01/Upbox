@@ -39,7 +39,7 @@ The app opens the USB port itself, and then no other program can use the box, in
 
 The page works in the same way when other programs use the box through the ASCOM driver. A change works at once, for all programs and without a question.
 
-- ***Off*, *Manual*, *Automatic*** set the mode of a Dew Channel. *Manual* starts with the last manual level of the box. The slider sends its level when it has rested for 0.3 s; it ends at *Highest level* of the settings. While the box applies 0 %, for example in the short pause after a loss of 12 V, the slider keeps the last level known, and the card says so.
+- ***Off*, *Manual*, *Automatic*** set the mode of a Dew Channel. *Manual* starts with the last manual level of the box. The slider sends its level when it has rested for 0.3 s; it ends at *Highest level* of the settings. While the box applies 0 %, for example in the short pause after a loss of 12 V, the slider keeps the last level known, and the card says so. The box does not tell a pause from a manual level of 0 %, so this also stays when another program sets the channel to 0 % in Manual.
 - **Heating level** is what the box applies now. **Current while on** is the current while the heater is switched on, not the average.
 - **Automatic** keeps the optic above the dew point, and the card shows the target temperature. Without an Ambient Sensor, without a Dew Probe or in safe mode the box heats in another way, and the card says how.
 - **A sensor that is not there is shown as *missing***, never with 0 or an old value.
