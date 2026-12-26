@@ -3,7 +3,7 @@
 namespace UpBox.Protocol;
 
 /// <summary>The readings every session keeps in its snapshot, for <see cref="BoxSnapshot.Get{T}"/>.</summary>
-public static class Polls
+public static partial class Polls
 {
     public static readonly Poll<BoxStatus> Status = new(":33#", BoxStatus.Parse);
 

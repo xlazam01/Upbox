@@ -132,7 +132,7 @@ public sealed class SetupTests : IDisposable
     {
         OpenConnected().Dispose();
 
-        Assert.All(fake.Sent, c => Assert.Matches("^:(25|32|33|60|51,[a-z0-9.]+)#$", c));
+        Assert.All(fake.Sent, c => Assert.Matches("^:(25|32|33|60|63|65|90|51,[a-z0-9.]+)#$", c));
         Assert.Equal("", chosen.Serial); // looking is not choosing
     }
 

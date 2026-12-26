@@ -7,6 +7,7 @@ public static class BoxError
 {
     public const int Busy = 8;
     public const int UnknownCommand = 10;
+    public const int NoSensor = 14;
     public const int NotIdentified = 16;
     public const int Protected = 18;
     public const int LatchedFault = 21;

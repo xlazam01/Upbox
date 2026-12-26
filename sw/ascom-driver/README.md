@@ -36,23 +36,36 @@ The settings are read from the box at each connecting. All members other than th
 
 ### Switch
 
-One on/off switch per Power Output, and the current of each. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
+One on/off switch per Power Output, and the readings of the box. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
 
 | Number | Switch | Range | Access |
 |---|---|---|---|
 | 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected |
-| 3 to 9 | Kept for dew ([#367](https://github.com/xlazam01/Upbox/issues/367)) and the input ([#368](https://github.com/xlazam01/Upbox/issues/368)). ASCOM allows no gap, so they are listed as "... (not in this version)" and are always 0 | 0 to 1 | read |
+| 3 to 6 | Kept for the Dew Channels ([#367](https://github.com/xlazam01/Upbox/issues/367)). ASCOM allows no gap, so they are listed as "... (not in this version)" and are always 0 | 0 to 1 | read |
+| 7, 8, 9 | Input voltage, current, power | -1 to 50 V, 40 A, 2000 W, step 0.01 V, 0.01 A, 0.1 W | read |
 | 10, 11, 12 | Current of Power Output 1, 2, 3 | -1 to 40 A, step 0.01 A | read |
+| 13, 14 | Current of Dew Channel 1, 2 | -1 to 40 A, step 0.01 A | read |
+| 15, 16 | Dew Probe 1, 2 | -100 to 150 °C, step 0.1 °C | read |
+| 17 | Inside temperature: the air in the box | -100 to 150 °C, step 0.1 °C | read |
+| 18 | Latched faults: how many the box reports | -1 to 32 | read |
+| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. Listed like 3 to 6 | 0 to 1 | read |
+| 20, 21, 22 | Air temperature, humidity, dew point of the Ambient Sensor | -100 to 150 °C, -1 to 100 %, -100 to 150 °C, step 0.1 | read |
 
-**The currents** come from the poll of `:60#`, about once a second:
+**The readings** come from the polls of `:33#`, `:40#`, `:60#`, `:63#`, `:65#` and `:90#`, about once a second:
 
-| The output | Current |
+| When | Reading |
 |---|---|
-| is on | the measured one |
-| is off, latched or without 12 V | 0 |
-| is on, but the box does not know its current | -1. An error would leave the last value standing in NINA |
+| The box knows the value | the value, rounded to its step |
+| A temperature or the dew point is not known: no probe, no sensor, or no valid reading | -100 |
+| Any other value is not known, for example the humidity without a sensor, or the current of an output that is on but not measured | -1 |
+| Current of an output or a Dew Channel that is off, latched or without 12 V | 0 |
 
-The name is that of the output with "current", for example "Camera current". The description has the unit and the meaning of -1, because NINA shows no unit. `GetSwitch` is true above 0 A.
+- An unknown value is the minimum of the range, because ASCOM has no "no value" for a switch. An error would leave the last value standing in NINA. Take care in a sequence: -100 °C is also "below 0 °C".
+- The current of a Dew Channel is the one while its strap is switched through, not the mean over its duty. The input current has the mean.
+- The input power is the input voltage times the input current.
+- The name of a current is that of the output (`po.n.name`) or Dew Channel (`dew.n.name`) with "current", for example "Camera current". The description has the unit and the meaning of -1 or -100, because NINA shows no unit.
+- `GetSwitch` is true above 0. Of a temperature it is true while the value is known.
+- *Latched faults* counts what the firmware reports in `:33#`: at present the Power Outputs, the Dew Channels, the light and the fan. The Control App names them.
 
 The members, for a Power Output if not said otherwise:
 
@@ -202,7 +215,7 @@ The **snapshot**:
 ```
 
 - `connection` is `Disconnected`, `Connecting`, `Connected` or `Reconnecting`. `problem` says why there is none.
-- `readings` has the last answer to each command that the driver repeats, as the box sent it (also `ERR,...`): `:33#`, `:40#`, `:60#`, and name and protection of the outputs. Ask for the others with `UpBox:Raw`. After a loss they are old: look at `time`.
+- `readings` has the last answer to each command that the driver repeats, as the box sent it (also `ERR,...`): `:33#`, `:40#`, `:60#`, `:63#`, `:65#`, `:90#`, name and protection of the outputs, and the names of the Dew Channels. Ask for the others with `UpBox:Raw`. After a loss they are old: look at `time`.
 - `devices` counts the connected devices of all programs, with your own. More than your own means that another program uses the box.
 - The port is free when `devices` is 0, `setupOpen` is false and `connection` is `Disconnected`. Until then the driver can still be closing it.
 
