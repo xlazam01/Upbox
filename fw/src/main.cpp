@@ -17,6 +17,7 @@
 #include "drivers/light_sink.h"
 #include "drivers/mcu_sensors.h"
 #include "drivers/power_outputs.h"
+#include "drivers/status_leds.h"
 #include "drivers/supply.h"
 #include "platform/boot.h"
 #include "platform/clock.h"
@@ -68,7 +69,8 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
     const std::uint32_t since = HAL_GetTick();
     while (!cdc_tx_idle() && HAL_GetTick() - since < 100) cdc_poll();
     HAL_Delay(20);  // the Host reads the answer before the port goes away
-    if (into == Restart::kBootloader) {
+    // A run without I2C has switched nothing on there, and its own reset made all pins inputs.
+    if (into == Restart::kBootloader && !upbox::boot::safe_mode_failed()) {
       if (safe_mode()) upbox::i2c::internal.start();
       upbox::expander::release_outputs();
     }
@@ -111,22 +113,30 @@ upbox::PowerOutputPins outputs;
 upbox::DewChannelPins dew;
 upbox::LightSink light;
 upbox::FanPins fan;
+upbox::StatusLedPins leds;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, fan, input, ambient, probes, inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, light, fan, leds, input, ambient, probes, inside_air, mcu, board, board);
 
-// The sensors, and the supplies of the light and the fan. True while one of them uses the internal I2C bus. `may_start`: nobody else
+// The sensors, the supplies of the light and the fan, and the LEDs. True while one of them uses the internal I2C bus. `may_start`: nobody else
 // does.
 bool poll_bus(std::uint32_t now_ms, bool may_start) {
   // Each time, because most of its work is on its own bus.
-  const bool others = supply.on_bus() || inside_air.on_bus() || control.light_on_bus() || control.fan_on_bus();
+  const bool others = supply.on_bus() || inside_air.on_bus() || control.light_on_bus() || control.fan_on_bus() ||
+                      control.leds_on_bus();
   if (ambient.poll(now_ms, may_start && !others)) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
   if (supply.on_bus()) return supply.poll(now_ms, false);
   if (control.fan_on_bus()) return control.poll_fan(now_ms, false);
+  if (control.leds_on_bus()) return control.poll_leds(now_ms, false);
   if (control.poll_light(now_ms, may_start)) return true;  // before a new measurement: a fault switches it off
   if (control.poll_fan(now_ms, may_start)) return true;
-  return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start);
+  return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start) || control.poll_leds(now_ms, may_start);
+}
+
+// In safe mode the LEDs alone use the bus, and nobody does if even that run was ended by the watchdog (FW-05).
+bool poll_bus_safe(std::uint32_t now_ms) {
+  return !upbox::boot::safe_mode_failed() && control.poll_leds(now_ms, control.bus_idle());
 }
 
 }  // namespace
@@ -152,6 +162,8 @@ int main() {
   if (!upbox::boot::safe_mode()) {
     upbox::i2c::internal.start();
     upbox::expander::release_outputs();
+  } else if (!upbox::boot::safe_mode_failed()) {
+    upbox::i2c::internal.start();
   }
   control.start();
 
@@ -165,7 +177,7 @@ int main() {
     upbox::boot::mark(Marker::kLoopSession);
     // One user of the internal I2C bus at a time: the others wait while a save runs, and no command starts
     // meanwhile.
-    const bool bus_taken = !upbox::boot::safe_mode() && poll_bus(HAL_GetTick(), control.bus_idle());
+    const bool bus_taken = upbox::boot::safe_mode() ? poll_bus_safe(HAL_GetTick()) : poll_bus(HAL_GetTick(), control.bus_idle());
     control.poll(HAL_GetTick(), !bus_taken);
 
 #ifdef UPBOX_SCAN_RATE
@@ -173,8 +185,13 @@ int main() {
 #endif
 
 #ifdef UPBOX_HANG_AFTER_MS  // env g0b1_hang: one watchdog reset, to test what survives it
+#ifdef UPBOX_HANG_IN_SAFE_MODE  // env g0b1_hang_safe: also the runs after that
+    while (HAL_GetTick() > UPBOX_HANG_AFTER_MS) {
+    }
+#else
     while (!upbox::boot::safe_mode() && HAL_GetTick() > UPBOX_HANG_AFTER_MS) {
     }
+#endif
 #endif
 
     upbox::boot::mark(Marker::kIdle);
