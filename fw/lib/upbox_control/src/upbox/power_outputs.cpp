@@ -48,14 +48,14 @@ void PowerOutputs::start() {
   started_ = true;
 }
 
-void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
+void PowerOutputs::tick(std::uint32_t now_ms, bool powered, bool switched) {
   if (!started_) return;
   now_ms_ = now_ms;
   if (!ticked_) {  // every time from before the start counts from here
     for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.empty_ms = now_ms;
     ticked_ = true;
   }
-  judge_losses(now_ms, powered);
+  judge_losses(now_ms, powered, switched);
   for (int output = 1; output <= kCount; ++output) {
     Channel& c = channels_[output - 1];
     if (c.clearing) {
@@ -84,7 +84,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
 }
 
 // Latches at most one output: 12 V may come back for the others then.
-void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered) {
+void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered, bool switched) {
   if (lost_ && now_ms - lost_ms_ > kBesideMs) {  // every output has had its time to count this loss
     lost_ = false;
     int guilty = 0;
@@ -110,12 +110,18 @@ void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered) {
 
   if (powered && !powered_) powered_ms_ = now_ms;
   if (powered && now_ms - powered_ms_ >= kSteadyMs) steady_ = true;
-  if (!powered && powered_ && steady_) {
+  // Not only while `powered_`: after a loss in which the input was measured below 9 V that is false for 0.1 s (#504).
+  const bool opened = !switched && switched_ && !(measured_loss_ && now_ms - lost_ms_ <= kSameLossMs);
+  if (!switched) open_ms_ = now_ms;
+  const bool measured = !powered && powered_ && now_ms - open_ms_ > kSameLossMs;
+  if ((opened || measured) && steady_) {
     lost_ = true;
     lost_ms_ = now_ms;
+    measured_loss_ = measured;
     for (Channel& c : channels_) c.counted = false;
   }
   powered_ = powered;
+  switched_ = switched;
   for (int output = 1; output <= kCount; ++output) count_loss(output, now_ms);
 }
 
@@ -125,7 +131,8 @@ void PowerOutputs::count_loss(int output, std::uint32_t now_ms) {
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
   std::int32_t uv;
-  if (!port_.sense_now_uv(output, uv) || !overload(uv, gain, trip_ma, 15)) {
+  c.fast = port_.sense_now_uv(output, uv) && overload(uv, gain, trip_ma, 15);
+  if (!c.fast) {
     c.long_ms = 0;
   } else if (c.long_ms < kLongMs) {
     ++c.long_ms;
@@ -182,7 +189,7 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
     ++c.empty_ms;  // the balance stays, and this millisecond does not count
   }
   if (c.balance == 0) c.empty_ms = now_ms;
-  if (inrush || !overload(uv, gain, trip_ma, 15)) c.below_fast = now_ms;
+  if (inrush || !c.fast) c.below_fast = now_ms;
   if (now_ms - c.below_fast >= kFastMs || now_ms - c.empty_ms >= kSlowMs) latch(output, overcurrent_, now_ms);
 }
 

@@ -102,7 +102,8 @@ class SimClock {
 // 12 V at the input, and the input stage with limits near the middle of their ranges (README.md, input stage). An
 // over-voltage cut-off comes first, and the measurement and the supply of the logic behind it. What the box knows of
 // it can be older: the INA226 is read every 100 ms, and HSWAP_PGD is high without a supply, so a loss is seen that late.
-// If 12 V is back before, HSWAP_PGD shows the loss while the hot-swap controller starts again.
+// If 12 V is back before, HSWAP_PGD shows the loss while the hot-swap controller starts again. A measurement below 9 V
+// stays until the next one, as on the box (#504).
 class Input {
  public:
   static constexpr int kMaxMv = 30000;
@@ -122,11 +123,12 @@ class Input {
     update();
   }
   void power_on() {
-    good_ = seen_ = off_ = false;
+    good_ = off_ = false;
     in_limits_ = mv_ >= 10200 && mv_ <= 15000;
     update();
     starting_ = false;
     measured_mv_ = mv_;
+    seen_ = mv_ >= kSeenMv;
   }
   // Once per millisecond of the box, after its tick. `bus_free`: no save keeps the INA226 waiting.
   void step(std::uint32_t now_ms, bool bus_free) {
@@ -134,11 +136,12 @@ class Input {
     if (!bus_free || now_ms - measured_ms_ < kPeriodMs) return;
     measured_ms_ = now_ms;
     measured_mv_ = mv_;
-    if (mv_ < kSeenMv) seen_ = false;
+    seen_ = mv_ >= kSeenMv;
   }
   bool present() const { return mv_ > 0; }
   bool good() const { return good_; }  // it is switched through
-  bool known_good() const { return seen_ && !starting_ && (good_ || mv_ < kPgdMv); }
+  bool pgd() const { return !starting_ && (good_ || mv_ < kPgdMv); }
+  bool known_good() const { return seen_ && pgd(); }
   int mv() const { return mv_; }  // behind the over-voltage cut-off
   int measured_mv() const { return measured_mv_; }
   std::uint32_t measured_ms() const { return measured_ms_; }
@@ -152,10 +155,7 @@ class Input {
   void update() {
     const bool was_good = good_;
     good_ = in_limits_ && !off_;
-    if (good_ && !was_good) {
-      starting_ = true;  // so no loss is missed, also when the input was measured in it (#498)
-      seen_ = true;
-    }
+    if (good_ && !was_good) starting_ = true;
   }
 
   int mv_ = 12000, measured_mv_ = 12000;
@@ -207,6 +207,7 @@ class SimBoard final : public upbox::Board {
   const char* firmware() const override { return upbox::kFirmwareVersion; }
   const char* serial() const override { return "51AB00000001"; }
   bool power_good() const override { return input_.known_good(); }
+  bool switched_through() const override { return input_.pgd(); }
   bool crystal_ok() const override { return true; }
   bool safe_mode() const override { return false; }
   std::uint8_t reset_flags() const override { return reset_flags_; }

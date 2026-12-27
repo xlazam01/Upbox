@@ -32,13 +32,13 @@ struct Output {
   Output() {
     port.uv[0] = port.uv[1] = port.uv[2] = 0;
     outputs.start();
-    outputs.tick(now++, true);
+    outputs.tick(now++, true, true);
     outputs.set(2, true, false, true);
-    for (int i = 0; i < 1200; ++i) outputs.tick(now++, true);
+    for (int i = 0; i < 1200; ++i) outputs.tick(now++, true, true);
   }
   bool trips(std::int32_t uv) {
     port.uv[1] = uv;
-    outputs.tick(now++, true);
+    outputs.tick(now++, true, true);
     return (port.on & 2) == 0;
   }
 };
