@@ -129,7 +129,7 @@ public sealed partial class UpdateViewModel : Page
 
     private bool CanUpdate => !IsRunning && !IsUnfinished && content != null && FileText != "" && !IsFileBad && Question == "" && connection is { Target.IsSimulator: false, Snapshot.IsConnected: true };
 
-    private bool CanConfirm => IsDirect && (IsMine || MineText == "");
+    private bool CanConfirm => !IsRunning && !IsUnfinished && IsDirect && (IsMine || MineText == "");
 
     public override void Closed() => Cancel();
 
@@ -174,6 +174,7 @@ public sealed partial class UpdateViewModel : Page
         OnPropertyChanged(nameof(CanTryAgain));
         UpdateCommand.NotifyCanExecuteChanged();
         TryAgainCommand.NotifyCanExecuteChanged();
+        ConfirmCommand.NotifyCanExecuteChanged();
         RefreshOffers();
     }
 
@@ -267,6 +268,7 @@ public sealed partial class UpdateViewModel : Page
     /// <param name="isWaiting">The box is in its bootloader already.</param>
     private async Task RunAsync(Job job, bool isWaiting)
     {
+        Cancel(); // a question about another device
         using IDisposable? reserved = await ReserveAsync();
         if (reserved == null)
         {
@@ -296,8 +298,8 @@ public sealed partial class UpdateViewModel : Page
         }
         finally
         {
+            reserved.Dispose(); // before IsRunning ends, or the next look takes it for the one of another window
             if (mine == round) (IsRunning, IsWriting, Step) = (false, false, "");
-            reserved.Dispose(); // the offers depend on it
             Refresh();
         }
     }
@@ -329,10 +331,11 @@ public sealed partial class UpdateViewModel : Page
 
         unfinished = job.IsRecovery ? null : job;
         Step = UpdateTexts.Looking;
-        if (await FindAsync(job.Target.Key, isWaiting) is not { } serial)
+        (string? serial, string others) = await FindAsync(job.Target.Key, isWaiting);
+        if (serial == null)
         {
             if (job.IsWritten) return true; // it may have started since then
-            Fail(job.IsRecovery ? RecoveryTexts.NotFound(job.Target.Key) : job.IsBegun ? UpdateTexts.NoBootloaderAgain(job.Target.Key) : UpdateTexts.NoBootloader(job.Target.Key));
+            Fail((job.IsRecovery ? RecoveryTexts.NotFound(job.Target.Key) : job.IsBegun ? UpdateTexts.NoBootloaderAgain(job.Target.Key) : UpdateTexts.NoBootloader(job.Target.Key)) + others);
             return false;
         }
 
@@ -345,19 +348,20 @@ public sealed partial class UpdateViewModel : Page
         return isWritten;
     }
 
-    /// <summary>The serial number as the bootloader spells it. Null if it did not appear.</summary>
+    /// <summary>The serial number as the bootloader spells it. Null if it did not appear, and then what is wrong with other devices.</summary>
     /// <param name="isWaiting">It is there already. Otherwise Windows may still be looking for its driver.</param>
-    /// <exception cref="FlasherException">Also if there is a bootloader that cannot be used, which is most likely this one.</exception>
-    private async Task<string?> FindAsync(string wanted, bool isWaiting)
+    /// <exception cref="FlasherException">Also if it is there, but cannot be used.</exception>
+    private async Task<(string? Serial, string Others)> FindAsync(string wanted, bool isWaiting)
     {
         var waited = Stopwatch.StartNew();
         while (true)
         {
             Bootloaders there = await flasher.ListAsync();
-            if (there.Serials.FirstOrDefault(s => IsSame(s, wanted)) is { } found) return found;
+            if (there.Serials.FirstOrDefault(s => IsSame(s, wanted)) is { } found) return (found, "");
             bool isLate = waited.Elapsed > timing.Bootloader;
-            if (there.Problem != null && (isWaiting || isLate)) throw new FlasherException(there.Problem);
-            if (isLate) return null;
+            bool isThere = (there.Present ?? waiting).Any(s => IsSame(s, wanted));
+            if (isThere && there.Problems.Count > 0 && (isWaiting || isLate)) throw new FlasherException(RecoveryTexts.OneOf(there.Problems));
+            if (isLate) return (null, there.Problems.Count == 0 ? "" : " " + RecoveryTexts.AnotherDevice(there.Problems));
             await Task.Delay(timing.Pause);
         }
     }

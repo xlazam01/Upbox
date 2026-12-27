@@ -13,6 +13,9 @@ public sealed class FakeFlasher : IFlasher
     /// <summary>Why one more cannot be written to.</summary>
     public volatile string? Problem;
 
+    /// <summary>What the system lists. Null if it does not tell.</summary>
+    public volatile string[]? Present;
+
     /// <summary>Another window of the app writes.</summary>
     public volatile bool IsReservedElsewhere;
 
@@ -32,7 +35,7 @@ public sealed class FakeFlasher : IFlasher
     public Task<Bootloaders> ListAsync()
     {
         Interlocked.Increment(ref looks);
-        return Task.FromResult(new Bootloaders(Waiting(), Problem));
+        return Task.FromResult(new Bootloaders(Waiting(), Problem == null ? [] : [Problem], Present));
     }
 
     public IDisposable? Reserve()

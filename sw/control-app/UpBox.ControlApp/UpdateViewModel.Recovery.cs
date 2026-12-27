@@ -16,6 +16,7 @@ public sealed partial class UpdateViewModel
     public ObservableCollection<WaitingDevice> Offers { get; } = [];
 
     private IReadOnlyList<string> waiting = [];
+    private int takenLooks; // in a row that found another window updating a box
 
     /// <summary>Raised when <see cref="Offers"/> gets its first entry (true) or has lost the last one.</summary>
     public event Action<bool>? Offered;
@@ -36,6 +37,13 @@ public sealed partial class UpdateViewModel
     public void ShowWaiting(IReadOnlyList<string> serials)
     {
         waiting = serials;
+        if (IsRunning || waiting.Count == 0) takenLooks = 0; // the lock is the one of this window, or it does not matter
+        else
+        {
+            using IDisposable? reserved = flasher.Reserve();
+            takenLooks = reserved == null ? takenLooks + 1 : 0;
+        }
+
         if (asked is { IsRecovery: true } job && !waiting.Any(s => IsSame(s, job.Target.Key))) Cancel(); // it was about this one
         RefreshOffers();
     }
@@ -44,15 +52,15 @@ public sealed partial class UpdateViewModel
 
     private void RefreshOffers()
     {
-        bool isFree = waiting.Count > 0 && !IsRunning && !IsUnfinished;
-        if (isFree)
+        if (IsUnfinished && asked is { IsRecovery: true })
         {
-            using IDisposable? reserved = flasher.Reserve();
-            isFree = reserved != null;
+            Cancel(); // "Try again" comes first. This comes back here
+            return;
         }
 
+        // Another window that looks at the same moment has the lock too, so one look that finds it taken withdraws nothing, but it offers nothing new either.
         // Entries stay the same objects, so that a click is not lost when something else changes.
-        string[] offered = isFree ? [.. waiting] : [];
+        string[] offered = IsRunning || IsUnfinished || takenLooks > 1 ? [] : [.. waiting.Where(s => takenLooks == 0 || Offers.Any(o => IsSame(s, o.Serial)))];
         bool wasEmpty = Offers.Count == 0;
         foreach (WaitingDevice gone in Offers.Where(o => !offered.Any(s => IsSame(s, o.Serial))).ToList()) Offers.Remove(gone);
         foreach (string serial in offered.Where(s => !Offers.Any(o => IsSame(s, o.Serial))))

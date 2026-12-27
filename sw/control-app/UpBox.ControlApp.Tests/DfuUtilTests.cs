@@ -17,7 +17,8 @@ public class DfuUtilTests
         public void Report(int value) => Enqueue(value);
     }
 
-    private DfuUtil Tool(int silenceMs = 60000, string? folder = null, bool? isWindows = null) => new(Fake, log, TimeSpan.FromMilliseconds(silenceMs), folder, isWindows);
+    private DfuUtil Tool(int silenceMs = 60000, string? folder = null, bool? isWindows = null, Func<IReadOnlyList<string>>? present = null) =>
+        new(Fake, log, TimeSpan.FromMilliseconds(silenceMs), folder, isWindows, present ?? (() => ["51AB00000013", "51AB00000014"]));
 
     [Fact]
     public async Task Only_bootloaders_are_listed_each_once_and_as_they_spell_themselves() =>
@@ -86,7 +87,7 @@ public class DfuUtilTests
     public async Task An_error_because_there_is_no_bootloader_is_not_a_fault_of_the_program()
     {
         Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", "none");
-        try { Assert.Equal((0, null), await Tool().ListAsync() is var none ? (none.Serials.Count, none.Problem) : default); }
+        try { Assert.Equal((0, 0), await Tool().ListAsync() is var none ? (none.Serials.Count, none.Problems.Count) : default); }
         finally { Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", null); }
     }
 
@@ -104,7 +105,7 @@ public class DfuUtilTests
         try
         {
             Bootloaders found = await Tool(isWindows: isWindows).ListAsync();
-            Assert.Equal(text, found.Problem);
+            Assert.Equal(text == null ? [] : [text], found.Problems);
             Assert.Equal(["51ab00000010", "51AB00000011"], found.Serials);
         }
         finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
@@ -118,6 +119,33 @@ public class DfuUtilTests
     {
         Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", "ACCESS");
         try { Assert.Equal(text, (await Assert.ThrowsAsync<FlasherException>(() => Tool(isWindows: isWindows).WriteAsync(serial, new byte[10], new Percents()))).Message); }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
+    }
+
+    /// <summary>dfu-util complains about every bootloader that it cannot open, also when the chosen one has just been unplugged.</summary>
+    [Fact]
+    public async Task A_write_that_does_not_find_its_box_does_not_blame_another_device()
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", "NOT_SUPPORTED");
+        try { Assert.False(await Tool(isWindows: true, present: () => ["51AB00000099"]).WriteAsync("51AB00000014", new byte[10], new Percents())); }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
+    }
+
+    /// <summary>One that comes or goes meanwhile may not have been seen by dfu-util.</summary>
+    [Fact]
+    public async Task Only_those_that_were_there_before_and_after_count_as_present()
+    {
+        int looks = 0;
+        Bootloaders found = await Tool(present: () => looks++ == 0 ? ["51AB00000010", "51AB00000012"] : ["51AB00000013", "51ab00000010"]).ListAsync();
+        Assert.Equal(["51AB00000010"], found.Present);
+        Assert.Null((await Tool(present: () => throw new IOException()).ListAsync()).Present);
+    }
+
+    [Fact]
+    public async Task Different_reasons_are_all_told()
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", "ACCESS,NOT_SUPPORTED,ACCESS");
+        try { Assert.Equal([RecoveryTexts.InUse, RecoveryTexts.NoDriver], (await Tool(isWindows: true).ListAsync()).Problems); }
         finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
     }
 

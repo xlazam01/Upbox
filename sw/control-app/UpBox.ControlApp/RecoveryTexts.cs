@@ -27,6 +27,13 @@ public static class RecoveryTexts
 
     public const string OtherWindow = "Another window of this app is updating a box. Wait until it has finished.";
 
+    /// <summary>After the box was not found, so it cannot be the one with these problems.</summary>
+    public static string AnotherDevice(IReadOnlyList<string> problems) => "Another device that waits in its bootloader cannot be used. What follows is about that device, not about the box: " + string.Join(" ", problems);
+
+    /// <summary>The device is one of several that cannot be used, for different reasons.</summary>
+    public static string OneOf(IReadOnlyList<string> problems) => problems.Count == 1 ? problems[0]
+        : "Several bootloaders cannot be used, for different reasons. The app cannot tell which reason is that of the box: " + string.Join(" ", problems);
+
     /// <summary>After what is wrong, before anything was written.</summary>
     public const string NothingWritten = "Nothing was written. This page offers to finish the update as long as the bootloader is connected.";
 

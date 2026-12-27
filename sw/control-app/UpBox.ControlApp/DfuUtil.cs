@@ -13,7 +13,8 @@ namespace UpBox.ControlApp;
 /// <param name="silence">How long it may print nothing before it is stopped.</param>
 /// <param name="folder">The one that all windows of the app share. Null if there is only this one.</param>
 /// <param name="isWindows">Null for the system it runs on.</param>
-public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, string? folder = null, bool? isWindows = null) : IFlasher
+/// <param name="present">What the system lists. Null for <see cref="WaitingBootloader.List"/>.</param>
+public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, string? folder = null, bool? isWindows = null, Func<IReadOnlyList<string>>? present = null) : IFlasher
 {
     private readonly bool isWindows = isWindows ?? OperatingSystem.IsWindows();
 
@@ -52,6 +53,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, s
 
     public async Task<Bootloaders> ListAsync()
     {
+        IReadOnlyList<string>? before = Present();
         (List<string> lines, int code, bool isStopped) = await RunAsync(["-l"], _ => { });
         if (isStopped || !lines.Any(l => l.StartsWith("dfu-util 0.", StringComparison.Ordinal))) // the exit code tells nothing: without a device it can be an error
         {
@@ -60,7 +62,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, s
             throw new FlasherException(UpdateTexts.NoDfuUtil);
         }
 
-        return new([.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()], ProblemIn(lines)); // one line for each memory
+        return new([.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()], ProblemsIn(lines), StillThere(before)); // one line for each memory
     }
 
     /// <remarks>
@@ -85,8 +87,8 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, s
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new FlasherException(UpdateTexts.NoTemporaryFile, e); }
 
-            if (!await WriteAsync(WriteArguments(serial, AfterFirst, rest), p => progress.Report(p * MostPercent / 100))) return false;
-            try { return await WriteAsync(WriteArguments(serial, Start + ":leave", first), p => progress.Report(MostPercent + p * (100 - MostPercent) / 100)); }
+            if (!await WriteAsync(serial, WriteArguments(serial, AfterFirst, rest), p => progress.Report(p * MostPercent / 100))) return false;
+            try { return await WriteAsync(serial, WriteArguments(serial, Start + ":leave", first), p => progress.Report(MostPercent + p * (100 - MostPercent) / 100)); }
             catch (FlasherException) { return false; } // dfu-util is gone since the first run, but the old firmware is gone too
         }
         finally
@@ -101,8 +103,9 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, s
     /// <param name="address">With ":leave" the box starts the firmware after the last byte.</param>
     public static string[] WriteArguments(string serial, string address, string file) => ["-d", Bootloader, "-S", serial, "-a", "0", "-s", address, "-D", file];
 
-    private async Task<bool> WriteAsync(string[] arguments, Action<int> progress)
+    private async Task<bool> WriteAsync(string serial, string[] arguments, Action<int> progress)
     {
+        IReadOnlyList<string>? before = Present();
         (List<string> lines, int code, _) = await RunAsync(arguments, line =>
         {
             // it erases everything first, then it writes
@@ -111,31 +114,48 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, s
         });
         foreach (string line in lines) log.Write("dfu-util: " + line);
         log.Write("dfu-util ended with exit code " + code);
-        if (NotBegun(lines) is { } problem) throw new FlasherException(problem);
+        if (NotBegun(lines, isThere: StillThere(before)?.Contains(serial, StringComparer.OrdinalIgnoreCase) == true) is { } problem) throw new FlasherException(problem);
 
         // The exit code does not count: at the end the box restarts before dfu-util has asked for the last state.
         return lines.Contains("File downloaded successfully");
     }
 
+    /// <summary>Null if the system does not tell.</summary>
+    private IReadOnlyList<string>? Present()
+    {
+        try { return (present ?? WaitingBootloader.List)(); }
+        catch (IOException e)
+        {
+            log.Write("The bootloaders on USB were not listed: " + e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Those that dfu-util must have seen, because they were there before it ran and are there after it.</summary>
+    private IReadOnlyList<string>? StillThere(IReadOnlyList<string>? before) =>
+        before != null && Present() is { } after ? [.. before.Intersect(after, StringComparer.OrdinalIgnoreCase)] : null;
+
     /// <summary>
-    /// Why a bootloader could not be opened, which dfu-util prints with the error of libusb. On Windows libusb has no way
+    /// Why bootloaders could not be opened, which dfu-util prints with the error of libusb. On Windows libusb has no way
     /// to a device without WinUSB (NOT_SUPPORTED), and WinUSB lets in one program at a time (ACCESS). On Linux ACCESS is
     /// a missing right to the device file, and several programs can open it, but only one can claim it (BUSY).
     /// </summary>
-    private string? ProblemIn(List<string> lines) =>
-        lines.Select(l => NotOpened().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).FirstOrDefault(e => e != "LIBUSB_ERROR_NO_DEVICE") switch // that one was unplugged
+    private IReadOnlyList<string> ProblemsIn(List<string> lines) =>
+    [
+        .. lines.Select(l => NotOpened().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Where(e => e != "LIBUSB_ERROR_NO_DEVICE").Select(e => e switch // that one was unplugged
         {
-            null => null,
             "LIBUSB_ERROR_NOT_SUPPORTED" when isWindows => RecoveryTexts.NoDriver,
             "LIBUSB_ERROR_ACCESS" when !isWindows => RecoveryTexts.NoPermission,
             "LIBUSB_ERROR_ACCESS" or "LIBUSB_ERROR_BUSY" => RecoveryTexts.InUse,
             string other => RecoveryTexts.Other(other),
-        };
+        }).Distinct(),
+    ];
 
     /// <summary>Null if it has begun to write, or if it does not say why not.</summary>
-    private string? NotBegun(List<string> lines) =>
+    /// <param name="isThere">Otherwise what it says about bootloaders that it cannot open is about other devices.</param>
+    private string? NotBegun(List<string> lines, bool isThere) =>
         lines.Any(l => l.EndsWith("Cannot claim interface - LIBUSB_ERROR_BUSY", StringComparison.Ordinal)) ? RecoveryTexts.InUse
-        : lines.Any(l => l.EndsWith("No DFU capable USB device available", StringComparison.Ordinal)) ? ProblemIn(lines) : null;
+        : isThere && lines.Any(l => l.EndsWith("No DFU capable USB device available", StringComparison.Ordinal)) && ProblemsIn(lines) is { Count: > 0 } problems ? RecoveryTexts.OneOf(problems) : null;
 
     /// <summary>Gives the lines it printed without the progress bars, which go to <paramref name="printed"/> too.</summary>
     private async Task<(List<string> Lines, int ExitCode, bool IsStopped)> RunAsync(string[] arguments, Action<string> printed)

@@ -21,8 +21,9 @@ public interface IFlasher
 }
 
 /// <param name="Serials">Of those that can be written to now.</param>
-/// <param name="Problem">Why one more cannot, as sentences for the user. Which one it is cannot be told. Null if there is none.</param>
-public sealed record Bootloaders(IReadOnlyList<string> Serials, string? Problem = null);
+/// <param name="Problems">Why others cannot, each reason once, as sentences for the user. dfu-util does not say which device it means.</param>
+/// <param name="Present">Those that were plugged in all the time, also if they cannot be written to. Null if the system did not tell.</param>
+public sealed record Bootloaders(IReadOnlyList<string> Serials, IReadOnlyList<string> Problems, IReadOnlyList<string>? Present = null);
 
 /// <param name="message">A sentence for the user.</param>
 public sealed class FlasherException(string message, Exception? inner = null) : Exception(message, inner);

@@ -157,6 +157,59 @@ public class RecoveryTests
         Assert.Equal([Other], bench.Offered);
     }
 
+    [AvaloniaFact]
+    public async Task What_the_user_has_said_about_one_device_does_not_count_for_the_next_one()
+    {
+        await using var bench = new Bench();
+        bench.Page.ShowWaiting([Other, Serial]);
+        await bench.Finish(Other);
+        bench.Rig.Click(bench.Named<CheckBox>("MineBox"));
+        bench.Rig.Click(bench.Named<CheckBox>("DirectBox"));
+        Assert.True(bench.Page.ConfirmCommand.CanExecute(null));
+
+        await bench.Finish(Serial);
+        Assert.Contains(Serial, bench.Page.Question);
+        Assert.False(bench.Named<CheckBox>("MineBox").IsChecked);
+        Assert.False(bench.Named<CheckBox>("DirectBox").IsChecked);
+        Assert.False(bench.Page.ConfirmCommand.CanExecute(null));
+        Assert.Empty(bench.Flasher.Written);
+    }
+
+    /// <summary>The chosen one was unplugged after the last look on USB, and another one has no driver: its driver must not be replaced for this.</summary>
+    [AvaloniaFact]
+    public async Task The_problem_of_another_device_is_not_said_to_be_that_of_the_chosen_one()
+    {
+        await using var bench = new Bench();
+        bench.Page.ShowWaiting([Serial]);
+        await bench.Finish();
+        (bench.Flasher.Waiting, bench.Flasher.Problem, bench.Flasher.Present) = (() => [], RecoveryTexts.NoDriver, [Other]);
+        bench.Confirm();
+        Assert.Equal(RecoveryTexts.NotFound(Serial) + " " + RecoveryTexts.AnotherDevice([RecoveryTexts.NoDriver]), await bench.Result());
+    }
+
+    /// <summary>Two windows that look at the same moment take each other for one that updates a box.</summary>
+    [AvaloniaFact]
+    public async Task An_offer_is_withdrawn_only_after_two_looks_in_a_row()
+    {
+        await using var bench = new Bench();
+        bench.Page.ShowWaiting([Serial]);
+        bench.Rig.Shell.DismissCommand.Execute(null);
+        for (int i = 0; i < 3; i++)
+        {
+            bench.Flasher.IsReservedElsewhere = true;
+            bench.Page.ShowWaiting([Serial]);
+            Assert.Equal([Serial], bench.Offered);
+            bench.Flasher.IsReservedElsewhere = false;
+            bench.Page.ShowWaiting([Serial]);
+        }
+
+        Assert.Equal("", bench.Rig.Shell.Notice); // it stays dismissed
+        bench.Flasher.IsReservedElsewhere = true;
+        bench.Page.ShowWaiting([Serial]);
+        bench.Page.ShowWaiting([Serial]);
+        Assert.Empty(bench.Offered);
+    }
+
     [AvaloniaTheory]
     [InlineData("Rig", "\"Rig\"")]
     [InlineData("", "An UpBox with this serial number")]

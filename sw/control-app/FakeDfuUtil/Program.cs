@@ -16,7 +16,8 @@ if (args is ["-l"])
     Console.Write("dfu-util 0.11\n\n");
     if (fault == "hangs") Thread.Sleep(Timeout.Infinite);
     if (fault == "none") return 74; // no device, and an error for it
-    Console.Error.Write("dfu-util: Cannot open DFU device 0483:df11 found on devnum 7 (LIBUSB_ERROR_" + (Environment.GetEnvironmentVariable("FAKE_DFU_ERROR") ?? "NOT_SUPPORTED") + ")\n");
+    foreach (string error in (Environment.GetEnvironmentVariable("FAKE_DFU_ERROR") ?? "NOT_SUPPORTED").Split(','))
+        Console.Error.Write("dfu-util: Cannot open DFU device 0483:df11 found on devnum 7 (LIBUSB_ERROR_" + error + ")\n");
     Console.Write("Found Runtime: [0a12:0001] ver=0100, devnum=2, cfg=1, intf=0, path=\"1-2\", alt=0, name=\"UNKNOWN\", serial=\"51AB00000019\"\n");
     foreach (string serial in new[] { "51ab00000010", "51AB00000011" })
     {
