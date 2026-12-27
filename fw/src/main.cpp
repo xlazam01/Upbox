@@ -13,11 +13,13 @@
 #include "drivers/eeprom.h"
 #include "drivers/expander.h"
 #include "drivers/fan_pins.h"
+#include "drivers/flat_panel.h"
 #include "drivers/input_switch.h"
 #include "drivers/inside_air.h"
 #include "drivers/light_sink.h"
 #include "drivers/mcu_sensors.h"
 #include "drivers/power_outputs.h"
+#include "drivers/servo_uart.h"
 #include "drivers/status_leds.h"
 #include "drivers/supply.h"
 #include "platform/boot.h"
@@ -115,15 +117,17 @@ upbox::Eeprom eeprom;
 upbox::PowerOutputPins outputs;
 upbox::DewChannelPins dew;
 upbox::LightSink light;
+upbox::ServoSupply panel_supply;
+upbox::ServoUart servo;
 upbox::FanPins fan;
 upbox::StatusLedPins leds;
 upbox::InputSwitchPin input_switch;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, board,
-                       board);
+upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, fan, leds, input_switch, input, ambient, probes,
+                       inside_air, mcu, board, board);
 
-// The sensors, the supplies of the light and the fan, the LEDs, and the store of an input trip. True while one of them
+// The sensors, the supplies of the light, the servo and the fan, the LEDs, and the store of an input trip. True while one of them
 // uses the internal I2C bus. `may_start`: nobody else does.
 bool poll_bus(std::uint32_t now_ms, bool may_start) {
   // Each time, because most of its work is on its own bus.
@@ -132,6 +136,7 @@ bool poll_bus(std::uint32_t now_ms, bool may_start) {
   if (ambient.poll(now_ms, may_start && !others)) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
   if (supply.on_bus()) return supply.poll(now_ms, false);
+  if (control.light_on_bus()) return control.poll_light(now_ms, false);
   if (control.fan_on_bus()) return control.poll_fan(now_ms, false);
   if (control.leds_on_bus()) return control.poll_leds(now_ms, false);
   if (control.poll_trip(now_ms, may_start)) return true;

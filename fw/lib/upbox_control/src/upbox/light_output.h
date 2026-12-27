@@ -79,6 +79,12 @@ class LightOutput {
   bool faulty() const { return fault_; }
   protocol::Error set(std::int32_t current, bool powered);  // 0.1 mA, 0: off
   void clear();                                             // the light stays off
+
+  // For the servo, which hangs on the same supply. grounded(): the LEDs can have current past the sink, or there is no
+  // panel, so the supply has to be off until clear(). block(): off and locked like by a fault, because the supply has one.
+  bool supplied() const { return supplied_; }
+  bool grounded() const { return doubt_ == Doubt::kNothing || grounded_; }
+  void block(bool on);
   void stop();                                              // before a restart
 
  private:
@@ -135,6 +141,8 @@ class LightOutput {
 
   // Shared with the tick.
   volatile bool fault_ = false;
+  bool grounded_ = false;  // that fault was Doubt::kNothing. Of the main loop, as the next one
+  bool blocked_ = false;
   std::int32_t set_ = 0;     // as commanded, 0 after a fault
   std::int32_t actual_ = 0;
   bool ready_ = false;       // the supply is up, and rail_mv_ and scale_ are known

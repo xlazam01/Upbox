@@ -57,6 +57,12 @@ class FanOutput {
   void tick(bool powered) {
     if (!powered) lost_ = true;
   }
+  // tick() saw such a loss since the last call: for the main loop alone, and no work for the interrupt.
+  bool take_loss() {
+    const bool lost = lost_ || noticed_;
+    noticed_ = false;
+    return lost;
+  }
 
   // The main loop calls this all the time. True while it uses the internal I2C bus. `may_start`: nobody else does.
   bool poll(std::uint32_t now_ms, bool may_start, bool powered);
@@ -102,6 +108,7 @@ class FanOutput {
   const Settings& settings_;
   const McuPort& mcu_;
   bool safe_ = false;
+  bool noticed_ = false;  // poll() took `lost_`, take_loss() has not told it yet
 
   // From the temperature.
   bool warm_ = false;

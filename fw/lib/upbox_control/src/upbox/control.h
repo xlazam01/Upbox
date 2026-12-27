@@ -11,6 +11,7 @@
 #include "upbox/dew_control.h"
 #include "upbox/dew_probe.h"
 #include "upbox/fan_output.h"
+#include "upbox/flat_panel.h"
 #include "upbox/input.h"
 #include "upbox/input_guard.h"
 #include "upbox/inside_air.h"
@@ -41,8 +42,8 @@ class HostPort {
 
 class Control {
  public:
-  Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light, FanPort& fan,
-          LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+  Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light,
+          PanelSupplyPort& panel_supply, ServoPort& servo, FanPort& fan, LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
@@ -51,11 +52,12 @@ class Control {
         dew_(dew, settings_),
         dew_control_(dew_, settings_, ambient, probes),
         light_(light, settings_, input, mcu),
+        panel_(panel_supply, servo, light_, settings_, input),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
         guard_(input_switch, input, input_, settings_, eeprom),
         leds_(leds, settings_),
-        session_(settings_, store_, outputs_, dew_, light_, fan_, input_, guard_, ambient, probes, inside_air, mcu, motion_,
+        session_(settings_, store_, outputs_, dew_, light_, panel_, fan_, input_, guard_, ambient, probes, inside_air, mcu, motion_,
                  board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs and
@@ -69,6 +71,9 @@ class Control {
   void regulate(std::uint32_t now_ms) {
     dew_control_.poll(now_ms, outputs_powered(board_));
     guard_.poll(now_ms, board_.power_good());
+    // The servo starts again after a loss of 12 V that only tick() sees, and is silent until then.
+    const bool lost = fan_.take_loss();
+    panel_.regulate(now_ms, board_.power_good() && !lost);
   }
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
@@ -81,10 +86,12 @@ class Control {
     fan_.tick(good);
   }
 
-  // The supply of the light, which the I/O expander on the internal I2C bus switches. The main loop calls it all the
-  // time, but not in safe mode. True while it uses the bus. `may_start`: nobody else does.
-  bool poll_light(std::uint32_t now_ms, bool may_start) { return light_.poll(now_ms, may_start); }
-  bool light_on_bus() const { return light_.on_bus(); }
+  // The supply of the light and the servo, which the I/O expander on the internal I2C bus switches. The main loop calls it
+  // all the time, but not in safe mode. True while it uses the bus. `may_start`: nobody else does.
+  bool poll_light(std::uint32_t now_ms, bool may_start) {
+    return light_.poll(now_ms, may_start && !panel_.on_bus()) || panel_.poll(now_ms, may_start);
+  }
+  bool light_on_bus() const { return light_.on_bus() || panel_.on_bus(); }
 
   // The fan, whose supply the I/O expander switches too: the same rules.
   bool poll_fan(std::uint32_t now_ms, bool may_start) { return fan_.poll(now_ms, may_start, board_.power_good()); }
@@ -115,6 +122,7 @@ class Control {
   DewChannels dew_;
   DewControl dew_control_;
   LightOutput light_;
+  FlatPanel panel_;
   FanOutput fan_;
   InputMeter input_;
   InputGuard guard_;

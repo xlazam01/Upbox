@@ -5,6 +5,7 @@
 
 #include "drivers/adc_scan.h"
 #include "drivers/expander.h"
+#include "drivers/panel_supply.h"
 #include "platform/gpio.h"
 #include "upbox/light_output.h"
 
@@ -59,7 +60,8 @@ class LightSink final : public LightPort {
   bool sense_uv(std::int32_t& uv) override { return adc_scan::convert_light(uv); }
 
   void switch_supply(bool on) override {
-    expander::set(pins::expander_base::kServoEfuseEn, on);
+    panel_supply::for_light = on;
+    panel_supply::set();
     expander::set(pins::expander_base::kLightEn, on);
     expander::write_levels();
     directions_next_ = true;

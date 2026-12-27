@@ -405,6 +405,7 @@ class SimLight final : public upbox::LightPort {
     on_ = false;
     code_ = 0;
   }
+  bool supplied() const { return on_; }
   // The current of a nominal sink.
   std::int32_t ma() const {
     if (!on_ || !input_.good() || (wire != Wire::kPanel && wire != Wire::kShort)) return 0;
@@ -429,6 +430,55 @@ class SimLight final : public upbox::LightPort {
   const Input& input_;
   bool on_ = false;
   std::uint16_t code_ = 0;
+};
+
+// The STS3215 on the Flat Panel Port and its share in the supply. The bus itself is not simulated: an answer is there as
+// soon as its packet is sent.
+class SimServo final : public upbox::PanelSupplyPort, public upbox::ServoPort {
+ public:
+  enum class Trouble { kNone, kAbsent, kBroken, kNoise, kShort };
+  SimServo(const Input& input, SimLight& light) : input_(input), light_(light) {}
+
+  void switch_on(bool on) override { on_ = on; }
+  void read_fault() override { signals_ = supplied() && trouble == Trouble::kShort; }
+  State state() override { return State::kDone; }
+  bool fault() const override { return signals_; }
+
+  void send(const std::uint8_t* packet, std::size_t size) override {
+    line_.clear();
+    if (supplied_ms_ < kStartMs || trouble == Trouble::kAbsent || trouble == Trouble::kShort) return;
+    if (size != 6 || packet[2] != kId || packet[4] != 1) return;  // only pings are sent so far
+    if (trouble == Trouble::kNoise) line_ = {0x00, 0xFF, 0x5A, 0xFF, 0xFF};
+    std::uint8_t answer[] = {0xFF, 0xFF, kId, 2, status, 0};
+    answer[5] = static_cast<std::uint8_t>(upbox::servo_checksum(answer + 2, 3) ^ (trouble == Trouble::kBroken ? 1 : 0));
+    line_.insert(line_.end(), std::begin(answer), std::end(answer));
+  }
+  int receive() override {
+    if (line_.empty()) return -1;
+    const int byte = line_.front();
+    line_.pop_front();
+    return byte;
+  }
+
+  void power_on() { on_ = false; }
+  void step() { supplied_ms_ = supplied() ? std::min(supplied_ms_ + 1, kStartMs) : 0; }  // once per millisecond of the box
+  std::int32_t ma() const { return supplied_ms_ == 0 || trouble == Trouble::kAbsent ? 0 : trouble == Trouble::kShort ? kLimitMa : kIdleMa; }
+
+  Trouble trouble = Trouble::kAbsent;
+  std::uint8_t status = 0;
+
+ private:
+  static constexpr std::uint8_t kId = 1;
+  static constexpr int kStartMs = 500;  // assumed, not measured
+  static constexpr std::int32_t kIdleMa = 30;     // specification A/0, 5-6
+  static constexpr std::int32_t kLimitMa = 4500;  // of the eFuse, as measured (test plan 8.2)
+  bool supplied() const { return (on_ || light_.supplied()) && input_.good(); }
+
+  const Input& input_;
+  SimLight& light_;
+  bool on_ = false, signals_ = false;
+  int supplied_ms_ = 0;
+  std::deque<std::uint8_t> line_;
 };
 
 // The Fan Output with a 4-wire fan, about the Arctic P12 Pro of the bench: 720 rpm at 20 %, 3030 rpm at 100 %.
@@ -497,8 +547,8 @@ class SimFan final : public upbox::FanPort {
 class SimInputSensors final : public upbox::InputPort {
  public:
   SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const SimLight& light,
-                  const SimFan& fan, const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), dew_(dew), light_(light), fan_(fan), air_(air) {}
+                  const SimServo& servo, const SimFan& fan, const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), dew_(dew), light_(light), servo_(servo), fan_(fan), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
     sample.shunt = shunt_of(dew_.mean_ma());
@@ -527,8 +577,8 @@ class SimInputSensors final : public upbox::InputPort {
   static constexpr std::int32_t kIdleMa = 15;
 
   std::int16_t shunt_of(std::int32_t dew_ma) const {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + fan_.ma() : 0;
-    // The inverse of upbox::input_ma. The largest product is 250173 * 121 + 62 = 3.0e7.
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + servo_.ma() + fan_.ma() : 0;
+    // The inverse of upbox::input_ma. The largest product is 254673 * 121 + 62 = 3.0e7.
     return static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
   }
 
@@ -537,6 +587,7 @@ class SimInputSensors final : public upbox::InputPort {
   const SimOutputs& outputs_;
   const SimDew& dew_;
   const SimLight& light_;
+  const SimServo& servo_;
   const SimFan& fan_;
   const upbox::InsideAirReader& air_;
 };
@@ -716,6 +767,7 @@ class Box {
   SimOutputs outputs{clock, input};
   SimDew dew{clock, input};
   SimLight light{input};
+  SimServo servo{input, light};
   SimFan fan{input};
   SimLeds leds{clock};
   SimInputSwitch input_switch{input};
@@ -730,6 +782,7 @@ class Box {
   void step(bool bus_free) {
     input.step(clock.now_ms(), bus_free);
     dew.step();
+    servo.step();
     fan.step();
     for (int i = 0; i < SimDew::kCount; ++i) {
       if (!optics_[i]) continue;
@@ -780,6 +833,25 @@ class Box {
       } else {
         return false;
       }
+    } else if (name == "servo" && given == 1) {
+      if (w[1] == "ok") {
+        servo.trouble = SimServo::Trouble::kNone;
+        servo.status = 0;
+      } else if (w[1] == "none") {
+        servo.trouble = SimServo::Trouble::kAbsent;
+      } else if (w[1] == "broken") {
+        servo.trouble = SimServo::Trouble::kBroken;
+      } else if (w[1] == "noise") {
+        servo.trouble = SimServo::Trouble::kNoise;
+      } else if (w[1] == "short") {
+        servo.trouble = SimServo::Trouble::kShort;
+      } else {
+        return false;
+      }
+    } else if (name == "servo" && given == 2 && w[1] == "status") {
+      int status;
+      if (!number(w[2], 0, 255, status)) return false;
+      servo.status = static_cast<std::uint8_t>(status);
     } else if (name == "fan" && given == 1) {
       if (w[1] == "ok") {
         fan.trouble = SimFan::Trouble::kNone;
@@ -932,7 +1004,7 @@ int usage(const char* program) {
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
-               "  fan <ok|stall|blocked|short>,\n"
+               "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
@@ -1012,11 +1084,12 @@ int main(int argc, char** argv) {
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.fan, *inside_air);
+    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.servo, box.fan, *inside_air);
     box.leds.power_on();
+    box.servo.power_on();
     box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {

@@ -397,6 +397,94 @@ def test_a_faulty_panel_switches_the_light_off(start, fault):  # FW-42
         assert light(box) == [0, 0, 0]
 
 
+def servo(box):
+    """[state, sent, answered, status] of `:87#`."""
+    tag, *values = box.do(":87#").split(",")
+    assert tag == "V" and len(values) == 4
+    return values
+
+
+def servo_ends(sim, box):
+    """Waits for the end of a test of the servo."""
+    sim.until(lambda: servo(box)[0] != "1", timeout=30)
+    return servo(box)
+
+
+@pytest.mark.parametrize("line", ["servo ok", "servo noise"])
+def test_the_servo_answers(start, line):  # FW-43
+    sim = start().hold()
+    sim.act(line)
+    with UpBox(sim.address) as box:
+        assert servo(box) == ["0", "0", "0", ""]
+        assert box.ask(":87,1#") == "ERR,19"  # fp.fitted = 0
+        box.do(":52,fp.fitted,1#")
+        idle = int(box.do(":63#").split(",")[3])
+        box.do(":87,1000#")
+        sim.wait(0.5)
+        assert 29 <= int(box.do(":63#").split(",")[3]) - idle <= 31  # it has its supply
+        assert servo_ends(sim, box) == ["2", "1000", "1000", "0"]
+        sim.wait(0.2)
+        assert int(box.do(":63#").split(",")[3]) == idle
+        assert box.do(":33#") == "S,1,0,41,0"
+        sim.act("servo status 32")
+        box.do(":87,1#")
+        assert servo_ends(sim, box) == ["2", "1", "1", "20"]
+        assert box.do(":33#") == "S,1,0,41,20000"
+        box.do(":86#")
+        assert box.do(":33#") == "S,1,0,41,0"
+
+
+@pytest.mark.parametrize("line", ["servo none", "servo broken"])
+def test_a_servo_that_does_not_answer(start, line):  # FW-43
+    sim = start().hold()
+    sim.act(line)
+    with UpBox(sim.address) as box:
+        box.do(":52,fp.fitted,1#")
+        for _ in range(2):
+            box.do(":87,1000#")
+            assert servo_ends(sim, box)[:3] == ["3", "3", "0"]
+            assert box.do(":33#") == "S,1,0,41,20000"
+            assert box.ask(":87,1#") == "ERR,21"
+            sim.wait(10)
+            assert servo(box)[:3] == ["3", "3", "0"]
+            box.do(":86#")
+        sim.act("servo ok")
+        box.do(":87,5#")
+        assert servo_ends(sim, box) == ["2", "5", "5", "0"]
+
+
+def test_a_short_of_the_flat_panel_supply(start):  # FW-38
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,fp.fitted,1#")
+        sim.act("servo short")  # `servo ok` plugs a servo in, and ends the short
+        box.do(":87,5#")
+        assert sim.until(lambda: box.do(":33#") == "S,1,0,41,400") < 0.5
+        assert servo(box)[0] == "4"
+        assert box.ask(":87,1#") == box.ask(":83,10#") == "ERR,21"
+        sim.act("servo ok")
+        box.do(":86#")
+        box.do(":83,100#")
+        until(sim, box, "C,0,,100,100,1,,", command=":80#")
+        box.do(":87,5#")
+        assert servo_ends(sim, box) == ["2", "5", "5", "0"]
+        assert light(box) == [100, 100, 1]
+
+
+def test_12_v_goes_away_during_a_test_of_the_servo(start):  # FW-43
+    sim = start().hold()
+    sim.act("servo ok")
+    with UpBox(sim.address) as box:
+        box.do(":52,fp.fitted,1#")
+        for i, ms in enumerate((2, 5, 40, 90, 200, 2000)):
+            box.do(":87,1000#")
+            sim.wait(1.5 + 0.017 * i)
+            assert servo(box)[0] == "1"
+            sim.act("12v 0", f"wait {ms}", "12v 12000")
+            sim.wait(1)
+            assert servo(box)[0] == "4" and box.do(":33#") == "S,1,0,41,0"
+
+
 def test_the_light_when_12_v_moves(start):  # FW-42, #357
     sim = start().hold()
     with UpBox(sim.address) as box:

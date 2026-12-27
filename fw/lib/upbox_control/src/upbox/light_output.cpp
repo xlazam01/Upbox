@@ -113,6 +113,7 @@ void LightOutput::resolve(std::uint32_t now_ms) {
     off();
   } else if (rail_mv_ >= kAmpleMv || now_ms - doubt_ms_ >= kFallMs) {
     latch();
+    grounded_ = true;
   }
 }
 
@@ -192,13 +193,18 @@ protocol::Error LightOutput::set(std::int32_t current, bool powered) {
   }
   if (!powered || settings_.value(Key::fp_fitted) == 0) return protocol::Error::kNotAvailable;
   const Lock lock(port_);
-  if (fault_) return protocol::Error::kLatchedFault;
+  if (fault_ || blocked_) return protocol::Error::kLatchedFault;
   set_ = current;
   changed_ = true;
   return protocol::Error::kNone;
 }
 
-void LightOutput::clear() { fault_ = false; }
+void LightOutput::clear() { fault_ = grounded_ = false; }
+
+void LightOutput::block(bool on) {
+  blocked_ = on;
+  if (on) stop();
+}
 
 void LightOutput::stop() {
   const Lock lock(port_);

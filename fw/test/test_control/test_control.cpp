@@ -19,6 +19,7 @@
 #include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
+#include "../support/fake_servo.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
 #include "upbox/profile.h"
@@ -57,6 +58,8 @@ struct Rig {
   FakeDew own_dew;
   FakeDew& dew;
   FakeLight light;
+  FakePanelSupply panel_supply;
+  FakeServo servo;
   FakeFan fan;
   FakeLeds leds;
   FakeInputSwitch input_switch;
@@ -67,7 +70,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, panel_supply, servo, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -1790,6 +1793,93 @@ void test_a_short_of_the_light_is_a_fault() {
   TEST_ASSERT_FALSE(r.light.on);
 }
 
+// The main loop with 12 V, a servo and nothing else to do.
+void run_servo(Rig& r, std::uint32_t ms) {
+  for (; ms > 0; --ms) {
+    r.control.regulate(r.now);
+    r.run(1);
+  }
+}
+
+void test_the_servo_over_the_protocol() {
+  FakeEeprom e;
+  Rig r(e);
+  ASK(r, ":87#:87,1#", "ERR,16#ERR,16#");
+  r.ask(":32#");
+  ASK(r, ":87#:87,1#", "V,0,0,0,#ERR,19#");
+  r.ask(":52,fp.fitted,1#");
+  for (const char* c : {":87,0#", ":87,-1#", ":87,1001#", ":87,x#", ":87,1,1#"}) ASK(r, c, "ERR,7#");
+  ASK(r, ":87,20#:87#:87,1#", "OK#V,1,0,0,#ERR,8#");
+  run_servo(r, 1500);
+  ASK(r, ":87#:33#", "V,2,20,20,0#S,1,0,41,0#");
+  TEST_ASSERT_EQUAL_HEX8(1, r.servo.sent.back()[2]);
+  ASK(r, ":80#", "C,0,,0,0,0,,#");  // the cover is not driven yet
+
+  r.ask(":52,fp.servo_id,7#:87,1#");
+  run_servo(r, 2000);
+  TEST_ASSERT_EQUAL_HEX8(7, r.servo.sent.back()[2]);
+  ASK(r, ":87#:33#", "V,3,3,0,0#S,1,0,41,20000#");
+  ASK(r, ":87,1#:86#:33#", "ERR,21#OK#S,1,0,41,0#");
+  r.servo.id = 7;
+  r.servo.status = 0x21;
+  ASK(r, ":87,1#", "OK#");
+  run_servo(r, 2000);
+  ASK(r, ":87#:33#", "V,2,1,1,21#S,1,0,41,20000#");
+  r.ask(":86#:87,1000#");
+  run_servo(r, 1500);
+  ASK(r, ":52,fp.fitted,0#:52,fp.fitted,1#", "OK#OK#");  // in one packet
+  TEST_ASSERT_EQUAL_STRING("V,4,", r.ask(":87#").substr(0, 4).c_str());
+  r.board.power = false;
+  ASK(r, ":87,1#", "ERR,19#");
+}
+
+void test_a_fault_of_the_panel_supply() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:52,fp.fitted,1#:83,100#");
+  run_servo(r, 400);
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+  r.panel_supply.tripping = true;
+  run_servo(r, 400);
+  r.panel_supply.tripping = false;
+  TEST_ASSERT_FALSE(r.light.on);
+  ASK(r, ":80#:33#", "C,0,,0,0,0,,#S,1,0,41,400#");
+  ASK(r, ":83,100#:87,1#:83,0#", "ERR,21#ERR,21#OK#");
+  ASK(r, ":86#:33#:83,100#", "OK#S,1,0,41,0#OK#");
+  run_servo(r, 400);
+  ASK(r, ":80#", "C,0,,100,100,1,,#");
+}
+
+// A loss of 12 V that is over before the main loop looks: the servo starts again and is silent for a moment.
+void test_a_short_loss_of_12_v_is_no_fault_of_the_servo() {
+  for (std::uint32_t at = 1400; at < 1500; at += 7) {
+    FakeEeprom e;
+    Rig r(e);
+    r.ask(":32#:52,fp.fitted,1#:87,1000#");
+    run_servo(r, at);
+    r.board.power = false;
+    r.control.tick(r.now);
+    r.board.power = true;
+    r.servo.there = false;
+    run_servo(r, 600);
+    ASK(r, ":33#", "S,1,0,41,0#");
+    TEST_ASSERT_EQUAL_STRING("V,4,", r.ask(":87#").substr(0, 4).c_str());
+    r.servo.there = true;
+    r.ask(":87,3#");
+    run_servo(r, 1500);
+    ASK(r, ":87#:33#", "V,2,3,3,0#S,1,0,41,0#");
+  }
+}
+
+void test_the_servo_in_safe_mode() {
+  FakeEeprom e;
+  Rig r(e, true);
+  r.ask(":32#:52,fp.fitted,1#");
+  ASK(r, ":87,1#:87#", "ERR,19#V,0,0,0,#");
+  run_servo(r, 2000);
+  TEST_ASSERT_EQUAL(0, r.panel_supply.switches + r.panel_supply.reads);
+}
+
 void test_the_light_is_off_after_every_start() {
   for (bool safe : {false, true}) {
     FakeEeprom e;
@@ -2244,6 +2334,10 @@ int main() {
   RUN_TEST(test_outputs_without_a_measurement_do_not_trip);
   RUN_TEST(test_the_light_over_the_protocol);
   RUN_TEST(test_a_short_of_the_light_is_a_fault);
+  RUN_TEST(test_the_servo_over_the_protocol);
+  RUN_TEST(test_a_fault_of_the_panel_supply);
+  RUN_TEST(test_a_short_loss_of_12_v_is_no_fault_of_the_servo);
+  RUN_TEST(test_the_servo_in_safe_mode);
   RUN_TEST(test_the_light_is_off_after_every_start);
   RUN_TEST(test_a_restart_switches_the_light_off_first);
   RUN_TEST(test_a_profile_without_a_panel_switches_the_light_off);
