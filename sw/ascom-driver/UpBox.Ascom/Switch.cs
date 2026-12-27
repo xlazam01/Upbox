@@ -499,8 +499,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
                     isSent = answer.Outcome != CommandOutcome.NotSent;
                 }
 
-                if (isSent || answer.IsDone || answer.IsConnectionLost || session.Identification == identification || tries == MaxTries)
-                    return isSent || answer.Outcome != CommandOutcome.Unknown ? answer : answer with { Message = "The box did not tell the mode. Nothing was changed." };
+                bool isIdentifiedAgain = session.Identification != identification;
+                if (isSent || answer.IsDone) return answer;
+                if (answer.IsConnectionLost || !isIdentifiedAgain || tries == MaxTries)
+                    return answer.Outcome == CommandOutcome.Unknown || isIdentifiedAgain ? answer with { Message = "The box did not answer as it should. Nothing was changed." } : answer;
             }
         }).ConfigureAwait(false);
         await FinishDew(session, channel, "automatic mode off", result).ConfigureAwait(false);
