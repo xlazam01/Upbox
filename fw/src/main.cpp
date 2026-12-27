@@ -94,6 +94,7 @@ class BaseUnit final : public upbox::Board, public upbox::HostPort {
 #endif
   const char* serial() const override { return serial_; }
   bool power_good() const override { return supply.good(); }
+  bool switched_through() const override { return supply.switched(); }
   bool crystal_ok() const override { return upbox::clock::crystal_ok(); }
   bool safe_mode() const override { return upbox::boot::safe_mode(); }
   std::uint8_t reset_flags() const override { return upbox::boot::reset_flags(); }

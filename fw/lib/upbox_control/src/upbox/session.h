@@ -34,6 +34,9 @@ class Board {
   virtual const char* firmware() const = 0;
   virtual const char* serial() const = 0;
   virtual bool power_good() const = 0;     // 12 V present and switched through
+  // The second half of that alone, as new as the pin: a loss in which the input was measured below 9 V hides the next ones
+  // from power_good() for 0.1 s. Also true when the hot-swap controller has no supply at all.
+  virtual bool switched_through() const = 0;
   virtual bool crystal_ok() const = 0;
   virtual bool safe_mode() const = 0;      // started without the I2C devices (FW-05)
   virtual std::uint8_t reset_flags() const = 0;

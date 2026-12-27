@@ -72,8 +72,9 @@ class PowerOutputs {
   void start();  // once, after the settings were read
 
   // Every millisecond, on the box from an interrupt; does nothing before start(). A trip acts here, so a main loop
-  // that is busy does not delay it. `powered`: 12 V reaches the switches.
-  void tick(std::uint32_t now_ms, bool powered);
+  // that is busy does not delay it. `powered`: 12 V reaches the switches. `switched`: Board::switched_through(), which
+  // shows every loss of 12 V, also right after another one.
+  void tick(std::uint32_t now_ms, bool powered, bool switched);
 
   State state(int output, bool powered) const;
   std::uint8_t latched() const;  // bit 0: Power Output 1 is latched off, also while it waits for a retry
@@ -99,6 +100,9 @@ class PowerOutputs {
   static constexpr int kLosses = 5;
   static constexpr std::uint32_t kLossesMs = 100;   // from the first of them to the last
   static constexpr std::uint32_t kBesideMs = 1;     // between a loss and the sample
+  // The switch shows a loss at once, the measurement of the input only when it is read. What one of them shows so soon
+  // after the other is the same loss.
+  static constexpr std::uint32_t kSameLossMs = 3;
   static constexpr std::uint32_t kSteadyMs = 1000;  // 12 V before the first one, so no start on a weak supply counts
   static constexpr int kLongMs = 2;                 // a high mean for this long is a device that charges
 
@@ -163,6 +167,7 @@ class PowerOutputs {
     bool clearing = false;         // IN stays low, whatever was commanded
     std::uint32_t since_ms = 0;    // on: start of the inrush time. Latched: the trip. Clearing: the clear
     std::uint32_t on_ms = 0;       // the switch-on
+    bool fast = false;             // above the 10 ms stage in this tick: count_loss() sets it, judge() uses it
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
     std::uint32_t empty_ms = 0;    // the last time `balance` was 0. Later by each reading that is missing
     // What the current was above the slow stage, less what it was below, in the units of slow_reading(). At most
@@ -180,7 +185,7 @@ class PowerOutputs {
 
   static constexpr std::uint8_t bit(int output) { return static_cast<std::uint8_t>(1U << (output - 1)); }
 
-  void judge_losses(std::uint32_t now_ms, bool powered);
+  void judge_losses(std::uint32_t now_ms, bool powered, bool switched);
   void count_loss(int output, std::uint32_t now_ms);
   void judge(int output, std::uint32_t now_ms, bool powered);
   void switch_on(int output, std::uint32_t now_ms);
@@ -195,10 +200,13 @@ class PowerOutputs {
   bool ticked_ = false;
   std::uint32_t now_ms_ = 0;  // of the last tick
   bool powered_ = false;      // at the last tick
+  bool switched_ = false;     // the same
   bool steady_ = false;       // 12 V was there for kSteadyMs once
   bool lost_ = false;         // 12 V was lost at lost_ms_, and outputs can still count it
+  bool measured_loss_ = false;  // that loss was shown by the measurement of the input alone
   std::uint32_t powered_ms_ = 0;  // since when it is there
   std::uint32_t lost_ms_ = 0;
+  std::uint32_t open_ms_ = 0;     // the last time the switch was open
   std::uint8_t on_ = 0;       // as commanded, without the latched ones
   std::uint8_t overcurrent_ = 0;
   std::uint8_t switch_fault_ = 0;

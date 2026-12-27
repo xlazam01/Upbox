@@ -73,11 +73,12 @@ class Control {
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
   void tick(std::uint32_t now_ms) {
-    const bool powered = outputs_powered(board_);
-    outputs_.tick(now_ms, powered);
+    const bool good = board_.power_good();
+    const bool powered = good || board_.safe_mode();  // outputs_powered(), without asking twice
+    outputs_.tick(now_ms, powered, powered || board_.switched_through());
     dew_.tick(now_ms, powered);
     light_.tick(powered);
-    fan_.tick(board_.power_good());
+    fan_.tick(good);
   }
 
   // The supply of the light, which the I/O expander on the internal I2C bus switches. The main loop calls it all the

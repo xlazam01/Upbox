@@ -30,7 +30,8 @@ class Ina226 final : public Ina226Port {
 
 class Supply {
  public:
-  bool good() const { return reader_.input_seen() && gpio::read(pins::kHswapPgd); }
+  bool good() const { return reader_.input_seen() && switched(); }
+  static bool switched() { return gpio::read(pins::kHswapPgd); }
   bool sample(InputSample& s) const { return reader_.sample(s); }
   bool shunt(ShuntReading& r) const { return reader_.shunt(r); }
   bool on_bus() const { return reader_.on_bus(); }
