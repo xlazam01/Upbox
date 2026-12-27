@@ -188,20 +188,21 @@ public sealed class DriverSessionTests : IDisposable
     public async Task A_stop_does_not_wait_for_the_commands_before_it()
     {
         DriverSession session = Session();
-        using var goOn = new ManualResetEventSlim();
         shared.Turn.Wait(); // another program loads a Rig Profile
-        Task<CommandResult> waiting;
+        Task<CommandResult> waiting, stopped;
         try
         {
             waiting = session.ExecuteAsync(":61,2,1#");
-            Task<CommandResult> stopped = session.ExecuteAsync(":30#");
-            Assert.True((await stopped).IsDone);
+            Eventually(() => shared.Turn.Waiting == 1);
+            stopped = session.ExecuteAsync(":30#");
+            Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
             Assert.False(waiting.IsCompleted);
         }
         finally { shared.Turn.Release(); }
 
         Assert.True((await waiting).IsDone);
-        Assert.Equal([":30#", ":61,2,1#"], Changes(fake.Sent));
+        Assert.True((await stopped).IsDone);
+        Assert.Equal([":30#", ":61,2,1#", ":30#"], Changes(fake.Sent)); // the second one stops what was waiting
     }
 
     // ---------------------------------------------------------------- settings

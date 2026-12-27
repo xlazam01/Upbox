@@ -35,20 +35,23 @@ The settings are read from the box at each connecting. All members other than th
 
 ### Switch
 
-One on/off switch per Power Output, and the readings of the box. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
+One on/off switch per Power Output, level and automatic mode of the Dew Channels, and the readings of the box. The numbers never change, because programs store them. The whole table is in [#293](https://github.com/xlazam01/Upbox/issues/293).
 
 | Number | Switch | Range | Access |
 |---|---|---|---|
 | 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected |
-| 3 to 6 | Kept for the Dew Channels ([#367](https://github.com/xlazam01/Upbox/issues/367)). ASCOM allows no gap, so they are listed as "... (not in this version)" and are always 0 | 0 to 1 | read |
+| 3, 4 | Level of Dew Channel 1, 2 | 0 to 100 %, step 1 % | write |
+| 5, 6 | Automatic mode of Dew Channel 1, 2 | 0 or 1 | write |
 | 7, 8, 9 | Input voltage, current, power | -1 to 50 V, 40 A, 2000 W, step 0.01 V, 0.01 A, 0.1 W | read |
 | 10, 11, 12 | Current of Power Output 1, 2, 3 | -1 to 40 A, step 0.01 A | read |
 | 13, 14 | Current of Dew Channel 1, 2 | -1 to 40 A, step 0.01 A | read |
 | 15, 16 | Dew Probe 1, 2 | -100 to 150 °C, step 0.1 °C | read |
 | 17 | Inside temperature: the air in the box | -100 to 150 °C, step 0.1 °C | read |
 | 18 | Latched faults: how many the box reports | -1 to 32 | read |
-| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. Listed like 3 to 6 | 0 to 1 | read |
+| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. ASCOM allows no gap, so it is listed as "... (not in this version)" and is always 0 | 0 to 1 | read |
 | 20, 21, 22 | Air temperature, humidity, dew point of the Ambient Sensor | -100 to 150 °C, -1 to 100 %, -100 to 150 °C, step 0.1 | read |
+
+NINA's *Set Switch Value* stores the place in the list of the writable switches, not the number. The Dew Channels come after the Power Outputs and are always writable, so they move no place. Changing the protection of a Power Output does: a stored "1" for an output can then go to a Dew Channel. Look through the sequences after such a change.
 
 **The readings** come from the polls of `:33#`, `:40#`, `:60#`, `:63#`, `:65#` and `:90#`, about once a second:
 
@@ -77,7 +80,8 @@ The members, for a Power Output if not said otherwise:
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `DeviceState` | State and value of all switches, and `TimeStamp`, the local time of the last answer to `:60#` |
-| `CancelAsync`, `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
+| `CancelAsync` | ends the waiting for an asynchronous change, not the change: the box still carries out what it was told, and the switch shows what the box does. `StateChangeComplete` then throws `OperationCancelledException` until the next asynchronous change of this switch. If no change is running, or the switch is read-only, `CancelAsync` does nothing |
+| `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
@@ -87,6 +91,32 @@ The members, for a Power Output if not said otherwise:
 - Switching it off clears the fault too, and the output stays off.
 - If the cause is still there, the output trips again: switching on then fails with an `InvalidOperationException` that gives the reason. The driver does not try again by itself. A sequence can therefore also switch into a short. An overload can trip later than the switching on ends: then the output reads off, with the reason in its description.
 - A protected output cannot be switched here, so its fault is cleared with the action [`UpBox:ClearFaults`](#actions-and-raw-commands), which clears those of the other outputs too.
+
+**Dew Channels.** The names are those of `dew.n.name`, or "Dew 1" and "Dew 2", and for the automatic mode the same with "automatic".
+
+| Write | What the box does |
+|---|---|
+| Level 1 to 100 | Heats with this level, and ends automatic mode. A value between two steps goes to the nearest |
+| Level 0 | Switches the channel off, also out of automatic mode and without 12 V. The manual level is 0 afterwards |
+| Automatic = 1 | Starts automatic mode, also without a Dew Probe or Ambient Sensor. The box then heats as described in [REQ-FW](../../docs/requirements/REQ-FW-firmware.md), without the Ambient Sensor with `dew.n.fallback` |
+| Automatic = 0 | Returns to the last manual level, whichever program set it. A channel that is off or in manual mode stays as it is. To switch off, write level 0 |
+| `SetSwitch(true)` on a level | 100 %, as ASCOM demands. NINA does not use it |
+
+- The box keeps the last manual level, and the driver never sends one of its own. So neither a pause nor the level of the control can become the manual level. If nobody has set one since the box got power, it is `dew.n.manual`, by default 0 %. It is that too after a restart of the box in automatic mode.
+- The driver sends nothing again after a restart or a loss of the connection. The switches then show what the box does.
+
+| Reading | When |
+|---|---|
+| The level that was set | in manual mode, also while the box pauses the heating for a moment, and also if `dew.n.max` allows less. NINA waits for the value that it has set, and would report an error otherwise. The Control App shows the applied level, and the log file has the limit |
+| The level that the box applies now | in automatic mode, in safe mode, and in manual mode until the driver has seen the level. In a pause it is 0 |
+| 0 | off, after a fault, without 12 V, or with firmware without Dew Channels |
+
+The automatic switch shows the mode, also without 12 V.
+
+- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. With `dew.pwm_hz` of 6 or less it is one period and 0.1 s, so 1.1 s at 1 Hz: the box tells the current from before until the next pulse, and only that one shows a short. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the driver has not seen the level and the channel stays at 0 %, it returns after 5 s without an error.
+- A latched Dew Channel reads 0 in both switches, and their descriptions say why. Writing a level or automatic = 1 clears the fault and heats again, level 0 clears it and leaves the channel off. If the cause is still there, writing fails with the reason. In automatic mode at 0 % a short shows only later, when the channel heats: then it reads off.
+- Without 12 V, writing anything but level 0 or automatic = 0 on a channel that is not in automatic mode is an `InvalidOperationException`.
+- A channel that does not heat steadily within 5 s is an error, and the setting stays. One reason is safe mode, in which the box allows no more than the level before the restart, also if that is 0. Another is a long pause.
 
 **Switching on into a short.** A short can take 12 V away from the whole box, for up to 0.42 s at a time, before the box latches the output. That took up to 2.7 s on a small supply ([#469](https://github.com/xlazam01/Upbox/issues/469)). So switching on watches the output, while other programs and commands go on:
 
@@ -193,18 +223,23 @@ A setting changed with `:52` works for all programs. The names and the protectio
 |---|---|---|
 | `UpBox:Snapshot` | - | The state of the connection and the last readings, see below |
 | `UpBox:Log` | the last `seq` you have, or empty | What went to the box after that, from all programs, see below |
-| `UpBox:HaltAll` | - | A result. `:30#`; it does not wait for a sequence of another program |
+| `UpBox:HaltAll` | - | A result. `:30#`, at once and again after what was waiting, see below |
 | `UpBox:ClearFaults` | - | A result. Reads `:33#`, then clears the sticky error and the latched Power Outputs and Dew Channels, which stay off. Clear any other fault with its own raw command, because that can put power back on |
 | `UpBox:SetSetting` | `key,value` | A result with `keyAtFault` instead of `answer`: the setting to correct, or null |
 | `UpBox:Raw` | one command | A result |
 | `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done, and leaves no Rig Profile load open. If the driver refuses one of them, it sends none and returns only that result |
-| `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected. **Ask the user first**: output 1 can be the supply of this computer |
+| `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected, at once and again after what was waiting, see below. **Ask the user first**: output 1 can be the supply of this computer |
 
 - `UpBox:Snapshot` and `UpBox:Log` also work without connecting, and then open no port. The others throw `NotConnectedException` while the device or the box is not connected.
 - A wrong parameter of `Log`, `SetSetting`, `RawSequence` or `ForceOutputOff` throws `InvalidValueException`, an unknown action `ActionNotImplementedException`. Everything else that goes wrong is in the result.
 - **Load a Rig Profile with one `UpBox:RawSequence`** from `:54` to `:55`. While a load is open, the box puts every `:52` into it, so `:52` of another program must not come in between. The driver holds raw commands and `UpBox:SetSetting` of other programs back until the sequence has ended. If a sequence with `:54` ends without a successful `:55`, the driver drops the load with `:56#` before it lets them go on, and the settings that run now stay. This `:56#` is in the log, but not in the results. If it fails while the box is connected, the `message` of the last result says so, or its own result follows if all commands were done. So put the whole load into one sequence, and start again from `:54` after an error. `:58#` then still names the setting at fault, until the next `:52`.
 - A sequence also ends, with `NotSent`, when the box may have restarted after its `:54`. The load is gone then, and the next `:52` would change the settings that run now.
 - A single `:54` is refused, because nobody would close its load: `:52` and `UpBox:SetSetting` of every program would go into it, answer `OK` and change nothing.
+- **Order.** Raw commands, sequences, `UpBox:SetSetting` and writes to the switches go to the box in the order in which they came, each one as a whole. So switching an output or a Dew Channel waits for a `UpBox:RawSequence` of another program that is on its way: 3.7 s for one of 200 commands.
+- **`UpBox:ForceOutputOff` and `UpBox:HaltAll` always win over commands that are still waiting.** Their command goes to the box at once, also into the middle of a sequence. If commands were on their way or waiting at that moment, it goes there once more after all of them, the rest of a sequence included. So an output can come on briefly, or a motor can start, before the second command. An "on" or a move that is asked for later comes after both.
+  - The action returns after the second command. It waits for what came before it: 3.7 s for a sequence of 200 commands. There is no fixed limit, because a sequence can have any length, but a command without an answer ends its sequence after 1 to 3 s.
+  - The result is that of the second command. If that one fails, the action does not report `Done`, and `message` says that the first one was done. If the connection was lost before it, `outcome` is `Unknown`: read the state.
+- `UpBox:ClearFaults` does not wait and is sent once. It switches nothing on.
 - Everything else goes through `UpBox:Raw`: motors, cover, light, dew, saving (`:23#`), restart (`:22#`).
 
 A **result** is the `CommandResult` of [`UpBox.Protocol`](../protocol/):
@@ -303,7 +338,7 @@ With the driver registered:
 
 ### ConformU
 
-`tools/run-conformu.ps1` runs [ConformU](https://github.com/ASCOMInitiative/ConformU) for every device that works and stores one report per device in `conformance/`, `ConformU-<date>-<device>-<simulator or box>.txt`. It needs the ASCOM Platform 7 and ConformU, and takes about half a minute per device against the simulator.
+`tools/run-conformu.ps1` runs [ConformU](https://github.com/ASCOMInitiative/ConformU) for every device that works and stores one report per device in `conformance/`, `ConformU-<date>-<device>-<simulator or box>.txt`. It needs the ASCOM Platform 7 and ConformU, and takes about half a minute per device against the simulator, about two minutes for the Switch device. With a real box the Switch device takes about 10 minutes, and up to 15 if the heating is slow to become steady.
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Simulator <program> [-Register]
@@ -321,5 +356,7 @@ powershell -ExecutionPolicy Bypass -File tools/run-conformu.ps1 -Box [-Register]
 The exit code is 1 if ConformU reports an error, an issue or a configuration alert, or does not get to the end of its test. A member that is slower than its target time is counted in the report and does not fail the run, as in ConformU itself.
 
 ConformU gets settings of its own, so what is chosen in its window does not count. Against the simulator it waits 0.5 s after switching instead of 3 s: the driver returns when the output has switched. With a real box it waits the 3 s.
+
+With `-Box`, ConformU also heats both Dew Channels with up to 100 %. Unplug the straps, or lay them where they can get warm. The script starts only while both channels are off, and switches them off at the end, each one by itself and up to five times. It fails and names the channels that may still heat.
 
 A new device gets a line in the list at the top of the script.

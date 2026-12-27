@@ -4,7 +4,11 @@
 
 # Runs ConformU for one device, stores its report and returns Passed and Summary. ConformU has a settings file of its
 # own here, so nothing that somebody has chosen in its window counts. $settings are those that differ from its defaults.
-function Invoke-ConformU([string] $exe, [string] $progId, [string] $against, [string] $report, [hashtable] $settings, [int] $limitSeconds = 900) {
+# The limit is twice the longest run, Switch with a box. On 2026-12-25 that took 114 s, 48 s for each of two outputs, and
+# each of the 5 values that ConformU tries on one took up to 3.9 s: it waits 3 s after writing and 0.5 s after reading. On
+# a level from 0 to 100 it tries 41 values. If each write waits 3 s for the heating: 41 x 6.5 + 54 for the rest = 320 s for
+# a level, 48 + 18 = 66 s for an automatic mode, and 114 + 2 x 320 + 2 x 66 = 886 s together. Usually it is 590 s.
+function Invoke-ConformU([string] $exe, [string] $progId, [string] $against, [string] $report, [hashtable] $settings, [int] $limitSeconds = 1800) {
     $folder = Join-Path ([IO.Path]::GetTempPath()) "upbox-conformu-$([guid]::NewGuid())"
     $null = New-Item -ItemType Directory $folder
     try {
@@ -32,6 +36,23 @@ function Invoke-ConformU([string] $exe, [string] $progId, [string] $against, [st
         return [pscustomobject]@{ Passed = -not $problem; Summary = $summary }
     }
     finally { Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# Switches Dew Channels off by their levels, and returns one line for each that may still heat, with its last error. An
+# error on one channel does not keep the others on.
+function Stop-DewChannel($switch, [int[]] $levels, [int] $attempts = 5, [int] $pauseMs = 2000) {
+    foreach ($level in $levels) {
+        for ($attempt = 1; ; $attempt++) {
+            $problem = try {
+                $switch.SetSwitchValue($level, 0)
+                if ($switch.GetSwitchValue($level) -ne 0 -or $switch.GetSwitchValue($level + 2) -ne 0) { 'it is still on' } # + 2: automatic mode
+            }
+            catch { $_.Exception.Message }
+            if (-not $problem -or $attempt -ge $attempts) { break }
+            Start-Sleep -Milliseconds $pauseMs # a lost connection can come back
+        }
+        if ($problem) { "Dew Channel $($level - 2): $problem" }
+    }
 }
 
 # The devices of the list that -Devices names, separated by commas.

@@ -81,6 +81,31 @@ try {
     $device.SetSwitch(1, $false)
     Check 'switching it off clears it too, and it stays off' (-not $device.GetSwitch(1) -and $device.GetSwitchDescription(1) -notlike '*switched off*')
 
+    $dewNames = 3..6 | ForEach-Object { $device.GetSwitchName($_) }
+    Check "dew: $($dewNames -join ', ')" (($dewNames -join ',') -eq 'Dew 1,Dew 2,Dew 1 automatic,Dew 2 automatic')
+    $places = 0..($device.MaxSwitch - 1) | Where-Object { $device.CanWrite($_) }
+    Check "the places in the list of NINA are the switches $($places -join ', ')" (($places -join ',') -eq '1,2,3,4,5,6')
+    $device.SetSwitchValue(3, 40)
+    Check 'dew: 40 % reads back and is manual' ($device.GetSwitchValue(3) -eq 40 -and $device.GetSwitchValue(5) -eq 0)
+    $device.SetSwitchValue(5, 1)
+    Check 'dew: automatic reads back' ($device.GetSwitchValue(5) -eq 1 -and $device.CommandString(':65#', $true) -like 'D,2,1,2,*')
+    $device.SetSwitchValue(5, 0)
+    Check 'dew: automatic off returns to 40 %' ($device.GetSwitchValue(3) -eq 40 -and $device.CommandString(':65#', $true) -like 'D,2,1,1,40,*')
+    $null = $device.CommandString(':52,dew.1.max,60#', $true)
+    $device.SetSwitchValue(3, 80)
+    Check 'dew: a limited level reads as it was set' ($device.GetSwitchValue(3) -eq 80 -and $device.CommandString(':65#', $true) -like 'D,2,1,1,60,*')
+    $sim.StandardInput.WriteLine('dewshort 1')
+    Check 'dew: a short reads off' (Wait-Until { $device.GetSwitchValue(3) -eq 0 })
+    $e = Get-Failure { $device.SetSwitchValue(3, 40) }
+    Check "dew: while it is there, 40 % fails: $($e.Message)" ($e -and $e.Message -like '*short circuit*')
+    $sim.StandardInput.WriteLine('dewload 1 1200')
+    Start-Sleep -Milliseconds 100
+    $device.SetSwitchValue(3, 40)
+    Check 'dew: without the short, 40 % is enough' ($device.GetSwitchValue(3) -eq 40)
+    $device.SetSwitchValue(3, 0)
+    Check 'dew: 0 switches it off' ($device.GetSwitchValue(3) -eq 0 -and $device.CommandString(':65#', $true) -like 'D,2,0,0,0,*')
+    Check 'dew: 101 % throws InvalidValue' ((Get-ErrorCode { $device.SetSwitchValue(3, 101) }) -eq $invalidValue)
+
     Check 'the protected switch 0 cannot be written' (-not $device.CanWrite(0))
     Check 'SetSwitch(0, false) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitch(0, $false) }) -eq $notImplemented)
     Check 'SetSwitchValue(0, 0) throws NotImplemented' ((Get-ErrorCode { $device.SetSwitchValue(0, 0) }) -eq $notImplemented)
