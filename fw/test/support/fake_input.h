@@ -15,6 +15,10 @@ struct FakeInput : upbox::InputPort {
     if (clock != nullptr) s.at_ms = *clock;
     return measured;
   }
+  bool shunt(upbox::ShuntReading& r) const override {
+    if (measured) r = {sample.shunt, clock != nullptr ? *clock : 0};
+    return measured;
+  }
   bool inside_air(std::int32_t& tenths) const override {
     if (air_known) tenths = air;
     return air_known;

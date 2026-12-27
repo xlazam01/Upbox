@@ -13,6 +13,9 @@ namespace upbox {
 class Ina226 final : public Ina226Port {
  public:
   void start_read(std::uint8_t reg, std::uint8_t data[2]) override { i2c::internal.read(kDevice, reg, 1, data, 2); }
+  void start_write(std::uint8_t reg, const std::uint8_t data[2]) override {
+    i2c::internal.write(kDevice, reg, 1, data, 2);
+  }
   State state() override {
     switch (i2c::internal.state()) {
       case i2c::State::kDone: return State::kDone;
@@ -29,6 +32,7 @@ class Supply {
  public:
   bool good() const { return reader_.input_seen() && gpio::read(pins::kHswapPgd); }
   bool sample(InputSample& s) const { return reader_.sample(s); }
+  bool shunt(ShuntReading& r) const { return reader_.shunt(r); }
   bool on_bus() const { return reader_.on_bus(); }
   bool poll(std::uint32_t now_ms, bool may_start) { return reader_.poll(now_ms, may_start); }
 
