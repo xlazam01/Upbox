@@ -6,6 +6,7 @@
   conductor.py verdict N spec|acceptance pass|fail|needs-bench --commit HASH --report FILE
                                          posts a reviewer's report, tied to the change it looked at
   conductor.py merge N                   the gate again, then the merge of exactly that commit
+  conductor.py wait N [N ...]            ends when the CI of one of them has ended; run it in the background
   conductor.py retro --since YYYY-MM-DD  what went wrong on the way of each merged pull request (conductor-retro)
 """
 import argparse
@@ -13,6 +14,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -20,7 +22,7 @@ REPO = "xlazam01/Upbox"
 OWNER = REPO.split("/")[0]
 KINDS = ("spec", "acceptance")
 RESULTS = ("pass", "fail", "needs-bench")
-MAX_OPEN = 3
+MAX_OPEN = 4
 
 # The only paths the conductor merges. Everything else is MartinLaza's: hardware, CAD, requirements, the protocol
 # and the profile format, gates, CI, and the conductor's own rules.
@@ -216,6 +218,37 @@ def status():
         print("- none found")
 
 
+def look(number):
+    """What the wait needs to know: (head commit, 'green', 'red', 'pending', 'conflict' or 'closed')."""
+    pr = gh("pr", "view", str(number), "-R", REPO, "--json", "state,headRefOid,mergeable,statusCheckRollup")
+    if pr["state"] != "OPEN":
+        return pr["headRefOid"], "closed"
+    if pr["mergeable"] == "CONFLICTING":  # GitHub starts no CI then, so it would stay pending
+        return pr["headRefOid"], "conflict"
+    return pr["headRefOid"], check_state(pr["statusCheckRollup"])
+
+
+def wait(numbers, limit_h, pause=60, look=look, sleep=time.sleep, clock=time.monotonic):
+    """Blocks until one of them is no longer pending. The same answer twice in a row for the same commit counts:
+    just after a push, a check that starts later is not in the list yet."""
+    end, last, failed = clock() + limit_h * 3600, {}, 0
+    while clock() < end:
+        for n in numbers:
+            try:
+                now = look(n)
+            except SystemExit as e:  # no network for a moment
+                failed += 1
+                if failed >= 10:
+                    return f"stopped, GitHub gave no answer ten times in a row: {e}", 1
+                continue
+            failed = 0
+            if now[1] != "pending" and last.get(n) == now:
+                return f"#{n} {now[1]} at {now[0]}", 0
+            last[n] = now
+        sleep(pause)
+    return f"still pending after {limit_h:g} h: " + ", ".join(f"#{n}" for n in numbers), 1
+
+
 def hours(start, end):
     a, b = (datetime.fromisoformat(t.replace("Z", "+00:00")) for t in (start, end))
     return (b - a).total_seconds() / 3600
@@ -274,10 +307,17 @@ def main():
     v.add_argument("result", choices=RESULTS)
     v.add_argument("--commit", required=True)
     v.add_argument("--report", required=True)
+    w = sub.add_parser("wait")
+    w.add_argument("numbers", type=int, nargs="+")
+    w.add_argument("--hours", type=float, default=3)
     sub.add_parser("retro").add_argument("--since", required=True, type=lambda s: datetime.strptime(s, "%Y-%m-%d").strftime("%Y-%m-%d"))
     a = parser.parse_args()
     if a.cmd == "status":
         return status()
+    if a.cmd == "wait":
+        text, code = wait(a.numbers, a.hours)
+        print(text)
+        sys.exit(code)
     if a.cmd == "verdict":
         return verdict(a)
     if a.cmd == "retro":
