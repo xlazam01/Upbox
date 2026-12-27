@@ -19,9 +19,9 @@ python .claude/skills/conductor/conductor.py status
 
 1. **Look.** Run `status`. List the linked sessions, and any other session that works on UpBox without a pull request yet. If the main checkout is on `main` with no changed tracked files, `git pull --ff-only` there. A red workflow on main comes before new work.
 2. **Finish.** Take every open pull request one step further, oldest first (see below).
-3. **Start.** With fewer than 3 open pull requests that count (`status` leaves out those that wait only for MartinLaza, and those outside every area), start one builder in each free area: `firmware`, `host`, `app`. Take the first issue `status` lists there. Issues of the area `other`, hardware issues, and any issue with an open question are not yours to start.
+3. **Start.** With fewer than 4 open pull requests that count (`status` leaves out those that wait only for MartinLaza, and those outside every area), start one builder in each free area: `firmware`, `host`, `app`. A second one in an area is allowed when the two do not change the same files (MartinLaza, 2026-12-27: "Yes, two per area"): name the files of the other in the brief. At most four builders run at once. Take the first issue `status` lists there. Issues of the area `other`, hardware issues, and any issue with an open question are not yours to start.
 4. **Learn.** When 5 pull requests were merged since the last retro in `.claude/skills/conductor-retro/LESSONS.md`, when a milestone is done, or when the user ends the work: run the `conductor-retro` skill. A bug on main or a wrong verdict does not wait for the count.
-5. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions and agents report when they stop, CI does not. So while CI, a review or a builder is unfinished, keep one timer (`CronCreate`, every 30 minutes) that runs this round again, and delete it when nothing is left.
+5. **Hand over.** End the round with the list for MartinLaza (see below). Then wait: sessions and agents report when they stop. CI does not, so after each push run `conductor.py wait <n>` in the background: it ends when the CI of one of the named pull requests has. Use no timer beside it.
 
 With "status" or "what can run now", do step 1 only and report.
 
@@ -31,13 +31,25 @@ Read the issue with its comments and its parent first. If the work is merged alr
 
 The brief:
 
-> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. Before you open the pull request, send the conductor in one message every choice of yours that a user or a program would notice, each with the sentence for the requirement or PROTOCOL it needs. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix once. If the app blocks Auto-fix, do not ask the user about it: say so in your last message, and the conductor watches CI. After that, push only for red CI or for findings the conductor sent you, all fixes in one push: every push repeats both reviews. Do not merge.
+> Build issue #n of xlazam01/Upbox, "title", and nothing else. Read the issue, its parent, and `fw/CLAUDE.md` or `sw/CLAUDE.md`. Work test-first where you can. The prototype and its COM port are not yours: list what needs them in the pull request. Bench requests go to the conductor, who alone asks the user about wiring. If a decision is missing, stop and ask instead of choosing. Before you open the pull request, send the conductor in one message every choice of yours that a user or a program would notice, each with the sentence for the requirement or PROTOCOL it needs. When all tests pass, merge `main` into your branch, push, open a pull request with the `pr` skill, name the issue ("Closes #n", or "Part of #n" while a criterion waits for the bench), and turn on Auto-fix once. If the app blocks Auto-fix, do not ask the user about it: say so in your last message, and the conductor watches CI. After that, push only for red CI or for findings the conductor sent you, all fixes in one push: every push repeats both reviews. End your turn only with a question, the pull request or a stop: each end wakes the conductor, so wait for your own tests inside the turn. Do not merge.
+
+**Plan first.** For a protection, motor motion, interrupt timing, or a contract that later issues build on, run the `architect` agent before the builder. Put its decisions on the list, post the plan with the answers on the issue, and name it in the brief.
+
+**Model.** Start the builder on Sonnet (`model`) when all of this holds: no protection, motion, heat or interrupt; no change to the shared library or to threads; every decision is on the issue. Otherwise leave `model` out. After a `fail` on Sonnet, start the fix on the stronger model.
+
+## Keep the context small
+
+Every wake-up reads this whole chat again: 270,000 tokens each on 2026-12-27, more than a quarter of the day.
+
+- **Fresh chat:** after a retro, once no builder, review or `wait` is open, bring the state of the work into GitHub and memory and propose a new conductor session.
+- **Second review:** resume the same agent with the new hash, its own findings and the commits since, not the whole pull request again.
+- **Output:** a script prints its result, a log goes to a file.
 
 ## Take a pull request further
 
 | `status` says | Do |
 |---|---|
-| CI pending | nothing |
+| CI pending | `conductor.py wait <n>` in the background |
 | CI red, conflicts | leave it to the builder's Auto-fix. Auto-fix is off: send the failure to the builder. No builder left: start one for this branch |
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `pass` with minor findings | no new round for them: propose a follow-up issue. If a finding is that the program says something false, send it to the builder before the merge |
@@ -57,13 +69,7 @@ After a merge, check that main turns green and that the issue is closed or says 
 
 ## Flash the prototype
 
-MartinLaza decided on 2026-12-24: "update the conductor instuctions so you can flash it as needed when there is no cofniglict from subagents". So flash without asking when a bench step needs it and all of this holds:
-
-- The commit has a spec `pass` and both verdicts for the current change, or it is on `main`. Build it from a clean checkout of exactly that commit.
-- No agent, builder or other session uses the prototype or its COM port, and MartinLaza is not in the middle of a bench step with it.
-- The bench supply is off (`bench-psu`, `status`).
-
-Save the settings with `upbox.py list` before, compare them after, and say in the next message which commit the box now runs. If a condition does not hold or cannot be checked, ask. Only the conductor flashes, never a builder or an agent. Switching on 12 V still needs a yes each time: only MartinLaza sees the wiring.
+Only the conductor flashes, and only for a bench step. Read [FLASH.md](FLASH.md) before it: the conditions MartinLaza set, and what to save and compare. Switching on 12 V needs a yes each time.
 
 ## Merging
 
