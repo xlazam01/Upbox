@@ -40,6 +40,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // The slowest short on the bench latched after 2.7 s, on a 5 A power brick (#469).
     private const int WatchMs = 5000;
 
+    // How often a change is sent again when the box was identified again just before. A box that never answers one of the
+    // polls is identified again after each of them, and the turn must not be kept for ever.
+    private const int MaxTries = 3;
+
     private const string ClearBySwitching = "Remove the cause, then switch it on again, which clears the fault.";
     private const string ClearDew = "Remove the cause, then set its level or automatic mode again, which clears the fault.";
 
@@ -298,6 +302,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         CommandResult result = await InTurn(async () =>
         {
             CommandResult sent;
+            int tries = 0;
             do
             {
                 // Read before, or a loss right after the command could be missed. If the box was identified again in between,
@@ -305,7 +310,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                 identification = session.Identification;
                 sent = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
             }
-            while (on && sent.Outcome == CommandOutcome.NotSent && !sent.IsConnectionLost && session.Identification != identification);
+            while (on && sent.Outcome == CommandOutcome.NotSent && !sent.IsConnectionLost && session.Identification != identification && ++tries < MaxTries);
             return sent;
         }).ConfigureAwait(false);
 
@@ -429,6 +434,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         CommandResult result = await InTurn(async () =>
         {
             CommandResult on;
+            int tries = 0;
             do
             {
                 identification = session.Identification; // see SwitchAsync
@@ -437,7 +443,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                 on = await session.ExecuteAsync(DewCommands.Clear(channel), null, identification).ConfigureAwait(false);
                 if (on.IsDone) on = await session.ExecuteAsync(command, null, identification).ConfigureAwait(false);
             }
-            while (on.Outcome == CommandOutcome.NotSent && !on.IsConnectionLost && session.Identification != identification);
+            while (on.Outcome == CommandOutcome.NotSent && !on.IsConnectionLost && session.Identification != identification && ++tries < MaxTries);
             return on;
         }).ConfigureAwait(false);
 
@@ -482,7 +488,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
         bool isSent = false;
         CommandResult result = await InTurn(async () =>
         {
-            while (true)
+            for (int tries = 1; ; tries++)
             {
                 identification = session.Identification; // after a restart the mode can be another one
                 Answer<DewChannels> now = await ReadDewAsync(session, identification).ConfigureAwait(false);
@@ -493,7 +499,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                     isSent = answer.Outcome != CommandOutcome.NotSent;
                 }
 
-                if (isSent || answer.IsDone || answer.IsConnectionLost || session.Identification == identification)
+                if (isSent || answer.IsDone || answer.IsConnectionLost || session.Identification == identification || tries == MaxTries)
                     return isSent || answer.Outcome != CommandOutcome.Unknown ? answer : answer with { Message = "The box did not tell the mode. Nothing was changed." };
             }
         }).ConfigureAwait(false);

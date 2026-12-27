@@ -391,9 +391,11 @@ public sealed class DewSwitchTests : IDisposable
         fake.OnCommand = command =>
         {
             Answer(command);
-            if (command == ":65#") fake.Answers[command] = null;
+            if (command == ":65#") fake.Answers[command] = null; // so the box is identified again after each of them
         };
-        string message = Assert.ThrowsAny<DriverException>(() => device.SetSwitchValue(Automatic1, 0)).Message;
+        Task change = Task.Factory.StartNew(() => device.SetSwitchValue(Automatic1, 0), TaskCreationOptions.LongRunning);
+        Assert.True(((IAsyncResult)change).AsyncWaitHandle.WaitOne(60000), "It never ends, and keeps the turn");
+        string message = Assert.ThrowsAny<DriverException>(() => change.GetAwaiter().GetResult()).Message;
         Assert.Contains("Nothing was changed", message);
         Assert.DoesNotContain("carried out", message);
         Assert.Empty(Commands);
