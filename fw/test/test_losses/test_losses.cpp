@@ -21,12 +21,13 @@ constexpr std::int32_t uv_of(std::int32_t ma) { return static_cast<std::int32_t>
 
 struct FakeIna : Ina226Port {
   int mv = 12000;
+  bool answers = true;
   void start_read(std::uint8_t reg, std::uint8_t data[2]) override {
     const int value = reg == 2 ? mv * 4 / 5 : 0;
     data[0] = static_cast<std::uint8_t>(value >> 8), data[1] = static_cast<std::uint8_t>(value);
   }
   void start_write(std::uint8_t, const std::uint8_t[2]) override {}
-  State state() override { return State::kDone; }
+  State state() override { return answers ? State::kDone : State::kFailed; }
 };
 
 // The box as src/main.cpp connects it, one step per millisecond. At the start 12 V is off.
@@ -184,6 +185,29 @@ void test_a_loss_that_only_the_measurement_shows() {
   TEST_ASSERT_EQUAL_HEX8(7, b.port.on);  // never five in 100 ms
 }
 
+// The INA226 stops answering while the box runs. The box then reports no 12 V, but a short still latches after five
+// losses, and four latch nothing.
+void test_the_count_without_the_measurement() {
+  for (int phase = 0; phase < 100; ++phase) {
+    for (const int losses : {4, 5}) {
+      Box b;
+      b.all_on();
+      b.ina.answers = false;
+      b.run(300 + phase);
+      TEST_ASSERT_FALSE(b.good);
+      TEST_ASSERT_EQUAL_HEX8(7, b.port.on);
+      int ms = 0;
+      for (; ms < 200 && (b.port.on & 2) != 0; ++ms) {
+        const bool lost = ms % 5 == 0 && ms / 5 < losses;
+        b.sample(2, lost ? 15000 : 0);
+        b.step(!lost, lost ? 7000 : 12000);
+      }
+      TEST_ASSERT_EQUAL_HEX8(losses == 5 ? 5 : 7, b.port.on);
+      if (losses == 5) TEST_ASSERT_LESS_OR_EQUAL_INT(23, ms);
+    }
+  }
+}
+
 // Healthy devices that charge their capacitors whenever 12 V comes, with the current of a short.
 void charge(Box& b, bool through) {
   for (int n = 1; n <= 3; ++n) b.sample(n, through && !b.was_through ? 20000 : 0);
@@ -284,6 +308,7 @@ int main() {
   RUN_TEST(test_four_losses_never_latch);
   RUN_TEST(test_a_short_after_a_long_loss);
   RUN_TEST(test_a_loss_that_only_the_measurement_shows);
+  RUN_TEST(test_the_count_without_the_measurement);
   RUN_TEST(test_one_loss_of_any_length_latches_nothing);
   RUN_TEST(test_a_falling_input_and_a_pulled_plug);
   RUN_TEST(test_a_power_on_latches_nothing);
