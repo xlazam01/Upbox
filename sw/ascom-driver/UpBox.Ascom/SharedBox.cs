@@ -18,6 +18,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     private readonly object gate = new();
     private volatile BoxSession? session;
     private volatile AirHistory air = new(clock);
+    private volatile DewLevels dew = new();
     private volatile int users; // connected devices
     private volatile int watchers; // open setup dialogs
 
@@ -41,8 +42,11 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     /// <summary>When the box that is or was connected last gave the values of the Ambient Sensor.</summary>
     public AirHistory Air => air;
 
+    /// <summary>The manual levels of the Dew Channels of the box that is or was connected last.</summary>
+    public DewLevels Dew => dew;
+
     /// <summary>Held while the commands of one program must not mix with those of another.</summary>
-    public SemaphoreSlim Turn { get; } = new(1);
+    public Turn Turn { get; } = new();
 
     /// <summary>What went wrong last with each question of a program that has got no value, for the log file.</summary>
     public ConcurrentDictionary<string, string> FailedQuestions { get; } = new();
@@ -97,6 +101,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
             BoxSession made = opened = open(chosen.Serial);
             opened.Exchanged += Traffic.Add;
             opened.Exchanged += (air = new(clock)).Add; // the session can be for another box
+            opened.Exchanged += (dew = new()).Add;
             opened.Exchanged += new FaultWatch((output, fault) => Tell(made, output, fault)).Add;
             foreach (Poll poll in OutputSettings.Polls.Concat(DewSettings.Polls).Concat(SwitchReading.Queries)) opened.Add(poll);
             session = opened;

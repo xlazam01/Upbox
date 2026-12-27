@@ -31,12 +31,12 @@ internal static class Actions
         {
             Snapshot => Describe(box, driverVersion),
             Traffic => Describe(box.Traffic.After(LastSeen(parameters))),
-            HaltAll => Describe(Logged("Halt all", connected().HaltAllAsync())), // never waits for its turn
+            HaltAll => Halt(box, connected()),
             ClearFaults => Describe(Logged("Clear faults", connected().ClearFaultsAsync())),
             SetSetting => Set(box, connected(), parameters),
             RawCommand => Describe(Raw(box, connected(), parameters)),
             RawSequence => Sequence(box, connected(), parameters),
-            ForceOutputOff => ForceOff(connected(), parameters),
+            ForceOutputOff => ForceOff(box, connected(), parameters),
             _ => throw new UnknownActionException(name ?? ""),
         });
     }
@@ -169,6 +169,38 @@ internal static class Actions
         finally { box.Turn.Release(); }
     }
 
+    /// <summary>
+    /// For what must win over everything that still waits (decision 12 in #367). It goes to the box at once, and if the
+    /// turn was not free, once more after all that came earlier. What comes later goes to the box after both.
+    /// </summary>
+    /// <returns>The second result, if there is one: only that command has the last word.</returns>
+    private static CommandResult AtOnceAndLast(SharedBox box, string what, Func<Task<CommandResult>> send)
+    {
+        Task place = box.Turn.WaitAsync();
+        bool isLast = place.IsCompleted; // all that came earlier has ended
+        try
+        {
+            CommandResult first = Logged(what, send());
+            if (isLast) return first;
+
+            place.GetAwaiter().GetResult();
+            CommandResult last = Logged(what + ", again after what was waiting", send());
+            if (last.IsDone || !first.IsDone) return last.Outcome == CommandOutcome.NotSent ? first : last;
+
+            // NotSent would say that nothing went to the box.
+            return last with
+            {
+                Outcome = last.Outcome == CommandOutcome.NotSent ? CommandOutcome.Unknown : last.Outcome,
+                Message = "It was done at once, but not again after the commands that were waiting, which can have undone it. " + last.Message,
+            };
+        }
+        finally
+        {
+            place.GetAwaiter().GetResult();
+            box.Turn.Release();
+        }
+    }
+
     private static CommandResult Logged(string what, Task<CommandResult> sending)
     {
         CommandResult result = sending.GetAwaiter().GetResult();
@@ -194,12 +226,14 @@ internal static class Actions
         };
     }
 
-    private static JsonObject ForceOff(BoxSession session, string output)
+    private static JsonObject Halt(SharedBox box, BoxSession session) => Describe(AtOnceAndLast(box, "Halt all", session.HaltAllAsync));
+
+    private static JsonObject ForceOff(SharedBox box, BoxSession session, string output)
     {
         if (output.Length != 1 || output[0] < '1' || output[0] > '0' + MaxOutputs)
             throw new InvalidValueException(ForceOutputOff, output, "1 to " + MaxOutputs);
         int n = output[0] - '0';
-        return Describe(Logged("Power Output " + n + " forced off", session.ForceProtectedPowerOutputOffAsync(n)));
+        return Describe(AtOnceAndLast(box, "Power Output " + n + " forced off", () => session.ForceProtectedPowerOutputOffAsync(n)));
     }
 
     private static long LastSeen(string number) => number == "" ? 0
