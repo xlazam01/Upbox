@@ -73,6 +73,10 @@ public sealed partial class SettingEntry : ObservableObject
     [ObservableProperty]
     public partial bool IsChanged { get; private set; }
 
+    /// <summary><see cref="InBox"/> may have changed since it was read.</summary>
+    [ObservableProperty]
+    public partial bool IsOld { get; internal set; }
+
     /// <summary>Changed in the box by this app, but not saved in it yet.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Mark))]
@@ -101,23 +105,28 @@ public sealed partial class SettingEntry : ObservableObject
 
     private bool IsText => info.Type == SettingType.Text;
 
-    /// <summary>The box has this value now. A change that the user has not applied yet stays in the field.</summary>
+    /// <summary>
+    /// The box has this value now. What the user has typed stays in the field, also if it is only another way to write the
+    /// value: there can be more to come.
+    /// </summary>
     internal void Read(string value)
     {
-        bool keep = IsChanged;
-        string error = inBox == value ? Error : ""; // a refusal holds while nothing is different
+        IsOld = false;
+        if (inBox == value) return;
+        bool keep = inBox != null && Text != InField(inBox);
         inBox = value;
         if (Choices != null && Choices.All(c => c.Value != value)) Choices = [.. Choices, new(value, value)];
         InBox = Choices?.First(c => c.Value == value).Name ?? Shown(value);
         if (keep) Check();
         else Undo();
-        if (IsChanged && Error == "") Error = error;
     }
+
+    private string InField(string value) => Choices != null ? value : Shown(value);
 
     /// <summary>Puts the value of the box into the field.</summary>
     internal void Undo()
     {
-        Text = Choices != null || inBox == null ? inBox ?? "" : Shown(inBox);
+        Text = inBox == null ? "" : InField(inBox);
         Check();
     }
 

@@ -153,10 +153,12 @@ public class SettingsTests
             Assert.Equal(("Hub", ""), (Entry(page, "po.3.name").InBox, Entry(page, "po.3.name").Error));
             Assert.Equal(("Camera", "Guider"), (Entry(page, "po.2.name").InBox, Entry(page, "po.2.name").Text));
 
-            // also after a look at another page, for which the values are read again
-            int reads = box.Received.Count(c => c == ":51,po.3.name#");
+            // also after a look at another page and after all values are read again
             rig.Shell.SelectedPage = rig.Shell.Boxes;
             rig.Shell.SelectedPage = page;
+            await Rig.Until(() => page.ReadAgainCommand.CanExecute(null), "the end of the readout");
+            int reads = box.Received.Count(c => c == ":51,po.3.name#");
+            page.ReadAgainCommand.Execute(null);
             await Rig.Until(() => box.Received.Count(c => c == ":51,po.3.name#") > reads && page.ReadAgainCommand.CanExecute(null), "read again");
             Assert.Equal(("Guider", Protocol.BoxError.Describe(7)), (Entry(page, "po.2.name").Text, Entry(page, "po.2.name").Error));
 

@@ -39,7 +39,7 @@ public sealed class ScriptedBox : IDisposable
 
     public string[] Received => [.. received];
 
-    /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>.</summary>
+    /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>. A setting that is set with <c>OK</c> keeps its value.</summary>
     public ConcurrentDictionary<string, string> Answers { get; } = new()
     {
         [":25#"] = "OK", [":32#"] = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,0", [":33#"] = "S,1,0,1,0", [":51,box.name#"] = "Garden rig",
@@ -73,6 +73,12 @@ public sealed class ScriptedBox : IDisposable
             command.Clear();
             received.Enqueue(text);
             if (HangsUp(text)) return;
+            if (text.StartsWith(":52,", StringComparison.Ordinal) && !Forgets(text) && Answers.GetValueOrDefault(text) == "OK")
+            {
+                string[] parts = text.TrimEnd('#').Split(',', 3);
+                Answers[":51," + parts[1] + "#"] = parts[2];
+            }
+
             if (!Silent && !Swallows(text)) stream.Write(Encoding.ASCII.GetBytes((Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#"));
         }
     }

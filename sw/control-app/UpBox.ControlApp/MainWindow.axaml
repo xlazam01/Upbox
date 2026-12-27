@@ -112,6 +112,11 @@
     <DockPanel DockPanel.Dock="Left" Width="168">
       <CheckBox x:Name="AdvancedBox" DockPanel.Dock="Bottom" Content="{x:Static local:Texts.Advanced}" IsChecked="{Binding IsAdvanced}" Margin="20,8"
                 ToolTip.Tip="{x:Static local:Texts.AdvancedTip}" />
+      <!-- at the bottom of the list of pages, where nothing moves when it comes and goes -->
+      <StackPanel x:Name="ReadoutPanel" DockPanel.Dock="Bottom" Margin="20,8,14,4" Spacing="6" IsVisible="{Binding Settings.IsReading}">
+        <TextBlock Text="{Binding Settings.Progress}" TextWrapping="Wrap" FontSize="13" />
+        <ProgressBar Value="{Binding Settings.Part, Mode=OneWay}" Maximum="1" Height="6" MinWidth="0" AutomationProperties.Name="{Binding Settings.Progress}" />
+      </StackPanel>
       <ListBox Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionMode="AlwaysSelected"
                Background="Transparent" Padding="8,10">
         <ListBox.ItemTemplate>

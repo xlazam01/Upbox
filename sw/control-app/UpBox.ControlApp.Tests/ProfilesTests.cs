@@ -119,7 +119,7 @@ public class ProfilesTests
         await Type(rig, "NameBox", "a,b");
         await Do(rig, page, ProfileTexts.Ok);
         Assert.Equal(ProfileTexts.BadName, page.NameProblem);
-        Assert.DoesNotContain(box.Received, c => c.StartsWith(":51,po")); // told before the box is read
+        Assert.False(Directory.Exists(rig.ProfileFolder));
 
         await Type(rig, "NameBox", "Esprit 100");
         rig.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
@@ -593,6 +593,7 @@ public class ProfilesTests
 
             box.Answers[":33#"] = "S,1,0,1,0";
             await Rig.Until(() => !rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode), "normal again");
+            Script(box, "Mount"); // changed by another program, so what the app knows is not enough
             box.Swallows = c => c == ":51,po.2.name#"; // lost in the middle
             await Do(rig, page, ProfileTexts.Ok);
             Assert.True(page.IsResultBad);

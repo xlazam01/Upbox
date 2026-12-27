@@ -86,7 +86,14 @@ public sealed partial class DewChannelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(LevelText))]
     public partial double Level { get; set; }
 
-    public string LevelText => DewTexts.Percent((int)Math.Round(Level));
+    public string LevelText => IsLevelKnown ? DewTexts.Percent((int)Math.Round(Level)) : DewTexts.NotKnown;
+
+    /// <summary>The manual level of the box is known. Before that the slider could only send a wrong one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LevelText), nameof(CanSetLevel))]
+    public partial bool IsLevelKnown { get; private set; }
+
+    public bool CanSetLevel => CanHeat && IsLevelKnown;
 
     [ObservableProperty]
     public partial double HighestLevel { get; private set; } = 100;
@@ -113,8 +120,8 @@ public sealed partial class DewChannelViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SwitchOffCommand))]
     private partial bool CanSwitchOff { get; set; }
 
-    /// <summary>Also the slider.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSetLevel))]
     [NotifyCanExecuteChangedFor(nameof(SetManualCommand), nameof(SetAutomaticCommand))]
     public partial bool CanHeat { get; private set; }
 
@@ -142,8 +149,11 @@ public sealed partial class DewChannelViewModel : ObservableObject
             int max = around.IsSafeMode ? 100 : settings.Max ?? 100; // in safe mode the setting is not read
             Level = Math.Min(Level, max); // before the limit, or the slider would do it and it would look like the user
             HighestLevel = max;
+            manual.Meet(around.Box, time); // also while a command is on its way
             if (!isSettled) manual.Interrupt();
             bool isTold = isSettled && manual.See(now, time, around.Box, around.IsCurrent);
+            IsLevelKnown = manual.Value != null;
+            if (!IsLevelKnown) rest.Stop(); // what the user chose was for the box before its restart
             if (isTold && !rest.IsEnabled) Level = Math.Min(manual.Value ?? 0, max); // in each mode: a click on Manual shows it at once
             bool isUnsure = isTold && hasPower && now.Mode == DewMode.Manual && now.Duty == 0 && manual.Value != 0;
             if (failed != null && time != failedAt && around.IsCurrent && IsCauseGone(failed, now)) (failed, Problem) = (null, "");
@@ -213,10 +223,17 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private void SendLevel()
     {
         rest.Stop();
-        if (CanHeat && Mode == DewMode.Manual) _ = SendLevelAsync((int)Math.Round(Level));
+        if (CanHeat && Mode == DewMode.Manual && manual.IsOf(connection.Snapshot?.Identity)) _ = SendLevelAsync((int)Math.Round(Level));
     }
 
-    private Task SendLevelAsync(int level) => SendAsync(DewCommands.Set(number, DewMode.Manual, level), () => manual.Set(level));
+    private Task SendLevelAsync(int level)
+    {
+        BoxIdentity? box = connection.Snapshot?.Identity;
+        return SendAsync(DewCommands.Set(number, DewMode.Manual, level), () =>
+        {
+            if (manual.IsOf(box) && ReferenceEquals(connection.Snapshot?.Identity, box)) manual.Set(level); // else it can have restarted after that
+        });
+    }
 
     /// <param name="done">Only after the box has taken it.</param>
     private async Task SendAsync(string command, Action? done = null)

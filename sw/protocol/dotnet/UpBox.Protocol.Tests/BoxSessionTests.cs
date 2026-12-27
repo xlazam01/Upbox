@@ -320,6 +320,22 @@ public sealed class BoxSessionTests : IDisposable
         Assert.Equal("FW0.2.0", session!.Snapshot.Identity!.Firmware);
     }
 
+    /// <summary>Everything in the snapshot is as before, but what a program knows of the box can be wrong now.</summary>
+    [Fact]
+    public void A_restart_is_told_even_if_the_box_looks_the_same()
+    {
+        var identities = new System.Collections.Concurrent.ConcurrentQueue<BoxIdentity?>();
+        Start(changed: s => identities.Enqueue(s.Identity));
+        Until(s => s.IsConnected);
+        BoxIdentity before = session!.Snapshot.Identity!;
+        box.Restart();
+        Waiting.Until(() => identities.LastOrDefault() is { } last && !ReferenceEquals(last, before));
+        Assert.Equal(before, identities.Last());
+        int count = identities.Count, polls = Count(":33#");
+        Until(_ => Count(":33#") > polls + 2);
+        Assert.Equal(count, identities.Count); // and once only
+    }
+
     [Fact]
     public void Another_serial_in_mid_session_ends_the_session()
     {

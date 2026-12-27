@@ -38,7 +38,7 @@ public static class Report
             Status(text, now);
             await ResetAsync(text, session!);
             await ProfileAsync(text, session!);
-            await SettingsAsync(text, session!);
+            await SettingsAsync(text, session!, connection);
         }
 
         Section(text, ReportTexts.LogSection);
@@ -108,36 +108,41 @@ public static class Report
         else text.AppendLine(answer.Outcome == CommandOutcome.Unknown ? ReportTexts.NotAnswered : answer.Message);
     }
 
-    /// <summary>One question after the other, so that a stop of the user never waits behind more than one of them.</summary>
-    private static async Task SettingsAsync(StringBuilder text, IBoxSession session)
+    /// <summary>Read again for the report, but by the readout of all pages, so that nothing is asked twice at the same time.</summary>
+    private static async Task SettingsAsync(StringBuilder text, IBoxSession session, BoxConnection connection)
     {
         Section(text, ReportTexts.SettingSection);
-        if (!session.Snapshot.IsConnected)
+        if (!session.Snapshot.IsConnected || connection.Session != session)
         {
             text.AppendLine(ReportTexts.NotConnected);
             return;
         }
 
-        Answer<IReadOnlyList<SettingInfo>> list = await session.Settings.ListAsync();
-        if (list.Value == null)
+        SettingsReadout readout = connection.Settings;
+        var lines = new Dictionary<string, string>(); // a loss of the connection makes all values old, but these belong to the report
+        void Take(string key) => lines[key] = readout.Last(key) is { } value ? key + " = " + value : readout.Refusal(key) ?? ""; // that message has the key
+        readout.Answered += Take;
+        try
         {
-            text.AppendLine(Texts.CannotRead(list.Result.Message));
+            await readout.ReadAgainAsync();
+            for (int again = 0; again < 2 && readout.HasWork && session.Snapshot.IsConnected && connection.Session == session; again++) await readout.FinishAsync(); // a missed answer
+        }
+        finally { readout.Answered -= Take; }
+
+        if (connection.Session != session || readout.List is not { } list)
+        {
+            text.AppendLine(connection.Session != session || !session.Snapshot.IsConnected ? ReportTexts.NotConnected : Texts.CannotRead(readout.Problem));
             return;
         }
 
         text.AppendLine(ReportTexts.SettingsAsStored);
-        for (int i = 0; i < list.Value.Count; i++)
+        foreach (SettingInfo setting in list)
         {
-            string key = list.Value[i].Key;
-            Answer<string> value = await session.Settings.GetAsync(key);
-            if (value.Value == null && !session.Snapshot.IsConnected)
-            {
-                text.AppendLine(ReportTexts.RestNotRead(list.Value.Count - i));
-                return;
-            }
-
-            text.AppendLine(value.Value != null ? key + " = " + value.Value : value.Result.Message); // the message has the key
+            if (lines.TryGetValue(setting.Key, out string? line)) text.AppendLine(line);
         }
+
+        int missing = list.Count(s => !lines.ContainsKey(s.Key));
+        if (missing > 0) text.AppendLine(session.Snapshot.IsConnected ? Texts.CannotRead(readout.Problem) : ReportTexts.RestNotRead(missing));
     }
 
     private static void Section(StringBuilder text, string title) => text.AppendLine().AppendLine("== " + title + " ==");

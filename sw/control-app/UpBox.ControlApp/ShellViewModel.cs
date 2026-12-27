@@ -10,8 +10,6 @@ namespace UpBox.ControlApp;
 /// <summary>What is visible on every page: the box, its connection, 12 V, Stop all motion, the theme and the pages.</summary>
 public sealed partial class ShellViewModel : ObservableObject
 {
-    private const string BoxNameKey = "box.name";
-
     private readonly BoxConnection connection;
     private readonly Preferences preferences;
     private readonly Action<Theme> applyTheme;
@@ -40,15 +38,17 @@ public sealed partial class ShellViewModel : ObservableObject
         Theme = preferences.Theme;
         applyTheme(Theme);
         connection.Changed += Refresh;
-        connection.SettingChanged += key =>
+        connection.Settings.Answered += key =>
         {
-            if (key == BoxNameKey) _ = ReadNameAsync();
+            if (key == SettingsReadout.BoxNameKey) KeepName();
         };
-        connection.SettingsChangedElsewhere += () => _ = ReadNameAsync();
         Refresh();
     }
 
     public BoxesViewModel Boxes { get; }
+
+    /// <summary>How far the settings are read, on every page.</summary>
+    public SettingsReadout Settings => connection.Settings;
 
     /// <summary>Those for everyone, and with <see cref="IsAdvanced"/> also the console (#314).</summary>
     public IReadOnlyList<Page> Pages => pages;
@@ -145,7 +145,6 @@ public sealed partial class ShellViewModel : ObservableObject
             Notice = "";
         }
 
-        bool wasConnected = IsConnected;
         IsConnected = now is { IsConnected: true };
         (Connection, IsConnectionBad) = Describe(now, connection.IsWanted);
         BoxName = Known(connection.Target) ?? Texts.UnnamedBox;
@@ -156,8 +155,6 @@ public sealed partial class ShellViewModel : ObservableObject
         Power = reported == null ? "" : power ? Texts.PowerOn : safeMode ? Texts.PowerUnknown : Texts.PowerOff;
         IsPowerMissing = reported != null && !power;
         IsUnsaved = reported != null && reported.Flags.HasFlag(BoxFlags.SettingsNotSaved);
-
-        if (IsConnected && !wasConnected) _ = ReadNameAsync();
     }
 
     private static (string Text, bool Bad) Describe(BoxSnapshot? now, bool wanted)
@@ -173,12 +170,10 @@ public sealed partial class ShellViewModel : ObservableObject
         target != null && preferences.BoxNames.GetValueOrDefault(target.Key) is { Length: > 0 } name ? name
         : target is { IsSimulator: true } ? Texts.Simulator : null;
 
-    private async Task ReadNameAsync()
+    private void KeepName()
     {
-        if (connection is not { Session: { } session, Target: { } target }) return;
-        Answer<string> name = await session.Settings.GetAsync(BoxNameKey);
-        if (name.Value == null || preferences.BoxNames.GetValueOrDefault(target.Key) == name.Value) return;
-        preferences.BoxNames[target.Key] = name.Value;
+        if (connection.Target is not { } target || Settings.Get(SettingsReadout.BoxNameKey) is not { } name || preferences.BoxNames.GetValueOrDefault(target.Key) == name) return;
+        preferences.BoxNames[target.Key] = name;
         preferences.Save();
         Boxes.Refresh();
         Refresh();

@@ -29,17 +29,25 @@ public sealed record BoxTarget
 /// session can take seconds when the box is silent, so that happens in the background, and the next session starts
 /// after it because both can need the same port.
 /// </summary>
-/// <param name="open">The usual way to a box.</param>
-/// <param name="openDirectly">The way without the ASCOM driver. Null for <see cref="BoxTarget.Open"/>.</param>
-public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Func<BoxTarget, IBoxSession>? openDirectly = null)
+public sealed class BoxConnection
 {
     /// <summary>For the port to get free, which can take 5 s, and for the box to answer.</summary>
     private static readonly TimeSpan DirectWithin = TimeSpan.FromSeconds(15);
 
+    private readonly Func<BoxTarget, IBoxSession> open, openDirectly;
+    private readonly Log log;
     private readonly Dispatcher ui = Dispatcher.UIThread; // of the thread that made this, also for a late call from a session
     private readonly SemaphoreSlim settingChanges = new(1, 1); // while a load is open, the box puts every changed setting into it
     private Task closing = Task.CompletedTask;
     private string logged = "";
+
+    /// <param name="open">The usual way to a box.</param>
+    /// <param name="openDirectly">The way without the ASCOM driver. Null for <see cref="BoxTarget.Open"/>.</param>
+    public BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Func<BoxTarget, IBoxSession>? openDirectly = null)
+    {
+        (this.open, this.log, this.openDirectly) = (open, log, openDirectly ?? (t => t.Open()));
+        Settings = new(this);
+    }
 
     /// <summary>Raised on the UI thread after a change of the target or of the snapshot.</summary>
     public event Action? Changed;
@@ -66,6 +74,9 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
 
     public BoxSnapshot? Snapshot => Session?.Snapshot;
 
+    /// <summary>What the pages know about the settings in the box. It reads them by itself.</summary>
+    public SettingsReadout Settings { get; }
+
     /// <summary>False also after the session gave up, for example because another box answers.</summary>
     public bool IsWanted => Snapshot is { } s && (s.Connection != ConnectionState.Disconnected || s.Problem == null);
 
@@ -86,7 +97,9 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         next.Exchanged += traffic => Exchanged?.Invoke(traffic);
         next.SettingsChangedElsewhere += () => ui.Post(() =>
         {
-            if (Session == next) SettingsChangedElsewhere?.Invoke();
+            if (Session != next) return;
+            Settings.ReadAgain();
+            SettingsChangedElsewhere?.Invoke();
         });
         foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
         closing = Then(closing, next.Connect);
@@ -127,7 +140,7 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         if (Snapshot is not { Driver: { } use } || Target is not { } target) return null;
         if (use.OtherDevices > 0) return Texts.DisconnectOthers;
         if (use.IsSetupOpen) return Texts.CloseSetup;
-        Connect(target, openDirectly ?? (t => t.Open()));
+        Connect(target, openDirectly);
         IBoxSession direct = Session!;
         var waited = Stopwatch.StartNew();
         while (Session == direct && !direct.Snapshot.IsConnected && waited.Elapsed < DirectWithin) await Task.Delay(50);
@@ -156,7 +169,15 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         }
 
         log.Write(command + " " + result.Outcome + " " + result.Answer + " " + result.Message);
-        if (result.IsDone && Session == session && CommandInfo.Find(command)?.Number == 52) SettingChanged?.Invoke(CommandInfo.ParametersOf(command).Split(',')[0]);
+        if (Session == session && result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && CommandInfo.ChangesSettings(command))
+        {
+            string key = CommandInfo.ParametersOf(command).Split(',')[0];
+            bool isOne = CommandInfo.Find(command)?.Number == 52;
+            if (isOne) Settings.ReadAgain(key);
+            else Settings.ReadAgain();
+            if (isOne && result.IsDone) SettingChanged?.Invoke(key);
+        }
+
         return result;
     }
 
@@ -175,7 +196,9 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         finally { settingChanges.Release(); }
 
         log.Write(":52," + key + "," + value + "# " + result.Outcome + " " + result.Message);
-        if (result.IsDone && Session == session) SettingChanged?.Invoke(key);
+        if (Session != session) return result;
+        if (result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown) Settings.ReadAgain(key);
+        if (result.IsDone) SettingChanged?.Invoke(key);
         return result;
     }
 
@@ -196,7 +219,12 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         finally { settingChanges.Release(); }
 
         log.Write("Load a Rig Profile, revision " + profile.Revision + ": " + load.Outcome + " " + load.Message);
-        if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session) ProfileLoaded?.Invoke();
+        if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session)
+        {
+            Settings.ReadAgain();
+            ProfileLoaded?.Invoke();
+        }
+
         if (load.IsDone && Session == session) ProfileStored?.Invoke();
         return load;
     }
@@ -231,6 +259,7 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
     private void Tell()
     {
         LogState();
+        Settings.Refresh(); // first, so that the pages see no value of the box before
         Changed?.Invoke();
     }
 }

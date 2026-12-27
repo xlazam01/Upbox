@@ -13,22 +13,18 @@ public sealed partial class DewViewModel : Page
 {
     private readonly BoxConnection connection;
     private readonly DispatcherTimer clock; // no event tells that an answer is missing
-    private readonly Dictionary<int, DewChannelSettings> settings = []; // by channel
-    private bool isOpen, mustRead, isReading;
+    private bool isOpen;
     private BoxTarget? shown;
-    private BoxIdentity? identified; // a new one after a restart of the box
 
     public DewViewModel(BoxConnection connection)
         : base("dew", DewTexts.Page)
     {
         this.connection = connection;
         connection.Changed += Refresh;
-        connection.SettingChanged += key =>
+        connection.Settings.Answered += key =>
         {
-            if (key.StartsWith("dew.", StringComparison.Ordinal)) ReadSettings();
+            if (key.StartsWith("dew.", StringComparison.Ordinal)) Refresh();
         };
-        connection.SettingsChangedElsewhere += ReadSettings;
-        connection.ProfileLoaded += ReadSettings;
         clock = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Refresh());
         clock.Stop(); // that constructor starts it
     }
@@ -83,7 +79,6 @@ public sealed partial class DewViewModel : Page
         isOpen = true;
         clock.Start();
         Refresh();
-        ReadSettings(); // they can have changed since the page was open last
     }
 
     public override void Closed()
@@ -99,7 +94,6 @@ public sealed partial class DewViewModel : Page
             shown = connection.Target;
             foreach (DewChannelViewModel channel in Channels) channel.Forget();
             Channels = [];
-            settings.Clear();
             FanResult = "";
         }
 
@@ -137,14 +131,6 @@ public sealed partial class DewViewModel : Page
         HasFanFailed = fan?.Value?.State == FanState.Failed;
         CanClearFan = isConnected && HasFanFailed;
         if (!HasFanFailed) FanResult = "";
-
-        if (isConnected && !ReferenceEquals(identified, now.Identity))
-        {
-            identified = now.Identity;
-            mustRead = true;
-        }
-
-        if (mustRead) _ = ReadSettingsAsync(); // also again after an answer that did not come
     }
 
     private void ShowChannels(Reading<DewChannels>? reading, DewSurroundings around)
@@ -154,10 +140,10 @@ public sealed partial class DewViewModel : Page
         {
             foreach (DewChannelViewModel channel in Channels) channel.Forget();
             Channels = [.. Enumerable.Range(1, now.Count).Select(n => new DewChannelViewModel(connection, n, Refresh))];
-            mustRead |= now.Count > 0;
+            connection.Settings.Prefer(Enumerable.Range(1, now.Count).SelectMany(n => new[] { "name", "offset", "fallback", "max" }.Select(s => KeyOf(n, s))));
         }
 
-        for (int i = 0; i < now.Count; i++) Channels[i].Show(now[i], reading!.Time, settings.GetValueOrDefault(i + 1) ?? new(), around);
+        for (int i = 0; i < now.Count; i++) Channels[i].Show(now[i], reading!.Time, SettingsOf(i + 1), around);
     }
 
     private static string ProblemOf<T>(BoxSnapshot now, Poll<T> poll, DateTimeOffset at)
@@ -221,46 +207,12 @@ public sealed partial class DewViewModel : Page
 
     // ---------------------------------------------------------------- settings
 
-    private void ReadSettings()
+    private static string KeyOf(int channel, string setting) => "dew." + channel + "." + setting;
+
+    private DewChannelSettings SettingsOf(int channel)
     {
-        mustRead = true;
-        _ = ReadSettingsAsync();
-    }
+        return new(connection.Settings.Get(KeyOf(channel, "name")), Number("offset"), Number("fallback"), Number("max"));
 
-    private async Task ReadSettingsAsync()
-    {
-        if (isReading) return; // it looks at mustRead again when it is done
-        isReading = true;
-        try
-        {
-            while (mustRead && isOpen && Channels.Count > 0 && connection.Session is { Snapshot.IsConnected: true } session)
-            {
-                mustRead = false;
-                bool isAnswered = true;
-                for (int n = 1; n <= Channels.Count; n++)
-                {
-                    string? name = await ReadAsync("name"), offset = await ReadAsync("offset"), fallback = await ReadAsync("fallback"), max = await ReadAsync("max");
-                    if (connection.Session != session || !isAnswered) break;
-                    settings[n] = new(name, Number(offset), Number(fallback), Number(max));
-
-                    // null if the box refuses, because its firmware does not have the setting
-                    async Task<string?> ReadAsync(string key)
-                    {
-                        if (!isAnswered || connection.Session != session) return null;
-                        Answer<string> answer = await session.Settings.GetAsync("dew." + n + "." + key);
-                        isAnswered = answer.Result.Outcome is CommandOutcome.Done or CommandOutcome.Refused && answer.Result.ErrorCode != BoxError.NotIdentified;
-                        return answer.Value;
-                    }
-                }
-
-                Refresh();
-                if (isAnswered || connection.Session != session) continue;
-                mustRead = true; // with the next tick of the clock
-                return;
-            }
-        }
-        finally { isReading = false; }
-
-        static int? Number(string? value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) ? n : null;
+        int? Number(string setting) => int.TryParse(connection.Settings.Get(KeyOf(channel, setting)), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) ? n : null;
     }
 }

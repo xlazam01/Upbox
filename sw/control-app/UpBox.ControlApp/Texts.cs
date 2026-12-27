@@ -32,7 +32,9 @@ public static class Texts
     public const string SettingsIntroduction = "These settings describe your rig. They belong to its Rig Profile.";
     public const string BoxSettingsIntroduction = "These settings describe this box. They stay with it when you load a Rig Profile.";
     public const string SettingsNeedABox = "The settings are in the box. Connect to it on the page Boxes.";
-    public const string ReadingSettings = "Reading the settings from the box.";
+    public const string ReadingSettings = "Reading the settings.";
+    public const string GreyIsOld = "Values in grey are from before and may have changed.";
+    public const string SettingsAreOld = "There is no connection to the box. These are the last values that were read.";
     public const string ReadAgain = "Read again";
     public const string SettingColumn = "Setting";
     public const string InBoxColumn = "In the box";
@@ -119,6 +121,8 @@ public static class Texts
     public static string Firmware(BoxIdentity box) => "Firmware " + box.Firmware + ", model " + box.Model;
 
     public static string CannotRead(string why) => "The settings could not be read. " + why;
+
+    public static string ReadingSettingsAt(int done, int count) => "Reading the settings: " + done + " of " + count;
 
     public static string Changed(int count) => count.ToString(CultureInfo.InvariantCulture) + " changed";
 

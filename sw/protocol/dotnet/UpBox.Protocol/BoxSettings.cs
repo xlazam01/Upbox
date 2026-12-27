@@ -74,7 +74,11 @@ public sealed class BoxSettings(IBoxSession session)
     private static readonly ConcurrentDictionary<(string Model, string Firmware, Summary), IReadOnlyList<SettingInfo>> Known = new();
 
     /// <summary>All settings in ascending order of their keys, read once per firmware version while the program runs.</summary>
-    public async Task<Answer<IReadOnlyList<SettingInfo>>> ListAsync()
+    /// <param name="each">
+    /// Called after each setting that the box had to describe, with how many there are, also if the list then fails. The
+    /// box is asked for the next one when the task ends.
+    /// </param>
+    public async Task<Answer<IReadOnlyList<SettingInfo>>> ListAsync(Func<SettingInfo, int, Task>? each = null)
     {
         BoxIdentity? box = session.Snapshot.Identity;
         Answer<Summary> summary = Answer<Summary>.Of(await session.ExecuteAsync(":50#").ConfigureAwait(false), Summary.Parse);
@@ -90,7 +94,12 @@ public sealed class BoxSettings(IBoxSession session)
                 Answer<SettingInfo> setting = Answer<SettingInfo>.Of(line, SettingInfo.Parse);
                 if (setting.Value == null) return new(null, setting.Result);
                 settings.Add(setting.Value);
+                if (each != null) await each(setting.Value, summary.Value.Count).ConfigureAwait(false);
             }
+
+            // one list must not be put together from two firmware versions
+            if (session.Snapshot.Identity != box)
+                return new(null, new(CommandOutcome.NotSent, "", 0, "The box was replaced or updated meanwhile. Read the settings again."));
 
             Known[firmware] = list = settings.AsReadOnly();
         }
