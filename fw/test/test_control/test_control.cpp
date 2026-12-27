@@ -591,6 +591,66 @@ void test_a_dropout_leaves_the_slow_stage_alone() {
   }
 }
 
+struct Phase {
+  int ms;
+  std::int32_t ma;  // -1: 12 V is away
+};
+
+// The output stays on through these phases, with `then` for 3 s after them.
+void stays_on(int output, std::initializer_list<Phase> phases, std::int32_t then) {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  std::string text = "output " + std::to_string(output);
+  for (const Phase& p : phases) {
+    text += ", " + std::to_string(p.ma) + " mA " + std::to_string(p.ms) + " ms";
+    r.board.power = p.ma >= 0;
+    r.load(output, p.ma < 0 ? 0 : p.ma);
+    r.run(static_cast<std::uint32_t>(p.ms));
+  }
+  r.load(output, then);
+  r.run(3000);
+  TEST_ASSERT_EQUAL_HEX8_MESSAGE(7, r.switches.on, text.c_str());
+}
+
+// FW-10: a load that is on gets its inrush time again after every loss of 12 V, whatever is left in the balance. The
+// rows of the review of #512, with every length of the loss and of the charging current.
+void test_every_return_of_12_v_brings_a_new_inrush_time() {
+  const auto rows = [](int away, int pulse) {
+    stays_on(2, {{100, 2000}, {away, -1}, {pulse, 6000}, {30, 2000}, {away, -1}, {pulse, 6000}}, 2000);
+    stays_on(1, {{100, 4000}, {away, -1}, {pulse, 10000}, {30, 4000}, {away, -1}, {pulse, 10000}}, 4000);
+    stays_on(2, {{1000, 3500}, {away, -1}, {pulse, 8000}}, 2000);
+    stays_on(1, {{500, 6000}, {away, -1}, {pulse, 10000}}, 4000);
+    stays_on(2, {{8, 8000}, {20, 3000}, {away, -1}, {pulse, 8000}}, 2000);
+  };
+  for (int away : {5, 10, 20, 30, 43, 44, 45, 60, 100, 420, 2000}) {
+    for (int pulse = 9; pulse < 100; pulse += away > 100 ? 30 : 10) rows(away, pulse);
+  }
+  // Shorter losses do it for a load within its rating. After an overload the mean over 44 ms can still be above the
+  // level, and then they bring no new inrush time: losses again and again must not hide the overload.
+  for (int away = 1; away < 5; ++away) {
+    for (int pulse : {9, 15, 30, 40, 99}) {
+      stays_on(2, {{100, 2000}, {away, -1}, {pulse, 6000}}, 2000);
+      stays_on(1, {{100, 4000}, {away, -1}, {pulse, 10000}}, 4000);
+    }
+  }
+}
+
+void test_short_losses_of_12_v_do_not_hide_an_overload() {
+  for (int away : {1, 5}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 4400);
+    std::uint32_t ms = 0;
+    for (; ms < 9000 && (r.switches.on & 2) != 0; ++ms) {
+      r.board.power = ms % 1000 >= static_cast<std::uint32_t>(away);
+      r.load(2, r.board.power ? 4400 : 0);
+      r.run(1);
+    }
+    TEST_ASSERT_UINT32_WITHIN(20, 2005, ms);
+  }
+}
+
 // What an overload shorter than 2 s leaves behind (#457): nothing at the rating within 0.5 s, more just below the level.
 void test_what_follows_a_short_overload() {
   const struct { int ms; std::int32_t then; bool trips; } cases[] = {
@@ -2090,6 +2150,8 @@ int main() {
   RUN_TEST(test_the_balance_follows_a_new_level);
   RUN_TEST(test_missing_readings_stop_the_time_of_the_slow_stage);
   RUN_TEST(test_a_dropout_leaves_the_slow_stage_alone);
+  RUN_TEST(test_every_return_of_12_v_brings_a_new_inrush_time);
+  RUN_TEST(test_short_losses_of_12_v_do_not_hide_an_overload);
   RUN_TEST(test_what_follows_a_short_overload);
   RUN_TEST(test_the_balance_at_the_largest_readings);
   RUN_TEST(test_the_trip_follows_its_settings);
