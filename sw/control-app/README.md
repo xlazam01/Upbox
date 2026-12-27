@@ -114,9 +114,35 @@ The page **Firmware** writes a firmware file (`.bin`) to the connected box and c
 - A box that is in safe mode after the update counts as a failed update. The app goes on watching for about 10 s after "The update is done" and then changes the result. If the firmware hangs later than that, only the page *Status* shows it.
 - If dfu-util does not work, the app says so and leaves the box as it is.
 - The window cannot be closed while the firmware is written.
-- If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app, also after *Disconnect*. Until then, no other file or box can be updated.
+- If the box does not appear as a bootloader or the writing fails, leave it connected and switched on and choose *Try again*. That works until you close the app, also after *Disconnect*. Until then, no other file or box can be updated. After you have closed the app, see [After an interrupted update](#after-an-interrupted-update).
 - If the firmware was written but the box does not come back, disconnect 12 V and USB from the box, then connect them again.
 - After an update that ended without the check, the app stays on USB until you click *Connect*.
+
+### After an interrupted update
+
+If the box was unplugged or the app was closed during an update, the box can wait in its USB bootloader. The app then says so on every page.
+
+1. Connect the box directly to the computer, and connect 12 V.
+2. Choose *Finish update* on the page **Firmware**, and the firmware file.
+3. Compare the serial number, confirm that the device is your UpBox, and choose *Update now*. The app never writes by itself.
+4. If the app says that the box has not started, disconnect 12 V and USB from the box, then connect them again. After an interrupted update this can be necessary although the firmware is complete.
+
+![The question before an interrupted update is finished](docs/firmware-recover-light.png)
+
+- The app cannot see what waits: every STM32 microcontroller with USB has the same bootloader. If it is something other than an UpBox, its firmware will be lost. Only the mark in the file says which model the firmware is for.
+- With several bootloaders connected, only the one you choose is written.
+- While another window of the app updates a box, nothing is offered and no second update starts.
+
+### The computer cannot use the bootloader
+
+- **Windows** needs the WinUSB driver for the bootloader once on each computer. Without it the app says so. Download [Zadig](https://zadig.akeo.ie), select *List All Devices* in its menu *Options*, choose *STM32 BOOTLOADER* or *DFU in FS Mode* with the USB ID `0483 DF11`, select WinUSB and install it. Choose no other device, because Zadig replaces the driver of the device you choose.
+- **Linux** needs a udev rule. Create `/etc/udev/rules.d/60-upbox.rules` as root with this line, then run `sudo udevadm control --reload && sudo udevadm trigger`:
+
+  ```
+  SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+  ```
+
+- **Another program uses the bootloader**, for example STM32CubeProgrammer: close it.
 
 Firmware is written with dfu-util 0.11 (GPL-2.0-or-later), which uses libusb (LGPL-2.1-or-later). Both are separate, unchanged programs; their licences and source are part of the release. A build from source does not have them on Windows: use `--dfu-util`.
 
@@ -158,6 +184,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 In `%LOCALAPPDATA%\UpBox` on Windows and `~/.local/share/UpBox` on Linux:
 
 - `control-app.json`: the theme, *Advanced*, the folder of the Rig Profiles if you chose one, and the names of the boxes
+- `update.lock`: empty; keeps two windows of the app from writing firmware at the same time
 - `control-app.log`, `control-app.log.1`: connections, errors and commands of the user
 
 ## Build and test
@@ -175,6 +202,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

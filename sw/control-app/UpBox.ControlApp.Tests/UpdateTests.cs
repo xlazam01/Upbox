@@ -108,7 +108,7 @@ public class UpdateTests
     }
 
     /// <summary>Laid out like a real file. FirmwareFileTests has the details.</summary>
-    private static byte[] Image(string? model)
+    internal static byte[] Image(string? model)
     {
         var file = new byte[0x1000];
         void Put(int at, uint word) => BitConverter.GetBytes(word).CopyTo(file, at);
@@ -411,6 +411,63 @@ public class UpdateTests
         await bench.Shows(UpdateTexts.Done("FW0.1.0", "FW0.1.0"));
         Assert.False(bench.Page.IsResultBad);
         Assert.Contains("same version", bench.Page.Result);
+    }
+
+    /// <summary>The first update on this computer: the driver is missing only once the bootloader is there.</summary>
+    [AvaloniaFact]
+    public async Task A_bootloader_that_cannot_be_used_is_said_with_the_solution_and_the_update_goes_on_after_it()
+    {
+        await using var bench = new Bench();
+        Func<string[]> waiting = bench.Flasher.Waiting;
+        (bench.Flasher.Waiting, bench.Flasher.Problem) = (() => [Other], RecoveryTexts.NoDriver);
+        await bench.Start();
+        await bench.Shows(RecoveryTexts.NoDriver + " " + UpdateTexts.AfterThat(Serial));
+        Assert.Empty(bench.Flasher.Written);
+        bench.Page.ShowWaiting([Serial]); // "Try again" is the way to go on, so there is no second one
+        Assert.Empty(bench.Page.Offers);
+
+        (bench.Flasher.Waiting, bench.Flasher.Problem) = (waiting, null);
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
+        Assert.Equal([":31#"], bench.Changes);
+    }
+
+    [AvaloniaFact]
+    public async Task A_bootloader_that_another_program_has_does_not_stop_the_update_of_this_box()
+    {
+        await using var bench = new Bench();
+        bench.Flasher.Problem = RecoveryTexts.InUse;
+        await bench.Start();
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
+    }
+
+    [AvaloniaFact]
+    public async Task While_another_window_of_the_app_writes_no_update_starts()
+    {
+        await using var bench = new Bench();
+        bench.Flasher.IsReservedElsewhere = true;
+        await bench.Start();
+        Assert.Equal(RecoveryTexts.OtherWindow, await bench.Result());
+        Assert.Empty(bench.Changes);
+        Assert.False(bench.Page.CanTryAgain);
+    }
+
+    [AvaloniaFact]
+    public async Task Trying_again_while_another_window_of_the_app_writes_can_be_repeated()
+    {
+        await using var bench = new Bench();
+        Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
+        bench.Flasher.Write = (_, _) => Task.FromResult(false);
+        await bench.Start();
+        await bench.Result();
+        bench.Flasher.IsReservedElsewhere = true;
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        await bench.Shows(RecoveryTexts.OtherWindow + " " + UpdateTexts.AfterThat(Serial));
+
+        bench.Flasher.IsReservedElsewhere = false;
+        bench.Flasher.Write = write;
+        bench.Rig.Click(UpdateTexts.TryAgain);
+        Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
     }
 
     public enum Failure

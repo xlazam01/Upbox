@@ -66,12 +66,13 @@ public static class UpdateTexts
     /// <summary>The box answers although the update has not ended well.</summary>
     public static string Runs(string serial, string firmware) => "The update was not completed. The box with serial number " + serial + " runs " + firmware + ". Choose \"" + Update + "\" to start again.";
 
-    public static string Updating(string serial, string firmware) => Texts.Serial(serial) + ". Before the update: " + firmware + ".";
+    public static string Updating(string serial, string firmware) => Texts.Serial(serial) + "." + (firmware == "" ? "" : " Before the update: " + firmware + ".");
 
     public static string Question(string box, string serial, string firmware, string file) =>
         "Write " + file + " to " + box + " (serial number " + serial + ", now " + firmware + ")?";
 
-    public static string Versions(string before, string after) => before == after
+    /// <param name="before">Empty if the box was in its bootloader already.</param>
+    public static string Versions(string before, string after) => before == "" ? "The box runs " + after + "." : before == after
         ? "The box runs " + after + ", the same version as before."
         : "The box now runs " + after + ". Before it was " + before + ".";
 

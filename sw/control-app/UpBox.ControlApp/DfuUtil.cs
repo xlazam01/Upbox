@@ -11,8 +11,30 @@ namespace UpBox.ControlApp;
 /// <summary>dfu-util 0.11, a separate program.</summary>
 /// <param name="program">The full path.</param>
 /// <param name="silence">How long it may print nothing before it is stopped.</param>
-public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) : IFlasher
+/// <param name="folder">The one that all windows of the app share. Null if there is only this one.</param>
+/// <param name="isWindows">Null for the system it runs on.</param>
+public sealed partial class DfuUtil(string program, Log log, TimeSpan silence, string? folder = null, bool? isWindows = null) : IFlasher
 {
+    private readonly bool isWindows = isWindows ?? OperatingSystem.IsWindows();
+
+    /// <summary>A file that only one process can have open. The system closes it also when the app is killed.</summary>
+    public IDisposable? Reserve()
+    {
+        if (folder == null) return new MemoryStream();
+        string file = Path.Combine(folder, "update.lock");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException) when (File.Exists(file)) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log.Write("Other windows of the app cannot be told about an update: " + e.Message);
+            return new MemoryStream();
+        }
+    }
+
     /// <summary>The bootloader in the ROM of the STM32, and the start of its flash.</summary>
     private const string Bootloader = "0483:df11";
 
@@ -28,7 +50,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
     /// <summary>The copy that comes with the app. Never one from the PATH, which could be any program.</summary>
     public static string Installed => OperatingSystem.IsWindows() ? Path.Combine(AppContext.BaseDirectory, "dfu-util", "dfu-util.exe") : "/usr/bin/dfu-util";
 
-    public async Task<IReadOnlyList<string>> ListAsync()
+    public async Task<Bootloaders> ListAsync()
     {
         (List<string> lines, int code, bool isStopped) = await RunAsync(["-l"], _ => { });
         if (isStopped || !lines.Any(l => l.StartsWith("dfu-util 0.", StringComparison.Ordinal))) // the exit code tells nothing: without a device it can be an error
@@ -38,7 +60,7 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
             throw new FlasherException(UpdateTexts.NoDfuUtil);
         }
 
-        return [.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()]; // one line for each memory
+        return new([.. lines.Select(l => Found().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct()], ProblemIn(lines)); // one line for each memory
     }
 
     /// <remarks>
@@ -89,10 +111,31 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
         });
         foreach (string line in lines) log.Write("dfu-util: " + line);
         log.Write("dfu-util ended with exit code " + code);
+        if (NotBegun(lines) is { } problem) throw new FlasherException(problem);
 
         // The exit code does not count: at the end the box restarts before dfu-util has asked for the last state.
         return lines.Contains("File downloaded successfully");
     }
+
+    /// <summary>
+    /// Why a bootloader could not be opened, which dfu-util prints with the error of libusb. On Windows libusb has no way
+    /// to a device without WinUSB (NOT_SUPPORTED), and WinUSB lets in one program at a time (ACCESS). On Linux ACCESS is
+    /// a missing right to the device file, and several programs can open it, but only one can claim it (BUSY).
+    /// </summary>
+    private string? ProblemIn(List<string> lines) =>
+        lines.Select(l => NotOpened().Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).FirstOrDefault(e => e != "LIBUSB_ERROR_NO_DEVICE") switch // that one was unplugged
+        {
+            null => null,
+            "LIBUSB_ERROR_NOT_SUPPORTED" when isWindows => RecoveryTexts.NoDriver,
+            "LIBUSB_ERROR_ACCESS" when !isWindows => RecoveryTexts.NoPermission,
+            "LIBUSB_ERROR_ACCESS" or "LIBUSB_ERROR_BUSY" => RecoveryTexts.InUse,
+            string other => RecoveryTexts.Other(other),
+        };
+
+    /// <summary>Null if it has begun to write, or if it does not say why not.</summary>
+    private string? NotBegun(List<string> lines) =>
+        lines.Any(l => l.EndsWith("Cannot claim interface - LIBUSB_ERROR_BUSY", StringComparison.Ordinal)) ? RecoveryTexts.InUse
+        : lines.Any(l => l.EndsWith("No DFU capable USB device available", StringComparison.Ordinal)) ? ProblemIn(lines) : null;
 
     /// <summary>Gives the lines it printed without the progress bars, which go to <paramref name="printed"/> too.</summary>
     private async Task<(List<string> Lines, int ExitCode, bool IsStopped)> RunAsync(string[] arguments, Action<string> printed)
@@ -150,6 +193,9 @@ public sealed partial class DfuUtil(string program, Log log, TimeSpan silence) :
 
     [GeneratedRegex("""^Found DFU: \[0483:df11\].* serial="([^"]+)"$""", RegexOptions.IgnoreCase)]
     private static partial Regex Found();
+
+    [GeneratedRegex(@"Cannot open DFU device 0483:df11 .*\((\w+)\)$")]
+    private static partial Regex NotOpened();
 
     [GeneratedRegex(@"^(Erase|Download)\s*\[[= ]*\]\s*(\d+)%\s*\d+ bytes$")]
     private static partial Regex Bar();

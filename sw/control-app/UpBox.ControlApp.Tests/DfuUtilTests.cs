@@ -17,11 +17,11 @@ public class DfuUtilTests
         public void Report(int value) => Enqueue(value);
     }
 
-    private DfuUtil Tool(int silenceMs = 60000) => new(Fake, log, TimeSpan.FromMilliseconds(silenceMs));
+    private DfuUtil Tool(int silenceMs = 60000, string? folder = null, bool? isWindows = null) => new(Fake, log, TimeSpan.FromMilliseconds(silenceMs), folder, isWindows);
 
     [Fact]
     public async Task Only_bootloaders_are_listed_each_once_and_as_they_spell_themselves() =>
-        Assert.Equal(["51ab00000010", "51AB00000011"], await Tool().ListAsync());
+        Assert.Equal(["51ab00000010", "51AB00000011"], (await Tool().ListAsync()).Serials);
 
     [Fact]
     public async Task Only_the_chosen_box_is_written_and_a_wrong_exit_code_does_not_matter()
@@ -86,8 +86,71 @@ public class DfuUtilTests
     public async Task An_error_because_there_is_no_bootloader_is_not_a_fault_of_the_program()
     {
         Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", "none");
-        try { Assert.Empty(await Tool().ListAsync()); }
+        try { Assert.Equal((0, null), await Tool().ListAsync() is var none ? (none.Serials.Count, none.Problem) : default); }
         finally { Environment.SetEnvironmentVariable("FAKE_DFU_UTIL", null); }
+    }
+
+    /// <summary>What libusb gives when a bootloader cannot be opened. The program prints it and goes on, so it lists the others.</summary>
+    [Theory]
+    [InlineData("NOT_SUPPORTED", true, RecoveryTexts.NoDriver)]
+    [InlineData("ACCESS", true, RecoveryTexts.InUse)]
+    [InlineData("ACCESS", false, RecoveryTexts.NoPermission)]
+    [InlineData("BUSY", false, RecoveryTexts.InUse)]
+    [InlineData("NO_DEVICE", true, null)] // unplugged at this moment
+    [InlineData("IO", true, "The bootloader could not be opened (LIBUSB_ERROR_IO). Disconnect the USB cable of the box and connect it again.")]
+    public async Task Why_a_bootloader_cannot_be_opened_is_said_with_the_solution(string error, bool isWindows, string? text)
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", error);
+        try
+        {
+            Bootloaders found = await Tool(isWindows: isWindows).ListAsync();
+            Assert.Equal(text, found.Problem);
+            Assert.Equal(["51ab00000010", "51AB00000011"], found.Serials);
+        }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
+    }
+
+    /// <summary>A bootloader that is taken away between the search and the first byte is still as it was.</summary>
+    [Theory]
+    [InlineData("51AB00000013", false, RecoveryTexts.InUse)] // Linux opens it, and then cannot claim it
+    [InlineData("51AB00000014", true, RecoveryTexts.InUse)] // Windows does not open it
+    public async Task A_write_that_cannot_begin_says_why_and_that_nothing_was_written(string serial, bool isWindows, string text)
+    {
+        Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", "ACCESS");
+        try { Assert.Equal(text, (await Assert.ThrowsAsync<FlasherException>(() => Tool(isWindows: isWindows).WriteAsync(serial, new byte[10], new Percents()))).Message); }
+        finally { Environment.SetEnvironmentVariable("FAKE_DFU_ERROR", null); }
+    }
+
+    [Fact]
+    public void Only_one_window_of_the_app_can_write_at_a_time()
+    {
+        string folder = Directory.CreateTempSubdirectory("upbox-test-").FullName;
+        try
+        {
+            DfuUtil first = Tool(folder: folder), second = Tool(folder: folder);
+            using (IDisposable? mine = first.Reserve())
+            {
+                Assert.NotNull(mine);
+                Assert.Null(second.Reserve());
+            }
+
+            using IDisposable? then = second.Reserve();
+            Assert.NotNull(then);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    /// <summary>A folder that cannot be used must not make every update impossible.</summary>
+    [Fact]
+    public void Without_the_shared_folder_the_window_can_still_write()
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            using IDisposable? mine = Tool(folder: file).Reserve();
+            Assert.NotNull(mine);
+        }
+        finally { File.Delete(file); }
     }
 
     [Fact]

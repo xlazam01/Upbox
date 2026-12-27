@@ -30,6 +30,9 @@ public sealed partial class UpdateViewModel : Page
     /// <param name="IsThroughDriver">The box was connected through the ASCOM driver, which others may want to use again.</param>
     private sealed record Job(BoxTarget Target, string Before, byte[] Firmware, bool IsThroughDriver)
     {
+        /// <summary>The box waited in its bootloader, and only the user knows what it is.</summary>
+        public bool IsRecovery { get; init; }
+
         /// <summary>The old firmware can be gone.</summary>
         public bool IsBegun { get; set; }
 
@@ -121,11 +124,12 @@ public sealed partial class UpdateViewModel : Page
     /// <summary>"Try again" writes the same file to the same box, so nothing else can be chosen until then.</summary>
     private bool CanChoose => !IsRunning && !IsUnfinished;
 
-    private bool IsUnfinished => unfinished != null && !IsAnswering(unfinished);
+    /// <summary>A recovery is no such one: the box is offered again as long as it waits, and the user can take another file for it.</summary>
+    private bool IsUnfinished => unfinished is { IsRecovery: false } && !IsAnswering(unfinished);
 
     private bool CanUpdate => !IsRunning && !IsUnfinished && content != null && FileText != "" && !IsFileBad && Question == "" && connection is { Target.IsSimulator: false, Snapshot.IsConnected: true };
 
-    private bool CanConfirm => IsDirect;
+    private bool CanConfirm => IsDirect && (IsMine || MineText == "");
 
     public override void Closed() => Cancel();
 
@@ -140,7 +144,7 @@ public sealed partial class UpdateViewModel : Page
         bool isAway = IsRunning || (unfinished != null && (connection.Target == null || (connection.Target == unfinished.Target && !IsAnswering(unfinished))));
         BoxText = isAway ? UpdateTexts.Updating(current!.Target.Key, current.Before) : connection.Target is { IsSimulator: true } ? UpdateTexts.NotASimulator : box != null ? Texts.Serial(box.Serial) + ". " + Texts.Firmware(box) + "."
             : current != null && current.Target == connection.Target ? UpdateTexts.Updating(current.Target.Key, current.Before) : UpdateTexts.NeedsABox;
-        if (Question != "" && (box == null || connection.Target != asked!.Target)) Cancel(); // it was about another box
+        if (Question != "" && !asked!.IsRecovery && (box == null || connection.Target != asked.Target)) Cancel(); // it was about another box
         if (content != null && !IsRunning && checkedFor != box?.Model) Check(box?.Model);
         Tell();
     }
@@ -170,6 +174,7 @@ public sealed partial class UpdateViewModel : Page
         OnPropertyChanged(nameof(CanTryAgain));
         UpdateCommand.NotifyCanExecuteChanged();
         TryAgainCommand.NotifyCanExecuteChanged();
+        RefreshOffers();
     }
 
     private string NameOf(BoxTarget target) => preferences.BoxNames.GetValueOrDefault(target.Key) is { Length: > 0 } name ? name : Texts.UnnamedBox;
@@ -230,6 +235,7 @@ public sealed partial class UpdateViewModel : Page
 
         asked = new(connection.Target!, now.Identity!.Firmware, content!, now.Driver != null);
         IsDirect = false;
+        (Explanation, MineText) = (UpdateTexts.WhatHappens, "");
         UnsavedWarning = now.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.SettingsNotSaved) ? UpdateTexts.Unsaved : "";
         Question = UpdateTexts.Question(NameOf(asked.Target), asked.Target.Key, asked.Before, FileName);
         Tell();
@@ -247,7 +253,7 @@ public sealed partial class UpdateViewModel : Page
     {
         if (asked is not { } job) return;
         Cancel();
-        await RunAsync(job, isWaiting: false);
+        await RunAsync(job, isWaiting: job.IsRecovery);
     }
 
     [RelayCommand(CanExecute = nameof(CanTryAgain))]
@@ -261,6 +267,15 @@ public sealed partial class UpdateViewModel : Page
     /// <param name="isWaiting">The box is in its bootloader already.</param>
     private async Task RunAsync(Job job, bool isWaiting)
     {
+        using IDisposable? reserved = await ReserveAsync();
+        if (reserved == null)
+        {
+            if (unfinished == null || job.IsRecovery) Show(RecoveryTexts.OtherWindow, bad: true);
+            else Fail(AfterThat(RecoveryTexts.OtherWindow, job));
+            Refresh();
+            return;
+        }
+
         int mine = ++round;
         (IsRunning, IsWriting, Percent, current, unfinished) = (true, true, 0, job, null);
         if (!isWaiting) old = null;
@@ -268,18 +283,26 @@ public sealed partial class UpdateViewModel : Page
         Refresh();
         try
         {
-            if (await WriteAsync(job, isWaiting)) await CheckBoxAsync(job, mine);
+            if (await WriteAsync(job, isWaiting))
+            {
+                waiting = [.. waiting.Where(s => !IsSame(s, job.Target.Key))]; // the next look on USB tells whether it is still there
+                if (job.IsRecovery && (connection.Target != job.Target || !connection.IsWanted)) connection.Connect(job.Target);
+                await CheckBoxAsync(job, mine);
+            }
         }
         catch (FlasherException e)
         {
-            Fail(unfinished == null ? e.Message : e.Message + " " + (job.IsWritten ? UpdateTexts.NotBack(job.Target.Key) : UpdateTexts.AfterThat(job.Target.Key)));
+            Fail(job.IsRecovery ? e.Message + " " + RecoveryTexts.NothingWritten : unfinished == null ? e.Message : AfterThat(e.Message, job));
         }
         finally
         {
             if (mine == round) (IsRunning, IsWriting, Step) = (false, false, "");
+            reserved.Dispose(); // the offers depend on it
             Refresh();
         }
     }
+
+    private static string AfterThat(string problem, Job job) => problem + " " + (job.IsWritten ? UpdateTexts.NotBack(job.Target.Key) : UpdateTexts.AfterThat(job.Target.Key));
 
     /// <summary>False if there is no new firmware in the box; the user knows why then.</summary>
     private async Task<bool> WriteAsync(Job job, bool isWaiting)
@@ -304,12 +327,12 @@ public sealed partial class UpdateViewModel : Page
             // Without an answer the box may have started its bootloader or not. Looking for it tells.
         }
 
-        unfinished = job;
+        unfinished = job.IsRecovery ? null : job;
         Step = UpdateTexts.Looking;
-        if (await FindAsync(job.Target.Key) is not { } serial)
+        if (await FindAsync(job.Target.Key, isWaiting) is not { } serial)
         {
             if (job.IsWritten) return true; // it may have started since then
-            Fail(job.IsBegun ? UpdateTexts.NoBootloaderAgain(job.Target.Key) : UpdateTexts.NoBootloader(job.Target.Key));
+            Fail(job.IsRecovery ? RecoveryTexts.NotFound(job.Target.Key) : job.IsBegun ? UpdateTexts.NoBootloaderAgain(job.Target.Key) : UpdateTexts.NoBootloader(job.Target.Key));
             return false;
         }
 
@@ -318,18 +341,23 @@ public sealed partial class UpdateViewModel : Page
         bool isWritten = await flasher.WriteAsync(serial, job.Firmware, new Progress<int>(p => Percent = Math.Max(Percent, p))); // throws if it has not begun
         (job.IsBegun, job.IsWritten) = (true, isWritten);
         job.WasWritten |= isWritten;
-        if (!isWritten) Fail(UpdateTexts.NotWritten(job.Target.Key));
+        if (!isWritten) Fail(job.IsRecovery ? RecoveryTexts.NotWritten(job.Target.Key) : UpdateTexts.NotWritten(job.Target.Key));
         return isWritten;
     }
 
     /// <summary>The serial number as the bootloader spells it. Null if it did not appear.</summary>
-    private async Task<string?> FindAsync(string wanted)
+    /// <param name="isWaiting">It is there already. Otherwise Windows may still be looking for its driver.</param>
+    /// <exception cref="FlasherException">Also if there is a bootloader that cannot be used, which is most likely this one.</exception>
+    private async Task<string?> FindAsync(string wanted, bool isWaiting)
     {
         var waited = Stopwatch.StartNew();
         while (true)
         {
-            string? found = (await flasher.ListAsync()).FirstOrDefault(s => s.Equals(wanted, StringComparison.OrdinalIgnoreCase));
-            if (found != null || waited.Elapsed > timing.Bootloader) return found;
+            Bootloaders there = await flasher.ListAsync();
+            if (there.Serials.FirstOrDefault(s => IsSame(s, wanted)) is { } found) return found;
+            bool isLate = waited.Elapsed > timing.Bootloader;
+            if (there.Problem != null && (isWaiting || isLate)) throw new FlasherException(there.Problem);
+            if (isLate) return null;
             await Task.Delay(timing.Pause);
         }
     }
@@ -349,7 +377,7 @@ public sealed partial class UpdateViewModel : Page
             if (waited.Elapsed > timing.Back)
             {
                 unfinished = job; // it may still be in its bootloader. If it answers later, TellUnfinished has it checked
-                Fail(UpdateTexts.NotBack(job.Target.Key));
+                Fail(job.IsRecovery ? RecoveryTexts.NotBack(job.Target.Key) : UpdateTexts.NotBack(job.Target.Key));
                 return;
             }
 
