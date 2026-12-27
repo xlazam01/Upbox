@@ -93,6 +93,41 @@ def test_history_keeps_every_verdict_of_the_owner():
     assert c.verdict_history(comments) == {"spec": ["fail", "pass"], "acceptance": ["pass"]}
 
 
+def waited(*looks, limit_h=1):
+    """Runs wait() on pull requests 1 and 2 with one answer for each look, and a clock of one minute per pause."""
+    left, now = list(looks), [0]
+
+    def look(n):
+        answer = left.pop(0) if left else ("a", "pending")
+        if answer is None:
+            raise SystemExit("no network")
+        return answer
+
+    text, code = c.wait([1, 2], limit_h, look=look, sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0])
+    return text, code, len(left)
+
+
+P, G = ("a", "pending"), ("a", "green")
+
+
+@pytest.mark.parametrize("state", ["green", "red", "conflict", "closed"])
+def test_the_wait_ends_with_the_first_result_that_is_seen_twice(state):
+    assert waited(P, P, P, ("b", state), P, ("b", state), P) == (f"#2 {state} at b", 0, 1)
+
+
+def test_the_wait_goes_on_after_a_check_that_came_later_and_after_a_new_push():
+    assert waited(G, P, P, P, G, P, ("b", "green"), P, ("b", "green"))[:2] == ("#1 green at b", 0)
+
+
+def test_the_wait_survives_a_short_loss_of_the_network_but_not_a_long_one():
+    assert waited(None, None, G, P, None, P, G)[:2] == ("#1 green at a", 0)
+    assert waited(*[None] * 10)[1:] == (1, 0)
+
+
+def test_the_wait_has_an_end():
+    assert waited(limit_h=0.5)[:2] == ("still pending after 0.5 h: #1, #2", 1)
+
+
 def test_hours():
     assert c.hours("2026-12-23T22:00:00Z", "2026-12-24T01:30:00Z") == 3.5
 
