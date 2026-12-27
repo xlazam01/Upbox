@@ -233,8 +233,11 @@ def test_a_short_that_takes_12_v_down_latches_its_output(start):  # FW-10, #326
         assert box.do(":60#") == "P,3,1,1500,1,800,1,300"  # four times are not enough
 
 
-def test_every_loss_of_12_v_counts_whenever_it_starts(start):  # FW-10, #498
-    """The input is measured every 100 ms. A loss in which that happened did not count, so a short did not latch."""
+@pytest.mark.parametrize("loss", [("12v 0", "12v 12000"),
+                                  ("12v 7000", "load 2 800", "12v 12000", "load 2 15000")])
+def test_every_loss_of_12_v_counts_whenever_it_starts(start, loss):  # FW-10, #498
+    """The input is measured every 100 ms. A loss in which that happened did not count, so a short did not latch.
+    One that was measured below 9 V hid the next ones for 0.1 s (#504)."""
     sim = start().hold()
     with UpBox(sim.address) as box:
         box.do(":61,2,1#")
@@ -242,7 +245,7 @@ def test_every_loss_of_12_v_counts_whenever_it_starts(start):  # FW-10, #498
         for ms in range(100):
             for losses, state in (4, "1,800"), (5, "2,0"):
                 sim.act(f"wait {(ms - sim.act()) % 100 + 100}")
-                sim.act("load 2 15000", *["12v 0", "12v 12000"] * losses, "load 2 800", "wait 150")
+                sim.act("load 2 15000", *loss * losses, "load 2 800", "wait 150")
                 assert box.do(":60#") == f"P,3,1,1500,{state},0,0", (ms, losses)
             box.do(":62,2#")
             box.do(":61,2,1#")

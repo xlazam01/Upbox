@@ -32,13 +32,13 @@ struct Output {
   Output() {
     port.uv[0] = port.uv[1] = port.uv[2] = 0;
     outputs.start();
-    outputs.tick(now++, true);
+    outputs.tick(now++, true, true);
     outputs.set(2, true, false, true);
-    for (int i = 0; i < 1200; ++i) outputs.tick(now++, true);
+    for (int i = 0; i < 1200; ++i) outputs.tick(now++, true, true);
   }
   bool trips(std::int32_t uv) {
     port.uv[1] = uv;
-    outputs.tick(now++, true);
+    outputs.tick(now++, true, true);
     return (port.on & 2) == 0;
   }
 };
@@ -165,6 +165,23 @@ void test_a_raised_level_does_not_hide_a_pulsed_overload() {
   }
 }
 
+// The level goes down in a millisecond without a reading and up in the next one, so the balance is still above the limit of
+// the lower level. Third review of #512: a product passed 32 bits, and the overload tripped at 3.0 s.
+void test_a_level_lowered_without_a_reading_and_raised() {
+  for (int at = 1000; at < 1038; ++at) {
+    for (const int up : {1900, 2500, 3000}) {
+      Output o;
+      int ms = 0;
+      for (bool off = false; !off && ms < 4000; ++ms) {
+        if (ms == at) o.settings.set_value(Key::po_2_trip_ma, 200);
+        if (ms == at + 1) o.settings.set_value(Key::po_2_trip_ma, up);
+        off = o.trips(ms == at ? -1 : ms % 38 < 9 ? uv_of(18500) : 0);
+      }
+      TEST_ASSERT_LESS_OR_EQUAL_INT(2100, ms);
+    }
+  }
+}
+
 // Readings of a steady load. On the prototype, at 1 A, the means over 1 ms scatter by 2.2 mA (standard deviation, #455).
 struct Noise {
   std::uint32_t state;
@@ -248,6 +265,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_pulses_against_the_rule);
   RUN_TEST(test_a_raised_level_does_not_hide_a_pulsed_overload);
+  RUN_TEST(test_a_level_lowered_without_a_reading_and_raised);
   RUN_TEST(test_noise_around_the_level);
   RUN_TEST(test_a_few_steps_beside_the_level);
   RUN_TEST(test_the_level_in_32_bits);
