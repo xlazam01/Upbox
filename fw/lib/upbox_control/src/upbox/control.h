@@ -12,6 +12,7 @@
 #include "upbox/dew_probe.h"
 #include "upbox/fan_output.h"
 #include "upbox/input.h"
+#include "upbox/input_guard.h"
 #include "upbox/inside_air.h"
 #include "upbox/light_output.h"
 #include "upbox/mcu.h"
@@ -41,7 +42,7 @@ class HostPort {
 class Control {
  public:
   Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light, FanPort& fan,
-          LedPort& leds, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
@@ -52,8 +53,9 @@ class Control {
         light_(light, settings_, input, mcu),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
+        guard_(input_switch, input, input_, settings_, eeprom),
         leds_(leds, settings_),
-        session_(settings_, store_, outputs_, dew_, light_, fan_, input_, ambient, probes, inside_air, mcu, motion_,
+        session_(settings_, store_, outputs_, dew_, light_, fan_, input_, guard_, ambient, probes, inside_air, mcu, motion_,
                  board) {}
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs and
@@ -64,7 +66,10 @@ class Control {
   void poll(std::uint32_t now_ms, bool bus_free);
 
   // Slow control, which poll() does too. The simulator calls it in every millisecond of the box.
-  void regulate(std::uint32_t now_ms) { dew_control_.poll(now_ms, outputs_powered(board_)); }
+  void regulate(std::uint32_t now_ms) {
+    dew_control_.poll(now_ms, outputs_powered(board_));
+    guard_.poll(now_ms, board_.power_good());
+  }
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
   void tick(std::uint32_t now_ms) {
@@ -83,6 +88,11 @@ class Control {
   // The fan, whose supply the I/O expander switches too: the same rules.
   bool poll_fan(std::uint32_t now_ms, bool may_start) { return fan_.poll(now_ms, may_start, board_.power_good()); }
   bool fan_on_bus() const { return fan_.on_bus(); }
+
+  // Stores the current of an input latch, on the same bus: the same rules, and before all others, so that the value is
+  // there before somebody pulls the plug (FW-16).
+  bool poll_trip(std::uint32_t now_ms, bool may_start) { return guard_.poll_store(now_ms, may_start); }
+  bool trip_on_bus() const { return guard_.on_bus(); }
 
   // The status LEDs, on the same bus: the same rules, but the main loop calls it in safe mode too.
   bool poll_leds(std::uint32_t now_ms, bool may_start) {
@@ -106,6 +116,7 @@ class Control {
   LightOutput light_;
   FanOutput fan_;
   InputMeter input_;
+  InputGuard guard_;
   StatusLeds leds_;
   NoMotion motion_;
   Session session_;

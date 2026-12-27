@@ -85,9 +85,9 @@ def test_the_input_carries_the_loads(start):  # FW-15
         until(sim, box, "P,3,4,,4,,4,")
         assert reading() == (0, 0, 0)
         assert box.do(":33#").split(",")[3:] == ["40", "0"]  # no 12 V, a setting not saved, and no fault
-        sim.act("12v 16000")
+        sim.act("12v 15700")  # above the limit of the hot-swap controller
         sim.wait(0.2)
-        assert reading() == (0, 16000, 0)
+        assert reading() == (3, 15700, 0)
 
 
 def test_the_ambient_sensor_comes_and_goes(start):

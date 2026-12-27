@@ -24,13 +24,17 @@ std::int32_t input_ma(std::int16_t shunt, const InputCalibration& calibration, s
 bool InputMeter::read(std::int32_t& mv, std::int32_t& ma) const {
   InputSample sample;
   if (!port_.input(sample)) return false;
+  mv = input_mv(sample.bus);
+  ma = current(sample.shunt);
+  return true;
+}
+
+std::int32_t InputMeter::current(std::int16_t shunt) const {
   const InputCalibration calibration{settings_.value(Key::cal_in_gain), settings_.value(Key::cal_in_heat),
                                      settings_.value(Key::cal_in_temp)};
   std::int32_t air;
   if (!port_.inside_air(air)) air = calibration.temp;
-  mv = input_mv(sample.bus);
-  ma = input_ma(sample.shunt, calibration, air);
-  return true;
+  return input_ma(shunt, calibration, air);
 }
 
 }  // namespace upbox

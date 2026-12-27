@@ -11,6 +11,7 @@
 #include "upbox/fan_output.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
+#include "upbox/input_guard.h"
 #include "upbox/inside_air.h"
 #include "upbox/light_output.h"
 #include "upbox/mcu.h"
@@ -42,15 +43,15 @@ class Board {
   ~Board() = default;
 };
 
-// Safe mode does not use the I2C bus, so it cannot tell whether 12 V is there. The outputs keep working (FW-05).
+// Safe mode uses the I2C bus for the status LEDs alone, so it cannot tell whether 12 V is there. The outputs keep working (FW-05).
 inline bool outputs_powered(const Board& board) { return board.power_good() || board.safe_mode(); }
 
 class Session {
  public:
   Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FanOutput& fan,
-          const InputMeter& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          const InputMeter& input, InputGuard& guard, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), fan_(fan), input_(input), ambient_(ambient),
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), fan_(fan), input_(input), guard_(guard), ambient_(ambient),
         probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
@@ -103,6 +104,7 @@ class Session {
   LightOutput& light_;
   FanOutput& fan_;
   const InputMeter& input_;
+  InputGuard& guard_;
   const AmbientReader& ambient_;
   const ProbePort& probes_;
   const InsideAirReader& inside_air_;
