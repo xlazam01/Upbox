@@ -146,6 +146,26 @@ void test_four_losses_never_latch() {
   }
 }
 
+// The input falls slowly, so its measurement can show a loss up to 3 ms before HSWAP_PGD does. That is still one loss.
+void test_a_loss_that_the_measurement_shows_first() {
+  for (const int period : {8, 10, 20}) {
+    for (int phase = 0; phase < 100; ++phase) {
+      for (const int late : {0, 1}) {
+        Box b;
+        b.late = late;
+        b.all_on();
+        b.run(phase);
+        for (int ms = 0; ms < 300; ++ms) {
+          const int at = ms / period < 4 ? ms % period : period;
+          b.sample(2, at <= 3 ? 15000 : 0);  // from the dip to the fall of HSWAP_PGD
+          b.step(at < 3 || at > 4, at <= 4 ? 7000 : 12000);
+        }
+        TEST_ASSERT_EQUAL_HEX8(7, b.port.on);
+      }
+    }
+  }
+}
+
 // #469: the first loss can last 0.42 s, and the input is back at 12 V while the hot-swap controller starts again.
 void test_a_short_after_a_long_loss() {
   for (int phase = 0; phase < 100; ++phase) {
@@ -306,6 +326,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_five_losses_latch_at_every_phase);
   RUN_TEST(test_four_losses_never_latch);
+  RUN_TEST(test_a_loss_that_the_measurement_shows_first);
   RUN_TEST(test_a_short_after_a_long_loss);
   RUN_TEST(test_a_loss_that_only_the_measurement_shows);
   RUN_TEST(test_the_count_without_the_measurement);
