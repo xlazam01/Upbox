@@ -31,7 +31,7 @@ struct FakeIna : Ina226Port {
 
 // The box as src/main.cpp connects it, one step per millisecond. At the start 12 V is off.
 struct Box {
-  static constexpr int kPgdMv = 3000;  // assumed: below this the hot-swap controller cannot pull HSWAP_PGD down
+  static constexpr int kPgdMv = 5000;  // LM5069, 8.3.6: when VIN rises, PGD is high up to about 5 V
 
   Settings settings;
   FakeOutputs port;
@@ -80,7 +80,7 @@ struct Pattern {
 };
 constexpr Pattern kPatterns[] = {
     {1, 1, 12000}, {1, 1, 7000}, {4, 1, 7000}, {2, 3, 7000}, {3, 2, 8990}, {9, 1, 7000}, {5, 5, 7000},
-    {2, 8, 9010},  {23, 1, 7000}, {1, 19, 7000}, {2, 18, 3100}, {2, 20, 7000}, {1, 24, 7000}};
+    {2, 8, 9010},  {23, 1, 7000}, {1, 19, 7000}, {2, 18, 5100}, {2, 20, 7000}, {1, 24, 7000}};
 
 // Milliseconds from the first loss to the latch of output 2, or `limit`. `losses`: so many, 0 goes on. The high sample
 // comes with each loss.
@@ -169,7 +169,7 @@ void test_a_short_after_a_long_loss() {
   }
 }
 
-// Below about 3 V the hot-swap controller has no supply, so HSWAP_PGD stays high and only the measurement shows the loss.
+// Below about 5 V the hot-swap controller does not pull HSWAP_PGD down, so it is high and only the measurement shows the loss.
 // Such a loss counts once, as before.
 void test_a_loss_that_only_the_measurement_shows() {
   Box b;

@@ -149,7 +149,7 @@ class Input {
  private:
   static constexpr std::uint32_t kPeriodMs = 100;
   static constexpr int kSeenMv = 9000;
-  static constexpr int kPgdMv = 3000;  // below this the hot-swap controller cannot pull HSWAP_PGD down
+  static constexpr int kPgdMv = 5000;  // LM5069, 8.3.6: when VIN rises, PGD is high up to about 5 V. Not measured
   static constexpr int kCutOffMv = 15900, kConnectMv = 14500;  // calculated: off at 15.17 to 16.71 V, back from 13.85 V
 
   void update() {
