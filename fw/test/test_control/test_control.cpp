@@ -643,7 +643,7 @@ void test_short_losses_of_12_v_do_not_hide_an_overload() {
     r.load(2, 4400);
     std::uint32_t ms = 0;
     for (; ms < 9000 && (r.switches.on & 2) != 0; ++ms) {
-      r.board.power = ms % 1000 >= static_cast<std::uint32_t>(away);
+      r.board.power = ms % 1000 < 500 || ms % 1000 >= 500U + static_cast<std::uint32_t>(away);
       r.load(2, r.board.power ? 4400 : 0);
       r.run(1);
     }
