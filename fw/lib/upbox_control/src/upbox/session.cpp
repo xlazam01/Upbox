@@ -51,6 +51,7 @@ void Session::feed(std::uint8_t byte) {
 }
 
 void Session::poll(std::uint32_t now_ms) {
+  if (guard_.store_failed()) sticky_ = Error::kEeprom;
   if (!saving_) return;
   const SettingsStore::Result r = store_.poll(now_ms);
   if (r == SettingsStore::Result::kBusy) return;
@@ -97,6 +98,7 @@ void Session::answer(Error error) {
 std::uint32_t Session::flags() const {
   std::uint32_t f = 0;
   if (board_.power_good()) f |= 1U << 0;
+  if (guard_.warning()) f |= 1U << 1;
   if (store_.fault() || board_.safe_mode()) f |= 1U << 4;
   if (board_.safe_mode()) f |= 1U << 5;
   if (unsaved_[0] || unsaved_[1]) f |= 1U << 6;
@@ -108,7 +110,7 @@ std::uint32_t Session::flags() const {
 
 std::uint32_t Session::faults() const {
   return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (light_.faulty() ? 1U << 11 : 0U) |
-         (fan_.faulty() ? 1U << 12 : 0U);
+         (fan_.faulty() ? 1U << 12 : 0U) | (guard_.latched() ? 1U << 13 : 0U);
 }
 
 void Session::run(int number, const char* params) {
@@ -117,7 +119,7 @@ void Session::run(int number, const char* params) {
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
     case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 40: case 46: case 50: case 56:
-    case 57: case 58: case 60: case 63: case 65: case 80: case 86: case 88: case 89: case 90:
+    case 57: case 58: case 60: case 63: case 64: case 65: case 80: case 86: case 88: case 89: case 90:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
     default:
@@ -190,6 +192,8 @@ void Session::run(int number, const char* params) {
       return answer(clear_output(params));
     case 63:
       return input();
+    case 64:
+      return answer(guard_.release());
     case 65:
       return dew_channels();
     case 66:
@@ -247,12 +251,11 @@ protocol::Error Session::clear_output(const char* params) {
   return outputs_.clear(params[0] - '0');
 }
 
-// `I,<state>,<mV>,<mA>,<last_trip>`. The box never latches its input yet, so there is no last trip. Safe mode leaves
-// the state empty too: it does not know whether 12 V is there.
+// `I,<state>,<mV>,<mA>,<last_trip>`. Safe mode knows only a latch: neither whether 12 V is there nor the last trip.
 void Session::input() {
   Reply r;
   r.text("I,");
-  if (!board_.safe_mode()) r.number(board_.power_good() ? 1 : 0);
+  if (!board_.safe_mode() || guard_.latched()) r.number(static_cast<int>(guard_.state(board_.power_good())));
   r.comma();
   std::int32_t mv, ma;
   if (input_.read(mv, ma)) {
@@ -260,7 +263,9 @@ void Session::input() {
   } else {
     r.comma();
   }
-  answer(r.comma());
+  r.comma();
+  if (guard_.last_trip(ma)) r.number(ma);
+  answer(r);
 }
 
 // `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…`

@@ -16,7 +16,7 @@ public enum InputState
 }
 
 /// <summary>The answer to <c>:63#</c>.</summary>
-/// <param name="State">Null in safe mode. One that this library does not know keeps its number.</param>
+/// <param name="State">Null in safe mode, unless the input was latched before. One that this library does not know keeps its number.</param>
 /// <param name="Voltage">mV, null while the box does not measure it.</param>
 /// <param name="Current">mA of the whole box, null while the box does not measure it.</param>
 /// <param name="LastTrip">mA at the last overcurrent latch, null if there was none.</param>

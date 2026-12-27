@@ -5,6 +5,7 @@ namespace upbox {
 
 void Control::start() {
   if (!board_.safe_mode()) store_.load(settings_);
+  guard_.start(board_.safe_mode());
   outputs_.start();
   dew_.start(board_.safe_mode());
   light_.start(board_.safe_mode());

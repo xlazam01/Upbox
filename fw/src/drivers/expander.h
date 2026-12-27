@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // TCA6416A. Its pins start as inputs, where the bias resistors hold every load off (IO-05). The first switching of a
-// supply makes its pins outputs. It has three users, and each writes the pins of all as they are to be.
+// supply makes its pins outputs. It has four users (the supplies of the Ambient Sensor, the light and the fan, and the
+// status LEDs), and each writes the pins of all as they are to be.
 #pragma once
 
 #include "platform/i2c_bus.h"

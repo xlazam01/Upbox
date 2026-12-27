@@ -26,6 +26,7 @@ struct FakeIna : Ina226Port {
     const int value = reg == 2 ? mv[0] * 4 / 5 : 0;
     data[0] = static_cast<std::uint8_t>(value >> 8), data[1] = static_cast<std::uint8_t>(value);
   }
+  void start_write(std::uint8_t, const std::uint8_t[2]) override {}
   State state() override { return State::kDone; }
 };
 
@@ -35,6 +36,7 @@ struct MeasuredInput : InputPort {
   SupplyReader reader{ina};
   bool measured = true;
   bool input(InputSample& s) const override { return measured && reader.sample(s); }
+  bool shunt(ShuntReading& r) const override { return measured && reader.shunt(r); }
   bool inside_air(std::int32_t&) const override { return false; }
 };
 
