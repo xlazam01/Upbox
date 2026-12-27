@@ -25,12 +25,15 @@ def test_a_thousand_pings(connect):  # FW-43
         b.do(":86#")
         try:
             b.do(":87,1000#")
+            began = time.monotonic()
             deadline = time.monotonic() + 30
             while (fields := b.do(":87#").split(","))[1] == "1" and time.monotonic() < deadline:
-                time.sleep(0.2)
+                time.sleep(0.05)
+            took = time.monotonic() - began
         finally:
             b.do(":22#")
     time.sleep(1.0)
     if fields[1:4] == ["3", "3", "0"]:
         pytest.skip("no servo with the ID fp.servo_id answers")
-    assert fields == ["V", "2", "1000", "1000", "0"]
+    print(f"1000 pings took {took:.2f} s")
+    assert fields == ["V", "2", "1000", "1000", "0"], f"after {took:.2f} s"  # the box ends a test after 8 s
