@@ -247,7 +247,9 @@ public sealed partial class DewChannelViewModel : ObservableObject
 
     private void SendLevel()
     {
-        if (isInDoubt && CanHeat) return; // the next reading decides, within about a second; the clock goes on
+        // The clock goes on: if in doubt, until the next reading decides, within about a second. And one level after the
+        // other, so that they do not pile up in front of a slow driver.
+        if ((isInDoubt || isLevelOnTheWay) && CanHeat) return;
         rest.Stop();
         if (CanHeat && Mode == DewMode.Manual) _ = SendLevelAsync((int)Math.Round(Level));
     }
