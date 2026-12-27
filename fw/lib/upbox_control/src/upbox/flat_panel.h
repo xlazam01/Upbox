@@ -61,7 +61,11 @@ class FlatPanel {
  private:
   enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
 
-  static constexpr std::uint32_t kStartMs = 1000;  // the servo has its supply so long before the first packet
+  // The servo has its supply so long before the first packet. Assumed: its start was never measured (#354).
+  static constexpr std::uint32_t kStartMs = 1000;
+  // A test ends after so long with supply: LED- on ground does not show while the light is off, and would light the LEDs
+  // past the sink. 1000 pings take 6 to 7 s, but a servo that answers one packet in three would take minutes.
+  static constexpr std::uint32_t kMostMs = 8000;
   // The eFuse signals a fault for 110 ms or longer, then tries again by itself. Also a reverse current, while the
   // capacitors behind it are fuller than 12 V: that is over between two reads.
   static constexpr std::uint32_t kFaultReadMs = 50;

@@ -99,6 +99,36 @@ void test_a_thousand_pings() {
   expect_no_fault(r);
 }
 
+// While the light is off nobody sees LED- touch ground, so the supply for the servo must not stay (#354, point 5).
+void test_the_supply_goes_off_after_every_end_of_a_test() {
+  std::uint32_t longest = 0;
+  for (int way = 0; way < 7; ++way) {
+    Rig r;
+    if (way == 1) r.servo.there = false;
+    r.ping(way == 6 ? 1 : 1000);
+    std::uint32_t on = 0, off = 0;  // the supply was on so long, and still after the end of the test
+    for (std::uint32_t ms = 0; ms < 300000 && (r.test() == Test::kRunning || r.supply.on); ++ms) {
+      if (way == 2 && r.servo.sent.size() % 3 == 0) r.servo.lose = 2;  // never three in a row
+      if (ms == 3000) {
+        if (way == 3) r.settings.set_value(Key::fp_fitted, 0);
+        if (way == 4) r.powered = false;
+        if (way == 5) r.supply.tripping = true;
+      }
+      r.step();
+      if (r.supply.on) ++on;
+      if (r.supply.on && r.test() != Test::kRunning) ++off;
+    }
+    char text[60];
+    std::snprintf(text, sizeof text, "way %d: on %u ms, %u ms after the end", way, unsigned(on), unsigned(off));
+    TEST_MESSAGE(text);
+    TEST_ASSERT_TRUE_MESSAGE(on > 900 && !r.supply.on && off <= 5, text);
+    if (on > longest) longest = on;
+    r.run(5000);
+    TEST_ASSERT_FALSE(r.supply.on);
+  }
+  TEST_ASSERT_TRUE(longest <= 8010);
+}
+
 void test_lost_answers_are_counted() {
   Rig r;
   r.servo.lose = 2;
@@ -371,6 +401,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_nothing_starts_by_itself);
   RUN_TEST(test_a_thousand_pings);
+  RUN_TEST(test_the_supply_goes_off_after_every_end_of_a_test);
   RUN_TEST(test_lost_answers_are_counted);
   RUN_TEST(test_bad_commands);
   RUN_TEST(test_a_silent_servo_is_a_fault);

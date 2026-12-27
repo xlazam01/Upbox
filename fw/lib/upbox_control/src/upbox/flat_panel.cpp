@@ -35,6 +35,7 @@ void FlatPanel::regulate(std::uint32_t now_ms, bool powered) {
   }
   if (!running()) return;
   if (settings_.value(Key::fp_fitted) == 0 || light_.grounded()) return stop();
+  if (now_ms - off_ms_ >= kMostMs) return stop();
   if (now_ms - off_ms_ < kStartMs) return;
   if (bus_.ping(now_ms, static_cast<std::uint8_t>(settings_.value(Key::fp_servo_id)))) ++sent_;
 }
