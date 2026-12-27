@@ -16,7 +16,10 @@ public sealed class FakeFlasher : IFlasher
     /// <summary>Another window of the app writes.</summary>
     public volatile bool IsReservedElsewhere;
 
-    private int reserved;
+    private int reserved, looks;
+
+    /// <summary>How often the app has opened the bootloaders to list them.</summary>
+    public int Looks => Volatile.Read(ref looks);
 
     /// <summary>This window writes.</summary>
     public bool IsReserved => Volatile.Read(ref reserved) > 0;
@@ -26,7 +29,11 @@ public sealed class FakeFlasher : IFlasher
 
     public ConcurrentQueue<(string Serial, byte[] Firmware)> Written { get; } = new();
 
-    public Task<Bootloaders> ListAsync() => Task.FromResult(new Bootloaders(Waiting(), Problem));
+    public Task<Bootloaders> ListAsync()
+    {
+        Interlocked.Increment(ref looks);
+        return Task.FromResult(new Bootloaders(Waiting(), Problem));
+    }
 
     public IDisposable? Reserve()
     {

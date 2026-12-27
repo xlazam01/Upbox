@@ -441,6 +441,47 @@ public class UpdateTests
         Assert.Equal(UpdateTexts.Done("FW0.1.0", "FW0.2.0"), await bench.Result());
     }
 
+    /// <summary>The look on USB goes on during the update, and sees its bootloader before, while and just after it is written.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task No_notice_about_a_waiting_device_comes_during_an_update(bool isWritten)
+    {
+        await using var bench = new Bench();
+        await bench.Ask();
+        var shown = new List<string>();
+        bench.Rig.Shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.Notice) && bench.Rig.Shell.Notice != "") shown.Add(bench.Rig.Shell.Notice);
+        };
+        bench.Page.Offers.CollectionChanged += (_, _) => shown.Add("an offer");
+        int looks = 0;
+        void Look()
+        {
+            bench.Page.ShowWaiting(bench.IsInBootloader ? [Serial] : []);
+            if (bench.IsInBootloader) looks++;
+        }
+
+        bench.Page.PropertyChanged += (_, _) => Look();
+        Func<string, IProgress<int>, Task<bool>> write = bench.Flasher.Write;
+        bench.Flasher.Write = async (serial, progress) =>
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Look();
+                await Task.Delay(1);
+            }
+
+            return isWritten && await write(serial, progress);
+        };
+        bench.Page.IsDirect = true;
+        bench.Rig.Click(UpdateTexts.UpdateNow);
+        Assert.Equal(isWritten ? UpdateTexts.Done("FW0.1.0", "FW0.2.0") : UpdateTexts.NotWritten(Serial), await bench.Result());
+        Look();
+        Assert.True(looks > 5);
+        Assert.Empty(shown);
+    }
+
     [AvaloniaFact]
     public async Task While_another_window_of_the_app_writes_no_update_starts()
     {

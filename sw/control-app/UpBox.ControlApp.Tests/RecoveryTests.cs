@@ -186,6 +186,19 @@ public class RecoveryTests
         Assert.Single(bench.Page.Offers);
     }
 
+    /// <summary>dfu-util opens each bootloader, and another program can be writing to it.</summary>
+    [AvaloniaFact]
+    public async Task No_bootloader_is_opened_before_the_user_has_confirmed()
+    {
+        await using var bench = new Bench();
+        for (int i = 0; i < 5; i++) bench.Page.ShowWaiting([Serial]);
+        await bench.Finish();
+        Assert.Equal(0, bench.Flasher.Looks);
+        bench.Confirm();
+        await bench.Result();
+        Assert.NotEqual(0, bench.Flasher.Looks);
+    }
+
     [AvaloniaFact]
     public async Task A_message_that_is_there_already_comes_first()
     {
