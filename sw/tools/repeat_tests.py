@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Run a test project several times on one processor core, to find tests that pass only when the timing is right.
 
-    python sw/tools/repeat_tests.py PROJECT [--filter NAME] [--times 5] [--cores 1] [-f net48]
+    python sw/tools/repeat_tests.py PROJECT [--filter NAME] [--times 5] [--cores 1] [--first-core 0] [-f net48]
 
 PROJECT is a test project that is already built. Leave --filter out where you can: tests that run at the same time
 disturb each other, and a test alone may never fail. One core is the hard case: the thread pool then starts with one thread,
@@ -13,17 +13,17 @@ import subprocess
 import sys
 
 
-def pin(cores):
+def pin(first, cores):
     """The test processes inherit this."""
     if os.name == "nt":
         import ctypes
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.GetCurrentProcess.restype = ctypes.c_void_p
         kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-        if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), (1 << cores) - 1):
+        if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), ((1 << cores) - 1) << first):
             raise ctypes.WinError(ctypes.get_last_error())
     else:
-        os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:cores])
+        os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[first:first + cores])
 
 
 def main():
@@ -32,9 +32,12 @@ def main():
     parser.add_argument("--filter", help="part of the full test name, as for dotnet test")
     parser.add_argument("--times", type=int, default=5)
     parser.add_argument("--cores", type=int, default=1)
+    parser.add_argument("--first-core", type=int, default=0, help="number of the first core to use, from 0")
     parser.add_argument("-f", "--framework")
     options = parser.parse_args()
-    pin(options.cores)
+    pin(options.first_core, options.cores)
+    # A failure text can hold arrows, which the Windows console code page does not have.
+    sys.stdout.reconfigure(errors="replace")
     command = ["dotnet", "test", options.project, "--no-build", "--nologo"]
     if options.filter:
         command += ["--filter", options.filter]
