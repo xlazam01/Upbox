@@ -30,6 +30,7 @@ public sealed partial class ProfilesViewModel : Page
     private sealed record UnsureLoad(BoxTarget Target, ProfileLoadPlan Plan, bool WasAsked = false, bool IsWaiting = false);
 
     private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ListWithin = TimeSpan.FromSeconds(10); // with an older driver it takes 5 s
 
     private static readonly ProfileOther Box = new(ProfileTexts.TheBox, null);
 
@@ -520,7 +521,7 @@ public sealed partial class ProfilesViewModel : Page
             else
             {
                 right = other.Entry.Profile!;
-                known = IsConnected ? connection.Settings.List : null; // without it only the defaults are missing
+                known = await connection.Settings.ListAsync(ListWithin); // without it only the defaults are missing
             }
 
             if (Selected != entry) return; // the user went on

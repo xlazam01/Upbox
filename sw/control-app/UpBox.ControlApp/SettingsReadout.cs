@@ -10,12 +10,24 @@ namespace UpBox.ControlApp;
 /// The settings of the connected box, read once for all pages (#511). It starts by itself after each connection and each
 /// restart of the box, and again when settings may have changed. One question is on its way at a time, so that nothing
 /// else waits behind more than one of them. Use it on the UI thread only.
+/// <para>
+/// It reads in rounds. A setting without an answer does not hold up the others: it is asked for again after them, with
+/// ever longer pauses, and each round ends whatever the box does.
+/// </para>
+/// <para>
+/// The box is also identified again after a missed answer, which can hide a restart. Then the values stay, and the next
+/// status tells: only settings that were not saved change with a restart, or all of them if it ends in safe mode.
+/// </para>
 /// </summary>
 public sealed partial class SettingsReadout : ObservableObject
 {
     public const string BoxNameKey = "box.name";
 
+    private const int MaxFailuresInRow = 3, MaxStartsInRound = 6;
+    private const BoxFlags FlagsOfDefaults = BoxFlags.SafeMode | BoxFlags.EepromFault; // the box runs without its stored settings
+
     private static readonly TimeSpan FirstPause = TimeSpan.FromSeconds(1), LongestPause = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan DoubtShowsAfter = TimeSpan.FromSeconds(3); // the status comes once a second
 
     private readonly BoxConnection connection;
     private readonly Dictionary<string, string> values = [], refused = []; // by key; the reasons
@@ -23,12 +35,25 @@ public sealed partial class SettingsReadout : ObservableObject
     private readonly HashSet<string> old = []; // from before a loss or a restart
     private readonly HashSet<string> described = []; // while the list is read
     private readonly List<string> first = [BoxNameKey]; // before the list and all others
-    private readonly DispatcherTimer retry;
+    private readonly HashSet<string> bad = []; // no answer the last time: after the others, and not without a pause
+    private readonly HashSet<string> tried = []; // without an answer in this round
+    private readonly DispatcherTimer retry, doubt;
+    private readonly object hearing = new(); // the next three are written by the thread of the session
+    private bool hasForgotten;
+    private int restarts;
+    private DateTimeOffset identifiedAt;
+    private int seenRestarts;
+    private Reading<BoxStatus>? before; // the last status before the identification
+    private DateTimeOffset changedAt; // the last change of a setting that this app knows of
+    private long doubtSince, lastRestart = long.MinValue / 2;
+    private string lostAt = ""; // the setting that was asked for at the last loss
     private BoxTarget? target;
     private IBoxSession? session;
     private BoxIdentity? box, identity; // whose values these are, and since when: another object after each identification
     private string? asking; // null also if its answer is no longer good
-    private bool isListed, isListRefused, isWhole, isStuck;
+    private bool isListed, isListRefused, isListTried, isWhole, isBadDue;
+    private int starts, failuresInRow; // in this round
+    private string failure = ""; // the first of this round
     private TimeSpan pause = FirstPause;
     private int listCount;
     private Task running = Task.CompletedTask;
@@ -36,8 +61,14 @@ public sealed partial class SettingsReadout : ObservableObject
     internal SettingsReadout(BoxConnection connection)
     {
         this.connection = connection;
-        retry = new(FirstPause, DispatcherPriority.Background, (_, _) => Start());
+        retry = new(FirstPause, DispatcherPriority.Background, (_, _) =>
+        {
+            isBadDue = true;
+            Start();
+        });
         retry.Stop(); // that constructor starts it
+        doubt = new(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => Refresh());
+        doubt.Stop();
     }
 
     /// <summary>Raised after a change of anything but a single value.</summary>
@@ -65,6 +96,9 @@ public sealed partial class SettingsReadout : ObservableObject
 
     /// <summary>All settings of the list are read, and none may have changed since.</summary>
     public bool IsComplete => identity != null && isListed && List!.All(s => current.Contains(s.Key) && values.ContainsKey(s.Key));
+
+    /// <summary>The box may have restarted a while ago, and its status does not tell. The values can be from before.</summary>
+    public bool IsInDoubt { get; private set; }
 
     /// <summary>A setting still waits for its answer.</summary>
     internal bool HasWork => first.Exists(IsOutdated) || (!isListRefused && (!isListed || List!.Any(s => IsOutdated(s.Key))));
@@ -95,6 +129,7 @@ public sealed partial class SettingsReadout : ObservableObject
         current.Clear();
         refused.Clear();
         asking = null;
+        starts++;
         (isWhole, isListRefused) = (true, false);
         Begin();
     }
@@ -114,12 +149,41 @@ public sealed partial class SettingsReadout : ObservableObject
         return IsComplete;
     }
 
-    /// <summary>One setting may have changed.</summary>
-    internal void ReadAgain(string key)
+    /// <summary>The list, also while it is being read. Null without a connection, or if it does not come in time.</summary>
+    public async Task<IReadOnlyList<SettingInfo>?> ListAsync(TimeSpan within)
     {
+        long start = Environment.TickCount64;
+        while (identity != null && List == null && Problem == "" && Environment.TickCount64 - start < within.TotalMilliseconds) await Task.Delay(50);
+        return identity == null ? null : List;
+    }
+
+    /// <summary>All settings may have changed, by this app or another program.</summary>
+    internal void ReadChanged()
+    {
+        changedAt = DateTimeOffset.UtcNow;
+        ReadAgain();
+    }
+
+    /// <summary>One setting may have changed.</summary>
+    internal void ReadChanged(string key)
+    {
+        changedAt = DateTimeOffset.UtcNow;
         current.Remove(key);
         if (asking == key) asking = null;
         Start();
+    }
+
+    /// <summary>Called on the thread of the session with all that goes over the wire, before the snapshot has it.</summary>
+    internal void Hear(Traffic traffic)
+    {
+        lock (hearing)
+        {
+            hasForgotten |= traffic.IsAfterRestart;
+            if (traffic is not { Source: TrafficSource.Connection, Command: ":32#", Reply.Kind: ReplyKind.Value }) return;
+            identifiedAt = traffic.Time;
+            if (hasForgotten) restarts++;
+            hasForgotten = false;
+        }
     }
 
     /// <summary>Looks at the connection.</summary>
@@ -130,7 +194,7 @@ public sealed partial class SettingsReadout : ObservableObject
 
     private void Begin()
     {
-        (Problem, isStuck, pause) = ("", false, FirstPause);
+        (Problem, isBadDue, pause) = ("", true, FirstPause);
         Tell();
         Start();
     }
@@ -157,25 +221,84 @@ public sealed partial class SettingsReadout : ObservableObject
         {
             isChanged |= identity != null;
             identity = null;
+            before = null;
+            EndDoubt();
             retry.Stop();
             if (isChanged) Outdate();
         }
         else if (session != connection.Session || !ReferenceEquals(identity, now.Identity))
         {
-            isChanged = true;
-            if (box != null && box != now.Identity) Forget(); // another box, or another firmware in it
-            (session, identity, box) = (connection.Session, now.Identity, now.Identity);
-            (isListed, isListRefused, isWhole, pause) = (false, false, true, FirstPause);
-            retry.Stop();
-            Outdate();
+            int heard;
+            lock (hearing) heard = restarts;
+            if (session == connection.Session && identity != null && identity == now.Identity && heard == seenRestarts)
+            {
+                identity = box = now.Identity;
+                if (!doubt.IsEnabled) doubtSince = Environment.TickCount64;
+                doubt.Start();
+            }
+            else
+            {
+                isChanged = true;
+                if (box != null && box != now.Identity) Forget(); // another box, or another firmware in it
+                (session, identity, box, seenRestarts) = (connection.Session, now.Identity, now.Identity, heard);
+                StartOver();
+            }
         }
+
+        if (identity != null && doubt.IsEnabled) isChanged |= Settle(now!);
+        if (identity != null && !doubt.IsEnabled) before = now!.Get(Polls.Status);
 
         if (isChanged) Tell();
         return identity != null;
     }
 
+    /// <summary>Whether the box has restarted unseen, with other settings since. True if something changed for the pages.</summary>
+    private bool Settle(BoxSnapshot now)
+    {
+        DateTimeOffset since;
+        lock (hearing) since = identifiedAt;
+        if (now.Get(Polls.Status) is { Value: { } after } status && status.Time > since)
+        {
+            bool wasDoubtful = IsInDoubt;
+            EndDoubt();
+            bool wasUnsaved = before?.Value == null || before.Value.Flags.HasFlag(BoxFlags.SettingsNotSaved) || changedAt > before.Time;
+            if (before?.Value != null && ((before.Value.Flags ^ after.Flags) & FlagsOfDefaults) == 0 &&
+                (!wasUnsaved || (after.Flags.HasFlag(BoxFlags.SettingsNotSaved) && changedAt <= since))) return wasDoubtful;
+            StartOver();
+            return true;
+        }
+
+        if (IsInDoubt || Environment.TickCount64 - doubtSince < DoubtShowsAfter.TotalMilliseconds) return false;
+        return IsInDoubt = true;
+    }
+
+    private void EndDoubt()
+    {
+        doubt.Stop();
+        IsInDoubt = false;
+    }
+
+    /// <summary>All is read again: at once, but not if the box makes that necessary again and again.</summary>
+    private void StartOver()
+    {
+        EndDoubt();
+        long time = Environment.TickCount64;
+        if (bad.Count == 0 && time - lastRestart > LongestPause.TotalMilliseconds * 2)
+        {
+            retry.Stop();
+            pause = FirstPause;
+        }
+
+        lastRestart = time;
+        starts++;
+        (isListed, isListRefused, isWhole) = (false, false, true);
+        Outdate();
+    }
+
     private void Forget()
     {
+        bad.Clear();
+        lastRestart = long.MinValue / 2;
         values.Clear();
         List = null;
         (isListed, box) = (false, null);
@@ -190,7 +313,7 @@ public sealed partial class SettingsReadout : ObservableObject
         described.Clear();
         listCount = 0;
         asking = null;
-        (Problem, isStuck) = ("", false);
+        Problem = "";
     }
 
     private void Tell()
@@ -209,101 +332,132 @@ public sealed partial class SettingsReadout : ObservableObject
 
     // ---------------------------------------------------------------- one question after the other
 
+    /// <summary>One round. It ends when all is read or was tried, or when it makes no sense to go on.</summary>
     private async Task ReadAsync()
     {
         await Task.Yield(); // so that running is this task before anything else happens
-        while (Look())
+        tried.Clear();
+        (isListTried, starts, failuresInRow, failure) = (false, 0, 0, "");
+        while (Look() && failuresInRow < MaxFailuresInRow)
         {
-            string? failure = null;
-            if (first.Find(IsOutdated) is { } preferred) failure = await AskAsync(preferred);
-            else if (isListRefused) return;
-            else if (!isListed) failure = await ListAsync();
-            else if (List!.FirstOrDefault(s => IsOutdated(s.Key)) is { } next) failure = await AskAsync(next.Key);
-            else
+            if (starts > MaxStartsInRound)
             {
-                (isWhole, pause) = (false, FirstPause);
-                Problem = List!.Select(s => Refusal(s.Key)).FirstOrDefault(r => r != null) ?? "";
-                Tell();
-                if (HasWork) continue; // a page wants more now
-                return;
+                failure = Texts.SettingsKeepChanging;
+                break;
             }
 
-            if (failure == null)
-            {
-                if (!isStuck) continue;
-                (Problem, isStuck) = ("", false);
-                Tell();
-                continue;
-            }
+            if (Next() is { } next) await AskAsync(next);
+            else if (!isListed && !isListRefused && !isListTried) await ListAsync();
+            else break;
+        }
 
-            Problem = failure;
+        isBadDue = false;
+        if (identity == null) return;
+        if (!HasWork)
+        {
+            (isWhole, pause) = (false, FirstPause);
+            bad.Clear();
+            Problem = isListRefused ? failure : List!.Select(s => Refusal(s.Key)).FirstOrDefault(r => r != null) ?? "";
             Tell();
-            if (isListRefused) continue; // asking again would change nothing
-
-            // a question may be repeated: HS-07 is about commands that do something
-            (isStuck, retry.Interval) = (true, pause);
-            pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
-            retry.Start();
             return;
         }
+
+        if (failure != "") Problem = failure; // otherwise only those are left that wait for their pause
+        Tell();
+
+        // a question may be repeated: HS-07 is about commands that do something
+        retry.Interval = pause;
+        pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
+        retry.Start();
     }
 
-    /// <summary>Null if there is an answer, or if the question has lost its meaning. Otherwise what went wrong.</summary>
-    private async Task<string?> AskAsync(string key)
+    /// <summary>Those that did not answer the last time come after all others.</summary>
+    private string? Next()
     {
-        (IBoxSession from, BoxIdentity? since) = (session!, identity);
+        IEnumerable<string> known = isListed ? first.Concat(List!.Select(s => s.Key)) : first;
+        if (known.FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k) && !bad.Contains(k)) is { } key) return key;
+        if (!isBadDue || (!isListed && !isListTried && !isListRefused)) return null;
+        return known.Concat(described).FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k));
+    }
+
+    private async Task AskAsync(string key)
+    {
+        IBoxSession from = session!;
         asking = key;
         Answer<string> answer = await from.Settings.GetAsync(key);
-        if (!Look() || session != from || !ReferenceEquals(identity, since) || asking != key) return null; // the loop goes on with what is needed now
+        if (!Look() || session != from)
+        {
+            if (answer.Result.IsConnectionLost && answer.Result.Outcome == CommandOutcome.Unknown)
+            {
+                if (lostAt == key) bad.Add(key); // the question itself may be what ends the connection
+                lostAt = key;
+            }
+
+            return;
+        }
+
+        bool isWanted = asking == key; // not after a change or a restart meanwhile
         asking = null;
+        if (answer.Value == null && answer.Result is not { Outcome: CommandOutcome.Refused, ErrorCode: not BoxError.NotIdentified })
+        {
+            tried.Add(key);
+            bad.Add(key);
+            failuresInRow++;
+            if (failure == "") failure = answer.Result.Message;
+            return;
+        }
+
+        failuresInRow = 0;
+        if (!isWanted) return; // it is asked for again
         if (answer.Value != null)
         {
             values[key] = answer.Value;
             refused.Remove(key);
         }
-        else if (answer.Result is { Outcome: CommandOutcome.Refused, ErrorCode: not BoxError.NotIdentified })
+        else
         {
             values.Remove(key);
             refused[key] = answer.Result.Message;
         }
-        else return answer.Result.Message;
 
         current.Add(key);
         old.Remove(key);
+        bad.Remove(key);
         Count();
         Answered?.Invoke(key);
-        return null;
     }
 
-    /// <summary>As <see cref="AskAsync"/>. The value of each setting is read right after its description.</summary>
-    private async Task<string?> ListAsync()
+    /// <summary>The value of each setting is read right after its description.</summary>
+    private async Task ListAsync()
     {
         (IBoxSession from, BoxIdentity? of) = (session!, box);
         Answer<IReadOnlyList<SettingInfo>> answer = await from.Settings.ListAsync((setting, count) => Dispatcher.UIThread.InvokeAsync(() => AskListedAsync(from, setting.Key, count)));
-        if (!Look() || session != from || box != of) return null;
+        if (!Look() || session != from || box != of) return;
         if (answer.Value != null)
         {
             List = answer.Value;
             isListed = true;
             Tell();
-            return null;
+            return;
         }
 
+        isListTried = true;
         isListRefused = answer.Result is { Outcome: CommandOutcome.Refused, ErrorCode: not BoxError.NotIdentified };
-        return answer.Result.Message;
+        if (failure == "" || isListRefused) failure = answer.Result.Message;
     }
 
     private async Task AskListedAsync(IBoxSession from, string key, int count)
     {
         if (!Look() || session != from) return;
         listCount = count;
-        while (first.Find(IsOutdated) is { } preferred)
+        while (failuresInRow < MaxFailuresInRow && Next() is { } preferred)
         {
-            if (await AskAsync(preferred) != null || !Look() || session != from) return; // the loop asks again
+            await AskAsync(preferred);
+            if (!Look() || session != from) return;
         }
 
-        if (IsOutdated(key) && await AskAsync(key) != null) return;
         described.Add(key);
+        if (failuresInRow < MaxFailuresInRow && IsOutdated(key) && !tried.Contains(key) && !bad.Contains(key)) await AskAsync(key);
         Count();
     }
 }

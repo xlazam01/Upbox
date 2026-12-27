@@ -72,7 +72,8 @@ A page opened while the settings are still being read shows how far that is:
 - The app reads the settings again by itself: after a new connection, after a restart of the box, and after a change by another program, a load or the console. Opening a page does not read them again. *Read again* does.
 - While they are read again, values that may have changed are grey. You can go on typing; what you have typed stays.
 - After a connection loss the last values stay, in grey. Those of another box or another firmware are never shown.
-- A question that the box did not answer is asked again after a pause of 1 s to 15 s.
+- A setting that the box did not answer for does not hold up the others. It is asked for again after them, with a pause of 1 s to 15 s, and the page names it. A report then has all other settings.
+- After a missed answer the app cannot tell at once whether the box has restarted. The next status of the box tells. If none comes for 3 s, the values are grey until then.
 - With a UpBox ASCOM Driver from before this version, the reading takes about 5 s instead of less than 1 s.
 
 *Advanced* also shows the overcurrent limits, inrush times, dew switching frequency, acceleration, driver mode, microsteps, StallGuard threshold and servo ID. A setting that this version of the app does not know is shown by its key and can be edited too.

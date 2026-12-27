@@ -40,6 +40,7 @@ public sealed class DriverSession : IBoxSession
     private string? polling; // the command of such a poll while it is on its way
     private volatile IDriverDevice? device;
     private bool isReady;
+    private bool hasForgotten; // the box, which programs use it
     private long seen; // of the log
     private BoxIdentity? identity;
 
@@ -368,9 +369,11 @@ public sealed class DriverSession : IBoxSession
             }
 
             Handlers.Raise(Exchanged, traffic);
+            hasForgotten |= traffic.IsAfterRestart;
             if (traffic.Source == TrafficSource.Connection && traffic.Command == ":32#" && traffic.Reply.Kind == ReplyKind.Value)
             {
-                changed |= identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
+                changed |= hasForgotten && identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
+                hasForgotten = false;
                 identity = null; // the next one is another object, which tells the pages about a restart
 
                 // The driver also identifies the box again after a missed answer, so the readings stay until the next ones,

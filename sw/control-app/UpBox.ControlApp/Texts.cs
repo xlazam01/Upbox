@@ -33,6 +33,7 @@ public static class Texts
     public const string BoxSettingsIntroduction = "These settings describe this box. They stay with it when you load a Rig Profile.";
     public const string SettingsNeedABox = "The settings are in the box. Connect to it on the page Boxes.";
     public const string ReadingSettings = "Reading the settings.";
+    public const string SettingsKeepChanging = "The box has restarted again and again, or its settings keep changing.";
     public const string GreyIsOld = "Values in grey are from before and may have changed.";
     public const string SettingsAreOld = "There is no connection to the box. These are the last values that were read.";
     public const string ReadAgain = "Read again";

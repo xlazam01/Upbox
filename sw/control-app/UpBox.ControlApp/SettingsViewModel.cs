@@ -202,7 +202,11 @@ public sealed partial class SettingsViewModel : Page
     {
         // one that this app has just changed is read again alone, and not grey for that moment
         if (Readout.IsOutdated(entry.Key)) entry.IsOld = !IsConnected || Readout.IsReading || Readout.Problem != "";
-        else if (Readout.Last(entry.Key) is { } value) entry.Read(value);
+        else if (Readout.Last(entry.Key) is { } value)
+        {
+            entry.Read(value);
+            entry.IsOld = Readout.IsInDoubt;
+        }
         else entry.IsOld = false; // refused, which the page says
     }
 

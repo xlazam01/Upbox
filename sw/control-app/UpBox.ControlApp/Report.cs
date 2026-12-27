@@ -129,13 +129,20 @@ public static class Report
         }
         finally { readout.Answered -= Take; }
 
-        if (connection.Session != session || readout.List is not { } list)
+        if (connection.Session != session || (readout.List == null && lines.Count == 0))
         {
             text.AppendLine(connection.Session != session || !session.Snapshot.IsConnected ? ReportTexts.NotConnected : Texts.CannotRead(readout.Problem));
             return;
         }
 
         text.AppendLine(ReportTexts.SettingsAsStored);
+        if (readout.List is not { } list) // the box did not describe all of them
+        {
+            foreach (string key in lines.Keys.Order(StringComparer.Ordinal)) text.AppendLine(lines[key]);
+            text.AppendLine(session.Snapshot.IsConnected ? Texts.CannotRead(readout.Problem) : ReportTexts.NotConnected);
+            return;
+        }
+
         foreach (SettingInfo setting in list)
         {
             if (lines.TryGetValue(setting.Key, out string? line)) text.AppendLine(line);

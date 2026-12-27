@@ -333,6 +333,180 @@ public class ReadoutTests
         Assert.Equal(("", "", false), (page.Waiting, page.Result, page.IsResultBad));
     }
 
+    /// <summary>How often the box was asked about settings.</summary>
+    private static int Questions(ScriptedBox box) => box.Received.Count(c => c.StartsWith(":51") || c.StartsWith(":53") || c.StartsWith(":50"));
+
+    /// <summary>Gives the box a CRC for its values, so that a profile can be made of them.</summary>
+    private static void Sign(ScriptedBox box)
+    {
+        SettingInfo[] known = [.. Enumerable.Range(0, Count).Select(i => new SettingInfo(KeyOf(i), i % 2 == 0 ? SettingScope.RigProfile : SettingScope.Box, SettingType.Integer, 0, 1000, "0"))];
+        Dictionary<string, string> values = known.ToDictionary(s => s.Key, s => box.Answers[":51," + s.Key + "#"]);
+        box.Answers[":57#"] = "F,,," + RigProfile.Create("x", known, values).Crc(known) + ",0,1";
+    }
+
+    private static async Task<string> ReportOf(Rig rig)
+    {
+        Task<string> report = Report.MakeAsync(rig.Link, rig.Log);
+        Assert.True(await Task.WhenAny(report, Task.Delay(25000)) == report, "the report does not end"); // with a box that does not answer it takes a few seconds
+        return await report;
+    }
+
+    /// <summary>
+    /// One question is never answered, or never so that it can be understood. After each the box is identified again, but
+    /// it has not restarted. The readout ends, all other settings are there, and nothing is asked without a pause.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(":51,new.12.x#", null, false)]
+    [InlineData(":51,new.12.x#", null, true)]
+    [InlineData(":51,new.12.x#", "ERR,x", false)]
+    [InlineData(":51,new.12.x#", "ERR,x", true)]
+    [InlineData(":53,12#", null, false)]
+    [InlineData(":53,12#", null, true)]
+    [InlineData(":53,12#", "WHAT", false)]
+    [InlineData(":53,12#", "WHAT", true)]
+    [InlineData(":88#", null, false)]
+    [InlineData(":88#", null, true)]
+    [InlineData(":88#", "WHAT,1,2", false)]
+    [InlineData(":88#", "WHAT,1,2", true)]
+    [InlineData(":33#", null, false)]
+    [InlineData(":33#", null, true)]
+    [InlineData(":33#", "WHAT,1,2", false)]
+    [InlineData(":33#", "WHAT,1,2", true)]
+    public async Task A_question_that_never_gets_an_answer_does_not_hold_up_the_others(string question, string? answer, bool isThroughDriver)
+    {
+        using var folder = new Folder();
+        using ScriptedBox box = NewBox();
+        Sign(box);
+        var times = new System.Collections.Concurrent.ConcurrentQueue<DateTimeOffset>();
+        box.Swallows = c =>
+        {
+            if (c == question) times.Enqueue(DateTimeOffset.UtcNow);
+            return c == question && answer == null;
+        };
+        if (answer != null) box.Answers[question] = answer;
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), folder.Path, isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        bool isPoll = question is ":88#" or ":33#";
+        string why = question.StartsWith(":51") ? KeyOf(12) + ": " : "";
+        if (isPoll) await Rig.Until(() => page.IsReady && rig.Link.Settings is { IsComplete: true, IsReading: false }, "all settings");
+        else await Rig.Until(() => page.IsResultBad && page.Waiting == page.Result, "the reason");
+
+        // the page
+        Assert.Equal((isPoll, isPoll), (page.IsReady, page.Result == ""));
+        if (!isPoll) Assert.StartsWith(Texts.CannotRead(why), page.Result);
+        Assert.True(isPoll || Visible(rig).Contains(page.Result));
+        Assert.All(Enumerable.Range(0, Count).Where(i => isPoll || i != 12), i => Assert.Equal("" + (100 + i), rig.Link.Settings.Last(KeyOf(i))));
+        Assert.All(Enumerable.Range(0, Count).Where(i => isPoll || i != 12), i => Assert.InRange(Asked(box, ":51," + KeyOf(i) + "#"), 1, 1));
+        if (!isPoll)
+        {
+            await Rig.Until(() => times.Count >= 3, "asked again");
+            DateTimeOffset[] asked = [.. times];
+            Assert.InRange(asked[1] - asked[0], TimeSpan.FromSeconds(0.9), TimeSpan.FromMinutes(2)); // after 1 s, then after 2 s
+            Assert.InRange(asked[2] - asked[1], TimeSpan.FromSeconds(1.9), TimeSpan.FromMinutes(2));
+        }
+
+        // the report
+        int before = Questions(box);
+        string[] report = (await ReportOf(rig)).ReplaceLineEndings("\n").Split('\n');
+        Assert.All(Enumerable.Range(0, Count), i => Assert.Equal(isPoll || i != 12, report.Contains(KeyOf(i) + " = " + (100 + i))));
+        Assert.Equal(isPoll ? 0 : 1, report.Count(l => l.StartsWith(Texts.CannotRead(why))));
+
+        // the Rig Profiles
+        ProfilesViewModel profiles = await ProfilesTests.Go(rig);
+        Directory.CreateDirectory(rig.ProfileFolder);
+        ProfilesTests.Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A", "\"new.00.x\": 5"));
+        await ProfilesTests.Do(rig, profiles, Texts.ReadAgain);
+        foreach (string button in new[] { ProfileTexts.Compare, ProfileTexts.Load })
+        {
+            await ProfilesTests.Do(rig, profiles, button);
+            Assert.Equal((isPoll, !isPoll), (profiles.Comparison != null, profiles.IsResultBad));
+            if (!isPoll) Assert.StartsWith(ProfileTexts.Failed(Texts.CannotRead(why)), profiles.Result);
+        }
+
+        await ProfilesTests.Do(rig, profiles, ProfileTexts.SaveNew);
+        await ProfilesTests.Type(rig, "NameBox", "New");
+        await ProfilesTests.Do(rig, profiles, ProfileTexts.Ok);
+        Assert.Equal(isPoll, File.Exists(Path.Combine(rig.ProfileFolder, "New.upbox.json")));
+        Assert.Equal(!isPoll, profiles.IsResultBad);
+        Assert.InRange(Questions(box) - before, 1, 2 * Count + 60);
+
+        // and then it is quiet
+        before = Questions(box);
+        await Task.Delay(3000);
+        Assert.InRange(Questions(box) - before, 0, 4);
+        Assert.True(rig.Shell.IsConnected);
+    }
+
+    /// <summary>
+    /// The answer goes missing because the box restarts, so it never says that it has forgotten the app. A setting that was
+    /// not saved is another one then, and so are all in safe mode.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("41", "1", false)]
+    [InlineData("41", "1", true)]
+    [InlineData("1", "21", false)]
+    [InlineData("1", "21", true)]
+    public async Task A_restart_behind_a_missed_answer_leaves_no_old_value(string flagsBefore, string flagsAfter, bool isThroughDriver)
+    {
+        int restarts = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":33#"] = "S,1,0," + flagsBefore + ",0";
+        box.Swallows = c =>
+        {
+            if (c != ":33#" || Interlocked.Exchange(ref restarts, 0) == 0) return false;
+            box.Answers[":33#"] = "S,1,0," + flagsAfter + ",0";
+            for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            return true;
+        };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        await Rig.Until(() => page.IsReady && rig.Link.Settings.IsComplete, "the readout");
+        Interlocked.Exchange(ref restarts, 1);
+        await Rig.Until(() => page.Entries.All(e => e is { InBox: "3", IsOld: false }), "the values after the restart");
+        Assert.Equal(2, Asked(box, ":51," + KeyOf(1) + "#"));
+    }
+
+    /// <summary>Nothing says whether the box has restarted, so the page does not show the values as those of now.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Without_a_status_the_values_are_grey(bool isThroughDriver)
+    {
+        using ScriptedBox box = NewBox();
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        await Rig.Until(() => page.IsReady && rig.Link.Settings.IsComplete, "the readout");
+        box.Swallows = c => c == ":33#";
+        await Rig.Until(() => page.Old == Texts.GreyIsOld, "the doubt");
+        Assert.All(page.Entries, e => Assert.True(e.IsOld));
+        int asked = Questions(box);
+        await Task.Delay(3000);
+        Assert.Equal((asked, Texts.GreyIsOld), (Questions(box), page.Old));
+        box.Swallows = _ => false;
+        await Rig.Until(() => page.Old == "", "the status");
+        Assert.All(page.Entries, e => Assert.False(e.IsOld));
+        Assert.Equal(asked, Questions(box));
+    }
+
+    /// <summary>A box that restarts all the time, or says so, is not asked without a pause, and nobody waits for ever.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_box_that_keeps_restarting_ends_the_readout_with_a_reason(bool isThroughDriver)
+    {
+        using ScriptedBox box = NewBox();
+        Slow(box, 5);
+        box.Forgets = c => c == ":88#";
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await rig.UntilConnected();
+        string report = await ReportOf(rig);
+        Assert.Contains("== " + ReportTexts.SettingSection + " ==", report);
+        await Task.Delay(8000);
+        int before = Questions(box);
+        await Task.Delay(5000);
+        Assert.InRange(Questions(box) - before, 0, 8 * Count);
+    }
+
     /// <summary>With every answer of 18 ms, as the driver of version 0.1 gives them on USB.</summary>
     [AvaloniaFact]
     public async Task An_older_driver_is_only_slower()

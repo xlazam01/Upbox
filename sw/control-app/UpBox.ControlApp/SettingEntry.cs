@@ -106,14 +106,14 @@ public sealed partial class SettingEntry : ObservableObject
     private bool IsText => info.Type == SettingType.Text;
 
     /// <summary>
-    /// The box has this value now. What the user has typed stays in the field, also if it is only another way to write the
-    /// value: there can be more to come.
+    /// The box has this value now. What the user wants to change stays in the field. If the box had that already, the field
+    /// follows the box, also if the user has written the value in another way.
     /// </summary>
     internal void Read(string value)
     {
         IsOld = false;
         if (inBox == value) return;
-        bool keep = inBox != null && Text != InField(inBox);
+        bool keep = IsChanged;
         inBox = value;
         if (Choices != null && Choices.All(c => c.Value != value)) Choices = [.. Choices, new(value, value)];
         InBox = Choices?.First(c => c.Value == value).Name ?? Shown(value);

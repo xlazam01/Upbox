@@ -94,11 +94,15 @@ public sealed class BoxConnection
         {
             if (Session == next) Tell();
         });
-        next.Exchanged += traffic => Exchanged?.Invoke(traffic);
+        next.Exchanged += traffic =>
+        {
+            Settings.Hear(traffic);
+            Exchanged?.Invoke(traffic);
+        };
         next.SettingsChangedElsewhere += () => ui.Post(() =>
         {
             if (Session != next) return;
-            Settings.ReadAgain();
+            Settings.ReadChanged();
             SettingsChangedElsewhere?.Invoke();
         });
         foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
@@ -173,8 +177,8 @@ public sealed class BoxConnection
         {
             string key = CommandInfo.ParametersOf(command).Split(',')[0];
             bool isOne = CommandInfo.Find(command)?.Number == 52;
-            if (isOne) Settings.ReadAgain(key);
-            else Settings.ReadAgain();
+            if (isOne) Settings.ReadChanged(key);
+            else Settings.ReadChanged();
             if (isOne && result.IsDone) SettingChanged?.Invoke(key);
         }
 
@@ -197,7 +201,7 @@ public sealed class BoxConnection
 
         log.Write(":52," + key + "," + value + "# " + result.Outcome + " " + result.Message);
         if (Session != session) return result;
-        if (result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown) Settings.ReadAgain(key);
+        if (result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown) Settings.ReadChanged(key);
         if (result.IsDone) SettingChanged?.Invoke(key);
         return result;
     }
@@ -221,7 +225,7 @@ public sealed class BoxConnection
         log.Write("Load a Rig Profile, revision " + profile.Revision + ": " + load.Outcome + " " + load.Message);
         if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session)
         {
-            Settings.ReadAgain();
+            Settings.ReadChanged();
             ProfileLoaded?.Invoke();
         }
 
