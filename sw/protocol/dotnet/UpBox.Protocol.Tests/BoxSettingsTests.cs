@@ -107,6 +107,38 @@ public sealed class BoxSettingsTests : IDisposable
         Assert.Equal(2, (await session.Settings.ListAsync()).Value!.Count);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("nonsense")]
+    public async Task A_list_with_a_gap_is_completed_with_the_missing_setting_alone(string? answer)
+    {
+        box.Answers[":50#"] = "N,3,1";
+        box.Answers[":53,2#"] = "zoom.level,P,i,1,9,1";
+        box.Answers[":53,1#"] = answer;
+        List<string> told = [];
+        Task Tell(SettingInfo setting, int count)
+        {
+            told.Add(setting.Key);
+            return Task.CompletedTask;
+        }
+
+        Assert.Null((await session.Settings.ListAsync(Tell)).Value);
+        Assert.Equal(["box.name", "zoom.level"], told);
+
+        box.Answers[":53,1#"] = "warp.9.drive,X,q,-5,,engage";
+        Assert.Equal(["box.name", "warp.9.drive", "zoom.level"], (await session.Settings.ListAsync()).Value!.Select(s => s.Key));
+        Assert.Equal([":53,0#", ":53,1#", ":53,2#", ":53,1#"], box.Sent.Where(c => c.StartsWith(":53", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_box_that_describes_nothing_is_not_asked_for_all()
+    {
+        box.Answers[":50#"] = "N,20,1";
+        for (int i = 0; i < 20; i++) box.Answers[":53," + i + "#"] = "nonsense";
+        Assert.Null((await session.Settings.ListAsync()).Value);
+        Assert.Equal(3, box.Sent.Count(c => c.StartsWith(":53", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task A_setting_the_library_has_never_seen_is_read_and_written()
     {

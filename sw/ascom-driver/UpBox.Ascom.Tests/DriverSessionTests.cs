@@ -577,6 +577,21 @@ public sealed class DriverSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_missed_answer_is_no_news_about_the_settings_but_a_restart_after_it_is()
+    {
+        DriverSession session = Session();
+        BoxIdentity before = session.Snapshot.Identity!;
+        fake.Answers[":88#"] = null;
+        Assert.Equal(CommandOutcome.Unknown, (await session.ExecuteAsync(":88#")).Outcome);
+        Eventually(() => session.Snapshot.Identity is { } now && !ReferenceEquals(before, now));
+        Assert.True((await session.ExecuteAsync(":33#")).IsDone); // ends after a look at the log
+        Assert.Equal(0, changedElsewhere);
+
+        fake.Restart();
+        Eventually(() => changedElsewhere == 1);
+    }
+
+    [Fact]
     public async Task A_driver_that_ends_is_started_again()
     {
         DriverSession session = Session();
