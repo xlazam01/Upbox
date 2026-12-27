@@ -44,6 +44,15 @@ constexpr bool overload(std::int32_t uv, std::int32_t gain, std::int32_t trip_ma
   return std::int64_t{uv} * 148 * gain * 10 > std::int64_t{trip_ma} * tenths * 15000000;
 }
 
+// Reading minus level is the current above 1.1 times `trip_ma`, in units of about 2.6 uA. Both fit 32 bits, also for the
+// interrupt: 2.0e6 * 1200 = 2.4e9 (unsigned) and 6000 * 111487 = 6.7e8. 111487 is 1.1 * 15e6 / 148, rounded up by 5 ppm.
+constexpr std::int32_t slow_reading(std::int32_t uv, std::int32_t gain) {
+  return static_cast<std::int32_t>(static_cast<std::uint32_t>(uv) * static_cast<std::uint32_t>(gain) >> 8);
+}
+constexpr std::int32_t slow_level(std::int32_t trip_ma) {
+  return static_cast<std::int32_t>(static_cast<std::uint32_t>(trip_ma) * 111487U >> 8);
+}
+
 class PowerOutputs {
  public:
   static constexpr int kCount = 3;  // 1 is the Host Output; 4 is on the Extension Module
@@ -68,8 +77,8 @@ class PowerOutputs {
 
  private:
   static constexpr std::uint32_t kFastMs = 10;    // above 1.5 times `trip_ma`
-  static constexpr std::uint32_t kSlowMs = 2000;  // the mean of the last readings above 1.1 times
-  static constexpr int kMean = 44;                // readings, one per tick, so gaps do not hide a pulsed overload
+  static constexpr std::uint32_t kSlowMs = 2000;  // above 1.1 times on balance, so gaps do not hide a pulsed overload
+  static constexpr std::int32_t kPauseMs = 44;    // without current, after which nothing is left of any balance
   static constexpr std::uint32_t kClearMs = 100;  // IN low, for the switch to forget its own latch (FW-12)
   static constexpr std::uint32_t kRetryMs = 30000;
   static constexpr std::uint8_t kRetries = 3;
@@ -88,30 +97,6 @@ class PowerOutputs {
   // From here on the sense voltage is the switch's fault signal, not a load. PO-05 puts it above 2.9 V, and 9 A, the
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
-
-  // The mean of the last kMean readings, or of all since clear(). A reading that is judged is below kFaultUv, so the
-  // sum stays below 8.8e7.
-  class Mean {
-   public:
-    void clear() { sum_ = count_ = next_ = 0; }
-    std::int32_t add(std::int32_t uv) {
-      if (count_ < kMean) {
-        ++count_;
-      } else {
-        sum_ -= readings_[next_];
-      }
-      readings_[next_] = uv;
-      sum_ += uv;
-      next_ = next_ + 1 == kMean ? 0 : next_ + 1;
-      return sum_ / count_;
-    }
-
-   private:
-    std::int32_t readings_[kMean];
-    std::int32_t sum_ = 0;
-    int count_ = 0;
-    int next_ = 0;
-  };
 
   // The times of the last kLosses losses since clear().
   class Losses {
@@ -145,8 +130,12 @@ class PowerOutputs {
     std::uint32_t since_ms = 0;    // on: start of the inrush time. Latched: the trip. Clearing: the clear
     std::uint32_t on_ms = 0;       // the switch-on
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
-    std::uint32_t below_slow = 0;
-    Mean mean;
+    std::uint32_t empty_ms = 0;    // the last time `balance` was 0. Later by each reading that is missing
+    // What the current was above the slow stage, less what it was below, in the units of slow_reading(). At most
+    // kPauseMs * 2.6e6 (6 A), and one reading of 9.4e6 on top before the limit acts: 1.3e8.
+    std::int32_t balance = 0;
+    bool inrush = false;           // at the last reading
+    std::uint32_t dropped_ms = 0;  // when the balance of the inrush time was dropped, if there was one
     std::uint32_t high_ms = 0;  // the last high sample, if `high`
     bool high = false;
     bool counted = false;  // the last loss of 12 V, for this output

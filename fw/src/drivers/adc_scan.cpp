@@ -62,7 +62,7 @@ static_assert(kSlowNs <= 45000);
 // The Dew Channels and pin 3 of the Flat Panel Port, once per millisecond while they are on, all in one pause.
 constexpr std::size_t kTickNs = (kDewChannels + 1) * result_ns(kProbeSampling);
 static_assert(kTickNs <= 45000);
-constexpr std::size_t kScans = kAdcScans;  // 44 ms, as FW-10 and PROTOCOL say
+constexpr std::size_t kScans = kAdcScans;  // 44 ms, as PROTOCOL says
 static_assert(kScans * kScanNs >= 43500000 && kScans * kScanNs < 44500000);
 constexpr std::size_t kNewest = kAdcNewest;
 static_assert(kNewest * kScanNs >= 1060000);  // a reader every millisecond misses none, also if it is 60 us late

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "upbox/power_outputs.h"
 
+#include <algorithm>
+
 namespace upbox {
 
 namespace {
@@ -50,7 +52,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
   if (!started_) return;
   now_ms_ = now_ms;
   if (!ticked_) {  // every time from before the start counts from here
-    for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
+    for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.empty_ms = now_ms;
     ticked_ = true;
   }
   judge_losses(now_ms, powered);
@@ -147,26 +149,39 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   Channel& c = channels_[output - 1];
   if (now_ms - c.on_ms < kBlankMs) return;
   std::int32_t uv;
-  if (!port_.sense_now_uv(output, uv)) uv = 0;  // not measured: only the switch itself protects
+  const bool measured = port_.sense_now_uv(output, uv);
+  if (!measured) uv = 0;  // only the switch itself protects
   if (uv >= kFaultUv) return latch(output, switch_fault_, now_ms);
 
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
-  // The mean also takes the readings of the inrush time. They are gone from it long before the stage could trip.
-  const bool slow = overload(c.mean.add(uv), gain, trip_ma, 11);
+  if (measured) {
+    const std::int32_t level = slow_level(trip_ma);
+    c.balance = std::clamp<std::int32_t>(c.balance + slow_reading(uv, gain) - level, 0, kPauseMs * level);
+  } else {
+    ++c.empty_ms;  // the balance stays, and this millisecond does not count
+  }
   // A load that is on already starts when 12 V comes, which the box notices only later.
-  if (!powered && !slow && !overload(uv, gain, trip_ma, 11)) c.since_ms = now_ms;
+  // A pulsed overload is not a new load, although its balance starts at 0 again after the inrush time.
+  if (!powered && c.balance == 0 && now_ms - c.dropped_ms >= kPauseMs) c.since_ms = now_ms;
   const bool inrush = now_ms - c.since_ms < static_cast<std::uint32_t>(settings_.value(kInrush[output - 1]));
-  if (inrush || !slow) c.below_slow = now_ms;
+  if (c.inrush && !inrush && c.balance != 0) {
+    c.balance = 0;  // the inrush current does not count
+    c.dropped_ms = now_ms;
+  } else if (inrush || c.balance == 0) {
+    c.empty_ms = now_ms;
+  }
+  c.inrush = inrush;
   if (inrush || !overload(uv, gain, trip_ma, 15)) c.below_fast = now_ms;
-  if (now_ms - c.below_fast >= kFastMs || now_ms - c.below_slow >= kSlowMs) latch(output, overcurrent_, now_ms);
+  if (now_ms - c.below_fast >= kFastMs || now_ms - c.empty_ms >= kSlowMs) latch(output, overcurrent_, now_ms);
 }
 
 void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   on_ |= bit(output);
   Channel& c = channels_[output - 1];
-  c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
-  c.mean.clear();
+  c.since_ms = c.on_ms = c.below_fast = c.empty_ms = now_ms;
+  c.balance = 0;
+  c.inrush = false;
   forget_losses(c);
 }
 
