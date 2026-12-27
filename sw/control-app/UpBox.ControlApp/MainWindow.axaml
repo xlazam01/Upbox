@@ -46,6 +46,7 @@
   </Window.Styles>
 
   <Window.DataTemplates>
+    <DataTemplate DataType="local:DewViewModel"><local:DewView /></DataTemplate>
     <DataTemplate DataType="local:SettingsViewModel"><local:SettingsView /></DataTemplate>
     <DataTemplate DataType="local:ProfilesViewModel"><local:ProfilesView /></DataTemplate>
     <DataTemplate DataType="local:StatusViewModel"><local:StatusView /></DataTemplate>
@@ -108,7 +109,7 @@
       </Grid>
     </Border>
 
-    <DockPanel DockPanel.Dock="Left" Width="150">
+    <DockPanel DockPanel.Dock="Left" Width="168">
       <CheckBox x:Name="AdvancedBox" DockPanel.Dock="Bottom" Content="{x:Static local:Texts.Advanced}" IsChecked="{Binding IsAdvanced}" Margin="20,8"
                 ToolTip.Tip="{x:Static local:Texts.AdvancedTip}" />
       <ListBox Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" SelectionMode="AlwaysSelected"

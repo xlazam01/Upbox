@@ -3,6 +3,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using ASCOM.DeviceInterface;
+using UpBox.ControlApp;
 using UpBox.Protocol;
 using UpBox.Protocol.Tests;
 
@@ -31,7 +32,9 @@ public sealed class DriverSessionTests : IDisposable
     private readonly List<IDisposable> open = [];
     private readonly ConcurrentQueue<Traffic> traffic = new();
     private SharedBox shared;
-    private volatile bool isDriverGone;
+    private readonly ConcurrentQueue<string> raw = new(); // what the app has asked with UpBox:Raw
+    private volatile bool isDriverGone, isOldDriver;
+    private volatile int looks;
     private int changedElsewhere, devicesMade;
 
     public DriverSessionTests()
@@ -80,7 +83,18 @@ public sealed class DriverSessionTests : IDisposable
             return true;
         });
 
-        public string Action(string name, string parameters) => Call(() => device.Action(name, parameters));
+        public string Action(string name, string parameters)
+        {
+            if (name == "UpBox:Raw") test.raw.Enqueue(parameters);
+            string answer = Call(() => device.Action(name, parameters));
+            if (name != "UpBox:Snapshot") return answer;
+            test.looks++;
+            if (!test.isOldDriver) return answer;
+
+            // a driver from before #368 does not repeat these, so its snapshot does not have them
+            Assert.Contains("\"readings\"", answer);
+            return answer.Replace("\":65#\"", "\"left out 65\"").Replace("\":90#\"", "\"left out 90\"");
+        }
 
         public void Dispose() => device.Dispose();
 
@@ -92,14 +106,14 @@ public sealed class DriverSessionTests : IDisposable
         }
     }
 
-    private DriverSession Session(string? serial = FakeBox.Serial, bool connect = true)
+    private DriverSession Session(string? serial = FakeBox.Serial, bool connect = true, int pollMs = 30)
     {
         var session = new DriverSession(() =>
         {
             if (isDriverGone) throw new DriverCallException("The driver does not start.", DriverFailure.Lost);
             devicesMade++;
             return new InProcess(this, new Switch(shared));
-        }, serial, new(PollMs: 30, RetryMs: 50));
+        }, serial, new(PollMs: pollMs, RetryMs: 50));
         open.Insert(0, session);
         session.Exchanged += traffic.Enqueue;
         session.SettingsChangedElsewhere += () => Interlocked.Increment(ref changedElsewhere);
@@ -281,6 +295,254 @@ public sealed class DriverSessionTests : IDisposable
 
         Assert.Equal(expected, through);
         Assert.Equal(Changes(other.Sent), Changes(fake.Sent)); // both have tried to close the load
+    }
+
+    // ---------------------------------------------------------------- polls that the driver may not repeat
+
+    /// <summary>As the Control App asks for the page with the Dew Channels.</summary>
+    private DriverSession DewSession(int pollMs = 30)
+    {
+        fake.Answers.TryAdd(":65#", "D,1,1,2,46,580,64");
+        fake.Answers.TryAdd(":90#", "W,2,48,871,28");
+        fake.Answers.TryAdd(":88#", "A,2,35,1230");
+        DriverSession session = Session(connect: false, pollMs: pollMs);
+        foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) session.Add(poll);
+        return session;
+    }
+
+    private static int? Duty(DriverSession session) => session.Snapshot.Get(Polls.DewChannels)?.Value?.Channels[0].Duty;
+
+    private int Asked(string command) => raw.Count(c => c == command);
+
+    /// <summary>The fan is not repeated by any driver so far, so its question shows that the app has looked again.</summary>
+    private void AfterMoreQuestions(int count = 3)
+    {
+        int before = Asked(":88#");
+        Eventually(() => Asked(":88#") >= before + count);
+    }
+
+    [Fact]
+    public void The_app_asks_only_what_the_driver_does_not_repeat()
+    {
+        isOldDriver = true;
+        DriverSession session = DewSession();
+        Eventually(() => Duty(session) == 46 && session.Snapshot.Get(Polls.AmbientAir)?.Value?.DewPoint == 2.8 && session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
+        Assert.True(Asked(":65#") > 0 && Asked(":90#") > 0);
+
+        // the driver is updated while the app runs
+        isDriverGone = true;
+        Eventually(() => session.Snapshot.Connection == ConnectionState.Reconnecting);
+        isOldDriver = false;
+        isDriverGone = false;
+        Eventually(() => session.Snapshot.IsConnected && Duty(session) == 46);
+        AfterMoreQuestions(); // one that was waiting at the change can still have come
+        int dew = Asked(":65#"), air = Asked(":90#");
+        fake.Answers[":65#"] = "D,1,1,2,77,580,64";
+        fake.Answers[":90#"] = "ERR,14";
+        Eventually(() => Duty(session) == 77 && session.Snapshot.Get(Polls.AmbientAir) is { Value: null, ErrorCode: BoxError.NoSensor });
+        AfterMoreQuestions();
+        Assert.Equal((dew, air), (Asked(":65#"), Asked(":90#")));
+        Assert.Contains(traffic, t => t is { Command: ":88#", Source: TrafficSource.Poll });
+        Assert.DoesNotContain(traffic, t => t.Source == TrafficSource.Command);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_answer_that_cannot_be_read_leaves_the_last_value(bool isOld)
+    {
+        isOldDriver = isOld;
+        DriverSession session = DewSession();
+        Eventually(() => Duty(session) == 46 && session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
+        var seen = new ConcurrentQueue<BoxSnapshot>();
+        session.Changed += seen.Enqueue;
+        fake.Answers[":65#"] = "D,1,1";
+        fake.Answers[":88#"] = "A,x";
+        Eventually(() => session.Snapshot.NotUnderstood(Polls.Fan) == "A,x" && (!isOld || session.Snapshot.NotUnderstood(Polls.DewChannels) == "D,1,1"));
+        Assert.Equal((46, 1230), (Duty(session), session.Snapshot.Get(Polls.Fan)?.Value?.Speed));
+
+        fake.Answers[":65#"] = "D,1,1,2,77,580,64";
+        fake.Answers[":88#"] = "A,2,35,900";
+        Eventually(() => Duty(session) == 77 && session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 900);
+        Assert.Null(session.Snapshot.NotUnderstood(Polls.Fan));
+        Assert.Null(session.Snapshot.NotUnderstood(Polls.DewChannels));
+        Assert.All(seen, s => Assert.True(s.Get(Polls.DewChannels)?.Value != null && s.Get(Polls.Fan)?.Value != null));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_the_firmware_did_not_know_is_asked_again_after_a_new_start(bool isDriverNew)
+    {
+        fake.Answers[":88#"] = "ERR,10";
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.ErrorCode == BoxError.UnknownCommand);
+        fake.Answers[":88#"] = "A,2,35,1230"; // newer firmware
+        int before = looks;
+        Eventually(() => looks > before + 6);
+        Assert.Equal(1, Asked(":88#"));
+
+        if (isDriverNew)
+        {
+            isDriverGone = true;
+            Eventually(() => session.Snapshot.Connection == ConnectionState.Reconnecting);
+            isDriverGone = false;
+        }
+        else fake.Restart();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
+    }
+
+    /// <summary>The driver has identified the box again meanwhile, and the app does not see that in the log any more.</summary>
+    [Fact]
+    public void What_the_firmware_did_not_know_is_asked_again_after_the_app_was_away()
+    {
+        fake.Answers[":88#"] = "ERR,10";
+        Nina(); // keeps the driver and its connection
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.ErrorCode == BoxError.UnknownCommand);
+        session.Disconnect();
+        Eventually(() => session.Snapshot.Connection == ConnectionState.Disconnected);
+
+        fake.Answers[":88#"] = "A,2,35,1230"; // newer firmware
+        int before = fake.Sent.Count(c => c == ":32#");
+        fake.Restart();
+        Eventually(() => fake.Sent.Count(c => c == ":32#") > before && shared.Snapshot!.IsConnected);
+        session.Connect();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230);
+    }
+
+    [Fact]
+    public void A_refusal_because_of_a_new_start_is_no_reading()
+    {
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value != null);
+        var seen = new ConcurrentQueue<BoxSnapshot>();
+        session.Changed += seen.Enqueue;
+        int restarts = 0;
+        fake.OnCommand = command =>
+        {
+            if (command != ":88#" || restarts == 3) return;
+            restarts++;
+            fake.Restart(); // just before it answers
+        };
+        Eventually(() => restarts == 3);
+        fake.Answers[":88#"] = "A,2,35,900";
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 900);
+        Assert.All(seen, s => Assert.NotNull(s.Get(Polls.Fan)?.Value));
+    }
+
+    /// <summary>The next look of the app would come only after 20 s.</summary>
+    [Fact]
+    public async Task After_a_command_the_app_asks_at_once()
+    {
+        DriverSession session = DewSession(pollMs: 20000);
+        Eventually(() =>
+        {
+            session.Connect(); // looks at once
+            Thread.Sleep(20);
+            return session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 1230;
+        });
+        Thread.Sleep(300); // the last of these looks is over
+        fake.OnCommand = command =>
+        {
+            if (command == ":62,2#") fake.Answers[":88#"] = "A,2,35,900";
+        };
+        Assert.True((await session.ExecuteAsync(":62,2#")).IsDone);
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value?.Speed == 900);
+    }
+
+    [Fact]
+    public async Task Questions_do_not_pile_up_while_another_program_has_its_turn()
+    {
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.Fan)?.Value != null);
+        shared.Turn.Wait(); // it loads a Rig Profile
+        Task<CommandResult> last;
+        int before;
+        try
+        {
+            before = Asked(":88#");
+            int at = looks;
+            Eventually(() => looks > at + 20);
+            last = session.ExecuteAsync(":62,2#"); // behind all that has piled up
+        }
+        finally { shared.Turn.Release(); }
+
+        Assert.True((await last).IsDone);
+        Assert.InRange(raw.TakeWhile(c => c != ":62,2#").Count(c => c == ":88#") - before, 0, 2); // the one on its way and one that waits
+    }
+
+    // ---------------------------------------------------------------- the manual level, as the page of the app finds it
+
+    /// <summary>Looks at the session again and again, as the page does: a reading with the same values raises no event.</summary>
+    /// <param name="condition">Gets the level, and the channel unless its reading can be from before a restart.</param>
+    private static void Until(DriverSession session, ManualLevel level, Func<int?, DewChannel?, bool> condition) => Assert.True(SpinWait.SpinUntil(() =>
+    {
+        BoxSnapshot now = session.Snapshot;
+        if (now is not { IsConnected: true } || now.Get(Polls.DewChannels) is not { Value: { } dew } reading) return false;
+        bool isTold = level.See(dew.Channels[0], reading.Time, now.Identity, true);
+        return condition(level.Value, isTold ? dew.Channels[0] : null);
+    }, 60000));
+
+    [Fact]
+    public void After_a_restart_behind_the_driver_the_level_is_not_known()
+    {
+        DriverSession session = DewSession();
+        var level = new ManualLevel();
+        fake.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Until(session, level, (value, _) => value == 45);
+        fake.Answers[":65#"] = "D,1,0,0,0,0,64";
+        fake.Restart();
+        Until(session, level, (value, channel) => value == null && channel is { Mode: DewMode.Off });
+    }
+
+    /// <summary>Then nothing tells the app that the box was identified again.</summary>
+    [Fact]
+    public void After_the_driver_was_gone_the_box_counts_as_started_again()
+    {
+        Nina(); // keeps the driver and its connection
+        DriverSession session = DewSession();
+        Eventually(() => session.Snapshot.Get(Polls.DewChannels) != null);
+        BoxIdentity before = session.Snapshot.Identity!;
+        isDriverGone = true;
+        Eventually(() => session.Snapshot.Connection == ConnectionState.Reconnecting);
+        isDriverGone = false;
+        Eventually(() => session.Snapshot.IsConnected);
+        Assert.NotSame(before, session.Snapshot.Identity);
+    }
+
+    /// <summary>The firmware behind the real driver: a reboot, 0 % from another program, a power cut and a pause.</summary>
+    [SimulatorFact]
+    public async Task The_manual_level_follows_the_simulator()
+    {
+        using var simulator = new Simulator();
+        shared = new SharedBox(_ =>
+        {
+            var box = BoxSession.ForSimulator(simulator.Address);
+            foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs, Polls.DewChannels }) box.Add(poll);
+            return box;
+        }, new FakeChosenBox());
+        ISwitchV3 nina = Nina();
+        DriverSession session = Session(serial: null, connect: false, pollMs: 500);
+        session.Add(Polls.DewChannels);
+        var level = new ManualLevel();
+        Until(session, level, (_, channel) => channel is { State: PowerOutputState.Off });
+        Assert.Equal("OK", nina.CommandString(":66,1,1,45#", true));
+        Until(session, level, (value, _) => value == 45);
+
+        BoxIdentity before = session.Snapshot.Identity!;
+        Assert.True((await session.ExecuteAsync(":22#")).IsDone);
+        Until(session, level, (value, channel) => !ReferenceEquals(before, session.Snapshot.Identity) && value == 45 && channel is { Mode: DewMode.Manual, Duty: 45 });
+
+        Assert.Equal("OK", nina.CommandString(":66,1,1,0#", true));
+        Until(session, level, (_, channel) => channel is { Mode: DewMode.Manual, Duty: 0 });
+        Assert.Equal(45, level.Value); // it can still be a pause
+        Until(session, level, (value, _) => value == 0);
+
+        Assert.Equal("OK", nina.CommandString(":66,1,1,45#", true));
+        Until(session, level, (value, _) => value == 45);
+        simulator.Tell("powercut");
+        Until(session, level, (value, channel) => value == null && channel is { Mode: DewMode.Off, State: PowerOutputState.Off });
     }
 
     // ---------------------------------------------------------------- losses

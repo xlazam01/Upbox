@@ -88,6 +88,7 @@ public sealed class BoxConnection(Func<BoxTarget, IBoxSession> open, Log log, Fu
         {
             if (Session == next) SettingsChangedElsewhere?.Invoke();
         });
+        foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
         closing = Then(closing, next.Connect);
         Tell();
     }
