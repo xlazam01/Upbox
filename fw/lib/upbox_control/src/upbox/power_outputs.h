@@ -21,6 +21,7 @@ class PowerOutputPort {
   // Voltage on the switch's current-sense resistor: the mean over some 40 ms, to show, and over the last
   // millisecond, to act on: no sample may be older than 1.5 ms. False if it is not measured.
   virtual bool sense_uv(int output, std::int32_t& uv) const = 0;
+  // PowerOutputs::tick() asks for both once per output, and all belong to the same millisecond.
   virtual bool sense_now_uv(int output, std::int32_t& uv) const = 0;
   // The highest single sample of those sense_now_uv() takes the mean of.
   virtual bool sense_peak_uv(int output, std::int32_t& uv) const = 0;
@@ -43,6 +44,38 @@ constexpr std::int32_t load_ma(std::int32_t uv, std::int32_t gain) {
 constexpr bool overload(std::int32_t uv, std::int32_t gain, std::int32_t trip_ma, std::int32_t tenths) {
   return std::int64_t{uv} * 148 * gain * 10 > std::int64_t{trip_ma} * tenths * 15000000;
 }
+
+// The highest voltage that is no overload(): overload(uv, ...) is the same as uv > overload_uv(...), to the last uV. In 32
+// bits, unsigned: 6000 * 15 * 46875 = 4.2e9 (`tenths` is odd after the loop, at most 15), and the rest times 32 is below
+// 37 * 1200 * 32 = 1.5e6. At most 1.6e6 uV.
+constexpr std::int32_t overload_uv(std::int32_t gain, std::int32_t trip_ma, std::int32_t tenths) {
+  int shift = 3;  // 15000000 / 1480 = 46875 * 8 / 37
+  for (; tenths % 2 == 0; tenths /= 2) ++shift;
+  const std::uint32_t dividend = static_cast<std::uint32_t>(trip_ma) * static_cast<std::uint32_t>(tenths * 46875);
+  const std::uint32_t divisor = 37U * static_cast<std::uint32_t>(gain);
+  const std::uint32_t whole = dividend / divisor;
+  return static_cast<std::int32_t>((whole << shift) + ((dividend - whole * divisor) << shift) / divisor);
+}
+
+// The limits of an output in uV, for the interrupt. They follow a changed setting or gain in the millisecond in which it is
+// seen, and cost two comparisons in all others.
+template <int kTenths, int kOtherTenths>
+class OverloadLimits {
+ public:
+  void follow(std::int32_t gain, std::int32_t trip_ma) {
+    if (gain == gain_ && trip_ma == trip_ma_) return;
+    gain_ = gain;
+    trip_ma_ = trip_ma;
+    limit_ = overload_uv(gain, trip_ma, kTenths);
+    other_ = overload_uv(gain, trip_ma, kOtherTenths);
+  }
+  std::int32_t limit() const { return limit_; }
+  std::int32_t other() const { return other_; }
+
+ private:
+  std::int32_t gain_ = 0, trip_ma_ = 0;  // no setting can be 0
+  std::int32_t limit_ = 0, other_ = 0;
+};
 
 // Reading minus level is the current above 1.1 times `trip_ma`, in units of about 2.6 uA. Both fit 32 bits, also for the
 // interrupt: 2.0e6 * 1200 = 2.4e9 (unsigned) and 6000 * 111487 = 6.7e8. 111487 is 1.1 * 15e6 / 148, rounded up by 5 ppm.
@@ -167,7 +200,11 @@ class PowerOutputs {
     bool clearing = false;         // IN stays low, whatever was commanded
     std::uint32_t since_ms = 0;    // on: start of the inrush time. Latched: the trip. Clearing: the clear
     std::uint32_t on_ms = 0;       // the switch-on
-    bool fast = false;             // above the 10 ms stage in this tick: count_loss() sets it, judge() uses it
+    // Of this tick: count_loss() sets them, judge() uses them.
+    std::int32_t uv = 0;    // the mean of the last millisecond, 0 if it is not measured
+    bool measured = false;
+    bool fast = false;      // above the 10 ms stage
+    OverloadLimits<15, 20> limits;  // of the 10 ms stage, and of a sample that can take 12 V down
     std::uint32_t below_fast = 0;  // the last time the current was not above the stage
     std::uint32_t empty_ms = 0;    // the last time `balance` was 0. Later by each reading that is missing
     // What the current was above the slow stage, less what it was below, in the units of slow_reading(). At most
