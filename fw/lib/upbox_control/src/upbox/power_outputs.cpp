@@ -177,7 +177,8 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
     c.balance = 0;
     c.empty_ms = now_ms;
   } else if (level > c.level && c.balance != 0) {
-    c.balance = raised_balance(c.balance, c.level, level);
+    // Without a reading the balance was not cut to a lower level, and raised_balance() needs that.
+    c.balance = raised_balance(std::min(c.balance, kPauseMs * c.level), c.level, level);
   }
   c.level = level;
   c.gain = gain;
