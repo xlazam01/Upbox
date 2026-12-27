@@ -85,7 +85,7 @@
 
           <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="12" IsVisible="{Binding IsManual}">
             <TextBlock Text="{x:Static local:DewTexts.ManualLevel}" VerticalAlignment="Center" />
-            <Slider Grid.Column="1" Minimum="0" Maximum="{Binding HighestLevel}" Value="{Binding Level}" IsEnabled="{Binding CanSetLevel}"
+            <Slider Grid.Column="1" Minimum="0" Maximum="{Binding HighestLevel}" Value="{Binding Level}" IsEnabled="{Binding CanHeat}"
                     SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
                     AutomationProperties.Name="{x:Static local:DewTexts.ManualLevel}" />
             <TextBlock Grid.Column="2" Text="{Binding LevelText}" VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" />

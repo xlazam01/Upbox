@@ -40,15 +40,18 @@ public sealed class ManualLevel
     /// </summary>
     /// <param name="by">The box. Another object after each identification.</param>
     /// <param name="time">Of the last reading. It can be from before the restart.</param>
-    public void Meet(BoxIdentity? by, DateTimeOffset time)
+    /// <returns>True if it was identified again.</returns>
+    public bool Meet(BoxIdentity? by, DateTimeOffset time)
     {
-        if (ReferenceEquals(by, identity)) return;
-        if (identity != null) (Value, zeroSince, beforeStart) = (null, null, time);
+        if (IsOf(by)) return false;
+        bool isAgain = identity != null;
+        if (isAgain) (Value, zeroSince, beforeStart) = (null, null, time);
         identity = by;
+        return isAgain;
     }
 
-    /// <summary>The level is known, and it is that of this box since its last identification.</summary>
-    public bool IsOf(BoxIdentity? box) => Value != null && ReferenceEquals(box, identity);
+    /// <summary>The box was not identified again since the last look at it.</summary>
+    public bool IsOf(BoxIdentity? box) => ReferenceEquals(box, identity);
 
     /// <summary>Looks at a reading, also more than once at the same.</summary>
     /// <param name="by">As for <see cref="Meet"/>.</param>

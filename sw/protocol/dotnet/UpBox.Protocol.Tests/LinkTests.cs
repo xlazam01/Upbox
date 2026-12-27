@@ -54,33 +54,25 @@ public class LinkTests
     }
 
     /// <summary>One sleep of Windows takes about 15 ms, and with it each question took 18 ms (#511).</summary>
-    [Fact]
-    public void An_answer_that_comes_at_once_is_not_slept_through()
+    [Theory]
+    [InlineData(4, true, 0)]
+    [InlineData(20, true, 1)] // looks again after each sleep
+    [InlineData(5000, false, 67)]
+    public void An_answer_that_comes_at_once_is_not_slept_through(int answerAfterMs, bool isThere, int expectedSleeps)
     {
-        var fastest = TimeSpan.MaxValue;
-        for (int i = 0; i < 50; i++) // a busy PC can hold up some of them, but not all
+        long now = 0;
+        int looks = 0, sleeps = 0;
+        bool found = PortWait.ForData(() =>
         {
-            int looks = 0;
-            var waited = Stopwatch.StartNew();
-            Assert.True(PortWait.ForData(() => ++looks < 5 ? 0 : 1, 1000));
-            if (waited.Elapsed < fastest) fastest = waited.Elapsed;
-        }
-
-        Assert.True(fastest < TimeSpan.FromMilliseconds(1), fastest.ToString());
-    }
-
-    [Fact]
-    public void Without_an_answer_the_port_is_looked_at_rarely_and_until_the_limit()
-    {
-        int late = 0;
-        var waited = Stopwatch.StartNew();
-        Assert.False(PortWait.ForData(() =>
+            if (++looks % 10 == 0) now++; // ten looks in a ms
+            return now >= answerAfterMs ? 1 : 0;
+        }, 1000, () => now, () =>
         {
-            if (waited.ElapsedMilliseconds > 20) late++;
-            return 0;
-        }, 300));
-        Assert.True(waited.ElapsedMilliseconds >= 300);
-        Assert.InRange(late, 1, 160); // it sleeps for 2 ms or more each time
+            now += 15;
+            sleeps++;
+        });
+        Assert.Equal(isThere, found);
+        Assert.InRange(sleeps, expectedSleeps * 9 / 10, expectedSleeps);
     }
 
     [Fact]

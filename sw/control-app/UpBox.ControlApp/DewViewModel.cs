@@ -211,8 +211,12 @@ public sealed partial class DewViewModel : Page
 
     private DewChannelSettings SettingsOf(int channel)
     {
-        return new(connection.Settings.Get(KeyOf(channel, "name")), Number("offset"), Number("fallback"), Number("max"));
+        return new(Value("name"), Number("offset"), Number("fallback"), Number("max"));
 
-        int? Number(string setting) => int.TryParse(connection.Settings.Get(KeyOf(channel, setting)), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) ? n : null;
+        // They are read again at once after a restart, and also after a missed answer. Without the last values the
+        // buttons would jump each time. If the box does not give them, they go.
+        string? Value(string setting) => connection.Settings.Problem == "" ? connection.Settings.Last(KeyOf(channel, setting)) : connection.Settings.Get(KeyOf(channel, setting));
+
+        int? Number(string setting) => int.TryParse(Value(setting), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) ? n : null;
     }
 }

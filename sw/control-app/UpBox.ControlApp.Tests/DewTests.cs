@@ -342,64 +342,114 @@ public class DewTests
             Click(rig, channel, DewTexts.Manual);
             Assert.Equal(0, channel.Level);
             await Rig.Until(() => channel is { Note: DewTexts.LevelNotKnown }, "manual at 0 %");
-            Assert.False(Assert.Single(In<Slider>(rig, channel)).IsEffectivelyEnabled);
-            Assert.Equal(DewTexts.NotKnown, channel.LevelText);
-            await Rig.Until(() => channel is { CanSetLevel: true, LevelText: "0 %", Note: "" }, "the level is 0 %");
+            Assert.Equal((0, DewTexts.NotKnown), (channel.Level, channel.LevelText));
             StepUp(rig, channel);
+            Assert.Equal("1 %", channel.LevelText);
             await Rig.Until(() => Changes(box).Length == 2, "one step up from 0");
             Assert.Equal([":66,1,1#", ":66,1,1,1#"], Changes(box));
         }
     }
 
     /// <summary>
-    /// The user is faster than the page: with <i>Manual</i> on its way, the readings do not tell the level yet. The old
-    /// one would switch the heater on (#511).
+    /// The user is faster than the page, which had the slider at 45 % (#511). An arrow key starts from 0, and a level
+    /// chosen on the old slider is not sent, whenever it was: before the box has restarted, before the page knows it,
+    /// and before the card shows <i>Off</i>.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("direct", 0)]
+    [InlineData("direct", 1)]
+    [InlineData("direct", 2)]
+    [InlineData("driver", 0)]
+    [InlineData("driver", 1)]
+    [InlineData("driver", 2)]
+    [InlineData("slow driver", 0)]
+    [InlineData("slow driver", 1)]
+    [InlineData("slow driver", 2)]
+    public async Task After_a_restart_no_level_from_before_is_shown_or_sent(string way, int movedAt)
+    {
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        box.Forgets = c => Volatile.Read(ref forgets) == 1 && c is not ":25#" and not ":32#";
+        Accept(box, ":66,1,1#", "D,1,1,1,0,0,64");
+        for (int level = 1; level <= 100; level++) box.Answers[":66,1,1," + level + "#"] = "OK";
+        Func<string, bool> before = box.Swallows;
+        box.Swallows = c =>
+        {
+            if (c == ":32#") Interlocked.Exchange(ref forgets, 0); // identified: from now on the box would take a level
+            if (way == "slow driver") Thread.Sleep(18);
+            return before(c);
+        };
+        (Rig rig, DewViewModel page) = await Open(box.Address, way == "direct" ? null : new FakeDriver(box.Address).Open);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" }, "the level and the settings");
+            BoxIdentity old = rig.Link.Snapshot!.Identity!;
+            if (movedAt == 1) channel.Level = 46;
+            box.Answers[":65#"] = "D,1,0,0,0,0,64";
+            Interlocked.Exchange(ref forgets, 1);
+            if (movedAt == 0) channel.Level = 46;
+            if (movedAt == 2)
+            {
+                // without await, so that the page cannot know it yet
+                Assert.True(SpinWait.SpinUntil(() => !ReferenceEquals(rig.Link.Snapshot!.Identity, old), Protocol.Tests.Waiting.LimitMs), "no restart");
+                channel.Level = 46;
+            }
+
+            await Rig.Until(() => channel is { IsOff: true, Level: 0 }, "off");
+            Assert.Equal(DewTexts.LevelDropped, channel.Problem);
+            Assert.Empty(Changes(box));
+            Click(rig, channel, DewTexts.Manual);
+            StepUp(rig, channel);
+            Assert.Equal((1, "1 %"), (channel.Level, channel.LevelText));
+            await Rig.Until(() => Changes(box).Length == 2, "one step up from 0");
+            Assert.Equal([":66,1,1#", ":66,1,1,1#"], Changes(box));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task While_the_level_is_not_known_exactly_the_chosen_one_is_sent()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,0,0,64"; // a pause, or 0 %
+        for (int level = 0; level <= 100; level++) Accept(box, DewCommands.Set(1, DewMode.Manual, level), "D,1,1,1," + level + ",580,64");
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel.Note == DewTexts.LevelNotKnown, "the note");
+            Slider slider = Assert.Single(In<Slider>(rig, channel));
+            Assert.Equal((0, "\u2013", true), (channel.Level, channel.LevelText, slider.IsEffectivelyEnabled));
+            Point At(double part) => slider.TranslatePoint(new(slider.Bounds.Width * part, slider.Bounds.Height / 2), rig.Window)!.Value;
+            rig.Window.MouseDown(At(0.02), MouseButton.Left);
+            rig.Window.MouseMove(At(0.3), RawInputModifiers.LeftMouseButton);
+            box.Answers[":65#"] = "D,1,1,1,45,580,64"; // the pause ends, and the level is known now
+            DateTimeOffset last = TimeOf(rig);
+            for (int i = 0; TimeOf(rig) == last || i < 5; i++) // the hand goes on until then
+            {
+                rig.Window.MouseMove(At(i % 2 == 0 ? 0.6 : 0.62), RawInputModifiers.LeftMouseButton);
+                await Task.Delay(50);
+            }
+
+            Assert.InRange(channel.Level, 50, 70);
+            rig.Window.MouseUp(At(0.6), MouseButton.Left);
+            double set = channel.Level;
+            await Rig.Until(() => channel.Applied == set + " %" && channel.Level == set, "the box has it");
+            Assert.All(Changes(box), c => Assert.InRange(int.Parse(c.TrimEnd('#').Split(',')[3]), 50, 70));
+        }
+    }
+
+    /// <summary>
+    /// The box is identified again then too, and nothing tells that it was no restart until the next reading. The slider
+    /// is at 0 so long. A step up in that time was meant from 45, so it is not sent.
     /// </summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public async Task Right_after_a_restart_the_slider_does_not_send_the_old_level(bool isThroughDriver, bool isMovedBefore)
-    {
-        int forgets = 0;
-        using ScriptedBox box = NewBox();
-        box.Answers[":65#"] = "D,1,1,1,45,580,64";
-        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
-        Accept(box, ":66,1,1#", "D,1,1,1,0,0,64");
-        for (int level = 1; level <= 100; level++) box.Answers[":66,1,1," + level + "#"] = "OK";
-        (Rig rig, DewViewModel page) = await Open(box.Address, isThroughDriver ? new FakeDriver(box.Address).Open : null);
-        await using (rig)
-        {
-            DewChannelViewModel channel = page.Channels[0];
-            await Rig.Until(() => channel is { Level: 45, Name: "Esprit dew", CanSetLevel: true }, "the level and the settings");
-            BoxIdentity before = rig.Link.Snapshot!.Identity!;
-            box.Answers[":65#"] = "D,1,0,0,0,0,64";
-            Interlocked.Exchange(ref forgets, 1);
-            if (isMovedBefore)
-            {
-                await Rig.Until(() => !ReferenceEquals(rig.Link.Snapshot!.Identity, before), "the restart, which the page does not know yet");
-                channel.Level = 46;
-            }
-
-            await Rig.Until(() => channel.IsOff, "off");
-            Click(rig, channel, DewTexts.Manual);
-            for (int i = 0; i < 20; i++)
-            {
-                StepUp(rig, channel);
-                await Task.Delay(50);
-            }
-
-            await Rig.Until(() => channel is { CanSetLevel: true, Level: 0, Applied: "0 %" }, "the level of the box");
-            Assert.Equal([":66,1,1#"], Changes(box));
-        }
-    }
-
-    /// <summary>The box is identified again then too, but the slider does not jump.</summary>
-    [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_missed_answer_does_not_move_the_slider(bool isThroughDriver)
+    public async Task After_a_missed_answer_the_slider_is_back_with_the_next_reading(bool isThroughDriver, bool isMoved)
     {
         int swallows = 0;
         using ScriptedBox box = NewBox();
@@ -409,16 +459,24 @@ public class DewTests
         await using (rig)
         {
             DewChannelViewModel channel = page.Channels[0];
-            await Rig.Until(() => channel.Level == 45, "the level");
-            var changed = new List<string?>();
-            channel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true }, "the level");
+            var shown = new List<double>();
+            channel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(DewChannelViewModel.Level)) return;
+                shown.Add(channel.Level);
+                if (isMoved && shown.Count == 1) Avalonia.Threading.Dispatcher.UIThread.Post(() => channel.Level = 1, Avalonia.Threading.DispatcherPriority.Send);
+            };
             BoxIdentity before = rig.Link.Snapshot!.Identity!;
             Interlocked.Exchange(ref swallows, 1);
             await Rig.Until(() => !ReferenceEquals(before, rig.Link.Snapshot!.Identity), "identified again");
             await NextReadings(rig, 3);
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
             Assert.True(rig.Shell.IsConnected);
-            Assert.Equal((45, ""), (channel.Level, channel.Note));
-            Assert.DoesNotContain(nameof(DewChannelViewModel.Level), changed);
+            Assert.Equal((45, "45 %", ""), (channel.Level, channel.LevelText, channel.Note));
+            Assert.Equal(isMoved ? [0, 1, 45] : [0, 45], shown);
+            Assert.Equal(isMoved ? DewTexts.LevelDropped : "", channel.Problem);
+            Assert.Empty(Changes(box));
         }
     }
 
@@ -928,7 +986,7 @@ public class DewTests
             await Rig.Until(() => page.Air[0].Value == "8.0 °C" && first.Probe == "6.5 °C", "the sensors");
 
             Click(rig, first, DewTexts.Manual);
-            await Rig.Until(() => first is { IsManual: true, CanSetLevel: true }, "manual, and the level is known");
+            await Rig.Until(() => first is { IsManual: true, CanHeat: true }, "manual");
             first.Level = 45;
             await Rig.Until(() => first is { Applied: "45 %", Current: "1.20 A", Level: 45 }, "the level");
             Click(rig, first, DewTexts.Automatic);
@@ -970,7 +1028,7 @@ public class DewTests
             DewChannelViewModel first = page.Channels[0];
             await Rig.Until(() => first.CanHeat, "12 V");
             Click(rig, first, DewTexts.Manual);
-            await Rig.Until(() => first is { IsManual: true, CanSetLevel: true }, "manual, and the level is known");
+            await Rig.Until(() => first is { IsManual: true, CanHeat: true }, "manual");
             first.Level = 45;
             await Rig.Until(() => first.Applied == "45 %", "the level");
             simulator.Tell("hold");
@@ -1012,7 +1070,7 @@ public class DewTests
         {
             await Rig.Until(() => First().CanHeat, "12 V");
             Click(rig, First(), DewTexts.Manual);
-            await Rig.Until(() => First() is { IsManual: true, CanSetLevel: true }, "manual, and the level is known");
+            await Rig.Until(() => First() is { IsManual: true, CanHeat: true }, "manual");
             First().Level = 45;
             await Rig.Until(() => First().Applied == "45 %", "the level");
 

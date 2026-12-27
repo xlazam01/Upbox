@@ -29,7 +29,8 @@ public static class DewTexts
     public const string NoPower = "No 12 V. The channel stays off without it.";
     public const string WaitsForPower = "No 12 V. The channel heats again when it is back.";
     public const string LastLevel = "The box applies 0 % now. The slider shows the last manual level that is known.";
-    public const string LevelNotKnown = "The box applies 0 % now. The slider works as soon as the manual level of the box is known, after about 5 s.";
+    public const string LevelNotKnown = "The box applies 0 % now. The slider starts at 0 until the manual level of the box is known.";
+    public const string LevelDropped = "The level was not set, because the box may have restarted. Choose it again.";
     public const string NoProbe = "The Dew Probe gives no reading, so the box sets the level from air temperature and dew point.";
     public const string SafeModeAutomatic = "In safe mode the box does not follow the dew point. It heats with at most 30 %.";
     public const string SafeModeManual = "In safe mode the level can be lowered, but not raised.";

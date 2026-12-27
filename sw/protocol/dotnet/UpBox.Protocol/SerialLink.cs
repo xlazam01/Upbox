@@ -114,12 +114,18 @@ internal static class PortWait
     /// </summary>
     internal static bool ForData(Func<int> available, int timeoutMs)
     {
-        const int withoutSleepMs = 5;
         var waited = Stopwatch.StartNew();
+        return ForData(available, timeoutMs, () => waited.ElapsedMilliseconds, () => Thread.Sleep(2));
+    }
+
+    internal static bool ForData(Func<int> available, int timeoutMs, Func<long> elapsedMs, Action sleep)
+    {
+        const int withoutSleepMs = 5;
         while (available() == 0)
         {
-            if (waited.ElapsedMilliseconds >= timeoutMs) return false;
-            if (waited.ElapsedMilliseconds >= withoutSleepMs) Thread.Sleep(2);
+            long now = elapsedMs();
+            if (now >= timeoutMs) return false;
+            if (now >= withoutSleepMs) sleep();
             else if (!Thread.Yield()) Thread.SpinWait(20);
         }
 
