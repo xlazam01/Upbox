@@ -174,6 +174,62 @@ void test_a_silent_servo_is_a_fault() {
   EXPECT_TEST(Test::kDone, r);
 }
 
+// After the third unanswered packet only `:86#` or a restart allows new tries, a loss of 12 V does not (FW-43).
+void test_a_loss_of_12_v_does_not_end_the_fault_of_the_servo() {
+  Rig r;
+  r.servo.there = false;
+  r.ping(1000);
+  r.until(Test::kSilent, 5000);
+  r.powered = false;
+  r.run(3000);
+  r.powered = r.servo.there = true;
+  r.run(3000);
+  TEST_ASSERT_TRUE(r.panel.servo_faulty());
+  EXPECT_ERROR(Error::kLatchedFault, r.ping(1));
+  r.run(5000);
+  TEST_ASSERT_EQUAL_size_t(3, r.servo.sent.size());
+  r.panel.clear();
+  EXPECT_ERROR(Error::kNone, r.ping(1));
+  r.until(Test::kDone, 3000);
+  EXPECT_TEST(Test::kDone, r);
+}
+
+// Before the third one it gives three new tries.
+void test_a_loss_of_12_v_ends_the_count_before_the_fault() {
+  Rig r;
+  r.servo.there = false;
+  r.ping(1000);
+  while (r.servo.sent.size() < 2) r.step();
+  r.run(20);
+  r.powered = false;
+  r.run(3000);
+  r.powered = true;
+  r.run(1000);
+  expect_no_fault(r);
+  EXPECT_ERROR(Error::kNone, r.ping(1));
+  r.until(Test::kSilent, 5000);
+  TEST_ASSERT_EQUAL_INT32(3, r.panel.read().sent);
+}
+
+// `fp.fitted` 0 and 1 and a new test in one packet, right after a ping went out: its answer is none for the new test.
+void test_an_answer_counts_only_for_its_own_test() {
+  for (const std::int32_t pings : {1, 5}) {
+    Rig r;
+    r.ping(1000);
+    while (r.servo.sent.size() < 7) r.step();
+    r.panel.stop();
+    EXPECT_ERROR(Error::kNone, r.ping(pings));
+    for (int ms = 0; ms < 3000; ++ms) {
+      r.step();
+      TEST_ASSERT_LESS_OR_EQUAL_INT32(r.panel.read().sent, r.panel.read().answered);
+    }
+    EXPECT_TEST(Test::kDone, r);
+    TEST_ASSERT_EQUAL_INT32(pings, r.panel.read().sent);
+    TEST_ASSERT_EQUAL_size_t(static_cast<std::size_t>(7 + pings), r.servo.sent.size());
+    expect_no_fault(r);
+  }
+}
+
 // Whatever a Host sends in every millisecond, with the light keeping the supply on: no more than three packets per second.
 void test_a_host_in_a_loop_does_not_get_around_the_limit() {
   for (int way = 0; way < 4; ++way) {
@@ -397,6 +453,29 @@ void test_an_expander_that_does_not_answer() {
   expect_no_fault(r);
 }
 
+// The supply never comes on, so its 8 s never begin: the test ends 8 s after its command.
+void test_an_expander_that_never_answers_ends_the_test() {
+  Rig r;
+  r.supply.answers = false;
+  r.ping(1);
+  r.run(7000);
+  r.panel.stop();  // in one packet with a new test, which has its own 8 s
+  EXPECT_ERROR(Error::kNone, r.ping(1));
+  r.run(7990);
+  EXPECT_TEST(Test::kRunning, r);
+  r.run(20);
+  EXPECT_TEST(Test::kBroken, r);
+  TEST_ASSERT_EQUAL_INT32(0, r.panel.read().sent);
+  expect_no_fault(r);
+  EXPECT_ERROR(Error::kNone, r.ping(3));
+  r.run(7900);
+  r.supply.answers = true;  // late, but the 8 s with supply begin now
+  r.until(Test::kDone, 3000);
+  EXPECT_TEST(Test::kDone, r);
+  r.run(200);
+  TEST_ASSERT_FALSE(r.supply.on);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_nothing_starts_by_itself);
@@ -405,6 +484,9 @@ int main() {
   RUN_TEST(test_lost_answers_are_counted);
   RUN_TEST(test_bad_commands);
   RUN_TEST(test_a_silent_servo_is_a_fault);
+  RUN_TEST(test_a_loss_of_12_v_does_not_end_the_fault_of_the_servo);
+  RUN_TEST(test_a_loss_of_12_v_ends_the_count_before_the_fault);
+  RUN_TEST(test_an_answer_counts_only_for_its_own_test);
   RUN_TEST(test_a_host_in_a_loop_does_not_get_around_the_limit);
   RUN_TEST(test_an_error_of_the_servo_is_a_fault);
   RUN_TEST(test_the_supply_without_a_cover);
@@ -417,5 +499,6 @@ int main() {
   RUN_TEST(test_a_shorted_panel_leaves_the_servo_alone);
   RUN_TEST(test_the_light_and_the_servo_do_not_switch_each_other);
   RUN_TEST(test_an_expander_that_does_not_answer);
+  RUN_TEST(test_an_expander_that_never_answers_ends_the_test);
   return UNITY_END();
 }

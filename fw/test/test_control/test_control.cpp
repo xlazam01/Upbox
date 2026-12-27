@@ -1819,7 +1819,11 @@ void test_the_servo_over_the_protocol() {
   run_servo(r, 2000);
   TEST_ASSERT_EQUAL_HEX8(7, r.servo.sent.back()[2]);
   ASK(r, ":87#:33#", "V,3,3,0,0#S,1,0,41,20000#");
-  ASK(r, ":87,1#:86#:33#", "ERR,21#OK#S,1,0,41,0#");
+  r.board.power = false;
+  run_servo(r, 2000);
+  r.board.power = true;
+  run_servo(r, 2000);
+  ASK(r, ":87,1#:86#:33#", "ERR,21#OK#S,1,0,41,0#");  // the loss of 12 V has not ended it
   r.servo.id = 7;
   r.servo.status = 0x21;
   ASK(r, ":87,1#", "OK#");
@@ -1829,6 +1833,16 @@ void test_the_servo_over_the_protocol() {
   run_servo(r, 1500);
   ASK(r, ":52,fp.fitted,0#:52,fp.fitted,1#", "OK#OK#");  // in one packet
   TEST_ASSERT_EQUAL_STRING("V,4,", r.ask(":87#").substr(0, 4).c_str());
+  r.servo.status = 0;
+  ASK(r, ":86#:87,1000#", "OK#OK#");
+  run_servo(r, 1500);
+  const std::size_t sent = r.servo.sent.size();
+  for (int ms = 0; ms < 100 && r.servo.sent.size() == sent; ++ms) run_servo(r, 1);  // a ping has just gone out
+  ASK(r, ":52,fp.fitted,0#:52,fp.fitted,1#:87,1#", "OK#OK#OK#");
+  run_servo(r, 1);
+  ASK(r, ":87#", "V,1,0,0,0#");
+  run_servo(r, 2000);
+  ASK(r, ":87#", "V,2,1,1,0#");
   r.board.power = false;
   ASK(r, ":87,1#", "ERR,19#");
 }

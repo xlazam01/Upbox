@@ -447,6 +447,9 @@ def test_a_servo_that_does_not_answer(start, line):  # FW-43
             assert box.ask(":87,1#") == "ERR,21"
             sim.wait(10)
             assert servo(box)[:3] == ["3", "3", "0"]
+            sim.act("12v 0", "wait 2000", "12v 12000")
+            sim.wait(2)
+            assert box.ask(":87,1#") == "ERR,21"  # only `:86#` or a restart allows new tries
             box.do(":86#")
         sim.act("servo ok")
         box.do(":87,5#")

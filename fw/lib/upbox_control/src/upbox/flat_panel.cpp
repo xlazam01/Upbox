@@ -11,6 +11,8 @@ bool FlatPanel::powered_after(std::uint32_t event_ms) const {
 
 void FlatPanel::regulate(std::uint32_t now_ms, bool powered) {
   if (!powered || !on_) off_ms_ = now_ms;
+  if (new_) asked_ms_ = now_ms;
+  new_ = false;
   if (!powered) {  // no verdict on what was silent or signalled, and no fault
     if (doubt_) light_.block(false);
     doubt_ = false;
@@ -27,7 +29,8 @@ void FlatPanel::regulate(std::uint32_t now_ms, bool powered) {
     known_ = true;
     status_ = bus_.status();
     if (status_ != 0) error_ = true;
-    if (running() && ++answered_ == wanted_) test_ = Test::kDone;
+    // The answer to the last packet of a test that was stopped can come during the next one, before its first packet.
+    if (running() && answered_ < sent_ && ++answered_ == wanted_) test_ = Test::kDone;
   }
   if (bus_.stopped() && !silent_ && powered_after(bus_.sent_ms())) {
     silent_ = true;
@@ -35,7 +38,7 @@ void FlatPanel::regulate(std::uint32_t now_ms, bool powered) {
   }
   if (!running()) return;
   if (settings_.value(Key::fp_fitted) == 0 || light_.grounded()) return stop();
-  if (now_ms - off_ms_ >= kMostMs) return stop();
+  if (now_ms - (on_ ? off_ms_ : asked_ms_) >= kMostMs) return stop();
   if (now_ms - off_ms_ < kStartMs) return;
   if (bus_.ping(now_ms, static_cast<std::uint8_t>(settings_.value(Key::fp_servo_id)))) ++sent_;
 }
@@ -89,6 +92,7 @@ protocol::Error FlatPanel::test(std::int32_t pings, bool powered) {
   if (running()) return protocol::Error::kBusy;
   if (supply_fault_ || doubt_ || servo_faulty() || light_.grounded()) return protocol::Error::kLatchedFault;
   test_ = Test::kRunning;
+  new_ = true;
   wanted_ = pings;
   sent_ = answered_ = 0;
   return protocol::Error::kNone;

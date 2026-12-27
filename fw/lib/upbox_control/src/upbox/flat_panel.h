@@ -64,7 +64,8 @@ class FlatPanel {
   // The servo has its supply so long before the first packet. Assumed: its start was never measured (#354).
   static constexpr std::uint32_t kStartMs = 1000;
   // A test ends after so long with supply: LED- on ground does not show while the light is off, and would light the LEDs
-  // past the sink. 1000 pings take 6 to 7 s, but a servo that answers one packet in three would take minutes.
+  // past the sink. 1000 pings take 6 to 7 s, but a servo that answers one packet in three would take minutes. It also
+  // ends when the supply did not come on so long after the command: the I/O expander does not answer.
   static constexpr std::uint32_t kMostMs = 8000;
   // The eFuse signals a fault for 110 ms or longer, then tries again by itself. Also a reverse current, while the
   // capacitors behind it are fuller than 12 V: that is over between two reads.
@@ -96,6 +97,8 @@ class FlatPanel {
   std::uint32_t doubt_ms_ = 0;
 
   Test test_ = Test::kNone;
+  bool new_ = false;            // regulate() has not seen this test yet
+  std::uint32_t asked_ms_ = 0;  // it began then
   std::int32_t wanted_ = 0, sent_ = 0, answered_ = 0;
   bool known_ = false;
   std::uint8_t status_ = 0;
