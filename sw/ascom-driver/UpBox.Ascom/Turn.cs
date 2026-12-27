@@ -12,6 +12,12 @@ internal sealed class Turn
     private readonly Queue<TaskCompletionSource<bool>> waiting = new(); // also the lock
     private bool isTaken;
 
+    /// <summary>For tests.</summary>
+    internal int Waiting
+    {
+        get { lock (waiting) return waiting.Count; }
+    }
+
     /// <summary>The place in the queue is taken before it returns.</summary>
     public Task WaitAsync()
     {
