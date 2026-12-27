@@ -97,10 +97,10 @@ void DewChannels::judge(int channel, std::int32_t uv) {
   c.sum += uv;
   c.next = c.next + 1 == kMean ? 0 : c.next + 1;
 
-  const std::int32_t gain = settings_.value(kGain[channel - 1]);
-  const std::int32_t trip_ma = settings_.value(kTrip[channel - 1]);
-  c.fast_ms = overload(uv, gain, trip_ma, 15) ? c.fast_ms + 1 : 0;
-  c.slow_ms = overload(c.sum / c.count, gain, trip_ma, 11) ? c.slow_ms + 1 : 0;
+  c.limits.follow(settings_.value(kGain[channel - 1]), settings_.value(kTrip[channel - 1]));
+  c.fast_ms = uv > c.limits.limit() ? c.fast_ms + 1 : 0;
+  // sum / count > limit, without the division. At most 8.4e5 (6 A) * 44 = 3.7e7.
+  c.slow_ms = c.sum >= (c.limits.other() + 1) * c.count ? c.slow_ms + 1 : 0;
   if (c.fast_ms >= kFastMs || c.slow_ms >= kSlowMs) latch(channel, overcurrent_);
 }
 

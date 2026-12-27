@@ -27,7 +27,8 @@ bool filled();
 // The supply of the MCU over the same time, in mV: VREF+, which hangs on VDDA through a ferrite. False until filled().
 bool read_supply_mv(std::int32_t& mv);
 
-// As read_uv(), over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent.
+// As read_uv(), over the newest complete scans only, about 1 ms. For the interrupt that judges overcurrent only: the first
+// call in a millisecond takes the scans, and every other call in it uses the same ones.
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv);
 
 // The highest single sample of those scans: the current pulse of a short can be shorter than one scan.
