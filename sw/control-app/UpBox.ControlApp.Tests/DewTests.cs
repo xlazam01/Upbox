@@ -365,9 +365,10 @@ public class DewTests
     [InlineData("slow driver", 0)]
     [InlineData("slow driver", 1)]
     [InlineData("slow driver", 2)]
+    [InlineData("driver that shows the restart before it answers", 1)]
     public async Task After_a_restart_no_level_from_before_is_shown_or_sent(string way, int movedAt)
     {
-        int forgets = 0;
+        int forgets = 0, holds = 0;
         using ScriptedBox box = NewBox();
         box.Answers[":65#"] = "D,1,1,1,45,580,64";
         box.Forgets = c => Volatile.Read(ref forgets) == 1 && c is not ":25#" and not ":32#";
@@ -376,7 +377,14 @@ public class DewTests
         Func<string, bool> before = box.Swallows;
         box.Swallows = c =>
         {
-            if (c == ":32#") Interlocked.Exchange(ref forgets, 0); // identified: from now on the box would take a level
+            if (c == ":32#" && Volatile.Read(ref forgets) == 1)
+            {
+                box.Answers[":65#"] = "D,1,0,0,0,0,64";
+                Interlocked.Exchange(ref forgets, 0); // identified: from now on the box would take a level
+                Interlocked.Exchange(ref holds, 1);
+            }
+
+            if (way.StartsWith("driver that") && c == ":65#" && Interlocked.Exchange(ref holds, 0) == 1) Thread.Sleep(1500);
             if (way == "slow driver") Thread.Sleep(18);
             return before(c);
         };
@@ -387,7 +395,6 @@ public class DewTests
             await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" }, "the level and the settings");
             BoxIdentity old = rig.Link.Snapshot!.Identity!;
             if (movedAt == 1) channel.Level = 46;
-            box.Answers[":65#"] = "D,1,0,0,0,0,64";
             Interlocked.Exchange(ref forgets, 1);
             if (movedAt == 0) channel.Level = 46;
             if (movedAt == 2)
@@ -397,8 +404,10 @@ public class DewTests
                 channel.Level = 46;
             }
 
-            await Rig.Until(() => channel is { IsOff: true, Level: 0 }, "off");
-            Assert.Equal(DewTexts.LevelDropped, channel.Problem);
+            await Rig.Until(() => channel.Level == 0, "the slider goes back");
+            Assert.Equal(DewTexts.LevelDropped, channel.Problem); // at once
+            await Rig.Until(() => channel.IsOff, "off");
+            Assert.Equal((0, DewTexts.LevelDropped), (channel.Level, channel.Problem));
             Assert.Empty(Changes(box));
             Click(rig, channel, DewTexts.Manual);
             StepUp(rig, channel);
@@ -461,6 +470,29 @@ public class DewTests
             await Rig.Until(() => channel is { Level: 45, HasLevel: true, CanHeat: true }, "the level of the box");
             await Task.Delay(2 * DewChannelViewModel.RestsAfter);
             Assert.Equal(DewTexts.LevelDropped, channel.Problem); // it stays until the next command
+            Assert.Empty(Changes(box));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_level_chosen_just_before_the_box_falls_silent_is_not_dropped_without_a_word()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true }, "the level");
+            box.Swallows = _ => true;
+            for (int i = 0; channel.CanHeat; i++) // the hand does not rest until then
+            {
+                Assert.True(i < Protocol.Tests.Waiting.LimitMs / 20, "the readings stay current");
+                channel.Level = 46 + i % 2;
+                await Task.Delay(20);
+            }
+
+            await Rig.Until(() => channel.Problem == DewTexts.LevelDropped, "the reason");
             Assert.Empty(Changes(box));
         }
     }

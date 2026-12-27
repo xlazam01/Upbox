@@ -37,6 +37,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private int onTheWay; // commands
     private int wishes; // counts the modes and levels that the user has chosen; only the latest level goes out
     private bool isLevelOnTheWay;
+    private bool isAsking; // before a level goes out
     private bool isInDoubt; // identified again in the manual mode, and nothing shows yet whether that was a restart
     private readonly ManualLevel manual = new();
     private CommandResult? failed; // what Problem tells
@@ -153,8 +154,8 @@ public sealed partial class DewChannelViewModel : ObservableObject
             HighestLevel = max;
             if (manual.Meet(around.Box, time)) // also while a command is on its way
             {
-                (isInDoubt, isLevelOnTheWay) = (wasManual && chosen == null, false);
                 DropLevel(); // it was chosen on a slider that showed the level from before
+                (isInDoubt, isLevelOnTheWay, isAsking) = (wasManual && chosen == null, false, false);
             }
 
             if (!isSettled) manual.Interrupt();
@@ -223,7 +224,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
     {
         rest.Stop(); // a level that waits would bring the manual mode back
         wishes++;
-        (isInDoubt, isLevelOnTheWay) = (false, false);
+        (isInDoubt, isLevelOnTheWay, isAsking) = (false, false, false);
         if (Mode == mode && mode != DewMode.Off) return Task.CompletedTask; // Off goes out in any case: to be sure costs nothing
         Mode = chosen = mode;
         return SendAsync(DewCommands.Set(number, mode));
@@ -240,7 +241,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
     /// <summary>The user is told, because the slider goes back.</summary>
     private void DropLevel()
     {
-        if (!rest.IsEnabled) return;
+        if (!rest.IsEnabled && !isAsking) return;
         rest.Stop();
         (failed, Problem) = (null, DewTexts.LevelDropped);
     }
@@ -250,6 +251,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         // The clock goes on: if in doubt, until the next reading decides, within about a second. And one level after the
         // other, so that they do not pile up in front of a slow driver.
         if ((isInDoubt || isLevelOnTheWay) && CanHeat) return;
+        if (!CanSwitchOff) DropLevel(); // nothing current from the box
         rest.Stop();
         if (CanHeat && Mode == DewMode.Manual) _ = SendLevelAsync((int)Math.Round(Level));
     }
@@ -266,11 +268,12 @@ public sealed partial class DewChannelViewModel : ObservableObject
         bool IsSame() => manual.IsOf(box) && ReferenceEquals(session.Snapshot.Identity, box);
         Problem = "";
         onTheWay++;
-        isLevelOnTheWay = true;
+        isLevelOnTheWay = isAsking = true;
         try
         {
             CommandResult answer = await session.ExecuteAsync(Polls.DewChannels.Command);
             if (connection.Session != session || wish != wishes) return;
+            isAsking = false;
             if (!answer.IsDone || !IsSame())
             {
                 Problem = DewTexts.LevelDropped;
@@ -285,7 +288,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         finally
         {
             onTheWay--;
-            if (wish == wishes) isLevelOnTheWay = false;
+            if (wish == wishes) isLevelOnTheWay = isAsking = false;
             refresh();
         }
     }
