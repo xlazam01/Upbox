@@ -163,11 +163,14 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   // load.
   if (!powered && reading <= level && !c.recent.above(gain, level)) c.since_ms = now_ms;
   const bool inrush = now_ms - c.since_ms < static_cast<std::uint32_t>(settings_.value(kInrush[output - 1]));
-  // Raised above the load, to keep it on. For a load that is still above the level the 2 s go on, or a Host that changes
-  // the setting all the time would keep it on.
+  // Raised above the load, to keep it on. If the load is still above the level, the 2 s go on, and the balance grows with
+  // its limit: else the next pause of a pulsed overload would use it up. A pulsed one whose mean over 44 ms is just below
+  // the new level now gets new 2 s, so a Host that raises the level again and again can keep it on.
   if ((level > c.level || gain < c.gain) && !c.recent.above(gain, level)) {
     c.balance = 0;
     c.empty_ms = now_ms;
+  } else if (level > c.level && c.balance != 0) {
+    c.balance = raised_balance(c.balance, c.level, level);
   }
   c.level = level;
   c.gain = gain;

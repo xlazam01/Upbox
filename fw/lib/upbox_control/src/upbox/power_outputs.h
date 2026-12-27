@@ -53,6 +53,14 @@ constexpr std::int32_t slow_level(std::int32_t trip_ma) {
   return static_cast<std::int32_t>(static_cast<std::uint32_t>(trip_ma) * 111487U >> 8);
 }
 
+// A balance after the level went up from `from` to `to`: the same part of its limit, 44 ms of the level. Rounded up to
+// 1/32 ms of the level, so that nothing above 0 becomes 0. In 32 bits, unsigned: 1.15e8 * 32 = 3.7e9, and 44 * 32 * 2.6e6 =
+// 3.7e9.
+constexpr std::int32_t raised_balance(std::int32_t balance, std::int32_t from, std::int32_t to) {
+  const std::uint32_t old = static_cast<std::uint32_t>(from);
+  return static_cast<std::int32_t>(((static_cast<std::uint32_t>(balance) << 5) + old - 1) / old * static_cast<std::uint32_t>(to) >> 5);
+}
+
 class PowerOutputs {
  public:
   static constexpr int kCount = 3;  // 1 is the Host Output; 4 is on the Extension Module

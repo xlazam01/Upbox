@@ -148,6 +148,23 @@ void test_pulses_against_the_rule() {
   TEST_ASSERT_LESS_OR_EQUAL_UINT32(3900, latest[1]);
 }
 
+// Pulses that stay above every level that is set: a pause right after a raise does not use the balance up. The table of the
+// second review of #512; `main` before #457 trips all three.
+void test_a_raised_level_does_not_hide_a_pulsed_overload() {
+  const struct { int on, off, first, first_ms, second, second_ms; } rows[] = {
+      {7, 36, 1684, 997, 2225, 882}, {9, 29, 2921, 37, 1512, 30}, {8, 36, 1791, 228, 2726, 325}};
+  for (const auto& row : rows) {
+    Output o;
+    std::uint32_t ms = 0;
+    for (bool off = false; !off && ms < 9000; ++ms) {
+      const int t = static_cast<int>(ms) % (row.first_ms + row.second_ms);
+      o.settings.set_value(Key::po_2_trip_ma, t < row.first_ms ? row.first : row.second);
+      off = o.trips(static_cast<int>(ms) % (row.on + row.off) < row.on ? uv_of(18500) : 0);
+    }
+    TEST_ASSERT_UINT32_WITHIN(100, 2000, ms);
+  }
+}
+
 // Readings of a steady load. On the prototype, at 1 A, the means over 1 ms scatter by 2.2 mA (standard deviation, #455).
 struct Noise {
   std::uint32_t state;
@@ -211,11 +228,29 @@ void test_the_level_in_32_bits() {
   TEST_ASSERT_EQUAL_INT32(2612976, slow_level(6000));
 }
 
+// Without a rest that is lost, and close to the same part of the limit.
+void test_a_raised_balance_in_32_bits() {
+  for (std::int32_t from = 200; from <= 6000; from += 29) {
+    for (std::int32_t to = from + 1; to <= 6000; to += 97) {
+      const std::int32_t a = slow_level(from), b = slow_level(to);
+      TEST_ASSERT_EQUAL_INT32(44 * b, raised_balance(44 * a, a, b));
+      TEST_ASSERT_GREATER_THAN_INT32(0, raised_balance(1, a, b));
+      for (std::int32_t part = 1; part < 44; part += 7) {
+        const std::int32_t balance = part * a + a / 3;
+        const std::int64_t exact = std::int64_t{balance} * b / a;
+        TEST_ASSERT_INT32_WITHIN(b / 32 + 1, static_cast<std::int32_t>(exact), raised_balance(balance, a, b));
+      }
+    }
+  }
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_pulses_against_the_rule);
+  RUN_TEST(test_a_raised_level_does_not_hide_a_pulsed_overload);
   RUN_TEST(test_noise_around_the_level);
   RUN_TEST(test_a_few_steps_beside_the_level);
   RUN_TEST(test_the_level_in_32_bits);
+  RUN_TEST(test_a_raised_balance_in_32_bits);
   return UNITY_END();
 }
