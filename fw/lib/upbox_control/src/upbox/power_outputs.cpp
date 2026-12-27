@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "upbox/power_outputs.h"
 
+#include <algorithm>
+
 namespace upbox {
 
 namespace {
@@ -50,7 +52,7 @@ void PowerOutputs::tick(std::uint32_t now_ms, bool powered) {
   if (!started_) return;
   now_ms_ = now_ms;
   if (!ticked_) {  // every time from before the start counts from here
-    for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
+    for (Channel& c : channels_) c.since_ms = c.on_ms = c.below_fast = c.empty_ms = now_ms;
     ticked_ = true;
   }
   judge_losses(now_ms, powered);
@@ -147,26 +149,49 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   Channel& c = channels_[output - 1];
   if (now_ms - c.on_ms < kBlankMs) return;
   std::int32_t uv;
-  if (!port_.sense_now_uv(output, uv)) uv = 0;  // not measured: only the switch itself protects
+  const bool measured = port_.sense_now_uv(output, uv);
+  if (!measured) uv = 0;  // only the switch itself protects
   if (uv >= kFaultUv) return latch(output, switch_fault_, now_ms);
 
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
-  // The mean also takes the readings of the inrush time. They are gone from it long before the stage could trip.
-  const bool slow = overload(c.mean.add(uv), gain, trip_ma, 11);
-  // A load that is on already starts when 12 V comes, which the box notices only later.
-  if (!powered && !slow && !overload(uv, gain, trip_ma, 11)) c.since_ms = now_ms;
+  const std::int32_t reading = slow_reading(uv, gain);
+  const std::int32_t level = slow_level(trip_ma);
+  c.recent.add(uv);
+  // A load that is on already starts when 12 V comes, which the box notices only later. Not a question of the balance:
+  // what is left in it would take the inrush time from a healthy load after a short loss. A pulsed overload is no new
+  // load.
+  if (!powered && reading <= level && !c.recent.above(gain, level)) c.since_ms = now_ms;
   const bool inrush = now_ms - c.since_ms < static_cast<std::uint32_t>(settings_.value(kInrush[output - 1]));
-  if (inrush || !slow) c.below_slow = now_ms;
+  // Raised above the load, to keep it on. If the load is still above the level, the 2 s go on, and the balance grows with
+  // its limit: else the next pause of a pulsed overload would use it up. A pulsed one whose mean over 44 ms is just below
+  // the new level now gets new 2 s, so a Host that raises the level again and again can keep it on.
+  if ((level > c.level || gain < c.gain) && !c.recent.above(gain, level)) {
+    c.balance = 0;
+    c.empty_ms = now_ms;
+  } else if (level > c.level && c.balance != 0) {
+    c.balance = raised_balance(c.balance, c.level, level);
+  }
+  c.level = level;
+  c.gain = gain;
+  if (inrush) {
+    c.balance = 0;
+  } else if (measured) {
+    c.balance = std::clamp<std::int32_t>(c.balance + reading - level, 0, kPauseMs * level);
+  } else {
+    ++c.empty_ms;  // the balance stays, and this millisecond does not count
+  }
+  if (c.balance == 0) c.empty_ms = now_ms;
   if (inrush || !overload(uv, gain, trip_ma, 15)) c.below_fast = now_ms;
-  if (now_ms - c.below_fast >= kFastMs || now_ms - c.below_slow >= kSlowMs) latch(output, overcurrent_, now_ms);
+  if (now_ms - c.below_fast >= kFastMs || now_ms - c.empty_ms >= kSlowMs) latch(output, overcurrent_, now_ms);
 }
 
 void PowerOutputs::switch_on(int output, std::uint32_t now_ms) {
   on_ |= bit(output);
   Channel& c = channels_[output - 1];
-  c.since_ms = c.on_ms = c.below_fast = c.below_slow = now_ms;
-  c.mean.clear();
+  c.since_ms = c.on_ms = c.below_fast = c.empty_ms = now_ms;
+  c.balance = 0;
+  c.recent.clear();
   forget_losses(c);
 }
 
