@@ -539,13 +539,56 @@ void test_the_balance_follows_a_new_level() {
   s.run(100);  // gone after 23 ms
   s.ask(":52,po.2.trip_ma,1000#");
   TEST_ASSERT_UINT32_WITHIN(5, 2000, s.off_after(2, 9000));
-  // The gain: 3.2 A is 3.52 A with 1100.
+  // The gain: 3.2 A is 3.52 A with 1100. A higher one gives the overload no new 2 s.
   FakeEeprom g;
   Loaded t(g);
   t.load(2, 3200);
   TEST_ASSERT_EQUAL_UINT32(5000, t.off_after(2, 5000));
   t.ask(":52,cal.po.2,1100#");
   TEST_ASSERT_UINT32_WITHIN(5, 2000, t.off_after(2, 9000));
+}
+
+// The user raises the limit above the load to keep the output on (review of #512).
+void test_a_level_raised_above_the_load_starts_the_slow_stage_again() {
+  for (std::int32_t ma : {2800, 3000, 3290}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,po.2.trip_ma,2500#");  // 2.75 A
+    r.load(2, ma);
+    r.run(1900);
+    r.ask(":52,po.2.trip_ma,3000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
+  }
+  {  // a lower gain does the same: 3.2 A was 3.52 A with 1100
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,cal.po.2,1100#");
+    r.load(2, 3200);
+    r.run(1990);
+    r.ask(":52,cal.po.2,1000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
+  }
+  {  // in the middle of a pulse, with a mean below the new level: the 2 s start again
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,po.2.trip_ma,2000#");
+    TEST_ASSERT_EQUAL_UINT32(1903, pulses_until_off(r, 5000, 5, 5, 1903));
+    r.ask(":52,po.2.trip_ma,3000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, pulses_until_off(r, 5000, 5, 5, 20000));
+  }
+  {  // still an overload: no new 2 s, however often it is raised
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 3400);
+    std::uint32_t ms = 0;
+    while (ms < 9000 && (r.switches.on & 2) != 0) {
+      const std::uint32_t before = r.now;
+      r.ask((":52,po.2.trip_ma," + std::to_string(ms / 100 % 2 == 0 ? 2999 : 3000) + "#").c_str());
+      r.run(100 - (r.now - before));
+      ms += 100;
+    }
+    TEST_ASSERT_EQUAL_UINT32(2000, ms);
+  }
 }
 
 // A reading that is missing adds nothing and takes nothing, and its millisecond is not part of the 2 s.
@@ -2148,6 +2191,7 @@ int main() {
   RUN_TEST(test_a_pulsed_overload_trips_without_12_v);
   RUN_TEST(test_a_pulsed_overload_after_the_inrush_time_without_12_v);
   RUN_TEST(test_the_balance_follows_a_new_level);
+  RUN_TEST(test_a_level_raised_above_the_load_starts_the_slow_stage_again);
   RUN_TEST(test_missing_readings_stop_the_time_of_the_slow_stage);
   RUN_TEST(test_a_dropout_leaves_the_slow_stage_alone);
   RUN_TEST(test_every_return_of_12_v_brings_a_new_inrush_time);

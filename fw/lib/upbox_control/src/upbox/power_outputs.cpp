@@ -157,12 +157,20 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
   const std::int32_t reading = slow_reading(uv, gain);
   const std::int32_t level = slow_level(trip_ma);
-  c.recent.add(reading);
+  c.recent.add(uv);
   // A load that is on already starts when 12 V comes, which the box notices only later. Not a question of the balance:
   // what is left in it would take the inrush time from a healthy load after a short loss. A pulsed overload is no new
   // load.
-  if (!powered && reading <= level && !c.recent.above(level)) c.since_ms = now_ms;
+  if (!powered && reading <= level && !c.recent.above(gain, level)) c.since_ms = now_ms;
   const bool inrush = now_ms - c.since_ms < static_cast<std::uint32_t>(settings_.value(kInrush[output - 1]));
+  // Raised above the load, to keep it on. For a load that is still above the level the 2 s go on, or a Host that changes
+  // the setting all the time would keep it on.
+  if ((level > c.level || gain < c.gain) && !c.recent.above(gain, level)) {
+    c.balance = 0;
+    c.empty_ms = now_ms;
+  }
+  c.level = level;
+  c.gain = gain;
   if (inrush) {
     c.balance = 0;
   } else if (measured) {

@@ -98,22 +98,24 @@ class PowerOutputs {
   // highest trip level, at 0.95 V.
   static constexpr std::int32_t kFaultUv = 2000000;
 
-  // Whether the mean of the last kPauseMs readings, or of all since clear(), is above a level. In the units of
-  // slow_reading(), so the sum stays below 44 * 9.4e6 = 4.2e8.
+  // Whether the mean of the last kPauseMs readings in uV, or of all since clear(), is above slow_level(). The sum stays
+  // below 8.8e7. The products stay below 2.75e6 * 1200 = 3.3e9 and 44 * 2.6e6 * 8 = 9.2e8.
   class Recent {
    public:
     void clear() { sum_ = count_ = next_ = 0; }
-    void add(std::int32_t reading) {
+    void add(std::int32_t uv) {
       if (count_ < kPauseMs) {
         ++count_;
       } else {
         sum_ -= readings_[next_];
       }
-      readings_[next_] = reading;
-      sum_ += reading;
+      readings_[next_] = uv;
+      sum_ += uv;
       next_ = next_ + 1 == kPauseMs ? 0 : next_ + 1;
     }
-    bool above(std::int32_t level) const { return sum_ > count_ * level; }
+    bool above(std::int32_t gain, std::int32_t level) const {
+      return (static_cast<std::uint32_t>(sum_) >> 5) * static_cast<std::uint32_t>(gain) > static_cast<std::uint32_t>(count_ * level) << 3;
+    }
 
    private:
     std::int32_t readings_[kPauseMs];
@@ -158,7 +160,9 @@ class PowerOutputs {
     // What the current was above the slow stage, less what it was below, in the units of slow_reading(). At most
     // kPauseMs * 2.6e6 (6 A), and one reading of 9.4e6 on top before the limit acts: 1.3e8.
     std::int32_t balance = 0;
-    Recent recent;  // only for the inrush time after a loss of 12 V
+    std::int32_t level = 0;  // slow_level() and the gain at the last reading
+    std::int32_t gain = 0;
+    Recent recent;  // tells a new load after a loss of 12 V, or a load below a new level, from a pulsed overload
     std::uint32_t high_ms = 0;  // the last high sample, if `high`
     bool high = false;
     bool counted = false;  // the last loss of 12 V, for this output
