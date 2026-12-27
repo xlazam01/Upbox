@@ -153,7 +153,7 @@ public sealed class SwitchTests : IDisposable
     {
         Connected().Connected = false;
 
-        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|40|60|63|65|90|51,po\.[1-4]\.(name|protect)|51,dew\.[12]\.name)#$", c));
+        Assert.All(fake.Sent, c => Assert.Matches(@"^:(25|32|33|40|60|63|65|90|51,po\.[1-4]\.(name|protect)|51,dew\.[12]\.name|51,dew\.pwm_hz)#$", c));
     }
 
     [Fact]
@@ -221,8 +221,7 @@ public sealed class SwitchTests : IDisposable
         Assert.Equal(
             [
                 "Host Output", "Power Output 2", "Power Output 3",
-                "Dew 1 (not in this version)", "Dew 2 (not in this version)",
-                "Dew 1 automatic (not in this version)", "Dew 2 automatic (not in this version)",
+                "Dew 1", "Dew 2", "Dew 1 automatic", "Dew 2 automatic",
                 "Input voltage", "Input current", "Input power",
                 "Host Output current", "Power Output 2 current", "Power Output 3 current",
                 "Dew 1 current", "Dew 2 current", "Dew Probe 1", "Dew Probe 2",
@@ -288,15 +287,10 @@ public sealed class SwitchTests : IDisposable
         ISwitchV3 device = Connected();
 
         fake.Answers[":33#"] = "S,1,0,5,0"; // also if a newer box reduces the dew heating
-        foreach (short id in new short[] { 3, 4, 5, 6, 19 })
-        {
-            Assert.Equal(0, device.GetSwitchValue(id));
-            Assert.False(device.GetSwitch(id));
-            Assert.Equal(0, device.MinSwitchValue(id));
-            Assert.Equal(1, device.MaxSwitchValue(id));
-            Assert.Equal(1, device.SwitchStep(id));
-            Assert.Contains("not in this version", device.GetSwitchDescription(id));
-        }
+        Assert.Equal(0, device.GetSwitchValue(19));
+        Assert.False(device.GetSwitch(19));
+        Assert.Equal((0, 1, 1), (device.MinSwitchValue(19), device.MaxSwitchValue(19), device.SwitchStep(19)));
+        Assert.Contains("not in this version", device.GetSwitchDescription(19));
     }
 
     private static void Reads(ISwitchV3 device, int first, params double[] values) =>
@@ -431,13 +425,13 @@ public sealed class SwitchTests : IDisposable
     }
 
     [Fact]
-    public void Only_the_outputs_can_be_written()
+    public void Only_the_outputs_and_the_dew_channels_can_be_written()
     {
         fake.Answers[":51,po.1.protect#"] = "0";
         ISwitchV3 device = Connected();
 
-        Assert.Equal([0, 1, 2], Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id)));
-        for (short i = 3; i < device.MaxSwitch; i++)
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6], Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id)));
+        for (short i = 7; i < device.MaxSwitch; i++)
         {
             short id = i;
             Assert.False(device.CanAsync(id));
@@ -445,9 +439,10 @@ public sealed class SwitchTests : IDisposable
             Action[] calls =
             [
                 () => device.SetSwitch(id, true), () => device.SetSwitchValue(id, 0), () => device.SetSwitchName(id, "x"),
-                () => device.SetAsync(id, false), () => device.SetAsyncValue(id, 0), () => device.CancelAsync(id),
+                () => device.SetAsync(id, false), () => device.SetAsyncValue(id, 0),
             ];
             Assert.All(calls, call => Assert.Throws<MethodNotImplementedException>(call));
+            device.CancelAsync(id); // ASCOM does not allow an error here
             Assert.True(device.StateChangeComplete(id));
         }
 
@@ -546,7 +541,192 @@ public sealed class SwitchTests : IDisposable
         device.SetAsyncValue(1, 0);
         Eventually(() => device.StateChangeComplete(1));
         Assert.False(device.GetSwitch(1));
-        Assert.Throws<MethodNotImplementedException>(() => device.CancelAsync(1));
+        device.CancelAsync(1); // too late, so it changes nothing
+        Assert.True(device.StateChangeComplete(1));
+    }
+
+    // ---------------------------------------------------------------- canceling
+
+    /// <summary>Decision 11 of #367: canceling ends the waiting, not the change.</summary>
+    [Theory]
+    [InlineData("OK", true)]
+    [InlineData("ERR,19", false)] // the program does not hear of an error any more
+    public void After_a_cancel_the_box_still_does_what_it_was_told(string answer, bool isOn)
+    {
+        fake.Answers[":61,2,1#"] = answer;
+        ISwitchV3 device = Connected();
+        using var hold = new ManualResetEventSlim();
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":61,2,1#") hold.Wait(250);
+            switching(command);
+        };
+
+        device.SetAsync(1, true);
+        device.CancelAsync(1);
+        AssertCanceled(device);
+        device.CancelAsync(1); // again: nothing is running
+        hold.Set();
+        Eventually(() => Switching.Length == 1 && device.GetSwitch(1) == isOn);
+        int asked = fake.Sent.Count(c => c == ":60#");
+        Eventually(() => fake.Sent.Count(c => c == ":60#") > asked + 5); // the change has ended by now
+        AssertCanceled(device);
+        Assert.Equal(isOn, device.GetSwitch(1));
+        Assert.True(device.StateChangeComplete(2)); // another switch
+        Assert.Contains(((System.Collections.IEnumerable)device.DeviceState).Cast<IStateValue>(), v => v.Name == "StateChangeComplete1" && (bool)v.Value);
+
+        fake.Answers[":61,2,0#"] = "OK";
+        device.SetAsync(1, false);
+        Eventually(() => device.StateChangeComplete(1));
+        Assert.False(device.GetSwitch(1));
+    }
+
+    private static void AssertCanceled(ISwitchV3 device)
+    {
+        for (int i = 0; i < 2; i++) Assert.Throws<ASCOM.OperationCancelledException>(() => device.StateChangeComplete(1));
+    }
+
+    [Fact]
+    public void A_cancel_after_the_end_keeps_the_error_of_the_change()
+    {
+        fake.Answers[":61,2,1#"] = "ERR,19";
+        ISwitchV3 device = Connected();
+        device.SetAsync(1, true);
+        Eventually(() => Record.Exception(() => device.StateChangeComplete(1)) is ASCOM.InvalidOperationException);
+        device.CancelAsync(1);
+        Assert.Throws<ASCOM.InvalidOperationException>(() => device.StateChangeComplete(1));
+    }
+
+    /// <summary>The cancel comes at the moment in which the change ends, a little earlier or later each time.</summary>
+    [Fact]
+    public void A_cancel_that_meets_the_end_gives_one_of_both_and_it_stays()
+    {
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 200)); // switching on ends after a few readings
+        for (int i = 0; i < 60; i++)
+        {
+            bool on = i % 2 == 0;
+            int before = fake.Sent.Length;
+            device.SetAsync(1, on);
+            if (i % 3 != 0) SpinWait.SpinUntil(() => fake.Sent.Length > before + i % 5, 100);
+            device.CancelAsync(1);
+            Exception? first = Record.Exception(() => Assert.True(device.StateChangeComplete(1)));
+            Assert.True(first is null or ASCOM.OperationCancelledException, first?.ToString());
+            Eventually(() => device.GetSwitch(1) == on); // the box did it in any case
+            Assert.Equal(first?.GetType(), Record.Exception(() => device.StateChangeComplete(1))?.GetType());
+        }
+
+        Assert.Equal(60, Switching.Length);
+    }
+
+    // ---------------------------------------------------------------- the order of the changes
+
+    /// <summary>A raw command waits with a thread and the switches without one. Both must be in one queue.</summary>
+    [Theory]
+    [InlineData(1, 1, ":61,2,0#")]
+    [InlineData(3, 40, ":66,1,0,0#")]
+    public void Off_never_passes_an_earlier_on_while_a_raw_command_waits(short id, double value, string off)
+    {
+        fake.Answers[":66,1,1,40#"] = fake.Answers[":66,1,0,0#"] = "OK";
+        fake.Answers[":65#"] = "D,2,1,1,40,1200,,0,0,0,0,"; // it reads on, so that "on" ends too
+        ISwitchV3 device = Connected(), other = Connected();
+        for (int i = 0; i < 50; i++)
+        {
+            int before = fake.Sent.Length;
+            shared.Turn.Wait();
+            Task raw = Task.Factory.StartNew(() => other.Action("UpBox:Raw", ":46#"), TaskCreationOptions.LongRunning);
+            Thread.Sleep(5); // it waits by now, or the test shows less
+            device.SetAsyncValue(id, value);
+            shared.Turn.Release();
+            device.SetAsyncValue(id, 0);
+            Eventually(() => device.StateChangeComplete(id));
+            raw.Wait();
+            Eventually(() => Sent().Length == 2);
+            Assert.Equal(off, Sent()[1]);
+
+            string[] Sent() => [.. fake.Sent.Skip(before).Where(c => c.StartsWith(":61", StringComparison.Ordinal) || c.StartsWith(":66", StringComparison.Ordinal))];
+        }
+    }
+
+    /// <summary>The box restarts during a poll. "On" is then not sent and tried again, while "off" waits.</summary>
+    [Fact]
+    public void Off_never_passes_an_on_that_is_repeated_after_a_restart()
+    {
+        ISwitchV3 device = Connected();
+        using var polled = new AutoResetEvent(false);
+        using var go = new AutoResetEvent(false);
+        int armed = 0;
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":60#" && Interlocked.Exchange(ref armed, 0) == 1)
+            {
+                fake.Restart();
+                polled.Set();
+                go.WaitOne(250);
+            }
+
+            switching(command);
+        };
+        for (int i = 0; i < 10; i++)
+        {
+            int before = Switching.Length;
+            armed = 1;
+            Assert.True(polled.WaitOne(5000));
+            device.SetAsync(1, true);
+            device.SetAsync(1, false);
+            go.Set();
+            Eventually(() => device.StateChangeComplete(1));
+            Eventually(() => Switching.Length == before + 2);
+            Assert.Equal([":61,2,1#", ":61,2,0#"], Switching.Skip(before));
+        }
+    }
+
+    [Fact]
+    public async Task The_turn_goes_round_in_the_order_of_coming()
+    {
+        var turn = new Turn();
+        var order = new List<int>();
+        turn.Wait();
+        Task[] all = [.. Enumerable.Range(0, 100).Select(Act)]; // each takes its place at once
+        turn.Release();
+        await Task.WhenAll(all);
+        Assert.Equal(Enumerable.Range(0, 100), order);
+
+        async Task Act(int i)
+        {
+            await turn.WaitAsync();
+            order.Add(i); // no lock: only one acts at a time
+            await Task.Yield();
+            turn.Release();
+        }
+    }
+
+    /// <summary>The first change goes on after the cancel. It must not clear the fault and switch on after the second one.</summary>
+    [Fact]
+    public void Off_right_after_a_canceled_on_stays_off()
+    {
+        ISwitchV3 device = Connected();
+        bool latched = false;
+        Action<string> switching = fake.OnCommand;
+        fake.OnCommand = command =>
+        {
+            if (command == ":62,2#") (latched, fake.Answers[command]) = (false, "OK");
+            fake.Answers[":61,2,1#"] = latched ? "ERR,21" : "OK";
+            fake.Answers[":33#"] = "S,1,0,1," + (latched ? "2" : "0");
+            switching(command);
+        };
+        for (int i = 0; i < 20; i++)
+        {
+            latched = true;
+            device.SetAsync(1, true);
+            device.CancelAsync(1);
+            device.SetAsync(1, false);
+            Eventually(() => device.StateChangeComplete(1)); // of the second one
+            Assert.Equal(":61,2,0#", Switching.Last());
+            Assert.False(device.GetSwitch(1));
+        }
     }
 
     [Theory]

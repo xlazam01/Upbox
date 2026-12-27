@@ -17,13 +17,12 @@ internal sealed class SwitchReading(Func<BoxSnapshot, string> name, string descr
     private const double UnknownValue = -1, UnknownTemperature = -100;
 
     /// <summary>
-    /// The switches after the Power Outputs, the first being number 3 (#293). Programs store the numbers, so none may ever
+    /// The switches after the Power Outputs and the Dew Channels, the first being number 7 (#293). Programs store the numbers, so none may ever
     /// get another meaning. ASCOM allows no gap: a number of a later version is listed as one that is always 0. The
     /// Extension Module gets 30 to 39.
     /// </summary>
     public static readonly SwitchReading[] All =
     [
-        Later("Dew 1"), Later("Dew 2"), Later("Dew 1 automatic"), Later("Dew 2 automatic"), // #367
         Amount("Input voltage", "Voltage at the input in V", 50, 0.01, box => Last(box, Polls.Input)?.Voltage / 1000m), // 7
         Amount("Input current", "Current of the whole box at the input in A", 40, 0.01, box => Last(box, Polls.Input)?.Current / 1000m),
         Amount("Input power", "Power of the whole box at the input in W", 2000, 0.1, Power),
