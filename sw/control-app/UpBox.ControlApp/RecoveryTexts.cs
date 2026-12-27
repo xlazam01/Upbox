@@ -15,9 +15,10 @@ public static class RecoveryTexts
         SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0660", GROUP="plugdev", TAG+="uaccess"
         """;
 
-    public const string NoDriver = "Windows has no WinUSB driver for the bootloader. It is needed once on each computer. Download Zadig from https://zadig.akeo.ie and start it. " +
-        "Select \"List All Devices\" in its menu Options, then choose \"STM32 BOOTLOADER\" or \"DFU in FS Mode\" with the USB ID 0483 DF11. " +
-        "Choose no other device, because Zadig replaces the driver of the device you choose. Select WinUSB and install it.";
+    /// <summary>The name is the one that the bootloader of the prototype gives itself, and Zadig lists devices by that.</summary>
+    public const string NoDriver = "Windows has no WinUSB driver for the bootloader. It is needed once on each computer, and installing it needs administrator rights. " +
+        "Download Zadig from https://zadig.akeo.ie and start it. Choose \"DFU in FS Mode\" with the USB ID 0483 DF11 in its list. If it is not there, select \"List All Devices\" in the menu Options. " +
+        "Choose no other device: Zadig replaces the driver of the device you choose, and that device can stop working. Select WinUSB as the driver and install it.";
 
     public const string NoPermission = "Your user may not use the bootloader, because its udev rule is missing. Create the file /etc/udev/rules.d/60-upbox.rules as root with this line:\n" +
         UdevRule + "\nThen run: sudo udevadm control --reload && sudo udevadm trigger";

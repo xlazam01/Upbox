@@ -135,7 +135,7 @@ If the box was unplugged or the app was closed during an update, the box can wai
 
 ### The computer cannot use the bootloader
 
-- **Windows** needs the WinUSB driver for the bootloader once on each computer. Without it the app says so. Download [Zadig](https://zadig.akeo.ie), select *List All Devices* in its menu *Options*, choose *STM32 BOOTLOADER* or *DFU in FS Mode* with the USB ID `0483 DF11`, select WinUSB and install it. Choose no other device, because Zadig replaces the driver of the device you choose.
+- **Windows** needs the WinUSB driver for the bootloader once on each computer. Without it the app says so. The app does not install it. Download [Zadig](https://zadig.akeo.ie) and start it; it needs administrator rights. Choose *DFU in FS Mode* with the USB ID `0483 DF11` in its list. If it is not there, select *List All Devices* in the menu *Options*. Choose no other device: Zadig replaces the driver of the device you choose, and that device can stop working. Select WinUSB as the driver and install it.
 - **Linux** needs a udev rule. Create `/etc/udev/rules.d/60-upbox.rules` as root with this line, then run `sudo udevadm control --reload && sudo udevadm trigger`:
 
   ```
