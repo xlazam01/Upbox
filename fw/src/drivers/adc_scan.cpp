@@ -77,6 +77,19 @@ bool begun = false;              // start() worked
 bool started = false;            // the ring can be used
 std::uint32_t reference_uv = 0;  // VREFINT, set by start()
 
+// What the interrupt reads of the newest scans, once per millisecond: it asks for three outputs, twice each.
+struct Newest {
+  bool taken = false;
+  std::uint32_t at_ms = 0;
+  bool complete = false;
+  std::size_t first = 0;
+  AdcRatio ratio;
+  struct Values {
+    bool taken = false;
+    std::uint32_t sum = 0, peak = 0;
+  } of[std::size(kChannels)];
+} newest;
+
 SlowChannel slow[std::size(kSlow)];
 // poll() can empty the ring while the main loop sums it: a sum counts only if this is the same before and after.
 volatile std::uint32_t restarts = 0;
@@ -215,6 +228,7 @@ class Hardware final : public AdcPausePort {
 // Starts over with an empty ring, and without the readings of the slow channels: they would never get old.
 bool restart() {
   started = false;
+  newest.taken = false;
   restarts = restarts + 1;
   for (SlowChannel& c : slow) c.clear();
   Hardware adc(kTemperature);
@@ -411,20 +425,55 @@ bool read_supply_mv(std::int32_t& mv) {
   return true;
 }
 
+namespace {
+
+// Local copies of both, because this loop is most of what the interrupt does for an output.
+void add(Newest::Values& of, const volatile std::uint16_t* p, std::size_t scans) {
+  std::uint32_t sum = of.sum, peak = of.peak;
+  for (const auto* const end = p + scans * std::size(kChannels); p != end; p += std::size(kChannels)) {
+    const std::uint32_t v = *p;
+    sum += v;
+    if (v > peak) peak = v;
+  }
+  of.sum = sum;
+  of.peak = peak;
+}
+
+// The place of the channel in `newest`, whose values are of this millisecond then. False if there are none.
+bool take_newest(std::uint8_t channel, std::size_t& slot) {
+  const std::uint32_t now_ms = HAL_GetTick();
+  if (!newest.taken || newest.at_ms != now_ms) {
+    newest.taken = true;
+    newest.at_ms = now_ms;
+    newest.first = first_of_newest();
+    newest.complete = running() && newest_complete(newest.first);
+    if (newest.complete) newest.ratio = AdcRatio(sum(kReference, newest.first, kNewest), reference_uv);
+    for (auto& of : newest.of) of.taken = false;
+  }
+  if (!newest.complete || !slot_of(channel, slot)) return false;
+  Newest::Values& of = newest.of[slot];
+  if (of.taken) return true;
+  of = {};
+  const std::size_t to_end = std::min(kNewest, kScans - newest.first);
+  add(of, &ring[newest.first][slot], to_end);
+  add(of, &ring[0][slot], kNewest - to_end);
+  of.taken = true;
+  return true;
+}
+
+}  // namespace
+
 bool read_now_uv(std::uint8_t channel, std::int32_t& uv) {
-  const std::size_t first = first_of_newest();
-  return running() && newest_complete(first) && read(channel, first, kNewest, uv);
+  std::size_t slot;
+  if (!take_newest(channel, slot)) return false;
+  uv = newest.ratio.uv(newest.of[slot].sum);
+  return true;
 }
 
 bool read_peak_uv(std::uint8_t channel, std::int32_t& uv) {
   std::size_t slot;
-  if (!running() || !slot_of(channel, slot)) return false;
-  const std::size_t first = first_of_newest();
-  if (!newest_complete(first)) return false;
-  const std::uint32_t reference_sum = sum(kReference, first, kNewest);
-  std::uint32_t peak = 0;
-  each(slot, first, kNewest, [&peak](std::uint16_t v) { peak = std::max<std::uint32_t>(peak, v); });
-  uv = adc_uv(peak * kNewest, reference_sum, reference_uv);
+  if (!take_newest(channel, slot)) return false;
+  uv = newest.ratio.uv(newest.of[slot].peak * kNewest);
   return true;
 }
 

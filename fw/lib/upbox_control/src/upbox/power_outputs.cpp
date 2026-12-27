@@ -128,10 +128,10 @@ void PowerOutputs::judge_losses(std::uint32_t now_ms, bool powered, bool switche
 void PowerOutputs::count_loss(int output, std::uint32_t now_ms) {
   Channel& c = channels_[output - 1];
   if ((on_ & bit(output)) == 0 || c.clearing || now_ms - c.on_ms < kBlankMs) return;
-  const std::int32_t gain = settings_.value(kGain[output - 1]);
-  const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
-  std::int32_t uv;
-  c.fast = port_.sense_now_uv(output, uv) && overload(uv, gain, trip_ma, 15);
+  c.limits.follow(settings_.value(kGain[output - 1]), settings_.value(kTrip[output - 1]));
+  c.measured = port_.sense_now_uv(output, c.uv);
+  if (!c.measured) c.uv = 0;  // only the switch itself protects
+  c.fast = c.uv > c.limits.limit();
   if (!c.fast) {
     c.long_ms = 0;
   } else if (c.long_ms < kLongMs) {
@@ -142,7 +142,8 @@ void PowerOutputs::count_loss(int output, std::uint32_t now_ms) {
     c.losses.clear();
     return;
   }
-  if (port_.sense_peak_uv(output, uv) && overload(uv, gain, trip_ma, 20)) {
+  std::int32_t peak_uv;
+  if (port_.sense_peak_uv(output, peak_uv) && peak_uv > c.limits.other()) {
     c.high = true;
     c.high_ms = now_ms;
   }
@@ -155,16 +156,13 @@ void PowerOutputs::count_loss(int output, std::uint32_t now_ms) {
 void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   Channel& c = channels_[output - 1];
   if (now_ms - c.on_ms < kBlankMs) return;
-  std::int32_t uv;
-  const bool measured = port_.sense_now_uv(output, uv);
-  if (!measured) uv = 0;  // only the switch itself protects
-  if (uv >= kFaultUv) return latch(output, switch_fault_, now_ms);
+  if (c.uv >= kFaultUv) return latch(output, switch_fault_, now_ms);
 
   const std::int32_t gain = settings_.value(kGain[output - 1]);
   const std::int32_t trip_ma = settings_.value(kTrip[output - 1]);
-  const std::int32_t reading = slow_reading(uv, gain);
+  const std::int32_t reading = slow_reading(c.uv, gain);
   const std::int32_t level = slow_level(trip_ma);
-  c.recent.add(uv);
+  c.recent.add(c.uv);
   // A load that is on already starts when 12 V comes, which the box notices only later. Not a question of the balance:
   // what is left in it would take the inrush time from a healthy load after a short loss. A pulsed overload is no new
   // load.
@@ -184,7 +182,7 @@ void PowerOutputs::judge(int output, std::uint32_t now_ms, bool powered) {
   c.gain = gain;
   if (inrush) {
     c.balance = 0;
-  } else if (measured) {
+  } else if (c.measured) {
     c.balance = std::clamp<std::int32_t>(c.balance + reading - level, 0, kPauseMs * level);
   } else {
     ++c.empty_ms;  // the balance stays, and this millisecond does not count
