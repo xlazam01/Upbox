@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The slow overcurrent stage (FW-10) on pulses of every period and duty, against the rule in floating point (#457).
-// UPBOX_GRID_PART=0..2 in the environment runs a third of the full grid instead of the sample: about 5 minutes each.
+// UPBOX_GRID_PART=0..2 in the environment runs a third of the full grid instead of the sample: about 2 minutes each.
 #include <unity.h>
 
 #include <algorithm>
