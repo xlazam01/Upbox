@@ -384,7 +384,7 @@ void test_both_stages_trip_in_time() {
     r.load(n, rating[n - 1] * 110 / 100 - 5);  // below both
     TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(n, 20000));
     r.load(n, rating[n - 1] * 110 / 100 + 5);
-    TEST_ASSERT_UINT32_WITHIN(46, 2000, r.off_after(n, 20000));  // the mean passes the level within its 44 ms
+    TEST_ASSERT_UINT32_WITHIN(1, 2000, r.off_after(n, 20000));
     TEST_ASSERT_EQUAL_HEX8(7 & ~(1 << (n - 1)), r.switches.on);  // only this one
 
     FakeEeprom other;
@@ -407,10 +407,22 @@ std::uint32_t pulses_until_off(Rig& r, std::int32_t ma, int on, int off, std::ui
   return limit;
 }
 
-// #455: the slow stage judges the mean of 44 ms, so gaps in an overload do not hide it.
+// #455: the slow stage keeps a balance, so gaps in an overload do not hide it.
 void test_a_pulsed_overload_trips_in_the_time_of_the_slow_stage() {
   const struct { std::int32_t ma; int on, off; std::int32_t low; } cases[] = {
       {8000, 9, 1, 0}, {8000, 5, 5, 0}, {3600, 1, 1, 3200}, {3500, 99, 1, 3000}, {12000, 1, 2, 0}};
+  for (const auto& c : cases) {
+    FakeEeprom e;
+    Loaded r(e);
+    TEST_ASSERT_UINT32_WITHIN(50, 2000, pulses_until_off(r, c.ma, c.on, c.off, 20000, c.low));
+    ASK(r, ":60#", "P,3,1,0,2,0,1,0#");
+  }
+}
+
+// #457: 44 ms are no whole number of these periods, so their mean over 44 ms dips below the level.
+void test_an_overload_trips_at_every_pulse_period() {
+  const struct { std::int32_t ma; int on, off; std::int32_t low; } cases[] = {
+      {6000, 6, 4, 0}, {15000, 9, 25, 0}, {19000, 9, 40, 0}, {4400, 80, 20, 0}, {6000, 1, 40, 3250}};
   for (const auto& c : cases) {
     FakeEeprom e;
     Loaded r(e);
@@ -438,8 +450,8 @@ void test_the_fast_stage_does_not_add_pulses_up() {
   TEST_ASSERT_UINT32_WITHIN(1, 10, pulses_until_off(s, 4600, 11, 1, 1900));
 }
 
-// The mean of a new switch-on, a retry and the end of the inrush time.
-void test_the_mean_starts_new_and_the_inrush_does_not_count() {
+// The balance of a new switch-on, a retry and the end of the inrush time.
+void test_the_balance_starts_new_and_the_inrush_does_not_count() {
   FakeEeprom e;
   Loaded r(e);
   // A load of 4 A for 1.9 s, and a switch-on at once after it: nothing is left of the first one.
@@ -453,7 +465,7 @@ void test_the_mean_starts_new_and_the_inrush_does_not_count() {
   r.load(2, 15000);
   r.ask(":61,2,1#");
   r.run(98);
-  r.load(2, 3200);
+  r.load(2, 3290);  // would need 14 s to use up a balance from the inrush
   TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
   // Without inrush time the 3 ms that are not judged count for the time of an overload from the start.
   r.ask(":61,2,0#:52,po.2.inrush_ms,0#:52,po.2.retry,1#");
@@ -462,17 +474,23 @@ void test_the_mean_starts_new_and_the_inrush_does_not_count() {
   TEST_ASSERT_UINT32_WITHIN(3, 2000, r.off_after(2, 9000));
   TEST_ASSERT_UINT32_WITHIN(1, kWait, r.on_after(2, 2 * kWait));
   TEST_ASSERT_UINT32_WITHIN(1, 2000, r.off_after(2, 9000));  // the retry
+  // Nor does a full balance outlast the off time.
+  r.ask(":62,2#:61,2,1#");
+  r.run(1000);
+  r.ask(":61,2,0#");
+  r.load(2, 3290);
+  r.ask(":61,2,1#");
+  TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
 }
 
-// The slowest start: from no load to just above the stage, so the mean needs its whole length.
-void test_a_steady_overload_trips_at_most_a_mean_later() {
+// From no load to just above the stage.
+void test_a_steady_overload_trips_after_2_s() {
   for (std::int32_t ma : {3302, 3400, 4000, 4490}) {
     FakeEeprom e;
     Loaded r(e);
     r.load(2, ma);
     const std::uint32_t ms = r.off_after(2, 9000);
-    TEST_ASSERT_GREATER_OR_EQUAL_UINT32(1999, ms);
-    TEST_ASSERT_LESS_OR_EQUAL_UINT32(2046, ms);
+    TEST_ASSERT_UINT32_WITHIN(1, 2000, ms);
   }
 }
 
@@ -484,8 +502,215 @@ void test_a_pulsed_overload_trips_without_12_v() {
   TEST_ASSERT_LESS_THAN_UINT32(2400, pulses_until_off(r, 8000, 5, 5, 20000));
 }
 
-// 44 readings of at most 2.0 V are 8.8e7, and the mean has no rounding that could hide a load at the limit.
-void test_the_mean_at_the_largest_readings() {
+// The same from a switch-on, whatever part of a pulse the end of the inrush time meets.
+void test_a_pulsed_overload_after_the_inrush_time_without_12_v() {
+  for (int inrush = 90; inrush < 100; ++inrush) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask((":52,po.2.inrush_ms," + std::to_string(inrush) + "#:61,2,0#").c_str());
+    r.board.power = false;
+    r.run(200);
+    r.board.power = true;
+    r.run(1);
+    r.ask(":61,2,1#");
+    r.board.power = false;
+    TEST_ASSERT_LESS_THAN_UINT32(2400, pulses_until_off(r, 8000, 5, 5, 20000));
+  }
+}
+
+// `trip_ma` and the gain act at once, on the balance too: it is cut to 44 ms of the new level, and the 2 s go on.
+void test_the_balance_follows_a_new_level() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(2, 4400);
+  r.run(1000);  // full: 44 ms of 3.3 A
+  r.ask(":52,po.2.trip_ma,1000#");
+  r.load(2, 0);
+  r.run(40);
+  r.load(2, 1200);
+  TEST_ASSERT_UINT32_WITHIN(5, 960, r.off_after(2, 9000));  // 4 ms of 1.1 A were left
+  // A higher level uses the balance up.
+  FakeEeprom f;
+  Loaded s(f);
+  s.ask(":52,po.2.trip_ma,1000#");
+  s.load(2, 1200);
+  s.run(1900);  // full: 48 mAs
+  s.ask(":52,po.2.trip_ma,3000#");
+  s.run(100);  // gone after 23 ms
+  s.ask(":52,po.2.trip_ma,1000#");
+  TEST_ASSERT_UINT32_WITHIN(5, 2000, s.off_after(2, 9000));
+  // The gain: 3.2 A is 3.52 A with 1100. A higher one gives the overload no new 2 s.
+  FakeEeprom g;
+  Loaded t(g);
+  t.load(2, 3200);
+  TEST_ASSERT_EQUAL_UINT32(5000, t.off_after(2, 5000));
+  t.ask(":52,cal.po.2,1100#");
+  TEST_ASSERT_UINT32_WITHIN(5, 2000, t.off_after(2, 9000));
+}
+
+// The user raises the limit above the load to keep the output on (review of #512).
+void test_a_level_raised_above_the_load_starts_the_slow_stage_again() {
+  for (std::int32_t ma : {2800, 3000, 3290}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,po.2.trip_ma,2500#");  // 2.75 A
+    r.load(2, ma);
+    r.run(1900);
+    r.ask(":52,po.2.trip_ma,3000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
+  }
+  {  // a lower gain does the same: 3.2 A was 3.52 A with 1100
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,cal.po.2,1100#");
+    r.load(2, 3200);
+    r.run(1990);
+    r.ask(":52,cal.po.2,1000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, r.off_after(2, 20000));
+  }
+  {  // in the middle of a pulse, with a mean below the new level: the 2 s start again
+    FakeEeprom e;
+    Loaded r(e);
+    r.ask(":52,po.2.trip_ma,2000#");
+    TEST_ASSERT_EQUAL_UINT32(1903, pulses_until_off(r, 5000, 5, 5, 1903));
+    r.ask(":52,po.2.trip_ma,3000#");
+    TEST_ASSERT_EQUAL_UINT32(20000, pulses_until_off(r, 5000, 5, 5, 20000));
+  }
+  {  // still an overload: no new 2 s, however often it is raised
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 3400);
+    std::uint32_t ms = 0;
+    while (ms < 9000 && (r.switches.on & 2) != 0) {
+      const std::uint32_t before = r.now;
+      r.ask((":52,po.2.trip_ma," + std::to_string(ms / 100 % 2 == 0 ? 2999 : 3000) + "#").c_str());
+      r.run(100 - (r.now - before));
+      ms += 100;
+    }
+    TEST_ASSERT_EQUAL_UINT32(2000, ms);
+  }
+}
+
+// A reading that is missing adds nothing and takes nothing, and its millisecond is not part of the 2 s.
+void test_missing_readings_stop_the_time_of_the_slow_stage() {
+  FakeEeprom e;
+  Loaded r(e);
+  r.load(2, 4000);
+  r.run(1000);
+  const std::int32_t uv = r.switches.uv[1];
+  r.switches.uv[1] = -1;
+  r.run(5000);
+  TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+  r.switches.uv[1] = uv;
+  TEST_ASSERT_UINT32_WITHIN(2, 1000, r.off_after(2, 9000));
+  // With nothing in the balance they do not start anything.
+  r.ask(":62,2#");
+  r.run(200);
+  r.switches.uv[1] = -1;
+  r.ask(":61,2,1#");
+  TEST_ASSERT_EQUAL_UINT32(9000, r.off_after(2, 9000));
+  r.switches.uv[1] = uv;
+  TEST_ASSERT_UINT32_WITHIN(2, 2000, r.off_after(2, 9000));
+}
+
+// 12 V away for 5 ms to 2 s under a load near the level, with 15 A for 5 ms at each return.
+void test_a_dropout_leaves_the_slow_stage_alone() {
+  for (int away : {5, 20, 43, 44, 100, 420, 2000}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 3200);
+    r.run(1000);
+    for (int i = 0; i < 4; ++i) {
+      r.board.power = false;
+      r.load(2, 0);
+      r.run(away);
+      r.board.power = true;
+      r.load(2, 15000);
+      r.run(5);
+      r.load(2, 3200);
+      r.run(3000);
+      TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+    }
+  }
+}
+
+struct Phase {
+  int ms;
+  std::int32_t ma;  // -1: 12 V is away
+};
+
+// The output stays on through these phases, with `then` for 3 s after them.
+void stays_on(int output, std::initializer_list<Phase> phases, std::int32_t then) {
+  FakeEeprom e;
+  Loaded r(e);
+  r.run(1000);
+  std::string text = "output " + std::to_string(output);
+  for (const Phase& p : phases) {
+    text += ", " + std::to_string(p.ma) + " mA " + std::to_string(p.ms) + " ms";
+    r.board.power = p.ma >= 0;
+    r.load(output, p.ma < 0 ? 0 : p.ma);
+    r.run(static_cast<std::uint32_t>(p.ms));
+  }
+  r.load(output, then);
+  r.run(3000);
+  TEST_ASSERT_EQUAL_HEX8_MESSAGE(7, r.switches.on, text.c_str());
+}
+
+// FW-10: a load that is on gets its inrush time again after every loss of 12 V, whatever is left in the balance. The
+// rows of the review of #512, with every length of the loss and of the charging current.
+void test_every_return_of_12_v_brings_a_new_inrush_time() {
+  const auto rows = [](int away, int pulse) {
+    stays_on(2, {{100, 2000}, {away, -1}, {pulse, 6000}, {30, 2000}, {away, -1}, {pulse, 6000}}, 2000);
+    stays_on(1, {{100, 4000}, {away, -1}, {pulse, 10000}, {30, 4000}, {away, -1}, {pulse, 10000}}, 4000);
+    stays_on(2, {{1000, 3500}, {away, -1}, {pulse, 8000}}, 2000);
+    stays_on(1, {{500, 6000}, {away, -1}, {pulse, 10000}}, 4000);
+    stays_on(2, {{8, 8000}, {20, 3000}, {away, -1}, {pulse, 8000}}, 2000);
+  };
+  for (int away : {5, 10, 20, 30, 43, 44, 45, 60, 100, 420, 2000}) {
+    for (int pulse = 9; pulse < 100; pulse += away > 100 ? 30 : 10) rows(away, pulse);
+  }
+  // Shorter losses do it for a load within its rating. After an overload the mean over 44 ms can still be above the
+  // level, and then they bring no new inrush time: losses again and again must not hide the overload.
+  for (int away = 1; away < 5; ++away) {
+    for (int pulse : {9, 15, 30, 40, 99}) {
+      stays_on(2, {{100, 2000}, {away, -1}, {pulse, 6000}}, 2000);
+      stays_on(1, {{100, 4000}, {away, -1}, {pulse, 10000}}, 4000);
+    }
+  }
+}
+
+void test_short_losses_of_12_v_do_not_hide_an_overload() {
+  for (int away : {1, 5}) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 4400);
+    std::uint32_t ms = 0;
+    for (; ms < 9000 && (r.switches.on & 2) != 0; ++ms) {
+      r.board.power = ms % 1000 < 500 || ms % 1000 >= 500U + static_cast<std::uint32_t>(away);
+      r.load(2, r.board.power ? 4400 : 0);
+      r.run(1);
+    }
+    TEST_ASSERT_UINT32_WITHIN(20, 2005, ms);
+  }
+}
+
+// What an overload shorter than 2 s leaves behind (#457): nothing at the rating within 0.5 s, more just below the level.
+void test_what_follows_a_short_overload() {
+  const struct { int ms; std::int32_t then; bool trips; } cases[] = {
+      {1800, 2000, false}, {1500, 3000, false}, {1600, 3000, true}, {500, 3200, false}, {50, 3290, true}};
+  for (const auto& c : cases) {
+    FakeEeprom e;
+    Loaded r(e);
+    r.load(2, 4400);
+    r.run(c.ms);
+    TEST_ASSERT_EQUAL_HEX8(7, r.switches.on);
+    r.load(2, c.then);
+    TEST_ASSERT_EQUAL(c.trips, r.off_after(2, 9000) < 9000);
+  }
+}
+
+// The largest readings that are judged, at the highest gain and at the lowest level.
+void test_the_balance_at_the_largest_readings() {
   FakeEeprom e;
   Loaded r(e);
   r.ask(":52,cal.po.2,1200#:52,po.2.inrush_ms,500#:61,2,0#");
@@ -501,7 +726,7 @@ void test_the_trip_follows_its_settings() {
   r.load(2, 1200);
   r.run(3000);
   ASK(r, ":52,po.2.trip_ma,1000#", "OK#");
-  TEST_ASSERT_UINT32_WITHIN(46, 2000, r.off_after(2, 9000));
+  TEST_ASSERT_UINT32_WITHIN(5, 2000, r.off_after(2, 9000));
 }
 
 void test_inrush_is_ignored_after_switch_on() {
@@ -1958,12 +2183,21 @@ int main() {
   RUN_TEST(test_overload_is_judged_without_rounding_or_overflow);
   RUN_TEST(test_both_stages_trip_in_time);
   RUN_TEST(test_a_pulsed_overload_trips_in_the_time_of_the_slow_stage);
+  RUN_TEST(test_an_overload_trips_at_every_pulse_period);
   RUN_TEST(test_pulses_with_a_mean_below_the_slow_stage_do_not_trip);
   RUN_TEST(test_the_fast_stage_does_not_add_pulses_up);
-  RUN_TEST(test_the_mean_starts_new_and_the_inrush_does_not_count);
-  RUN_TEST(test_a_steady_overload_trips_at_most_a_mean_later);
+  RUN_TEST(test_the_balance_starts_new_and_the_inrush_does_not_count);
+  RUN_TEST(test_a_steady_overload_trips_after_2_s);
   RUN_TEST(test_a_pulsed_overload_trips_without_12_v);
-  RUN_TEST(test_the_mean_at_the_largest_readings);
+  RUN_TEST(test_a_pulsed_overload_after_the_inrush_time_without_12_v);
+  RUN_TEST(test_the_balance_follows_a_new_level);
+  RUN_TEST(test_a_level_raised_above_the_load_starts_the_slow_stage_again);
+  RUN_TEST(test_missing_readings_stop_the_time_of_the_slow_stage);
+  RUN_TEST(test_a_dropout_leaves_the_slow_stage_alone);
+  RUN_TEST(test_every_return_of_12_v_brings_a_new_inrush_time);
+  RUN_TEST(test_short_losses_of_12_v_do_not_hide_an_overload);
+  RUN_TEST(test_what_follows_a_short_overload);
+  RUN_TEST(test_the_balance_at_the_largest_readings);
   RUN_TEST(test_the_trip_follows_its_settings);
   RUN_TEST(test_inrush_is_ignored_after_switch_on);
   RUN_TEST(test_inrush_is_ignored_when_12_v_comes);

@@ -249,6 +249,20 @@ def test_every_loss_of_12_v_counts_whenever_it_starts(start):  # FW-10, #498
             sim.act("wait 300")
 
 
+@pytest.mark.parametrize("ma, on, off, trips", [(6000, 6, 4, True), (15000, 9, 25, True), (6400, 5, 5, False), (15000, 5, 21, False)])
+def test_a_pulsed_load_is_judged_by_its_balance(start, ma, on, off, trips):  # FW-10, #457: 3 A output, level 3.3 A
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":61,2,1#")
+        sim.act("wait 300")
+        period = [f"load 2 {ma}", *[f"wait {on - 1}"] * (on > 1), "load 2 0", f"wait {off - 1}"]
+        seconds = 2.1 if trips else 10
+        since = sim.act()
+        while sim.act(*period * 10) - since < seconds * 1000:
+            pass
+        assert box.do(":60#").split(",")[4] == ("2" if trips else "1")
+
+
 # Damaged storage
 
 
