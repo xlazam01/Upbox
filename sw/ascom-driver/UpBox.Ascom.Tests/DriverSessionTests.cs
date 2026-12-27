@@ -87,6 +87,8 @@ public sealed class DriverSessionTests : IDisposable
         {
             if (name == "UpBox:Raw") test.raw.Enqueue(parameters);
             string answer = Call(() => device.Action(name, parameters));
+            if (name == "UpBox:Log" && test.isOldDriver) // see below: nor does its log
+                return System.Text.RegularExpressions.Regex.Replace(answer, "(\"source\": \"Poll\",\\s+\"command\": \")(:65#|:90#)", "$1:0#");
             if (name != "UpBox:Snapshot") return answer;
             test.looks++;
             if (!test.isOldDriver) return answer;
@@ -574,6 +576,38 @@ public sealed class DriverSessionTests : IDisposable
         fake.Restart();
         Eventually(() => !ReferenceEquals(before, session.Snapshot.Identity));
         Eventually(() => changedElsewhere == 1); // what was not saved is lost
+    }
+
+    /// <summary>The driver asks for the status itself. Without an answer it has no reading, so its snapshot does not say so.</summary>
+    [Fact]
+    public async Task What_the_driver_asks_in_vain_is_not_asked_by_this_session_too()
+    {
+        fake.Answers[":33#"] = null;
+        Session();
+        Eventually(() => traffic.Any(t => t is { Command: ":33#", Source: TrafficSource.Poll }));
+        int before = raw.Count(c => c == ":33#"), seenBefore = traffic.Count;
+        await Task.Delay(1500);
+        Assert.Contains(traffic.Skip(seenBefore), t => t.Command == ":33#");
+        Assert.Equal(before, raw.Count(c => c == ":33#"));
+    }
+
+    /// <summary>A poll that the driver does not repeat leaves room for the commands, also if it is never answered.</summary>
+    [Fact]
+    public async Task An_own_poll_without_an_answer_comes_again_only_after_a_pause()
+    {
+        fake.Answers[":88#"] = null;
+        DriverSession session = Session(pollMs: 500);
+        session.Add(Polls.Fan);
+        for (int i = 0; i < 2; i++)
+        {
+            int asked = raw.Count(c => c == ":88#");
+            Eventually(() => raw.Count(c => c == ":88#") > asked);
+        }
+
+        DateTimeOffset[] times() => [.. traffic.Where(t => t.Command == ":88#").Select(t => t.Time)];
+        Eventually(() => times().Length >= 2);
+        Assert.True(times()[1] - times()[0] > TimeSpan.FromMilliseconds(1200)); // 300 ms without an answer, then 1 s
+        Assert.True((await session.ExecuteAsync(":62,2#")).IsDone); // a change asks for the other polls at once
     }
 
     [Fact]
