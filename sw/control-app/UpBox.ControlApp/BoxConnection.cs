@@ -102,7 +102,7 @@ public sealed class BoxConnection
         next.SettingsChangedElsewhere += () => ui.Post(() =>
         {
             if (Session != next) return;
-            Settings.ReadChanged();
+            Settings.ReadAgain();
             SettingsChangedElsewhere?.Invoke();
         });
         foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
@@ -177,8 +177,8 @@ public sealed class BoxConnection
         {
             string key = CommandInfo.ParametersOf(command).Split(',')[0];
             bool isOne = CommandInfo.Find(command)?.Number == 52;
-            if (isOne) Settings.ReadChanged(key);
-            else Settings.ReadChanged();
+            if (isOne) Settings.ReadAgain(key);
+            else Settings.ReadAgain();
             if (isOne && result.IsDone) SettingChanged?.Invoke(key);
         }
 
@@ -201,7 +201,7 @@ public sealed class BoxConnection
 
         log.Write(":52," + key + "," + value + "# " + result.Outcome + " " + result.Message);
         if (Session != session) return result;
-        if (result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown) Settings.ReadChanged(key);
+        if (result.Outcome is CommandOutcome.Done or CommandOutcome.Unknown) Settings.ReadAgain(key);
         if (result.IsDone) SettingChanged?.Invoke(key);
         return result;
     }
@@ -225,7 +225,7 @@ public sealed class BoxConnection
         log.Write("Load a Rig Profile, revision " + profile.Revision + ": " + load.Outcome + " " + load.Message);
         if (load.Outcome is CommandOutcome.Done or CommandOutcome.Unknown && Session == session)
         {
-            Settings.ReadChanged();
+            Settings.ReadAgain();
             ProfileLoaded?.Invoke();
         }
 

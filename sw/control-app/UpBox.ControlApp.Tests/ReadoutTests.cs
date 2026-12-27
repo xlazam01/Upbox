@@ -466,6 +466,32 @@ public class ReadoutTests
         Assert.Equal(2, Asked(box, ":51," + KeyOf(1) + "#"));
     }
 
+    /// <summary>The status says "not saved" before and after the restart, because a program has changed a setting right after it.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_change_right_after_a_hidden_restart_does_not_hide_it(bool isThroughDriver)
+    {
+        int restarts = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":33#"] = "S,1,0,41,0";
+        Task<CommandResult>? change = null;
+        var driver = new FakeDriver(box.Address);
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? driver.Open : null);
+        IBoxSession session = rig.Link.Session!;
+        box.Swallows = c =>
+        {
+            if (c != ":33#" || Interlocked.Exchange(ref restarts, 0) == 0) return false;
+            for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            change = session.ExecuteAsync(":52," + KeyOf(4) + ",700#"); // the page does not hear of it from the app
+            return true;
+        };
+        SettingsViewModel page = PageOf(rig, "settings");
+        await Rig.Until(() => page.IsReady && rig.Link.Settings.IsComplete, "the readout");
+        Interlocked.Exchange(ref restarts, 1);
+        await Rig.Until(() => change is { IsCompleted: true } && page.Entries.All(e => !e.IsOld && e.InBox == (e.Key == KeyOf(4) ? "700" : "3")), "the values after the restart");
+    }
+
     /// <summary>Nothing says whether the box has restarted, so the page does not show the values as those of now.</summary>
     [AvaloniaTheory]
     [InlineData(false)]

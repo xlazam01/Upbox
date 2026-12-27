@@ -38,13 +38,12 @@ public sealed partial class SettingsReadout : ObservableObject
     private readonly HashSet<string> bad = []; // no answer the last time: after the others, and not without a pause
     private readonly HashSet<string> tried = []; // without an answer in this round
     private readonly DispatcherTimer retry, doubt;
-    private readonly object hearing = new(); // the next three are written by the thread of the session
+    private readonly object hearing = new(); // the next four are written by the thread of the session
     private bool hasForgotten;
     private int restarts;
-    private DateTimeOffset identifiedAt;
+    private DateTimeOffset identifiedAt, changedAt; // the last command of any program that can have changed settings
     private int seenRestarts;
     private Reading<BoxStatus>? before; // the last status before the identification
-    private DateTimeOffset changedAt; // the last change of a setting that this app knows of
     private long doubtSince, lastRestart = long.MinValue / 2;
     private string lostAt = ""; // the setting that was asked for at the last loss
     private BoxTarget? target;
@@ -157,17 +156,9 @@ public sealed partial class SettingsReadout : ObservableObject
         return identity == null ? null : List;
     }
 
-    /// <summary>All settings may have changed, by this app or another program.</summary>
-    internal void ReadChanged()
-    {
-        changedAt = DateTimeOffset.UtcNow;
-        ReadAgain();
-    }
-
     /// <summary>One setting may have changed.</summary>
-    internal void ReadChanged(string key)
+    internal void ReadAgain(string key)
     {
-        changedAt = DateTimeOffset.UtcNow;
         current.Remove(key);
         if (asking == key) asking = null;
         Start();
@@ -179,6 +170,7 @@ public sealed partial class SettingsReadout : ObservableObject
         lock (hearing)
         {
             hasForgotten |= traffic.IsAfterRestart;
+            if (CommandInfo.ChangesSettings(traffic.Command)) changedAt = traffic.Time;
             if (traffic is not { Source: TrafficSource.Connection, Command: ":32#", Reply.Kind: ReplyKind.Value }) return;
             identifiedAt = traffic.Time;
             if (hasForgotten) restarts++;
@@ -255,15 +247,15 @@ public sealed partial class SettingsReadout : ObservableObject
     /// <summary>Whether the box has restarted unseen, with other settings since. True if something changed for the pages.</summary>
     private bool Settle(BoxSnapshot now)
     {
-        DateTimeOffset since;
-        lock (hearing) since = identifiedAt;
+        DateTimeOffset since, changed;
+        lock (hearing) (since, changed) = (identifiedAt, changedAt);
         if (now.Get(Polls.Status) is { Value: { } after } status && status.Time > since)
         {
             bool wasDoubtful = IsInDoubt;
             EndDoubt();
-            bool wasUnsaved = before?.Value == null || before.Value.Flags.HasFlag(BoxFlags.SettingsNotSaved) || changedAt > before.Time;
-            if (before?.Value != null && ((before.Value.Flags ^ after.Flags) & FlagsOfDefaults) == 0 &&
-                (!wasUnsaved || (after.Flags.HasFlag(BoxFlags.SettingsNotSaved) && changedAt <= since))) return wasDoubtful;
+            // A change since the last status may have been lost, or have set the flag again after the restart.
+            if (before is { Value: { } last } && changed < before.Time && ((last.Flags ^ after.Flags) & FlagsOfDefaults) == 0 &&
+                (!last.Flags.HasFlag(BoxFlags.SettingsNotSaved) || after.Flags.HasFlag(BoxFlags.SettingsNotSaved))) return wasDoubtful;
             StartOver();
             return true;
         }
