@@ -287,8 +287,11 @@ public sealed class DriverSession : IBoxSession
             if (HaltsOf(json) is not { } count) return result;
             lock (gate)
             {
-                if (counting == countings) counted++;
-                Learn(count);
+                if (counting == countings) // otherwise this number can be from the driver before
+                {
+                    counted++;
+                    Learn(count);
+                }
             }
 
             return result;
