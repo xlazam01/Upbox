@@ -71,7 +71,7 @@ Without an Extension Module, commands for its channels answer `ERR,19`.
 
 Unlisted numbers answer `ERR,10`. The family's `:42`, `:44` and `:48` are settings here ([PROFILES](PROFILES.md)).
 
-**Reboot and update.** `:22#` and `:31#` answer `ERR,8` while a motor or the cover moves. In the bootloader the Host Output stays on; every other output is off. If the input is latched, `:31#` keeps the latch but not a reduction of the dew heating, so that older firmware reads the latch too; after the latch ends, the heating is reduced again if it is needed. (Proposal, #345)
+**Reboot and update.** `:22#` and `:31#` answer `ERR,8` while a motor or the cover moves. In the bootloader the Host Output stays on; every other output is off. If the input is latched, `:31#` keeps the latch but not a reduction of the dew heating, so that older firmware reads the latch too; after the latch ends, the heating is reduced again if it is needed (MartinLaza, 2026-12-28, [#345](https://github.com/xlazam01/Upbox/issues/345#issuecomment-8165357072): "Yes, accept it").
 
 **Reset information (`:46#`).** `reset_flags` is `RCC_CSR >> 24` at the last start, hex: bit 1 option bytes, bit 2 reset pin, bit 3 power-on, bit 4 software, bit 5 watchdog, bit 6 window watchdog, bit 7 low power. `last_marker` is where the firmware was when it stopped: 1 start, 2 clock, 3 settings and I²C, 4 USB start, 5 loop: USB, 6 loop: commands, 7 loop: end. `safe_mode` is 1 after a watchdog reset; `:22#` leaves it. In safe mode the stored settings are not read, so `:23#` answers `ERR,19` and cannot overwrite them.
 
