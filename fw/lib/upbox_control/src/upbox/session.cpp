@@ -392,7 +392,8 @@ protocol::Error Session::clear_motors(const char* params) {
 }
 
 #ifdef UPBOX_COIL
-// `n,<steps>`: a relative move, 0 halts. `n`: `T,<state>,<position>,<target>,<trusted>,<end>,<mscnt>,<late>`.
+// `n,<steps>`: a relative move, 0 halts. `n,p<pulses>`: pulses that are not counted, with the coils off. `n`:
+// `T,<state>,<position>,<target>,<trusted>,<end>,<mscnt>,<late>`.
 void Session::move_motor(const char* params) {
   const int n = params[0] - '0';
   if (n < 1 || n > Stepper::kCount) return answer(Error::kBadParameter);
@@ -406,6 +407,9 @@ void Session::move_motor(const char* params) {
     return answer(r.comma().number(static_cast<std::int32_t>(stepper->late())));
   }
   std::int32_t steps;
+  if (params[1] == ',' && params[2] == 'p') {
+    return answer(protocol::parse_int(params + 3, steps) ? motors_.bench_pulses(n, steps) : Error::kBadParameter);
+  }
   if (params[1] != ',' || !protocol::parse_int(params + 2, steps) || steps > Stepper::kFarthest || steps < -Stepper::kFarthest) {
     return answer(Error::kBadParameter);
   }

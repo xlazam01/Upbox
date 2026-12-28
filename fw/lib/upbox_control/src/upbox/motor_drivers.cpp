@@ -79,8 +79,8 @@ MotorDrivers::Registers MotorDrivers::registers(int index) const {
 #endif
   if (hold < 0) hold = 0;
   if (hold > run) hold = run;
-  const bool on = energized(index) && c.known;  // first everything else
-  const std::uint32_t chopper = kChopper | microsteps(settings_.value(keys.usteps)) | (on ? kToff : 0);
+  const bool on = energized(index) && c.known && !c.back;  // first everything else
+  const std::uint32_t chopper = kChopper | microsteps(c.back ? 256 : settings_.value(keys.usteps)) | (on ? kToff : 0);
   return {{chopper, kSendDelay,
            kHoldDelay << 16 | static_cast<std::uint32_t>(run) << 8 | static_cast<std::uint32_t>(hold), kPowerDown, 0, 0, 0,
            0, kStealth, kGconfUart | (stealth(index) ? 0 : kGconfSpread), chopper}};
@@ -148,6 +148,7 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     ++c.mishaps;
     if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
     c.checked = c.trouble = c.tuned = c.tuning = false;
+    c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
     if (supply_fault_) c.coils = Coils::kOff;
   }
@@ -167,6 +168,7 @@ void MotorDrivers::forget(bool retry) {
     // After a clear they are off since the fault, or a command came since.
     if (!purge_ && !(retry && c.coils == Coils::kMove)) c.coils = Coils::kOff;
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
+    c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
     if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
   }
@@ -325,6 +327,8 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
           if (c.checked || c.coils != Coils::kMove) c.coils = Coils::kOff;
         }
         c.known = c.configured = c.live = c.maybe_live = c.tuned = c.tuning = false;
+        c.pushed = c.doubted = c.unsure = false;
+        c.back = c.place != Place::kNever;
       }
       // What it reports for the first time after 12 V came can be from the loss before.
       if ((value & (tmc::kGstatReset | tmc::kGstatDrvErr)) != 0 && (!c.checked || c.cleared || !c.known)) c.clear_flags = true;
@@ -338,6 +342,13 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
       return;
     case Step::kPosition:
       c.position = static_cast<std::uint16_t>(value & 0x3FF);
+      if (c.turning || now_ms - c.stepped_ms < kStillMs) {
+        // it is still on its way
+      } else if (!c.back) {
+        see_place(c);
+      } else if (!outdated(visited_)) {
+        set_back(c);
+      }
       if (outdated(visited_)) {
         step_ = Step::kCountBefore;
         return;
@@ -379,7 +390,49 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
   c.cleared = false;
   c.looked_ms = c.look_ms;
   c.failures = 0;
-  c.due_ms = now_ms + kReadMs;
+  c.due_ms = now_ms + next_look(now_ms, c);
+}
+
+std::uint32_t MotorDrivers::next_look(std::uint32_t now_ms, const Channel& c) const {
+  if (c.turning || (!c.back && !c.unsure && c.place == Place::kKnown)) return kReadMs;
+  const std::uint32_t since = now_ms - c.stepped_ms;
+  return since < kStillMs ? kStillMs - since : kAgainMs;
+}
+
+// A reset between GSTAT and MSCNT of one look puts MSCNT to 0 unseen. So a new place counts once the next look finds it too,
+// and its GSTAT no reset.
+void MotorDrivers::see_place(Channel& c) {
+  const bool same = c.place == Place::kKnown && c.where == c.position;
+  if (!same && c.unsure && c.seen == c.position) {
+    c.place = Place::kKnown;
+    c.where = c.position;
+    c.unsure = false;
+    return;
+  }
+  c.unsure = !same;
+  c.seen = c.position;
+}
+
+// After a reset, with the bridges off: the shorter way round the 1024 counts, then MSCNT has to be right. At 256 microsteps
+// every count can be reached, whatever `usteps` was and is, and the driver has no steps to fill in.
+void MotorDrivers::set_back(Channel& c) {
+  if (c.place == Place::kUnknown) {
+    c.back = false;
+    ++c.displaced;
+    return;
+  }
+  const int ahead = (c.where - c.position) & 1023, pulses = ahead > 512 ? ahead - 1024 : ahead;
+  if (pulses != 0 && !c.pushed) {
+    c.pushed = steps_.set_back(visited_ + 1, pulses);
+    return;
+  }
+  if (pulses != 0 && !c.doubted) {  // perhaps a reset, which the next look finds
+    c.doubted = true;
+    return;
+  }
+  if (pulses != 0) ++c.displaced;
+  c.back = false;
+  c.where = c.position;
 }
 
 void MotorDrivers::next_write() {
@@ -500,9 +553,33 @@ void MotorDrivers::end_move(int channel, Coils to) {
   c.coils = to;
 }
 
+void MotorDrivers::turned(int channel, std::uint32_t now_ms, bool stepped) {
+  Channel& c = channels_[channel - 1];
+  c.turning = false;
+  if (!stepped) return;
+  c.place = Place::kUnknown;
+  c.unsure = false;
+  c.stepped_ms = now_ms;
+  c.due_ms = now_ms + kStillMs;
+}
+
+#ifdef UPBOX_COIL
+protocol::Error MotorDrivers::bench_pulses(int channel, int pulses) {
+  if (pulses < -511 || pulses > 511) return protocol::Error::kBadParameter;
+  Channel& c = channels_[channel - 1];
+  if (!c.known || c.place != Place::kKnown || !powered_) return protocol::Error::kNotAvailable;
+  if (energized(channel - 1) || c.maybe_live || c.back) return protocol::Error::kBusy;
+  c.where = static_cast<std::uint16_t>((c.where + pulses) & 1023);
+  c.back = true;
+  c.pushed = c.doubted = c.unsure = false;
+  return protocol::Error::kNone;
+}
+#endif
+
 bool MotorDrivers::fine_until(int channel, std::uint32_t ms) const {
   const Channel& c = channels_[channel - 1];
-  return c.checked && static_cast<std::int32_t>(c.looked_ms - ms) >= 0 && powered_after(ms) && supply_fine_after(ms);
+  return c.checked && c.place == Place::kKnown && static_cast<std::int32_t>(c.looked_ms - ms) >= 0 && powered_after(ms) &&
+         supply_fine_after(ms);
 }
 
 // The other channel may hold its motor, so ENN goes high only if nothing else needs it. Else the driver is told to.

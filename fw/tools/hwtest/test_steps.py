@@ -104,6 +104,21 @@ def test_100_moves_and_halts(motor):  # FW-30
     assert motor.read()[1] == start
 
 
+def test_the_driver_counts_with_its_coils_off(motor):  # PROTOCOL, "After a driver reset at rest"
+    motor.move(1)
+    motor.finish()
+    motor.set("hold_ma", 0)
+    time.sleep(0.5)
+    for pulses in (1, 16, 100, 511, -1, -16, -100, -511):
+        before = motor.read()
+        motor.box.do(f":78,{motor.channel},p{pulses}#")
+        time.sleep(0.5)
+        after = motor.read()
+        assert (after[5] - before[5] - pulses) % 1024 == 0, f"{pulses} pulses: MSCNT went from {before[5]} to {after[5]}"
+        assert after[1] == before[1]
+    motor.set("hold_ma", CURRENTS["hold_ma"])
+
+
 def test_answers_during_a_fast_move(motor):  # FW-30, FW-61
     motor.set(ACCEL, 20000)
     motor.set(SPEED, 20000)

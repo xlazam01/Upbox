@@ -10,6 +10,7 @@ namespace upbox {
 class StepTimer final : public StepPort {
  public:
   void open(int channel, bool negative) override;
+  void pulse(int channel, bool negative, int count) override;
   std::uint16_t arm(std::uint16_t at, bool edge) override {
     TIM_TypeDef* const timer = timer_;
     timer->CCMR1 = low_;
@@ -42,6 +43,8 @@ class StepTimer final : public StepPort {
   void unlock() override { __enable_irq(); }
 
  private:
+  void begin();
+
   TIM_TypeDef* timer_ = TIM3;
   volatile std::uint32_t* compare_ = &TIM3->CCR1;
   std::uint32_t flag_ = TIM_SR_CC1IF;  // in SR and in DIER

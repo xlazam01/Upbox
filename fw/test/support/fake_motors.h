@@ -45,4 +45,5 @@ struct FakeMotors : sim::StepperDrivers {
 // For tests without step pulses.
 struct FakeStops : upbox::StepStop {
   void cut() override {}
+  bool set_back(int, int) override { return true; }
 };

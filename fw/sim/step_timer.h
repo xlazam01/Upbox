@@ -17,6 +17,9 @@ class StepTimer : public upbox::StepPort {
   std::function<std::uint32_t()> latency = [] { return 4U; };  // from the match to the interrupt, in ticks
   std::uint32_t edges[2] = {};      // that the drivers saw, each channel
   std::uint32_t without_current = 0;  // of these, while ENN was high
+  std::uint32_t uncounted[2] = {};    // edges that set a driver back
+  std::uint32_t with_current = 0;     // of these, while its coils had current
+  std::uint32_t disturbed = 0;        // calls of pulse() while a channel was open
   std::uint32_t shortest = 0xFFFFFFFF;  // ticks between two edges of one move
   std::uint64_t last_edge = 0;      // when, in ticks
 
@@ -49,6 +52,16 @@ class StepTimer : public upbox::StepPort {
     const bool flag = flag_;
     running_ = high_ = flag_ = armed_ = false;
     return flag;
+  }
+  // At once, although it takes up to 0.6 ms on the box.
+  void pulse(int channel, bool negative, int count) override {
+    sim::Tmc2209& driver = drivers_.driver[channel - 1];
+    if (running_) ++disturbed;
+    for (int i = 0; i < count; ++i) {
+      ++uncounted[channel - 1];
+      if (driver.coil_ma(drivers_.enabled, true) > 0) ++with_current;
+      driver.pulse(negative, drivers_.enabled);
+    }
   }
   void lock() override {}  // the interrupt runs only in run()
   void unlock() override {}
