@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UpBox.Protocol;
 
@@ -737,6 +739,59 @@ public class ReadoutTests
         int before = Questions(box);
         await Task.Delay(5000);
         Assert.InRange(Questions(box) - before, 0, 8 * Count);
+    }
+
+    /// <summary>
+    /// An answer can come after the window is closed. Between two tests Avalonia has no UI thread, and whoever asks for it on
+    /// another thread then gets a new one that cannot run: the next test failed with PlatformNotSupportedException.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_late_answer_of_the_list_does_not_make_a_UI_thread(bool isThroughDriver)
+    {
+        FieldInfo uiThread = typeof(Dispatcher).GetField("s_uiThread", BindingFlags.Static | BindingFlags.NonPublic)!;
+        using ScriptedBox box = NewBox();
+        using ManualResetEventSlim gate = HoldAt(box, ":53,0#"), isAnswered = new();
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        rig.Link.Exchanged += t =>
+        {
+            if (t.Command.StartsWith(":53,", StringComparison.Ordinal) && t.Reply.Kind == ReplyKind.Value) isAnswered.Set();
+        };
+        await Rig.Until(() => Asked(box, ":53,0#") > 0, "the list");
+        object ui = uiThread.GetValue(null)!;
+        object? made;
+        try
+        {
+            // no await in here: this thread stands still, as if there was no app
+            uiThread.SetValue(null, null);
+            gate.Set();
+            Assert.True(isAnswered.Wait(Protocol.Tests.Waiting.LimitMs));
+            Thread.Sleep(300);
+            made = uiThread.GetValue(null);
+        }
+        finally { uiThread.SetValue(null, ui); }
+
+        Assert.Null(made);
+        await Rig.Until(() => rig.Link.Settings.IsComplete, "all values");
+    }
+
+    /// <summary>Nothing of the readout is left behind when the app closes in the middle of it.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_readout_ends_with_the_connection(bool isThroughDriver)
+    {
+        using ScriptedBox box = NewBox();
+        Slow(box, 20);
+        var rig = new Rig(new(BoxTarget.Simulator(box.Address)), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await Rig.Until(() => Asked(box, ":53,3#") > 0, "a part of the list");
+        await rig.DisposeAsync();
+        await Task.Delay(500); // for a question that was on its way
+        int asked = box.Received.Length;
+        Assert.False(await rig.Link.Settings.FinishAsync());
+        await Task.Delay(1500); // longer than the first pause
+        Assert.Equal(asked, box.Received.Length);
     }
 
     /// <summary>With every answer of 18 ms, as the driver of version 0.1 gives them on USB.</summary>
