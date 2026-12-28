@@ -79,7 +79,11 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
     drivers_.end_move(stands_, MotorDrivers::Coils::kRest);
     stands_ = 0;
   }
-  judge_ends(lost);
+  advance(now_ms, lost);
+  judge_ends(lost);  // last: `lost` counts for the move that has just ended too, and nobody hears of it again
+}
+
+void Stepper::advance(std::uint32_t now_ms, bool lost) {
   if (phase_ == Phase::kNone) return;
   if (!timed_) {
     timed_ = true;
@@ -98,7 +102,9 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
   }
   if (running_ && (lost || !drivers_.may_move(channel_))) cut();
   if (running_) return;
-  finish(complete_ ? (halting_ && sent_ != steps_ ? End::kHalted : End::kDone) : lost ? End::kLost : End::kFault, now_ms);
+  // The tick can have stopped them after `lost` was read.
+  const End cut_by = lost || lost_ ? End::kLost : End::kFault;
+  finish(!complete_ ? cut_by : halting_ && sent_ != steps_ ? End::kHalted : End::kDone, now_ms);
 }
 
 void Stepper::judge_ends(bool lost) {

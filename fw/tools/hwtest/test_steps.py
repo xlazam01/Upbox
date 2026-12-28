@@ -119,6 +119,7 @@ def test_answers_during_a_fast_move(motor):  # FW-30, FW-61
     assert motor.read()[0] == 2, "the move ended early"
     motor.finish()
     print(f"slowest answer {slowest * 1000:.1f} ms, {motor.read()[6] - before} steps late")
+    assert slowest < 0.020
     motor.move(-200000)
     state, position, target, trusted, end, _, _ = motor.finish()
     assert (state, position, end) == (1, target, 1)

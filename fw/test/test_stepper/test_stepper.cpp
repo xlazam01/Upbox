@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <utility>
 
 #include "../../sim/step_timer.h"
 #include "../support/fake_input.h"
@@ -33,12 +35,30 @@ struct Random {
 
 constexpr Key kSpeed[] = {Key::mot_1_speed, Key::mot_2_speed}, kAccel[] = {Key::mot_1_accel, Key::mot_2_accel};
 
+// The main loop, the tick and the step interrupt in any order: `inside` runs when the main loop is about to lock.
+struct Timer : sim::StepTimer {
+  using sim::StepTimer::StepTimer;
+  std::function<void()> inside;
+  void lock() override {
+    if (!inside) return;
+    const std::function<void()> once = std::move(inside);
+    inside = nullptr;
+    once();
+  }
+};
+
+// The order in one millisecond. kSteps: steps, tick, main loop. kInside: the main loop sees 12 V before the tick does, and
+// the steps come while it stops them. kBetween: the tick comes after the loop of the drivers and before that of the moves.
+enum class Order { kSteps, kTick, kInside, kBetween };
+constexpr Order kOrders[] = {Order::kSteps, Order::kTick, Order::kInside, Order::kBetween};
+
 // The input as the box sees it: measured every 100 ms, so a loss of 12 V shows that late, but for its return.
 struct Rig {
   Settings settings;
   FakeMotors motors;
-  sim::StepTimer timer{motors};
+  Timer timer{motors};
   FakeInput input;
+  Order order = Order::kSteps;
   MotorDrivers drivers;
   Stepper stepper{timer, drivers, settings};
   bool powered = true, seen = true, notch = false, saving = false, due = false;
@@ -57,7 +77,8 @@ struct Rig {
     powered = on;
   }
   void step() {
-    timer.run(sim::StepTimer::kTicksPerMs, [this] { stepper.on_timer(); });
+    const auto steps = [this] { timer.run(sim::StepTimer::kTicksPerMs, [this] { stepper.on_timer(); }); };
+    if (order == Order::kSteps) steps();
     due = due || now % 100 == 0;  // a save only delays it
     if (due && !saving) {
       due = false;
@@ -68,11 +89,15 @@ struct Rig {
     motors.step(powered);
     const bool good = seen && !notch;
     notch = false;
-    stepper.tick(good);
-    drivers.tick(good);
+    const auto tick = [&] { stepper.tick(good), drivers.tick(good); };
+    if (order == Order::kSteps || order == Order::kTick) tick();
+    if (order == Order::kInside) timer.inside = steps;
     drivers.poll(now, !saving);
     drivers.regulate(now, good);
+    if (order == Order::kBetween) tick();
     stepper.regulate(now, good);
+    if (order == Order::kTick || order == Order::kBetween || timer.inside) timer.inside = nullptr, steps();
+    if (order == Order::kInside) tick();
     ++now;
   }
   void run(std::uint32_t ms) {
@@ -477,6 +502,112 @@ void test_a_loss_that_shows_after_the_end() {
   std::printf("a loss right before the end: %d of 198 not trusted\n", distrusted);
 }
 
+// The moments at which a move changes its state, in milliseconds after the command.
+struct Plan {
+  std::int32_t steps;
+  std::uint32_t halt;  // 0: none
+  std::int32_t speed;
+};
+struct Moments {
+  std::uint32_t first = 0, last = 0;  // steps
+};
+constexpr Plan kPlans[] = {{1, 0, 1000}, {2, 0, 1000}, {3, 0, 1000}, {200, 0, 1000}, {300, 0, 20000}, {5000, 400, 1000}, {5000, 300, 20000}};
+
+void begin(Rig& r, const Plan& plan, Order order) {
+  r.settings.set_value(Key::mot_1_mode, 1);
+  r.ramp(1, plan.speed, plan.speed == 1000 ? 2000 : 20000);
+  r.run(1);
+  r.order = order;
+  r.stepper.set_position(1, 0);
+  r.go(plan.steps);
+}
+// `event` hears of every millisecond.
+template <typename Event>
+void play(Rig& r, const Plan& plan, std::uint32_t ms, Event event) {
+  for (std::uint32_t t = 0; t < ms; ++t) {
+    if (plan.halt != 0 && t == plan.halt) r.stepper.halt(1);
+    event(t);
+    r.step();
+  }
+}
+Moments moments(const Plan& plan, Order order) {
+  Rig r;
+  begin(r, plan, order);
+  Moments m;
+  std::uint32_t edges = 0;
+  play(r, plan, 3000, [&](std::uint32_t t) {
+    if (t == 0 || r.timer.edges[0] == edges) return;
+    if (edges == 0) m.first = t - 1;
+    edges = r.timer.edges[0];
+    m.last = t - 1;
+  });
+  TEST_ASSERT_FALSE(r.stepper.moving());
+  return m;
+}
+// Every millisecond from 10 before to 10 after: the first step, the last one, the end of the run current, and the end of the
+// doubt about the end of the move.
+template <typename Try>
+void at_each_change(const Moments& m, Try attempt) {
+  for (const std::uint32_t around : {m.first, m.last, m.last + 50, m.last + 200, m.last + 300}) {
+    for (std::uint32_t at = around < 10 ? 0 : around - 10; at <= around + 10; ++at) attempt(at);
+  }
+}
+bool right(const Rig& r, int channel = 1) {
+  return r.motors.driver[channel - 1].shaft == std::int64_t{r.position(channel)} * 16;
+}
+
+void test_a_loss_at_each_change_of_a_move() {
+  int runs = 0, wrong = 0, trusted_in_move = 0, other_end = 0;
+  for (const Plan& plan : kPlans) {
+    for (const Order order : kOrders) {
+      const Moments m = moments(plan, order);
+      for (std::uint32_t length = 1; length <= 5; ++length) {
+        at_each_change(m, [&](std::uint32_t at) {
+          Rig r;
+          begin(r, plan, order);
+          play(r, plan, m.last + 1000, [&](std::uint32_t t) {
+            if (t == at) r.power(false);
+            if (t == at + length) r.power(true);
+          });
+          ++runs;
+          const std::uint32_t edges = r.timer.edges[0];
+          TEST_ASSERT_FALSE(r.stepper.moving());
+          TEST_ASSERT_EQUAL_INT32(static_cast<std::int32_t>(edges), r.position());
+          TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+          if (!right(r) && r.trusted()) ++wrong;
+          TEST_ASSERT_TRUE(edges != 0 || r.trusted());
+          if (at > m.first && at < m.last) {
+            if (r.trusted()) ++trusted_in_move;
+            if (r.end() != End::kLost) ++other_end;
+          }
+        });
+      }
+    }
+  }
+  std::printf("%d losses of 1 to 5 ms: %d trusted and wrong, %d in a move trusted, %d with another end\n", runs, wrong,
+              trusted_in_move, other_end);
+  TEST_ASSERT_EQUAL(0, wrong);
+  TEST_ASSERT_EQUAL(0, trusted_in_move);
+  TEST_ASSERT_EQUAL(0, other_end);
+}
+
+// A loss of less than 1 ms can come between two ticks, and between the loop of the drivers and that of the moves.
+void test_a_loss_that_only_the_drivers_see() {
+  for (const Plan& plan : kPlans) {
+    const Moments m = moments(plan, Order::kSteps);
+    for (std::uint32_t at = m.first + 1; at <= m.last + 10; at += at + 12 < m.last ? 11 : 1) {
+      Rig r;
+      begin(r, plan, Order::kSteps);
+      play(r, plan, at + 1, [](std::uint32_t) {});
+      r.drivers.regulate(r.now, false);
+      r.run(2000);
+      TEST_ASSERT_FALSE(r.stepper.moving());
+      TEST_ASSERT_FALSE(r.trusted());
+      TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+    }
+  }
+}
+
 void test_a_loss_at_rest_keeps_the_trust() {
   for (const std::uint32_t length : {1U, 5U, 50U, 130U, 2000U}) {
     for (std::uint32_t at = 0; at < 100; at += 9) {
@@ -587,6 +718,71 @@ void test_a_fault_of_the_moving_motor() {
     }
   }
   std::printf("a fault stops the move after %u ms at most\n", static_cast<unsigned>(longest));
+}
+
+void test_a_fault_at_each_change_of_a_move() {
+  int runs = 0, wrong = 0;
+  for (const Fault fault : kFaults) {
+    for (const Plan& plan : kPlans) {
+      for (const Order order : kOrders) {
+        const Moments m = moments(plan, order);
+        const bool one = plan.steps == 200 || plan.steps == 1;  // the others end the same way for a driver
+        if (!one && order != Order::kSteps) continue;
+        for (const int then : {0, 1, 2}) {  // a clear 7 ms later, or both drivers not fitted for 40 ms
+          at_each_change(m, [&](std::uint32_t at) {
+            Rig r;
+            begin(r, plan, order);
+            r.motors.busy = then == 2 ? 0 : 1;  // the supply is off before the driver answers
+            play(r, plan, m.last + 1200, [&](std::uint32_t t) {
+              if (t == at) cause(r, fault, 1);
+              if (then == 1 && t == at + 7) r.drivers.clear();
+              if (then == 2 && !r.stepper.moving() && (t == m.last + 3 || t == m.last + 43)) {
+                r.settings.set_value(Key::mot_1_fitted, t != m.last + 3);
+                r.settings.set_value(Key::mot_2_fitted, t != m.last + 3);
+              }
+            });
+            ++runs;
+            TEST_ASSERT_FALSE(r.stepper.moving());
+            TEST_ASSERT_EQUAL_INT32(static_cast<std::int32_t>(r.timer.edges[0]), r.position());
+            TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+            if (!right(r) && r.trusted()) ++wrong;
+            TEST_ASSERT_TRUE(r.timer.edges[0] != 0 || r.trusted());
+          });
+        }
+      }
+    }
+  }
+  std::printf("%d faults and resets: %d trusted and wrong\n", runs, wrong);
+  TEST_ASSERT_EQUAL(0, wrong);
+}
+
+// Nothing of this costs a step of this motor, so its position stays right and trusted.
+void test_a_command_at_each_change_of_a_move() {
+  for (const Plan& plan : kPlans) {
+    for (const Order order : {Order::kSteps, Order::kInside}) {
+      const Moments m = moments(plan, order);
+      for (const int what : {0, 1, 2, 3, 4, 5}) {
+        at_each_change(m, [&](std::uint32_t at) {
+          Rig r;
+          begin(r, plan, order);
+          play(r, plan, m.last + 1000, [&](std::uint32_t t) {
+            if (t == at + 60) r.saving = false;
+            if (t != at) return;
+            if (what == 0) r.drivers.clear();
+            if (what == 1) r.stepper.halt(1);
+            if (what == 2) r.saving = true;
+            if (what == 3) cause(r, Fault::kReset, 2);
+            if (what == 4) cause(r, Fault::kHot, 2);
+            if (what == 5) r.settings.set_value(Key::mot_2_fitted, 0);
+          });
+          TEST_ASSERT_TRUE(right(r));
+          TEST_ASSERT_EQUAL_INT32(static_cast<std::int32_t>(r.timer.edges[0]), r.position());
+          TEST_ASSERT_TRUE(r.trusted() && !r.stepper.moving());
+          TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+        });
+      }
+    }
+  }
 }
 
 // It goes on, unless both motors lose their current: that is when a driver goes silent whose coils are on.
@@ -862,10 +1058,14 @@ int main() {
   RUN_TEST(test_a_move_to_the_same_place);
   RUN_TEST(test_a_loss_of_12_v_ends_a_move);
   RUN_TEST(test_a_loss_that_shows_after_the_end);
+  RUN_TEST(test_a_loss_at_each_change_of_a_move);
+  RUN_TEST(test_a_loss_that_only_the_drivers_see);
   RUN_TEST(test_a_loss_at_rest_keeps_the_trust);
   RUN_TEST(test_a_move_right_after_a_loss);
   RUN_TEST(test_one_bad_measurement_ends_a_move);
   RUN_TEST(test_a_fault_of_the_moving_motor);
+  RUN_TEST(test_a_fault_at_each_change_of_a_move);
+  RUN_TEST(test_a_command_at_each_change_of_a_move);
   RUN_TEST(test_a_fault_of_the_other_motor);
   RUN_TEST(test_the_clear_command_during_a_move);
   RUN_TEST(test_the_other_motor_is_fitted_or_not);

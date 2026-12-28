@@ -88,7 +88,8 @@ class MotorDrivers {
     return c.coils == Coils::kMove && !c.trouble && fitted(channel - 1);
   }
   void end_move(int channel, Coils to);  // from kMove to kRest or kOff. Does nothing if a fault was faster
-  // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, or a reset.
+  // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
+  // reset, a loss of 12 V, or the supply off before it was looked at.
   std::uint32_t mishaps(int channel) const { return channels_[channel - 1].mishaps; }
   // Nothing of that, nor a loss of 12 V, was there until `ms`: all of them were looked at since.
   bool fine_until(int channel, std::uint32_t ms) const;

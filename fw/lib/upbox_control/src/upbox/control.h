@@ -82,8 +82,9 @@ class Control {
     // The servo starts again after a loss of 12 V that only tick() sees, and is silent until then.
     const bool lost = fan_.take_loss();
     panel_.regulate(now_ms, board_.power_good() && !lost);
-    motors_.regulate(now_ms, board_.power_good());
-    stepper_.regulate(now_ms, board_.power_good());
+    const bool good = board_.power_good();  // once: a loss between two calls would show in one of them only
+    motors_.regulate(now_ms, good);
+    stepper_.regulate(now_ms, good);
   }
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.

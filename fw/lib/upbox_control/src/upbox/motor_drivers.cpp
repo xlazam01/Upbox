@@ -145,6 +145,7 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
   if (step_ >= Step::kClear) channels_[visited_].known = false;
   step_ = Step::kNone;
   for (Channel& c : channels_) {
+    ++c.mishaps;
     if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
     c.checked = c.trouble = c.tuned = c.tuning = false;
     c.failures = 0;
@@ -162,6 +163,7 @@ bool MotorDrivers::stuck(int index) const { return channels_[index].silent && ch
 void MotorDrivers::forget(bool retry) {
   step_ = Step::kNone;
   for (Channel& c : channels_) {
+    ++c.mishaps;  // a fault or a reset that was not read yet: nobody can tell any more
     // After a clear they are off since the fault, or a command came since.
     if (!purge_ && !(retry && c.coils == Coils::kMove)) c.coils = Coils::kOff;
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;

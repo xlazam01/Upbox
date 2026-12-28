@@ -120,6 +120,7 @@ class Stepper final : public Motion, public StepStop {
   MotorDrivers& drivers_;
   const Settings& settings_;
 
+  void advance(std::uint32_t now_ms, bool lost);
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
   void judge_ends(bool lost);
 
