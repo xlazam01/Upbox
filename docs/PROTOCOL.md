@@ -228,6 +228,7 @@ The inside air is measured every 5 s. Its fields are empty while its sensor does
   - A move that waits while setting back fails ends without a step. If the position was not trusted before, the move goes on.
   - After a move that was cut, a position set with `:74` holds only once the box has read the driver again. Until then `:74` answers `OK#`, but if the box then finds that the driver was reset, the position becomes not trusted, because nobody knows where that driver stood. No message or error comes: bit 0 of `flags` in `:70,n#` is set again, and `:71` answers `ERR,17`.
     - 12 V is away: the box finds it up to about 0.5 s after 12 V is back (calculated). So set the position after that, or read `:70,n#` then and set it again if bit 0 is set.
+    - After such a reset the motor can still jump by up to two full steps when its coils come on, although the position was set and is trusted. So set it again after the first move, or home.
     - 12 V is there, and the driver was reset by itself: the same, up to about 0.2 s after the end of the move (calculated).
     - After fault 8, 14 or 15 the box finds it only after `:76,1#`, about 1 s later at most (calculated).
     - The driver was not reset, for example in a loss of 1 ms: the position holds from the first `:74` on.

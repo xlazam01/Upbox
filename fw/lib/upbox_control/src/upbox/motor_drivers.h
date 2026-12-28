@@ -140,6 +140,7 @@ class MotorDrivers {
     bool known = false;       // `written` is in the driver
     bool configured = false;  // it was, since the supply was switched on: a reset is news
     bool clear_flags = false;
+    std::uint32_t flags = 0;  // of GSTAT, as this look has read them
     bool checked = false;     // looked at since 12 V came
     bool cleared = false;     // the fault, and not looked at since: what it reports is old
     bool live = false;        // the driver has confirmed that its bridges are on
@@ -218,6 +219,7 @@ class MotorDrivers {
   void report_trouble(std::uint32_t now_ms, Channel& c);
   void coils_off();
   void lose(std::uint32_t now_ms);
+  void break_off();
   void forget(bool retry = false);
   bool stuck(int index) const;
   void judge(std::uint32_t now_ms);

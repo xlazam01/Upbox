@@ -1069,6 +1069,88 @@ void test_a_second_event_while_setting_back() {
   std::printf("%d second losses, resets and faults while setting back: all in place\n", runs);
 }
 
+// Everything that makes the box write or clear registers. All at rest but kStart and kEnd.
+enum class Work { kHotCleared, kShortCleared, kSilentCleared, kSupplyCleared, kLoss, kReset, kFitted, kSettings, kOther, kStart, kEnd };
+constexpr Work kWorks[] = {Work::kHotCleared, Work::kShortCleared, Work::kSilentCleared, Work::kSupplyCleared,
+                           Work::kLoss,       Work::kReset,        Work::kFitted,        Work::kSettings,
+                           Work::kOther,      Work::kStart,        Work::kEnd};
+
+void begin(Rig& r, Work work) {
+  switch (work) {
+    case Work::kHotCleared: cause(r, Fault::kHot, 1); break;
+    case Work::kShortCleared:
+      cause(r, Fault::kShorted, 1);
+      r.drivers.drive(1, Coils::kRest);
+      break;
+    case Work::kSilentCleared: cause(r, Fault::kSilent, 1); break;
+    case Work::kSupplyCleared: cause(r, Fault::kSupply, 1); break;
+    case Work::kLoss: lose_power(r, 300); return;
+    case Work::kReset: cause(r, Fault::kReset, 1); return;
+    case Work::kFitted:
+      r.settings.set_value(Key::mot_1_fitted, 0);
+      r.run(500);
+      r.settings.set_value(Key::mot_1_fitted, 1);
+      return;
+    case Work::kSettings:
+      r.settings.set_value(Key::mot_1_run_ma, 500);
+      r.settings.set_value(Key::mot_1_mode, 1);
+      return;
+    case Work::kOther: r.go(30, 2); return;
+    case Work::kStart: r.go(r.position() + 40); return;
+    case Work::kEnd:
+      r.go(r.position() + 40);
+      while (r.stepper.moving()) r.step();
+      return;
+  }
+  r.run(1500);
+  TEST_ASSERT_TRUE(r.drivers.supply_faulty() || (work == Work::kShortCleared && r.settings.value(Key::mot_1_hold_ma) == 0) ||
+                   r.drivers.faulty(1));
+  repair(r);
+  r.drivers.clear();
+}
+
+// A reset of the driver before each single transfer, and a second one a few transfers later: it is never overlooked.
+void test_a_reset_before_each_transfer() {
+  int runs = 0, wrong = 0, second_wrong = 0;
+  for (const Work work : kWorks) {
+    int bad = 0;
+    for (const std::int32_t hold : {0, 240}) {
+      for (const int later : {0, 1, 2, 3, 4, 6, 9, 13, 20}) {  // 0: one reset
+        for (int at = 0;; ++at) {
+          Rig r;
+          rest_at(r, 45, hold);
+          begin(r, work);
+          int sent = 0;
+          r.motors.before_send = [&] {
+            if (sent == at || (later != 0 && sent == at + later)) r.motors.driver[0].reset();
+            ++sent;
+          };
+          r.run(700);
+          r.motors.before_send = nullptr;
+          if (sent <= at || at > 70) break;
+          r.finish();
+          r.run(1500);
+          const bool moved = work == Work::kStart || work == Work::kEnd;
+          const bool trusted = r.trusted();
+          bool right = moved || trusted;
+          if (trusted) {
+            r.go(r.position() + 1);
+            r.finish();
+            right = right && in_place(r, 1) && r.end() == End::kDone;
+          }
+          expect_clean(r);
+          if (!right) ++bad, ++(later != 0 ? second_wrong : wrong);
+          ++runs;
+        }
+      }
+    }
+    if (bad != 0) std::printf("work %d: %d overlooked\n", static_cast<int>(work), bad);
+  }
+  std::printf("%d runs with a reset before a transfer: %d wrong with one reset, %d with two\n", runs, wrong, second_wrong);
+  TEST_ASSERT_EQUAL_INT(0, wrong);
+  TEST_ASSERT_EQUAL_INT(0, second_wrong);
+}
+
 // The other motor holds, so ENN is low, and only TOFF keeps the coils off.
 void test_setting_back_while_the_other_motor_holds_or_moves() {
   for (const bool moves : {false, true}) {
@@ -1485,6 +1567,7 @@ int main() {
   RUN_TEST(test_microsteps_changed_at_rest);
   RUN_TEST(test_whatever_happens_at_rest);
   RUN_TEST(test_a_second_event_while_setting_back);
+  RUN_TEST(test_a_reset_before_each_transfer);
   RUN_TEST(test_setting_back_while_the_other_motor_holds_or_moves);
   RUN_TEST(test_a_move_while_setting_back);
   RUN_TEST(test_error_2_while_setting_back);

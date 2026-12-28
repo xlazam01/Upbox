@@ -141,9 +141,7 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     losses_ = (doubt_ ? doubt_ms_ : now_ms) - since_ms_ < kSoonMs ? losses_ + 1 : 0;
     if (losses_ >= kLosses) supply_fault_ = true;
   }
-  // As in failed(): a register that was being written can have its old or its new value.
-  if (step_ >= Step::kClear) channels_[visited_].known = false;
-  step_ = Step::kNone;
+  break_off();
   for (Channel& c : channels_) {
     ++c.mishaps;
     if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
@@ -154,6 +152,12 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
   }
   doubt_ = false;
   faults_seen_ = quiet_reads_ = 0;
+}
+
+// The look at a driver. As in failed(): a register that was being written can have its old or its new value.
+void MotorDrivers::break_off() {
+  if (step_ >= Step::kClear) channels_[visited_].known = false;
+  step_ = Step::kNone;
 }
 
 // It does not answer, and its bridges may be on. ENN alone switches them off, and that of both drivers.
@@ -271,7 +275,7 @@ void MotorDrivers::go(std::uint32_t now_ms, Step step) {
     case Step::kPosition: return bus_.read(now_ms, driver, tmc::kMscnt);
     case Step::kCountBefore:
     case Step::kCountAfter: return bus_.read(now_ms, driver, tmc::kIfcnt);
-    case Step::kClear: return bus_.write(now_ms, driver, tmc::kGstat, tmc::kGstatAll);
+    case Step::kClear: return bus_.write(now_ms, driver, tmc::kGstat, c.flags);  // one that came since stays
     case Step::kWrite:
       return bus_.write(now_ms, driver, kAddress[next_register_], c.writing.value[next_register_]);
     case Step::kGconf: return bus_.read(now_ms, driver, tmc::kGconf);
@@ -319,6 +323,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
     case Step::kNone:
       return;
     case Step::kGstat:
+      c.flags = value & tmc::kGstatAll;
       if ((value & tmc::kGstatReset) != 0) {
         if (c.configured) {
           c.was_reset = true;
@@ -605,6 +610,7 @@ void MotorDrivers::clear() {
   supply_fault_ = locked_ = false;
   losses_ = 0;
   purge_ = purge_ || stuck(0) || stuck(1);
+  if (channels_[visited_].fault || channels_[visited_].silent) break_off();  // it has read the old report already
   for (Channel& c : channels_) {
     if (c.fault || c.silent) {  // its old report does not count
       c.cleared = true;
