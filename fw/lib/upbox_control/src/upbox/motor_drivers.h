@@ -64,8 +64,8 @@ class MotorDrivers {
   bool on_bus() const { return transfer_ != Transfer::kNone; }
 
   // Channel 1 or 2. The coils follow later: ready() is true once they carry their current and the driver is tuned to it.
-  // They go off for good with a fault, a reset of the driver, stop() and `fitted` = 0, and come back after a loss of 12 V
-  // that the driver survived.
+  // They go off for good with a fault, also with that of the other channel if its driver cannot be told to switch off,
+  // a reset of the driver, stop() and `fitted` = 0, and come back after a loss of 12 V that the driver survived.
   protocol::Error drive(int channel, Coils coils);
   bool ready(int channel) const;
 
@@ -147,6 +147,7 @@ class MotorDrivers {
   void coils_off();
   void lose(std::uint32_t now_ms);
   void forget();
+  bool stuck(int index) const;
   void judge(std::uint32_t now_ms);
   void tune(std::uint32_t now_ms, int index);
   bool may_enable(std::uint32_t now_ms) const;
@@ -182,6 +183,7 @@ class MotorDrivers {
   std::uint32_t doubt_ms_ = 0;
   int losses_ = 0;
   bool supply_fault_ = false;
+  bool purge_ = false;  // the supply has to go off once, so that a silent driver forgets that its bridges are on
   bool failure_ = false;
 
   Channel channels_[kCount];

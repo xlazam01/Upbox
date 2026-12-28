@@ -111,6 +111,10 @@ void MotorDrivers::regulate(std::uint32_t now_ms, bool powered) {
   if (powered && !powered_) since_ms_ = now_ms;
   powered_ = powered;
 
+  if (purge_ && !on_ && !unknown_ && transfer_ == Transfer::kNone) {  // it was off already, without 12 V
+    off_ms_ = now_ms;
+    forget();
+  }
   judge(now_ms);
 #ifdef UPBOX_COIL
   for (Channel& c : channels_) {
@@ -143,14 +147,18 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
   }
 }
 
+// It does not answer, and its bridges may be on. ENN alone switches them off, and that of both drivers.
+bool MotorDrivers::stuck(int index) const { return channels_[index].silent && channels_[index].maybe_live; }
+
 // The supply went off, and not because 12 V did. It stays off until the drivers have forgotten everything.
 void MotorDrivers::forget() {
   step_ = Step::kNone;
   for (Channel& c : channels_) {
-    c.coils = Coils::kOff;
+    if (!purge_) c.coils = Coils::kOff;  // else they are off since the fault, or a command came after the clear
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
     c.failures = 0;
   }
+  purge_ = false;
 }
 
 void MotorDrivers::judge(std::uint32_t now_ms) {
@@ -166,7 +174,7 @@ void MotorDrivers::judge(std::uint32_t now_ms) {
       c.coils = Coils::kOff;
       c.trouble = false;
     }
-    if (!fitted(i) || c.fault) continue;
+    if ((!fitted(i) && !c.maybe_live) || c.fault) continue;
     const bool silent = c.failures >= kTries && powered_after(c.failed_ms);
     if (!silent && !(c.trouble && powered_after(c.trouble_ms))) continue;
     c.fault = failure_ = true;
@@ -174,6 +182,9 @@ void MotorDrivers::judge(std::uint32_t now_ms) {
     c.coils = Coils::kOff;
     c.trouble = false;
     if (silent) c.live = c.tuned = c.tuning = false;
+    if (stuck(i)) {
+      for (Channel& both : channels_) both.coils = Coils::kOff;
+    }
   }
 }
 
@@ -367,7 +378,7 @@ void MotorDrivers::failed(std::uint32_t now_ms) {
 // ---- the supply
 
 bool MotorDrivers::wanted(std::uint32_t now_ms) const {
-  return (fitted(0) || fitted(1)) && powered_ && !supply_fault_ && !doubt_ && (on_ || now_ms - off_ms_ >= kOffMs);
+  return (fitted(0) || fitted(1)) && powered_ && !supply_fault_ && !doubt_ && !purge_ && (on_ || now_ms - off_ms_ >= kOffMs);
 }
 
 bool MotorDrivers::poll(std::uint32_t now_ms, bool may_start) {
@@ -379,7 +390,7 @@ bool MotorDrivers::poll(std::uint32_t now_ms, bool may_start) {
   const bool to = wanted(now_ms);
   if (unknown_ ? now_ms - switched_ms_ >= kRetryMs : to != on_) {
     if (!to) coils_off();
-    for_good_ = (powered_ && !doubt_) || supply_fault_;  // now: 12 V can be back before the transfer ends
+    for_good_ = (powered_ && !doubt_) || supply_fault_ || purge_;  // now: 12 V can be back before the transfer ends
     transfer_ = to ? Transfer::kOn : Transfer::kOff;
     supply_.switch_on(to);
     return true;
@@ -431,7 +442,7 @@ protocol::Error MotorDrivers::drive(int channel, Coils coils) {
     return protocol::Error::kNone;
   }
   if (!fitted(channel - 1) || !powered_) return protocol::Error::kNotAvailable;
-  if (c.fault || supply_fault_) return protocol::Error::kLatchedFault;
+  if (c.fault || supply_fault_ || stuck(0) || stuck(1)) return protocol::Error::kLatchedFault;
   c.coils = coils;
   return protocol::Error::kNone;
 }
@@ -458,6 +469,7 @@ bool MotorDrivers::take_failure() {
 void MotorDrivers::clear() {
   supply_fault_ = false;
   losses_ = 0;
+  purge_ = purge_ || stuck(0) || stuck(1);
   for (Channel& c : channels_) {
     if (c.fault) c.checked = c.trouble = false;  // its old report does not count
     if (c.silent) c.failures = 0;

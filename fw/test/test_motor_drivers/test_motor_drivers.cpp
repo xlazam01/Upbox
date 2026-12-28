@@ -493,12 +493,88 @@ void test_a_driver_goes_silent() {
     TEST_ASSERT_FALSE(r.motors.enabled);
     r.motors.driver[0].trouble = Trouble::kNone;
     r.drivers.clear();
-    r.run(1000);
+    r.drivers.drive(2, Coils::kRest);
+    r.run(1500);
     TEST_ASSERT_TRUE(r.drivers.ready(2));
     TEST_ASSERT_TRUE(r.motors.coil_ma(1) == 0);
   }
   std::printf("a silent driver is found after %u ms at most\n", static_cast<unsigned>(longest));
   TEST_ASSERT_TRUE(longest < 550);
+}
+
+// Both motors hold, and driver 1 goes silent. ENN is common, so both lose their current, and only a command brings back
+// that of motor 2, also while driver 1 stays silent. `way`: 12 V is there at the clear, or away, or the bus is taken.
+void test_the_other_motor_after_a_silent_driver() {
+  for (const bool repaired : {false, true}) {
+    for (int way = 0; way < 3; ++way) {
+      for (std::uint32_t at = 0; at < 300; at += 7) {
+        Rig r(true, true);
+        r.hold(1);
+        r.hold(2);
+        r.run(at);
+        r.motors.driver[0].trouble = Trouble::kAbsent;
+        r.run(1000);
+        TEST_ASSERT_TRUE(r.drivers.faulty(1));
+        TEST_ASSERT_FALSE(r.motors.enabled);
+        EXPECT_ERROR(Error::kLatchedFault, r.drivers.drive(2, Coils::kRest));
+        if (repaired) r.motors.driver[0].trouble = Trouble::kNone;
+        if (way == 1) {
+          r.power(false);
+          r.run(at + 1);
+        }
+        r.saving = way == 2;
+        r.drivers.clear();
+        r.run(500);
+        r.saving = false;
+        r.power(true);
+        r.peak(1), r.peak(2);
+        r.run(3000);
+        TEST_ASSERT_TRUE(r.peak(1) == 0 && r.peak(2) == 0);  // nobody asked for it
+        TEST_ASSERT_EQUAL(!repaired, r.drivers.faulty(1));
+        EXPECT_ERROR(Error::kNone, r.drivers.drive(2, Coils::kRest));
+        r.run(1000);
+        TEST_ASSERT_TRUE(r.drivers.ready(2));
+        TEST_ASSERT_TRUE(r.motors.coil_ma(2) > 200);
+        TEST_ASSERT_TRUE(r.peak(1) == 0);
+        r.drivers.clear();  // motor 2 keeps its current now
+        r.run(3000);
+        TEST_ASSERT_TRUE(r.drivers.ready(2));
+      }
+    }
+  }
+}
+
+void test_a_command_right_after_the_clear_is_kept() {
+  for (std::uint32_t wait = 0; wait < 400; wait += 3) {
+    Rig r(true, true);
+    r.hold(1);
+    r.motors.driver[0].trouble = Trouble::kAbsent;
+    r.run(1000);
+    r.drivers.clear();
+    r.run(wait);
+    EXPECT_ERROR(Error::kNone, r.drivers.drive(2, Coils::kRest));
+    r.run(2000);
+    TEST_ASSERT_TRUE(r.drivers.ready(2));
+    TEST_ASSERT_TRUE(r.motors.coil_ma(1) == 0);
+  }
+}
+
+// Nobody can switch its coils off, so the other motor must not keep them on.
+void test_a_silent_driver_that_is_no_longer_fitted() {
+  Rig r(true, true);
+  r.hold(1);
+  r.hold(2);
+  r.motors.driver[0].trouble = Trouble::kAbsent;
+  r.settings.set_value(Key::mot_1_fitted, 0);
+  r.drivers.stop(1);
+  r.run(1500);
+  TEST_ASSERT_FALSE(r.motors.enabled);
+  TEST_ASSERT_TRUE(r.drivers.faulty(1));
+  r.drivers.clear();
+  r.drivers.drive(2, Coils::kRest);
+  r.run(3000);
+  TEST_ASSERT_TRUE(r.drivers.ready(2));
+  TEST_ASSERT_FALSE(r.drivers.faulty(1));
 }
 
 // Two bad answers in a row are none.
@@ -639,6 +715,9 @@ int main() {
   RUN_TEST(test_a_driver_that_does_not_answer);
   RUN_TEST(test_noise_before_the_answers);
   RUN_TEST(test_a_driver_goes_silent);
+  RUN_TEST(test_the_other_motor_after_a_silent_driver);
+  RUN_TEST(test_a_command_right_after_the_clear_is_kept);
+  RUN_TEST(test_a_silent_driver_that_is_no_longer_fitted);
   RUN_TEST(test_a_short_disturbance);
   RUN_TEST(test_a_shorted_coil);
   RUN_TEST(test_the_temperature);
