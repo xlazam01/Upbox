@@ -30,6 +30,7 @@ public sealed partial class ProfilesViewModel : Page
     private sealed record UnsureLoad(BoxTarget Target, ProfileLoadPlan Plan, bool WasAsked = false, bool IsWaiting = false);
 
     private static readonly TimeSpan AskAgainAfter = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ListWithin = TimeSpan.FromSeconds(10); // with an older driver it takes 5 s
 
     private static readonly ProfileOther Box = new(ProfileTexts.TheBox, null);
 
@@ -224,28 +225,34 @@ public sealed partial class ProfilesViewModel : Page
     }
 
     /// <summary>
-    /// The settings one after the other, so that a stop of the user never waits behind more than one of them. The CRC of
-    /// the box tells whether they belong together: another program can change one meanwhile.
+    /// The settings from the readout of all pages. The CRC of the box tells whether they belong together and are still
+    /// right: another program can change one meanwhile. If not, they are read again.
     /// </summary>
     private async Task<Running> ReadBoxAsync()
     {
-        const int Tries = 3;
+        const int Tries = 4; // the first one with what is known already
         IBoxSession session = connection.Session ?? throw new ProfileLibraryException(ProfileTexts.BoxGone);
 
         // the box runs with the defaults then, and a profile of them could replace a good one
         if (session.Snapshot.Get(Polls.Status)?.Value is { } status && status.Flags.HasFlag(BoxFlags.SafeMode)) throw new ProfileLibraryException(ProfileTexts.SafeMode);
 
-        IReadOnlyList<SettingInfo> known = Value(await session.Settings.ListAsync(), Texts.CannotRead);
+        SettingsReadout readout = connection.Settings;
         for (int i = 0; i < Tries; i++)
         {
-            var values = new Dictionary<string, string>();
-            foreach (SettingInfo setting in known.Where(s => s.Scope == SettingScope.RigProfile))
-                values[setting.Key] = Value(await session.Settings.GetAsync(setting.Key), Texts.CannotRead);
-
+            bool isRead = i == 0 ? await readout.FinishAsync() : await readout.ReadAgainAsync();
+            if (connection.Session != session) break;
+            if (!isRead) throw new ProfileLibraryException(Texts.CannotRead(readout.Problem != "" ? readout.Problem : session.Snapshot.Problem ?? ""));
+            IReadOnlyList<SettingInfo> known = readout.List!;
+            var values = known.Where(s => s.Scope == SettingScope.RigProfile).ToDictionary(s => s.Key, s => readout.Last(s.Key)!);
             RigProfile profile = RigProfile.Create("box", known, values);
             Answer<ActiveProfile> now = await session.ReadActiveProfileAsync();
             if (connection.Session != session) break;
-            if (now.Result.ErrorCode == BoxError.UnknownCommand) return new(profile, known, null); // of older firmware
+            if (now.Result.ErrorCode == BoxError.UnknownCommand) // older firmware, which cannot tell that the first ones are right
+            {
+                if (i == 0) continue;
+                return new(profile, known, null);
+            }
+
             if (Value(now, ProfileTexts.CannotAskActive).Crc == profile.Crc(known)) return new(profile, known, now.Value);
         }
 
@@ -514,7 +521,7 @@ public sealed partial class ProfilesViewModel : Page
             else
             {
                 right = other.Entry.Profile!;
-                known = IsConnected ? (await connection.Session!.Settings.ListAsync()).Value : null; // without it only the defaults are missing
+                known = await connection.Settings.ListAsync(ListWithin); // without it only the defaults are missing
             }
 
             if (Selected != entry) return; // the user went on

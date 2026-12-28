@@ -46,6 +46,45 @@ public sealed class BoxSettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_setting_is_told_before_the_box_is_asked_for_the_next_one()
+    {
+        List<string> told = [];
+        async Task Tell(SettingInfo setting, int count)
+        {
+            await Task.Delay(20);
+            told.Add(setting.Key + " of " + count + ", " + box.Sent.Count(c => c.StartsWith(":53", StringComparison.Ordinal)) + " asked");
+        }
+
+        Assert.NotNull((await session.Settings.ListAsync(Tell)).Value);
+        Assert.Equal(["box.name of 2, 1 asked", "warp.9.drive of 2, 2 asked"], told);
+        Assert.NotNull((await session.Settings.ListAsync(Tell)).Value);
+        Assert.Equal(2, told.Count); // the box did not have to describe them again
+    }
+
+    [Fact]
+    public async Task A_list_from_two_firmware_versions_is_not_kept()
+    {
+        string old = box.Identity, updated = "UPBOX,BASE1,FW" + Guid.NewGuid().ToString("N") + ",1," + FakeBox.Serial + ",1F";
+        Answer<IReadOnlyList<SettingInfo>> mixed = await session.Settings.ListAsync(async (setting, _) =>
+        {
+            if (setting.Key != "box.name") return;
+            box.Identity = updated;
+            box.Answers[":53,1#"] = "zoom.level,P,i,1,9,1";
+            box.Restart();
+            await session.ExecuteAsync(":25#");
+            await session.ExecuteAsync(":33#"); // refused, so the box is identified again before the next command
+            await session.ExecuteAsync(":33#");
+        });
+        Assert.Null(mixed.Value);
+        Assert.Equal(CommandOutcome.NotSent, mixed.Result.Outcome);
+
+        box.Identity = old;
+        box.Answers[":53,1#"] = "warp.9.drive,X,q,-5,,engage,new field";
+        using BoxSession again = Connect();
+        Assert.Equal("warp.9.drive", (await again.Settings.ListAsync()).Value![1].Key);
+    }
+
+    [Fact]
     public async Task Another_firmware_has_its_own_list()
     {
         await session.Settings.ListAsync();
@@ -66,6 +105,38 @@ public sealed class BoxSettingsTests : IDisposable
 
         box.Answers[":53,1#"] = "zoom.level,P,i,1,9,1";
         Assert.Equal(2, (await session.Settings.ListAsync()).Value!.Count);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("nonsense")]
+    public async Task A_list_with_a_gap_is_completed_with_the_missing_setting_alone(string? answer)
+    {
+        box.Answers[":50#"] = "N,3,1";
+        box.Answers[":53,2#"] = "zoom.level,P,i,1,9,1";
+        box.Answers[":53,1#"] = answer;
+        List<string> told = [];
+        Task Tell(SettingInfo setting, int count)
+        {
+            told.Add(setting.Key);
+            return Task.CompletedTask;
+        }
+
+        Assert.Null((await session.Settings.ListAsync(Tell)).Value);
+        Assert.Equal(["box.name", "zoom.level"], told);
+
+        box.Answers[":53,1#"] = "warp.9.drive,X,q,-5,,engage";
+        Assert.Equal(["box.name", "warp.9.drive", "zoom.level"], (await session.Settings.ListAsync()).Value!.Select(s => s.Key));
+        Assert.Equal([":53,0#", ":53,1#", ":53,2#", ":53,1#"], box.Sent.Where(c => c.StartsWith(":53", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_box_that_describes_nothing_is_not_asked_for_all()
+    {
+        box.Answers[":50#"] = "N,20,1";
+        for (int i = 0; i < 20; i++) box.Answers[":53," + i + "#"] = "nonsense";
+        Assert.Null((await session.Settings.ListAsync()).Value);
+        Assert.Equal(3, box.Sent.Count(c => c.StartsWith(":53", StringComparison.Ordinal)));
     }
 
     [Fact]

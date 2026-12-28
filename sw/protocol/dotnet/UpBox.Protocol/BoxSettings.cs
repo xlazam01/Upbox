@@ -68,13 +68,19 @@ public sealed class BoxSettings(IBoxSession session)
         }
     }
 
-    private const int BadValue = 7, Conflict = 22;
+    private const int BadValue = 7, Conflict = 22, MaxFailures = 3;
+
+    private ((string Model, string Firmware, Summary)? Firmware, SettingInfo?[] Settings) begun; // a list with gaps; one call of ListAsync at a time
 
     // The list is the same for every box with the same firmware, and reading it takes about a hundred commands.
     private static readonly ConcurrentDictionary<(string Model, string Firmware, Summary), IReadOnlyList<SettingInfo>> Known = new();
 
     /// <summary>All settings in ascending order of their keys, read once per firmware version while the program runs.</summary>
-    public async Task<Answer<IReadOnlyList<SettingInfo>>> ListAsync()
+    /// <param name="each">
+    /// Called for each setting that the box has described, with how many there are, also if the list then fails. The box is
+    /// asked for the next one when the task ends. Not called if the list was known.
+    /// </param>
+    public async Task<Answer<IReadOnlyList<SettingInfo>>> ListAsync(Func<SettingInfo, int, Task>? each = null)
     {
         BoxIdentity? box = session.Snapshot.Identity;
         Answer<Summary> summary = Answer<Summary>.Of(await session.ExecuteAsync(":50#").ConfigureAwait(false), Summary.Parse);
@@ -83,16 +89,42 @@ public sealed class BoxSettings(IBoxSession session)
         var firmware = (box.Model, box.Firmware, summary.Value);
         if (!Known.TryGetValue(firmware, out IReadOnlyList<SettingInfo>? list))
         {
-            var settings = new List<SettingInfo>();
-            for (int i = 0; i < summary.Value.Count; i++)
+            // What came before a missed answer is kept, so that the next call asks only for the rest.
+            if (begun.Firmware != firmware) begun = (firmware, new SettingInfo?[summary.Value.Count]);
+            SettingInfo?[] settings = begun.Settings;
+            CommandResult? failure = null;
+            int failuresInRow = 0;
+            for (int i = 0; i < settings.Length; i++)
             {
-                CommandResult line = await session.ExecuteAsync(":53," + i.ToString(CultureInfo.InvariantCulture) + "#").ConfigureAwait(false);
-                Answer<SettingInfo> setting = Answer<SettingInfo>.Of(line, SettingInfo.Parse);
-                if (setting.Value == null) return new(null, setting.Result);
-                settings.Add(setting.Value);
+                if (settings[i] == null)
+                {
+                    CommandResult line = await session.ExecuteAsync(":53," + i.ToString(CultureInfo.InvariantCulture) + "#").ConfigureAwait(false);
+                    Answer<SettingInfo> answer = Answer<SettingInfo>.Of(line, SettingInfo.Parse);
+                    if (answer.Value == null)
+                    {
+                        failure ??= answer.Result;
+                        if (++failuresInRow == MaxFailures || answer.Result.IsConnectionLost) return new(null, failure);
+                        continue;
+                    }
+
+                    failuresInRow = 0;
+                    settings[i] = answer.Value;
+                }
+
+                if (each != null) await each(settings[i]!, settings.Length).ConfigureAwait(false);
             }
 
-            Known[firmware] = list = settings.AsReadOnly();
+            if (failure != null) return new(null, failure);
+
+            // one list must not be put together from two firmware versions
+            if (session.Snapshot.Identity != box)
+            {
+                begun = default;
+                return new(null, new(CommandOutcome.NotSent, "", 0, "The box was replaced or updated meanwhile. Read the settings again."));
+            }
+
+            Known[firmware] = list = Array.AsReadOnly(settings)!;
+            begun = default;
         }
 
         return new(list, summary.Result);

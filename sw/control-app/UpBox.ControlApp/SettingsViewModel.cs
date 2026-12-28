@@ -47,7 +47,8 @@ public sealed partial class SettingsViewModel : Page
     private List<SettingGroup> groups = [];
     private List<SettingEntry> loadedOver = []; // not saved before the last load, and not changed since
     private BoxTarget? target;
-    private bool isOpen, wasConnected, wasUnsaved, mustRead, cannotRead;
+    private bool wasUnsaved;
+    private string problem = ""; // of the readout, as in Result
 
     private SettingsViewModel(BoxConnection connection, bool boxSettings)
         : base(boxSettings ? "box-settings" : "settings", boxSettings ? Texts.BoxSettingsPage : Texts.SettingsPage)
@@ -55,17 +56,16 @@ public sealed partial class SettingsViewModel : Page
         this.connection = connection;
         this.boxSettings = boxSettings;
         connection.Changed += Refresh;
-        connection.SettingsChangedElsewhere += () =>
+        Readout.Changed += Refresh;
+        Readout.PropertyChanged += (_, _) => Explain();
+        Readout.Answered += key =>
         {
-            mustRead = true;
-            _ = ReadAsync();
+            if (entries.Find(e => e.Key == key) is not { } entry) return;
+            ShowValue(entry);
+            Explain();
+            Count();
         };
-        connection.ProfileLoaded += () =>
-        {
-            loadedOver = [.. entries.Where(e => e.IsUnsaved)];
-            mustRead = true;
-            _ = ReadAsync();
-        };
+        connection.ProfileLoaded += () => loadedOver = [.. entries.Where(e => e.IsUnsaved)];
 
         // the load stores the Rig Profile only, and the one mark of the box stays while a Box Setting is not saved
         if (!boxSettings) connection.ProfileStored += () =>
@@ -84,6 +84,9 @@ public sealed partial class SettingsViewModel : Page
 
     public IEnumerable<SettingEntry> Entries => entries;
 
+    /// <summary>Where the values come from, for all pages.</summary>
+    public SettingsReadout Readout => connection.Settings;
+
     /// <summary>Those with something to show.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<SettingGroup> Groups { get; private set; } = [];
@@ -99,9 +102,13 @@ public sealed partial class SettingsViewModel : Page
     [ObservableProperty]
     public partial bool IsReady { get; private set; }
 
-    /// <summary>Why there is nothing to edit.</summary>
+    /// <summary>Why there is nothing to edit, or how far the readout is.</summary>
     [ObservableProperty]
     public partial string Waiting { get; private set; } = "";
+
+    /// <summary>Why values are grey. Empty if none is.</summary>
+    [ObservableProperty]
+    public partial string Old { get; private set; } = "";
 
     /// <summary>What the last action did, or why the settings could not be read.</summary>
     [ObservableProperty]
@@ -131,7 +138,7 @@ public sealed partial class SettingsViewModel : Page
     private partial int ChangedCount { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(ApplyNowCommand), nameof(DiscardCommand), nameof(SaveCommand), nameof(ReadAgainCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(ApplyNowCommand), nameof(DiscardCommand), nameof(SaveCommand))]
     private partial bool IsBusy { get; set; }
 
     [ObservableProperty]
@@ -144,16 +151,7 @@ public sealed partial class SettingsViewModel : Page
 
     private bool CanSave => IsConnected && !IsBusy && IsUnsaved;
 
-    private bool CanRead => IsConnected && !IsBusy;
-
-    /// <summary>The values can have changed elsewhere since the page was open last, so they are read again.</summary>
-    public override void Opened()
-    {
-        isOpen = mustRead = true;
-        _ = ReadAsync();
-    }
-
-    public override void Closed() => isOpen = false;
+    private bool CanRead => IsConnected && !Readout.IsReading;
 
     partial void OnIsAdvancedChanged(bool value) => ShowGroups();
 
@@ -162,17 +160,17 @@ public sealed partial class SettingsViewModel : Page
         if (connection.Target is { } now && now != target)
         {
             target = now;
-            Show(null);
-            (Result, IsResultBad, wasUnsaved) = ("", false, false);
+            (Result, IsResultBad, wasUnsaved, problem) = ("", false, false, "");
         }
+
+        IsConnected = connection.Snapshot is { IsConnected: true };
+        if (!ReferenceEquals(list, Readout.List)) Show(Readout.List);
+        foreach (SettingEntry entry in entries) ShowValue(entry);
+        if (list != null && entries.TrueForAll(e => Readout.Last(e.Key) != null)) IsReady = true;
 
         if (!connection.IsShared) Question = "";
 
         BoxSnapshot? snapshot = connection.Snapshot;
-        IsConnected = snapshot is { IsConnected: true };
-        if (IsConnected && !wasConnected) mustRead = true;
-        wasConnected = IsConnected;
-
         if (IsConnected && snapshot!.Get(Polls.Status)?.Value is { } status)
         {
             // The box keeps one mark for all its settings. When it goes, everything is saved, or lost by a restart.
@@ -182,68 +180,40 @@ public sealed partial class SettingsViewModel : Page
         }
 
         if (connection.Target == null) IsReady = false;
-        Waiting = IsReady ? "" : IsConnected ? Texts.ReadingSettings : Texts.SettingsNeedABox;
-        _ = ReadAsync();
+        if (IsConnected && Readout.Problem != problem)
+        {
+            if (Readout.Problem != "") (Result, IsResultBad) = (Texts.CannotRead(Readout.Problem), true);
+            else if (Result == Texts.CannotRead(problem)) (Result, IsResultBad) = ("", false);
+            problem = Readout.Problem;
+        }
+
+        Explain();
+        Count();
+    }
+
+    private void Explain()
+    {
+        Waiting = IsReady ? "" : !IsConnected ? Texts.SettingsNeedABox : problem != "" ? Texts.CannotRead(problem) : Readout.IsReading ? Readout.Progress : Texts.ReadingSettings;
+        Old = !IsReady || !entries.Exists(e => e.IsOld) ? "" : IsConnected ? Texts.GreyIsOld : Texts.SettingsAreOld;
+        ReadAgainCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ShowValue(SettingEntry entry)
+    {
+        // one that this app has just changed is read again alone, and not grey for that moment
+        if (Readout.IsOutdated(entry.Key)) entry.IsOld = !IsConnected || Readout.IsReading || Readout.Problem != "";
+        else if (Readout.Last(entry.Key) is { } value)
+        {
+            entry.Read(value);
+            entry.IsOld = Readout.IsInDoubt;
+        }
+        else entry.IsOld = false; // refused, which the page says
     }
 
     // ---------------------------------------------------------------- reading
 
     [RelayCommand(CanExecute = nameof(CanRead))]
-    private Task ReadAgainAsync()
-    {
-        mustRead = true;
-        return ReadAsync();
-    }
-
-    private async Task ReadAsync()
-    {
-        while (mustRead && isOpen && CanRead)
-        {
-            mustRead = false;
-            IsBusy = true;
-            try { await ReadOnceAsync(connection.Session!); }
-            finally { IsBusy = false; }
-        }
-    }
-
-    /// <summary>One question after the other, so that a stop of the user never waits behind more than one of them.</summary>
-    private async Task ReadOnceAsync(IBoxSession session)
-    {
-        Answer<IReadOnlyList<SettingInfo>> answer = await session.Settings.ListAsync();
-        if (connection.Session != session) return;
-        if (answer.Value == null)
-        {
-            CannotRead(answer.Result.Message);
-            return;
-        }
-
-        if (!ReferenceEquals(answer.Value, list)) Show(answer.Value);
-        List<SettingEntry> reading = entries;
-        foreach (SettingEntry entry in reading)
-        {
-            Answer<string> value = await session.Settings.GetAsync(entry.Key);
-            if (connection.Session != session) return;
-            if (value.Value == null)
-            {
-                CannotRead(value.Result.Message);
-                return;
-            }
-
-            entry.Read(value.Value);
-        }
-
-        if (cannotRead) (Result, IsResultBad, cannotRead) = ("", false, false);
-        IsReady = true;
-        Waiting = "";
-        Count();
-    }
-
-    private void CannotRead(string why)
-    {
-        if (!IsConnected) return; // the head of the window says so, and it is tried again after the connection
-        (Result, IsResultBad, cannotRead) = (Texts.CannotRead(why), true, true);
-        if (!IsReady) Waiting = Texts.CannotRead(why);
-    }
+    private void ReadAgain() => Readout.ReadAgain();
 
     private void Show(IReadOnlyList<SettingInfo>? settings)
     {
@@ -299,7 +269,7 @@ public sealed partial class SettingsViewModel : Page
         IBoxSession session = connection.Session!;
         IsBusy = true;
         int applied = 0;
-        string problem = "";
+        string why = "";
         var others = new Dictionary<SettingEntry, SettingEntry>(); // the box names the other setting of a conflict
         foreach (SettingEntry entry in entries.Where(e => !e.IsChanged)) entry.Refuse(""); // of the last conflict
         try
@@ -307,7 +277,7 @@ public sealed partial class SettingsViewModel : Page
             // A setting can wait for another one of the same list, for example a lower running current for a lower
             // holding current. So those in conflict are sent again after the others, as long as that changes something.
             List<SettingEntry> todo = [.. entries.Where(e => e is { IsChanged: true, Value: not null })];
-            for (bool progress = true; progress && todo.Count > 0 && problem == "";)
+            for (bool progress = true; progress && todo.Count > 0 && why == "";)
             {
                 progress = false;
                 var again = new List<SettingEntry>();
@@ -337,8 +307,7 @@ public sealed partial class SettingsViewModel : Page
                     if (other != null) others[entry] = other;
                     entry.Refuse(other == null ? Reason(entry, result) : ConflictOf(entry, other));
                     if (result.Outcome != CommandOutcome.Unknown && IsConnected) continue;
-                    problem = entry.Name + ": " + Reason(entry, result);
-                    mustRead = true; // what the box has now is not known
+                    why = entry.Name + ": " + Reason(entry, result);
                     break;
                 }
 
@@ -351,15 +320,13 @@ public sealed partial class SettingsViewModel : Page
             }
 
             int refused = entries.Count(e => e.IsChanged && e.Error != "");
-            (Result, IsResultBad) = (Texts.Applied(applied, refused, problem), refused > 0 || problem != "");
+            (Result, IsResultBad) = (Texts.Applied(applied, refused, why), refused > 0 || why != "");
         }
         finally
         {
             IsBusy = false;
             Count();
         }
-
-        await ReadAsync();
     }
 
     private string ConflictOf(SettingEntry entry, SettingEntry other)
@@ -399,8 +366,6 @@ public sealed partial class SettingsViewModel : Page
         {
             IsBusy = false;
         }
-
-        await ReadAsync();
     }
 
     private void ForgetUnsaved()

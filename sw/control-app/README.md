@@ -10,6 +10,7 @@ So far it has the window, the list of boxes, the connection, the Dew Channels wi
 
 - **Boxes** lists every UpBox that is plugged in, by serial number. One click connects. The name is the one stored in the box; the app knows it after the first connection.
 - **Always visible:** Box Name, connection, 12 V, theme and *Stop all motion* (`:30#`). Firmware FW0.1.0 does not have that command yet. The app then says that nothing was stopped.
+- After connecting, the app reads all settings of the box once, for all pages. Until it has them, the bottom left shows how far it is. Everything else works meanwhile.
 - A box that is unplugged is waited for. The app stays on the same page.
 - Connecting, disconnecting and closing change nothing in the box.
 
@@ -39,7 +40,9 @@ The app opens the USB port itself, and then no other program can use the box, in
 
 The page works in the same way when other programs use the box through the ASCOM driver. A change works at once, for all programs and without a question.
 
-- ***Off*, *Manual*, *Automatic*** set the mode of a Dew Channel. *Manual* starts with the last manual level of the box. The slider sends its level when it has rested for 0.3 s; it ends at *Highest level* of the settings. In the short pause after a start of the box or a loss of 12 V, the box applies 0 %. The slider then keeps the last level known, and the card says so. After 5 s at 0 % with 12 V it is no pause, and the slider goes to 0. After a restart of the box the level is not known until the box applies one.
+- ***Off*, *Manual*, *Automatic*** set the mode of a Dew Channel. *Manual* starts with the last manual level of the box. The slider sends its level when it has rested for 0.3 s; it ends at *Highest level* of the settings. In the short pause after a start of the box or a loss of 12 V, the box applies 0 %. The slider then keeps the last level known, and the card says so. After 5 s at 0 % with 12 V it is no pause, and the slider goes to 0. After connecting and after a restart of the box, the slider starts at 0 until the manual level of the box is known: when the box heats in *Manual*, or after 5 s at 0 %. A level that you choose before that is sent as it is. If the box may have restarted while you moved the slider, the level is not sent, and the card says so.
+
+  ![The slider starts at 0 until the manual level of the box is known](docs/dew-level-light.png)
 - **Heating level** is what the box applies now. **Current while on** is the current while the heater is switched on, not the average.
 - **Automatic** keeps the optic above the dew point, and the card shows the target temperature. Without an Ambient Sensor, without a Dew Probe or in safe mode the box heats in another way, and the card says how.
 - **A sensor that is not there is shown as *missing***, never with 0 or an old value.
@@ -61,6 +64,17 @@ The box itself tells which settings it has, with their limits. **Settings** has 
 1. Change what you like. An orange frame marks a value that is not applied yet.
 2. *Apply* sends the changes. They work at once. A value that the box refuses keeps a red frame, with the reason below it.
 3. *Save to box* keeps them. Until then *Settings not saved* is at the top of every page, and a power-off brings the old values back.
+
+A page opened while the settings are still being read shows how far that is:
+
+![The settings are being read](docs/settings-reading-light.png)
+
+- The app reads the settings again by itself: after a new connection, after a restart of the box, and after a change by another program, a load or the console. Opening a page does not read them again. *Read again* does.
+- While they are read again, values that may have changed are grey. You can go on typing; what you have typed stays.
+- After a connection loss the last values stay, in grey. Those of another box or another firmware are never shown.
+- A setting that the box did not answer for does not hold up the others. It is asked for again after them, with a pause of 1 s to 15 s, and the page names it. A report then has all other settings.
+- After a missed answer the app cannot tell at once whether the box has restarted. The next status of the box tells. If none comes for 3 s, the values are grey until then.
+- With a UpBox ASCOM Driver from before this version, the reading takes about 5 s instead of less than 1 s.
 
 *Advanced* also shows the overcurrent limits, inrush times, dew switching frequency, acceleration, driver mode, microsteps, StallGuard threshold and servo ID. A setting that this version of the app does not know is shown by its key and can be edited too.
 
@@ -202,6 +216,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `BoxConnection.Settings` has the settings, read once for all pages: take values from there and do not ask the box for them. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.

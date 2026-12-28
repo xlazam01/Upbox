@@ -53,6 +53,28 @@ public class LinkTests
         }
     }
 
+    /// <summary>One sleep of Windows takes about 15 ms, and with it each question took 18 ms (#511).</summary>
+    [Theory]
+    [InlineData(4, true, 0)]
+    [InlineData(20, true, 1)] // looks again after each sleep
+    [InlineData(5000, false, 67)]
+    public void An_answer_that_comes_at_once_is_not_slept_through(int answerAfterMs, bool isThere, int expectedSleeps)
+    {
+        long now = 0;
+        int looks = 0, sleeps = 0;
+        bool found = PortWait.ForData(() =>
+        {
+            if (++looks % 10 == 0) now++; // ten looks in a ms
+            return now >= answerAfterMs ? 1 : 0;
+        }, 1000, () => now, () =>
+        {
+            now += 15;
+            sleeps++;
+        });
+        Assert.Equal(isThere, found);
+        Assert.InRange(sleeps, expectedSleeps * 9 / 10, expectedSleeps);
+    }
+
     [Fact]
     public void A_port_that_does_not_exist_is_not_found()
     {

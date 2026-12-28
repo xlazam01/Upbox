@@ -33,6 +33,8 @@ public sealed class DriverSession : IBoxSession
     private readonly object talking = new();
     private readonly List<string> mine = []; // settings that this session is changing, as the log will show them
     private readonly HashSet<string> repeated = []; // what the driver asks by itself
+    private readonly Dictionary<string, int> asked = []; // the same from its log, also without an answer; the TickCount of the last time
+    private readonly Dictionary<string, int> missed = []; // polls of this session without an answer; the TickCount of the last time
     private readonly HashSet<string> waiting = []; // polls of this session that are not sent yet
     private readonly Dictionary<string, Reply> own = []; // the last answers to those that the driver does not ask
     private readonly Dictionary<string, DateTimeOffset> ownTimes = [];
@@ -40,6 +42,7 @@ public sealed class DriverSession : IBoxSession
     private string? polling; // the command of such a poll while it is on its way
     private volatile IDriverDevice? device;
     private bool isReady;
+    private bool hasForgotten; // the box, which programs use it
     private long seen; // of the log
     private BoxIdentity? identity;
 
@@ -207,19 +210,24 @@ public sealed class DriverSession : IBoxSession
 
     private void AskOwnPolls()
     {
-        List<Poll> asked = [];
+        List<Poll> due = [];
         lock (talking)
         {
             if (!snapshot.IsConnected) return;
             foreach (Poll poll in polls)
             {
                 bool isUnknown = own.TryGetValue(poll.Command, out Reply? last) && last.ErrorCode == BoxError.UnknownCommand; // until the box starts again
-                if (!repeated.Contains(poll.Command) && !isUnknown && waiting.Add(poll.Command)) asked.Add(poll);
+                // The box waits 1 s for each missed answer. Without a pause after it nobody else would get to the box.
+                if (repeated.Contains(poll.Command) || IsWithin(asked, poll.Command, 10_000) || IsWithin(missed, poll.Command, 2 * timing.PollMs)) continue;
+                if (!isUnknown && waiting.Add(poll.Command)) due.Add(poll);
             }
         }
 
-        foreach (Poll poll in asked) _ = Enqueue(() => AskOwn(poll.Command));
+        foreach (Poll poll in due) _ = Enqueue(() => AskOwn(poll.Command));
     }
+
+    private static bool IsWithin(Dictionary<string, int> times, string command, int milliseconds) =>
+        times.TryGetValue(command, out int time) && unchecked(Environment.TickCount - time) < milliseconds;
 
     private CommandResult AskOwn(string command)
     {
@@ -229,7 +237,16 @@ public sealed class DriverSession : IBoxSession
             polling = command;
         }
 
-        try { return Call("UpBox:Raw", command, [command], json => Keep(command, ResultOf(json)), failed => failed); }
+        try
+        {
+            CommandResult result = Call("UpBox:Raw", command, [command], json => Keep(command, ResultOf(json)), failed => failed);
+            if (result is { Outcome: CommandOutcome.Unknown, IsConnectionLost: false })
+            {
+                lock (talking) missed[command] = Environment.TickCount;
+            }
+
+            return result;
+        }
         finally { lock (talking) polling = null; }
     }
 
@@ -278,6 +295,8 @@ public sealed class DriverSession : IBoxSession
         if (device is not { } old) return;
         (device, isReady) = (null, false);
         own.Clear();
+        asked.Clear();
+        missed.Clear();
         understood.Clear();
         identity = null; // the box can start again without this session seeing it
         try { old.Disconnect(); }
@@ -361,6 +380,7 @@ public sealed class DriverSession : IBoxSession
             seen = Math.Max(seen, number);
             if (isBefore) continue;
 
+            if (traffic.Source == TrafficSource.Poll) asked[traffic.Command] = Environment.TickCount;
             if (traffic.Source == TrafficSource.Command && traffic.Command == polling)
             {
                 polling = null;
@@ -368,9 +388,11 @@ public sealed class DriverSession : IBoxSession
             }
 
             Handlers.Raise(Exchanged, traffic);
+            hasForgotten |= traffic.IsAfterRestart;
             if (traffic.Source == TrafficSource.Connection && traffic.Command == ":32#" && traffic.Reply.Kind == ReplyKind.Value)
             {
-                changed |= identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
+                changed |= hasForgotten && identity != null && snapshot.IsConnected; // a restart has dropped what was not saved
+                hasForgotten = false;
                 identity = null; // the next one is another object, which tells the pages about a restart
 
                 // The driver also identifies the box again after a missed answer, so the readings stay until the next ones,

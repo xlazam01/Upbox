@@ -50,18 +50,7 @@ internal sealed class SerialLink(string port) : ILink
     public int Read(byte[] buffer, int timeoutMs)
     {
         SerialPort s = Opened();
-        var waited = Stopwatch.StartNew();
-        try
-        {
-            // Polling: the events and blocking reads of SerialPort do not notice an unplugging on every system.
-            while (s.BytesToRead == 0)
-            {
-                if (waited.ElapsedMilliseconds >= timeoutMs) return 0;
-                Thread.Sleep(2);
-            }
-
-            return s.Read(buffer, 0, buffer.Length);
-        }
+        try { return PortWait.ForData(() => s.BytesToRead, timeoutMs) ? s.Read(buffer, 0, buffer.Length) : 0; }
         catch (Exception e)
         {
             throw Broken(e);
@@ -113,4 +102,33 @@ internal sealed class SerialLink(string port) : ILink
         IOException when windows && e.HResult == PlainIoError => LinkFault.NotFound,
         _ => LinkFault.Broken,
     };
+}
+
+/// <summary>How long to wait before the next look at a port.</summary>
+internal static class PortWait
+{
+    /// <summary>
+    /// Polls, because the events and blocking reads of SerialPort do not notice an unplugging on every system. The box
+    /// answers most commands within 1 ms, but the shortest sleep of Windows is about 15 ms. So it looks without a sleep
+    /// at first (#511: with it, every question took 18 ms), and then goes easy on the processor.
+    /// </summary>
+    internal static bool ForData(Func<int> available, int timeoutMs)
+    {
+        var waited = Stopwatch.StartNew();
+        return ForData(available, timeoutMs, () => waited.ElapsedMilliseconds, () => Thread.Sleep(2));
+    }
+
+    internal static bool ForData(Func<int> available, int timeoutMs, Func<long> elapsedMs, Action sleep)
+    {
+        const int withoutSleepMs = 5;
+        while (available() == 0)
+        {
+            long now = elapsedMs();
+            if (now >= timeoutMs) return false;
+            if (now >= withoutSleepMs) sleep();
+            else if (!Thread.Yield()) Thread.SpinWait(20);
+        }
+
+        return true;
+    }
 }

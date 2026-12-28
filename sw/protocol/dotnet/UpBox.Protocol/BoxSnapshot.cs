@@ -73,9 +73,9 @@ public sealed class BoxSnapshot
     /// </summary>
     public string? NotUnderstood(Poll poll) => Spoiled.TryGetValue(poll.Command, out string? answer) ? answer : null;
 
-    /// <summary>The same apart from the times.</summary>
+    /// <summary>The same apart from the times. Not after a new identification: the box may have started again.</summary>
     internal bool SameAs(BoxSnapshot other) =>
-        Connection == other.Connection && Address == other.Address && Identity == other.Identity && Problem == other.Problem && Driver == other.Driver &&
+        Connection == other.Connection && Address == other.Address && ReferenceEquals(Identity, other.Identity) && Problem == other.Problem && Driver == other.Driver &&
         Spoiled.Count == other.Spoiled.Count && Spoiled.All(s => other.Spoiled.TryGetValue(s.Key, out string? o) && s.Value == o) &&
         Readings.Count == other.Readings.Count &&
         Readings.All(r => other.Readings.TryGetValue(r.Key, out Reading? o) && r.Value with { Time = o.Time } == o);
