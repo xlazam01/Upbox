@@ -29,6 +29,14 @@ struct LatchRegister {
     if ((r.latched || value >> 8 == 0) && low <= kMostCut) r.cut = static_cast<std::uint8_t>(low);
     return r;
   }
+  // For an update, after which any firmware can start: older firmware does not read a latch with a reduction. So a latch
+  // goes without it. Doing this twice changes nothing.
+  static constexpr std::uint32_t for_any_firmware(std::uint32_t value) {
+    LatchRegister r = read(value);
+    if (!r.latched) return value;
+    r.cut = 0;
+    return r.value();
+  }
 };
 
 }  // namespace upbox

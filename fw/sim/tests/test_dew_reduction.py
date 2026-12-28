@@ -117,6 +117,40 @@ def test_a_restart_keeps_the_level_and_the_reduction(start):
         assert duties(box) == (80, 60)
 
 
+def test_an_update_keeps_the_reduction(start):
+    sim = start().hold()
+    with connected(sim) as box:
+        low = start_reduced(sim, box)
+        box.do(":31#")
+    with connected(sim) as box:
+        assert levels(box) == (80, 60) and flags(box) & REDUCED
+        assert follow(sim, box, low, 5) == low
+
+
+@pytest.mark.parametrize("others", [3000, 9800])
+def test_an_update_with_a_latched_input(start, others):
+    """The latch stays, in a form that older firmware reads too; the reduction goes, and comes again if it is needed."""
+    sim = start().hold()
+    with connected(sim) as box:
+        start_reduced(sim, box)
+        sim.act("load 1 5400", "load 2 3200", "load 3 3200")
+        sim.until(lambda: faults(box) == 1 << 13)
+        load(sim, others)
+        assert flags(box) & REDUCED
+        box.do(":31#")
+    with connected(sim) as box:
+        sim.wait(5)
+        assert box.do(":63#").startswith("I,2,") and duties(box) == (0, 0)
+        assert levels(box) == (80, 60) and not flags(box) & REDUCED
+        box.do(":64#")
+        sim.wait(5)
+        assert faults(box) == 0
+        if others == 3000:
+            assert duties(box) == (80, 60) and not flags(box) & REDUCED
+        else:
+            assert sum(duties(box)) < 100 and flags(box) & REDUCED
+
+
 def test_safe_mode_stays_at_the_reduced_level(start):
     sim = start().hold()
     with connected(sim) as box:

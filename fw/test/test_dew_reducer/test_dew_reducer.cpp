@@ -817,6 +817,37 @@ void test_the_register_keeps_both() {
   TEST_ASSERT_EQUAL_HEX32(0, LatchRegister::read(0xFFFFFFFF).value());
 }
 
+// `:31#` leaves a latch that any firmware reads. The box can be reset after each of the three writes on the way into the
+// bootloader, or lose power, which clears all registers.
+void test_an_update_keeps_the_latch_for_any_firmware() {
+  constexpr std::uint32_t kRequest = 0xB00710AD;
+  for (const bool latched : {false, true}) {
+    for (int cut = 0; cut <= 199; ++cut) {
+      LatchRegister before;
+      before.latched = latched, before.cut = static_cast<std::uint8_t>(cut);
+      for (int reset_after = 0; reset_after <= 3; ++reset_after) {
+        std::uint32_t reg = before.value(), request = kRequest, check = ~kRequest;
+        bool bootloader = false;
+        for (int run = 0; run < 2 && !bootloader; ++run) {  // as enter_bootloader_if_requested()
+          if (request != kRequest || check != ~kRequest) break;
+          int left = run == 0 ? reset_after : 3;
+          if (left-- > 0) reg = LatchRegister::for_any_firmware(reg);
+          if (left-- > 0) request = 0;
+          if (left-- > 0) check = 0;
+          bootloader = run == 1 || reset_after == 3;
+        }
+        TEST_ASSERT_EQUAL(latched, LatchRegister::read(reg).latched);
+        TEST_ASSERT_EQUAL(latched ? 0 : cut, LatchRegister::read(reg).cut);  // without a latch the reduction stays
+        TEST_ASSERT_EQUAL(latched, old_reads_latched(reg));
+        TEST_ASSERT_EQUAL(reset_after != 2, bootloader);  // half a request starts this firmware again
+      }
+    }
+  }
+  for (const std::uint32_t lost : {0U, 0xFFFFFFFFU, 0x1A7C4F01U}) {
+    TEST_ASSERT_FALSE(LatchRegister::read(LatchRegister::for_any_firmware(lost)).latched);
+  }
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_a_load_step_never_latches);
@@ -840,5 +871,6 @@ int main() {
   RUN_TEST(test_automatic_mode_does_not_learn_from_a_reduction);
   RUN_TEST(test_the_latch_comes_as_without_the_reducer);
   RUN_TEST(test_the_register_keeps_both);
+  RUN_TEST(test_an_update_keeps_the_latch_for_any_firmware);
   return UNITY_END();
 }

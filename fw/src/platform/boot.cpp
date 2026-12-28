@@ -104,6 +104,9 @@ void enter_bootloader_if_requested() {
 
   open_backup_registers();
   if (bootloader_request() != kBootloaderRequest || bootloader_request_check() != ~kBootloaderRequest) return;
+  // Before the request is cleared: a reset in between then comes here again. Not in restart(): a watchdog reset between
+  // the two writes there would start safe mode without the reduction.
+  latch_register() = LatchRegister::for_any_firmware(latch_register());
   bootloader_request() = 0;
   bootloader_request_check() = 0;
 

@@ -190,7 +190,8 @@ class SimBoard final : public upbox::Board {
   void send(const char* text, std::size_t size) override { port_.write(text, size); }
 
   void restart(Restart into) override {
-    if (into == Restart::kBootloader) std::puts("bootloader: not simulated, the same firmware starts again");
+    updating_ = into == Restart::kBootloader;
+    if (updating_) std::puts("bootloader: not simulated, the same firmware starts again");
     port_.hang_up();
     reset_flags_ = kSoftwareReset;
     last_marker_ = kMarkerCommands;
@@ -215,7 +216,8 @@ class SimBoard final : public upbox::Board {
 
   // True from restart(), which returns here but never on the box, until started().
   bool restarting() const { return restarting_; }
-  void started() { restarting_ = false; }
+  void started() { restarting_ = updating_ = false; }
+  bool updating() const { return updating_; }  // it restarts through the bootloader
 
   const char* model() const override { return "BASE1"; }
   const char* firmware() const override { return upbox::kFirmwareVersion; }
@@ -234,6 +236,7 @@ class SimBoard final : public upbox::Board {
   std::uint8_t last_marker_ = 0;
   bool safe_mode_ = false;
   bool restarting_ = false;
+  bool updating_ = false;
 };
 
 // The switches of the Power Outputs, with a load on each. What they remember lasts until the program ends, like in
@@ -1135,6 +1138,8 @@ int main(int argc, char** argv) {
       box.clock.begin_round();
       while (!box.supplied() && box.clock.step(console.has_line())) run_line();
     }
+    // As boot.cpp does with the register that holds both.
+    if (box.board.updating() && box.input_switch.remembered()) box.dew.remember_cut(0);
     box.board.started();
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
