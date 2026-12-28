@@ -109,7 +109,8 @@ std::uint32_t Session::flags() const {
 }
 
 std::uint32_t Session::faults() const {
-  return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (light_.faulty() ? 1U << 11 : 0U) |
+  return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (panel_.supply_faulty() ? 1U << 10 : 0U) |
+         (light_.faulty() ? 1U << 11 : 0U) | (panel_.servo_faulty() ? 1U << 17 : 0U) |
          (fan_.faulty() ? 1U << 12 : 0U) | (guard_.latched() ? 1U << 13 : 0U);
 }
 
@@ -130,6 +131,7 @@ void Session::run(int number, const char* params) {
     case 22:
     case 31:
       light_.stop();
+      panel_.stop();
       answer(Error::kNone);
       board_.restart(number == 22 ? Board::Restart::kFirmware : Board::Restart::kBootloader);
       return;
@@ -206,7 +208,10 @@ void Session::run(int number, const char* params) {
       return answer(set_light(params));
     case 86:
       light_.clear();
+      panel_.clear();
       return answer(Error::kNone);
+    case 87:
+      return *params == '\0' ? servo() : answer(test_servo(params));
     case 88:
       return fan();
     case 89:
@@ -316,6 +321,22 @@ protocol::Error Session::set_light(const char* params) {
   return light_.set(current, outputs_powered(board_));
 }
 
+// `<pings>`
+protocol::Error Session::test_servo(const char* params) {
+  std::int32_t pings;
+  if (!protocol::parse_int(params, pings)) return Error::kBadParameter;
+  return panel_.test(pings, board_.power_good());
+}
+
+// `V,<state>,<sent>,<answered>,<status>`
+void Session::servo() {
+  const FlatPanel::Reading s = panel_.read();
+  Reply r;
+  r.text("V,").number(static_cast<int>(s.test)).comma().number(s.sent).comma().number(s.answered).comma();
+  if (s.known) r.hex(s.status);
+  answer(r);
+}
+
 // `A,<state>,<duty>,<rpm>`
 void Session::fan() {
   const FanOutput::Reading f = fan_.read();
@@ -404,10 +425,10 @@ protocol::Error Session::set(const char* params) {
   return Error::kNone;
 }
 
-// The light and the fan see a changed setting by themselves, but not one that the next command of the same packet
+// The light, the servo and the fan see a changed setting by themselves, but not one that the next command of the same packet
 // changes back.
 void Session::apply_fitted() {
-  if (settings_.value(Key::fp_fitted) == 0) light_.stop();
+  if (settings_.value(Key::fp_fitted) == 0) light_.stop(), panel_.stop();
   if (settings_.value(Key::fan_fitted) == 0) fan_.clear();
 }
 

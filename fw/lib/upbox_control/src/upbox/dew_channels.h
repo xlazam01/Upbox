@@ -100,6 +100,7 @@ class DewChannels {
     std::int32_t readings[kMean];
     std::int32_t sum = 0;  // below kMean * kFaultUv = 8.8e7
     int count = 0, next = 0;
+    OverloadLimits<15, 11> limits;  // of the two stages
   };
 
   static constexpr std::uint8_t bit(int channel) { return static_cast<std::uint8_t>(1U << (channel - 1)); }

@@ -19,6 +19,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly UpdateViewModel update;
     private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
+    private string offer = ""; // the last notice in the row: any other one comes before it
 
     /// <param name="profileFolder">The folder for Rig Profiles until the user chooses another one.</param>
     public ShellViewModel(BoxConnection connection, Log log, Preferences preferences, Action<Theme> applyTheme, Desktop desktop, string profileFolder,
@@ -38,6 +39,12 @@ public sealed partial class ShellViewModel : ObservableObject
         Theme = preferences.Theme;
         applyTheme(Theme);
         connection.Changed += Refresh;
+        update.Offered += isThere =>
+        {
+            if (Notice == offer) Notice = "";
+            offer = isThere ? RecoveryTexts.Notice : "";
+            if (Notice == "") Tell(offer, bad: false);
+        };
         connection.Settings.Answered += key =>
         {
             if (key == SettingsReadout.BoxNameKey) KeepName();
@@ -49,6 +56,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>How far the settings are read, on every page.</summary>
     public SettingsReadout Settings => connection.Settings;
+
+    public UpdateViewModel Update => update;
 
     /// <summary>Those for everyone, and with <see cref="IsAdvanced"/> also the console (#314).</summary>
     public IReadOnlyList<Page> Pages => pages;
@@ -142,7 +151,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (shown != connection.Target)
         {
             shown = connection.Target;
-            Notice = "";
+            Tell(offer, bad: false);
         }
 
         IsConnected = now is { IsConnected: true };
@@ -202,7 +211,11 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Dismiss() => Notice = "";
+    private void Dismiss()
+    {
+        if (Notice == offer) offer = "";
+        Tell(offer, bad: false);
+    }
 
     private void Tell(string text, bool bad) => (Notice, IsNoticeBad) = (text, bad);
 }

@@ -42,6 +42,9 @@ public class CommandInfoTests
         { ":70,1#", "M,1,14250,,0", ["State=idle", "Position=14250 steps", "Target=none", "Flags=none"] },
         { ":80#", "C,3,2048,155,150,2,90,310", ["Cover=open", "Servo angle=2048", "Light, set=15.5 mA", "Light, actual=15.0 mA", "Light, state=dimmer than set", "Servo current=90 mA", "Servo temperature=31.0 °C"] },
         { ":80#", "C,0,,0,0,3,,", ["Cover=not present", "Servo angle=not available", "Light, set=0.0 mA", "Light, actual=0.0 mA", "Light, state=off: short, no panel, or the panel needs too much voltage", "Servo current=not available", "Servo temperature=not available"] },
+        { ":87#", "V,0,0,0,", ["Servo test=none since the start", "Packets sent=0", "Packets answered=0", "Error in the last answer=no answer yet"] },
+        { ":87#", "V,2,1000,1000,0", ["Servo test=done, every ping answered", "Packets sent=1000", "Packets answered=1000", "Error in the last answer=none"] },
+        { ":87#", "V,3,13,10,24", ["Servo test=ended, three packets in a row not answered", "Packets sent=13", "Packets answered=10", "Error in the last answer=temperature; overload"] },
         { ":88#", "A,2,40,1800", ["State=running", "Duty=40 %", "Speed=1800 rpm"] },
         { ":90#", "W,2,48,870,28", ["Source=external sensor", "Temperature=4.8 °C", "Humidity=87.0 %", "Dew point=2.8 °C"] },
     };
@@ -143,9 +146,11 @@ public class CommandInfoTests
     [Fact]
     public void Only_questions_count_as_questions()
     {
-        int[] questions = [25, 32, 33, 34, 40, 41, 46, 50, 51, 53, 57, 58, 60, 63, 65, 70, 80, 88, 90];
+        int[] questions = [25, 32, 33, 34, 40, 41, 46, 50, 51, 53, 57, 58, 60, 63, 65, 70, 80, 87, 88, 90];
         Assert.Equal(questions, CommandInfo.All.Where(c => CommandInfo.IsQuestion(":" + c.Number + "#")).Select(c => c.Number));
         Assert.False(CommandInfo.IsQuestion(":34,0#"));
+        Assert.False(CommandInfo.IsQuestion(":87,1000#"));
+        Assert.False(CommandInfo.IsQuestion(":871#"));
         Assert.False(CommandInfo.IsQuestion(":99#"));
         Assert.False(CommandInfo.IsQuestion("33"));
     }

@@ -10,6 +10,7 @@ bool FanOutput::poll(std::uint32_t now_ms, bool may_start, bool powered) {
   }
   if (lost_) {
     lost_ = false;
+    noticed_ = true;
     powered = false;
   }
   if (!fitted()) {

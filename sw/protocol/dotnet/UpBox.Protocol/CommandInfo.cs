@@ -106,6 +106,12 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
             Choice("Light, state", "off", "at the set current", "dimmer than set", "off: short, no panel, or the panel needs too much voltage"),
             Amount("Servo current", "mA"), Tenths("Servo temperature", "°C"),
         ]),
+        [87] = new("V",
+        [
+            Choice("Servo test", "none since the start", "running", "done, every ping answered", "ended, three packets in a row not answered", "broken off"),
+            Amount("Packets sent"), Amount("Packets answered"),
+            Bits("Error in the last answer", "voltage", "position sensor", "temperature", "current", "unknown bit 4", "overload") with { Empty = "no answer yet" },
+        ]),
         [88] = new("A", [Choice("State", "not fitted", "idle", "running", "stalled", "failed"), Amount("Duty", "%"), Amount("Speed", "rpm")]),
         [90] = new("W", [Letter("Source", ("2", "external sensor")), Tenths("Temperature", "°C"), Tenths("Humidity", "%"), Tenths("Dew point", "°C")]),
     };
@@ -156,6 +162,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         new(84, "Release or hold the servo", "0/1"),
         new(85, "Take the present angle as closed or open", "0/1"),
         new(86, "Clear a Flat Panel fault", ""),
+        new(87, "Ping the servo without moving it, or read the result", "[1 to 1000]"),
         new(88, "Fan", ""),
         new(89, "Clear a fan fault", ""),
         new(90, "Ambient Sensor", ""),
@@ -190,7 +197,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
     public static bool IsQuestion(string command) => NumberOf(command) switch
     {
         25 or 32 or 33 or 40 or 41 or 46 or 50 or 51 or 53 or 57 or 58 or 60 or 63 or 65 or 70 or 80 or 88 or 90 => true,
-        34 => ParametersOf(command) == "", // with 0 it clears
+        34 or 87 => ParametersOf(command) == "", // :34 with 0 clears, :87 with a number starts a test
         _ => false,
     };
 

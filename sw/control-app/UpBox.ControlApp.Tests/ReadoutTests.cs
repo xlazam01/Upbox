@@ -129,6 +129,28 @@ public class ReadoutTests
         Assert.DoesNotContain(Visible(rig), t => t.StartsWith(Texts.ReadingSettings.TrimEnd('.')));
     }
 
+    [AvaloniaFact]
+    public async Task The_notice_about_an_interrupted_update_and_the_readout_leave_each_other_alone()
+    {
+        using ScriptedBox box = NewBox();
+        ManualResetEventSlim gate = HoldAt(box, ":51," + KeyOf(5) + "#");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await Rig.Until(() => Asked(box, ":51," + KeyOf(5) + "#") == 1, "the middle of the readout");
+        rig.Shell.Update.ShowWaiting(["51AB00000003"]); // another box
+        string[] during = Visible(rig);
+        gate.Set();
+        Assert.Contains(RecoveryTexts.Notice, during);
+        Assert.Contains(during, t => t.StartsWith(Texts.ReadingSettings.TrimEnd('.')));
+
+        await Rig.Until(() => rig.Link.Settings.IsComplete && !rig.Shell.Settings.IsReading, "the readout");
+        Assert.Contains(RecoveryTexts.Notice, Visible(rig));
+        rig.Shell.SelectedPage = PageOf(rig, "settings");
+        Assert.True(PageOf(rig, "settings").IsReady);
+        rig.Shell.Update.ShowWaiting([]);
+        Assert.Equal("", rig.Shell.Notice);
+        Assert.True(PageOf(rig, "settings").IsReady);
+    }
+
     /// <summary>With a box that is as slow as it can be, the command is the next one that the box gets.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
