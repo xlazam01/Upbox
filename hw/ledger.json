@@ -4467,6 +4467,30 @@
   },
   {
    "module": "stepper",
+   "id": "ST-13 highest run current, vsense = 1",
+   "req": "ST-13",
+   "name": "highest run current, vsense = 1",
+   "value": 1.061,
+   "limit": 1.1,
+   "unit": "A",
+   "ok": true,
+   "margin": 0.03934,
+   "margin_pct": 3.576
+  },
+  {
+   "module": "stepper",
+   "id": "ST-13 highest hold current, vsense = 1, high corner",
+   "req": "ST-13",
+   "name": "highest hold current, vsense = 1, high corner",
+   "value": 0.3159,
+   "limit": 0.33,
+   "unit": "A",
+   "ok": true,
+   "margin": 0.01414,
+   "margin_pct": 4.285
+  },
+  {
+   "module": "stepper",
    "id": "ST-04 RSENSE power at 1.1 A RMS run / rating",
    "req": "ST-04",
    "name": "RSENSE power at 1.1 A RMS run / rating",

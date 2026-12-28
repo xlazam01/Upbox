@@ -15,6 +15,7 @@
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
@@ -50,9 +51,11 @@ struct Rig {
   FakePanelSupply panel_supply;
   FakeServo servo;
   FlatPanel panel{panel_supply, servo, light, settings, sensors};
+  FakeMotors drivers;
+  MotorDrivers motors{drivers, drivers, settings, sensors};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
-  Session session{settings, store, outputs, dew, light, panel, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, light, panel, motors, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool identify = true) : eeprom(e) {
@@ -348,6 +351,61 @@ void test_housekeeping() {
   ASK(r, ":40#", "H,,,,,,8,,,,,#");
 }
 
+// Nothing but the mover of #348 will switch coils on, so the test does it itself.
+struct Holding : Rig {
+  explicit Holding(FakeEeprom& e) : Rig(e) {
+    ask(":52,mot.1.fitted,1#");
+    work(1000);
+    motors.drive(1, MotorDrivers::Coils::kRest);
+    work(1000);
+    TEST_ASSERT_TRUE(drivers.coil_ma(1) > 200);
+  }
+  void work(int ms) {
+    for (; ms > 0; --ms) {
+      sensors.sample.at_ms = now;
+      drivers.step(true);
+      motors.tick(true);
+      motors.poll(now, true);
+      motors.regulate(now++, true);
+    }
+  }
+};
+
+void test_what_switches_the_coils_off() {
+  for (const char* c : {":22#", ":31#", ":52,mot.1.fitted,0#:52,mot.1.fitted,1#", ":24#"}) {
+    FakeEeprom e;
+    Holding r(e);
+    r.ask(c);
+    TEST_ASSERT_FALSE_MESSAGE(r.drivers.enabled, c);  // at once
+    r.work(3000);
+    TEST_ASSERT_FALSE_MESSAGE(r.drivers.enabled, c);
+  }
+  FakeEeprom e;
+  Holding r(e);
+  r.ask(":52,mot.2.fitted,1#:52,mot.1.name,Focuser#:76,1#:25#");
+  r.work(1000);
+  TEST_ASSERT_TRUE(r.drivers.coil_ma(1) > 200);
+}
+
+void test_a_profile_load_and_the_coils() {
+  for (const bool fitted : {false, true}) {
+    FakeEeprom e, other;
+    Holding r(e);
+    Rig s(other);  // for the CRC
+    const std::string settings = std::string(":52,mot.1.fitted,") + (fitted ? "1#" : "0#") + ":52,mot.1.hold_ma,100#";
+    s.ask(settings);
+    const std::string crc = s.ask(":57#").substr(4, 8);
+    r.ask(":54,Rig,1#" + settings);
+    r.work(100);
+    TEST_ASSERT_TRUE(r.drivers.coil_ma(1) > 200);
+    ASK(r, ":55," + crc + "#", "OK#");
+    TEST_ASSERT_EQUAL(fitted, r.drivers.enabled);
+    r.work(1000);
+    TEST_ASSERT_EQUAL(fitted, r.drivers.coil_ma(1) > 0);
+    TEST_ASSERT_TRUE(r.drivers.coil_ma(1) <= 100);
+  }
+}
+
 void test_the_temperature_warning_follows_its_setting() {
   FakeEeprom e;
   Rig r(e);
@@ -435,6 +493,8 @@ int main() {
   RUN_TEST(test_dew_probes);
   RUN_TEST(test_dew_channels);
   RUN_TEST(test_housekeeping);
+  RUN_TEST(test_what_switches_the_coils_off);
+  RUN_TEST(test_a_profile_load_and_the_coils);
   RUN_TEST(test_the_temperature_warning_follows_its_setting);
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);

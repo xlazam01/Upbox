@@ -176,7 +176,7 @@ def test_load_shows_the_changes_and_writes_nothing_without_a_yes(sim, monkeypatc
     with pytest.raises(UpBoxError, match="not loaded"):
         upbox.main()
     [(_, shown)] = asked
-    assert "po.3.name" in shown and "Mount" in shown and "21 settings differ" in shown
+    assert "po.3.name" in shown and "Mount" in shown and "23 settings differ" in shown
     assert {c[:3] for c in sent} == {":32", ":50", ":51", ":53", ":57"}  # only questions
     monkeypatch.undo()
     assert active(sim) == before

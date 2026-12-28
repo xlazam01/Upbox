@@ -154,7 +154,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         new(73, "Halt a Stepper Channel", "n"),
         new(74, "Set the position without moving", "n,position"),
         new(75, "Home", "n"),
-        new(76, "Clear a motor supply fault", "1 Base Unit, 2 Extension Module"),
+        new(76, "Clear the faults of the motor supply and drivers", "1 Base Unit, 2 Extension Module"),
         new(80, "Flat Panel Port", ""),
         new(81, "Close or open the cover", "0/1"),
         new(82, "Halt the cover", ""),

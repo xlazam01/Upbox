@@ -52,6 +52,7 @@ void Session::feed(std::uint8_t byte) {
 
 void Session::poll(std::uint32_t now_ms) {
   if (guard_.store_failed()) sticky_ = Error::kEeprom;
+  if (motors_.take_failure()) sticky_ = Error::kDriver;
   if (!saving_) return;
   const SettingsStore::Result r = store_.poll(now_ms);
   if (r == SettingsStore::Result::kBusy) return;
@@ -103,7 +104,7 @@ std::uint32_t Session::flags() const {
   if (board_.safe_mode()) f |= 1U << 5;
   if (unsaved_[0] || unsaved_[1]) f |= 1U << 6;
   if (profile_modified(settings_)) f |= 1U << 7;
-  if (inside_air_hot()) f |= 1U << 8;
+  if (inside_air_hot() || driver_hot()) f |= 1U << 8;
   if (!board_.crystal_ok()) f |= 1U << 9;
   return f;
 }
@@ -111,6 +112,7 @@ std::uint32_t Session::flags() const {
 std::uint32_t Session::faults() const {
   return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (panel_.supply_faulty() ? 1U << 10 : 0U) |
          (light_.faulty() ? 1U << 11 : 0U) | (panel_.servo_faulty() ? 1U << 17 : 0U) |
+         (motors_.supply_faulty() ? 1U << 8 : 0U) | (motors_.faulty(1) ? 1U << 14 : 0U) | (motors_.faulty(2) ? 1U << 15 : 0U) |
          (fan_.faulty() ? 1U << 12 : 0U) | (guard_.latched() ? 1U << 13 : 0U);
 }
 
@@ -132,6 +134,7 @@ void Session::run(int number, const char* params) {
     case 31:
       light_.stop();
       panel_.stop();
+      motors_.stop();
       answer(Error::kNone);
       board_.restart(number == 22 ? Board::Restart::kFirmware : Board::Restart::kBootloader);
       return;
@@ -202,6 +205,18 @@ void Session::run(int number, const char* params) {
       return answer(set_dew_channel(params));
     case 67:
       return answer(clear_dew_channel(params));
+    case 76:
+      return answer(clear_motors(params));
+#ifdef UPBOX_COIL  // env g0b1_coil, for the bench: `n,0` coils off, `n,1` hold current, `n,2` run current for 10 s
+    case 79: {
+      if (params[0] < '1' || params[0] > '2' || params[1] != ',' || params[2] < '0' || params[2] > '2' || params[3] != '\0') {
+        return answer(Error::kBadParameter);
+      }
+      constexpr MotorDrivers::Coils kCoils[] = {MotorDrivers::Coils::kOff, MotorDrivers::Coils::kRest,
+                                                MotorDrivers::Coils::kRun};
+      return answer(motors_.drive(params[0] - '0', kCoils[params[2] - '0']));
+    }
+#endif
     case 80:
       return flat_panel();
     case 83:
@@ -359,8 +374,18 @@ bool Session::inside_air_hot() const {
   return inside_air_.read(air) && air.temperature > settings_.value(Key::box_warn_temp);
 }
 
-// `H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,<drv2>,<drv3>`. The motor drivers
-// are not read yet, so their fields are empty.
+bool Session::driver_hot() const { return motors_.read(1).prewarning || motors_.read(2).prewarning; }
+
+// `1` Base Unit, `2` Extension Module, which this firmware does not know yet.
+protocol::Error Session::clear_motors(const char* params) {
+  if ((params[0] != '1' && params[0] != '2') || params[1] != '\0') return Error::kBadParameter;
+  if (params[0] == '2' || board_.safe_mode()) return Error::kNotAvailable;
+  motors_.clear();
+  return Error::kNone;
+}
+
+// `H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,<drv2>,<drv3>`. The third
+// driver is on the Extension Module, which this firmware does not know yet.
 void Session::housekeeping() {
   Reply r;
   std::int32_t value;
@@ -368,14 +393,30 @@ void Session::housekeeping() {
   if (mcu_.temperature(value)) r.number(value);
   r.comma();
   if (mcu_.supply(value)) r.number(value);
-  r.text(",,,,").hex((board_.crystal_ok() ? 0U : 1U << 3) | (inside_air_hot() ? 1U << 4 : 0U)).comma();
+  r.text(",,,");
+  bool known = false, was_reset = false;
+  std::int32_t hottest = 0;
+  for (int channel = 1; channel <= MotorDrivers::kCount; ++channel) {
+    const MotorDrivers::Reading driver = motors_.read(channel);
+    known = known || driver.known;
+    was_reset = was_reset || driver.was_reset;
+    if (driver.temperature > hottest) hottest = driver.temperature;
+  }
+  if (known) r.number(hottest);
+  r.comma().hex((driver_hot() ? 1U << 1 : 0U) | (was_reset ? 1U << 2 : 0U) | (board_.crystal_ok() ? 0U : 1U << 3) |
+                (inside_air_hot() ? 1U << 4 : 0U)).comma();
   InsideAir air;
   if (inside_air_.read(air)) {
     r.number(air.temperature).comma().number(air.humidity);
   } else {
     r.comma();
   }
-  answer(r.text(",,,"));
+  for (int channel = 1; channel <= MotorDrivers::kCount; ++channel) {
+    const MotorDrivers::Reading driver = motors_.read(channel);
+    r.comma();
+    if (driver.known) r.number(driver.temperature);
+  }
+  answer(r.comma());
 }
 
 void Session::get(const char* name) {
@@ -425,10 +466,12 @@ protocol::Error Session::set(const char* params) {
   return Error::kNone;
 }
 
-// The light, the servo and the fan see a changed setting by themselves, but not one that the next command of the same packet
+// The light, the servo, the motors and the fan see a changed setting by themselves, but not one that the next command of the same packet
 // changes back.
 void Session::apply_fitted() {
   if (settings_.value(Key::fp_fitted) == 0) light_.stop(), panel_.stop();
+  if (settings_.value(Key::mot_1_fitted) == 0) motors_.stop(1);
+  if (settings_.value(Key::mot_2_fitted) == 0) motors_.stop(2);
   if (settings_.value(Key::fan_fitted) == 0) fan_.clear();
 }
 

@@ -112,7 +112,7 @@ public sealed class RigProfileTests : IDisposable
     public void The_crc_counts_missing_settings_as_defaults_and_leaves_out_the_rest()
     {
         RigProfile partial = Parse(Small("\"po.2.protect\": 1, \"po.2.name\": \"Camera\", \"po.2.boot\": 1, \"mot.1.name\": \"Esprit focuser\","
-            + " \"mot.1.max\": 60000, \"dew.1.name\": \"Main scope\", \"zz.new\": 5"));
+            + " \"mot.1.max\": 60000, \"mot.1.run_ma\": 800, \"dew.1.name\": \"Main scope\", \"zz.new\": 5"));
         Assert.Equal(VectorCrc("example"), partial.Crc(Known));
         Assert.Equal(VectorCrc("example"), partial.WithName("Other").WithNotes("other").Crc(Known.Reverse().ToArray()));
     }

@@ -26,6 +26,7 @@ VIO_RANGE = (ds(3.0, "V", S_TMC, "Rev 1.03 p72 20.1 VVIO min"), ds(5.25, "V", S_
 I_RMS_GUIDE = ds(1.4, "A", S_TMC, "Rev 1.03 p72 20.1 IRMS per coil, design guideline")
 I_PEAK = ds(2.8, "A", S_TMC, "Rev 1.03 p72 20.1 IOx peak output current")
 VFS = ds(0.325, "V", S_TMC, "Rev 1.03 p75 VSRTL sense threshold, vsense = 0")
+VFS_FINE = ds(0.180, "V", S_TMC, "Rev 1.03 p75 VSRTH sense threshold, vsense = 1")
 VFS_TOL = ds(0.05, "", S_TMC, "Rev 1.03 p75 ICOIL tolerance ±5 % with the internal reference")
 R_BRXY = ds(0.020, "Ω", S_TMC, "Rev 1.03 p75 RBRxy internal resistance to the sense comparator")
 RON = ds(0.21, "Ω", S_TMC, "Rev 1.03 p73 RDSon low side and high side max at 25 °C")
@@ -230,6 +231,15 @@ def checks():
         p = tmc_loss(i)
         out.append(at_most("ST-03", f"TMC2209 TJ, {name}", po.TA_MAX + p * RTH_TMC, T_OTPW, "°C",
                            f"P = {p:.2f} W; below the overtemperature prewarning"))
+
+    # ST-13: the firmware uses vsense = 1 for all currents (#346). The datasheet gives the ±5 % for vsense = 0 only
+    step = VFS_FINE / (cval("RSA") + R_BRXY) / 2 ** 0.5 / 32
+    worst = (1 + VFS_TOL) * (cval("RSA") + R_BRXY) / (cval("RSA") * (1 - cpart("RSA")["tolerance"]) + R_BRXY)
+    ihold = int(I_HOLD_CAP / step) - 1
+    out.append(at_most("ST-13", "highest run current, vsense = 1", 32 * step, I_RUN_MAX, "A",
+                       f"CS = 31, steps of {1e3 * step:.1f} mA; {32 * step * worst:.2f} A at the high corner"))
+    out.append(at_most("ST-13", "highest hold current, vsense = 1, high corner", (ihold + 1) * step * worst, I_HOLD_CAP, "A",
+                       f"IHOLD = {ihold}, {(ihold + 1) * step:.3f} A nominal; ±5 % assumed for vsense = 1 too"))
 
     # ST-04: sense resistors
     out.append(at_most("ST-04", f"RSENSE power at {I_RUN_MAX:g} A RMS run / rating", I_RUN_MAX ** 2 * cval("RSA")

@@ -18,10 +18,12 @@
 #include "drivers/inside_air.h"
 #include "drivers/light_sink.h"
 #include "drivers/mcu_sensors.h"
+#include "drivers/motor_supply.h"
 #include "drivers/power_outputs.h"
 #include "drivers/servo_uart.h"
 #include "drivers/status_leds.h"
 #include "drivers/supply.h"
+#include "drivers/tmc_uart.h"
 #include "platform/boot.h"
 #include "platform/clock.h"
 #include "platform/gpio.h"
@@ -119,28 +121,32 @@ upbox::DewChannelPins dew;
 upbox::LightSink light;
 upbox::ServoSupply panel_supply;
 upbox::ServoUart servo;
+upbox::MotorSupply motor_supply;
+upbox::TmcUart motor_drivers;
 upbox::FanPins fan;
 upbox::StatusLedPins leds;
 upbox::InputSwitchPin input_switch;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, fan, leds, input_switch, input, ambient, probes,
-                       inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, motor_supply, motor_drivers, fan, leds,
+                       input_switch, input, ambient, probes, inside_air, mcu, board, board);
 
-// The sensors, the supplies of the light, the servo and the fan, the LEDs, and the store of an input trip. True while one of them
+// The sensors, the supplies of the light, the servo, the motors and the fan, the LEDs, and the store of an input trip. True while one of them
 // uses the internal I2C bus. `may_start`: nobody else does.
 bool poll_bus(std::uint32_t now_ms, bool may_start) {
   // Each time, because most of its work is on its own bus.
   const bool others = supply.on_bus() || inside_air.on_bus() || control.light_on_bus() || control.fan_on_bus() ||
-                      control.leds_on_bus() || control.trip_on_bus();
+                      control.motors_on_bus() || control.leds_on_bus() || control.trip_on_bus();
   if (ambient.poll(now_ms, may_start && !others)) return true;
   if (inside_air.on_bus()) return inside_air.poll(now_ms, false);
   if (supply.on_bus()) return supply.poll(now_ms, false);
   if (control.light_on_bus()) return control.poll_light(now_ms, false);
+  if (control.motors_on_bus()) return control.poll_motors(now_ms, false);
   if (control.fan_on_bus()) return control.poll_fan(now_ms, false);
   if (control.leds_on_bus()) return control.poll_leds(now_ms, false);
   if (control.poll_trip(now_ms, may_start)) return true;
   if (control.poll_light(now_ms, may_start)) return true;  // before a new measurement: a fault switches it off
+  if (control.poll_motors(now_ms, may_start)) return true;
   if (control.poll_fan(now_ms, may_start)) return true;
   return supply.poll(now_ms, may_start) || inside_air.poll(now_ms, may_start) || control.poll_leds(now_ms, may_start);
 }

@@ -21,6 +21,7 @@
 #include "file_eeprom.h"
 #include "link_faults.h"
 #include "optic.h"
+#include "stepper_drivers.h"
 #include "tcp_port.h"
 #include "upbox/control.h"
 #include "upbox_version.h"
@@ -547,8 +548,8 @@ class SimFan final : public upbox::FanPort {
 class SimInputSensors final : public upbox::InputPort {
  public:
   SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const SimLight& light,
-                  const SimServo& servo, const SimFan& fan, const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), dew_(dew), light_(light), servo_(servo), fan_(fan), air_(air) {}
+                  const SimServo& servo, const sim::StepperDrivers& motors, const SimFan& fan, const upbox::InsideAirReader& air)
+      : input_(input), outputs_(outputs), dew_(dew), light_(light), servo_(servo), motors_(motors), fan_(fan), air_(air) {}
 
   bool input(upbox::InputSample& sample) const override {
     sample.shunt = shunt_of(dew_.mean_ma());
@@ -577,7 +578,7 @@ class SimInputSensors final : public upbox::InputPort {
   static constexpr std::int32_t kIdleMa = 15;
 
   std::int16_t shunt_of(std::int32_t dew_ma) const {
-    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + servo_.ma() + fan_.ma() : 0;
+    const std::int32_t ma = input_.good() ? kIdleMa + outputs_.total_ma() + dew_ma + light_.ma() + servo_.ma() + motors_.ma() + fan_.ma() : 0;
     // The inverse of upbox::input_ma. The largest product is 254673 * 121 + 62 = 3.0e7.
     return static_cast<std::int16_t>(std::min((ma * 121 + 62) / 125, 32767));
   }
@@ -588,6 +589,7 @@ class SimInputSensors final : public upbox::InputPort {
   const SimDew& dew_;
   const SimLight& light_;
   const SimServo& servo_;
+  const sim::StepperDrivers& motors_;
   const SimFan& fan_;
   const upbox::InsideAirReader& air_;
 };
@@ -768,6 +770,7 @@ class Box {
   SimDew dew{clock, input};
   SimLight light{input};
   SimServo servo{input, light};
+  sim::StepperDrivers motors;
   SimFan fan{input};
   SimLeds leds{clock};
   SimInputSwitch input_switch{input};
@@ -783,6 +786,7 @@ class Box {
     input.step(clock.now_ms(), bus_free);
     dew.step();
     servo.step();
+    motors.step(input.good());
     fan.step();
     for (int i = 0; i < SimDew::kCount; ++i) {
       if (!optics_[i]) continue;
@@ -852,6 +856,28 @@ class Box {
       int status;
       if (!number(w[2], 0, 255, status)) return false;
       servo.status = static_cast<std::uint8_t>(status);
+    } else if (name == "driver" && given == 2) {
+      int channel;
+      if (!number(w[1], 1, 2, channel)) return false;
+      sim::Tmc2209& driver = motors.driver[channel - 1];
+      if (w[2] == "ok") {
+        driver.trouble = sim::Tmc2209::Trouble::kNone;
+        driver.hot = 0;
+      } else if (w[2] == "none") {
+        driver.trouble = sim::Tmc2209::Trouble::kAbsent;
+      } else if (w[2] == "noise") {
+        driver.trouble = sim::Tmc2209::Trouble::kNoise;
+      } else if (w[2] == "reset") {
+        driver.reset();
+      } else if (int hot; w[2] == "120" || w[2] == "143" || w[2] == "150" || w[2] == "157") {
+        if (!number(w[2], 120, 157, hot)) return false;
+        driver.hot = hot;
+      } else {
+        return false;
+      }
+    } else if (name == "motorsupply" && given == 1) {
+      if (w[1] != "ok" && w[1] != "short") return false;
+      motors.shorted = w[1] == "short";
     } else if (name == "fan" && given == 1) {
       if (w[1] == "ok") {
         fan.trouble = SimFan::Trouble::kNone;
@@ -1005,6 +1031,7 @@ int usage(const char* program) {
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
                "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
+               "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
@@ -1084,12 +1111,13 @@ int main(int argc, char** argv) {
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.servo, box.fan, *inside_air);
+    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.servo, box.motors, box.fan, *inside_air);
     box.leds.power_on();
     box.servo.power_on();
+    box.motors.power_on();
     box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.motors, box.motors, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
@@ -1107,6 +1135,7 @@ int main(int argc, char** argv) {
         control->regulate(box.clock.now_ms());
         control->poll_trip(box.clock.now_ms(), control->bus_idle());
         control->poll_light(box.clock.now_ms(), control->bus_idle());
+        control->poll_motors(box.clock.now_ms(), control->bus_idle());
         control->poll_fan(box.clock.now_ms(), control->bus_idle());
         control->poll_leds(box.clock.now_ms(), control->bus_idle());
         if (!control->bus_idle()) control->poll(box.clock.now_ms(), true);  // a save takes its time of the box

@@ -17,6 +17,7 @@
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
@@ -60,9 +61,11 @@ struct Rig {
   FakePanelSupply panel_supply;
   FakeServo servo;
   FlatPanel panel{panel_supply, servo, light, settings, sensors};
+  FakeMotors drivers;
+  MotorDrivers motors{drivers, drivers, settings, sensors};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
-  Session session{settings, store, outputs, dew, light, panel, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, light, panel, motors, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {
