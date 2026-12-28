@@ -22,6 +22,9 @@
 #include "upbox/reply.h"
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
+#ifdef UPBOX_COIL
+#include "upbox/stepper.h"
+#endif
 
 namespace upbox {
 
@@ -73,6 +76,10 @@ class Session {
   bool identified() const { return identified_; }  // also after the cable went
   std::uint32_t faults() const;                    // of `:33#`: what is latched off or in a fault
 
+#ifdef UPBOX_COIL
+  Stepper* stepper = nullptr;  // for `:78`
+#endif
+
  private:
   using Error = protocol::Error;
 
@@ -99,6 +106,9 @@ class Session {
   Error test_servo(const char* params);
   void servo();
   Error clear_motors(const char* params);
+#ifdef UPBOX_COIL
+  void move_motor(const char* params);
+#endif
   void fan();
   void ambient();
   void housekeeping();

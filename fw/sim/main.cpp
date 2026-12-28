@@ -21,6 +21,7 @@
 #include "file_eeprom.h"
 #include "link_faults.h"
 #include "optic.h"
+#include "step_timer.h"
 #include "stepper_drivers.h"
 #include "tcp_port.h"
 #include "upbox/control.h"
@@ -771,6 +772,7 @@ class Box {
   SimLight light{input};
   SimServo servo{input, light};
   sim::StepperDrivers motors;
+  sim::StepTimer steps{motors};
   SimFan fan{input};
   SimLeds leds{clock};
   SimInputSwitch input_switch{input};
@@ -1100,7 +1102,7 @@ int main(int argc, char** argv) {
   std::optional<upbox::AmbientReader> ambient;
   std::optional<upbox::InsideAirReader> inside_air;
   std::optional<SimInputSensors> input_sensors;
-  std::optional<upbox::Control> control;
+  static std::optional<upbox::Control> control;
   while (true) {
     while (!box.supplied()) {
       box.link.exchange(box.clock.cut() ? 0 : 1);
@@ -1115,9 +1117,10 @@ int main(int argc, char** argv) {
     box.leds.power_on();
     box.servo.power_on();
     box.motors.power_on();
+    box.steps.power_on();
     box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.motors, box.motors, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.motors, box.motors, box.steps, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {
@@ -1127,6 +1130,7 @@ int main(int argc, char** argv) {
       while (!box.board.restarting() && box.clock.step(console.has_line())) {
         run_line();
         if (box.board.restarting()) break;
+        box.steps.run(sim::StepTimer::kTicksPerMs, [] { control->step(); });
         control->tick(box.clock.now_ms());
         box.step(control->bus_idle());
         input_sensors->step(box.clock.now_ms(), control->bus_idle());

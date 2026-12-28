@@ -22,6 +22,7 @@
 #include "drivers/power_outputs.h"
 #include "drivers/servo_uart.h"
 #include "drivers/status_leds.h"
+#include "drivers/step_timer.h"
 #include "drivers/supply.h"
 #include "drivers/tmc_uart.h"
 #include "platform/boot.h"
@@ -123,13 +124,14 @@ upbox::ServoSupply panel_supply;
 upbox::ServoUart servo;
 upbox::MotorSupply motor_supply;
 upbox::TmcUart motor_drivers;
+upbox::StepTimer steps;
 upbox::FanPins fan;
 upbox::StatusLedPins leds;
 upbox::InputSwitchPin input_switch;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, motor_supply, motor_drivers, fan, leds,
-                       input_switch, input, ambient, probes, inside_air, mcu, board, board);
+upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, motor_supply, motor_drivers, steps, fan,
+                       leds, input_switch, input, ambient, probes, inside_air, mcu, board, board);
 
 // The sensors, the supplies of the light, the servo, the motors and the fan, the LEDs, and the store of an input trip. True while one of them
 // uses the internal I2C bus. `may_start`: nobody else does.
@@ -164,6 +166,8 @@ extern "C" void SysTick_Handler(void) {
   control.tick(HAL_GetTick());
   upbox::adc_scan::poll(HAL_GetTick());  // after the trip has judged, so that no main loop makes the pause longer
 }
+
+extern "C" void TIM3_TIM4_IRQHandler(void) { control.step(); }
 
 int main() {
   upbox::boot::enter_bootloader_if_requested();

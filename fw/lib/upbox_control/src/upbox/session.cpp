@@ -53,6 +53,7 @@ void Session::feed(std::uint8_t byte) {
 void Session::poll(std::uint32_t now_ms) {
   if (guard_.store_failed()) sticky_ = Error::kEeprom;
   if (motors_.take_failure()) sticky_ = Error::kDriver;
+  if (motion_.take_timeout()) sticky_ = Error::kMoveTimeout;
   if (!saving_) return;
   const SettingsStore::Result r = store_.poll(now_ms);
   if (r == SettingsStore::Result::kBusy) return;
@@ -132,6 +133,7 @@ void Session::run(int number, const char* params) {
   switch (number) {
     case 22:
     case 31:
+      if (motion_.moving()) return answer(Error::kBusy);
       light_.stop();
       panel_.stop();
       motors_.stop();
@@ -146,6 +148,7 @@ void Session::run(int number, const char* params) {
       answer_save_ = true;
       return;
     case 24:
+      if (motion_.moving()) return answer(Error::kBusy);
       settings_.reset(Scope::kProfile);
       apply_fitted();
       unsaved_[static_cast<int>(Scope::kProfile)] = true;
@@ -157,7 +160,7 @@ void Session::run(int number, const char* params) {
       return answer(Reply().text(protocol::kPrefix).comma().text(board_.model()).text(",FW").text(board_.firmware())
                         .comma().number(protocol::kVersion).comma().text(board_.serial()).comma().hex(kCapabilities));
     case 33:
-      return answer(Reply().text("S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
+      return answer(Reply().text(motion_.moving() ? "S,2," : "S,1,").number(static_cast<int>(sticky_)).comma().hex(flags()).comma()
                         .hex(faults()));
     case 34:
       if (*params == '\0') return answer(Reply().text("E,").number(static_cast<int>(sticky_)));
@@ -207,13 +210,17 @@ void Session::run(int number, const char* params) {
       return answer(clear_dew_channel(params));
     case 76:
       return answer(clear_motors(params));
-#ifdef UPBOX_COIL  // env g0b1_coil, for the bench: `n,0` coils off, `n,1` hold current, `n,2` run current for 10 s
+#ifdef UPBOX_COIL  // env g0b1_coil, for the bench (tools/README.md)
+    case 78:
+      return move_motor(params);
+    // `n,0` coils off, `n,1` hold current, `n,2` run current for 10 s
     case 79: {
       if (params[0] < '1' || params[0] > '2' || params[1] != ',' || params[2] < '0' || params[2] > '2' || params[3] != '\0') {
         return answer(Error::kBadParameter);
       }
       constexpr MotorDrivers::Coils kCoils[] = {MotorDrivers::Coils::kOff, MotorDrivers::Coils::kRest,
                                                 MotorDrivers::Coils::kRun};
+      if (motion_.moving()) return answer(Error::kBusy);
       return answer(motors_.drive(params[0] - '0', kCoils[params[2] - '0']));
     }
 #endif
@@ -384,6 +391,36 @@ protocol::Error Session::clear_motors(const char* params) {
   return Error::kNone;
 }
 
+#ifdef UPBOX_COIL
+// `n,<steps>`: a relative move, 0 halts. `n`: `T,<state>,<position>,<target>,<trusted>,<end>,<mscnt>,<late>`.
+void Session::move_motor(const char* params) {
+  const int n = params[0] - '0';
+  if (n < 1 || n > Stepper::kCount) return answer(Error::kBadParameter);
+  const Stepper::Reading m = stepper->read(n);
+  if (params[1] == '\0') {
+    Reply r;
+    r.text("T,").number(static_cast<int>(m.state)).comma().number(m.position).comma().number(m.target).comma();
+    r.number(m.trusted ? 1 : 0).comma().number(static_cast<int>(m.end)).comma();
+    const MotorDrivers::Reading driver = motors_.read(n);
+    if (driver.known) r.number(driver.position);
+    return answer(r.comma().number(static_cast<std::int32_t>(stepper->late())));
+  }
+  std::int32_t steps;
+  if (params[1] != ',' || !protocol::parse_int(params + 2, steps) || steps > Stepper::kFarthest || steps < -Stepper::kFarthest) {
+    return answer(Error::kBadParameter);
+  }
+  if (steps == 0) {
+    stepper->halt(n);
+    return answer(Error::kNone);
+  }
+  // The heat allowance is not there yet (#351).
+  const std::uint32_t distance = static_cast<std::uint32_t>(steps < 0 ? -steps : steps);
+  const Key speed = n == 1 ? Key::mot_1_speed : Key::mot_2_speed, accel = n == 1 ? Key::mot_1_accel : Key::mot_2_accel;
+  if (StepRamp::seconds(distance, settings_.value(speed), settings_.value(accel)) > 180) return answer(Error::kThermalLimit);
+  answer(stepper->start(n, m.position + steps));
+}
+#endif
+
 // `H,<mcu_temp>,<vdda>,,,<driver_temp>,<warnings>,<inside_temp>,<inside_rh>,<drv1>,<drv2>,<drv3>`. The third
 // driver is on the Extension Module, which this firmware does not know yet.
 void Session::housekeeping() {
@@ -444,6 +481,7 @@ protocol::Error Session::set(const char* params) {
   const SettingDef& def = setting_def(key);
   refused_ = def.key;
   if (load_open_ && def.scope != Scope::kProfile) return Error::kBadParameter;
+  if (!load_open_ && std::strncmp(def.key, "mot.", 4) == 0 && motion_.moving(def.key[4] - '0')) return Error::kBusy;
   Settings& target = load_open_ ? loading_ : settings_;
   if (def.type == Type::kText) {
     if (!target.set_text(key, text)) return Error::kBadParameter;

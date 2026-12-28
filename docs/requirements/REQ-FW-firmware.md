@@ -69,11 +69,11 @@ FW-14 matters because the input latch takes the Host down too when the Host runs
 
 | ID | Summary | Requirement | Check |
 |---|---|---|---|
-| FW-30 | Exact step counting. | A finished or halted move SHALL leave the position equal to the steps sent. Step pulses come from timer interrupts with a trapezoid ramp. | UNIT + HIL |
+| FW-30 | Exact step counting. | A finished or halted move SHALL leave the position equal to the steps sent. Step pulses come from timer interrupts with a trapezoid ramp. A halt SHALL slow down with `mot.n.accel`. A move that has not started after 3 s SHALL end with error 2, and its position stays trusted. The settings of a motor SHALL not change while it moves (MartinLaza, 2026-12-28, [#347](https://github.com/xlazam01/Upbox/issues/347): "Accept all five"). | UNIT + SIM + HIL |
 | FW-31 | Current caps. | Run current SHALL never exceed 1.1 A RMS and hold current 0.33 A RMS. A setting between two driver steps SHALL be rounded down. The drivers SHALL use `vsense` = 1 for all currents, so run ≤ 1.06 A (CS ≤ 31) and hold ≤ 0.30 A (IHOLD ≤ 8). A `hold_ma` below 34 SHALL switch the coils off at rest. With `run_ma` below 300 the driver SHALL use SpreadCycle, whatever `mode` says (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six"). While StealthChop tunes itself, for up to 0.2 s, the coils at rest may carry the run current. After a move they may carry it for 0.2 s, and the current then falls to the hold current within 0.7 s (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all eleven"). | UNIT |
 | FW-32 | One motor at a time. | A move or homing SHALL be refused while any motor moves. | UNIT + SIM |
 | FW-33 | Moves stay inside the heat limit. | Before a move, the firmware SHALL predict the inside air at its end from the measured inside air and the PB-08 model, and refuse the move above 50.5 °C. No move SHALL last over 3 minutes at 1.1 A. | UNIT + HIL |
-| FW-34 | Positions survive power loss, or say so. | A "moving" marker SHALL be stored before the first step and the position after the move (IO-02). A move cut by a power loss leaves the position not trusted. | UNIT + HIL |
+| FW-34 | Positions survive power loss, or say so. | A "moving" marker SHALL be stored before the first step and the position after the move (IO-02). A move cut by a power loss leaves the position not trusted. It SHALL end for good, even if 12 V was away for 1 ms only (MartinLaza, 2026-12-28, [#347](https://github.com/xlazam01/Upbox/issues/347): "Accept all five"). | UNIT + HIL |
 | FW-35 | No absolute move on an untrusted position. | While the position is not trusted, `:71` SHALL answer `ERR,17`. Relative moves, homing and sync stay allowed. | UNIT + SIM |
 | FW-36 | Homing on the switch. | Homing SHALL move towards the switch, back off, approach slowly, and set `home_pos`. It SHALL give up after 1.1 × the travel. It SHALL accept switches that open or close at home. | SIM + HIL |
 | FW-37 | Driver faults stop the move. | A driver that does not answer, reports a short or overtemperature, or stalls (when enabled) SHALL stop the move and mark the position not trusted. At the prewarning the current SHALL drop to the hold value after the move. | UNIT + HIL |
@@ -128,7 +128,7 @@ The rule is one direction of dependency: **protocol → control → drivers → 
 
 | Runs in | Work |
 |---|---|
-| Timer interrupt per motor | Step pulses (TIM3, TIM4, TIM1) |
+| Timer interrupt per motor | Step pulses (TIM3, TIM4, TIM1). The timer makes the edge and the interrupt counts it, so a late interrupt can delay a step but not lose it. At most 8 µs (calculated). Priority 1: above it only the servo bus (0), whose release has 2 µs; below it USB and I²C (2), then the 1 kHz interrupt and the fan (3) |
 | 1 kHz interrupt | Current trips, light short, dew PWM edges |
 | ADC with DMA | Continuous scan of the three output currents and VREFINT. Every 333 ms it pauses for about 50 µs to read one slow channel: Dew Probe 1, Dew Probe 2 or the MCU temperature. While a Dew Channel is switched through or the light is on, it also pauses once per millisecond to read the dew currents and the pin 3 voltage, all in one pause. PC4 and PC5 are channels 17 and 18, which the configurable sequencer cannot reach, so the fixed one is used |
 | Main loop | USB, I²C state machines, control at 10 Hz, storage |
