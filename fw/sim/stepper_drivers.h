@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Two TMC2209 on one wire behind one eFuse, as the simulator and the unit tests use them. Written from the datasheet, not
+// from the code of the box, so that a wrong register shows.
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <map>
+
+#include "upbox/motor_drivers.h"
+
+namespace sim {
+
+class Tmc2209 {
+ public:
+  enum class Trouble { kNone, kAbsent, kNoise, kBroken, kDeaf, kStuck };
+  // A bad answer: noise before it, a wrong checksum. Deaf: it answers, but takes no write. Stuck: the wire stays low.
+  Trouble trouble = Trouble::kNone;
+  int hot = 0;           // 0, 120, 143, 150 or 157 °C
+  bool shorted = false;  // a coil to ground: shows while the bridges are on
+  int start_ms = 30, retain_ms = 100, retain_on_ms = 5;  // assumed and calculated (#346), not measured
+
+  std::map<int, std::uint32_t> reg;
+  int resets = 0, writes = 0;
+  std::uint32_t position = 0;
+
+  Tmc2209() { reset(); }
+
+  void reset() {  // the datasheet, chapter 5: reset values, with an OTP memory that nobody has programmed
+    reg = {{0x00, 0x101}, {0x01, 1}, {0x02, 0}, {0x03, 0}, {0x10, 0x00011F10}, {0x11, 20}, {0x13, 0}, {0x14, 0},
+           {0x22, 0}, {0x42, 0}, {0x6C, 0x10000053}, {0x70, 0xC10D0024}};
+    position = 0;
+    off_by_itself_ = false;
+    ++resets;
+  }
+  // 1 ms. `enabled`: ENN is low.
+  void step(bool supplied, bool enabled) {
+    if (supplied) {
+      gone_ms_ = 0;
+      if (up_ms_ < start_ms) ++up_ms_;
+    } else {
+      up_ms_ = 0;
+      const bool on = enabled && bridges();
+      if (gone_ms_ < 1000000) gone_ms_ += on ? retain_ms / (retain_on_ms > 0 ? retain_on_ms : 1) : 1;
+      if (gone_ms_ >= retain_ms && !blank_) reset(), blank_ = true;
+    }
+    if (supplied && up_ms_ >= start_ms) blank_ = false;
+    if ((shorted && supplied && enabled && bridges()) || hot >= 143) off_by_itself_ = true, reg[0x01] |= 2;
+    if (hot < 143 && (!enabled || !bridges())) off_by_itself_ = false;
+  }
+  bool bridges() const { return (reg.at(0x6C) & 0xF) != 0; }
+  bool awake() const { return up_ms_ >= start_ms; }
+
+  // The RMS current of the coils at rest, or in a move, in mA.
+  double coil_ma(bool enabled, bool moving = false) const {
+    if (!enabled || !bridges() || !awake() || off_by_itself_) return 0;
+    if ((reg.at(0x00) & 1) != 0) return 0;  // it follows VREF, which is at ground
+    const std::uint32_t step = moving ? reg.at(0x10) >> 8 & 31 : reg.at(0x10) & 31;
+    const double full_mv = (reg.at(0x6C) >> 17 & 1) != 0 ? 180 : 325;
+    return (step + 1) / 32.0 * full_mv / 0.12 / 1.41421356;
+  }
+  bool spread() const { return (reg.at(0x00) >> 2 & 1) != 0; }
+
+  static std::uint8_t crc(const std::uint8_t* bytes, std::size_t size) {  // x^8 + x^2 + x + 1, the low bit first
+    unsigned rest = 0;
+    for (std::size_t i = 0; i < size; ++i) {
+      for (int bit = 0; bit < 8; ++bit) {
+        const unsigned in = (bytes[i] >> bit & 1U) ^ (rest >> 7 & 1U);
+        rest = (rest << 1 & 0xFF) ^ (in ? 7U : 0U);
+      }
+    }
+    return static_cast<std::uint8_t>(rest);
+  }
+  void hear(std::uint8_t address, const std::uint8_t* p, std::size_t size, std::deque<std::uint8_t>& line) {
+    if (!awake() || trouble == Trouble::kAbsent || trouble == Trouble::kStuck) return;
+    if (size < 4 || (p[0] & 0xF) != 5 || p[1] != address || crc(p, size - 1) != p[size - 1]) return;
+    const int at = p[2] & 0x7F;
+    if ((p[2] & 0x80) != 0) {
+      if (size != 8 || trouble == Trouble::kDeaf) return;
+      const std::uint32_t value = std::uint32_t{p[3]} << 24 | std::uint32_t{p[4]} << 16 | std::uint32_t{p[5]} << 8 | p[6];
+      reg[at] = at == 0x01 ? reg[at] & ~value : value;
+      reg[0x02] = (reg[0x02] + 1) & 0xFF;
+      ++writes;
+      return;
+    }
+    if (size != 4) return;
+    const std::uint32_t value = at == 0x6F ? status() : at == 0x6A ? position : reg.count(at) != 0 ? reg.at(at) : 0;
+    std::array<std::uint8_t, 8> a = {5, 0xFF, p[2], static_cast<std::uint8_t>(value >> 24), static_cast<std::uint8_t>(value >> 16),
+                                     static_cast<std::uint8_t>(value >> 8), static_cast<std::uint8_t>(value), 0};
+    a[7] = static_cast<std::uint8_t>(crc(a.data(), 7) ^ (trouble == Trouble::kBroken ? 0x20 : 0));
+    if (trouble == Trouble::kNoise) line.insert(line.end(), {0x00, 0x05, 0xFF, 0xA5});
+    line.insert(line.end(), a.begin(), a.end());
+  }
+
+ private:
+  std::uint32_t status() const {  // DRV_STATUS
+    std::uint32_t s = 1U << 31;   // at rest
+    if (hot >= 120) s |= 1U << 0 | 1U << 8;
+    if (hot >= 143) s |= 1U << 1 | 1U << 9;
+    if (hot >= 150) s |= 1U << 10;
+    if (hot >= 157) s |= 1U << 11;
+    if (off_by_itself_ && shorted) s |= 1U << 2;
+    return s;
+  }
+  int up_ms_ = 0, gone_ms_ = 0;
+  bool blank_ = true;          // it has forgotten everything already
+  bool off_by_itself_ = false;
+};
+
+// The wire answers at once: its time is not simulated.
+class StepperDrivers : public upbox::MotorPort, public upbox::MotorSupplyPort {
+ public:
+  Tmc2209 driver[2];
+  bool shorted = false;  // behind the eFuse, which signals a fault while it is on
+  bool on = false;       // the eFuse
+  bool enabled = false;  // ENN is low
+
+  void send(const std::uint8_t* bytes, std::size_t size) override {
+    line_.assign(bytes, bytes + size);  // the echo
+    for (int i = 0; i < 2; ++i) driver[i].hear(static_cast<std::uint8_t>(i), bytes, size, line_);
+    for (const Tmc2209& d : driver) {
+      if (d.trouble == Tmc2209::Trouble::kStuck) line_.assign(200, 0);
+    }
+  }
+  int receive() override {
+    if (line_.empty()) return -1;
+    const int byte = line_.front();
+    line_.pop_front();
+    return byte;
+  }
+  void enable(bool on_now) override { enabled = on_now; }
+
+  void switch_on(bool wanted) override { on = wanted; }
+  void read_fault() override { signals_ = on && shorted; }
+  State state() override { return State::kDone; }
+  bool fault() const override { return signals_; }
+
+  void power_on() {  // also a restart of the box
+    on = enabled = signals_ = false;
+  }
+  // From 12 V. Assumed for the eFuse at its limit; 10 mA for each driver (test plan 6.1: 20 mA for both).
+  std::int32_t ma() const { return !on ? 0 : shorted ? 4400 : 20; }
+  void step(bool powered) {  // 1 ms
+    for (Tmc2209& d : driver) d.step(on && powered && !shorted, enabled);
+  }
+
+ protected:
+  bool signals_ = false;
+
+ private:
+  std::deque<std::uint8_t> line_;
+};
+
+}  // namespace sim

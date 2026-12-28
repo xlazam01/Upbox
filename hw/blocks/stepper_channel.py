@@ -38,7 +38,7 @@ FUNCTION = """One stepper motor channel, such as a focuser or a filter wheel: a 
 
 NORMAL OPERATION
 - The MCU drives STEP, DIR and ENN at 3.3 V logic, and configures the driver over the single-wire UART.
-- Coil current up to 1.1 A RMS running (firmware cap), 0.8 A by default, and up to 1.0 A RMS holding.
+- Coil current up to 1.1 A RMS running (firmware cap), 0.3 A by default, and up to 1.0 A RMS holding.
 - The driver stays cool enough to run continuously at the cap. Firmware moves one Base Unit motor at a time, for at most 3 minutes at the cap, then rests at holding.
 - DIAG reports driver events. The home input reads an open or closed switch on the motor connector.
 

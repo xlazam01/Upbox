@@ -67,7 +67,7 @@ mot.1.max,P,i,1,10000000,10000
 mot.1.mode,P,b,0,1,0
 mot.1.name,P,t,0,15,
 mot.1.reverse,P,b,0,1,0
-mot.1.run_ma,P,i,50,1100,800
+mot.1.run_ma,P,i,50,1100,300
 mot.1.speed,P,i,1,20000,1000
 mot.1.stall,P,i,0,255,0
 mot.1.step_size,P,i,0,100000,0
@@ -86,7 +86,7 @@ mot.2.mode,P,b,0,1,0
 mot.2.name,P,t,0,15,
 mot.2.reverse,P,b,0,1,0
 mot.2.role,P,b,0,1,0
-mot.2.run_ma,P,i,50,1100,800
+mot.2.run_ma,P,i,50,1100,300
 mot.2.speed,P,i,1,20000,1000
 mot.2.stall,P,i,0,255,0
 mot.2.step_size,P,i,0,100000,0
@@ -105,7 +105,7 @@ mot.3.max,P,i,1,10000000,10000
 mot.3.mode,P,b,0,1,0
 mot.3.name,P,t,0,15,
 mot.3.reverse,P,b,0,1,0
-mot.3.run_ma,P,i,50,1100,800
+mot.3.run_ma,P,i,50,1100,300
 mot.3.speed,P,i,1,20000,1000
 mot.3.stall,P,i,0,255,0
 mot.3.step_size,P,i,0,100000,0

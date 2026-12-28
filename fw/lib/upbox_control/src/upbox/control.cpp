@@ -10,6 +10,7 @@ void Control::start() {
   dew_.start(board_.safe_mode());
   light_.start(board_.safe_mode());
   panel_.start(board_.safe_mode());
+  motors_.start(board_.safe_mode());
   fan_.start(board_.safe_mode());
 }
 

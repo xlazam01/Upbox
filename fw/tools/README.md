@@ -37,4 +37,6 @@ To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b
 
 `pio run -d fw -e g0b1_scanrate` measures how often the ADC samples every channel: some seconds after a start, `:32#` has the scans per second and the number of scan restarts behind the firmware version (`FW0.1.0+10868.0`). Any restart is a fault. The scans are counted against the crystal.
 
+`pio run -d fw -e g0b1_coil` switches motor coils on without a move, to measure their current: `:79,<n>,1#` gives Stepper Channel `n` its hold current, `:79,<n>,2#` its run current for 10 s and then the hold current, `:79,<n>,0#` switches it off. The channel has to be `fitted` and 12 V there, else the answer is `ERR,19`. After a reset of the driver coil B carries the peak and coil A nothing, so the RMS current is the DC reading of coil B divided by √2. Set `mot.n.run_ma` to what the motor is rated for first. Flash the normal image again afterwards: it has no `:79`.
+
 With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).

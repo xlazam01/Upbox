@@ -102,17 +102,17 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `mot.n.accel` (1–3) | 1–100000 steps/s² | 2000 | |
 | `mot.n.backlash` | 0–10000 steps | 0 | 0 when the client compensates itself |
 | `mot.n.fitted` | 0/1 | 0 | |
-| `mot.n.hold_ma` | 0–330 | 240 | Standstill current |
+| `mot.n.hold_ma` | 0–330 | 240 | Standstill current. 0 to 33: coils off at rest (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six") |
 | `mot.n.home` | 0–2 | 0 | 0 no switch, 1 closes at home, 2 opens at home |
 | `mot.n.home_dir` | 0/1 | 0 | Direction towards home: 0 down, 1 up |
 | `mot.n.home_pos` | 0–10000000 steps | 0 | Position given at home |
 | `mot.n.idle_off` | 0–3600 s | 0 | Coils off this long after a move; 0 = keep holding |
 | `mot.n.max` | 1–10000000 steps | 10000 | Travel is 0 to this |
-| `mot.n.mode` | 0/1 | 0 | 0 StealthChop, 1 SpreadCycle |
+| `mot.n.mode` | 0/1 | 0 | 0 StealthChop, 1 SpreadCycle. StealthChop needs `run_ma` ≥ 300 and a coil of at least 0.7 V / run current (2.3 Ω at 300 mA); else use mode 1. Below 300 the box uses SpreadCycle whatever is set (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six") |
 | `mot.n.name` | 0–15 characters | empty | |
 | `mot.n.reverse` | 0/1 | 0 | |
 | `mot.2.role` | 0/1 | 0 | Stepper Channel 2: 0 Focuser 2, 1 Rotator |
-| `mot.n.run_ma` | 50–1100 | 800 | Running current |
+| `mot.n.run_ma` | 50–1100 | 300 | Running current. The driver has steps of 33 mA, and the box rounds down: 300 gives 298 mA, 1100 gives 1061 mA (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all eleven") |
 | `mot.n.speed` | 1–20000 steps/s | 1000 | |
 | `mot.n.stall` | 0–255 | 0 | StallGuard threshold; 0 = off |
 | `mot.n.step_size` | 0–100000 (0.01 µm) | 0 | Reported to clients; 0 = unknown. Focusers only |

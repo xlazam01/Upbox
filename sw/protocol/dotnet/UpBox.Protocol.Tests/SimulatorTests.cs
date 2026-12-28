@@ -101,7 +101,7 @@ public class SimulatorTests
 
         SettingResult refused = await session.Settings.SetAsync("in.trip_ma", "99999");
         Assert.Equal((7, "in.trip_ma"), (refused.ErrorCode, refused.KeyAtFault));
-        refused = await session.Settings.SetAsync("mot.1.hold_ma", "330");
+        refused = await session.Settings.SetAsync("mot.1.hold_ma", "300");
         Assert.True(refused.IsDone);
         refused = await session.Settings.SetAsync("mot.1.run_ma", "100");
         Assert.Equal((22, "mot.1.hold_ma"), (refused.ErrorCode, refused.KeyAtFault));

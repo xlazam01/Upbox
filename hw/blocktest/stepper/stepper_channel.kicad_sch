@@ -1711,7 +1711,7 @@
 		)
 		(uuid "80e7e46a-477b-54f0-9645-f07d60159e79")
 	)
-	(text_box "One stepper motor channel, such as a focuser or a filter wheel: a TMC2209\ndriver, its motor connector and a home switch input. The sheet is used once per\nmotor.\n\nNORMAL OPERATION\n• The MCU drives STEP, DIR and ENN at 3.3 V logic, and configures the driver\n   over the single-wire UART.\n• Coil current up to 1.1 A RMS running (firmware cap), 0.8 A by default, and\n   up to 1.0 A RMS holding.\n• The driver stays cool enough to run continuously at the cap. Firmware moves\n   one Base Unit motor at a time, for at most 3 minutes at the cap, then rests\n   at holding.\n• DIAG reports driver events. The home input reads an open or closed switch on\n   the motor connector.\n\nFAULTS AND HOW THE BLOCK REACTS\n• The driver's own protection handles short and overtemperature. Firmware acts\n   on its overtemperature prewarning.\n• The motor rail wired onto the home pin is survived indefinitely.\n• ESD of IEC 61000-4-2 level 4 on the motor outputs (capacitors) and on the\n   home pin (clamp).\n\nNOT IN THIS BLOCK\n• The motor supply and its eFuse: Stepper Supply sheet."
+	(text_box "One stepper motor channel, such as a focuser or a filter wheel: a TMC2209\ndriver, its motor connector and a home switch input. The sheet is used once per\nmotor.\n\nNORMAL OPERATION\n• The MCU drives STEP, DIR and ENN at 3.3 V logic, and configures the driver\n   over the single-wire UART.\n• Coil current up to 1.1 A RMS running (firmware cap), 0.3 A by default, and\n   up to 1.0 A RMS holding.\n• The driver stays cool enough to run continuously at the cap. Firmware moves\n   one Base Unit motor at a time, for at most 3 minutes at the cap, then rests\n   at holding.\n• DIAG reports driver events. The home input reads an open or closed switch on\n   the motor connector.\n\nFAULTS AND HOW THE BLOCK REACTS\n• The driver's own protection handles short and overtemperature. Firmware acts\n   on its overtemperature prewarning.\n• The motor rail wired onto the home pin is survived indefinitely.\n• ESD of IEC 61000-4-2 level 4 on the motor outputs (capacitors) and on the\n   home pin (clamp).\n\nNOT IN THIS BLOCK\n• The motor supply and its eFuse: Stepper Supply sheet."
 		(exclude_from_sim no)
 		(at 11.43 16.79 0)
 		(size 101.6 60.21)
@@ -1968,7 +1968,7 @@
 				)
 				(uuid "f217ce17-2d2f-51d8-a242-ac185c1196fb")
 			)
-			(table_cell "Driver junction ≤ 0.8 × TJ max at the 1.1 A cap, below the prewarning at\nthe 0.8 A default."
+			(table_cell "Driver junction ≤ 0.8 × TJ max at the 1.1 A cap, below the prewarning at\n0.8 A."
 				(exclude_from_sim no)
 				(at 466.16 35.62 0)
 				(size 96.52 7.08)
