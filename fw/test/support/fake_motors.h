@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The motor drivers of the simulator, with an I/O expander that takes time and an eFuse that a test makes signal.
+#pragma once
+
+#include "../../sim/stepper_drivers.h"
+
+struct FakeMotors : sim::StepperDrivers {
+  bool answers = true;  // the I/O expander
+  int busy = 0, left = 0;
+  bool to = false, switching = false;
+  int signal_reads = 0;  // so many reads of the eFuse show a fault
+  int switched_on = 0, reads = 0;
+
+  void switch_on(bool wanted) override {
+    to = wanted;
+    switching = true;
+    left = busy;
+  }
+  void read_fault() override {
+    ++reads;
+    switching = false;
+    left = busy;
+  }
+  State state() override {
+    if (left > 0) {
+      --left;
+      return State::kBusy;
+    }
+    if (!answers) return State::kFailed;
+    if (switching) {
+      if (to && !on) ++switched_on;
+      on = to;
+    } else {
+      signals_ = (on && shorted) || signal_reads > 0;
+      if (signal_reads > 0) --signal_reads;
+    }
+    switching = false;
+    return State::kDone;
+  }
+  double coil_ma(int channel, bool moving = false) const { return driver[channel - 1].coil_ma(enabled, moving); }
+};

@@ -22,7 +22,8 @@ def test_housekeeping(box):
         fields = housekeeping(box)
     assert -100 <= int(fields[1]) <= 850
     assert 3200 <= int(fields[2]) <= 3440  # +3V3 is 3.22 to 3.42 V (REQ-LP)
-    assert fields[3:6] == ["", "", ""] and fields[9:] == ["", "", ""]
+    assert fields[3:5] == ["", ""] and fields[11] == ""
+    assert {fields[5], *fields[9:11]} <= {"", "0", "120", "143", "150", "157"}  # empty: not fitted, or no 12 V
     if not int(box.do(":33#").split(",")[3], 16) & SAFE_MODE:
         assert -100 <= int(fields[7]) <= 700 and 0 <= int(fields[8]) <= 1000
     assert box.ask(":40,1#") == "ERR,7"

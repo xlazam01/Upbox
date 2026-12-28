@@ -71,7 +71,7 @@ void test_reset_keeps_the_other_scope() {
   s.reset(Scope::kProfile);
   TEST_ASSERT_EQUAL_STRING("Shed", s.text(Key::box_name));
   TEST_ASSERT_EQUAL_STRING("", s.text(Key::po_2_name));
-  TEST_ASSERT_EQUAL_INT32(800, s.value(Key::mot_1_run_ma));
+  TEST_ASSERT_EQUAL_INT32(300, s.value(Key::mot_1_run_ma));
 }
 
 void test_conflicts_name_the_other_setting() {

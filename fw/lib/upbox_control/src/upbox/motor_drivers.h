@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Stepper Channels 1 and 2 without their motion: the supply behind one eFuse, both TMC2209 and the current of the coils
+// (REQ-ST, FW-31, FW-38). A move does not exist yet (#347, #348), so nothing in the product switches coils on.
+#pragma once
+
+#include <cstdint>
+
+#include "upbox/frame.h"
+#include "upbox/input.h"
+#include "upbox/settings.h"
+#include "upbox/tmc2209.h"
+
+namespace upbox {
+
+// The eFuse in front of both drivers. Each call starts a transfer over the internal I2C bus.
+class MotorSupplyPort {
+ public:
+  enum class State : std::uint8_t { kDone, kBusy, kFailed };
+  virtual void switch_on(bool on) = 0;
+  virtual void read_fault() = 0;
+  virtual State state() = 0;       // of that
+  virtual bool fault() const = 0;  // the eFuse signalled one at the last read_fault()
+
+ protected:
+  ~MotorSupplyPort() = default;
+};
+
+class MotorDrivers {
+ public:
+  static constexpr int kCount = 2;
+  // kRest: hold, or no current if `hold_ma` is below the smallest step. kMove: ready for steps, the driver itself goes
+  // down to the hold current after them.
+#ifdef UPBOX_COIL  // env g0b1_coil, for the bench: kRun is the run current at rest, for kRunMs, then kRest
+  enum class Coils : std::uint8_t { kOff, kRest, kMove, kRun };
+  static constexpr std::uint32_t kRunMs = 10000;
+#else
+  enum class Coils : std::uint8_t { kOff, kRest, kMove };
+#endif
+  struct Reading {
+    bool known;                // else the next four are 0: no supply, not fitted, or no answer
+    std::int32_t temperature;  // the highest limit passed: 0, 120, 143, 150 or 157 °C
+    bool prewarning;
+    std::uint16_t position;    // MSCNT: 0 to 1023 in four full steps, and 0 after a reset
+    bool was_reset;            // since clear(): it lost its registers, and its coils went off
+  };
+
+  MotorDrivers(MotorSupplyPort& supply, MotorPort& port, const Settings& settings, const InputPort& input)
+      : supply_(supply), port_(port), bus_(port), settings_(settings), input_(input) {}
+
+  // Once, after the settings were read. In safe mode they were not, and the drivers stay off (FW-05).
+  void start(bool safe) { safe_ = safe; }
+
+  // Every millisecond, from an interrupt: a loss of 12 V switches the coils off, and only the main loop lets them come
+  // back. ENN goes low only here, so that such a loss cannot come between the decision and the pin.
+  void tick(bool powered) {
+    if (!powered) lost_ = true;
+    port_.enable(allowed_ && !lost_);
+  }
+
+  // The main loop calls both all the time. `powered`: 12 V is there. poll() is true while it uses the internal I2C bus.
+  // `may_start`: nobody else does.
+  void regulate(std::uint32_t now_ms, bool powered);
+  bool poll(std::uint32_t now_ms, bool may_start);
+  bool on_bus() const { return transfer_ != Transfer::kNone; }
+
+  // Channel 1 or 2. The coils follow later: ready() is true once they carry their current and the driver is tuned to it.
+  // They go off for good with a fault, also with that of the other channel if its driver cannot be told to switch off,
+  // a reset of the driver, stop() and `fitted` = 0, and come back after a loss of 12 V that the driver survived.
+  protocol::Error drive(int channel, Coils coils);
+  bool ready(int channel) const;
+
+  Reading read(int channel) const;
+  bool supply_faulty() const { return supply_fault_; }
+  bool faulty(int channel) const { return channels_[channel - 1].fault; }
+  bool take_failure();  // true once after a driver fault
+  void clear();         // the faults and `was_reset`
+  void stop(int channel);  // coils off
+  void stop() { stop(1), stop(2); }
+
+ private:
+  enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
+  // One look at a driver, and what it is to be told.
+  enum class Step : std::uint8_t { kNone, kGstat, kStatus, kPosition, kCountBefore, kClear, kWrite, kCountAfter, kGconf, kChopconf };
+
+  // The order of writing. CHOPCONF, which switches the coils, goes first to switch them off and last to switch them on.
+  // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0.
+  static constexpr int kRegisters = 11;
+  static constexpr std::uint8_t kAddress[kRegisters] = {
+      tmc::kChopconf, tmc::kSlaveconf, tmc::kIholdIrun, tmc::kTpowerdown, tmc::kTpwmthrs, tmc::kTcoolthrs,
+      tmc::kCoolconf, tmc::kVactual,   tmc::kPwmconf,   tmc::kGconf,      tmc::kChopconf};
+  static constexpr int kCurrent = 2, kMode = 9, kLast = kRegisters - 1;
+  struct Registers {
+    std::uint32_t value[kRegisters];
+  };
+
+  struct Channel {
+    Coils coils = Coils::kOff;
+    Registers written = {}, writing = {};
+    bool known = false;       // `written` is in the driver
+    bool configured = false;  // it was, since the supply was switched on: a reset is news
+    bool clear_flags = false;
+    bool checked = false;     // looked at since 12 V came
+    bool live = false;        // the driver has confirmed that its bridges are on
+    bool maybe_live = false;  // or was told so, and has not confirmed that they are off
+#ifdef UPBOX_COIL
+    std::uint32_t run_ms = 0;
+#endif
+    std::uint32_t due_ms = 0;
+    int failures = 0;         // in a row
+    std::uint32_t failed_ms = 0;
+    bool trouble = false;     // it reports a short or overtemperature: a fault, or 12 V went away
+    std::uint32_t trouble_ms = 0;
+    // StealthChop measures the coil at rest at the run current. The result holds for that current and that voltage.
+    bool tuned = false, tuning = false;
+    std::uint32_t tuning_ms = 0;
+    int tuned_step = 0;
+    std::int32_t tuned_mv = 0;
+    std::uint32_t status = 0;
+    std::uint16_t position = 0;
+    // `silent`: it did not answer although 12 V was there. A fault only once the supply is known to be fine.
+    bool silent = false;
+    // Kept until clear() or a start of the box.
+    bool fault = false, was_reset = false;
+  };
+
+  static constexpr std::uint32_t kSettleMs = 200;  // from the supply to the first packet: VMOT rises in 116 ms at most
+  // So long off before it comes on again, unless 12 V went away: the drivers forget their registers in 80 to 160 ms
+  // (calculated), and one that does not answer then has no current.
+  static constexpr std::uint32_t kOffMs = 300;
+  static constexpr std::uint32_t kReadMs = 200;    // between two looks at a driver
+  static constexpr std::uint32_t kAgainMs = 10;    // after a bad answer
+  static constexpr int kTries = 3;
+  static constexpr std::uint32_t kTuneMs = 160;    // more than 130 ms at rest (datasheet p. 36)
+  // The eFuse signals a fault for 110 ms, then tries again by itself. Also a reverse current, while VMOT is above 12 V.
+  static constexpr std::uint32_t kFaultReadMs = 50, kFaultAgainMs = 10;
+  static constexpr int kFaultReads = 2;             // in a row (FW-38)
+  // So many without a signal after a driver failed, kFaultReadMs apart, and the supply is not to blame: in a lasting
+  // short the eFuse is silent only while it tries again, until it is too hot.
+  static constexpr int kQuietReads = 2;
+  static constexpr std::uint32_t kConfirmMs = 150;  // a loss of 12 V shows up to 100 ms late
+  static constexpr std::uint32_t kRetryMs = 100;    // when the I/O expander did not answer
+  static constexpr int kLosses = 3;                 // of 12 V in a row, each so soon after the supply came on
+  static constexpr std::uint32_t kSoonMs = 1000;
+
+  bool fitted(int index) const;
+  bool wanted(std::uint32_t now_ms) const;
+  bool powered_after(std::uint32_t event_ms) const;
+  bool supply_fine_after(std::uint32_t event_ms) const;
+  bool stealth(int index) const;
+  bool energized(int index) const;  // as `coils` and the settings want it
+  Registers registers(int index) const;
+  bool outdated(int index) const;
+  void coils_off();
+  void lose(std::uint32_t now_ms);
+  void forget();
+  bool stuck(int index) const;
+  void judge(std::uint32_t now_ms);
+  void tune(std::uint32_t now_ms, int index);
+  bool may_enable(std::uint32_t now_ms) const;
+  void talk(std::uint32_t now_ms);
+  void go(std::uint32_t now_ms, Step step);
+  void answered(std::uint32_t now_ms);
+  void next_write();
+  void failed(std::uint32_t now_ms);
+  void finish(std::uint32_t now_ms);
+
+  MotorSupplyPort& supply_;
+  MotorPort& port_;
+  TmcBus bus_;
+  const Settings& settings_;
+  const InputPort& input_;
+  bool safe_ = false;
+  bool begun_ = false;
+
+  volatile bool allowed_ = false;  // written by the main loop alone
+  volatile bool lost_ = false;     // set by the tick
+
+  Transfer transfer_ = Transfer::kNone;
+  bool on_ = false;
+  bool unknown_ = false;           // the last switching failed
+  bool for_good_ = false;          // it goes off, and not because 12 V did
+  std::uint32_t switched_ms_ = 0;  // the last switching
+  std::uint32_t off_ms_ = 0;       // it went off, and 12 V was there
+  std::uint32_t since_ms_ = 0;     // the drivers have their supply since then
+  bool powered_ = false;
+  std::uint32_t fault_read_ms_ = 0;
+  int faults_seen_ = 0;  // in a row
+  int quiet_reads_ = 0;  // in a row, up to kQuietReads
+  std::uint32_t quiet_ms_[kQuietReads] = {};  // when they began, the oldest first
+  bool doubt_ = false;   // the eFuse signalled: a fault, or 12 V went away
+  std::uint32_t doubt_ms_ = 0;
+  int losses_ = 0;
+  bool supply_fault_ = false;
+  bool locked_ = false;  // until clear(): the fault of a driver that could not be told to switch off
+  bool purge_ = false;  // the supply has to go off once, so that a silent driver forgets that its bridges are on
+  bool failure_ = false;
+
+  Channel channels_[kCount];
+  int visited_ = 0;  // the driver that `step_` is about, or was
+  Step step_ = Step::kNone;
+  int next_register_ = 0;
+  std::uint8_t count_ = 0;  // what IFCNT has to show
+};
+
+}  // namespace upbox

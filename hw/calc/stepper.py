@@ -26,6 +26,7 @@ VIO_RANGE = (ds(3.0, "V", S_TMC, "Rev 1.03 p72 20.1 VVIO min"), ds(5.25, "V", S_
 I_RMS_GUIDE = ds(1.4, "A", S_TMC, "Rev 1.03 p72 20.1 IRMS per coil, design guideline")
 I_PEAK = ds(2.8, "A", S_TMC, "Rev 1.03 p72 20.1 IOx peak output current")
 VFS = ds(0.325, "V", S_TMC, "Rev 1.03 p75 VSRTL sense threshold, vsense = 0")
+VFS_FINE = ds(0.180, "V", S_TMC, "Rev 1.03 p75 VSRTH sense threshold, vsense = 1")
 VFS_TOL = ds(0.05, "", S_TMC, "Rev 1.03 p75 ICOIL tolerance ±5 % with the internal reference")
 R_BRXY = ds(0.020, "Ω", S_TMC, "Rev 1.03 p75 RBRxy internal resistance to the sense comparator")
 RON = ds(0.21, "Ω", S_TMC, "Rev 1.03 p73 RDSon low side and high side max at 25 °C")
@@ -77,8 +78,9 @@ TJ_EF = ds(125, "°C", S_EF, "SLVSFC9C p8 6.3 TJ max")
 
 # ---------------------------------------------------------------- project decisions
 I_RUN_MAX = decided(1.1, "A", "#127 (review decision A7, STRICT-05, 2026-10-27): firmware caps the run current at 1.1 A RMS (was 1.3 A, PR #58), so the driver stays at 0.8 x TJ max running continuously")
-I_RUN_DEFAULT = decided(0.8, "A", "#34: default run current 0.8 A RMS")
-HOLD_FRAC = decided(0.3, "", "#34: IHOLD default about 30 % of run current")
+I_RUN_DEFAULT = decided(0.3, "A", "#310 Q15 (MartinLaza, 2026-12-22): default run current 0.3 A RMS (was 0.8 A, #34)")
+I_RUN_DESIGN = decided(0.8, "A", "#34: the hardware is judged at 0.8 A RMS, the default until #310")
+HOLD_FRAC = decided(0.3, "", "#34: IHOLD about 30 % of run current, judged at the 1.1 A cap")
 I_HOLD_CAP = decided(0.33, "A", "#149 (review B3, STRICT2-02, 2026-10-28): firmware caps the standstill (hold) current "
                                  "at 0.33 A RMS, 30 % of the 1.1 A run cap (was 1.0 A)")
 I_DRAW_BASE = decided(2.8, "A", "#34: Base Unit motor branch worst-case draw (Focusers 1-2)")
@@ -219,16 +221,25 @@ def checks():
                        f"CS = {cs}"))
     out.append(at_most("ST-02", "peak coil current at that setting / IOx peak", i_hi * 2 ** 0.5 / I_PEAK, 0.8, ""))
 
-    # ST-03: driver heat. #127: continuous running at the run current cap stays at 0.8 x TJ max; the default and
+    # ST-03: driver heat. #127: continuous running at the run current cap stays at 0.8 x TJ max; 0.8 A and
     # holding stay under the overtemperature prewarning (thermal design case of #34: holding plus short moves)
     p = tmc_loss(I_RUN_MAX)
     out.append(at_most("ST-03", f"TMC2209 TJ, run current cap {I_RUN_MAX:g} A, continuous", po.TA_MAX + p * RTH_TMC,
                        0.8 * TJ_OP, "°C", f"P = {p:.2f} W"))
-    for name, i in (("default run current 0.8 A, continuous", I_RUN_DEFAULT),
+    for name, i in ((f"run current {I_RUN_DESIGN:g} A, continuous", I_RUN_DESIGN),
                     (f"holding at 30 % of {I_RUN_MAX:g} A", HOLD_FRAC * I_RUN_MAX)):
         p = tmc_loss(i)
         out.append(at_most("ST-03", f"TMC2209 TJ, {name}", po.TA_MAX + p * RTH_TMC, T_OTPW, "°C",
                            f"P = {p:.2f} W; below the overtemperature prewarning"))
+
+    # ST-13: the firmware uses vsense = 1 for all currents (#346). The datasheet gives the ±5 % for vsense = 0 only
+    step = VFS_FINE / (cval("RSA") + R_BRXY) / 2 ** 0.5 / 32
+    worst = (1 + VFS_TOL) * (cval("RSA") + R_BRXY) / (cval("RSA") * (1 - cpart("RSA")["tolerance"]) + R_BRXY)
+    ihold = int(I_HOLD_CAP / step) - 1
+    out.append(at_most("ST-13", "highest run current, vsense = 1", 32 * step, I_RUN_MAX, "A",
+                       f"CS = 31, steps of {1e3 * step:.1f} mA; {32 * step * worst:.2f} A at the high corner"))
+    out.append(at_most("ST-13", "highest hold current, vsense = 1, high corner", (ihold + 1) * step * worst, I_HOLD_CAP, "A",
+                       f"IHOLD = {ihold}, {(ihold + 1) * step:.3f} A nominal; ±5 % assumed for vsense = 1 too"))
 
     # ST-04: sense resistors
     out.append(at_most("ST-04", f"RSENSE power at {I_RUN_MAX:g} A RMS run / rating", I_RUN_MAX ** 2 * cval("RSA")
@@ -247,7 +258,7 @@ def checks():
     out.append(at_least("ST-05", "lowest chopper frequency / full ripple rating frequency", F_PWM_MIN / F_RIPPLE_FULL, 1.0,
                         "", f"multiplier {K_RIPPLE_10K:g}"))
     for name, i, ph in ((f"holding at 30 % of {I_RUN_MAX:g} A, bridges in phase", HOLD_FRAC * I_RUN_MAX, True),
-                        (f"slow at the {I_RUN_DEFAULT:g} A default, bridges uncorrelated", I_RUN_DEFAULT, False)):
+                        (f"slow at {I_RUN_DESIGN:g} A, bridges uncorrelated", I_RUN_DESIGN, False)):
         r = cvs_ripple(i, ph)
         out.append(at_most("ST-05", f"CVS1/CVS4 ripple, {name} / rating", r / (I_RIPPLE_CVS * K_RIPPLE_10K), 1.0, "",
                            f"{1e3 * r:.0f} mA each, coil {R_COIL_MAX:g} Ω"))
@@ -283,7 +294,7 @@ def checks():
                         f"strike {esd.V_CONTACT / 1e3:g} kV against {V_ESD_AP / 1e3:g} kV HBM on the pins"))
     out.append(at_most("ST-12", "motor output capacitor vs TMC2209 3.7 maximum", c_m, C_MOT_RANGE[1], "F"))
     p_cm = 4 * c_m * (1 + C_TOL) * V_RAIL_MAX ** 2 * F_PWM_MAX
-    out.append(at_most("ST-12", "chopper loss of the 4 output capacitors / driver loss at 0.8 A", p_cm / tmc_loss(I_RUN_DEFAULT),
+    out.append(at_most("ST-12", "chopper loss of the 4 output capacitors / driver loss at 0.8 A", p_cm / tmc_loss(I_RUN_DESIGN),
                        0.05, "", f"{1e3 * p_cm:.1f} mW at the highest PWM_FREQ"))
     # the 2x ceramic rule covers the working voltage; the TVS clamp is a transient, judged at 100 % (#150, REQ-ST)
     for v, name, k in ((V_RAIL_MAX, "working voltage", 2.0), (V_TVS, "TVS clamp", 1.0)):

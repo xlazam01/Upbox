@@ -456,6 +456,125 @@ def test_a_servo_that_does_not_answer(start, line):  # FW-43
         assert servo_ends(sim, box) == ["2", "5", "5", "0"]
 
 
+def drivers(box):
+    """[hottest, warnings, driver 1, driver 2, driver 3] of `:40#`."""
+    fields = box.do(":40#").split(",")
+    return [fields[5], fields[6], *fields[9:]]
+
+
+def test_the_motor_drivers(start):  # ST-13, FW-38
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        assert drivers(box) == ["", "0", "", "", ""]
+        box.do(":52,mot.1.fitted,1#")
+        box.do(":52,mot.2.fitted,1#")
+        assert sim.until(lambda: drivers(box) == ["0", "0", "0", "0", ""]) < 1
+        sim.act("driver 2 noise", "driver 1 120")
+        sim.wait(0.5)
+        assert drivers(box) == ["120", "2", "120", "0", ""]
+        assert box.do(":33#") == "S,1,0,141,0"
+        sim.act("driver 1 ok", "driver 2 ok", "driver 2 reset")
+        sim.wait(0.5)
+        assert drivers(box) == ["0", "4", "0", "0", ""]
+        box.do(":76,1#")
+        assert drivers(box) == ["0", "0", "0", "0", ""]
+        assert box.ask(":76,2#") == "ERR,19"
+
+
+def test_a_motor_driver_that_does_not_answer(start):
+    sim = start().hold()
+    sim.act("driver 1 none")
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        box.do(":52,mot.2.fitted,1#")
+        assert sim.until(lambda: box.do(":33#") == "S,1,5,41,4000") < 1
+        assert drivers(box) == ["0", "0", "", "0", ""]
+        sim.act("driver 1 ok")
+        sim.wait(2)
+        assert box.do(":33#") == "S,1,5,41,4000"
+        box.do(":76,1#")
+        box.do(":34,0#")
+        sim.wait(1)
+        assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "0", ""]
+
+
+def test_a_short_of_the_motor_supply(start):  # FW-38
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(1)
+        sim.act("motorsupply short")
+        assert sim.until(lambda: box.do(":33#") == "S,1,0,41,100") < 0.5
+        sim.act("motorsupply ok")
+        sim.wait(60)
+        assert box.do(":33#") == "S,1,0,41,100" and drivers(box) == ["", "0", "", "", ""]
+        box.do(":76,1#")
+        sim.wait(1)
+        assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "", ""]
+
+
+@pytest.mark.parametrize("saving", [False, True])
+def test_a_short_of_the_motor_supply_is_no_fault_of_a_driver(start, saving):  # FW-38
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        box.do(":52,mot.2.fitted,1#")
+        for at in range(200):  # the drivers are looked at every 200 ms
+            sim.wait(1 + at / 1000)
+            if saving:
+                box.serial.write(b":23#")
+                sim.sync()
+            sim.act("motorsupply short")
+            sim.wait(2)
+            if saving:
+                assert box.read_answer() == "OK"
+            assert box.do(":33#") == f"S,1,0,{1 if saving else 41},100", f"{at} ms"
+            sim.act("motorsupply ok")
+            box.do(":76,1#")
+
+
+def test_a_silent_motor_driver_is_reported_while_saves_run(start):
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(1)
+        sim.act("driver 1 none")
+        box.serial.write(b":23#" * 20 + b":33#")
+        for _ in range(500):  # the box looks for the next command between two lines
+            sim.wait(0.01)
+        assert [box.read_answer() for _ in range(20)] == ["OK"] * 20
+        assert box.read_answer() == "S,1,5,1,4000"
+
+
+def test_only_losses_in_a_row_latch_the_motor_supply(start):  # FW-38
+    sim = start().hold()
+    dip = "12v 0", "wait 200", "12v 12000", "wait 500"
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(10)
+        sim.act(*dip * 3)  # the first ends a supply that was on for long
+        sim.wait(600)
+        box.do(":52,mot.1.fitted,0#")
+        sim.wait(60)
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(0.5)
+        sim.act(*dip * 2)
+        assert box.do(":33#") == "S,1,0,41,0"
+        sim.act(*dip)
+        assert box.do(":33#") == "S,1,0,41,100"
+
+
+@pytest.mark.parametrize("ms", [5, 50, 200, 2000])
+def test_a_loss_of_12_v_is_no_fault_of_the_motors(start, ms):
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(1.5)
+        sim.act("12v 0", f"wait {ms}", "12v 12000")
+        sim.wait(2)
+        assert box.do(":33#") == "S,1,0,41,0" and drivers(box)[2] == "0"
+
+
 def test_a_short_of_the_flat_panel_supply(start):  # FW-38
     sim = start().hold()
     with UpBox(sim.address) as box:

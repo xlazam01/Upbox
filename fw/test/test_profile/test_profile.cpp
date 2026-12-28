@@ -17,6 +17,7 @@
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
@@ -60,9 +61,11 @@ struct Rig {
   FakePanelSupply panel_supply;
   FakeServo servo;
   FlatPanel panel{panel_supply, servo, light, settings, sensors};
+  FakeMotors drivers;
+  MotorDrivers motors{drivers, drivers, settings, sensors};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
-  Session session{settings, store, outputs, dew, light, panel, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, light, panel, motors, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {
@@ -159,8 +162,8 @@ void test_crc_matches_the_stored_vector() {
 
 // The values the .NET library tests against (#381): the defaults, and the example of PROFILES section 2.
 void test_crc_matches_the_net_library() {
-  TEST_ASSERT_EQUAL_STRING("4CFA4671", crc_of({}).c_str());
-  TEST_ASSERT_EQUAL_STRING("5B372822", crc_of({{"dew.1.name", "Main scope"}, {"dew.1.offset", "30"},
+  TEST_ASSERT_EQUAL_STRING("8FA50A3C", crc_of({}).c_str());
+  TEST_ASSERT_EQUAL_STRING("C6FD1106", crc_of({{"dew.1.name", "Main scope"}, {"dew.1.offset", "30"},
                                                {"mot.1.max", "60000"}, {"mot.1.name", "Esprit focuser"},
                                                {"mot.1.run_ma", "800"}, {"po.2.boot", "1"},
                                                {"po.2.name", "Camera"}, {"po.2.protect", "1"}}).c_str());

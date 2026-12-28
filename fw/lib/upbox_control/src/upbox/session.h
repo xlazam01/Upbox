@@ -17,6 +17,7 @@
 #include "upbox/light_output.h"
 #include "upbox/mcu.h"
 #include "upbox/motion.h"
+#include "upbox/motor_drivers.h"
 #include "upbox/power_outputs.h"
 #include "upbox/reply.h"
 #include "upbox/settings.h"
@@ -52,10 +53,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FlatPanel& panel, FanOutput& fan,
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FlatPanel& panel, MotorDrivers& motors, FanOutput& fan,
           const InputMeter& input, InputGuard& guard, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), panel_(panel), fan_(fan), input_(input), guard_(guard), ambient_(ambient),
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), panel_(panel), motors_(motors), fan_(fan), input_(input), guard_(guard), ambient_(ambient),
         probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
@@ -97,10 +98,12 @@ class Session {
   Error set_light(const char* params);
   Error test_servo(const char* params);
   void servo();
+  Error clear_motors(const char* params);
   void fan();
   void ambient();
   void housekeeping();
   bool inside_air_hot() const;
+  bool driver_hot() const;
   std::uint32_t flags() const;
 
   Settings& settings_;
@@ -109,6 +112,7 @@ class Session {
   DewChannels& dew_;
   LightOutput& light_;
   FlatPanel& panel_;
+  MotorDrivers& motors_;
   FanOutput& fan_;
   const InputMeter& input_;
   InputGuard& guard_;

@@ -17,6 +17,7 @@
 #include "../support/fake_leds.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
@@ -60,6 +61,7 @@ struct Rig {
   FakeLight light;
   FakePanelSupply panel_supply;
   FakeServo servo;
+  FakeMotors motors;
   FakeFan fan;
   FakeLeds leds;
   FakeInputSwitch input_switch;
@@ -70,7 +72,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, panel_supply, servo, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -87,6 +89,7 @@ struct Rig {
       control.poll(now, true);
       control.tick(now);
       control.poll_light(now, control.bus_idle());
+      control.poll_motors(now, control.bus_idle());
       control.poll_fan(now, control.bus_idle());
       control.poll_leds(now, control.bus_idle());
       ++now;
@@ -96,8 +99,10 @@ struct Rig {
   void run(std::uint32_t ms) {
     for (; ms > 0; --ms) {
       fan.step(board.power);
+      motors.step(board.power);
       control.tick(now);
       control.poll_light(now, true);
+      control.poll_motors(now, true);
       control.poll_fan(now, true);
       control.poll_leds(now, true);
       ++now;
@@ -1894,6 +1899,59 @@ void test_the_servo_in_safe_mode() {
   TEST_ASSERT_EQUAL(0, r.panel_supply.switches + r.panel_supply.reads);
 }
 
+void test_the_motor_drivers_over_the_protocol() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
+  ASK(r, ":40#", "H,412,3301,,,,0,,,,,#");
+  run_servo(r, 700);
+  ASK(r, ":40#:33#", "H,412,3301,,,0,0,,,0,0,#S,1,0,41,0#");
+  r.motors.driver[1].hot = 120;
+  run_servo(r, 400);
+  ASK(r, ":40#:33#", "H,412,3301,,,120,2,,,0,120,#S,1,0,141,0#");
+  r.motors.driver[0].reset();
+  r.motors.driver[1].hot = 0;
+  run_servo(r, 400);
+  ASK(r, ":40#:33#:76,1#:40#", "H,412,3301,,,0,4,,,0,0,#S,1,0,41,0#OK#H,412,3301,,,0,0,,,0,0,#");
+  r.motors.driver[0].trouble = sim::Tmc2209::Trouble::kAbsent;
+  run_servo(r, 1000);
+  r.ask(":25#");  // the main loop polls the session all the time, run_servo() does not
+  ASK(r, ":40#:33#", "H,412,3301,,,0,0,,,,0,#S,1,5,41,4000#");
+  ASK(r, ":34,0#:33#", "OK#S,1,0,41,4000#");  // it was told once
+  r.motors.driver[1].hot = 150;
+  run_servo(r, 1000);
+  r.ask(":25#");
+  ASK(r, ":33#", "S,1,5,141,C000#");
+  r.motors.driver[0].trouble = sim::Tmc2209::Trouble::kNone;
+  r.motors.driver[1].hot = 0;
+  r.motors.shorted = true;
+  run_servo(r, 600);
+  ASK(r, ":40#:33#", "H,412,3301,,,,0,,,,,#S,1,5,41,C100#");
+  r.motors.shorted = false;
+  ASK(r, ":76,2#:76#:76,0#:76,11#:76,1,1#", "ERR,19#ERR,7#ERR,7#ERR,7#ERR,7#");
+  ASK(r, ":76,1#:34,0#:33#", "OK#OK#S,1,0,41,0#");
+  run_servo(r, 1500);
+  ASK(r, ":40#:33#", "H,412,3301,,,0,0,,,0,0,#S,1,0,41,0#");
+  r.board.power = false;
+  run_servo(r, 1000);
+  ASK(r, ":40#:33#", "H,412,3301,,,,0,,,,,#S,1,0,40,0#");
+  r.board.power = true;
+  run_servo(r, 1000);
+  ASK(r, ":40#:76,1#:52,mot.1.fitted,0#", "H,412,3301,,,0,4,,,0,0,#OK#OK#");
+  run_servo(r, 5);
+  ASK(r, ":40#", "H,412,3301,,,0,0,,,,0,#");
+  TEST_ASSERT_FALSE(r.motors.enabled);
+}
+
+void test_the_motor_drivers_in_safe_mode() {
+  FakeEeprom e;
+  Rig r(e, true);
+  r.ask(":32#:52,mot.1.fitted,1#");
+  run_servo(r, 2000);
+  ASK(r, ":76,1#:76,2#:76,3#", "ERR,19#ERR,19#ERR,7#");
+  TEST_ASSERT_FALSE(r.motors.on || r.motors.enabled);
+}
+
 void test_the_light_is_off_after_every_start() {
   for (bool safe : {false, true}) {
     FakeEeprom e;
@@ -2012,6 +2070,19 @@ void test_every_fault_lights_the_red_led() {
   expect_lit("0 4000", r);
   r.ask(":86#");
   expect_lit("0 0", r);
+
+  for (const bool supply : {true, false}) {
+    r.ask(":52,mot.2.fitted,1#");
+    r.motors.shorted = supply;
+    if (!supply) r.motors.driver[1].trouble = sim::Tmc2209::Trouble::kAbsent;
+    run_servo(r, 1500);
+    expect_lit("0 4000", r);
+    r.motors.shorted = false;
+    r.motors.driver[1].trouble = sim::Tmc2209::Trouble::kNone;
+    r.ask(":76,1#");
+    expect_lit("0 0", r);
+    r.ask(":52,mot.2.fitted,0#");
+  }
 
   r.mcu.tenths = 440;
   r.run(15000);
@@ -2352,6 +2423,8 @@ int main() {
   RUN_TEST(test_a_fault_of_the_panel_supply);
   RUN_TEST(test_a_short_loss_of_12_v_is_no_fault_of_the_servo);
   RUN_TEST(test_the_servo_in_safe_mode);
+  RUN_TEST(test_the_motor_drivers_over_the_protocol);
+  RUN_TEST(test_the_motor_drivers_in_safe_mode);
   RUN_TEST(test_the_light_is_off_after_every_start);
   RUN_TEST(test_a_restart_switches_the_light_off_first);
   RUN_TEST(test_a_profile_without_a_panel_switches_the_light_off);
