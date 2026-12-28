@@ -26,6 +26,7 @@ struct Rig {
   bool seen = true;     // for the box
   bool notch = false;   // the box sees its return
   bool saving = false;
+  bool due = false;     // a measurement
   int mv = 12000;
   std::uint32_t now = 0xFFFFF000;  // the clock wraps in every test
   double most_ma[2] = {};          // the coils, since the last look
@@ -41,7 +42,9 @@ struct Rig {
     powered = on;
   }
   void step() {
-    if (!saving && now % 100 == 0) {
+    due = due || now % 100 == 0;  // a save only delays it
+    if (due && !saving) {
+      due = false;
       seen = powered;
       input.sample.bus = static_cast<std::uint16_t>(powered ? mv * 4 / 5 : 0);
       input.sample.at_ms = now;
@@ -691,6 +694,316 @@ void test_a_save_keeps_the_bus() {
   TEST_ASSERT_TRUE(r.drivers.supply_faulty());
 }
 
+// ---- 12 V goes away, or one measurement fails, while registers are written
+
+enum class Loss { kOneBadRead, kReal1Ms, kReal2Ms };
+constexpr Loss kEveryLoss[] = {Loss::kOneBadRead, Loss::kReal1Ms, Loss::kReal2Ms};
+
+void lose(Rig& r, Loss loss) {
+  if (loss == Loss::kOneBadRead) {
+    r.notch = true;
+    r.step();
+    return;
+  }
+  r.power(false);
+  r.run(loss == Loss::kReal1Ms ? 1 : 2);
+  r.power(true);
+}
+
+void test_a_loss_while_the_run_current_is_written() {
+  for (const Loss loss : kEveryLoss) {
+    for (std::uint32_t at = 0; at < 120; ++at) {
+      Rig r(true, true);
+      r.settings.set_value(Key::mot_1_mode, 1);
+      r.run(1000);
+      r.settings.set_value(Key::mot_1_run_ma, 1100);
+      r.run(at);
+      lose(r, loss);
+      r.run(20);
+      r.settings.set_value(Key::mot_1_run_ma, 300);
+      r.run(1000);
+      r.drivers.drive(1, Coils::kMove);
+      r.run(1000);
+      TEST_ASSERT_TRUE(r.drivers.ready(1));
+      TEST_ASSERT_TRUE(r.motors.coil_ma(1, true) > 260 && r.motors.coil_ma(1, true) <= 300);
+      expect_no_fault(r);
+    }
+  }
+}
+
+void test_a_loss_while_the_coils_are_switched_on() {
+  for (const Loss loss : kEveryLoss) {
+    for (std::uint32_t at = 0; at < 120; ++at) {
+      Rig r(true, true);
+      r.hold(2);
+      r.drivers.drive(1, Coils::kRest);
+      r.run(at);
+      r.drivers.stop(1);
+      lose(r, loss);
+      r.run(3000);
+      TEST_ASSERT_TRUE(r.motors.coil_ma(1) == 0);
+      TEST_ASSERT_FALSE(r.motors.driver[0].bridges());
+      expect_no_fault(r);
+    }
+  }
+}
+
+void test_a_loss_while_the_coils_are_switched_off() {
+  int kept = 0;
+  for (const Loss loss : kEveryLoss) {
+    for (std::uint32_t at = 0; at < 120; ++at) {
+      Rig r(true, true);
+      r.settings.set_value(Key::mot_1_mode, 1);
+      r.settings.set_value(Key::mot_2_mode, 1);
+      r.hold(1);
+      r.hold(2);
+      r.drivers.stop(1);
+      r.run(at);
+      lose(r, loss);
+      r.run(10);
+      while (r.drivers.drive(1, Coils::kRest) == Error::kNotAvailable) r.step();  // 12 V measured during the loss
+      r.run(2000);
+      // Measured at the wrong moment, the loss keeps the supply off for 100 ms, and the driver forgets everything.
+      const bool was_reset = r.drivers.read(1).was_reset;
+      TEST_ASSERT_TRUE(!was_reset || loss != Loss::kOneBadRead);
+      TEST_ASSERT_EQUAL(!was_reset, r.drivers.ready(1));
+      TEST_ASSERT_EQUAL(!was_reset, r.motors.coil_ma(1) > 200);
+      kept += was_reset ? 0 : 1;
+      expect_no_fault(r);
+    }
+  }
+  TEST_ASSERT_TRUE(kept > 350);  // of 360
+}
+
+// Settings, commands and losses in any order, a few milliseconds apart. Then the drivers have what the settings say.
+void test_random_sequences_with_losses() {
+  std::uint32_t seed = 346;
+  const auto pick = [&seed](std::uint32_t below) {
+    seed = seed * 1664525U + 1013904223U;
+    return (seed >> 8) % below;
+  };
+  constexpr Key kRun[] = {Key::mot_1_run_ma, Key::mot_2_run_ma}, kHold[] = {Key::mot_1_hold_ma, Key::mot_2_hold_ma};
+  constexpr Key kMode[] = {Key::mot_1_mode, Key::mot_2_mode}, kSteps[] = {Key::mot_1_usteps, Key::mot_2_usteps};
+  constexpr std::int32_t kRuns[] = {300, 500, 800, 1100}, kHolds[] = {0, 100, 240, 300};
+  int on = 0, off = 0;
+  for (int sequence = 0; sequence < 1500; ++sequence) {
+    Rig r(true, true);
+    Coils asked[2] = {Coils::kOff, Coils::kOff};
+    r.run(500 + pick(200));
+    for (int round = 0; round < 3; ++round) {
+      std::int32_t highest[2] = {r.settings.value(kRun[0]), r.settings.value(kRun[1])};
+      r.peak(1), r.peak(2);
+      int losses = 0;  // the third in a row would be a fault of the supply
+      for (int i = 0; i < 12; ++i) {
+        const std::uint32_t n = pick(2);
+        switch (pick(8)) {
+          case 0:
+          case 1: {
+            const std::int32_t run = kRuns[pick(4)];
+            r.settings.set_value(kRun[n], run);
+            highest[n] = std::max(highest[n], run);
+            break;
+          }
+          case 2: r.settings.set_value(kHold[n], kHolds[pick(4)]); break;
+          case 3: r.settings.set_value(kMode[n], static_cast<std::int32_t>(pick(2))); break;
+          case 4: r.settings.set_value(kSteps[n], 1 << pick(9)); break;
+          case 5: {
+            const Coils coils = pick(2) != 0 ? Coils::kRest : Coils::kMove;
+            if (r.drivers.drive(static_cast<int>(n) + 1, coils) == Error::kNone) asked[n] = coils;
+            break;
+          }
+          case 6:
+            r.drivers.stop(static_cast<int>(n) + 1);
+            asked[n] = Coils::kOff;
+            break;
+          default:
+            if (++losses <= 2) lose(r, kEveryLoss[pick(3)]);
+        }
+        r.run(pick(40));
+      }
+      r.run(2500);
+      expect_no_fault(r);
+      for (int c = 0; c < 2; ++c) {
+        TEST_ASSERT_TRUE(r.peak(c + 1) <= highest[c]);
+        if (r.drivers.read(c + 1).was_reset) continue;
+        const std::int32_t run = r.settings.value(kRun[c]), hold = r.settings.value(kHold[c]);
+        const bool wanted = asked[c] == Coils::kMove || (asked[c] == Coils::kRest && hold >= 34);
+        ++(wanted ? on : off);
+        TEST_ASSERT_EQUAL(wanted, r.motors.enabled && r.motors.driver[c].bridges());
+        TEST_ASSERT_EQUAL(wanted, r.drivers.ready(c + 1));
+        const std::uint32_t current = r.reg(c + 1, 0x10);
+        TEST_ASSERT_EQUAL_UINT32(tmc::run_step(run), current >> 8 & 31);
+        TEST_ASSERT_EQUAL_UINT32(std::max(0, tmc::hold_step(hold)), current & 31);
+        TEST_ASSERT_EQUAL(r.settings.value(kMode[c]) != 0, r.motors.driver[c].spread());
+        TEST_ASSERT_EQUAL_INT32(r.settings.value(kSteps[c]), 256 >> (r.reg(c + 1, 0x6C) >> 24 & 15));
+      }
+      r.drivers.clear();  // `was_reset`, whose coils are off
+      for (int c = 0; c < 2; ++c) r.drivers.stop(c + 1), asked[c] = Coils::kOff;
+    }
+  }
+  std::printf("coils on %d times, off %d times\n", on, off);
+  TEST_ASSERT_TRUE(on > 1000 && off > 1000);
+}
+
+// ---- the row of three losses
+
+// The supply comes on, and 12 V goes away after `ms`.
+void quick_loss(Rig& r, std::uint32_t ms = 500) {
+  r.run(ms);
+  r.power(false);
+  r.run(200);
+  r.power(true);
+}
+
+void test_a_supply_that_stays_on_ends_the_row() {
+  Rig r;
+  r.run(10000);
+  for (int i = 0; i < 3; ++i) quick_loss(r);  // the first ended a supply that was on for long
+  r.run(600000);
+  expect_no_fault(r);
+  r.settings.set_value(Key::mot_1_fitted, 0);
+  r.run(60000);
+  r.settings.set_value(Key::mot_1_fitted, 1);
+  quick_loss(r);
+  r.run(100);
+  expect_no_fault(r);
+  quick_loss(r);
+  r.run(100);
+  expect_no_fault(r);
+  quick_loss(r);  // the third of a new row
+  r.run(100);
+  TEST_ASSERT_TRUE(r.drivers.supply_faulty());
+}
+
+// Switched off by the setting before the 1 s: that says nothing about the supply, so the row goes on.
+void test_not_fitted_before_1_s_keeps_the_row() {
+  for (const std::uint32_t on : {500U, 1500U}) {
+    Rig r;
+    r.run(10000);
+    for (int i = 0; i < 3; ++i) quick_loss(r);
+    r.run(on);
+    r.settings.set_value(Key::mot_1_fitted, 0);
+    r.run(5000);
+    r.settings.set_value(Key::mot_1_fitted, 1);
+    r.run(400);
+    quick_loss(r, 300);
+    r.run(100);
+    TEST_ASSERT_EQUAL(on < 1000, r.drivers.supply_faulty());
+  }
+}
+
+// Nor does a loss count that comes while the supply is off.
+void test_losses_while_the_supply_is_off() {
+  Rig r;
+  r.run(10000);
+  for (int i = 0; i < 3; ++i) quick_loss(r);
+  r.settings.set_value(Key::mot_1_fitted, 0);
+  for (int i = 0; i < 5; ++i) quick_loss(r);
+  r.run(1000);
+  r.settings.set_value(Key::mot_1_fitted, 1);
+  r.run(100);
+  expect_no_fault(r);
+  r.run(300);
+  quick_loss(r, 300);  // the third
+  r.run(100);
+  TEST_ASSERT_TRUE(r.drivers.supply_faulty());
+}
+
+// ---- a short of the supply and a silent driver, also while a save keeps the I2C bus
+
+constexpr std::uint32_t kNoSave = 0, kOneSave = 1, kManySaves = 2;
+
+// One millisecond. A save of 400 ms begins at 0; the next ones follow with one free millisecond between.
+void step_with_saves(Rig& r, std::uint32_t saves, std::uint32_t ms) {
+  r.saving = (saves == kOneSave && ms < 400) || (saves == kManySaves && ms < 4000 && ms % 403 >= 3);
+  r.step();
+}
+
+// `error_bit`: driver 1 also reports an error when its supply collapses.
+void test_a_short_of_the_supply_is_no_fault_of_a_driver() {
+  for (const std::uint32_t saves : {kNoSave, kOneSave, kManySaves}) {
+    std::uint32_t longest = 0;
+    for (const int holding : {0, 1, 2}) {
+      for (const bool error_bit : {false, true}) {
+        for (std::uint32_t at = 0; at < 200; ++at) {
+          Rig r(true, true);
+          r.run(1000);
+          for (int i = 1; i <= holding; ++i) r.hold(i);
+          r.run(at);
+          std::uint32_t ms = 0;
+          for (; ms < 7; ++ms) step_with_saves(r, saves, ms);
+          r.motors.shorted = true;
+          if (error_bit) r.motors.driver[0].reg[0x01] |= 2;
+          const std::uint32_t from = ms;
+          for (; ms < 5000; ++ms) {
+            step_with_saves(r, saves, ms);
+            TEST_ASSERT_FALSE(r.drivers.faulty(1) || r.drivers.faulty(2));
+            if (!r.drivers.supply_faulty()) longest = std::max(longest, ms - from);
+          }
+          TEST_ASSERT_TRUE(r.drivers.supply_faulty());
+          TEST_ASSERT_FALSE(r.drivers.take_failure());
+          expect_dead(r);
+          r.motors.shorted = false;
+          r.drivers.clear();
+          r.run(1000);
+          expect_no_fault(r);
+          TEST_ASSERT_TRUE(r.drivers.read(1).known && r.drivers.read(2).known);
+        }
+      }
+    }
+    std::printf("saves %u: fault 8 after %u ms at most\n", static_cast<unsigned>(saves), static_cast<unsigned>(longest + 1));
+  }
+}
+
+// A silent driver is still reported, with one save, with one after the other, and when the I/O expander does not answer.
+void test_a_silent_driver_is_reported_during_saves() {
+  for (const bool answers : {true, false}) {
+    for (const std::uint32_t saves : {kNoSave, kOneSave, kManySaves}) {
+      std::uint32_t coils = 0, fault = 0;
+      for (std::uint32_t at = 0; at < 200; ++at) {
+        Rig r(true, true);
+        r.hold(1);
+        r.hold(2);
+        r.run(at);
+        std::uint32_t ms = 0;
+        for (; ms < 7; ++ms) step_with_saves(r, saves, ms);
+        r.motors.driver[0].trouble = Trouble::kAbsent;
+        r.motors.answers = answers;
+        const std::uint32_t from = ms;
+        for (; ms < 5000; ++ms) {
+          step_with_saves(r, saves, ms);
+          if (r.motors.enabled) coils = std::max(coils, ms - from + 1);
+          if (!r.drivers.faulty(1)) fault = std::max(fault, ms - from + 1);
+        }
+        TEST_ASSERT_TRUE(r.drivers.faulty(1));
+        TEST_ASSERT_FALSE(r.drivers.faulty(2) || r.drivers.supply_faulty());
+      }
+      std::printf("expander %d, saves %u: coils off after %u ms, reported after %u ms at most\n", answers,
+                  static_cast<unsigned>(saves), static_cast<unsigned>(coils), static_cast<unsigned>(fault));
+      TEST_ASSERT_TRUE(fault <= coils + (saves == kManySaves ? 850 : 80));
+    }
+  }
+}
+
+// PROTOCOL: until the fault is cleared, commands to either motor are refused, also after the supply was off.
+void test_a_silent_driver_locks_both_until_the_clear() {
+  Rig r(true, true);
+  r.hold(1);
+  r.motors.driver[0].trouble = Trouble::kAbsent;
+  r.run(1000);
+  r.settings.set_value(Key::mot_1_fitted, 0);
+  r.settings.set_value(Key::mot_2_fitted, 0);
+  r.run(1000);
+  r.settings.set_value(Key::mot_2_fitted, 1);
+  r.run(1000);
+  TEST_ASSERT_TRUE(r.drivers.faulty(1));
+  EXPECT_ERROR(Error::kLatchedFault, r.drivers.drive(2, Coils::kRest));
+  r.drivers.clear();
+  EXPECT_ERROR(Error::kNone, r.drivers.drive(2, Coils::kRest));
+  r.run(1000);
+  TEST_ASSERT_TRUE(r.drivers.ready(2));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_the_current_steps);
@@ -724,5 +1037,15 @@ int main() {
   RUN_TEST(test_a_driver_that_was_reset);
   RUN_TEST(test_the_tick_alone_sees_a_loss);
   RUN_TEST(test_a_save_keeps_the_bus);
+  RUN_TEST(test_a_loss_while_the_run_current_is_written);
+  RUN_TEST(test_a_loss_while_the_coils_are_switched_on);
+  RUN_TEST(test_a_loss_while_the_coils_are_switched_off);
+  RUN_TEST(test_random_sequences_with_losses);
+  RUN_TEST(test_a_supply_that_stays_on_ends_the_row);
+  RUN_TEST(test_not_fitted_before_1_s_keeps_the_row);
+  RUN_TEST(test_losses_while_the_supply_is_off);
+  RUN_TEST(test_a_short_of_the_supply_is_no_fault_of_a_driver);
+  RUN_TEST(test_a_silent_driver_is_reported_during_saves);
+  RUN_TEST(test_a_silent_driver_locks_both_until_the_clear);
   return UNITY_END();
 }

@@ -117,8 +117,10 @@ class MotorDrivers {
     std::int32_t tuned_mv = 0;
     std::uint32_t status = 0;
     std::uint16_t position = 0;
+    // `silent`: it did not answer although 12 V was there. A fault only once the supply is known to be fine.
+    bool silent = false;
     // Kept until clear() or a start of the box.
-    bool fault = false, silent = false, was_reset = false;
+    bool fault = false, was_reset = false;
   };
 
   static constexpr std::uint32_t kSettleMs = 200;  // from the supply to the first packet: VMOT rises in 116 ms at most
@@ -132,6 +134,9 @@ class MotorDrivers {
   // The eFuse signals a fault for 110 ms, then tries again by itself. Also a reverse current, while VMOT is above 12 V.
   static constexpr std::uint32_t kFaultReadMs = 50, kFaultAgainMs = 10;
   static constexpr int kFaultReads = 2;             // in a row (FW-38)
+  // So many without a signal after a driver failed, kFaultReadMs apart, and the supply is not to blame: in a lasting
+  // short the eFuse is silent only while it tries again, until it is too hot.
+  static constexpr int kQuietReads = 2;
   static constexpr std::uint32_t kConfirmMs = 150;  // a loss of 12 V shows up to 100 ms late
   static constexpr std::uint32_t kRetryMs = 100;    // when the I/O expander did not answer
   static constexpr int kLosses = 3;                 // of 12 V in a row, each so soon after the supply came on
@@ -140,6 +145,7 @@ class MotorDrivers {
   bool fitted(int index) const;
   bool wanted(std::uint32_t now_ms) const;
   bool powered_after(std::uint32_t event_ms) const;
+  bool supply_fine_after(std::uint32_t event_ms) const;
   bool stealth(int index) const;
   bool energized(int index) const;  // as `coils` and the settings want it
   Registers registers(int index) const;
@@ -179,10 +185,13 @@ class MotorDrivers {
   bool powered_ = false;
   std::uint32_t fault_read_ms_ = 0;
   int faults_seen_ = 0;  // in a row
+  int quiet_reads_ = 0;  // in a row, up to kQuietReads
+  std::uint32_t quiet_ms_[kQuietReads] = {};  // when they began, the oldest first
   bool doubt_ = false;   // the eFuse signalled: a fault, or 12 V went away
   std::uint32_t doubt_ms_ = 0;
   int losses_ = 0;
   bool supply_fault_ = false;
+  bool locked_ = false;  // until clear(): the fault of a driver that could not be told to switch off
   bool purge_ = false;  // the supply has to go off once, so that a silent driver forgets that its bridges are on
   bool failure_ = false;
 

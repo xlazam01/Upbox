@@ -49,6 +49,10 @@ bool MotorDrivers::powered_after(std::uint32_t event_ms) const {
   return input_.input(sample) && static_cast<std::int32_t>(sample.at_ms - event_ms - kConfirmMs) >= 0;
 }
 
+bool MotorDrivers::supply_fine_after(std::uint32_t event_ms) const {
+  return quiet_reads_ == kQuietReads && static_cast<std::int32_t>(quiet_ms_[0] - event_ms) >= 0;
+}
+
 bool MotorDrivers::stealth(int index) const {
   return settings_.value(kKeys[index].mode) == 0 && settings_.value(kKeys[index].run_ma) >= tmc::kLeastStealthMa;
 }
@@ -110,6 +114,7 @@ void MotorDrivers::regulate(std::uint32_t now_ms, bool powered) {
   if (powered_ && !powered) lose(now_ms);
   if (powered && !powered_) since_ms_ = now_ms;
   powered_ = powered;
+  if (on_ && powered_ && !doubt_ && now_ms - since_ms_ >= kSoonMs) losses_ = 0;  // the end of the row
 
   if (purge_ && !on_ && !unknown_ && transfer_ == Transfer::kNone) {  // it was off already, without 12 V
     off_ms_ = now_ms;
@@ -137,14 +142,17 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     losses_ = (doubt_ ? doubt_ms_ : now_ms) - since_ms_ < kSoonMs ? losses_ + 1 : 0;
     if (losses_ >= kLosses) supply_fault_ = true;
   }
-  doubt_ = false;
-  faults_seen_ = 0;
+  // As in failed(): a register that was being written can have its old or its new value.
+  if (step_ >= Step::kClear) channels_[visited_].known = false;
   step_ = Step::kNone;
   for (Channel& c : channels_) {
+    if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
     c.checked = c.trouble = c.tuned = c.tuning = false;
     c.failures = 0;
     if (supply_fault_) c.coils = Coils::kOff;
   }
+  doubt_ = false;
+  faults_seen_ = quiet_reads_ = 0;
 }
 
 // It does not answer, and its bridges may be on. ENN alone switches them off, and that of both drivers.
@@ -157,6 +165,7 @@ void MotorDrivers::forget() {
     if (!purge_) c.coils = Coils::kOff;  // else they are off since the fault, or a command came after the clear
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
     c.failures = 0;
+    if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
   }
   purge_ = false;
 }
@@ -174,17 +183,27 @@ void MotorDrivers::judge(std::uint32_t now_ms) {
       c.coils = Coils::kOff;
       c.trouble = false;
     }
-    if ((!fitted(i) && !c.maybe_live) || c.fault) continue;
-    const bool silent = c.failures >= kTries && powered_after(c.failed_ms);
-    if (!silent && !(c.trouble && powered_after(c.trouble_ms))) continue;
+    if (c.fault || doubt_) continue;
+    if (!fitted(i) && !c.maybe_live) {
+      c.silent = false;
+      continue;
+    }
+    // Its coils go off at once. Whose fault it is shows later: a short of the supply silences the drivers too, and the
+    // reads of the eFuse wait while a save keeps the I2C bus.
+    if (!c.silent && c.failures >= kTries && powered_after(c.failed_ms)) {
+      c.silent = true;
+      c.coils = Coils::kOff;
+      c.live = c.tuned = c.tuning = false;
+      if (stuck(i)) {
+        for (Channel& both : channels_) both.coils = Coils::kOff;
+      }
+    }
+    if (!c.silent && !(c.trouble && powered_after(c.trouble_ms))) continue;
+    if (!supply_fine_after(c.silent ? c.failed_ms : c.trouble_ms)) continue;
     c.fault = failure_ = true;
-    c.silent = silent;
     c.coils = Coils::kOff;
     c.trouble = false;
-    if (silent) c.live = c.tuned = c.tuning = false;
-    if (stuck(i)) {
-      for (Channel& both : channels_) both.coils = Coils::kOff;
-    }
+    locked_ = locked_ || stuck(i);
   }
 }
 
@@ -415,6 +434,7 @@ void MotorDrivers::finish(std::uint32_t now_ms) {
     unknown_ = !done;
     switched_ms_ = now_ms;
     on_ = what == Transfer::kOn && done;
+    quiet_reads_ = 0;
     if (on_) {
       since_ms_ = now_ms;
     } else if (for_good_) {
@@ -422,6 +442,14 @@ void MotorDrivers::finish(std::uint32_t now_ms) {
       forget();
     }
     return;
+  }
+  // A read that failed tells nothing, but a silent driver is reported also without the I/O expander.
+  if (done && supply_.fault()) {
+    quiet_reads_ = 0;
+  } else {
+    quiet_ms_[0] = quiet_ms_[1];
+    quiet_ms_[1] = fault_read_ms_;
+    if (quiet_reads_ < kQuietReads) ++quiet_reads_;
   }
   if (!done) return;
   faults_seen_ = supply_.fault() ? faults_seen_ + 1 : 0;
@@ -442,7 +470,7 @@ protocol::Error MotorDrivers::drive(int channel, Coils coils) {
     return protocol::Error::kNone;
   }
   if (!fitted(channel - 1) || !powered_) return protocol::Error::kNotAvailable;
-  if (c.fault || supply_fault_ || stuck(0) || stuck(1)) return protocol::Error::kLatchedFault;
+  if (c.fault || supply_fault_ || locked_ || stuck(0) || stuck(1)) return protocol::Error::kLatchedFault;
   c.coils = coils;
   return protocol::Error::kNone;
 }
@@ -467,11 +495,11 @@ bool MotorDrivers::take_failure() {
 }
 
 void MotorDrivers::clear() {
-  supply_fault_ = false;
+  supply_fault_ = locked_ = false;
   losses_ = 0;
   purge_ = purge_ || stuck(0) || stuck(1);
   for (Channel& c : channels_) {
-    if (c.fault) c.checked = c.trouble = false;  // its old report does not count
+    if (c.fault || c.silent) c.checked = c.trouble = false;  // its old report does not count
     if (c.silent) c.failures = 0;
     c.fault = c.silent = c.was_reset = false;
   }

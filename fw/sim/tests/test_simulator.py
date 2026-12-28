@@ -513,6 +513,57 @@ def test_a_short_of_the_motor_supply(start):  # FW-38
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "", ""]
 
 
+@pytest.mark.parametrize("saving", [False, True])
+def test_a_short_of_the_motor_supply_is_no_fault_of_a_driver(start, saving):  # FW-38
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        box.do(":52,mot.2.fitted,1#")
+        for at in range(200):  # the drivers are looked at every 200 ms
+            sim.wait(1 + at / 1000)
+            if saving:
+                box.serial.write(b":23#")
+                sim.sync()
+            sim.act("motorsupply short")
+            sim.wait(2)
+            if saving:
+                assert box.read_answer() == "OK"
+            assert box.do(":33#") == f"S,1,0,{1 if saving else 41},100", f"{at} ms"
+            sim.act("motorsupply ok")
+            box.do(":76,1#")
+
+
+def test_a_silent_motor_driver_is_reported_while_saves_run(start):
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(1)
+        sim.act("driver 1 none")
+        box.serial.write(b":23#" * 20 + b":33#")
+        for _ in range(500):  # the box looks for the next command between two lines
+            sim.wait(0.01)
+        assert [box.read_answer() for _ in range(20)] == ["OK"] * 20
+        assert box.read_answer() == "S,1,5,1,4000"
+
+
+def test_only_losses_in_a_row_latch_the_motor_supply(start):  # FW-38
+    sim = start().hold()
+    dip = "12v 0", "wait 200", "12v 12000", "wait 500"
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(10)
+        sim.act(*dip * 3)  # the first ends a supply that was on for long
+        sim.wait(600)
+        box.do(":52,mot.1.fitted,0#")
+        sim.wait(60)
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(0.5)
+        sim.act(*dip * 2)
+        assert box.do(":33#") == "S,1,0,41,0"
+        sim.act(*dip)
+        assert box.do(":33#") == "S,1,0,41,100"
+
+
 @pytest.mark.parametrize("ms", [5, 50, 200, 2000])
 def test_a_loss_of_12_v_is_no_fault_of_the_motors(start, ms):
     sim = start().hold()
