@@ -1184,11 +1184,12 @@ public class DewTests
             first.Level = 45;
             await Rig.Until(() => first.Applied == "45 %", "the level");
             simulator.Tell("hold");
-            for (int i = 0; i < 20 && first.Applied != "0 %"; i++)
+            for (int i = 0; i < 20 && !IsPause(); i++)
             {
                 // The channel does not see every short loss: not in its off-time, 55 of each 100 ms, and not while the box measures.
+                // If it measures the input in just that loss, it reports no 12 V until it measures again: that is not the pause yet, and the time stands still.
                 foreach (string line in new[] { "wait 33", "12v 0", "12v 12000" }) simulator.Tell(line);
-                for (int n = 0; n < 2 && first.Applied != "0 %"; n++) await NextReadings(rig, 1);
+                for (int n = 0; n < 2 && !IsPause(); n++) await NextReadings(rig, 1);
             }
 
             await Rig.Until(() => first is { Applied: "0 %", CanHeat: true, Note: DewTexts.LastLevel }, "the pause");
@@ -1203,6 +1204,8 @@ public class DewTests
             simulator.Tell("hold off");
             await Rig.Until(() => first is { Applied: "45 %", Note: "" }, "heating again");
             Assert.Equal(45, first.Level);
+
+            bool IsPause() => first is { Applied: "0 %", CanHeat: true };
         }
     }
 
