@@ -12,6 +12,9 @@ public class ReadoutTests
 {
     private const int Count = 24;
 
+    /// <summary>For a question whose answer always comes, but after the app has stopped waiting for it.</summary>
+    private const string Late = "late";
+
     private static int schema = 50000;
 
     /// <summary>po.1.name and so on, half of them Box Settings with a name the app does not know, and a firmware that no other test has.</summary>
@@ -374,7 +377,7 @@ public class ReadoutTests
     }
 
     /// <summary>
-    /// One question is never answered, or never so that it can be understood. After each the box is identified again, but
+    /// One question is never answered, or never so that it can be understood, or always too late. After each the box is identified again, but
     /// it has not restarted. The readout ends, all other settings are there, and nothing is asked without a pause.
     /// </summary>
     [AvaloniaTheory]
@@ -394,6 +397,14 @@ public class ReadoutTests
     [InlineData(":33#", null, true)]
     [InlineData(":33#", "WHAT,1,2", false)]
     [InlineData(":33#", "WHAT,1,2", true)]
+    [InlineData(":51,new.12.x#", Late, false)]
+    [InlineData(":51,new.12.x#", Late, true)]
+    [InlineData(":53,12#", Late, false)]
+    [InlineData(":53,12#", Late, true)]
+    [InlineData(":88#", Late, false)]
+    [InlineData(":88#", Late, true)]
+    [InlineData(":33#", Late, false)]
+    [InlineData(":33#", Late, true)]
     public async Task A_question_that_never_gets_an_answer_does_not_hold_up_the_others(string question, string? answer, bool isThroughDriver)
     {
         using var folder = new Folder();
@@ -405,7 +416,8 @@ public class ReadoutTests
             if (c == question) times.Enqueue(DateTimeOffset.UtcNow);
             return c == question && answer == null;
         };
-        if (answer != null) box.Answers[question] = answer;
+        if (answer == Late) box.Delays = c => c == question ? 1500 : 0;
+        else if (answer != null) box.Answers[question] = answer;
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), folder.Path, isThroughDriver ? new FakeDriver(box.Address).Open : null);
         SettingsViewModel page = PageOf(rig, "settings");
         bool isPoll = question is ":88#" or ":33#";
@@ -481,6 +493,110 @@ public class ReadoutTests
             box.Answers[":33#"] = "S,1,0," + flagsAfter + ",0";
             for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
             return true;
+        };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        await Rig.Until(() => page.IsReady && rig.Link.Settings.IsComplete, "the readout");
+        Interlocked.Exchange(ref restarts, 1);
+        await Rig.Until(() => page.Entries.All(e => e is { InBox: "3", IsOld: false }), "the values after the restart");
+        Assert.Equal(2, Asked(box, ":51," + KeyOf(1) + "#"));
+    }
+
+    /// <summary>
+    /// One answer comes when the app no longer waits for it: before the box is identified again, only after the first
+    /// question for that (2.5 s), or when the connection is given up (3.5 s). It is taken for no other answer.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(":33#", 1500, false)]
+    [InlineData(":33#", 1500, true)]
+    [InlineData(":33#", 2500, false)]
+    [InlineData(":33#", 2500, true)]
+    [InlineData(":33#", 3500, false)]
+    [InlineData(":33#", 3500, true)]
+    [InlineData(":88#", 1500, false)]
+    [InlineData(":88#", 2500, true)]
+    [InlineData(":50#", 1500, false)]
+    [InlineData(":50#", 1500, true)]
+    [InlineData(":50#", 2500, false)]
+    [InlineData(":50#", 2500, true)]
+    [InlineData(":53,5#", 1500, false)]
+    [InlineData(":53,5#", 1500, true)]
+    [InlineData(":53,5#", 2500, false)]
+    [InlineData(":53,5#", 2500, true)]
+    [InlineData(":51,new.05.x#", 1500, false)]
+    [InlineData(":51,new.05.x#", 1500, true)]
+    [InlineData(":51,new.05.x#", 2500, false)]
+    [InlineData(":51,new.05.x#", 2500, true)]
+    [InlineData(":51,new.05.x#", 3500, false)]
+    [InlineData(":51,new.05.x#", 3500, true)]
+    [InlineData(":32#", 1500, false)] // after another question without an answer
+    [InlineData(":32#", 1500, true)]
+    public async Task A_late_answer_is_not_taken_for_another_one(string question, int milliseconds, bool isThroughDriver)
+    {
+        bool isAgain = question.StartsWith(":51"); // then the values follow each other, without the list between them
+        int isRead = 0, isReading = 0, swallows = 1, delays = 1;
+        using ScriptedBox box = NewBox();
+        box.Answers[":88#"] = "A,0,0,0"; // otherwise it is asked only once
+        box.Swallows = c =>
+        {
+            if (c == ":51,box.name#" && (!isAgain || Volatile.Read(ref isRead) == 1)) Volatile.Write(ref isReading, 1);
+            return question == ":32#" && c == ":51," + KeyOf(5) + "#" && Interlocked.Exchange(ref swallows, 0) == 1;
+        };
+        box.Delays = c => c == question && Volatile.Read(ref isReading) == 1 && Interlocked.Exchange(ref delays, 0) == 1 ? milliseconds : 0;
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsReadout readout = rig.Link.Settings;
+        var wrong = new List<string>();
+        void Look()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (readout.Last(KeyOf(i)) is { } value && value != "" + (100 + i)) wrong.Add(KeyOf(i) + " = " + value);
+            }
+
+            if (readout.Last(SettingsReadout.BoxNameKey) is { } name && name != "Garden rig") wrong.Add(name);
+        }
+
+        readout.Answered += _ => Look();
+        readout.Changed += Look;
+        SettingsViewModel page = PageOf(rig, "settings");
+        if (isAgain)
+        {
+            await Rig.Until(() => readout is { IsComplete: true, IsReading: false }, "the first readout");
+            Volatile.Write(ref isRead, 1);
+            readout.ReadAgain();
+        }
+
+        await Rig.Until(() => Volatile.Read(ref delays) == 0 && page.IsReady && readout is { IsComplete: true, IsReading: false }, "all values");
+        await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.Status) != null, "the status");
+        int asked = Questions(box);
+        await Task.Delay(2500); // what is still on its way
+        Look();
+        Assert.Empty(wrong);
+        Assert.Equal((true, true, false, ""), (rig.Shell.IsConnected, readout.IsComplete, readout.IsInDoubt, page.Old));
+        Assert.All(page.Entries, e => Assert.Equal(("" + (100 + int.Parse(e.Key[4..6])), false), (e.InBox, e.IsOld)));
+        Assert.InRange(Questions(box) - asked, 0, milliseconds == 3500 ? 3 * Count : 0); // after a loss that comes later all is read again
+    }
+
+    /// <summary>
+    /// The status from before the restart comes when the app no longer waits for it. Taken for the one after the restart it
+    /// would say that nothing has changed.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1500, false)]
+    [InlineData(1500, true)]
+    [InlineData(2500, false)]
+    [InlineData(2500, true)]
+    public async Task A_late_status_from_before_a_restart_does_not_hide_it(int milliseconds, bool isThroughDriver)
+    {
+        int restarts = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":33#"] = "S,1,0,41,0";
+        box.Delays = c =>
+        {
+            if (c != ":33#" || Interlocked.Exchange(ref restarts, 0) == 0) return 0;
+            box.Answers[":33#"] = "S,1,0,1,0";
+            for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            return milliseconds;
         };
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
         SettingsViewModel page = PageOf(rig, "settings");
@@ -580,21 +696,25 @@ public class ReadoutTests
 
     /// <summary>Nothing says whether the box has restarted, so the page does not show the values as those of now.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Without_a_status_the_values_are_grey(bool isThroughDriver)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Without_a_status_the_values_are_grey(bool isThroughDriver, bool isLate)
     {
         using ScriptedBox box = NewBox();
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
         SettingsViewModel page = PageOf(rig, "settings");
         await Rig.Until(() => page.IsReady && rig.Link.Settings.IsComplete, "the readout");
-        box.Swallows = c => c == ":33#";
+        if (isLate) box.Delays = c => c == ":33#" ? 1500 : 0;
+        else box.Swallows = c => c == ":33#";
         await Rig.Until(() => page.Old == Texts.GreyIsOld, "the doubt");
         Assert.All(page.Entries, e => Assert.True(e.IsOld));
         int asked = Questions(box);
         await Task.Delay(3000);
         Assert.Equal((asked, Texts.GreyIsOld), (Questions(box), page.Old));
         box.Swallows = _ => false;
+        box.Delays = _ => 0;
         await Rig.Until(() => page.Old == "", "the status");
         Assert.All(page.Entries, e => Assert.False(e.IsOld));
         Assert.Equal(asked, Questions(box));

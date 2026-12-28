@@ -451,9 +451,11 @@ public class DewTests
 
     /// <summary>The app asks the box before it sends a level. Without an answer the box can be another one by then.</summary>
     [AvaloniaTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Without_an_answer_no_level_is_sent_and_the_card_says_why(bool isThroughDriver)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Without_an_answer_no_level_is_sent_and_the_card_says_why(bool isThroughDriver, bool isLate)
     {
         using ScriptedBox box = NewBox();
         box.Answers[":65#"] = "D,1,1,1,45,580,64";
@@ -462,15 +464,69 @@ public class DewTests
         {
             DewChannelViewModel channel = page.Channels[0];
             await Rig.Until(() => channel is { Level: 45, HasLevel: true }, "the level");
-            box.Swallows = c => c == ":65#";
+            if (isLate) box.Delays = c => c == ":65#" ? 1500 : 0;
+            else box.Swallows = c => c == ":65#";
             channel.Level = 46;
             await Rig.Until(() => channel.Problem != "", "the reason");
             Assert.Equal(DewTexts.LevelDropped, channel.Problem);
             box.Swallows = _ => false;
+            box.Delays = _ => 0;
             await Rig.Until(() => channel is { Level: 45, HasLevel: true, CanHeat: true }, "the level of the box");
             await Task.Delay(2 * DewChannelViewModel.RestsAfter);
             Assert.Equal(DewTexts.LevelDropped, channel.Problem); // it stays until the next command
             Assert.Empty(Changes(box));
+        }
+    }
+
+    /// <summary>
+    /// The box takes the level, but its OK comes when the app no longer waits for it. The card says that it does not know,
+    /// and shows what the box reports. The OK is not taken for the one to the next command, and an Off chosen meanwhile is
+    /// the last word.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1500, false, false)]
+    [InlineData(1500, false, true)]
+    [InlineData(1500, true, false)]
+    [InlineData(1500, true, true)]
+    [InlineData(2500, false, false)]
+    [InlineData(2500, false, true)]
+    [InlineData(2500, true, false)]
+    [InlineData(2500, true, true)]
+    public async Task A_level_whose_answer_comes_late_shows_as_the_box_has_it(int milliseconds, bool isThroughDriver, bool isOffMeanwhile)
+    {
+        const string set = ":66,1,1,46#", off = ":66,1,0#", refused = ":66,1,2#";
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Accept(box, set, "D,1,1,1,46,580,64");
+        Accept(box, off, "D,1,0,0,0,0,64");
+        box.Answers[refused] = "ERR,7";
+        box.Delays = c => c == set ? milliseconds : 0;
+        (Rig rig, DewViewModel page) = await Open(box.Address, isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" } && rig.Link.Settings is { IsReading: false, IsComplete: false }, "the level and the settings");
+            channel.Level = 46;
+            await Rig.Until(() => Changes(box).Length == 1, "the level on its way");
+            if (isOffMeanwhile)
+            {
+                Click(rig, channel, DewTexts.Off);
+                await Rig.Until(() => channel is { IsOff: true, Applied: "0 %" }, "off");
+                await NextReadings(rig, 3);
+                Assert.Equal((true, "0 %"), (channel.IsOff, channel.Applied));
+                Assert.Equal([set, off], Changes(box));
+                return;
+            }
+
+            await Rig.Until(() => channel.Problem != "", "the reason");
+            Assert.Contains("may or may not have been carried out", channel.Problem);
+            await Rig.Until(() => channel is { Level: 46, HasLevel: true, Applied: "46 %", CanHeat: true }, "the level that the box has");
+            Assert.Contains("may or may not have been carried out", channel.Problem);
+            Assert.Equal([set], Changes(box));
+            Click(rig, channel, DewTexts.Automatic); // refused: with the late OK it would look as if it was done
+            await Rig.Until(() => channel.Problem == BoxError.Describe(7), "its own answer");
+            await Rig.Until(() => channel is { IsManual: true, Level: 46 }, "the state of the box");
+            Assert.Equal([set, refused], Changes(box));
         }
     }
 
