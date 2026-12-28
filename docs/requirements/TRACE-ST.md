@@ -6,7 +6,7 @@ Maps each requirement of [REQ-ST](REQ-ST-stepper.md) to its check (SCH-CAL-05). 
 |---|---|
 | ST-01 | calc: motor rail / TMC2209 VS max; TVS clamp vs TMC2209 VS abs max; lowest rail vs TMC2209 VS min; +3V3 min vs VCC_IO min; motor rail / eFuse VIN max; TVS clamp vs eFuse VIN abs max |
 | ST-02 | calc: full-scale current, low corner / 1.1 A user maximum; 1.1 A setting at the high corner / IRMS guideline; peak coil current / IOx peak |
-| ST-03 | calc: TMC2209 TJ at the 1.1 A run current cap (vs 0.8 × TJ max), at the 0.8 A default and holding. HR: firmware acts on the overtemperature prewarning |
+| ST-03 | calc: TMC2209 TJ at the 1.1 A run current cap (vs 0.8 × TJ max), at 0.8 A and holding. HR: firmware acts on the overtemperature prewarning |
 | ST-04 | calc: RSENSE power at 1.1 A RMS run; RSENSE power at standstill (hold cap) |
 | ST-05 | calc: VS bulk (CVS1 + CVS4, low tolerance, end of life) / 100 µF minimum; CVS1 and CVS4 working voltage and TVS clamp / rating; ceramic ratings; lowest chopper frequency / full ripple rating frequency; CVS1/CVS4 ripple holding and slow at 0.8 A / rating. HR: ripple at 1.1 A measured at bring-up (REQ-ST open point 3) |
 | ST-06 | calc: MCU output high vs TMC2209 logic input max; MCU sink current on ENN |

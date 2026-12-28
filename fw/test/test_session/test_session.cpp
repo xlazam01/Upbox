@@ -133,7 +133,7 @@ void test_get_set_errors() {
   ASK(r, ":52,box.name,a,b#", "ERR,7#");
   ASK(r, ":52,mot.1.run_ma,100#", "ERR,22#");
   ASK(r, ":58#", "mot.1.hold_ma#");
-  ASK(r, ":51,mot.1.run_ma#", "800#");
+  ASK(r, ":51,mot.1.run_ma#", "300#");
   ASK(r, ":52,cal.in.temp,-50#", "OK#");
   ASK(r, ":58#", "#");
   ASK(r, ":51,cal.in.temp#", "-50#");

@@ -390,7 +390,7 @@ Margin: headroom to the limit, negative when over it.
 | stepper | ST-02 | 1.1 A setting at the high corner / IRMS guideline | 0.8147  | 1  | 18.53 % | PASS |
 | stepper | ST-02 | peak coil current at that setting / IOx peak | 0.5761  | 0.8  | 27.99 % | PASS |
 | stepper | ST-03 | TMC2209 TJ, run current cap 1.1 A, continuous | 99.23 °C | 100 °C | 0.7745 % | PASS |
-| stepper | ST-03 | TMC2209 TJ, default run current 0.8 A, continuous | 77.68 °C | 100 °C | 22.32 % | PASS |
+| stepper | ST-03 | TMC2209 TJ, run current 0.8 A, continuous | 77.68 °C | 100 °C | 22.32 % | PASS |
 | stepper | ST-03 | TMC2209 TJ, holding at 30 % of 1.1 A | 57.6 °C | 100 °C | 42.4 % | PASS |
 | stepper | ST-04 | RSENSE power at 1.1 A RMS run / rating | 0.242  | 0.5  | 51.6 % | PASS |
 | stepper | ST-04 | RSENSE power at standstill (hold cap, coil peak) / rating | 0.04356  | 0.5  | 91.29 % | PASS |
@@ -401,7 +401,7 @@ Margin: headroom to the limit, negative when over it.
 | stepper | ST-05 | TVS clamp / CVS4 rating | 0.7429  | 0.8  | 7.143 % | PASS |
 | stepper | ST-05 | lowest chopper frequency / full ripple rating frequency | 2.34  | 1  | 134 % | PASS |
 | stepper | ST-05 | CVS1/CVS4 ripple, holding at 30 % of 1.1 A, bridges in phase / rating | 0.4465  | 1  | 55.35 % | PASS |
-| stepper | ST-05 | CVS1/CVS4 ripple, slow at the 0.8 A default, bridges uncorrelated / rating | 0.9571  | 1  | 4.289 % | PASS |
+| stepper | ST-05 | CVS1/CVS4 ripple, slow at 0.8 A, bridges uncorrelated / rating | 0.9571  | 1  | 4.289 % | PASS |
 | stepper | ST-05 | CVS2 rating / working voltage | 3.031  | 2  | 51.57 % | PASS |
 | stepper | ST-05 | CVS3 rating / working voltage | 3.031  | 2  | 51.57 % | PASS |
 | stepper | ST-05 | C5V1 rating / working voltage | 9.524  | 2  | 376.2 % | PASS |

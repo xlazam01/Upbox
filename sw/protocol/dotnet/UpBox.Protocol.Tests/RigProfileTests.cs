@@ -102,10 +102,10 @@ public sealed class RigProfileTests : IDisposable
     [InlineData("cs-CZ")]
     public void The_crc_matches_the_test_vector(string culture) => InCulture(culture, () =>
     {
-        Assert.Equal("5B372822", VectorCrc("example"));
-        Assert.Equal("5B372822", RigProfile.Parse(Example).Crc(Known));
-        Assert.Equal("4CFA4671", VectorCrc("defaults"));
-        Assert.Equal("4CFA4671", RigProfile.Create("A", Known, BoxValues()).Crc(Known));
+        Assert.Equal("C6FD1106", VectorCrc("example"));
+        Assert.Equal("C6FD1106", RigProfile.Parse(Example).Crc(Known));
+        Assert.Equal("8FA50A3C", VectorCrc("defaults"));
+        Assert.Equal("8FA50A3C", RigProfile.Create("A", Known, BoxValues()).Crc(Known));
     });
 
     [Fact]

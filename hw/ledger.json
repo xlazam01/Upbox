@@ -4443,9 +4443,9 @@
   },
   {
    "module": "stepper",
-   "id": "ST-03 TMC2209 TJ, default run current 0.8 A, continuous",
+   "id": "ST-03 TMC2209 TJ, run current 0.8 A, continuous",
    "req": "ST-03",
-   "name": "TMC2209 TJ, default run current 0.8 A, continuous",
+   "name": "TMC2209 TJ, run current 0.8 A, continuous",
    "value": 77.68,
    "limit": 100.0,
    "unit": "°C",
@@ -4575,9 +4575,9 @@
   },
   {
    "module": "stepper",
-   "id": "ST-05 CVS1/CVS4 ripple, slow at the 0.8 A default, bridges uncorrelated / rating",
+   "id": "ST-05 CVS1/CVS4 ripple, slow at 0.8 A, bridges uncorrelated / rating",
    "req": "ST-05",
-   "name": "CVS1/CVS4 ripple, slow at the 0.8 A default, bridges uncorrelated / rating",
+   "name": "CVS1/CVS4 ripple, slow at 0.8 A, bridges uncorrelated / rating",
    "value": 0.9571,
    "limit": 1.0,
    "unit": "",

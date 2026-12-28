@@ -112,7 +112,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `mot.n.name` | 0–15 characters | empty | |
 | `mot.n.reverse` | 0/1 | 0 | |
 | `mot.2.role` | 0/1 | 0 | Stepper Channel 2: 0 Focuser 2, 1 Rotator |
-| `mot.n.run_ma` | 50–1100 | 800 | Running current |
+| `mot.n.run_ma` | 50–1100 | 300 | Running current |
 | `mot.n.speed` | 1–20000 steps/s | 1000 | |
 | `mot.n.stall` | 0–255 | 0 | StallGuard threshold; 0 = off |
 | `mot.n.step_size` | 0–100000 (0.01 µm) | 0 | Reported to clients; 0 = unknown. Focusers only |
