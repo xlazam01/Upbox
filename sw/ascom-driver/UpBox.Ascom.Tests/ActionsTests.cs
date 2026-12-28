@@ -423,6 +423,8 @@ public sealed class ActionsTests : IDisposable
         shared.Turn.Wait();
         Task<string> move = Waits(() => other.Action("UpBox:Raw", moves[0])), on = Waits(() => other.CommandString(":61,2,1#", true));
         Task<string> sequence = Waits(() => other.Action("UpBox:RawSequence", ":34,0#\n" + moves[1] + "\n:62,2#"));
+        Task<string> text = Waits(() => Assert.Throws<ASCOM.DriverException>(() => other.CommandString(moves[1], true)).Message);
+        Task<string> own = Waits(() => device.Action("UpBox:Raw", moves[1])); // of the program that halts
         Task halts = Task.Run(() =>
         {
             Halt();
@@ -436,12 +438,32 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal([":30#", ":30#"], SentByPrograms);
 
         shared.Turn.Release();
-        await Task.WhenAll(move, on, sequence, later);
+        await Task.WhenAll(move, on, sequence, text, own, later);
+        Assert.Contains("all motion was stopped after", await text);
+        AssertResult(Json.Parse(await own), "NotSent", message: "all motion was stopped after");
         Assert.Equal([":30#", ":30#", ":61,2,1#", ":34,0#", moves[0]], SentByPrograms);
         AssertResult(Json.Parse(await move), "NotSent", message: "all motion was stopped after");
         var results = (List<object>)Json.Parse(await sequence);
         Assert.Equal(2, results.Count);
         AssertResult(results[1], "NotSent", message: "all motion was stopped after");
+    }
+
+    /// <summary>For a program that lets its moves wait in a queue of its own.</summary>
+    [Fact]
+    public void A_move_can_say_how_many_halts_its_program_knew()
+    {
+        string move = ":71,1,5000#";
+        fake.Answers[move] = "OK";
+        ISwitchV3 device = Connected(), other = Connected();
+        string Known() => (string)Get(Run(device, "UpBox:Snapshot"), "halts")!;
+        string before = Known();
+        string after = (string)Get(Run(other, "UpBox:HaltAll"), "halts")!;
+        Assert.Equal(after, Known());
+        AssertResult(Run(device, "UpBox:Raw", move + "\n" + before), "NotSent", message: "all motion was stopped after");
+        AssertResult(Run(device, "UpBox:Raw", ":61,2,1#\n" + before), "Done", "OK"); // an output is no motion
+        AssertResult(Run(device, "UpBox:Raw", move + "\n" + after), "Done", "OK");
+        AssertResult(Run(device, "UpBox:Raw", move + "\n:71,2,5#"), "NotSent", message: "plain ASCII"); // still one command only
+        Assert.Equal([":30#", ":61,2,1#", move], SentByPrograms);
     }
 
     [Fact]

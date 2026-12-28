@@ -86,9 +86,12 @@ public sealed class DriverSessionTests : IDisposable
 
         public string Action(string name, string parameters)
         {
-            if (name == "UpBox:Raw") test.raw.Enqueue(parameters);
-            test.onAction(name, parameters);
+            string command = name == "UpBox:Raw" ? parameters.Split('\n')[0] : parameters; // without the count of the halts
+            if (name == "UpBox:Raw") test.raw.Enqueue(command);
+            if (test.isOldDriver && command != parameters) throw DriverCallException.Of(new ASCOM.InvalidValueException("one command only"));
+            test.onAction(name, command);
             string answer = Call(() => device.Action(name, parameters));
+            if (test.isOldDriver) answer = System.Text.RegularExpressions.Regex.Replace(answer, ",\\s*\"halts\": \\d+", ""); // from before #514
             if (name == "UpBox:Log" && test.isOldDriver) // see below: nor does its log
                 return System.Text.RegularExpressions.Regex.Replace(answer, "(\"source\": \"Poll\",\\s+\"command\": \")(:65#|:90#)", "$1:0#");
             if (name != "UpBox:Snapshot") return answer;
@@ -250,10 +253,51 @@ public sealed class DriverSessionTests : IDisposable
         Assert.Equal(inTheApp ? [":30#", ":61,2,1#", Jog] : [":30#", Jog], Changes(fake.Sent));
     }
 
-    /// <summary>The driver gets the halt before the move, although the user asked for the move first.</summary>
-    [Fact]
-    public async Task A_halt_that_overtakes_a_move_on_the_way_to_the_driver_is_sent_again_after_it()
+    /// <summary>The driver does not know the move yet when the other program halts.</summary>
+    [Theory]
+    [InlineData("UpBox:HaltAll")]
+    [InlineData("UpBox:Raw")]
+    [InlineData("CommandString")]
+    public async Task A_move_that_waits_in_the_app_is_not_sent_after_the_halt_of_another_program(string way)
     {
+        fake.Answers[Move] = fake.Answers[Jog] = "OK";
+        DriverSession session = Session();
+        ISwitchV3 nina = Nina();
+        shared.Turn.Wait();
+        Task<CommandResult> on = session.ExecuteAsync(":61,2,1#"), move = session.ExecuteAsync(Move);
+        Eventually(() => shared.Turn.Waiting == 1);
+        if (way == "CommandString") Assert.Equal("OK", nina.CommandString(":30#", true));
+        else nina.Action(way, way == "UpBox:Raw" ? ":30#" : "");
+        shared.Turn.Release();
+
+        Assert.True((await on).IsDone);
+        AssertStopped(await move);
+        Assert.True((await session.ExecuteAsync(Jog)).IsDone); // asked for after the app has seen the halt
+        Assert.Equal([":30#", ":61,2,1#", Jog], Changes(fake.Sent));
+    }
+
+    /// <summary>The app and the driver can be of different versions.</summary>
+    [Fact]
+    public async Task With_a_driver_that_does_not_count_the_halts_a_move_still_goes_to_the_box()
+    {
+        fake.Answers[Move] = "OK";
+        isOldDriver = true;
+        DriverSession session = Session();
+        Assert.True((await session.ExecuteAsync(":30#")).IsDone);
+        Assert.True((await session.ExecuteAsync(Move)).IsDone);
+        Assert.Equal([":30#", Move], Changes(fake.Sent));
+    }
+
+    /// <summary>
+    /// The driver gets the halt before the move, although the user asked for the move first. An old driver does not know
+    /// that, so it gets the halt again.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_halt_wins_over_a_move_that_it_overtakes_on_the_way_to_the_driver(bool isOld)
+    {
+        isOldDriver = isOld;
         fake.Answers[Move] = fake.Answers[Jog] = "OK";
         using ManualResetEventSlim arrived = new(), release = new();
         onAction = (_, parameters) =>
@@ -268,21 +312,45 @@ public sealed class DriverSessionTests : IDisposable
         Task<CommandResult> halt = session.ExecuteAsync(":30#"), later = session.ExecuteAsync(Jog);
         Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
         await Task.Delay(100);
-        Assert.False(halt.IsCompleted); // the move can still come
+        if (isOld) Assert.False(halt.IsCompleted); // the move can still come
         release.Set();
 
-        Assert.True((await move).IsDone);
+        if (isOld) Assert.True((await move).IsDone);
+        else AssertStopped(await move);
         Assert.True((await halt).IsDone);
         Assert.True((await later).IsDone);
-        Assert.Equal([":30#", Move, ":30#", Jog], Changes(fake.Sent));
+        Assert.Equal(isOld ? [":30#", Move, ":30#", Jog] : [":30#", Jog], Changes(fake.Sent));
+    }
+
+    /// <summary>A second one could stop a move that another program has started meanwhile.</summary>
+    [Fact]
+    public async Task A_move_that_the_box_works_on_needs_only_one_halt()
+    {
+        fake.Answers[Move] = "OK";
+        using ManualResetEventSlim arrived = new(), release = new();
+        fake.OnCommand = c =>
+        {
+            if (c != Move) return;
+            arrived.Set();
+            release.Wait(HoldMs);
+        };
+        DriverSession session = Session();
+        Task<CommandResult> move = session.ExecuteAsync(Move);
+        arrived.Wait();
+        Task<CommandResult> halt = session.ExecuteAsync(":30#");
+        release.Set();
+        Assert.True((await move).IsDone);
+        Assert.True((await halt).IsDone);
+        Assert.Equal([Move, ":30#"], Changes(fake.Sent));
     }
 
     [Theory]
     [InlineData("ERR,19", CommandOutcome.Refused, "It was done at once, but not again after a move")]
     [InlineData(null, CommandOutcome.Unknown, "It was done at once, but not again after a move")]
-    public async Task The_halt_is_not_done_if_the_second_one_fails(string? second, CommandOutcome outcome, string message)
+    public async Task With_an_old_driver_the_halt_is_not_done_if_the_second_one_fails(string? second, CommandOutcome outcome, string message)
     {
         fake.Answers[Move] = "OK";
+        isOldDriver = true;
         using ManualResetEventSlim arrived = new(), release = new();
         onAction = (_, parameters) =>
         {

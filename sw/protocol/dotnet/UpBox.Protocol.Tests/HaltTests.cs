@@ -74,7 +74,11 @@ public sealed class HaltTests : IDisposable
     [InlineData(":84,1#", true)] // the servo pulls to where it holds
     [InlineData(":84,0#", false)] // lets go
     [InlineData(":84 0#", false)]
-    [InlineData(":79,1#", true)] // a newer firmware or the bench image: not known, so it can be a move
+    [InlineData(":78,1,200#", true)] // moves a motor in the bench image: not known, so it can be a move
+    [InlineData(":79,1,2#", true)] // puts current into one
+    [InlineData(":55,1A2B#", false)] // a profile load moves nothing (FW-53)
+    [InlineData(":76,1#", false)] // coils stay off until the next move
+    [InlineData(":22#", false)]
     [InlineData(":26#", true)]
     [InlineData(":61,2,1#", false)]
     [InlineData(":66,1,2#", false)]

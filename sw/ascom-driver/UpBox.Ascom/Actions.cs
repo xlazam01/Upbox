@@ -31,10 +31,10 @@ internal static class Actions
         {
             Snapshot => Describe(box, driverVersion),
             Traffic => Describe(box.Traffic.After(LastSeen(parameters))),
-            HaltAll => Describe(Halt(connected())),
+            HaltAll => HaltAndCount(connected()),
             ClearFaults => Describe(Logged("Clear faults", connected().ClearFaultsAsync())),
             SetSetting => Set(box, connected(), parameters),
-            RawCommand => Describe(Raw(box, connected(), parameters)),
+            RawCommand => Describe(RawAction(box, connected(), parameters)),
             RawSequence => Sequence(box, connected(), parameters),
             ForceOutputOff => ForceOff(box, connected(), parameters),
             _ => throw new UnknownActionException(name ?? ""),
@@ -70,20 +70,38 @@ internal static class Actions
         return why;
     }
 
+    /// <summary>A second line is the <c>halts</c> that the program knew when its user asked for the move.</summary>
+    private static CommandResult RawAction(SharedBox box, BoxSession session, string parameters)
+    {
+        int end = parameters.IndexOf('\n');
+        return end > 0 && int.TryParse(parameters.Substring(end + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int halts)
+            ? Raw(box, session, parameters.Substring(0, end), halts) : Raw(box, session, parameters);
+    }
+
     /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way. A halt never waits.</summary>
-    public static CommandResult Raw(SharedBox box, BoxSession session, string command)
+    /// <param name="halts"><see cref="BoxSession.Halts"/> when the program asked for it, if that was before this call.</param>
+    public static CommandResult Raw(SharedBox box, BoxSession session, string command, int? halts = null)
     {
         if ((WhyNotACommand(command) ?? WhyRefusedAlone(command)) is { } why) return new(CommandOutcome.NotSent, "", 0, why);
         if (CommandInfo.HaltsAll(command)) return Halt(session);
-        int asked = session.Halts; // before it waits
+        int asked = halts ?? session.Halts; // before it waits
         return InTurn(box, () => Send(box, session, command, asked));
     }
 
     /// <summary>
     /// Goes to the box at once. The session then sends no move any more that was asked for before, also not one that
-    /// waits for its turn here (decision 12 in #367, #514).
+    /// waits for its turn here (#514).
     /// </summary>
     private static CommandResult Halt(BoxSession session) => Logged("Halt all", session.HaltAllAsync());
+
+    /// <summary>With the count that this halt has made at least, so that the program can ask for later moves.</summary>
+    private static JsonObject HaltAndCount(BoxSession session)
+    {
+        int before = session.Halts;
+        JsonObject result = Describe(Halt(session));
+        result.Add(new("halts", Number(before + 1)));
+        return result;
+    }
 
     /// <param name="command">One that the driver does not refuse.</param>
     /// <param name="asked"><see cref="BoxSession.Halts"/> when the program asked for it.</param>
@@ -282,6 +300,7 @@ internal static class Actions
                 new("capabilities", Number((uint)identity.Capabilities)),
             }),
             new("readings", readings),
+            new("halts", Number(box.Halts)),
             new("devices", Number(box.Users)),
             new("setupOpen", new JsonToken(box.IsWatched ? "true" : "false")),
             new("driverVersion", driverVersion),
