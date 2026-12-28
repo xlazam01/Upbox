@@ -19,12 +19,29 @@ public sealed class DriverSession : IBoxSession
     /// <summary>What the driver adds to the last result of a sequence when it could not close the load (its README).</summary>
     private const string StillOpen = " The load of the Rig Profile may still be open: send :56#.";
 
+    /// <param name="after">The last halt that was asked for before this move, which must not stop it.</param>
+    private sealed class Move(Task? after)
+    {
+        public readonly Task? After = after;
+        public readonly TaskCompletionSource<CommandResult> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<CommandResult?>? Halt; // for the halts that came while it was on its way
+    }
+
     private readonly Func<IDriverDevice> open;
     private readonly string? serial;
     private readonly Timing timing;
     private readonly AutoResetEvent wake = new(false);
     private readonly BlockingCollection<Action> commands = [];
     private readonly Thread watcher, sender;
+
+    // Moves and halts. Never held while the driver is called.
+    private readonly object gate = new();
+    private readonly List<Move> moves = []; // asked for, and not on their way
+    private Move? moving; // on its way
+    private TaskCompletionSource<CommandResult>? nextHalt;
+    private Task? lastHalt;
+    private bool isHalting;
+
     private volatile bool wanted, stop;
     private volatile Poll[] polls = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
     private volatile BoxSnapshot snapshot = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
@@ -106,12 +123,15 @@ public sealed class DriverSession : IBoxSession
 
     // ---------------------------------------------------------------- commands
 
-    /// <summary>A stop does not wait for the commands before it.</summary>
+    /// <summary>
+    /// A halt does not wait for the commands before it, and what counts is the moment of this call, as in
+    /// <see cref="BoxSession.ExecuteAsync(string)"/>: moves that were asked for before it are not sent, later ones are.
+    /// </summary>
     public Task<CommandResult> ExecuteAsync(string command)
     {
         if (Channel.WhyNotACommand(command) is { } why) return Task.FromResult(new CommandResult(CommandOutcome.NotSent, "", 0, why));
-        if (CommandInfo.NumberOf(command) == 30)
-            return Task.Factory.StartNew(() => Call("UpBox:HaltAll", "", [], ResultOf, r => r), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        if (CommandInfo.HaltsAll(command)) return HaltAsync();
+        if (CommandInfo.CanMove(command)) return MoveAsync(command);
         (string action, string parameters) = CommandInfo.RiskOf(command) == CommandRisk.ForcedOff
             ? ("UpBox:ForceOutputOff", CommandInfo.ParametersOf(command).Split(',')[0].Trim()) : ("UpBox:Raw", command);
         return Enqueue(() => Call(action, parameters, [command], ResultOf, r => r));
@@ -158,10 +178,104 @@ public sealed class DriverSession : IBoxSession
     private Task<T> Enqueue<T>(Func<T> call)
     {
         var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Run() => result.SetResult(call());
-        try { commands.Add(Run); }
-        catch (InvalidOperationException) { Run(); } // disposed: the call says that there is no connection
+        Enqueue(() => result.SetResult(call()));
         return result.Task;
+    }
+
+    private void Enqueue(Action run)
+    {
+        try { commands.Add(run); }
+        catch (InvalidOperationException) { run(); } // disposed: the call says that there is no connection
+    }
+
+    // ---------------------------------------------------------------- moves and halts
+
+    private Task<CommandResult> MoveAsync(string command)
+    {
+        Move move;
+        lock (gate) moves.Add(move = new(lastHalt));
+        Enqueue(() => Send(command, move));
+        return move.Result.Task;
+    }
+
+    private void Send(string command, Move move)
+    {
+        if (!stop) move.After?.Wait();
+        lock (gate)
+        {
+            if (!moves.Remove(move)) return; // a halt or a lost connection has ended it
+            moving = move;
+        }
+
+        CommandResult result = Call("UpBox:Raw", command, [command], ResultOf, r => r);
+        TaskCompletionSource<CommandResult?>? halt;
+        lock (gate) (halt, moving) = (move.Halt, null);
+        move.Result.SetResult(result);
+
+        // The driver can have got the halt before this move. Later moves wait until it is halted for certain.
+        halt?.SetResult(result.Outcome is CommandOutcome.NotSent or CommandOutcome.Refused ? null : Halt());
+    }
+
+    /// <summary>One call of the driver at a time. Halts that come meanwhile share the next one.</summary>
+    private Task<CommandResult> HaltAsync()
+    {
+        lock (gate)
+        {
+            EndMoves(BoxSession.Stopped);
+            Task<CommandResult?>? again = moving == null ? null : (moving.Halt ??= new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
+            nextHalt ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+            lastHalt = nextHalt.Task;
+            Task<CommandResult> result = WithSecond(nextHalt.Task, again);
+            if (!isHalting)
+            {
+                isHalting = true;
+                Task.Factory.StartNew(HaltAll, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            }
+
+            return result;
+        }
+    }
+
+    private void HaltAll()
+    {
+        while (true)
+        {
+            TaskCompletionSource<CommandResult> result;
+            lock (gate)
+            {
+                if (nextHalt == null)
+                {
+                    isHalting = false;
+                    return;
+                }
+
+                (result, nextHalt) = (nextHalt, null);
+            }
+
+            result.SetResult(Halt());
+        }
+    }
+
+    private CommandResult Halt() => Call("UpBox:HaltAll", "", [], ResultOf, r => r);
+
+    /// <param name="second">After a move that was on its way. Its result is null if that move did not start.</param>
+    private static async Task<CommandResult> WithSecond(Task<CommandResult> first, Task<CommandResult?>? second)
+    {
+        CommandResult result = await first.ConfigureAwait(false);
+        if (second == null || await second.ConfigureAwait(false) is not { } last) return result;
+        if (last.IsDone || !result.IsDone) return last;
+        return last with
+        {
+            Outcome = last.Outcome == CommandOutcome.NotSent ? CommandOutcome.Unknown : last.Outcome,
+            Message = "It was done at once, but not again after a move that was on its way. " + last.Message,
+        };
+    }
+
+    /// <summary>Under the gate.</summary>
+    private void EndMoves(CommandResult why)
+    {
+        foreach (Move move in moves) move.Result.SetResult(why);
+        moves.Clear();
     }
 
     private void SendAll()
@@ -182,7 +296,7 @@ public sealed class DriverSession : IBoxSession
             return failed(new(CommandOutcome.NotSent, "", 0, snapshot.Problem ?? "The box is not connected.") { IsConnectionLost = true });
 
         string[] changes = [.. lines.Where(CommandInfo.ChangesSettings)];
-        lock (talking) mine.AddRange(changes);
+        if (changes.Length > 0) lock (talking) mine.AddRange(changes); // a halt must not wait for the watcher
         T result;
         try { result = Understand(() => read(Json.Parse(through.Action(action, parameters)))); }
         catch (DriverCallException e)
@@ -411,6 +525,7 @@ public sealed class DriverSession : IBoxSession
     {
         bool same = now.SameAs(snapshot);
         snapshot = now;
+        if (!now.IsConnected) lock (gate) EndMoves(BoxSession.Outdated with { IsConnectionLost = true }); // none may come after the reconnection
         if (!same) Handlers.Raise(Changed, now);
     }
 

@@ -10,6 +10,7 @@ So far it has the window, the list of boxes, the connection, the Dew Channels wi
 
 - **Boxes** lists every UpBox that is plugged in, by serial number. One click connects. The name is the one stored in the box; the app knows it after the first connection.
 - **Always visible:** Box Name, connection, 12 V, theme and *Stop all motion* (`:30#`). Firmware FW0.1.0 does not have that command yet. The app then says that nothing was stopped.
+- **Stop all motion wins over every move that was asked for before the click,** directly and through the driver. A move that still waits is not sent, and whoever asked for it, for example the console, is told so. Outputs, heaters and the light stay as they are. You can press it again at any time; the notice shows the result of the last press. If no answer came, the app says that the stop is not confirmed: look at the motors.
 - After connecting, the app reads all settings of the box once, for all pages. Until it has them, the bottom left shows how far it is. Everything else works meanwhile.
 - A box that is unplugged is waited for. The app stays on the same page.
 - Connecting, disconnecting and closing change nothing in the box.

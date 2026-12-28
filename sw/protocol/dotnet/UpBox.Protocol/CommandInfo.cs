@@ -202,6 +202,22 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
     };
 
     /// <summary>
+    /// Whether a command can set something in motion: a motor or the cover. This is the one list for the rule that a halt
+    /// wins over every move that was asked for before it (#514). A command that this library does not know counts too,
+    /// because newer firmware may move something with it. An output, a heater and the light are no motion.
+    /// </summary>
+    public static bool CanMove(string command) => NumberOf(command) switch
+    {
+        null => false,
+        71 or 72 or 75 or 81 => true,
+        84 => ParametersOf(command) != "0", // a servo that holds again pulls to its angle; one that lets go does not
+        { } number => All.All(c => c.Number != number),
+    };
+
+    /// <summary>Whether a command halts everything that moves.</summary>
+    public static bool HaltsAll(string command) => NumberOf(command) == 30;
+
+    /// <summary>
     /// Whether a command can change the settings that run in the box, for every program that uses it. A setting that is
     /// part of a load (<c>:54</c>) counts too, and so does an end of the cover that is taught (<c>:85</c>).
     /// </summary>

@@ -368,7 +368,6 @@ public sealed class ActionsTests : IDisposable
     [Theory]
     [InlineData("UpBox:ForceOutputOff", "1", ":61,1,0,F#", ":61,1,1#")] // protected
     [InlineData("UpBox:ForceOutputOff", "2", ":61,2,0,F#", ":61,2,1#")]
-    [InlineData("UpBox:HaltAll", "", ":30#", ":71,1,5000#")]
     public async Task It_goes_at_once_and_again_after_what_was_waiting(string action, string parameters, string stop, string start)
     {
         fake.Answers[start] = "OK";
@@ -405,36 +404,76 @@ public sealed class ActionsTests : IDisposable
         Assert.Equal([":61,2,0,F#", ":61,2,1#", ":61,2,0,F#"], SentByPrograms);
     }
 
-    [Fact]
-    public async Task A_halt_does_not_wait_for_another_one_before_its_first_command()
+    /// <summary>It never waits, in whichever way a program asks for it. What waited moves nothing afterwards (#514).</summary>
+    [Theory]
+    [InlineData("UpBox:HaltAll")]
+    [InlineData("UpBox:Raw")]
+    [InlineData("CommandString")]
+    public async Task A_halt_goes_at_once_and_no_move_that_was_waiting_comes_after_it(string way)
     {
-        fake.Answers[":71,1,5000#"] = "OK";
+        string[] moves = [":71,1,5000#", ":81,1#"];
+        foreach (string command in moves) fake.Answers[command] = "OK";
         ISwitchV3 device = Connected(), other = Connected();
+        void Halt()
+        {
+            if (way == "CommandString") Assert.Equal("OK", device.CommandString(":30#", true));
+            else AssertResult(Run(device, way, way == "UpBox:Raw" ? ":30#" : ""), "Done", "OK");
+        }
+
         shared.Turn.Wait();
-        Task<string> move = Waits(() => other.CommandString(":71,1,5000#", true));
-        Task<string> first = Waits(() => device.Action("UpBox:HaltAll", ""));
-        Eventually(() => SentByPrograms.Length == 1);
-        Task<string> second = Waits(() => other.Action("UpBox:HaltAll", ""));
-        Eventually(() => SentByPrograms.SequenceEqual([":30#", ":30#"]));
+        Task<string> move = Waits(() => other.Action("UpBox:Raw", moves[0])), on = Waits(() => other.CommandString(":61,2,1#", true));
+        Task<string> sequence = Waits(() => other.Action("UpBox:RawSequence", ":34,0#\n" + moves[1] + "\n:62,2#"));
+        Task halts = Task.Run(() =>
+        {
+            Halt();
+            Halt();
+        });
+        bool areAtOnce = await Task.WhenAny(halts, Task.Delay(60000)) == halts; // while the turn is still taken
+        if (!areAtOnce) shared.Turn.Release();
+        await halts;
+        Assert.True(areAtOnce);
+        Task<string> later = Waits(() => other.CommandString(moves[0], true));
+        Assert.Equal([":30#", ":30#"], SentByPrograms);
 
         shared.Turn.Release();
-        await Task.WhenAll(move, first, second);
-        Assert.Equal([":30#", ":30#", ":71,1,5000#", ":30#", ":30#"], SentByPrograms);
+        await Task.WhenAll(move, on, sequence, later);
+        Assert.Equal([":30#", ":30#", ":61,2,1#", ":34,0#", moves[0]], SentByPrograms);
+        AssertResult(Json.Parse(await move), "NotSent", message: "all motion was stopped after");
+        var results = (List<object>)Json.Parse(await sequence);
+        Assert.Equal(2, results.Count);
+        AssertResult(results[1], "NotSent", message: "all motion was stopped after");
     }
 
-    /// <summary>The rest of the sequence switches on and moves.</summary>
     [Fact]
-    public async Task Nothing_of_a_sequence_comes_after_the_second_command()
+    public void A_halt_in_a_sequence_does_not_stop_the_moves_after_it()
     {
-        string[] sequence = [":61,2,1#", ":71,1,5000#", ":61,2,1#", ":71,1,5000#"];
+        fake.Answers[":71,1,5000#"] = "OK";
+        ISwitchV3 device = Connected();
+        var results = (List<object>)Json.Parse(device.Action("UpBox:RawSequence", ":71,1,5000#\n:30#\n:71,1,5000#"));
+        Assert.All(results, r => AssertResult(r, "Done", "OK"));
+        Assert.Equal([":71,1,5000#", ":30#", ":71,1,5000#"], SentByPrograms);
+    }
+
+    [Fact]
+    public void A_halt_without_an_answer_is_not_reported_as_done()
+    {
+        fake.Answers[":30#"] = null;
+        AssertResult(Run(Connected(), "UpBox:HaltAll"), "Unknown", message: "did not answer");
+    }
+
+    /// <summary>The sequence switches on and moves. It ends at the first move after the halt.</summary>
+    [Fact]
+    public async Task Nothing_of_a_sequence_moves_after_a_halt_or_switches_on_after_the_second_force_off()
+    {
+        string[] sequence = [":61,2,1#", ":61,2,1#", ":71,1,5000#", ":61,2,1#"];
         fake.Answers[":71,1,5000#"] = "OK";
         using var started = new ManualResetEventSlim();
         fake.OnCommand = command =>
         {
             if (command != ":61,2,1#" || started.IsSet) return;
             started.Set();
-            SpinWait.SpinUntil(() => shared.Turn.Waiting == 2, 5000);
-            Thread.Sleep(100); // both have their place, and now their first command too
+            SpinWait.SpinUntil(() => shared.Turn.Waiting == 1, 5000);
+            Thread.Sleep(100); // the force off has its place, and now both have sent their command
         };
         ISwitchV3 device = Connected(), other = Connected();
         Task<string> running = Start(() => other.Action("UpBox:RawSequence", string.Join("\n", sequence)));
@@ -442,11 +481,8 @@ public sealed class ActionsTests : IDisposable
         Task<string> halt = Start(() => device.Action("UpBox:HaltAll", "")), off = Start(() => device.Action("UpBox:ForceOutputOff", "2"));
         await Task.WhenAll(running, halt, off);
 
-        string[] sent = SentByPrograms, stops = [":30#", ":61,2,0,F#"];
-        Assert.Equal(sequence, sent.Where(c => !stops.Contains(c)));
-        Assert.Equal(":61,2,1#", sent[0]);
-        Assert.Equal(stops, sent.Skip(1).Take(2).OrderBy(c => c, StringComparer.Ordinal));
-        Assert.Equal(stops, sent.Skip(6).OrderBy(c => c, StringComparer.Ordinal));
+        Assert.Equal([":61,2,1#", ":30#"], SentByPrograms.Take(2));
+        Assert.Equal([":61,2,1#", ":61,2,0,F#", ":61,2,1#", ":61,2,0,F#"], SentByPrograms.Where(c => c != ":30#"));
     }
 
     /// <param name="second">The answer to the second command. Null is silence, and "lost" a connection that is lost before.</param>
@@ -459,34 +495,28 @@ public sealed class ActionsTests : IDisposable
     [InlineData("ERR,19", "lost", "Refused", "19", "12 V")]
     public async Task The_result_is_that_of_the_second_command(string first, string? second, string outcome, string errorCode, string message)
     {
-        foreach ((string action, string parameters, string stop) in new[] { ("UpBox:ForceOutputOff", "1", ":61,1,0,F#"), ("UpBox:HaltAll", "", ":30#") })
+        const string stop = ":61,1,0,F#";
+        fake.Answers[stop] = first;
+        ISwitchV3 device = Connected();
+        shared.Turn.Wait();
+        Task<string> stopping = Waits(() => device.Action("UpBox:ForceOutputOff", "1"));
+        Eventually(() => SentByPrograms.Length == 1);
+        Thread.Sleep(50); // the answer has come
+        if (second == "lost")
         {
-            fake.Answers[stop] = first;
-            ISwitchV3 device = Connected();
-            int before = SentByPrograms.Length;
-            shared.Turn.Wait();
-            Task<string> stopping = Waits(() => device.Action(action, parameters));
-            Eventually(() => SentByPrograms.Length == before + 1);
-            Thread.Sleep(50); // the answer has come
-            if (second == "lost")
-            {
-                fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
-                fake.Unplug();
-                Eventually(() => !device.Connected || !shared.Snapshot!.IsConnected);
-            }
-            else fake.Answers[stop] = second;
-
-            shared.Turn.Release();
-            await stopping;
-            AssertResult(Json.Parse(await stopping), outcome, second == "OK" ? "OK" : errorCode == "19" ? "ERR,19" : "", errorCode, message);
-            Assert.Equal(Enumerable.Repeat(stop, second == "lost" ? 1 : 2), SentByPrograms.Skip(before));
-            Task free = shared.Turn.WaitAsync();
-            Assert.True(free.IsCompleted);
-            shared.Turn.Release();
-
-            fake.OpenError = null;
-            Eventually(() => shared.Snapshot!.IsConnected);
+            fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
+            fake.Unplug();
+            Eventually(() => !device.Connected || !shared.Snapshot!.IsConnected);
         }
+        else fake.Answers[stop] = second;
+
+        shared.Turn.Release();
+        await stopping;
+        AssertResult(Json.Parse(await stopping), outcome, second == "OK" ? "OK" : errorCode == "19" ? "ERR,19" : "", errorCode, message);
+        Assert.Equal(Enumerable.Repeat(stop, second == "lost" ? 1 : 2), SentByPrograms);
+        Task free = shared.Turn.WaitAsync();
+        Assert.True(free.IsCompleted);
+        shared.Turn.Release();
     }
 
     // ---------------------------------------------------------------- the log file
@@ -626,8 +656,7 @@ public sealed class ActionsTests : IDisposable
 
         List<string> sent = [.. SentByPrograms];
         Assert.InRange(sent.IndexOf(":30#"), 1, 3);
-        Assert.InRange(sent.LastIndexOf(":30#"), 5, 7); // once more after what was waiting
-        Assert.Equal(2, sent.RemoveAll(c => c == ":30#"));
+        Assert.Equal(1, sent.RemoveAll(c => c == ":30#"));
         Assert.Equal([":54,Esprit,1#", ":52,po.2.name,A#", ":52,po.3.name,B#", ":55,00000000#"], sent.Take(4));
         Assert.Equal(6, sent.Count);
     }

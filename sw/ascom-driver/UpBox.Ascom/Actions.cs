@@ -31,7 +31,7 @@ internal static class Actions
         {
             Snapshot => Describe(box, driverVersion),
             Traffic => Describe(box.Traffic.After(LastSeen(parameters))),
-            HaltAll => Halt(box, connected()),
+            HaltAll => Describe(Halt(connected())),
             ClearFaults => Describe(Logged("Clear faults", connected().ClearFaultsAsync())),
             SetSetting => Set(box, connected(), parameters),
             RawCommand => Describe(Raw(box, connected(), parameters)),
@@ -70,15 +70,27 @@ internal static class Actions
         return why;
     }
 
-    /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way.</summary>
-    public static CommandResult Raw(SharedBox box, BoxSession session, string command) => 
-        (WhyNotACommand(command) ?? WhyRefusedAlone(command)) is { } why ? new(CommandOutcome.NotSent, "", 0, why) : InTurn(box, () => Send(box, session, command));
+    /// <summary>Sends one command if it is allowed, when no sequence of another program is on its way. A halt never waits.</summary>
+    public static CommandResult Raw(SharedBox box, BoxSession session, string command)
+    {
+        if ((WhyNotACommand(command) ?? WhyRefusedAlone(command)) is { } why) return new(CommandOutcome.NotSent, "", 0, why);
+        if (CommandInfo.HaltsAll(command)) return Halt(session);
+        int asked = session.Halts; // before it waits
+        return InTurn(box, () => Send(box, session, command, asked));
+    }
+
+    /// <summary>
+    /// Goes to the box at once. The session then sends no move any more that was asked for before, also not one that
+    /// waits for its turn here (decision 12 in #367, #514).
+    /// </summary>
+    private static CommandResult Halt(BoxSession session) => Logged("Halt all", session.HaltAllAsync());
 
     /// <param name="command">One that the driver does not refuse.</param>
+    /// <param name="asked"><see cref="BoxSession.Halts"/> when the program asked for it.</param>
     /// <param name="identification">See <see cref="BoxSession.Identification"/>.</param>
-    private static CommandResult Send(SharedBox box, BoxSession session, string command, int? identification = null)
+    private static CommandResult Send(SharedBox box, BoxSession session, string command, int asked, int? identification = null)
     {
-        Task<CommandResult> sending = session.ExecuteAsync(command, null, identification);
+        Task<CommandResult> sending = session.ExecuteAsync(command, null, identification, asked);
         if (!CommandInfo.IsQuestion(command)) return Logged("Raw command " + command, sending);
 
         // A program can ask the same every second, so only news goes to the log file.
@@ -107,6 +119,7 @@ internal static class Actions
                 return [Describe(new CommandResult(CommandOutcome.NotSent, "", 0, command + " " + why + " Nothing was sent."))];
         }
 
+        int asked = session.Halts; // before it waits
         return InTurn(box, () =>
         {
             var results = new List<CommandResult>();
@@ -116,7 +129,8 @@ internal static class Actions
             {
                 int? number = CommandInfo.Find(command)?.Number;
                 if (number != BeginLoad && !loadOpen) loadedInto = null;
-                CommandResult result = number == BeginLoad ? Begin(session, command, out loadedInto) : Send(box, session, command, loadedInto);
+                CommandResult result = number == BeginLoad ? Begin(session, command, out loadedInto) : Send(box, session, command, asked, loadedInto);
+                if (CommandInfo.HaltsAll(command)) asked++; // its own one does not count for the moves after it
                 results.Add(result);
                 loadOpen = number switch
                 {
@@ -170,8 +184,9 @@ internal static class Actions
     }
 
     /// <summary>
-    /// For what must win over everything that still waits (decision 12 in #367). It goes to the box at once, and if the
-    /// turn was not free, once more after all that came earlier. What comes later goes to the box after both.
+    /// For what must win over everything that still waits (decision 12 in #367), except a halt, see <see cref="Halt"/>. It
+    /// goes to the box at once, and if the turn was not free, once more after all that came earlier. What comes later goes
+    /// to the box after both.
     /// </summary>
     /// <returns>The second result, if there is one: only that command has the last word.</returns>
     private static CommandResult AtOnceAndLast(SharedBox box, string what, Func<Task<CommandResult>> send)
@@ -225,8 +240,6 @@ internal static class Actions
             new("message", result.Message),
         };
     }
-
-    private static JsonObject Halt(SharedBox box, BoxSession session) => Describe(AtOnceAndLast(box, "Halt all", session.HaltAllAsync));
 
     private static JsonObject ForceOff(SharedBox box, BoxSession session, string output)
     {

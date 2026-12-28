@@ -14,6 +14,15 @@ public sealed class SimulatorFactAttribute : FactAttribute
     }
 }
 
+/// <summary>As <see cref="SimulatorFactAttribute"/>, with parameters.</summary>
+public sealed class SimulatorTheoryAttribute : TheoryAttribute
+{
+    public SimulatorTheoryAttribute()
+    {
+        if (string.IsNullOrEmpty(Simulator.Program)) Skip = "UPBOX_SIM is not set to the simulator program";
+    }
+}
+
 /// <summary>A running simulator on a free port of this PC, killed at the end.</summary>
 public sealed class Simulator : IDisposable
 {
