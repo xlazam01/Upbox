@@ -14,19 +14,19 @@ namespace UpBox.Protocol;
 /// </summary>
 public sealed class DriverSession : IBoxSession
 {
-    internal sealed record Timing(int PollMs = 500, int RetryMs = 1000);
+    internal sealed record Timing(int PollMs = 500, int RetryMs = 1000, int HaltMs = 5000);
 
     /// <summary>What the driver adds to the last result of a sequence when it could not close the load (its README).</summary>
     private const string StillOpen = " The load of the Rig Profile may still be open: send :56#.";
 
     /// <param name="after">The last halt that was asked for before this move, which must not stop it.</param>
-    /// <param name="halts">Those that the driver had counted when this move was asked for, as far as this session knew.</param>
-    private sealed class Move(Task? after, long? halts)
+    /// <param name="others">See <see cref="DriverSession.others"/>, when this move was asked for.</param>
+    private sealed class Move(Task? after, long? others)
     {
-        public readonly long? Halts = halts;
+        public readonly long? Others = others;
         public readonly Task? After = after;
         public readonly TaskCompletionSource<CommandResult> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource<CommandResult?>? Halt; // for the halts that came while it was on its way
+        public TaskCompletionSource<CommandResult?>? Halt; // with a driver that does not count: for the halts that came while it was on its way
     }
 
     private readonly Func<IDriverDevice> open;
@@ -42,9 +42,15 @@ public sealed class DriverSession : IBoxSession
     private Move? moving; // on its way
     private TaskCompletionSource<CommandResult>? nextHalt;
     private Task? lastHalt;
+    private Task? unfinished; // the result of the last halt
     private bool isHalting;
-    private long? halts; // that the driver has counted, from all programs; null for a driver that does not
-    private long ownHalts; // the same after the last halt of this session
+
+    // The driver counts the halts of all programs, and sends a move only if it is told their number. Another program can
+    // halt before a halt of this session that still waits, so its halts are kept apart. Here are at most as many as there
+    // were: one too few only drops a move, one too many would let it pass a halt.
+    private long? others; // null for a driver that does not count
+    private long started, counted; // own ones: given to the driver, and certainly in its number
+    private int countings; // goes up when all three start anew
 
     private volatile bool wanted, stop;
     private volatile Poll[] polls = [Polls.Status, Polls.Housekeeping, Polls.PowerOutputs];
@@ -197,7 +203,12 @@ public sealed class DriverSession : IBoxSession
     private Task<CommandResult> MoveAsync(string command)
     {
         Move move;
-        lock (gate) moves.Add(move = new(lastHalt, halts));
+        lock (gate)
+        {
+            if (!CanSend) return Task.FromResult(NotConnected());
+            moves.Add(move = new(lastHalt, others));
+        }
+
         Enqueue(() => Send(command, move));
         return move.Result.Task;
     }
@@ -211,8 +222,8 @@ public sealed class DriverSession : IBoxSession
             if (!moves.Remove(move)) return; // a halt or a lost connection has ended it
             moving = move;
 
-            // Another program can have halted since, and only the driver knows. The halts of this session came before the move.
-            if (move.Halts is { } known) parameters += "\n" + Math.Max(known, ownHalts).ToString(CultureInfo.InvariantCulture);
+            // Another program can have halted since, and only the driver knows. All own halts came before the move.
+            if (move.Others is { } known) parameters += "\n" + (known + counted).ToString(CultureInfo.InvariantCulture);
         }
 
         CommandResult result = Call("UpBox:Raw", parameters, [command], ResultOf, r => r);
@@ -221,7 +232,7 @@ public sealed class DriverSession : IBoxSession
         move.Result.SetResult(result);
 
         // A driver that does not count the halts can have got the halt before this move. Later moves wait for the second one.
-        halt?.SetResult(move.Halts != null || result.Outcome is CommandOutcome.NotSent or CommandOutcome.Refused ? null : Halt());
+        halt?.SetResult(result.Outcome is CommandOutcome.NotSent or CommandOutcome.Refused ? null : Halt());
     }
 
     /// <summary>One call of the driver at a time. Halts that come meanwhile share the next one.</summary>
@@ -229,11 +240,13 @@ public sealed class DriverSession : IBoxSession
     {
         lock (gate)
         {
+            if (!CanSend) return Task.FromResult(NotConnected());
             EndMoves(BoxSession.Stopped);
-            Task<CommandResult?>? again = moving == null ? null : (moving.Halt ??= new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
+            Task<CommandResult?>? again = moving is not { Others: null } ? null : (moving.Halt ??= new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
             nextHalt ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
             lastHalt = nextHalt.Task;
             Task<CommandResult> result = WithSecond(nextHalt.Task, again);
+            unfinished = result;
             if (!isHalting)
             {
                 isHalting = true;
@@ -264,15 +277,49 @@ public sealed class DriverSession : IBoxSession
         }
     }
 
-    private CommandResult Halt() => Call("UpBox:HaltAll", "", [], json =>
+    private CommandResult Halt()
     {
-        if (HaltsOf(json) is { } count)
+        int counting;
+        lock (gate) (counting, started) = (countings, started + 1);
+        return Call("UpBox:HaltAll", "", [], json =>
         {
-            lock (gate) (ownHalts, halts) = (count, Math.Max(halts ?? 0, count));
-        }
+            CommandResult result = ResultOf(json);
+            if (HaltsOf(json) is not { } count) return result;
+            lock (gate)
+            {
+                if (counting == countings) counted++;
+                Learn(count);
+            }
 
-        return ResultOf(json);
-    }, r => r);
+            return result;
+        }, failed =>
+        {
+            lock (gate)
+            {
+                if (others != null) CountAnew(0); // nobody knows whether the driver has counted it
+            }
+
+            return failed;
+        }, isHalt: true);
+    }
+
+    /// <summary>Under the gate.</summary>
+    /// <param name="count">What the driver has said. It can be older than the last halts.</param>
+    private void Learn(long count) => others = Math.Max(others ?? 0, count - started);
+
+    /// <summary>Under the gate.</summary>
+    private void CountAnew(long? from) => (others, started, counted, countings) = (from, 0, 0, countings + 1);
+
+    /// <summary>
+    /// Before the box is let go of: a halt that was asked for still goes out. It takes long only if the box or the driver
+    /// does not answer.
+    /// </summary>
+    private void FinishHalts()
+    {
+        Task? last;
+        lock (gate) (last, unfinished) = (unfinished, null);
+        last?.Wait(timing.HaltMs);
+    }
 
     /// <param name="second">After a move that was on its way. Its result is null if that move did not start.</param>
     private static async Task<CommandResult> WithSecond(Task<CommandResult> first, Task<CommandResult?>? second)
@@ -294,6 +341,11 @@ public sealed class DriverSession : IBoxSession
         moves.Clear();
     }
 
+    private bool CanSend => wanted && !stop && snapshot.IsConnected;
+
+    private CommandResult NotConnected() =>
+        new(CommandOutcome.NotSent, "", 0, snapshot.Problem ?? "The box is not connected.") { IsConnectionLost = true };
+
     private void SendAll()
     {
         foreach (Action command in commands.GetConsumingEnumerable()) command();
@@ -305,11 +357,11 @@ public sealed class DriverSession : IBoxSession
     /// </summary>
     /// <param name="lines">The commands that it sends.</param>
     /// <param name="failed">Makes the result of a call that the driver did not answer.</param>
-    private T Call<T>(string action, string parameters, string[] lines, Func<object, T> read, Func<CommandResult, T> failed)
+    /// <param name="isHalt">It was asked for before the end of the session, and is still sent.</param>
+    private T Call<T>(string action, string parameters, string[] lines, Func<object, T> read, Func<CommandResult, T> failed, bool isHalt = false)
     {
         IDriverDevice? through = device;
-        if (!wanted || stop || through == null || !snapshot.IsConnected)
-            return failed(new(CommandOutcome.NotSent, "", 0, snapshot.Problem ?? "The box is not connected.") { IsConnectionLost = true });
+        if (through == null || !(isHalt ? snapshot.IsConnected : CanSend)) return failed(NotConnected());
 
         string[] changes = [.. lines.Where(CommandInfo.ChangesSettings)];
         if (changes.Length > 0) lock (talking) mine.AddRange(changes); // a halt must not wait for the watcher
@@ -396,6 +448,8 @@ public sealed class DriverSession : IBoxSession
         {
             if (!wanted)
             {
+                FinishHalts();
+                if (wanted) continue;
                 LetGo(null);
                 wake.WaitOne();
                 continue;
@@ -407,6 +461,7 @@ public sealed class DriverSession : IBoxSession
             if (wanted) wake.WaitOne(isFine ? timing.PollMs : timing.RetryMs);
         }
 
+        FinishHalts();
         LetGo(null);
     }
 
@@ -477,7 +532,7 @@ public sealed class DriverSession : IBoxSession
 
         ReadLog(isBefore: false);
         BoxSnapshot now = Understand(() => SnapshotOf(state));
-        if (now.IsConnected && Understand(() => HaltsOf(state)) is { } count) lock (gate) halts = Math.Max(halts ?? 0, count); // it can be older than the last halt
+        if (now.IsConnected && Understand(() => HaltsOf(state)) is { } count) lock (gate) Learn(count);
         if (now.Connection == ConnectionState.Disconnected) End(now.Problem ?? "The UpBox ASCOM Driver has disconnected the box.");
         else if (now.IsConnected && serial != null && !string.Equals(serial, now.Identity!.Serial, StringComparison.OrdinalIgnoreCase))
             End("The UpBox ASCOM Driver uses the UpBox " + now.Identity.Serial + ". To use another one, disconnect all programs and choose it in the setup of an UpBox device.");
@@ -547,7 +602,7 @@ public sealed class DriverSession : IBoxSession
             lock (gate)
             {
                 EndMoves(BoxSession.Outdated with { IsConnectionLost = true }); // none may come after the reconnection
-                (halts, ownHalts) = (null, 0); // the next driver counts anew
+                CountAnew(null); // as the next driver does
             }
         }
 

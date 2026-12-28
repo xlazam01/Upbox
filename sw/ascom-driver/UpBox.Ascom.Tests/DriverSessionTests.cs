@@ -243,8 +243,10 @@ public sealed class DriverSessionTests : IDisposable
             if (await Task.WhenAny(move, Task.Delay(HoldMs)) != move) shared.Turn.Release();
             AssertStopped(await move); // at once
         }
-        Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
+        Task ended = await Task.WhenAny(halt, Task.Delay(HoldMs)); // it does not wait for the turn either
+        Assert.Equal([":30#"], Changes(fake.Sent));
         shared.Turn.Release();
+        Assert.Same(halt, ended);
 
         AssertStopped(await move);
         Assert.True((await halt).IsDone);
@@ -313,6 +315,7 @@ public sealed class DriverSessionTests : IDisposable
         Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
         await Task.Delay(100);
         if (isOld) Assert.False(halt.IsCompleted); // the move can still come
+        else Assert.True((await halt).IsDone);
         release.Set();
 
         if (isOld) Assert.True((await move).IsDone);
@@ -461,6 +464,9 @@ public sealed class DriverSessionTests : IDisposable
         AssertStopped(await move, "connection to the box was lost after");
         CommandResult halt = await session.ExecuteAsync(":30#");
         Assert.Equal((CommandOutcome.NotSent, true), (halt.Outcome, halt.IsConnectionLost));
+        Task<CommandResult> meanwhile = session.ExecuteAsync(Move);
+        Assert.True(meanwhile.IsCompleted); // it must not wait for the reconnection
+        Assert.Equal((CommandOutcome.NotSent, true), ((await meanwhile).Outcome, (await meanwhile).IsConnectionLost));
 
         fake.OpenError = null;
         isDriverGone = false;
@@ -469,6 +475,79 @@ public sealed class DriverSessionTests : IDisposable
         await on;
         await Task.Delay(200);
         Assert.DoesNotContain(Changes(fake.Sent), c => c is Move or ":30#");
+    }
+
+    /// <summary>Nobody knows then whether the driver has counted it. That must not stop later moves for good.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_halt_that_failed_on_the_way_moves_still_go(bool hasArrived)
+    {
+        fake.Answers[Move] = fake.Answers[Jog] = "OK";
+        DriverSession session = Session();
+        ISwitchV3 nina = Nina();
+        Assert.True((await session.ExecuteAsync(":30#")).IsDone);
+        onAction = (name, _) =>
+        {
+            if (name != "UpBox:HaltAll") return;
+            onAction = (_, _) => { };
+            if (hasArrived) nina.Action("UpBox:HaltAll", "");
+            throw new DriverCallException("The call broke.", DriverFailure.Lost);
+        };
+        Assert.Equal(CommandOutcome.Unknown, (await session.ExecuteAsync(":30#")).Outcome);
+        Assert.True((await session.ExecuteAsync(Move)).IsDone);
+        Assert.True((await session.ExecuteAsync(":30#")).IsDone);
+        Assert.True((await session.ExecuteAsync(Jog)).IsDone);
+    }
+
+    /// <summary>With an old driver this is also the second one, after the move that was on its way.</summary>
+    [Fact]
+    public async Task With_an_old_driver_the_second_halt_is_sent_before_the_box_is_let_go_of()
+    {
+        isOldDriver = true;
+        fake.Answers[Move] = "OK";
+        using ManualResetEventSlim arrived = new(), release = new();
+        onAction = (_, parameters) =>
+        {
+            if (parameters != Move) return;
+            arrived.Set();
+            release.Wait(HoldMs);
+        };
+        DriverSession session = Session();
+        Nina();
+        Task<CommandResult> move = session.ExecuteAsync(Move);
+        arrived.Wait();
+        Task<CommandResult> halt = session.ExecuteAsync(":30#");
+        Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
+        session.Disconnect();
+        await Task.Delay(100);
+        release.Set();
+        Assert.True((await move).IsDone);
+        Assert.True((await halt).IsDone);
+        Assert.Equal([":30#", Move, ":30#"], Changes(fake.Sent));
+    }
+
+    /// <summary>The app waits at most 6 s for this when it is closed.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_halt_that_gets_no_answer_does_not_hold_up_the_end_for_long(bool driverHangs)
+    {
+        using var release = new ManualResetEventSlim();
+        DriverSession session = Session();
+        fake.Answers[":30#"] = null;
+        if (driverHangs) onAction = (name, _) =>
+        {
+            if (name == "UpBox:HaltAll") release.Wait(HoldMs);
+        };
+        Task<CommandResult>[] halts = [session.ExecuteAsync(":30#"), session.ExecuteAsync(":30#")];
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        session.Disconnect();
+        session.Dispose();
+        long took = watch.ElapsedMilliseconds;
+        release.Set();
+        Assert.InRange(took, driverHangs ? 4900 : 0, 9000); // 7 s, and some time for a busy PC
+        Assert.All(await Task.WhenAll(halts), h => Assert.False(h.IsDone));
     }
 
     [Fact]

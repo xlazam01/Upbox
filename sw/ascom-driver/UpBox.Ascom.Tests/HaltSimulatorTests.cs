@@ -59,7 +59,8 @@ public sealed class HaltSimulatorTests
         }
     }
 
-    private sealed class InProcess(Switch device) : IDriverDevice
+    /// <param name="before">Called with the name of each action.</param>
+    internal sealed class InProcess(Switch device, Action<string>? before = null) : IDriverDevice
     {
         public bool Connecting => device.Connecting;
 
@@ -69,6 +70,7 @@ public sealed class HaltSimulatorTests
 
         public string Action(string name, string parameters)
         {
+            before?.Invoke(name);
             try { return device.Action(name, parameters); }
             catch (Exception e) { throw DriverCallException.Of(e); }
         }

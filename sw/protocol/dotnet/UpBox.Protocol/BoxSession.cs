@@ -701,12 +701,17 @@ public sealed class BoxSession : IBoxSession
         return reply;
     }
 
+    private static bool IsIdentity(string answer) => answer.StartsWith("UPBOX,", StringComparison.Ordinal);
+
     /// <summary>It also sends a halt that waits, so the channel can be out of step again afterwards.</summary>
     private void IdentifyAgain()
     {
         Reply answer;
-        while (!(answer = Exchange(channel!, ":32#", timing.CommandMs, TrafficSource.Connection, text => text.StartsWith("UPBOX,", StringComparison.Ordinal))).IsAnswer)
+        int missing = 0; // identities that can still come
+        bool hasHalted = false;
+        while (!(answer = Exchange(channel!, ":32#", timing.CommandMs, TrafficSource.Connection, IsIdentity)).IsAnswer)
         {
+            missing++;
             CountFailure();
             Job? waiting;
             lock (gate)
@@ -715,7 +720,17 @@ public sealed class BoxSession : IBoxSession
                 if (waiting != null) waiting.IsDue = false;
             }
 
-            if (waiting != null) HaltOutOfStep(waiting);
+            if (waiting == null) continue;
+            HaltOutOfStep(waiting);
+            hasHalted = true;
+        }
+
+        // The identity can be a late one. Then the answer to the halt comes after it, and would be taken for that to the next command.
+        while (hasHalted && missing-- > 0)
+        {
+            if (channel!.Read(timing.CommandMs, IsIdentity).IsAnswer) continue;
+            channel.OutOfStep = false; // nothing comes any more
+            break;
         }
 
         failures = 0;

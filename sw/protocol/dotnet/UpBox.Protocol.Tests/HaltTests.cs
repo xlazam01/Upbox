@@ -273,6 +273,47 @@ public sealed class HaltTests : IDisposable
         Assert.Equal([On, ":32#", Halt, ":32#", Halt], box.Sent.Skip(before));
     }
 
+    /// <summary>
+    /// The box answers late, but all and in order: the first identity when it is asked for the second time, and only then
+    /// the OK to the halt between the two. That OK must not be taken for the answer to the next command.
+    /// </summary>
+    [Fact]
+    public async Task A_late_OK_of_a_halt_between_two_identifications_is_not_the_answer_to_the_next_command()
+    {
+        using var quiet = new BoxSession(null, null, () => [Port], box.Open, new(CommandMs: 300, RetryMs: 50));
+        session.Disconnect();
+        Waiting.Until(() => session.Snapshot.Connection == ConnectionState.Disconnected);
+        quiet.Connect();
+        Waiting.Until(() => quiet.Snapshot.IsConnected);
+        int identifications = 0;
+        box.Answers[On] = box.Answers[":32#"] = null;
+        box.Answers[OtherOn] = "ERR,19";
+        box.OnCommand = c =>
+        {
+            if (c == Halt && identifications == 1) box.Answers[Halt] = "OK"; // of the first command
+            if (c != ":32#") return;
+            if (++identifications == 1)
+            {
+                arrived.Set();
+                release.Wait(Waiting.LimitMs);
+            }
+            else if (identifications == 2)
+            {
+                box.Late(box.Identity + "#");
+                box.Late("OK#", 100);
+                box.Late(box.Identity + "#", 101);
+            }
+            else box.Answers.TryRemove(":32#", out _);
+        };
+        Task<CommandResult> missed = quiet.ExecuteAsync(On), refused = quiet.ExecuteAsync(OtherOn);
+        arrived.Wait();
+        Task<CommandResult> halt = quiet.ExecuteAsync(Halt);
+        release.Set();
+        Assert.Equal((CommandOutcome.Refused, 19), ((await refused).Outcome, (await refused).ErrorCode));
+        Assert.True((await halt).IsDone);
+        Assert.Equal(CommandOutcome.Unknown, (await missed).Outcome);
+    }
+
     /// <summary>It went to the box, so nobody may say that it was not sent.</summary>
     [Fact]
     public async Task A_halt_that_is_lost_during_an_identification_has_an_unknown_result()
