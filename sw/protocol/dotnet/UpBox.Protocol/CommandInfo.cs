@@ -34,7 +34,8 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
 
     /// <param name="Tag">Null for an answer that starts with its first field.</param>
     /// <param name="Repeated">The fields of each channel, as often as the first field says.</param>
-    private sealed record Layout(string? Tag, Field[] Fields, string? Channel = null, Field[]? Repeated = null);
+    /// <param name="Appended">More fields of each channel, which follow the last channel because they were added later.</param>
+    private sealed record Layout(string? Tag, Field[] Fields, string? Channel = null, Field[]? Repeated = null, Field[]? Appended = null);
 
     private const int GetSetting = 51;
     private const int KeyAtFault = 58;
@@ -93,7 +94,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         [65] = new("D", [Amount("Number of Dew Channels")], "Dew Channel",
         [
             Choice("state", OutputStates), Choice("mode", "off", "manual", "automatic"), Amount("duty", "%"), Amount("current", "mA"), Tenths("Dew Probe", "°C"),
-        ]),
+        ], [Amount("manual level", "%")]),
         [70] = new("M",
         [
             Choice("State", "not available", "idle", "moving", "homing", "halting"), Amount("Position", "steps"),
@@ -242,11 +243,14 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
 
         if (layout.Repeated != null && values.Length > tag && Whole(values[tag]) is { } count)
         {
-            for (int channel = 1; channel <= count && next < values.Length; channel++)
+            foreach (Field[] fields in new[] { layout.Repeated, layout.Appended ?? [] })
             {
-                foreach (Field field in layout.Repeated)
+                for (int channel = 1; channel <= count && next < values.Length && fields.Length > 0; channel++)
                 {
-                    if (next < values.Length) Take(field, layout.Channel + " " + channel + ", ");
+                    foreach (Field field in fields)
+                    {
+                        if (next < values.Length) Take(field, layout.Channel + " " + channel + ", ");
+                    }
                 }
             }
         }

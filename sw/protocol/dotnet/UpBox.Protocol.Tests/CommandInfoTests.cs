@@ -38,6 +38,7 @@ public class CommandInfoTests
         { ":60#", "P,2,1,2310,4,", ["Number of Power Outputs=2", "Power Output 1, state=on", "Power Output 1, current=2310 mA", "Power Output 2, state=not available, no 12 V", "Power Output 2, current=not available"] },
         { ":63#", "I,1,13050,4120,", ["State=on", "Voltage=13050 mV", "Current=4120 mA", "Current at the last overcurrent=none"] },
         { ":65#", "D,1,1,2,46,620,64", ["Number of Dew Channels=1", "Dew Channel 1, state=on", "Dew Channel 1, mode=automatic", "Dew Channel 1, duty=46 %", "Dew Channel 1, current=620 mA", "Dew Channel 1, Dew Probe=6.4 °C"] },
+        { ":65#", "D,2,1,1,30,580,,0,0,0,,,80,0", ["Number of Dew Channels=2", "Dew Channel 1, state=on", "Dew Channel 1, mode=manual", "Dew Channel 1, duty=30 %", "Dew Channel 1, current=580 mA", "Dew Channel 1, Dew Probe=not available", "Dew Channel 2, state=off", "Dew Channel 2, mode=off", "Dew Channel 2, duty=0 %", "Dew Channel 2, current=not available", "Dew Channel 2, Dew Probe=not available", "Dew Channel 1, manual level=80 %", "Dew Channel 2, manual level=0 %"] },
         { ":70,1#", "M,2,-14250,300,5", ["State=moving", "Position=-14250 steps", "Target=300 steps", "Flags=position not trusted; coils powered"] },
         { ":70,1#", "M,1,14250,,0", ["State=idle", "Position=14250 steps", "Target=none", "Flags=none"] },
         { ":80#", "C,3,2048,155,150,2,90,310", ["Cover=open", "Servo angle=2048", "Light, set=15.5 mA", "Light, actual=15.0 mA", "Light, state=dimmer than set", "Servo current=90 mA", "Servo temperature=31.0 °C"] },
@@ -112,6 +113,25 @@ public class CommandInfoTests
         Assert.Equal([new("Answer", "X,1,2")], CommandInfo.Decode(":99#", "X,1,2"));
         Assert.Equal([new("State", "idle")], CommandInfo.Decode(":33#", "S,1"));
         Assert.Equal(1 + 2, CommandInfo.Decode(":60#", "P,2000000000,1,5").Count);
+    }
+
+    /// <summary>The manual levels follow the last channel (#345). Older firmware does not send them, newer may add more.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)] // with an Extension Module
+    public void The_manual_levels_of_the_Dew_Channels_are_named_when_they_are_there(int count)
+    {
+        string old = "D," + count + string.Concat(Enumerable.Repeat(",1,1,30,580,64", count));
+        string levels = string.Concat(Enumerable.Range(1, count).Select(n => "," + (80 + n)));
+        DecodedField[] before = [.. CommandInfo.Decode(":65#", old)];
+        Assert.Equal(1 + 5 * count, before.Length);
+        Assert.DoesNotContain(before, f => f.Name.Contains("manual level") || f.Name.StartsWith("Field ", StringComparison.Ordinal));
+
+        DecodedField[] named = [.. Enumerable.Range(1, count).Select(n => new DecodedField("Dew Channel " + n + ", manual level", 80 + n + " %"))];
+        Assert.Equal(before.Concat(named), CommandInfo.Decode(":65#", old + levels));
+        Assert.Equal(before.Concat(named).Append(new("Field " + (2 + 6 * count), "7")), CommandInfo.Decode(":65#", old + levels + ",7"));
+        Assert.Equal(before.Append(named[0]), CommandInfo.Decode(":65#", old + ",81")); // cut short
     }
 
     [Theory]
