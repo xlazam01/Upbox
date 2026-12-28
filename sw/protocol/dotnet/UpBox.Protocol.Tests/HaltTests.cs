@@ -286,11 +286,11 @@ public sealed class HaltTests : IDisposable
         quiet.Connect();
         Waiting.Until(() => quiet.Snapshot.IsConnected);
         int identifications = 0;
-        box.Answers[On] = box.Answers[":32#"] = null;
-        box.Answers[OtherOn] = "ERR,19";
+        foreach (string c in new[] { On, OtherOn, Halt, ":32#" }) box.Answers[c] = null; // all answers come from here
         box.OnCommand = c =>
         {
-            if (c == Halt && identifications == 1) box.Answers[Halt] = "OK"; // of the first command
+            if (c == Halt) box.Late("OK#", identifications == 1 ? 0 : 150); // at first that of the first command
+            if (c == OtherOn) box.Late("ERR,19#", 150);
             if (c != ":32#") return;
             if (++identifications == 1)
             {

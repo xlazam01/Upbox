@@ -545,7 +545,9 @@ public sealed class DriverSessionTests : IDisposable
         session.Disconnect();
         session.Dispose();
         long took = watch.ElapsedMilliseconds;
+        ConnectionState at = session.Snapshot.Connection;
         release.Set();
+        Assert.Equal(ConnectionState.Disconnected, at); // it has let go of the driver by then
         Assert.InRange(took, driverHangs ? 4900 : 0, 9000); // 7 s, and some time for a busy PC
         Assert.All(await Task.WhenAll(halts), h => Assert.False(h.IsDone));
     }
