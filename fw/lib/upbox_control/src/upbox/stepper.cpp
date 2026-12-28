@@ -20,17 +20,9 @@ inline __attribute__((always_inline)) void Stepper::arm_next() {
   const std::uint32_t part = wait_ <= kLongest ? wait_ : kPart;
   wait_ -= part;
   edge_ = wait_ == 0;
-  at_ = static_cast<std::uint16_t>(at_ + part);
-  port_.lock();
-  const std::uint16_t now = port_.now();
-  // More than a part ahead means that it has passed, by up to 3 ms.
-  const auto ahead = static_cast<std::uint16_t>(at_ - now);
-  if (ahead < kAhead || ahead > kLongest) {
-    at_ = static_cast<std::uint16_t>(now + kAhead);
-    if (edge_) late_ = late_ + 1;
-  }
-  port_.arm(at_, edge_);
-  port_.unlock();
+  const auto at = static_cast<std::uint16_t>(at_ + part);
+  at_ = port_.arm(at, edge_);
+  if (at_ != at && edge_) late_ = late_ + 1;
 }
 
 void Stepper::on_timer() {
@@ -64,12 +56,11 @@ void Stepper::begin_pulses() {
   port_.open(channel_, negative_ != (settings_.value(kKeys[channel_ - 1].reverse) != 0));
   port_.lock();
   if (!lost_ && drivers_.enabled()) {
-    at_ = static_cast<std::uint16_t>(port_.now() + kAhead);
     wait_ = 0;
     edge_ = true;
     running_ = true;
     phase_ = Phase::kPulses;
-    port_.arm(at_, true);
+    at_ = port_.arm(0, true);  // the counter began at 0, so at once
   } else {
     port_.close();
   }

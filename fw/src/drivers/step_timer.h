@@ -10,13 +10,17 @@ namespace upbox {
 class StepTimer final : public StepPort {
  public:
   void open(int channel, bool negative) override;
-  std::uint16_t now() const override { return static_cast<std::uint16_t>(timer_->CNT); }
-  void arm(std::uint16_t at, bool edge) override {
+  std::uint16_t arm(std::uint16_t at, bool edge) override {
     TIM_TypeDef* const timer = timer_;
     timer->CCMR1 = low_;
+    const std::uint32_t locked = __get_PRIMASK();  // begin of a move: already
+    __disable_irq();
+    at = reachable(at, static_cast<std::uint16_t>(timer->CNT));
     *compare_ = at;
     timer->SR = 0;  // of its flags only this one is used
     if (edge) timer->CCMR1 = high_on_match_;
+    __set_PRIMASK(locked);
+    return at;
   }
   bool take() override {
     if ((timer_->SR & flag_) == 0) return false;

@@ -18,10 +18,10 @@ class StepPort {
  public:
   // The counter of this channel starts, 16 bits at kStepTicksHz. STEP is low. `negative`: the level of DIR.
   virtual void open(int channel, bool negative) = 0;
-  // All of the open channel. The counter now:
-  virtual std::uint16_t now() const = 0;
-  // Ends the pulse before. When the counter gets to `at`, the interrupt comes, and with it a rising edge on STEP if `edge`.
-  virtual void arm(std::uint16_t at, bool edge) = 0;
+  // All of the open channel. Ends the pulse before. When the counter gets to `at`, the interrupt comes, and with it a rising
+  // edge on STEP if `edge`. Too late for `at`: as soon as possible. Returns when. One call, because each costs the
+  // interrupt 0.2 us.
+  virtual std::uint16_t arm(std::uint16_t at, bool edge) = 0;
   // In the interrupt: true once for each arm().
   virtual bool take() = 0;
   // No edge comes after this, and STEP is low. True if the counter got to `at` and take() did not see it.
@@ -31,7 +31,16 @@ class StepPort {
   virtual void unlock() = 0;
 
  protected:
+  // A longer wait goes in parts, so more than this ahead means that it has passed, by up to 3 ms.
+  static constexpr std::uint16_t kLongest = 40000;
+  static constexpr std::uint16_t kAhead = 16;  // 2 us from reading the counter until the edge is armed
+  // For arm(), with all interrupts locked from reading `now` on.
+  static std::uint16_t reachable(std::uint16_t at, std::uint16_t now) {
+    const auto ahead = static_cast<std::uint16_t>(at - now);
+    return ahead < kAhead || ahead > kLongest ? static_cast<std::uint16_t>(now + kAhead) : at;
+  }
   ~StepPort() = default;
+  friend class Stepper;
 };
 
 class Stepper final : public Motion, public StepStop {
@@ -88,8 +97,7 @@ class Stepper final : public Motion, public StepStop {
   static constexpr std::uint32_t kSettleMs = 20;    // from the current to the first step: the rotor swings (assumed)
   static constexpr std::uint32_t kStandMs = 50;     // the run current after the last step, for the same reason
   // The counter has 16 bits, so a longer wait goes in parts. The last one is never short.
-  static constexpr std::uint32_t kLongest = 40000, kPart = 32768;
-  static constexpr std::uint16_t kAhead = 16;       // 2 us from reading the counter until an edge is armed
+  static constexpr std::uint32_t kLongest = StepPort::kLongest, kPart = 32768;
 
   void arm_next();
   void begin_pulses();

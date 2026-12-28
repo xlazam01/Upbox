@@ -30,13 +30,15 @@ class StepTimer : public upbox::StepPort {
     first_ = true;
     zero_ = time_;
   }
-  std::uint16_t now() const override { return static_cast<std::uint16_t>(time_ - zero_); }
-  void arm(std::uint16_t at, bool edge) override {
+  std::uint16_t now() const { return static_cast<std::uint16_t>(time_ - zero_); }
+  std::uint16_t arm(std::uint16_t at, bool edge) override {
+    at = reachable(at, now());
     high_ = flag_ = false;
     armed_ = true;
     edge_ = edge;
     const auto ahead = static_cast<std::uint16_t>(at - now());
     match_ = time_ + (ahead == 0 ? 65536 : ahead);  // the counter is there already, so a whole turn
+    return at;
   }
   bool take() override {
     const bool flag = flag_;
