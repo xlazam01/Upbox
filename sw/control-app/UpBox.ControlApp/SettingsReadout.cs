@@ -31,6 +31,7 @@ public sealed partial class SettingsReadout : ObservableObject
     private static readonly TimeSpan DoubtShowsAfter = TimeSpan.FromSeconds(3); // the status comes once a second
 
     private readonly BoxConnection connection;
+    private readonly Dispatcher ui = Dispatcher.UIThread; // of the thread that made this, also for a late answer on another thread
     private readonly Dictionary<string, string> values = [], refused = []; // by key; the reasons
     private readonly HashSet<string> current = []; // answered since all or this one may have changed
     private readonly HashSet<string> old = []; // from before a loss or a restart
@@ -426,7 +427,7 @@ public sealed partial class SettingsReadout : ObservableObject
     private async Task ListAsync()
     {
         (IBoxSession from, BoxIdentity? of) = (session!, box);
-        Answer<IReadOnlyList<SettingInfo>> answer = await from.Settings.ListAsync((setting, count) => Dispatcher.UIThread.InvokeAsync(() => AskListedAsync(from, setting.Key, count)));
+        Answer<IReadOnlyList<SettingInfo>> answer = await from.Settings.ListAsync((setting, count) => ui.InvokeAsync(() => AskListedAsync(from, setting.Key, count)));
         if (!Look() || session != from || box != of) return;
         if (answer.Value != null)
         {
