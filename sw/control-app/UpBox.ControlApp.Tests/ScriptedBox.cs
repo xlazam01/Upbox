@@ -31,6 +31,12 @@ public sealed class ScriptedBox : IDisposable
     /// <summary>True for a command that gets no answer.</summary>
     public volatile Func<string, bool> Swallows = _ => false;
 
+    /// <summary>
+    /// So many ms go by before the answer to this command. It is the one from before that time, and all commands after it
+    /// wait too, as in a box that is busy. The app waits 1 s for most answers.
+    /// </summary>
+    public volatile Func<string, int> Delays = _ => 0;
+
     /// <summary>True for a command that is refused because the box has restarted.</summary>
     public volatile Func<string, bool> Forgets = _ => false;
 
@@ -39,7 +45,7 @@ public sealed class ScriptedBox : IDisposable
 
     public string[] Received => [.. received];
 
-    /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>.</summary>
+    /// <summary>Answers without their <c>#</c>. A missing one is <c>ERR,10</c>. A setting that is set with <c>OK</c> keeps its value.</summary>
     public ConcurrentDictionary<string, string> Answers { get; } = new()
     {
         [":25#"] = "OK", [":32#"] = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,0", [":33#"] = "S,1,0,1,0", [":51,box.name#"] = "Garden rig",
@@ -73,7 +79,16 @@ public sealed class ScriptedBox : IDisposable
             command.Clear();
             received.Enqueue(text);
             if (HangsUp(text)) return;
-            if (!Silent && !Swallows(text)) stream.Write(Encoding.ASCII.GetBytes((Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#"));
+            if (text.StartsWith(":52,", StringComparison.Ordinal) && !Forgets(text) && Answers.GetValueOrDefault(text) == "OK")
+            {
+                string[] parts = text.TrimEnd('#').Split(',', 3);
+                Answers[":51," + parts[1] + "#"] = parts[2];
+            }
+
+            if (Silent || Swallows(text)) continue;
+            string answer = (Forgets(text) ? "ERR,16" : Answers.GetValueOrDefault(text, "ERR,10")) + "#";
+            if (Delays(text) is > 0 and var delay) Thread.Sleep(delay);
+            stream.Write(Encoding.ASCII.GetBytes(answer));
         }
     }
 }

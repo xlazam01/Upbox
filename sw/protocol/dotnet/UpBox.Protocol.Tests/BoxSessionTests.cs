@@ -320,6 +320,40 @@ public sealed class BoxSessionTests : IDisposable
         Assert.Equal("FW0.2.0", session!.Snapshot.Identity!.Firmware);
     }
 
+    /// <summary>Everything in the snapshot is as before, but what a program knows of the box can be wrong now.</summary>
+    [Fact]
+    public void A_restart_is_told_even_if_the_box_looks_the_same()
+    {
+        var identities = new System.Collections.Concurrent.ConcurrentQueue<BoxIdentity?>();
+        Start(changed: s => identities.Enqueue(s.Identity));
+        Until(s => s.IsConnected);
+        BoxIdentity before = session!.Snapshot.Identity!;
+        box.Restart();
+        Waiting.Until(() => identities.LastOrDefault() is { } last && !ReferenceEquals(last, before));
+        Assert.Equal(before, identities.Last());
+        int count = identities.Count, polls = Count(":33#");
+        Until(_ => Count(":33#") > polls + 2);
+        Assert.Equal(count, identities.Count); // and once only
+    }
+
+    /// <summary>Each missed answer leads to an identification. The silent poll waits for its time, the others are due at once.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("WHAT,1,2")]
+    public async Task A_poll_that_is_never_answered_does_not_hold_up_the_commands(string? answer)
+    {
+        box.Answers[":88#"] = answer;
+        box.Answers[Switch] = "OK";
+        session = new BoxSession(null, null, () => Volatile.Read(ref ports), box.Open, Fast with { PollMs = 600_000 });
+        session.Add(Status);
+        session.Add(new Poll<Text>(":88#", a => a.StartsWith("A,", StringComparison.Ordinal) ? new Text(a) : null));
+        session.Connect();
+        Until(s => s.IsConnected);
+        for (int i = 0; i < 5; i++) Assert.True((await session.ExecuteAsync(Switch)).IsDone);
+        Waiting.Until(() => Count(":33#") == 6); // once at the start, and after each command, to see what it did
+        Assert.Equal((2, 1), (Count(":32#"), Count(":88#")));
+    }
+
     [Fact]
     public void Another_serial_in_mid_session_ends_the_session()
     {

@@ -34,19 +34,32 @@ public sealed class ManualLevel
     /// <summary>A command is on its way, so the next readings can show another level.</summary>
     public void Interrupt() => zeroSince = null;
 
+    /// <summary>
+    /// Forgets the level after a new identification of the box. That happens after a restart, but also after a missed
+    /// answer. The box does not tell which it was, and after a restart the level can be another one.
+    /// </summary>
+    /// <param name="by">The box. Another object after each identification.</param>
+    /// <param name="time">Of the last reading. It can be from before the restart.</param>
+    /// <returns>True if it was identified again.</returns>
+    public bool Meet(BoxIdentity? by, DateTimeOffset time)
+    {
+        if (IsOf(by)) return false;
+        bool isAgain = identity != null;
+        if (isAgain) (Value, zeroSince, beforeStart) = (null, null, time);
+        identity = by;
+        return isAgain;
+    }
+
+    /// <summary>The box was not identified again since the last look at it.</summary>
+    public bool IsOf(BoxIdentity? box) => ReferenceEquals(box, identity);
+
     /// <summary>Looks at a reading, also more than once at the same.</summary>
-    /// <param name="by">The box. Another object after each identification, so after a restart, but also after a missed
-    /// answer. The box does not tell which it was, and after a restart the level can be another one.</param>
+    /// <param name="by">As for <see cref="Meet"/>.</param>
     /// <param name="isCurrent">Not an old reading.</param>
     /// <returns>False if the reading can be from before a restart. Then it says nothing about the level.</returns>
     public bool See(DewChannel now, DateTimeOffset time, BoxIdentity? by, bool isCurrent)
     {
-        if (!ReferenceEquals(by, identity))
-        {
-            if (identity != null) (Value, zeroSince, beforeStart) = (null, null, time);
-            identity = by;
-        }
-
+        Meet(by, time);
         if (time == beforeStart) return false;
         bool isManual = isCurrent && now.Mode == DewMode.Manual && now.State != PowerOutputState.NotAvailable;
         if (isManual && now.Duty > 0) Value = now.Duty;

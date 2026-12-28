@@ -54,6 +54,7 @@ public sealed class BoxSession : IBoxSession
     // Only the worker uses these.
     private readonly Dictionary<UsbPort, string> rejected = [];
     private readonly Dictionary<Poll, long> due = [];
+    private readonly HashSet<Poll> unanswered = []; // the last time
     private Channel? channel;
     private string? boundSerial;
     private int failures;
@@ -391,6 +392,7 @@ public sealed class BoxSession : IBoxSession
 
             // The first round comes before the news, so that a connected box always has its readings.
             due.Clear();
+            unanswered.Clear();
             var first = new BoxSnapshot(ConnectionState.Connected, name, identity, null, BoxSnapshot.NoReadings);
             foreach (Poll poll in polls) first = RunPoll(poll, first);
             pause = timing.RetryMs;
@@ -483,7 +485,7 @@ public sealed class BoxSession : IBoxSession
                 ReplyKind.Error => new(CommandOutcome.Refused, reply.Text, reply.ErrorCode, BoxError.Describe(reply.ErrorCode)),
                 _ => Unanswered(),
             };
-            if (reply.Kind is not (ReplyKind.Value or ReplyKind.Error)) due.Clear(); // see what it did
+            if (reply.Kind is not (ReplyKind.Value or ReplyKind.Error)) PollSoon(); // see what it did
 
             if (reply.Kind == ReplyKind.Error && job.AskIfRefused != null)
             {
@@ -518,6 +520,8 @@ public sealed class BoxSession : IBoxSession
         Reply reply = Ask(poll.Command, poll.Understands);
         long now = clock();
         due[poll] = now + timing.PollMs;
+        if (reply.IsAnswer) unanswered.Remove(poll);
+        else unanswered.Add(poll);
         BoxIdentity? identity = before.IsConnected && snapshot.IsConnected ? snapshot.Identity : before.Identity; // Ask may have identified the box again
         if (reply.Kind == ReplyKind.NoAnswer || reply.ErrorCode == BoxError.NotIdentified)
             return new(before.Connection, before.Address, identity, before.Problem, before.Readings, before.Spoiled);
@@ -597,8 +601,17 @@ public sealed class BoxSession : IBoxSession
         BoxIdentity identity = BoxIdentity.Parse(answer.Text, out string problem) ?? throw new EndedException(problem);
         RefuseAnotherBox(identity);
         identification++;
-        due.Clear();
+        PollSoon();
         if (snapshot.IsConnected) Publish(new(ConnectionState.Connected, snapshot.Address, identity, null, snapshot.Readings, snapshot.Spoiled));
+    }
+
+    /// <summary>
+    /// All polls are due now, but not one without an answer: it leads to an identification, and would come again right
+    /// after that, so that each command of the client had to wait for it.
+    /// </summary>
+    private void PollSoon()
+    {
+        foreach (Poll poll in due.Keys.Where(p => !unanswered.Contains(p)).ToList()) due.Remove(poll);
     }
 
     private void CountFailure()

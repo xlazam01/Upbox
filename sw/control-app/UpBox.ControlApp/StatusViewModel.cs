@@ -41,6 +41,7 @@ public sealed partial class StatusViewModel : Page
     private bool isResetOld; // from before a loss of the connection or before the page was opened
     private bool isResetRefused;
     private int question; // counts those for the reset information; only the latest one goes on
+    private int asking; // the one that goes on now, or 0
 
     public StatusViewModel(BoxConnection connection)
         : base("status", StatusTexts.Page)
@@ -141,7 +142,13 @@ public sealed partial class StatusViewModel : Page
             if (!ReferenceEquals(answered, now?.Identity)) (Reset, isResetRefused) = ([], false); // the box has restarted since
             if (Reset.Count == 0 && !isResetRefused) ResetProblem = StatusTexts.NotRead;
         }
-        else if (!ReferenceEquals(asked, now.Identity)) _ = ReadResetInfoAsync(now.Identity);
+        else if (!ReferenceEquals(asked, now.Identity))
+        {
+            // A question on its way is not dropped: if the box leaves out one answer again and again, it is identified
+            // each time, and no question would ever get its answer.
+            if (asking == question && !isResetOld) asked = now.Identity;
+            else _ = ReadResetInfoAsync();
+        }
     }
 
     /// <summary>Why the last answer to a poll has no value, or a value that is not current. Empty if it is.</summary>
@@ -162,15 +169,14 @@ public sealed partial class StatusViewModel : Page
 
     internal static string TimeOf(Reading reading) => reading.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
-    /// <summary>Asks until the box has answered or refused. After a loss of the connection <see cref="Refresh"/> starts anew.</summary>
-    private async Task ReadResetInfoAsync(BoxIdentity? identity)
+    /// <summary>Asks until the box has answered or refused, and once more if it was identified meanwhile. After a loss of the connection <see cref="Refresh"/> starts anew.</summary>
+    private async Task ReadResetInfoAsync()
     {
-        asked = identity;
-        int mine = ++question;
+        int mine = asking = ++question;
         if (isResetOld) (Reset, ResetProblem, isResetOld) = ([], StatusTexts.Waiting, false);
         while (connection.Session is { Snapshot.IsConnected: true } session)
         {
-            BoxIdentity? of = session.Snapshot.Identity; // before the question: a later one would claim an answer from before a restart
+            BoxIdentity? of = asked = session.Snapshot.Identity; // before the question: a later one would claim an answer from before a restart
             Answer<ResetInfo> answer = await session.ReadResetInfoAsync();
             if (mine != question) return; // the page was closed, or another box or start is asked about
             answered = of;
@@ -178,10 +184,17 @@ public sealed partial class StatusViewModel : Page
             isResetRefused = answer.Result.Outcome == CommandOutcome.Refused && answer.Result.ErrorCode != BoxError.NotIdentified;
             bool isSpoiled = answer.Value == null && answer.Result is { Outcome: CommandOutcome.Unknown, Answer: not "" };
             ResetProblem = answer.Value != null ? "" : isResetRefused || isSpoiled ? answer.Result.Message : StatusTexts.AsksAgain;
-            if (answer.Value != null || isResetRefused) return;
+            if (answer.Value != null || isResetRefused)
+            {
+                if (ReferenceEquals(asked, of)) break;
+                continue;
+            }
+
             await Task.Delay(AskAgainAfter);
             if (mine != question) return;
         }
+
+        if (asking == mine) asking = 0;
     }
 
     /// <summary>The list that is there if nothing changed, because a new one is drawn from scratch.</summary>

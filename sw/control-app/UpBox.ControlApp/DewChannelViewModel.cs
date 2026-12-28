@@ -35,6 +35,10 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private DewMode? chosen; // by the user, until the box has reported its state after the command
     private DateTimeOffset shown, sentAfter; // times of readings; one of sentAfter is from before the last command was done
     private int onTheWay; // commands
+    private int wishes; // counts the modes and levels that the user has chosen; only the latest level goes out
+    private bool isLevelOnTheWay;
+    private bool isAsking; // before a level goes out
+    private bool isInDoubt; // identified again in the manual mode, and nothing shows yet whether that was a restart
     private readonly ManualLevel manual = new();
     private CommandResult? failed; // what Problem tells
     private DateTimeOffset failedAt; // the time of the last reading then
@@ -86,7 +90,12 @@ public sealed partial class DewChannelViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(LevelText))]
     public partial double Level { get; set; }
 
-    public string LevelText => DewTexts.Percent((int)Math.Round(Level));
+    public string LevelText => HasLevel ? DewTexts.Percent((int)Math.Round(Level)) : DewTexts.NotKnown;
+
+    /// <summary>The slider shows the manual level of the box or what the user has just chosen. Otherwise it is at 0 and works from there.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LevelText))]
+    public partial bool HasLevel { get; private set; }
 
     [ObservableProperty]
     public partial double HighestLevel { get; private set; } = 100;
@@ -124,6 +133,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
 
     internal void Show(DewChannel now, DateTimeOffset time, DewChannelSettings settings, DewSurroundings around)
     {
+        bool wasManual = Mode == DewMode.Manual;
         channel = now;
         shown = time;
         bool isSettled = onTheWay == 0 && time != sentAfter;
@@ -142,9 +152,24 @@ public sealed partial class DewChannelViewModel : ObservableObject
             int max = around.IsSafeMode ? 100 : settings.Max ?? 100; // in safe mode the setting is not read
             Level = Math.Min(Level, max); // before the limit, or the slider would do it and it would look like the user
             HighestLevel = max;
+            if (manual.Meet(around.Box, time)) // also while a command is on its way
+            {
+                DropLevel(); // it was chosen on a slider that showed the level from before
+                (isInDoubt, isLevelOnTheWay, isAsking) = (wasManual && chosen == null, false, false);
+            }
+
             if (!isSettled) manual.Interrupt();
             bool isTold = isSettled && manual.See(now, time, around.Box, around.IsCurrent);
-            if (isTold && !rest.IsEnabled) Level = Math.Min(manual.Value ?? 0, max); // in each mode: a click on Manual shows it at once
+            if (isTold)
+            {
+                // It was only a missed answer. A step up from 0 was meant as one from the level.
+                if (isInDoubt && manual.Value != null) DropLevel();
+                isInDoubt = false;
+            }
+
+            bool isChoosing = rest.IsEnabled || isLevelOnTheWay;
+            HasLevel = manual.Value != null || isChoosing;
+            if ((isTold || manual.Value == null) && !isChoosing) Level = Math.Min(manual.Value ?? 0, max); // in each mode: a click on Manual shows it at once
             bool isUnsure = isTold && hasPower && now.Mode == DewMode.Manual && now.Duty == 0 && manual.Value != 0;
             if (failed != null && time != failedAt && around.IsCurrent && IsCauseGone(failed, now)) (failed, Problem) = (null, "");
 
@@ -198,6 +223,8 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private Task SetAsync(DewMode mode)
     {
         rest.Stop(); // a level that waits would bring the manual mode back
+        wishes++;
+        (isInDoubt, isLevelOnTheWay, isAsking) = (false, false, false);
         if (Mode == mode && mode != DewMode.Off) return Task.CompletedTask; // Off goes out in any case: to be sure costs nothing
         Mode = chosen = mode;
         return SendAsync(DewCommands.Set(number, mode));
@@ -208,15 +235,63 @@ public sealed partial class DewChannelViewModel : ObservableObject
         if (isShowing) return;
         rest.Stop();
         rest.Start();
+        HasLevel = true;
+    }
+
+    /// <summary>The user is told, because the slider goes back.</summary>
+    private void DropLevel()
+    {
+        if (!rest.IsEnabled && !isAsking) return;
+        rest.Stop();
+        (failed, Problem) = (null, DewTexts.LevelDropped);
     }
 
     private void SendLevel()
     {
+        // The clock goes on: if in doubt, until the next reading decides, within about a second. And one level after the
+        // other, so that they do not pile up in front of a slow driver.
+        if ((isInDoubt || isLevelOnTheWay) && CanHeat) return;
+        if (!CanSwitchOff) DropLevel(); // nothing current from the box
         rest.Stop();
         if (CanHeat && Mode == DewMode.Manual) _ = SendLevelAsync((int)Math.Round(Level));
     }
 
-    private Task SendLevelAsync(int level) => SendAsync(DewCommands.Set(number, DewMode.Manual, level), () => manual.Set(level));
+    /// <summary>
+    /// Asks the box for its Dew Channels first. If it has restarted, that brings its new identification, also through a
+    /// driver, and the level is not sent: it was chosen on a slider that showed the one from before.
+    /// </summary>
+    private async Task SendLevelAsync(int level)
+    {
+        IBoxSession session = connection.Session!;
+        BoxIdentity? box = session.Snapshot.Identity;
+        int wish = ++wishes;
+        bool IsSame() => manual.IsOf(box) && ReferenceEquals(session.Snapshot.Identity, box);
+        Problem = "";
+        onTheWay++;
+        isLevelOnTheWay = isAsking = true;
+        try
+        {
+            CommandResult answer = await session.ExecuteAsync(Polls.DewChannels.Command);
+            if (connection.Session != session || wish != wishes) return;
+            isAsking = false;
+            if (!answer.IsDone || !IsSame())
+            {
+                Problem = DewTexts.LevelDropped;
+                return;
+            }
+
+            await SendAsync(DewCommands.Set(number, DewMode.Manual, level), () =>
+            {
+                if (IsSame()) manual.Set(level);
+            });
+        }
+        finally
+        {
+            onTheWay--;
+            if (wish == wishes) isLevelOnTheWay = isAsking = false;
+            refresh();
+        }
+    }
 
     /// <param name="done">Only after the box has taken it.</param>
     private async Task SendAsync(string command, Action? done = null)

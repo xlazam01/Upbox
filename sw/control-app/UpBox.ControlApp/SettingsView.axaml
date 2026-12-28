@@ -35,6 +35,8 @@
 
     <StackPanel DockPanel.Dock="Top" IsVisible="{Binding !IsReady}" Spacing="10">
       <TextBlock x:Name="WaitingText" Text="{Binding Waiting}" TextWrapping="Wrap" />
+      <ProgressBar Value="{Binding Readout.Part, Mode=OneWay}" Maximum="1" Height="6" Width="420" HorizontalAlignment="Left" IsVisible="{Binding Readout.IsReading}"
+                   AutomationProperties.Name="{Binding Waiting}" />
       <Button Content="{x:Static local:Texts.ReadAgain}" Command="{Binding ReadAgainCommand}" IsVisible="{Binding IsResultBad}" />
     </StackPanel>
 
@@ -42,6 +44,7 @@
       <StackPanel Spacing="8">
         <TextBlock x:Name="ResultText" Text="{Binding Result}" Classes.bad="{Binding IsResultBad}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                    IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock x:Name="OldText" Text="{Binding Old}" Classes="dim" TextWrapping="Wrap" IsVisible="{Binding Old, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock x:Name="PendingText" Text="{Binding Pending}" TextWrapping="Wrap"
                    IsVisible="{Binding Pending, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock x:Name="LostText" Text="{x:Static local:Texts.LostAtPowerOff}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding IsUnsaved}" />
@@ -100,7 +103,7 @@
                                    IsVisible="{Binding Explanation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding InBox}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding InBox}" Classes.dim="{Binding IsOld}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Mark}" Classes="warn" FontSize="12" IsVisible="{Binding IsUnsaved}" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" VerticalAlignment="Center">

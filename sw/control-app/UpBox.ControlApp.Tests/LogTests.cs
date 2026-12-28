@@ -332,13 +332,13 @@ public class LogTests
     public async Task A_box_that_is_lost_while_its_settings_are_read_gives_the_rest_of_the_report()
     {
         using var box = Box("FW-REPORT3");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
+        await Rig.Until(() => rig.Link.Settings is { List: not null, IsReading: false }, "the readout");
         box.Swallows = c =>
         {
             if (c == ":51,po.2.name#") box.Silent = true;
             return box.Silent;
         };
-        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
-        await rig.UntilConnected();
         LogViewModel page = Show(rig);
         string report = await Save(rig, page);
         string[] settings = Section(report, ReportTexts.SettingSection);

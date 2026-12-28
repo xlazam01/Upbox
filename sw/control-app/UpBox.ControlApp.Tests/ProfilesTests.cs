@@ -119,7 +119,7 @@ public class ProfilesTests
         await Type(rig, "NameBox", "a,b");
         await Do(rig, page, ProfileTexts.Ok);
         Assert.Equal(ProfileTexts.BadName, page.NameProblem);
-        Assert.DoesNotContain(box.Received, c => c.StartsWith(":51,po")); // told before the box is read
+        Assert.False(Directory.Exists(rig.ProfileFolder));
 
         await Type(rig, "NameBox", "Esprit 100");
         rig.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
@@ -305,6 +305,33 @@ public class ProfilesTests
                 page.Comparison!.Rows.Select(r => (r.Key, r.Left, r.Right)));
             page.Selected = page.Entries[1];
             Assert.Null(page.Comparison);
+        }
+    }
+
+    /// <summary>Without the list a setting that only one file has would be a difference, also at its default (#511).</summary>
+    [AvaloniaFact]
+    public async Task Two_files_compared_during_the_readout_wait_for_the_list()
+    {
+        using var folder = new Folder();
+        using var box = new ScriptedBox();
+        Script(box, "Camera");
+        box.Swallows = c =>
+        {
+            if (c.StartsWith(":53")) Thread.Sleep(400);
+            return false;
+        };
+        (Rig rig, ProfilesViewModel page) = await Open(folder, null);
+        await using (rig)
+        {
+            Put(rig, "A.upbox.json", ProfileLibraryTests.Text("A"));
+            Put(rig, "B.upbox.json", ProfileLibraryTests.Text("B", "\"po.2.name\": \"Camera\", \"dew.1.offset\": 30"));
+            await Do(rig, page, Texts.ReadAgain);
+            page.Other = page.Others[1];
+            rig.Link.Connect(BoxTarget.Simulator(box.Address));
+            await rig.UntilConnected();
+            await Do(rig, page, ProfileTexts.Compare);
+            Assert.NotNull(rig.Link.Settings.List);
+            Assert.Empty(page.Comparison!.Rows);
         }
     }
 
@@ -593,6 +620,7 @@ public class ProfilesTests
 
             box.Answers[":33#"] = "S,1,0,1,0";
             await Rig.Until(() => !rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode), "normal again");
+            Script(box, "Mount"); // changed by another program, so what the app knows is not enough
             box.Swallows = c => c == ":51,po.2.name#"; // lost in the middle
             await Do(rig, page, ProfileTexts.Ok);
             Assert.True(page.IsResultBad);

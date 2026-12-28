@@ -91,6 +91,34 @@ public class SettingsTests
         return rig.Window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Name == name && t.IsEffectivelyVisible);
     }
 
+    /// <summary>The user has written the applied value in another way than the box does. That is not a change.</summary>
+    [AvaloniaTheory]
+    [InlineData("5")]
+    [InlineData("5,0")]
+    [InlineData("5.0")]
+    public async Task An_applied_value_follows_the_box_and_is_not_sent_again(string typed)
+    {
+        using var box = new ScriptedBox();
+        Script(box, ("dew.1.offset,P,i,0,200,30", "30"), ("po.2.name,P,t,0,15,", "Camera"));
+        (box.Answers[":52,dew.1.offset,50#"], box.Answers[":52,po.2.name,Guider#"]) = ("OK", "OK");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"));
+        var page = (SettingsViewModel)rig.Shell.SelectedPage;
+        await Rig.Until(() => page.IsReady, "the settings");
+        SettingEntry offset = Entry(page, "dew.1.offset");
+        offset.Text = typed;
+        page.ApplyCommand.Execute(null);
+        await Rig.Until(() => offset is { InBox: "5.0", IsChanged: false } && !page.ApplyCommand.IsRunning && !rig.Link.Settings.IsOutdated("dew.1.offset"), "the change");
+
+        box.Answers[":51,dew.1.offset#"] = "70"; // another program or a profile
+        rig.Link.Settings.ReadAgain();
+        await Rig.Until(() => offset.InBox == "7.0", "the new value");
+        Assert.Equal(("7.0", false, ""), (offset.Text, offset.IsChanged, page.Pending));
+        Entry(page, "po.2.name").Text = "Guider";
+        page.ApplyCommand.Execute(null);
+        await Rig.Until(() => Entry(page, "po.2.name") is { InBox: "Guider", IsChanged: false } && !page.ApplyCommand.IsRunning, "the other change");
+        Assert.Equal([":52,dew.1.offset,50#", ":52,po.2.name,Guider#"], box.Received.Where(c => c.StartsWith(":52")));
+    }
+
     [AvaloniaFact]
     public async Task Only_the_settings_of_the_decision_need_Advanced()
     {
@@ -153,10 +181,12 @@ public class SettingsTests
             Assert.Equal(("Hub", ""), (Entry(page, "po.3.name").InBox, Entry(page, "po.3.name").Error));
             Assert.Equal(("Camera", "Guider"), (Entry(page, "po.2.name").InBox, Entry(page, "po.2.name").Text));
 
-            // also after a look at another page, for which the values are read again
-            int reads = box.Received.Count(c => c == ":51,po.3.name#");
+            // also after a look at another page and after all values are read again
             rig.Shell.SelectedPage = rig.Shell.Boxes;
             rig.Shell.SelectedPage = page;
+            await Rig.Until(() => page.ReadAgainCommand.CanExecute(null), "the end of the readout");
+            int reads = box.Received.Count(c => c == ":51,po.3.name#");
+            page.ReadAgainCommand.Execute(null);
             await Rig.Until(() => box.Received.Count(c => c == ":51,po.3.name#") > reads && page.ReadAgainCommand.CanExecute(null), "read again");
             Assert.Equal(("Guider", Protocol.BoxError.Describe(7)), (Entry(page, "po.2.name").Text, Entry(page, "po.2.name").Error));
 
