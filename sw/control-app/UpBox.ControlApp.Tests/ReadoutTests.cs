@@ -506,15 +506,15 @@ public class ReadoutTests
 
     /// <summary>
     /// One answer comes when the app no longer waits for it: before the box is identified again, only after the first
-    /// question for that (2.5 s), or when the connection is given up (3.5 s). It is taken for no other answer.
+    /// question for that (2.5 s), or when the connection is given up, which takes 3 s (4.5 s). It is taken for no other answer.
     /// </summary>
     [AvaloniaTheory]
     [InlineData(":33#", 1500, false)]
     [InlineData(":33#", 1500, true)]
     [InlineData(":33#", 2500, false)]
     [InlineData(":33#", 2500, true)]
-    [InlineData(":33#", 3500, false)]
-    [InlineData(":33#", 3500, true)]
+    [InlineData(":33#", 4500, false)]
+    [InlineData(":33#", 4500, true)]
     [InlineData(":88#", 1500, false)]
     [InlineData(":88#", 2500, true)]
     [InlineData(":50#", 1500, false)]
@@ -529,14 +529,15 @@ public class ReadoutTests
     [InlineData(":51,new.05.x#", 1500, true)]
     [InlineData(":51,new.05.x#", 2500, false)]
     [InlineData(":51,new.05.x#", 2500, true)]
-    [InlineData(":51,new.05.x#", 3500, false)]
-    [InlineData(":51,new.05.x#", 3500, true)]
+    [InlineData(":51,new.05.x#", 4500, false)]
+    [InlineData(":51,new.05.x#", 4500, true)]
     [InlineData(":32#", 1500, false)] // after another question without an answer
     [InlineData(":32#", 1500, true)]
     public async Task A_late_answer_is_not_taken_for_another_one(string question, int milliseconds, bool isThroughDriver)
     {
         bool isAgain = question.StartsWith(":51"); // then the values follow each other, without the list between them
         int isRead = 0, isReading = 0, swallows = 1, delays = 1;
+        long answeredAt = long.MaxValue; // the late answer
         using ScriptedBox box = NewBox();
         box.Answers[":88#"] = "A,0,0,0"; // otherwise it is asked only once
         box.Swallows = c =>
@@ -544,7 +545,12 @@ public class ReadoutTests
             if (c == ":51,box.name#" && (!isAgain || Volatile.Read(ref isRead) == 1)) Volatile.Write(ref isReading, 1);
             return question == ":32#" && c == ":51," + KeyOf(5) + "#" && Interlocked.Exchange(ref swallows, 0) == 1;
         };
-        box.Delays = c => c == question && Volatile.Read(ref isReading) == 1 && Interlocked.Exchange(ref delays, 0) == 1 ? milliseconds : 0;
+        box.Delays = c =>
+        {
+            if (c != question || Volatile.Read(ref isReading) == 0 || Interlocked.Exchange(ref delays, 0) == 0) return 0;
+            Volatile.Write(ref answeredAt, DateTimeOffset.UtcNow.AddMilliseconds(milliseconds).UtcTicks);
+            return milliseconds;
+        };
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
         SettingsReadout readout = rig.Link.Settings;
         var wrong = new List<string>();
@@ -560,6 +566,8 @@ public class ReadoutTests
 
         readout.Answered += _ => Look();
         readout.Changed += Look;
+        bool isLost = false;
+        rig.Link.Changed += () => isLost |= Volatile.Read(ref delays) == 0 && !rig.Shell.IsConnected;
         SettingsViewModel page = PageOf(rig, "settings");
         if (isAgain)
         {
@@ -568,15 +576,17 @@ public class ReadoutTests
             readout.ReadAgain();
         }
 
-        await Rig.Until(() => Volatile.Read(ref delays) == 0 && page.IsReady && readout is { IsComplete: true, IsReading: false }, "all values");
-        await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.Status) != null, "the status");
+        // All values can be there before the late answer, and the connection can still be given up then.
+        await Rig.Until(() => rig.Shell.IsConnected && rig.Link.Snapshot?.Get(Polls.Status) is { } status && status.Time.UtcTicks > Volatile.Read(ref answeredAt) &&
+            page.IsReady && readout is { IsComplete: true, IsReading: false }, "all values, and a status after the late answer");
+        if (milliseconds == 4500) Assert.True(isLost, "the connection was not given up");
         int asked = Questions(box);
         await Task.Delay(2500); // what is still on its way
         Look();
         Assert.Empty(wrong);
         Assert.Equal((true, true, false, ""), (rig.Shell.IsConnected, readout.IsComplete, readout.IsInDoubt, page.Old));
         Assert.All(page.Entries, e => Assert.Equal(("" + (100 + int.Parse(e.Key[4..6])), false), (e.InBox, e.IsOld)));
-        Assert.InRange(Questions(box) - asked, 0, milliseconds == 3500 ? 3 * Count : 0); // after a loss that comes later all is read again
+        Assert.Equal(asked, Questions(box));
     }
 
     /// <summary>
