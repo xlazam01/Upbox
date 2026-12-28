@@ -19,6 +19,19 @@
           <TextBlock x:Name="BoxText" Text="{Binding BoxText}" TextWrapping="Wrap" />
         </StackPanel>
 
+        <ItemsControl x:Name="OfferList" ItemsSource="{Binding Offers}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="local:WaitingDevice">
+              <Border Classes="notice" CornerRadius="6" Padding="14,10" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="{x:Static local:RecoveryTexts.Finish}" Command="{Binding Finish}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <Border Classes="box">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
             <StackPanel>
@@ -35,9 +48,12 @@
         <Border x:Name="QuestionPanel" Classes="notice" CornerRadius="6" Padding="14,10" IsVisible="{Binding Question, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <StackPanel Spacing="8">
             <TextBlock x:Name="QuestionText" Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-            <TextBlock Text="{x:Static local:UpdateTexts.WhatHappens}" TextWrapping="Wrap" />
+            <TextBlock x:Name="ExplanationText" Text="{Binding Explanation}" TextWrapping="Wrap" />
             <TextBlock x:Name="UnsavedText" Text="{Binding UnsavedWarning}" Classes="warn" TextWrapping="Wrap"
                        IsVisible="{Binding UnsavedWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <CheckBox x:Name="MineBox" IsChecked="{Binding IsMine}" IsVisible="{Binding MineText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding MineText}" TextWrapping="Wrap" />
+            </CheckBox>
             <TextBlock x:Name="HubText" Text="{x:Static local:UpdateTexts.Hub}" Classes="warn" TextWrapping="Wrap" />
             <CheckBox x:Name="DirectBox" IsChecked="{Binding IsDirect}">
               <TextBlock Text="{x:Static local:UpdateTexts.IsDirect}" TextWrapping="Wrap" />
