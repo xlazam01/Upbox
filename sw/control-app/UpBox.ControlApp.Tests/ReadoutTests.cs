@@ -446,6 +446,8 @@ public class ReadoutTests
     [InlineData("41", "1", true)]
     [InlineData("1", "21", false)]
     [InlineData("1", "21", true)]
+    [InlineData("11", "11", false)] // a failed write sets the flag too: before the restart the box had its stored settings, after it the defaults
+    [InlineData("11", "11", true)]
     public async Task A_restart_behind_a_missed_answer_leaves_no_old_value(string flagsBefore, string flagsAfter, bool isThroughDriver)
     {
         int restarts = 0;
@@ -464,6 +466,68 @@ public class ReadoutTests
         Interlocked.Exchange(ref restarts, 1);
         await Rig.Until(() => page.Entries.All(e => e is { InBox: "3", IsOld: false }), "the values after the restart");
         Assert.Equal(2, Asked(box, ":51," + KeyOf(1) + "#"));
+    }
+
+    /// <summary>
+    /// With an EEPROM fault the status never tells whether the box has restarted, so all is read again after each missed
+    /// answer. That ends too, also with a question that never gets an answer.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(":51,new.12.x#", false)]
+    [InlineData(":51,new.12.x#", true)]
+    [InlineData(":88#", false)]
+    [InlineData(":88#", true)]
+    public async Task With_an_EEPROM_fault_a_silent_question_does_not_hold_up_the_others(string question, bool isThroughDriver)
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":33#"] = "S,1,0,11,0";
+        box.Swallows = c => c == question;
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await rig.UntilConnected();
+        SettingsReadout readout = rig.Link.Settings;
+        int[] others = [.. Enumerable.Range(0, Count).Where(i => question == ":88#" || i != 12)];
+        for (int time = 0; time < 4; time++)
+        {
+            int asked = Asked(box, ":51," + KeyOf(0) + "#");
+            await Rig.Until(() => Asked(box, ":51," + KeyOf(0) + "#") > asked && others.All(i => !readout.IsOutdated(KeyOf(i))), "all others again");
+        }
+
+        string report = await ReportOf(rig);
+        Assert.All(others, i => Assert.Contains(KeyOf(i) + " = " + (100 + i), report));
+        int before = Questions(box);
+        await Task.Delay(5000);
+        Assert.InRange(Questions(box) - before, 0, 8 * Count);
+        Assert.True(rig.Shell.IsConnected);
+    }
+
+    /// <summary>Only the setting without an answer waits for its pause, not all the others.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_restart_the_others_do_not_wait_for_a_setting_without_an_answer(bool isThroughDriver)
+    {
+        int restarts = 0;
+        using ScriptedBox box = NewBox();
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<(string Command, long At)>();
+        string silent = ":51," + KeyOf(12) + "#";
+        box.Swallows = c =>
+        {
+            sent.Enqueue((c, Environment.TickCount64));
+            return c == silent;
+        };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await Rig.Until(() => Asked(box, silent) == 3 && !rig.Link.Settings.IsReading, "a longer pause"); // the next one is 4 s
+        box.Forgets = c =>
+        {
+            if (c != ":33#" || Interlocked.Increment(ref restarts) != 1) return false;
+            for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            return true;
+        };
+        await Rig.Until(() => Enumerable.Range(0, Count).All(i => i == 12 || rig.Link.Settings.Get(KeyOf(i)) == "3"), "the values after the restart");
+        await Rig.Until(() => Asked(box, silent) == 4, "the silent one again");
+        (string Command, long At)[] all = [.. sent];
+        long last = all.Last(s => s.Command.StartsWith(":51") && s.Command != silent).At;
+        Assert.InRange(all.Last(s => s.Command == silent).At - last, 900, 120_000);
     }
 
     /// <summary>The status says "not saved" before and after the restart, because a program has changed a setting right after it.</summary>

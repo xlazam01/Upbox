@@ -16,7 +16,8 @@ namespace UpBox.ControlApp;
 /// </para>
 /// <para>
 /// The box is also identified again after a missed answer, which can hide a restart. Then the values stay, and the next
-/// status tells: only settings that were not saved change with a restart, or all of them if it ends in safe mode.
+/// status tells: only settings that were not saved change with a restart. It cannot tell while the box may run without its
+/// stored settings, so then all are read again.
 /// </para>
 /// </summary>
 public sealed partial class SettingsReadout : ObservableObject
@@ -24,7 +25,7 @@ public sealed partial class SettingsReadout : ObservableObject
     public const string BoxNameKey = "box.name";
 
     private const int MaxFailuresInRow = 3, MaxStartsInRound = 6;
-    private const BoxFlags FlagsOfDefaults = BoxFlags.SafeMode | BoxFlags.EepromFault; // the box runs without its stored settings
+    private const BoxFlags FlagsOfDefaults = BoxFlags.SafeMode | BoxFlags.EepromFault; // the box may run without its stored settings
 
     private static readonly TimeSpan FirstPause = TimeSpan.FromSeconds(1), LongestPause = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan DoubtShowsAfter = TimeSpan.FromSeconds(3); // the status comes once a second
@@ -254,7 +255,8 @@ public sealed partial class SettingsReadout : ObservableObject
             bool wasDoubtful = IsInDoubt;
             EndDoubt();
             // A change since the last status may have been lost, or have set the flag again after the restart.
-            if (before is { Value: { } last } && changed < before.Time && ((last.Flags ^ after.Flags) & FlagsOfDefaults) == 0 &&
+            // A failed write sets the flag of an EEPROM fault too: the box has its stored settings then until it restarts.
+            if (before is { Value: { } last } && changed < before.Time && ((last.Flags | after.Flags) & FlagsOfDefaults) == 0 &&
                 (!last.Flags.HasFlag(BoxFlags.SettingsNotSaved) || after.Flags.HasFlag(BoxFlags.SettingsNotSaved))) return wasDoubtful;
             StartOver();
             return true;
@@ -270,16 +272,16 @@ public sealed partial class SettingsReadout : ObservableObject
         IsInDoubt = false;
     }
 
-    /// <summary>All is read again: at once, but not if the box makes that necessary again and again.</summary>
+    /// <summary>
+    /// All is read again: at once, but not if the box makes that necessary again and again. Only a setting without an
+    /// answer keeps its pause.
+    /// </summary>
     private void StartOver()
     {
         EndDoubt();
         long time = Environment.TickCount64;
-        if (bad.Count == 0 && time - lastRestart > LongestPause.TotalMilliseconds * 2)
-        {
-            retry.Stop();
-            pause = FirstPause;
-        }
+        if (time - lastRestart >= retry.Interval.TotalMilliseconds) retry.Stop();
+        if (bad.Count == 0 && time - lastRestart > LongestPause.TotalMilliseconds * 2) pause = FirstPause;
 
         lastRestart = time;
         starts++;
@@ -343,6 +345,7 @@ public sealed partial class SettingsReadout : ObservableObject
             else break;
         }
 
+        bool wasBadDue = isBadDue;
         isBadDue = false;
         if (identity == null) return;
         if (!HasWork)
@@ -359,7 +362,7 @@ public sealed partial class SettingsReadout : ObservableObject
 
         // a question may be repeated: HS-07 is about commands that do something
         retry.Interval = pause;
-        pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
+        if (wasBadDue || failure != "") pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
         retry.Start();
     }
 
