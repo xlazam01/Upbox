@@ -24,6 +24,7 @@
 #include "upbox/settings.h"
 #include "upbox/settings_store.h"
 #include "upbox/status_leds.h"
+#include "upbox/stepper.h"
 
 namespace upbox {
 
@@ -44,7 +45,7 @@ class HostPort {
 class Control {
  public:
   Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light,
-          PanelSupplyPort& panel_supply, ServoPort& servo, MotorSupplyPort& motor_supply, MotorPort& motors, FanPort& fan, LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          PanelSupplyPort& panel_supply, ServoPort& servo, MotorSupplyPort& motor_supply, MotorPort& motors, StepPort& steps, FanPort& fan, LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
@@ -54,13 +55,18 @@ class Control {
         dew_control_(dew_, settings_, ambient, probes),
         light_(light, settings_, input, mcu),
         panel_(panel_supply, servo, light_, settings_, input),
-        motors_(motor_supply, motors, settings_, input),
+        motors_(motor_supply, motors, settings_, input, stepper_),
+        stepper_(steps, motors_, settings_),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
         guard_(input_switch, input, input_, settings_, eeprom),
         leds_(leds, settings_),
-        session_(settings_, store_, outputs_, dew_, light_, panel_, motors_, fan_, input_, guard_, ambient, probes, inside_air, mcu, motion_,
-                 board) {}
+        session_(settings_, store_, outputs_, dew_, light_, panel_, motors_, fan_, input_, guard_, ambient, probes, inside_air, mcu, stepper_,
+                 board) {
+#ifdef UPBOX_COIL
+    session_.stepper = &stepper_;
+#endif
+  }
 
   // Once, before the first poll: reads the stored settings, except in safe mode, and sets the Power Outputs and
   // Dew Channels.
@@ -76,7 +82,9 @@ class Control {
     // The servo starts again after a loss of 12 V that only tick() sees, and is silent until then.
     const bool lost = fan_.take_loss();
     panel_.regulate(now_ms, board_.power_good() && !lost);
-    motors_.regulate(now_ms, board_.power_good());
+    const bool good = board_.power_good();  // once: a loss between two calls would show in one of them only
+    motors_.regulate(now_ms, good);
+    stepper_.regulate(now_ms, good);
   }
 
   // Every millisecond, on the box from an interrupt: what must not wait for the main loop.
@@ -87,8 +95,12 @@ class Control {
     dew_.tick(now_ms, powered);
     light_.tick(powered);
     fan_.tick(good);
+    stepper_.tick(good);
     motors_.tick(good);
   }
+
+  // The interrupt of the step timers.
+  void step() { stepper_.on_timer(); }
 
   // The supply of the light and the servo, which the I/O expander on the internal I2C bus switches. The main loop calls it
   // all the time, but not in safe mode. True while it uses the bus. `may_start`: nobody else does.
@@ -132,11 +144,11 @@ class Control {
   LightOutput light_;
   FlatPanel panel_;
   MotorDrivers motors_;
+  Stepper stepper_;
   FanOutput fan_;
   InputMeter input_;
   InputGuard guard_;
   StatusLeds leds_;
-  NoMotion motion_;
   Session session_;
 };
 

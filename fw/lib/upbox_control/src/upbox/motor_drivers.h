@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Stepper Channels 1 and 2 without their motion: the supply behind one eFuse, both TMC2209 and the current of the coils
-// (REQ-ST, FW-31, FW-38). A move does not exist yet (#347, #348), so nothing in the product switches coils on.
+// Stepper Channels 1 and 2 without their motion (stepper.h): the supply behind one eFuse, both TMC2209 and the current of
+// the coils (REQ-ST, FW-31, FW-38). No command of the product starts a move yet (#348), so nothing switches coils on.
 #pragma once
 
 #include <cstdint>
@@ -25,11 +25,20 @@ class MotorSupplyPort {
   ~MotorSupplyPort() = default;
 };
 
+// The step pulses, as the drivers see them.
+class StepStop {
+ public:
+  virtual void cut() = 0;  // no step comes after this. Also from the 1 ms interrupt
+
+ protected:
+  ~StepStop() = default;
+};
+
 class MotorDrivers {
  public:
   static constexpr int kCount = 2;
-  // kRest: hold, or no current if `hold_ma` is below the smallest step. kMove: ready for steps, the driver itself goes
-  // down to the hold current after them.
+  // kRest: hold, or no current if `hold_ma` is below the smallest step. kMove: the run current, also between two steps: with
+  // the hold current the driver would go down to it before the next step below 5.7 steps/s.
 #ifdef UPBOX_COIL  // env g0b1_coil, for the bench: kRun is the run current at rest, for kRunMs, then kRest
   enum class Coils : std::uint8_t { kOff, kRest, kMove, kRun };
   static constexpr std::uint32_t kRunMs = 10000;
@@ -44,8 +53,8 @@ class MotorDrivers {
     bool was_reset;            // since clear(): it lost its registers, and its coils went off
   };
 
-  MotorDrivers(MotorSupplyPort& supply, MotorPort& port, const Settings& settings, const InputPort& input)
-      : supply_(supply), port_(port), bus_(port), settings_(settings), input_(input) {}
+  MotorDrivers(MotorSupplyPort& supply, MotorPort& port, const Settings& settings, const InputPort& input, StepStop& steps)
+      : supply_(supply), port_(port), bus_(port), settings_(settings), input_(input), steps_(steps) {}
 
   // Once, after the settings were read. In safe mode they were not, and the drivers stay off (FW-05).
   void start(bool safe) { safe_ = safe; }
@@ -54,7 +63,7 @@ class MotorDrivers {
   // back. ENN goes low only here, so that such a loss cannot come between the decision and the pin.
   void tick(bool powered) {
     if (!powered) lost_ = true;
-    port_.enable(allowed_ && !lost_);
+    enable(allowed_ && !lost_);
   }
 
   // The main loop calls both all the time. `powered`: 12 V is there. poll() is true while it uses the internal I2C bus.
@@ -67,7 +76,23 @@ class MotorDrivers {
   // They go off for good with a fault, also with that of the other channel if its driver cannot be told to switch off,
   // a reset of the driver, stop() and `fitted` = 0, and come back after a loss of 12 V that the driver survived.
   protocol::Error drive(int channel, Coils coils);
+  protocol::Error check(int channel) const;  // what drive() would answer
   bool ready(int channel) const;
+
+  // For the mover. ENN is low:
+  bool enabled() const { return enabled_; }
+  Coils coils(int channel) const { return channels_[channel - 1].coils; }
+  // kMove is still what the channel is to do, and its driver has not reported anything against it.
+  bool may_move(int channel) const {
+    const Channel& c = channels_[channel - 1];
+    return c.coils == Coils::kMove && !c.trouble && fitted(channel - 1);
+  }
+  void end_move(int channel, Coils to);  // from kMove to kRest or kOff. Does nothing if a fault was faster
+  // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
+  // reset, a loss of 12 V, or the supply off before it was looked at.
+  std::uint32_t mishaps(int channel) const { return channels_[channel - 1].mishaps; }
+  // Nothing of that, nor a loss of 12 V, was there until `ms`: all of them were looked at since.
+  bool fine_until(int channel, std::uint32_t ms) const;
 
   Reading read(int channel) const;
   bool supply_faulty() const { return supply_fault_; }
@@ -100,11 +125,14 @@ class MotorDrivers {
     bool configured = false;  // it was, since the supply was switched on: a reset is news
     bool clear_flags = false;
     bool checked = false;     // looked at since 12 V came
+    bool cleared = false;     // the fault, and not looked at since: what it reports is old
     bool live = false;        // the driver has confirmed that its bridges are on
     bool maybe_live = false;  // or was told so, and has not confirmed that they are off
 #ifdef UPBOX_COIL
     std::uint32_t run_ms = 0;
 #endif
+    std::uint32_t mishaps = 0;
+    std::uint32_t look_ms = 0, looked_ms = 0;  // when this look began, and the last one that worked
     std::uint32_t due_ms = 0;
     int failures = 0;         // in a row
     std::uint32_t failed_ms = 0;
@@ -150,9 +178,18 @@ class MotorDrivers {
   bool energized(int index) const;  // as `coils` and the settings want it
   Registers registers(int index) const;
   bool outdated(int index) const;
+  void enable(bool on) {
+    if (!on) {
+      steps_.cut();  // first: a step without current would be lost
+      enabled_ = false;
+    }
+    port_.enable(on);
+    if (on) enabled_ = true;
+  }
+  void report_trouble(std::uint32_t now_ms, Channel& c);
   void coils_off();
   void lose(std::uint32_t now_ms);
-  void forget();
+  void forget(bool retry = false);
   bool stuck(int index) const;
   void judge(std::uint32_t now_ms);
   void tune(std::uint32_t now_ms, int index);
@@ -169,11 +206,13 @@ class MotorDrivers {
   TmcBus bus_;
   const Settings& settings_;
   const InputPort& input_;
+  StepStop& steps_;
   bool safe_ = false;
   bool begun_ = false;
 
   volatile bool allowed_ = false;  // written by the main loop alone
   volatile bool lost_ = false;     // set by the tick
+  volatile bool enabled_ = false;
 
   Transfer transfer_ = Transfer::kNone;
   bool on_ = false;

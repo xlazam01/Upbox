@@ -33,7 +33,7 @@ void HAL_PCD_MspInit(PCD_HandleTypeDef *hpcd) {
   __HAL_RCC_PWR_CLK_ENABLE();
   HAL_PWREx_EnableVddUSB();
   __HAL_RCC_USB_CLK_ENABLE();
-  HAL_NVIC_SetPriority(USB_VECTOR, 1, 0);
+  HAL_NVIC_SetPriority(USB_VECTOR, 2, 0);  // below the step pulses: the Host can wait, a step cannot
   HAL_NVIC_EnableIRQ(USB_VECTOR);
 }
 

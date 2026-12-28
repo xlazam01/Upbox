@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The one move that may run: its step pulses, how it ends, and where each motor stands (FW-30, FW-32, FW-34, FW-37; #347).
+#pragma once
+
+#include <cstdint>
+
+#include "upbox/frame.h"
+#include "upbox/motion.h"
+#include "upbox/motor_drivers.h"
+#include "upbox/settings.h"
+#include "upbox/step_ramp.h"
+
+namespace upbox {
+
+// The step timers. The hardware makes the edge, so a late interrupt cannot move it, and the edge after it waits for that
+// interrupt, so none goes uncounted.
+class StepPort {
+ public:
+  // The counter of this channel starts, 16 bits at kStepTicksHz. STEP is low. `negative`: the level of DIR.
+  virtual void open(int channel, bool negative) = 0;
+  // All of the open channel. Ends the pulse before. When the counter gets to `at`, the interrupt comes, and with it a rising
+  // edge on STEP if `edge`. Too late for `at`: as soon as possible. Returns when. One call, because each costs the
+  // interrupt 0.2 us.
+  virtual std::uint16_t arm(std::uint16_t at, bool edge) = 0;
+  // In the interrupt: true once for each arm().
+  virtual bool take() = 0;
+  // No edge comes after this, and STEP is low. True if the counter got to `at` and take() did not see it.
+  virtual bool close() = 0;
+  // Keeps the interrupt away, and that of the tick too. Not nested.
+  virtual void lock() = 0;
+  virtual void unlock() = 0;
+
+ protected:
+  // A longer wait goes in parts, so more than this ahead means that it has passed, by up to 3 ms.
+  static constexpr std::uint16_t kLongest = 40000;
+  static constexpr std::uint16_t kAhead = 16;  // 2 us from reading the counter until the edge is armed
+  // For arm(), with all interrupts locked from reading `now` on.
+  static std::uint16_t reachable(std::uint16_t at, std::uint16_t now) {
+    const auto ahead = static_cast<std::uint16_t>(at - now);
+    return ahead < kAhead || ahead > kLongest ? static_cast<std::uint16_t>(now + kAhead) : at;
+  }
+  ~StepPort() = default;
+  friend class Stepper;
+};
+
+class Stepper final : public Motion, public StepStop {
+ public:
+  static constexpr int kCount = MotorDrivers::kCount;
+  static constexpr std::int32_t kFarthest = 1000000000;  // so no sum of two positions passes 32 bits
+
+  enum class State : std::uint8_t { kIdle = 1, kMoving = 2, kHalting = 4 };  // as in `:70`
+  // Why the last move ended. kLost: 12 V went away.
+  enum class End : std::uint8_t { kNone, kDone, kHalted, kLost, kFault, kTimeout };
+  struct Reading {
+    State state;
+    std::int32_t position, target;  // `target` is that of the last move
+    bool trusted;                   // can still go for up to 0.3 s after a move, longer while settings are saved
+    End end;                        // of the last move
+  };
+
+  Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings)
+      : port_(port), drivers_(drivers), settings_(settings) {}
+
+  // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current. Refused while
+  // any motor moves. The position need not be trusted. To where it stands already: no move, and the coils stay as they are.
+  protocol::Error start(int channel, std::int32_t target);
+  // Slows down. A move without a step yet ends at once.
+  void halt(int channel);
+  void halt() { halt(channel_); }
+  protocol::Error set_position(int channel, std::int32_t position);  // trusted from now on
+
+  Reading read(int channel) const;
+  bool moving() const override { return phase_ != Phase::kNone; }
+  bool moving(int channel) const override { return moving() && channel == channel_; }
+  void distrust_position(int channel) override;
+  bool take_timeout() override;
+
+  // The interrupt of the port.
+  void on_timer();
+  // Every millisecond, from an interrupt.
+  void tick(bool powered) {
+    if (powered) return;
+    lost_ = true;
+    cut();
+  }
+  // MotorDrivers calls it before it switches the coils off, from its tick too.
+  void cut() override;
+  // The main loop calls it all the time, after that of the drivers.
+  void regulate(std::uint32_t now_ms, bool powered);
+
+  std::uint32_t late() const { return late_; }  // steps since the start of the box that came too late
+
+ private:
+  enum class Phase : std::uint8_t { kNone, kWaiting, kPulses };
+
+  static constexpr std::uint32_t kStartMs = 3000;   // until the first step, else the move ends with error 2
+  static constexpr std::uint32_t kSettleMs = 20;    // from the current to the first step: the rotor swings (assumed)
+  static constexpr std::uint32_t kStandMs = 50;     // the run current after the last step, for the same reason
+  // The counter has 16 bits, so a longer wait goes in parts. The last one is never short.
+  static constexpr std::uint32_t kLongest = StepPort::kLongest, kPart = 32768;
+
+  void arm_next();
+  void begin_pulses();
+  void finish(End end, std::uint32_t now_ms);
+
+  // Shared with the interrupts, and written under lock() outside that of the timer. First, because short offsets save that
+  // interrupt 1 us.
+  volatile bool running_ = false;
+  bool edge_ = false;           // the part that runs ends with a step
+  volatile bool complete_ = false;
+  volatile bool halting_ = false;
+  volatile bool lost_ = false;  // set by the tick
+  std::uint16_t at_ = 0;
+  std::uint32_t wait_ = 0;      // after the part that runs
+  volatile std::uint32_t sent_ = 0;
+  volatile std::uint32_t late_ = 0;
+  StepRamp ramp_;
+
+  StepPort& port_;
+  MotorDrivers& drivers_;
+  const Settings& settings_;
+
+  void advance(std::uint32_t now_ms, bool lost);
+  // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
+  void judge_ends(bool lost);
+
+  Phase phase_ = Phase::kNone;
+  int channel_ = 1;
+  std::int32_t position_[kCount] = {};  // without the steps of the move that runs
+  std::int32_t target_[kCount] = {};
+  bool trusted_[kCount] = {};
+  End end_[kCount] = {};
+  bool unsure_[kCount] = {};
+  std::uint32_t ended_ms_[kCount] = {};
+  std::uint32_t mishaps_[kCount] = {};  // of the driver, before the first step that is not sure yet
+  bool negative_ = false;
+  std::uint32_t steps_ = 0;     // to the target
+  bool timed_ = false;          // `began_ms_` is set
+  std::uint32_t began_ms_ = 0;
+  std::uint32_t current_ms_ = 0;  // the coils carry their current since then
+  MotorDrivers::Coils before_ = MotorDrivers::Coils::kOff;  // the coils before the move
+  int stands_ = 0;              // this channel keeps the run current for kStandMs
+  std::uint32_t stood_ms_ = 0;
+  bool timeout_ = false;
+};
+
+}  // namespace upbox

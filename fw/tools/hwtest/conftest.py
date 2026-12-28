@@ -23,6 +23,8 @@ def pytest_addoption(parser):
     parser.addoption("--dfu-util", default="dfu-util")
     parser.addoption("--switch-outputs", action="store_true",
                      help="also run the tests that switch Power Outputs 2 and 3, the dew straps, the light and the fan on: know what is connected")
+    parser.addoption("--move", type=int, choices=(1, 2), metavar="CHANNEL",
+                     help="also run the moves on this Stepper Channel, with the image g0b1_coil: a connected motor turns")
 
 
 def pytest_configure(config):
