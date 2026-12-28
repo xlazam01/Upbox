@@ -45,6 +45,20 @@ class InputGuard {
   State state(bool powered) const;
   bool latched() const { return latched_; }
   bool warning() const { return warning_; }
+
+  // For the control that lowers the current before the latch acts (DewReducer).
+  struct Mean {
+    std::int32_t ma;
+    std::uint32_t over_ms;    // how long it has been above `in.trip_ma`
+    std::uint32_t step_ms;    // since the reading before
+    std::uint32_t window_ms;  // the time it covers
+  };
+  // False unless the last poll() had a new reading, and the mean is complete.
+  bool mean(Mean& m) const {
+    if (new_mean_) m = {mean_ma_, over_ms_, step_ms_, static_cast<std::uint32_t>(mean_)};
+    return new_mean_;
+  }
+
   bool last_trip(std::int32_t& ma) const { return trip_.read(ma); }
 
   protocol::Error release();  // `:64#`
@@ -110,6 +124,9 @@ class InputGuard {
   std::int32_t pwm_hz_ = 0;  // for which mean_ was calculated
   int mean_ = 0, count_ = 0, next_ = 0;
   std::uint32_t over_ms_ = 0;
+  bool new_mean_ = false;
+  std::int32_t mean_ma_ = 0;
+  std::uint32_t step_ms_ = 0;
   bool read_ = false;         // at read_ms_ there was a reading
   std::uint32_t read_ms_ = 0;
 

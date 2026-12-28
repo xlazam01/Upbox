@@ -603,7 +603,7 @@ void test_a_channel_never_comes_on_by_itself() {
     std::uint32_t cleared[2] = {r->now - 1000, r->now - 1000};
     for (int step = 0; step < 150; ++step) {
       const int i = random(2), channel = i + 1;
-      switch (random(11)) {
+      switch (random(12)) {
         case 0: case 1: case 2: {
           const int duty = random(3) == 0 ? 100 : random(101);
           if (r->dew.set(channel, Mode::kManual, duty, r->powered) == Error::kNone) wanted[i] = duty > 0;
@@ -614,6 +614,9 @@ void test_a_channel_never_comes_on_by_itself() {
           break;
         case 10:  // from the automatic control, in any mode
           r->dew.set_automatic(channel, random(101));
+          break;
+        case 11:  // from the control that protects the input
+          r->dew.limit_total(1 + random(200));
           break;
         case 3:
           r->dew.set(channel, Mode::kOff, DewChannels::kSameDuty, r->powered);

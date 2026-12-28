@@ -101,6 +101,7 @@ std::uint32_t Session::flags() const {
   std::uint32_t f = 0;
   if (board_.power_good()) f |= 1U << 0;
   if (guard_.warning()) f |= 1U << 1;
+  if (dew_.reduced(1) || dew_.reduced(2)) f |= 1U << 2;
   if (store_.fault() || board_.safe_mode()) f |= 1U << 4;
   if (board_.safe_mode()) f |= 1U << 5;
   if (unsaved_[0] || unsaved_[1]) f |= 1U << 6;
@@ -295,7 +296,7 @@ void Session::input() {
   answer(r);
 }
 
-// `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…`
+// `D,<count>,{<state>,<mode>,<duty>,<mA>,<probe>}…,{<manual>}…`
 void Session::dew_channels() {
   const bool powered = outputs_powered(board_);
   Reply r;
@@ -310,6 +311,7 @@ void Session::dew_channels() {
     std::int32_t tenths;
     if (probes_.probe(n, sample) && probe_temperature(sample, tenths)) r.number(tenths);
   }
+  for (int n = 1; n <= DewChannels::kCount; ++n) r.comma().number(dew_.manual(n));
   answer(r);
 }
 

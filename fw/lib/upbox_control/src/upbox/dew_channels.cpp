@@ -52,6 +52,14 @@ void DewChannels::start(bool safe) {
       if (!safe) c.duty = static_cast<std::uint8_t>(settings_.value(kManual[i]));  // only one duty was kept
     }
   }
+  // A power-on starts without a reduction. In safe mode nobody measures the input, so nothing may go up again.
+  total_ = reset ? kMostTotal - std::min<int>(port_.remembered_cut(), kMostTotal - 1) : kMostTotal;
+  remember_total(total_);
+  if (safe) {
+    int share[kCount];
+    for (int channel = 1; channel <= kCount; ++channel) share[channel - 1] = heats(channel) ? applied(channel) : 100;
+    for (int i = 0; i < kCount; ++i) channels_[i].share = static_cast<std::uint8_t>(share[i]);
+  }
   align(1);
   port_.write(0);
   remember();
@@ -165,7 +173,7 @@ void DewChannels::drive(bool powered) {
   std::uint8_t pins = 0;
   for (int channel = 1; channel <= kCount; ++channel) {
     Channel& c = channels_[channel - 1];
-    const int now = wanted(channel);
+    const int now = applied(channel);
     c.phase += step;
     const bool begins = c.phase >= kPeriod;
     if (begins) c.phase -= kPeriod;
@@ -207,8 +215,11 @@ void DewChannels::latch(int channel, std::uint8_t& kind) {
   remember();
 }
 
-// Keeps the duty that is allowed now: after a watchdog reset nobody knows `dew.n.max`.
+// Keeps the duty that is allowed now: after a watchdog reset nobody knows `dew.n.max`. The reduction is kept beside it,
+// so that the duty before it can come back. A reset between the two writes must not find more heat than before or after.
 void DewChannels::remember() {
+  const int total = kept_total();
+  if (total < total_kept_) remember_total(total);
   std::uint32_t state = 0;
   for (int i = 0; i < kCount; ++i) {
     Channel& c = channels_[i];
@@ -221,6 +232,80 @@ void DewChannels::remember() {
     state |= s << (kBitsPerChannel * i);
   }
   port_.remember(state);
+  if (total > total_kept_) remember_total(total);
+}
+
+void DewChannels::remember_total(int total) {
+  total_kept_ = total;
+  port_.remember_cut(static_cast<std::uint8_t>(kMostTotal - total));
+}
+
+// In safe mode a channel gets no more when the other one goes off, so the next run must not give it more either.
+int DewChannels::kept_total() const {
+  if (!safe_ || total_ == kMostTotal) return total_;
+  int now = 0;
+  bool less = false;
+  for (int channel = 1; channel <= kCount; ++channel) {
+    now += applied(channel);
+    less = less || applied(channel) < wanted(channel);
+  }
+  return less ? std::min(total_, now) : total_;
+}
+
+void DewChannels::limit_total(int percent) {
+  const Lock lock(port_);
+  const int total = std::clamp(percent, 1, kMostTotal);
+  if (total == total_) return;
+  int before[kCount];
+  for (int channel = 1; channel <= kCount; ++channel) before[channel - 1] = applied(channel);
+  total_ = total;
+  for (int channel = 1; channel <= kCount; ++channel) {
+    if (applied(channel) < before[channel - 1]) channels_[channel - 1].credit = 0;  // ends its pulse with the next tick
+  }
+  if (kept_total() != total_kept_) remember_total(kept_total());
+}
+
+// The parts add up to the limit exactly: were each rounded down, every reset in safe mode would take 1 % more.
+int DewChannels::applied(int channel) const {
+  const int want = wanted(channel);
+  if (want == 0) return 0;
+  int all = 0, before = 0;
+  for (int other = 1; other <= kCount; ++other) {
+    if (other < channel) before += wanted(other);
+    all += wanted(other);
+  }
+  // The products are at most 200 * 200.
+  const int part = all > total_ ? std::max((before + want) * total_ / all - before * total_ / all, 1) : want;
+  return std::min<int>(part, channels_[channel - 1].share);
+}
+
+bool DewChannels::reduced(int channel) const {
+  const Lock lock(port_);
+  return applied(channel) < wanted(channel);
+}
+
+DewChannels::Heat DewChannels::heat() const {
+  const Lock lock(port_);
+  Heat h = {0, 0, false, 0};
+  for (int channel = 1; channel <= kCount; ++channel) {
+    if (!heats(channel)) continue;
+    if (held(channel)) {
+      h.waits = true;
+      continue;
+    }
+    const Channel& c = channels_[channel - 1];
+    const int now = applied(channel);
+    h.duty += now;
+    h.least += 1;
+    // At most 39072 mA (test_sense_voltage_to_current) * 100, twice.
+    if (measured_ && c.count != 0) h.ma_percent += load_ma(c.sum / c.count, settings_.value(kGain[channel - 1])) * now;
+  }
+  return h;
+}
+
+int DewChannels::manual(int channel) const {
+  const Lock lock(port_);
+  return channels_[channel - 1].duty;
 }
 
 DewChannels::State DewChannels::state(int channel, bool powered) const {
@@ -254,7 +339,7 @@ bool DewChannels::can_heat(int channel) const {
 
 int DewChannels::duty(int channel, bool powered) const {
   const Lock lock(port_);
-  return powered && !held(channel) ? wanted(channel) : 0;
+  return powered && !held(channel) ? applied(channel) : 0;
 }
 
 std::uint8_t DewChannels::latched() const { return overcurrent_ | switch_fault_; }
@@ -278,7 +363,7 @@ protocol::Error DewChannels::set(int channel, Mode mode, int duty, bool powered)
   const Lock lock(port_);
   if (mode != Mode::kOff && (latched() & bit(channel)) != 0) return protocol::Error::kLatchedFault;
   Channel& c = channels_[channel - 1];
-  // Automatic mode goes on from the duty that is applied now.
+  // Automatic mode goes on from the duty that is applied now, or would be without a reduction.
   if (mode == Mode::kAutomatic && c.mode != mode) {
     c.automatic = static_cast<std::uint8_t>(wanted(channel));
     ++c.starts;
