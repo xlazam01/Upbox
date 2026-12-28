@@ -1201,6 +1201,71 @@ void test_a_sync_before_the_box_finds_the_reset() {
   TEST_ASSERT_TRUE(r.trusted());
 }
 
+// At every millisecond after the event that cut the move: a sync holds from the time in PROTOCOL on.
+void test_when_a_sync_holds_after_a_cut_move() {
+  enum { kLoss, kReset, kBlink, kSupply };
+  for (const int event : {kLoss, kReset, kBlink, kSupply}) {
+    int last = -1;
+    for (int at = 0; at < 1200; ++at) {
+      Rig r;
+      r.run(at * 7 % 200);
+      r.stepper.set_position(1, 0);
+      r.go(5000);
+      r.first_step();
+      r.run(200);
+      if (event == kLoss) lose_power(r, 300);
+      if (event == kReset) r.motors.driver[0].reset();
+      if (event == kBlink) r.blink();
+      if (event == kSupply) {
+        r.motors.shorted = true;
+        r.run(1000);
+        repair(r);
+        r.drivers.clear();
+      }
+      r.run(at);
+      if (r.stepper.moving()) continue;
+      r.stepper.set_position(1, 0);
+      r.run(1200);
+      if (!r.trusted()) last = at;
+      expect_clean(r);
+    }
+    std::printf("event %d: a sync up to %d ms after it does not hold\n", event, last);
+    constexpr int kUntil[] = {500, 200, -1, 1000};
+    TEST_ASSERT_TRUE(last <= kUntil[event]);
+    TEST_ASSERT_EQUAL(event != kBlink, last >= 0);
+  }
+}
+
+// The supply stays off for 0.3 s first.
+void test_error_2_waits_long_enough_after_fitted_and_fault_8() {
+  std::uint32_t longest = 0;
+  for (const bool fault : {false, true}) {
+    for (std::uint32_t at = 5; at < 700; ++at) {  // a move within 2 ms after `fitted` 0 ends when the supply goes off
+      Rig r;
+      rest_at(r, 45);
+      if (fault) {
+        r.motors.shorted = true;
+        r.run(1000 + at);
+        repair(r);
+        r.drivers.clear();
+      } else {
+        for (const Key k : {Key::mot_1_fitted, Key::mot_2_fitted}) r.settings.set_value(k, 0);
+        r.run(at);
+        r.settings.set_value(Key::mot_1_fitted, 1);
+      }
+      const std::uint32_t since = r.now;
+      r.go(100);
+      r.first_step();
+      longest = std::max(longest, r.now - since);
+      r.finish();
+      TEST_ASSERT_TRUE(in_place(r, 1));
+      expect_clean(r);
+    }
+  }
+  std::printf("the first step comes %u ms after the command at most, after fitted or a clear\n", static_cast<unsigned>(longest));
+  TEST_ASSERT_TRUE(longest < 1000);
+}
+
 void test_no_pulses_before_the_first_move() {
   Rig r;
   r.stepper.set_position(1, 7);
@@ -1425,6 +1490,8 @@ int main() {
   RUN_TEST(test_error_2_while_setting_back);
   RUN_TEST(test_a_driver_that_cannot_be_set_back);
   RUN_TEST(test_a_sync_before_the_box_finds_the_reset);
+  RUN_TEST(test_when_a_sync_holds_after_a_cut_move);
+  RUN_TEST(test_error_2_waits_long_enough_after_fitted_and_fault_8);
   RUN_TEST(test_no_pulses_before_the_first_move);
   RUN_TEST(test_a_loss_while_a_fault_stops_the_move);
   RUN_TEST(test_a_move_that_cannot_start);
