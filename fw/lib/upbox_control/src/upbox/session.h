@@ -9,6 +9,7 @@
 #include "upbox/dew_channels.h"
 #include "upbox/dew_probe.h"
 #include "upbox/fan_output.h"
+#include "upbox/flat_panel.h"
 #include "upbox/frame.h"
 #include "upbox/input.h"
 #include "upbox/input_guard.h"
@@ -51,10 +52,10 @@ inline bool outputs_powered(const Board& board) { return board.power_good() || b
 
 class Session {
  public:
-  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FanOutput& fan,
+  Session(Settings& settings, SettingsStore& store, PowerOutputs& outputs, DewChannels& dew, LightOutput& light, FlatPanel& panel, FanOutput& fan,
           const InputMeter& input, InputGuard& guard, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, Motion& motion, Board& board)
-      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), fan_(fan), input_(input), guard_(guard), ambient_(ambient),
+      : settings_(settings), store_(store), outputs_(outputs), dew_(dew), light_(light), panel_(panel), fan_(fan), input_(input), guard_(guard), ambient_(ambient),
         probes_(probes), inside_air_(inside_air), mcu_(mcu), motion_(motion), board_(board) {}
 
   // A Host opened the port or changed its settings, or the cable went: lock until the next identify.
@@ -94,6 +95,8 @@ class Session {
   Error clear_dew_channel(const char* params);
   void flat_panel();
   Error set_light(const char* params);
+  Error test_servo(const char* params);
+  void servo();
   void fan();
   void ambient();
   void housekeeping();
@@ -105,6 +108,7 @@ class Session {
   PowerOutputs& outputs_;
   DewChannels& dew_;
   LightOutput& light_;
+  FlatPanel& panel_;
   FanOutput& fan_;
   const InputMeter& input_;
   InputGuard& guard_;

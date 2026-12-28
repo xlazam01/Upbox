@@ -19,6 +19,7 @@
 #include "../support/fake_mcu.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
+#include "../support/fake_servo.h"
 #include "upbox/profile.h"
 #include "upbox/session.h"
 
@@ -56,9 +57,12 @@ struct Rig {
   FakeMcu mcu;
   FakeLight sink;
   LightOutput light{sink, settings, sensors, mcu};
+  FakePanelSupply panel_supply;
+  FakeServo servo;
+  FlatPanel panel{panel_supply, servo, light, settings, sensors};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
-  Session session{settings, store, outputs, dew, light, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
+  Session session{settings, store, outputs, dew, light, panel, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e) : eeprom(e) {
