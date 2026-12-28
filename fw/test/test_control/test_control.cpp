@@ -21,6 +21,7 @@
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
+#include "../../sim/step_timer.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
 #include "upbox/profile.h"
@@ -62,6 +63,7 @@ struct Rig {
   FakePanelSupply panel_supply;
   FakeServo servo;
   FakeMotors motors;
+  sim::StepTimer steps{motors};
   FakeFan fan;
   FakeLeds leds;
   FakeInputSwitch input_switch;
@@ -72,7 +74,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -1943,6 +1945,23 @@ void test_the_motor_drivers_over_the_protocol() {
   TEST_ASSERT_FALSE(r.motors.enabled);
 }
 
+// Before #348 only the bench image has a command for it (`:78`).
+void test_the_normal_image_does_not_move_a_motor() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
+  run_servo(r, 1000);
+  for (int command = 70; command <= 79; ++command) {
+    if (command == 76) continue;
+    for (const char* parameters : {"", ",1", ",1,100", ",2,-100", ",1,1", ",1,2"}) {
+      TEST_ASSERT_EQUAL_STRING("ERR,10#", r.ask(":" + std::to_string(command) + parameters + "#").c_str());
+    }
+  }
+  run_servo(r, 1000);
+  TEST_ASSERT_FALSE(r.motors.enabled);
+  TEST_ASSERT_EQUAL_UINT32(0, r.steps.edges[0] + r.steps.edges[1]);
+}
+
 void test_the_motor_drivers_in_safe_mode() {
   FakeEeprom e;
   Rig r(e, true);
@@ -2424,6 +2443,7 @@ int main() {
   RUN_TEST(test_a_short_loss_of_12_v_is_no_fault_of_the_servo);
   RUN_TEST(test_the_servo_in_safe_mode);
   RUN_TEST(test_the_motor_drivers_over_the_protocol);
+  RUN_TEST(test_the_normal_image_does_not_move_a_motor);
   RUN_TEST(test_the_motor_drivers_in_safe_mode);
   RUN_TEST(test_the_light_is_off_after_every_start);
   RUN_TEST(test_a_restart_switches_the_light_off_first);

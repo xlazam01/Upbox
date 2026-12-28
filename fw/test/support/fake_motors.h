@@ -4,6 +4,8 @@
 
 #include "../../sim/stepper_drivers.h"
 
+#include "upbox/motor_drivers.h"
+
 struct FakeMotors : sim::StepperDrivers {
   bool answers = true;  // the I/O expander
   int busy = 0, left = 0;
@@ -38,4 +40,9 @@ struct FakeMotors : sim::StepperDrivers {
     return State::kDone;
   }
   double coil_ma(int channel, bool moving = false) const { return driver[channel - 1].coil_ma(enabled, moving); }
+};
+
+// For tests without step pulses.
+struct FakeStops : upbox::StepStop {
+  void cut() override {}
 };

@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Issue #347, moves. Only with `--move <channel>` and the image g0b1_coil: the normal one has no `:78`.
+
+A connected motor turns, at 300 mA. Read the currents back before you connect one (fw/tools/README.md).
+"""
+import random
+import time
+
+import pytest
+
+SPEED, ACCEL = "speed", "accel"
+CURRENTS = {"hold_ma": 240, "run_ma": 300}  # in this order: the box refuses a hold current above the run current
+MICROSTEPS = {1: 256, 2: 128, 4: 64, 8: 32, 16: 16, 32: 8, 64: 4, 128: 2, 256: 1}  # MSCNT for each step
+
+
+class Motor:
+    def __init__(self, box, channel):
+        self.box, self.channel = box, channel
+
+    def get(self, name):
+        return self.box.do(f":51,mot.{self.channel}.{name}#")
+
+    def set(self, name, value):
+        self.box.do(f":52,mot.{self.channel}.{name},{value}#")
+
+    def move(self, steps):
+        self.box.do(f":78,{self.channel},{steps}#")
+
+    def halt(self):
+        self.box.do(f":78,{self.channel},0#")
+
+    def read(self):
+        """state, position, target, trusted, why it ended, MSCNT, steps that came late"""
+        _, *fields = self.box.do(f":78,{self.channel}#").split(",")
+        return [int(f) if f else None for f in fields]
+
+    def finish(self, timeout=60):
+        """Until it stands and the driver was read again."""
+        end = time.monotonic() + timeout
+        while self.read()[0] != 1:
+            assert time.monotonic() < end, "the motor does not stop"
+            time.sleep(0.02)
+        time.sleep(0.6)
+        return self.read()
+
+
+@pytest.fixture
+def motor(box, pytestconfig):
+    channel = pytestconfig.getoption("--move")
+    if channel is None:
+        pytest.skip("needs --move <channel>: a connected motor turns")
+    if box.ask(f":78,{channel}#").startswith("ERR"):
+        pytest.skip("needs the image g0b1_coil")
+    m = Motor(box, channel)
+    names = ("fitted", SPEED, ACCEL, "run_ma", "hold_ma")  # back in this order: the old run current may be lower
+    before = {name: m.get(name) for name in names}
+    try:
+        for name, value in CURRENTS.items():
+            if name == "run_ma" or int(before["run_ma"]) >= value:
+                m.set(name, value)
+        m.set("hold_ma", CURRENTS["hold_ma"])
+        assert {name: int(m.get(name)) for name in CURRENTS} == CURRENTS
+        m.set("fitted", 1)
+        time.sleep(1.5)
+        yield m
+    finally:
+        if m.read()[0] != 1:
+            m.halt()
+            m.finish()
+        m.set("hold_ma", 0)
+        for name in names:
+            m.set(name, before[name])
+
+
+def test_100_moves_and_halts(motor):  # FW-30
+    rng = random.Random(347)
+    each = MICROSTEPS[int(motor.get("usteps"))] * (-1 if motor.get("reverse") == "1" else 1)
+    motor.move(1)
+    _, start, _, _, _, count, late = motor.finish()
+    assert count is not None, "the driver does not answer"
+    for i in range(100):
+        motor.set(SPEED, 20000 if rng.random() < 0.5 else rng.randint(100, 20000))
+        motor.set(ACCEL, rng.randint(5000, 50000))
+        # Every other move goes back, so that the shaft ends where it began.
+        at = motor.read()[1]
+        steps = start - at if i % 2 else rng.choice((-1, 1)) * rng.randint(1, 4000)
+        if steps == 0:
+            continue
+        motor.move(steps)
+        halted = i % 4 == 0
+        if halted:
+            time.sleep(rng.random() * 0.5)
+            motor.halt()
+        state, position, target, _, end, mscnt, _ = motor.finish()
+        assert (state, target) == (1, at + steps)
+        assert end in (1, 2) if halted else (end, position) == (1, target)
+        assert (mscnt - count - each * (position - start)) % 1024 == 0, f"move {i}: steps lost or added"
+    late = motor.read()[6] - late
+    print(f"100 moves, {late} steps late")
+    motor.set(SPEED, 1000)
+    if motor.read()[1] != start:
+        motor.move(start - motor.read()[1])
+        motor.finish()
+    assert motor.read()[1] == start
+
+
+def test_answers_during_a_fast_move(motor):  # FW-30, FW-61
+    motor.set(ACCEL, 20000)
+    motor.set(SPEED, 20000)
+    before = motor.read()[6]
+    motor.move(200000)
+    time.sleep(1.5)
+    slowest = 0
+    until = time.monotonic() + 7
+    while time.monotonic() < until:
+        since = time.monotonic()
+        motor.box.do(":60#")
+        slowest = max(slowest, time.monotonic() - since)
+    assert motor.read()[0] == 2, "the move ended early"
+    motor.finish()
+    print(f"slowest answer {slowest * 1000:.1f} ms, {motor.read()[6] - before} steps late")
+    assert slowest < 0.020
+    motor.move(-200000)
+    state, position, target, trusted, end, _, _ = motor.finish()
+    assert (state, position, end) == (1, target, 1)
+
+
+def test_a_settings_change_waits_for_the_end(motor):
+    motor.set(SPEED, 1000)
+    motor.move(1000)
+    assert motor.box.ask(f":52,mot.{motor.channel}.speed,900#") == "ERR,8"
+    assert motor.box.ask(":22#") == motor.box.ask(":24#") == "ERR,8"
+    assert motor.box.do(":33#").startswith("S,2,")
+    motor.halt()
+    assert motor.finish()[4] == 2
+    motor.set(SPEED, 900)

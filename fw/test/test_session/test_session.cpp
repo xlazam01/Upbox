@@ -15,6 +15,7 @@
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motion.h"
 #include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
@@ -39,7 +40,7 @@ struct Rig {
   InputMeter input{sensors, settings};
   FakeInputSwitch input_switch;
   InputGuard guard{input_switch, sensors, input, settings, eeprom};
-  NoMotion motion;
+  FakeMotion motion;
   FakeAmbient sensor;
   AmbientReader ambient{sensor};
   FakeProbes probes;
@@ -52,7 +53,8 @@ struct Rig {
   FakeServo servo;
   FlatPanel panel{panel_supply, servo, light, settings, sensors};
   FakeMotors drivers;
-  MotorDrivers motors{drivers, drivers, settings, sensors};
+  FakeStops stops;
+  MotorDrivers motors{drivers, drivers, settings, sensors, stops};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
   Session session{settings, store, outputs, dew, light, panel, motors, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};
@@ -473,6 +475,34 @@ void test_cut_commands_do_nothing() {
   }
 }
 
+void test_while_a_motor_moves() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.motion.channel = 2;
+  ASK(r, ":33#", "S,2,0,1,0#");
+  ASK(r, ":22#:31#:24#", "ERR,8#ERR,8#ERR,8#");
+  TEST_ASSERT_EQUAL(0, r.board.restarts);
+  // All settings of the motor that moves, right or wrong, also that by which it would stop.
+  ASK(r, ":52,mot.2.speed,500#:52,mot.2.fitted,0#:52,mot.2.name,Focuser#:52,mot.2.speed,0#", "ERR,8#ERR,8#ERR,8#ERR,8#");
+  ASK(r, ":58#", "mot.2.speed#");
+  ASK(r, ":52,mot.1.speed,500#:52,mot.3.speed,500#:52,po.2.name,Camera#", "OK#OK#OK#");
+  ASK(r, ":51,mot.2.speed#", "1000#");
+  r.motion.channel = 0;
+  ASK(r, ":52,mot.2.speed,500#:33#:24#", "OK#S,1,0,41,0#OK#");
+}
+
+void test_a_move_that_could_not_start_is_told_once() {
+  FakeEeprom e;
+  Rig r(e);
+  r.ask(":32#");
+  r.motion.timeout = true;
+  r.session.poll(0);
+  ASK(r, ":33#:34,0#", "S,1,2,1,0#OK#");
+  r.session.poll(1);
+  ASK(r, ":33#", "S,1,0,1,0#");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_identify);
@@ -499,5 +529,7 @@ int main() {
   RUN_TEST(test_unknown_and_malformed_commands);
   RUN_TEST(test_random_bytes_change_nothing);
   RUN_TEST(test_cut_commands_do_nothing);
+  RUN_TEST(test_while_a_motor_moves);
+  RUN_TEST(test_a_move_that_could_not_start_is_told_once);
   return UNITY_END();
 }

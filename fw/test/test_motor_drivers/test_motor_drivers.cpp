@@ -21,7 +21,8 @@ struct Rig {
   Settings settings;
   FakeMotors motors;
   FakeInput input;
-  MotorDrivers drivers{motors, motors, settings, input};
+  FakeStops stops;
+  MotorDrivers drivers{motors, motors, settings, input, stops};
   bool powered = true;  // 12 V is there
   bool seen = true;     // for the box
   bool notch = false;   // the box sees its return
@@ -833,7 +834,8 @@ void test_random_sequences_with_losses() {
         TEST_ASSERT_EQUAL(wanted, r.drivers.ready(c + 1));
         const std::uint32_t current = r.reg(c + 1, 0x10);
         TEST_ASSERT_EQUAL_UINT32(tmc::run_step(run), current >> 8 & 31);
-        TEST_ASSERT_EQUAL_UINT32(std::max(0, tmc::hold_step(hold)), current & 31);
+        const int still = asked[c] == Coils::kMove ? tmc::run_step(run) : std::max(0, tmc::hold_step(hold));
+        TEST_ASSERT_EQUAL_UINT32(still, current & 31);
         TEST_ASSERT_EQUAL(r.settings.value(kMode[c]) != 0, r.motors.driver[c].spread());
         TEST_ASSERT_EQUAL_INT32(r.settings.value(kSteps[c]), 256 >> (r.reg(c + 1, 0x6C) >> 24 & 15));
       }

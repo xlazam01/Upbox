@@ -3,7 +3,6 @@
 #include <unity.h>
 
 #include <cstdio>
-#include <set>
 #include <string>
 
 #include "../support/example_profile.h"
@@ -17,6 +16,7 @@
 #include "../support/fake_inside_air.h"
 #include "../support/fake_light.h"
 #include "../support/fake_mcu.h"
+#include "../support/fake_motion.h"
 #include "../support/fake_motors.h"
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
@@ -28,13 +28,6 @@ using namespace upbox;
 
 void setUp() {}
 void tearDown() {}
-
-struct FakeMotion : Motion {
-  bool busy = false;
-  std::set<int> distrusted;
-  bool moving() const override { return busy; }
-  void distrust_position(int channel) override { distrusted.insert(channel); }
-};
 
 struct Rig {
   FakeEeprom& eeprom;
@@ -62,7 +55,8 @@ struct Rig {
   FakeServo servo;
   FlatPanel panel{panel_supply, servo, light, settings, sensors};
   FakeMotors drivers;
-  MotorDrivers motors{drivers, drivers, settings, sensors};
+  FakeStops stops;
+  MotorDrivers motors{drivers, drivers, settings, sensors, stops};
   FakeFan fan_port;
   FanOutput fan{fan_port, settings, mcu};
   Session session{settings, store, outputs, dew, light, panel, motors, fan, input, guard, ambient, probes, inside_air, mcu, motion, board};

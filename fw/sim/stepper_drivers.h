@@ -3,6 +3,7 @@
 // from the code of the box, so that a wrong register shows.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -24,7 +25,8 @@ class Tmc2209 {
 
   std::map<int, std::uint32_t> reg;
   int resets = 0, writes = 0;
-  std::uint32_t position = 0;
+  std::uint32_t position = 0;  // MSCNT
+  std::int64_t shaft = 0;      // where the motor is, in 1/256 of a full step: only steps with current turn it
 
   Tmc2209() { reset(); }
 
@@ -35,8 +37,17 @@ class Tmc2209 {
     off_by_itself_ = false;
     ++resets;
   }
+  // A rising edge on STEP. That it counts also while the coils are off is assumed (#347).
+  void pulse(bool negative, bool enabled) {
+    if (!awake()) return;
+    const std::uint32_t size = 1U << std::min<std::uint32_t>(reg.at(0x6C) >> 24 & 15, 8);
+    position = (negative ? position - size : position + size) & 1023;
+    if (coil_ma(enabled, true) > 0) shaft += negative ? -static_cast<std::int64_t>(size) : size;
+    still_ms_ = 0;
+  }
   // 1 ms. `enabled`: ENN is low.
   void step(bool supplied, bool enabled) {
+    if (still_ms_ < 100000) ++still_ms_;
     if (supplied) {
       gone_ms_ = 0;
       if (up_ms_ < start_ms) ++up_ms_;
@@ -60,6 +71,15 @@ class Tmc2209 {
     const std::uint32_t step = moving ? reg.at(0x10) >> 8 & 31 : reg.at(0x10) & 31;
     const double full_mv = (reg.at(0x6C) >> 17 & 1) != 0 ? 180 : 325;
     return (step + 1) / 32.0 * full_mv / 0.12 / 1.41421356;
+  }
+  // The current now: the run current until 2^20 clocks of 12 MHz after the last step and the time of TPOWERDOWN are over,
+  // then one step less in each time of IHOLDDELAY (datasheet p. 24 and 27; not measured).
+  double current_ma(bool enabled) const {
+    const double off = coil_ma(enabled), run = coil_ma(enabled, true);
+    const double since = still_ms_ - 87.4 - reg.at(0x11) * 21.85, each = (reg.at(0x10) >> 16 & 15) * 21.85;
+    if (off == 0 || since > 32 * each) return off;
+    const double one = run / ((reg.at(0x10) >> 8 & 31) + 1);
+    return since < 0 ? std::max(run, off) : std::max(off, run - one * (1 + static_cast<int>(since / std::max(each, 1.0))));
   }
   bool spread() const { return (reg.at(0x00) >> 2 & 1) != 0; }
 
@@ -105,6 +125,7 @@ class Tmc2209 {
     return s;
   }
   int up_ms_ = 0, gone_ms_ = 0;
+  int still_ms_ = 100000;      // since the last step
   bool blank_ = true;          // it has forgotten everything already
   bool off_by_itself_ = false;
 };
