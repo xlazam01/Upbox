@@ -340,6 +340,55 @@ void test_what_start_refuses() {
   TEST_ASSERT_FALSE(r.stepper.moving());
 }
 
+void test_safe_mode_moves_nothing() {
+  Rig r;
+  r.drivers.start(true);
+  r.run(1000);
+  for (const int channel : {1, 2}) EXPECT_ERROR(Error::kNotAvailable, r.stepper.start(channel, 5));
+  r.run(1000);
+  TEST_ASSERT_FALSE(r.motors.on || r.motors.enabled || r.stepper.moving());
+}
+
+// The watchdog: the timers stop and ENN goes high with the reset, and the new run knows nothing of the move.
+void test_a_restart_during_a_move() {
+  FakeMotors motors;
+  sim::StepTimer timer{motors};
+  Settings settings;
+  settings.set_value(Key::mot_1_fitted, 1);
+  FakeInput input;
+  std::uint32_t now = 0, before = 0;
+  for (const bool restarted : {false, true}) {
+    struct Run {
+      MotorDrivers drivers;
+      Stepper stepper;
+      Run(FakeMotors& m, sim::StepTimer& t, const Settings& s, const InputPort& i) : drivers(m, m, s, i, stepper), stepper(t, drivers, s) {}
+    } run(motors, timer, settings, input);
+    motors.power_on();
+    timer.power_on();
+    run.drivers.start(false);
+    for (int ms = 0; ms < 3000; ++ms, ++now) {
+      input.sample.bus = 9600;
+      input.sample.at_ms = now;
+      timer.run(sim::StepTimer::kTicksPerMs, [&] { run.stepper.on_timer(); });
+      motors.step(true);
+      run.stepper.tick(true);
+      run.drivers.tick(true);
+      run.drivers.poll(now, true);
+      run.drivers.regulate(now, true);
+      run.stepper.regulate(now, true);
+      if (!restarted && ms == 1000) EXPECT_ERROR(Error::kNone, run.stepper.start(1, 100000));
+    }
+    if (!restarted) {
+      TEST_ASSERT_TRUE(run.stepper.moving());
+      before = timer.edges[0];
+      TEST_ASSERT_TRUE(before > 100);
+    } else {
+      TEST_ASSERT_FALSE(run.stepper.moving() || run.stepper.read(1).trusted || motors.enabled);
+      TEST_ASSERT_EQUAL_UINT32(before, timer.edges[0]);
+    }
+  }
+}
+
 void test_a_move_to_the_same_place() {
   Rig r;
   r.go(0);
@@ -808,6 +857,8 @@ int main() {
   RUN_TEST(test_a_halt_before_the_first_step);
   RUN_TEST(test_one_motor_at_a_time);
   RUN_TEST(test_what_start_refuses);
+  RUN_TEST(test_safe_mode_moves_nothing);
+  RUN_TEST(test_a_restart_during_a_move);
   RUN_TEST(test_a_move_to_the_same_place);
   RUN_TEST(test_a_loss_of_12_v_ends_a_move);
   RUN_TEST(test_a_loss_that_shows_after_the_end);
