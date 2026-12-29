@@ -14,6 +14,7 @@ constexpr Keys kKeys[MotorDrivers::kCount] = {
 
 // Datasheet p. 21 to 33.
 constexpr std::uint32_t kGconfUart = 1U << 6 | 1U << 7 | 1U << 8;  // pdn_disable, mstep_reg_select, multistep_filt
+constexpr std::uint32_t kGconfVref = 1U << 0;  // I_scale_analog, also after a reset: no current, as VREF is at ground
 constexpr std::uint32_t kGconfSpread = 1U << 2;
 constexpr std::uint32_t kSendDelay = 2U << 8;  // 24 bits, as two drivers share the wire
 // intpol, vsense = 1, TBL = 24 clocks, HEND 0, HSTRT 5. With 32 clocks StealthChop would need twice the coil voltage.
@@ -80,10 +81,11 @@ MotorDrivers::Registers MotorDrivers::registers(int index) const {
   if (hold < 0) hold = 0;
   if (hold > run) hold = run;
   const bool on = energized(index) && c.known && !c.back;  // first everything else
+  const bool vref = !on && !(c.known && (c.written.value[kMode] & kGconfVref) == 0);  // once changed, it stays
   const std::uint32_t chopper = kChopper | microsteps(c.back ? 256 : settings_.value(keys.usteps)) | (on ? kToff : 0);
   return {{chopper, kSendDelay,
            kHoldDelay << 16 | static_cast<std::uint32_t>(run) << 8 | static_cast<std::uint32_t>(hold), kPowerDown, 0, 0, 0,
-           0, kStealth, kGconfUart | (stealth(index) ? 0 : kGconfSpread), chopper}};
+           0, kStealth, kGconfUart | (vref ? kGconfVref : 0) | (stealth(index) ? 0 : kGconfSpread), chopper}};
 }
 
 bool MotorDrivers::outdated(int index) const {
@@ -147,6 +149,7 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
     c.checked = c.trouble = c.tuned = c.tuning = false;
     c.pushed = c.doubted = c.unsure = false;
+    c.exposed = false;  // the loss makes the driver forget, and that is no reset before the write
     c.failures = 0;
     if (supply_fault_) c.coils = Coils::kOff;
   }
@@ -172,6 +175,7 @@ void MotorDrivers::forget(bool retry) {
     // After a clear they are off since the fault, or a command came since.
     if (!purge_ && !(retry && c.coils == Coils::kMove)) c.coils = Coils::kOff;
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
+    c.arming = c.exposed = false;
     c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
     if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
@@ -251,6 +255,7 @@ bool MotorDrivers::may_enable(std::uint32_t now_ms) const {
     const Channel& c = channels_[i];
     // ENN is common: a driver that may be on and does not answer keeps the other one off too.
     if (c.maybe_live && (c.silent || !c.checked)) return false;
+    if (c.arming && !allowed_) return false;
     live = live || (c.live && energized(i));
   }
   return live;
@@ -270,7 +275,8 @@ void MotorDrivers::go(std::uint32_t now_ms, Step step) {
   step_ = step;
   switch (step) {
     case Step::kNone: return;
-    case Step::kGstat: return bus_.read(now_ms, driver, tmc::kGstat);
+    case Step::kGstat:
+    case Step::kReset: return bus_.read(now_ms, driver, tmc::kGstat);
     case Step::kStatus: return bus_.read(now_ms, driver, tmc::kDrvStatus);
     case Step::kPosition: return bus_.read(now_ms, driver, tmc::kMscnt);
     case Step::kCountBefore:
@@ -331,10 +337,13 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
           // A move that waits since 12 V came back was asked for after the reset.
           if (c.checked || c.coils != Coils::kMove) c.coils = Coils::kOff;
         }
-        c.known = c.configured = c.live = c.maybe_live = c.tuned = c.tuning = false;
+        if (c.exposed) ++c.displaced;
+        c.known = c.configured = c.live = c.tuned = c.tuning = false;
+        c.maybe_live = c.arming;  // the reset can have come before that write
         c.pushed = c.doubted = c.unsure = false;
         c.back = c.place != Place::kNever;
       }
+      c.exposed = false;
       // What it reports for the first time after 12 V came can be from the loss before.
       if ((value & (tmc::kGstatReset | tmc::kGstatDrvErr)) != 0 && (!c.checked || c.cleared || !c.known)) c.clear_flags = true;
       if ((value & tmc::kGstatDrvErr) != 0) report_trouble(now_ms, c);
@@ -374,6 +383,16 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
       ++count_;
       next_write();
       return;
+    case Step::kReset:
+      if ((value & tmc::kGstatReset) != 0) {  // everything again. The next look deals with it
+        c.known = false;
+        step_ = Step::kNone;
+        return;
+      }
+      c.arming = c.maybe_live = true;
+      c.exposed = allowed_;
+      step_ = Step::kWrite;
+      return;
     case Step::kCountAfter:
       if (static_cast<std::uint8_t>(value) != count_) return failed(now_ms);
       step_ = Step::kGconf;
@@ -388,6 +407,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
       c.known = c.configured = true;
       c.clear_flags = false;
       c.live = c.maybe_live = (value & kToffMask) != 0;
+      c.arming = false;
       break;
   }
   step_ = Step::kNone;
@@ -399,6 +419,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
 }
 
 std::uint32_t MotorDrivers::next_look(std::uint32_t now_ms, const Channel& c) const {
+  if (c.exposed) return 0;  // a reset later than that did no harm
   if (c.turning || (!c.back && !c.unsure && c.place == Place::kKnown)) return kReadMs;
   const std::uint32_t since = now_ms - c.stepped_ms;
   return since < kStillMs ? kStillMs - since : kAgainMs;
@@ -447,7 +468,7 @@ void MotorDrivers::next_write() {
     if (next_register_ == (on ? 0 : kLast)) continue;
     if (c.known && c.writing.value[next_register_] == c.written.value[next_register_]) continue;
     if (on && next_register_ == kLast) c.maybe_live = true;
-    step_ = Step::kWrite;
+    step_ = next_register_ == kMode && (c.writing.value[kMode] & kGconfVref) == 0 ? Step::kReset : Step::kWrite;
     return;
   }
   step_ = Step::kCountAfter;

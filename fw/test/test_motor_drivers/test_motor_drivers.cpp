@@ -695,7 +695,7 @@ void test_a_driver_that_was_reset() {
   TEST_ASSERT_TRUE(r.drivers.read(1).was_reset);
   TEST_ASSERT_FALSE(r.drivers.read(2).was_reset);
   TEST_ASSERT_EQUAL_UINT16(0, r.drivers.read(1).position);
-  TEST_ASSERT_EQUAL_HEX32(0x1C0, r.reg(1, 0x00));
+  TEST_ASSERT_EQUAL_HEX32(0x1C1, r.reg(1, 0x00));  // the current follows VREF, which is at ground, until it has to come on
   expect_no_fault(r);
   r.drivers.clear();
   TEST_ASSERT_FALSE(r.drivers.read(1).was_reset);

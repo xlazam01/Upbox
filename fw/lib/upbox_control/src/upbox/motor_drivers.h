@@ -120,10 +120,11 @@ class MotorDrivers {
  private:
   enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
   // One look at a driver, and what it is to be told.
-  enum class Step : std::uint8_t { kNone, kGstat, kStatus, kPosition, kCountBefore, kClear, kWrite, kCountAfter, kGconf, kChopconf };
+  enum class Step : std::uint8_t { kNone, kGstat, kStatus, kPosition, kCountBefore, kClear, kReset, kWrite, kCountAfter, kGconf, kChopconf };
 
   // The order of writing. CHOPCONF, which switches the coils, goes first to switch them off and last to switch them on.
-  // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0.
+  // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0. After a reset too, and
+  // then TOFF is 3. So the GCONF that ends this is written only to switch the coils on, right after a look for a reset.
   static constexpr int kRegisters = 11;
   static constexpr std::uint8_t kAddress[kRegisters] = {
       tmc::kChopconf, tmc::kSlaveconf, tmc::kIholdIrun, tmc::kTpowerdown, tmc::kTpwmthrs, tmc::kTcoolthrs,
@@ -147,6 +148,8 @@ class MotorDrivers {
     bool cleared = false;     // the fault, and not looked at since: what it reports is old
     bool live = false;        // the driver has confirmed that its bridges are on
     bool maybe_live = false;  // or was told so, and has not confirmed that they are off
+    bool arming = false;      // the current no longer follows VREF, and nothing after that is confirmed: ENN does not go low
+    bool exposed = false;     // so while ENN was low, and GSTAT not read since. A reset before it: current at a wrong place
 #ifdef UPBOX_COIL
     std::uint32_t run_ms = 0;
 #endif

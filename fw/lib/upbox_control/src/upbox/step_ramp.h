@@ -50,7 +50,8 @@ class StepRamp {
     if (left_ > level_) left_ = level_;
   }
 
-  // How long a move takes, up to 2 ms too short. All products fit 64 bits: at most 4.3e9 * 1e6.
+  // How long a move takes. Up to 2 ms too short, and near 20000 steps/s up to 0.25 % more (0.4 s of 3 minutes), as
+  // the step time is rounded up to 1/8 us. All products fit 64 bits: at most 4.3e9 * 1e6.
   static std::uint64_t milliseconds(std::uint32_t steps, std::int32_t speed, std::int32_t accel) {
     const std::uint64_t n = steps, v = static_cast<std::uint32_t>(speed), a = static_cast<std::uint32_t>(accel);
     return n * a >= v * v ? n * 1000 / v + v * 1000 / a : 2 * std::uint64_t{root(n * 1000000 / a)};
