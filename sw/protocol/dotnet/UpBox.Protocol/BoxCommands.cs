@@ -25,7 +25,7 @@ public static class BoxCommands
         if (status.Value == null) return status.Result;
         uint faults = (uint)status.Value.Faults;
         List<string> commands = [];
-        for (int n = 1; n <= PowerOutputs; n++) if (status.Value.Faults.HasFlag(BoxStatus.FaultOf(n))) commands.Add(PowerOutputCommands.ClearCommand(n));
+        for (int n = 1; n <= PowerOutputs; n++) if (status.Value.Faults.HasFlag(BoxStatus.FaultOf(n))) commands.Add(PowerCommands.Clear(n));
         for (int n = 1; n <= DewChannels; n++) if ((faults & ((uint)BoxFaults.DewChannel1 << (n - 1))) != 0) commands.Add(":67," + n + "#");
 
         CommandResult result = await session.ClearStickyErrorAsync().ConfigureAwait(false);

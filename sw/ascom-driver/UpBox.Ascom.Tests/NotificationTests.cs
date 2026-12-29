@@ -117,8 +117,8 @@ public sealed class NotificationTests : IDisposable
 
         Assert.Equal(
             [
-                "UpBox: Power Output 1 (Host Output) " + Overcurrent + "Remove the cause, then clear the fault with :62,1# and switch it on with :61,1,1# in the console of the Control App.",
-                "UpBox: Power Output 4 " + Overcurrent + "Remove the cause, then clear the fault with :62,4# and switch it on with :61,4,1# in the console of the Control App.",
+                "UpBox: Power Output 1 (Host Output) " + Overcurrent + "Remove the cause, then clear the fault and switch it on on the page Power of the Control App.",
+                "UpBox: Power Output 4 " + Overcurrent + "Remove the cause, then clear the fault and switch it on on the page Power of the Control App.",
             ],
             notifier.Shown);
     }
@@ -305,9 +305,9 @@ public sealed class NotificationTests : IDisposable
         Eventually(() => device.CommandString(":65#", true).Contains("," + temperature + "0,"));
     }
 
-    /// <summary>What the notification tells the user to send, for the Host Output and another protected one.</summary>
+    /// <summary>What the notification tells the user to do on the page Power, for the Host Output and another protected one.</summary>
     [SimulatorFact]
-    public void The_commands_in_the_text_bring_a_protected_output_back_in_the_simulator()
+    public void What_the_text_says_brings_a_protected_output_back_in_the_simulator()
     {
         using var simulator = new Simulator();
         Switch device = Connected(Box(_ => BoxSession.ForSimulator(simulator.Address)));
@@ -323,12 +323,11 @@ public sealed class NotificationTests : IDisposable
             Eventually(() => notifier.Shown.Length == output);
             TellAndWait(simulator, device, "load " + output + " 800");
 
-            string[] commands = [.. System.Text.RegularExpressions.Regex.Matches(notifier.Shown[output - 1], ":6[^ ]*#").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value)];
-            Assert.Equal([$":62,{output}#", $":61,{output},1#"], commands);
-            Assert.Equal("OK", device.CommandString(commands[0], true));
+            Assert.EndsWith("clear the fault and switch it on on the page Power of the Control App.", notifier.Shown[output - 1]);
+            Assert.Equal("OK", device.CommandString(PowerCommands.Clear(output), true));
             Eventually(() => !device.GetSwitchDescription(id).Contains("switched off"));
             Assert.False(device.GetSwitch(id)); // the clear alone leaves it off
-            Assert.Equal("OK", device.CommandString(commands[1], true));
+            Assert.Equal("OK", device.CommandString(PowerCommands.Switch(output, true), true));
             Eventually(() => device.GetSwitch(id));
         }
 

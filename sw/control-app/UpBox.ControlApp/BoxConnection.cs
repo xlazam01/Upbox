@@ -105,7 +105,7 @@ public sealed class BoxConnection
             Settings.ReadAgain();
             SettingsChangedElsewhere?.Invoke();
         });
-        foreach (Poll poll in new Poll[] { Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
+        foreach (Poll poll in new Poll[] { Polls.Input, Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
         closing = Then(closing, next.Connect);
         Tell();
     }

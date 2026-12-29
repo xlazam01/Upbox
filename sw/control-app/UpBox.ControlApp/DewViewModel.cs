@@ -8,7 +8,7 @@ using UpBox.Protocol;
 
 namespace UpBox.ControlApp;
 
-/// <summary>The Dew Channels, the air outside and inside the box, and the fan (#379). The input and the Power Outputs are to join them (#378).</summary>
+/// <summary>The Dew Channels, the air outside and inside the box, and the fan (#379).</summary>
 public sealed partial class DewViewModel : Page
 {
     private readonly BoxConnection connection;

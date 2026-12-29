@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the Dew Channels with the sensors and the fan, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
+So far it has the window, the list of boxes, the connection, the 12 V input and the Power Outputs, the Dew Channels with the sensors and the fan, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
 
 | Light | Dark | Red |
 |---|---|---|
@@ -21,7 +21,7 @@ With the [UpBox ASCOM Driver](../ascom-driver/README.md) installed, the app work
 
 ![The question before settings are changed while another program is connected](docs/shared-dark.png)
 
-- **Settings are for all programs.** While another program is connected, *Apply*, *Load into box* and a console command that changes settings (`:24#`, `:52`, `:55`, `:85`) warn first. The app does not see whether the other program is running a sequence.
+- **Settings are for all programs.** While another program is connected, *Apply* (always if it changes *Protected* of a Power Output), *Load into box* and a console command that changes settings (`:24#`, `:52`, `:55`, `:85`) warn first. The app does not see whether the other program is running a sequence.
 - What another program changes shows up in the app.
 - The console cannot begin the load of a Rig Profile (`:54`) through the driver, because settings of other programs would get lost in it. *Load into box* does it.
 - **Firmware update:** disconnect the other programs and close the setup dialog of the driver first; the app tells you what is still open. While another program uses the box, no update starts. The app then leaves the driver and opens the USB port itself. After the check the app goes back to the ASCOM driver by itself, so that other programs can connect again. After `:31#` in the console it stays on USB until you click *Connect*.
@@ -32,6 +32,29 @@ The app opens the USB port itself, and then no other program can use the box, in
 - on Linux, or without the driver
 - for a box that is not the one of the driver, which has one box per computer
 - when the driver has no box yet and several boxes are plugged in: it could take the wrong one and keep it
+
+## Power
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Power, light theme](docs/power-light.png) | ![Power, dark theme](docs/power-dark.png) | ![Power, red theme](docs/power-red.png) |
+
+The page works in the same way when other programs use the box through the ASCOM driver. *On* and *Off* work at once, for all programs. The button you clicked stays marked until the box reports the new state.
+
+- **Names.** The name you gave comes first, then what is printed at the output on the box: `H`, `O1` or `O2`.
+- ***Off* asks first** on a protected output, always on the Host Output, and in safe mode on every output, because the box then does not know which ones you have protected. The question says what loses power. It closes by itself when it is no longer true, for example when the output gets a fault or the box may have restarted. *Cancel* and *Esc* send nothing.
+
+  ![The question before the Host Output is switched off](docs/power-question-light.png)
+- **Without 12 V** the box does not tell what the outputs will do when it is back, so no button is marked. *Off* still works: the output then stays off.
+- **After a fault** the output is off, with the reason. *Clear fault* does not switch it on again, unlike a click in NINA. If *Retry after overcurrent* is on in the settings, the box may switch the output on again by itself, and the card says so.
+- **The input.** The box switches it off after 2 s above the limit. The page then shows the current at that moment and the button *Release*, which brings back the outputs and heaters. In safe mode it cannot be released: restart the box first.
+
+  ![The input is switched off by too much current](docs/power-latched-light.png)
+- A change of *Protected* on the page Settings, or by a Rig Profile, moves the switches in NINA's list. *Apply* and *Load into box* warn about it, also while NINA is closed.
+- After a connection loss the last values stay, with their time.
+- In a small window everything is in one column:
+
+  ![Power in a small window](docs/power-narrow-light.png)
 
 ## Dew and sensors
 
@@ -195,7 +218,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers. Through the driver if it is set to the same address |
-| `--page <name>` | Open with this page. So far there are `boxes`, `dew`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `power`, `dew`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
 | `--dfu-util <path>` | Use this dfu-util, for developers. Without it the app uses only the one that is installed with it |
 
 ## Files on this computer
@@ -221,6 +244,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `BoxConnection.Settings` has the settings, read once for all pages: take values from there and do not ask the box for them. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `BoxConnection.Settings` has the settings, read once for all pages: take values from there and do not ask the box for them. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the input and the Power Outputs into `PowerTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.
