@@ -682,6 +682,21 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal(30, device.GetSwitchValue(Level1));
     }
 
+    /// <summary>0 would say that the heating is not reduced.</summary>
+    [Fact]
+    public void Without_a_readable_status_it_is_not_known_whether_the_heating_is_reduced()
+    {
+        ISwitchV3 device = Connected();
+        Assert.Equal((0, -1, 1), (device.GetSwitchValue(Reduced), device.MinSwitchValue(Reduced), device.MaxSwitchValue(Reduced)));
+        fake.OnCommand = command =>
+        {
+            Answer(command);
+            fake.Answers[":33#"] = "S,x";
+        };
+        Eventually(() => device.GetSwitchValue(Reduced) == -1);
+        Assert.False(device.GetSwitch(Reduced));
+    }
+
     [Theory]
     [InlineData(false)] // no 12 V, or the input is latched off
     [InlineData(true)]
