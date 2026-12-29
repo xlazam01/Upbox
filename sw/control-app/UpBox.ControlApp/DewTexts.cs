@@ -79,7 +79,9 @@ public static class DewTexts
 
     public static string HighestLevel(int max) => "The highest level in the settings is " + Percent(max) + ".";
 
-    public static string Reduced(int applied) => "Reduced to " + Percent(applied) + " to protect the input. The slider shows the set level.";
+    /// <param name="isSetLevelShown">False if the set level is above the highest one, where the slider ends.</param>
+    public static string Reduced(int applied, bool isSetLevelShown) =>
+        "Reduced to " + Percent(applied) + " to protect the input." + (isSetLevelShown ? " The slider shows the set level." : "");
 
     /// <param name="why">From <see cref="BoxText.DescribeFault"/>.</param>
     public static string Fault(string why) => char.ToUpperInvariant(why[0]) + why[1..] + ". Remove the cause, then clear the fault. The channel stays off after that.";

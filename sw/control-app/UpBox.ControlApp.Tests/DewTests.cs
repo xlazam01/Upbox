@@ -690,7 +690,8 @@ public class DewTests
     /// <summary>No text may say more than the box does. In automatic mode and in safe mode the page cannot tell for the one channel.</summary>
     [AvaloniaTheory]
     [InlineData("1,1,30,580,64,80", "5", 100, "", "Reduced to 30 % to protect the input. The slider shows the set level.")]
-    [InlineData("1,1,30,580,64,80", "5", 50, "The highest level in the settings is 50 %.", "Reduced to 30 % to protect the input. The slider shows the set level.")]
+    [InlineData("1,1,30,580,64,80", "5", 50, "The highest level in the settings is 50 %.", "Reduced to 30 % to protect the input.")] // the slider cannot show 80
+    [InlineData("1,1,30,580,64,50", "5", 50, "The highest level in the settings is 50 %.", "Reduced to 30 % to protect the input. The slider shows the set level.")]
     [InlineData("1,1,50,580,64,80", "5", 50, "The highest level in the settings is 50 %.", "")] // only the other channel is reduced
     [InlineData("1,1,1,580,64,1", "5", 100, "", "")] // it cannot get less
     [InlineData("1,1,30,580,64,80", "1", 100, "", "")] // for a moment, while one of the two answers is older

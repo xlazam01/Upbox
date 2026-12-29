@@ -207,7 +207,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         if (now.Duty == 0 || now.Mode is not (DewMode.Manual or DewMode.Automatic)) return "";
         if (now.Mode == DewMode.Automatic) return DewTexts.ReducedNow;
         if (now.Manual == null || manual.Value is not { } level || now.Duty >= Math.Min(level, max ?? 100)) return "";
-        return isSafeMode || max == null ? DewTexts.ReducedNow : DewTexts.Reduced(now.Duty);
+        return isSafeMode || max == null ? DewTexts.ReducedNow : DewTexts.Reduced(now.Duty, level <= max);
     }
 
     private static (string Text, bool IsWarning) NoteOf(DewChannel now, DewChannelSettings settings, DewSurroundings around) => now.Mode switch
