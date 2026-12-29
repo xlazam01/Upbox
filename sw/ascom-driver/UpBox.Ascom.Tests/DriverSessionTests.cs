@@ -366,7 +366,7 @@ public sealed class DriverSessionTests : IDisposable
         arrived.Wait();
         Task<CommandResult> halt = session.ExecuteAsync(":30#");
         Eventually(() => Changes(fake.Sent).SequenceEqual([":30#"]));
-        await Task.Delay(200); // its answer has come
+        Eventually(() => traffic.Any(t => t.Command == ":30#")); // its answer has come
         fake.Answers[":30#"] = second;
         release.Set();
         CommandResult result = await halt;
@@ -433,8 +433,10 @@ public sealed class DriverSessionTests : IDisposable
         DriverSession session = Session();
         Task<RigProfileLoad> load = session.LoadProfileAsync(Profile, Known);
         arrived.Wait();
+        int before = shared.Halts;
         Task<CommandResult> move = session.ExecuteAsync(Move), halt = session.ExecuteAsync(":30#");
         AssertStopped(await move);
+        Eventually(() => shared.Halts > before); // the driver has it while the box still works on the setting
         release.Set();
         Assert.True((await halt).IsDone);
         Assert.True((await load).IsDone);
