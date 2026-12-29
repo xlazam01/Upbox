@@ -112,7 +112,8 @@ public sealed partial class DewViewModel : Page
 
         // after a loss all values are as old as Message says
         DateTimeOffset at = isConnected ? DateTimeOffset.UtcNow : any!.Time;
-        bool isSafeMode = now!.Get(Polls.Status)?.Value?.Flags.HasFlag(BoxFlags.SafeMode) == true;
+        BoxFlags flags = now!.Get(Polls.Status)?.Value?.Flags ?? BoxFlags.None;
+        bool isSafeMode = flags.HasFlag(BoxFlags.SafeMode);
         bool isAirMissing = air?.ErrorCode == BoxError.NoSensor;
 
         AirProblem = ProblemOf(now, Polls.AmbientAir, at);
@@ -124,7 +125,7 @@ public sealed partial class DewViewModel : Page
         Inside = Changed(Inside, housekeeping?.Value is { } h ? InsideRows(h, isSafeMode) : []);
 
         DewProblem = ProblemOf(now, Polls.DewChannels, at);
-        ShowChannels(dew, new(isConnected && DewProblem == "", isSafeMode, isAirCurrent ? air?.Value?.DewPoint : null, isAirMissing, now.Identity));
+        ShowChannels(dew, new(isConnected && DewProblem == "", isSafeMode, flags.HasFlag(BoxFlags.DewReduced), isAirCurrent ? air?.Value?.DewPoint : null, isAirMissing, now.Identity));
 
         FanProblem = ProblemOf(now, Polls.Fan, at);
         FanRows = Changed(FanRows, fan?.Value is { } f ? RowsOf(f, isSafeMode) : []);

@@ -901,13 +901,12 @@ public sealed class DriverSessionTests : IDisposable
 
         Assert.Equal("OK", nina.CommandString(":66,1,1,0#", true));
         Until(session, level, (_, channel) => channel is { Mode: DewMode.Manual, Duty: 0 });
-        Assert.Equal(45, level.Value); // it can still be a pause
-        Until(session, level, (value, _) => value == 0);
+        Assert.Equal(0, level.Value); // the box tells that it is no pause
 
         Assert.Equal("OK", nina.CommandString(":66,1,1,45#", true));
         Until(session, level, (value, _) => value == 45);
         simulator.Tell("powercut");
-        Until(session, level, (value, channel) => value == null && channel is { Mode: DewMode.Off, State: PowerOutputState.Off });
+        Until(session, level, (value, channel) => value == 0 && channel is { Mode: DewMode.Off, State: PowerOutputState.Off });
     }
 
     // ---------------------------------------------------------------- losses

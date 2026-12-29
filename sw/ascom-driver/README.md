@@ -48,7 +48,7 @@ One on/off switch per Power Output, level and automatic mode of the Dew Channels
 | 15, 16 | Dew Probe 1, 2 | -100 to 150 °C, step 0.1 °C | read |
 | 17 | Inside temperature: the air in the box | -100 to 150 °C, step 0.1 °C | read |
 | 18 | Latched faults: how many the box reports | -1 to 32 | read |
-| 19 | Kept for "Dew heating reduced" ([#345](https://github.com/xlazam01/Upbox/issues/345)): the firmware does not reduce it yet. ASCOM allows no gap, so it is listed as "... (not in this version)" and is always 0 | 0 to 1 | read |
+| 19 | Dew heating reduced: 1 while the box heats less than wanted, to protect its input, otherwise 0. With older firmware always 0 | -1 to 1 | read |
 | 20, 21, 22 | Air temperature, humidity, dew point of the Ambient Sensor | -100 to 150 °C, -1 to 100 %, -100 to 150 °C, step 0.1 | read |
 
 NINA's *Set Switch Value* stores the place in the list of the writable switches, not the number. The Dew Channels come after the Power Outputs and are always writable, so they move no place. Changing the protection of a Power Output does: a stored "1" for an output can then go to a Dew Channel. Look through the sequences after such a change.
@@ -107,13 +107,13 @@ The members, for a Power Output if not said otherwise:
 
 | Reading | When |
 |---|---|
-| The level that was set | in manual mode, also while the box pauses the heating for a moment, and also if `dew.n.max` allows less. NINA waits for the value that it has set, and would report an error otherwise. The Control App shows the applied level, and the log file has the limit |
-| The level that the box applies now | in automatic mode, in safe mode, and in manual mode until the driver has seen the level. In a pause it is 0 |
+| The level that was set | in manual mode, also while the box pauses the heating for a moment, and also if `dew.n.max` allows less or the box reduces the heating to protect its input (switch 19 is then 1). NINA waits for the value that it has set, and would report an error otherwise. The Control App shows the applied level, and the log file has the limit |
+| The level that the box applies now | in automatic mode and in safe mode. With firmware that does not tell the manual level, also in manual mode until the driver has seen it. In a pause it is 0 |
 | 0 | off, after a fault, without 12 V, or with firmware without Dew Channels |
 
 The automatic switch shows the mode, also without 12 V.
 
-- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. With `dew.pwm_hz` of 6 or less it is one period and 0.1 s, so 1.1 s at 1 Hz: the box tells the current from before until the next pulse, and only that one shows a short. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the driver has not seen the level and the channel stays at 0 %, it returns after 5 s without an error.
+- Writing a level or automatic = 1 returns when the channel has heated for 0.25 s, or in automatic mode is at 0 %. With `dew.pwm_hz` of 6 or less it is one period and 0.1 s, so 1.1 s at 1 Hz: the box tells the current from before until the next pulse, and only that one shows a short. It watches for a short like a Power Output, see below. So does automatic = 0 when it ends automatic mode, because the channel then heats with the manual level. It returns at once if that level is 0. If the level is not known, which happens only with older firmware, and the channel stays at 0 %, it returns after 5 s without an error. While the box reduces the heating, writing does not wait for the set level.
 - A latched Dew Channel reads 0 in both switches, and their descriptions say why. Writing a level or automatic = 1 clears the fault and heats again, level 0 clears it and leaves the channel off. If the cause is still there, writing fails with the reason. In automatic mode at 0 % a short shows only later, when the channel heats: then it reads off.
 - Without 12 V, writing anything but level 0 or automatic = 0 on a channel that is not in automatic mode is an `InvalidOperationException`.
 - A channel that does not heat steadily within 5 s is an error, and the setting stays. One reason is safe mode, in which the box allows no more than the level before the restart, also if that is 0. Another is a long pause.
