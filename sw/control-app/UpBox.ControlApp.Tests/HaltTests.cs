@@ -50,6 +50,7 @@ public class HaltTests
         {
             using ManualResetEventSlim gate = HoldAt(box, On);
             Task<CommandResult> on = rig.Link.ExecuteAsync(On);
+            await Rig.Until(() => Sent(box).Length == 1, "the command before it"); // the halt could pass it on the way
             page.Input = "71,1,5000";
             Task move = page.SendCommand.ExecuteAsync(null);
             rig.Click(Texts.StopAll);
@@ -77,9 +78,9 @@ public class HaltTests
         {
             using ManualResetEventSlim gate = HoldAt(box, On);
             Task<CommandResult> on = rig.Link.ExecuteAsync(On);
+            await Rig.Until(() => Sent(box).Length == 1, "the command before it"); // the halts could pass it on the way
             for (int i = 0; i < 20; i++) rig.Click(Texts.StopAll); // fails on a button that is not enabled
             Assert.Equal(Texts.StopSending, rig.Shell.Notice);
-            await Rig.Until(() => Sent(box).Length > 0, "the command before it");
             gate.Set();
             await on;
             await Rig.Until(() => rig.Shell.Notice == Texts.StopAccepted, "the result");
