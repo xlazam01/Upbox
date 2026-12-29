@@ -181,7 +181,7 @@ public class DewTests
     public async Task What_a_newer_firmware_reports_is_shown_by_its_number()
     {
         using ScriptedBox box = NewBox();
-        (box.Answers[":65#"], box.Answers[":88#"]) = ("D,1,1,7,10,20,30,new", "A,9,10,20,new");
+        (box.Answers[":65#"], box.Answers[":88#"]) = ("D,1,1,7,10,20,30,40,new", "A,9,10,20,new");
         (Rig rig, DewViewModel page) = await Open(box.Address);
         await using (rig)
         {
@@ -655,6 +655,138 @@ public class DewTests
         Assert.Empty(Changes(box));
     }
 
+    // ---------------------------------------------------------------- reduced to protect the input (#345)
+
+    /// <summary>The app connects in the middle of a reduction. The arrow key goes from the set level, never from the reduced one.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task While_the_heating_is_reduced_the_slider_shows_the_set_level(bool isThroughDriver)
+    {
+        const string text = "Reduced to 30 % to protect the input. The slider shows the set level.";
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":33#"]) = ("D,1,1,1,30,580,64,80", "S,1,0,5,0");
+        for (int level = 0; level <= 100; level++) Accept(box, DewCommands.Set(1, DewMode.Manual, level), "D,1,1,1,30,580,64," + level);
+        (Rig rig, DewViewModel page) = await Open(box.Address, isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Name: "Esprit dew", Level: 80 } && channel.Reduction == text, "the set level and the reduced one");
+            Assert.Equal(("30 %", "80 %", ""), (channel.Applied, channel.LevelText, channel.Note));
+            Assert.Contains(text, Visible(rig));
+
+            StepUp(rig, channel);
+            await Rig.Until(() => Changes(box).Length == 1, "one step up from the set level");
+            await NextReadings(rig, 3);
+            Assert.Equal((":66,1,1,81#", 81, "30 %", text, ""), (Assert.Single(Changes(box)), channel.Level, channel.Applied, channel.Reduction, channel.Problem));
+
+            (box.Answers[":65#"], box.Answers[":33#"]) = ("D,1,1,1,81,580,64,81", "S,1,0,1,0");
+            await Rig.Until(() => channel is { Applied: "81 %", Reduction: "" }, "the set level again");
+            Assert.Equal(81, channel.Level);
+            Assert.Single(Changes(box));
+        }
+    }
+
+    /// <summary>No text may say more than the box does. In automatic mode and in safe mode the page cannot tell for the one channel.</summary>
+    [AvaloniaTheory]
+    [InlineData("1,1,30,580,64,80", "5", 100, "", "Reduced to 30 % to protect the input. The slider shows the set level.")]
+    [InlineData("1,1,30,580,64,80", "5", 50, "The highest level in the settings is 50 %.", "Reduced to 30 % to protect the input.")] // the slider cannot show 80
+    [InlineData("1,1,30,580,64,50", "5", 50, "The highest level in the settings is 50 %.", "Reduced to 30 % to protect the input. The slider shows the set level.")]
+    [InlineData("1,1,50,580,64,80", "5", 50, "The highest level in the settings is 50 %.", "")] // only the other channel is reduced
+    [InlineData("1,1,1,580,64,1", "5", 100, "", "")] // it cannot get less
+    [InlineData("1,1,30,580,64,80", "1", 100, "", "")] // for a moment, while one of the two answers is older
+    [InlineData("1,2,30,580,64,80", "5", 100, "Target 5.8 °C, 3.0 °C above the dew point.", DewTexts.ReducedNow)]
+    [InlineData("1,2,0,0,64,80", "5", 100, "Target 5.8 °C, 3.0 °C above the dew point.", "")] // nothing to heat
+    [InlineData("1,1,30,580,64,80", "34", 100, DewTexts.SafeModeManual, DewTexts.ReducedNow)]
+    [InlineData("1,2,30,580,64,80", "34", 100, DewTexts.SafeModeAutomatic, DewTexts.ReducedNow)]
+    [InlineData("1,1,0,0,64,80", "5", 100, DewTexts.LastLevel, "")] // a pause
+    [InlineData("1,1,0,0,64,80", "1", 0, "The highest level in the settings is 0 %.", "")]
+    [InlineData("4,1,0,,64,80", "4", 100, DewTexts.WaitsForPower, "")] // no 12 V, or the input is latched off
+    [InlineData("2,0,0,0,64,80", "5", 100, "", "")]
+    [InlineData("0,0,0,0,64,80", "5", 100, "", "")]
+    [InlineData("1,1,30,580,64", "5", 100, "", "")] // the box does not tell its set level
+    public async Task What_a_card_says_about_a_reduction_is_true(string channel, string flags, int max, string note, string reduction)
+    {
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":33#"], box.Answers[":51,dew.1.max#"]) = ("D,1," + channel, "S,1,0," + flags + ",0", max.ToString());
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            DewChannelViewModel card = page.Channels[0];
+            await Rig.Until(() => card.Name == "Esprit dew" && card.HighestLevel == (flags == "34" ? 100 : max) && (card.Note, card.Reduction) == (note, reduction), note + " " + reduction);
+            await NextReadings(rig, 2);
+            Assert.Equal((note, reduction), (card.Note, card.Reduction));
+            if (reduction != "") Assert.Contains(reduction, Visible(rig));
+            if (channel.EndsWith(",80")) Assert.Equal(Math.Min(80, max), card.Level); // in each mode: a click on Manual shows it at once
+            Assert.Empty(Changes(box));
+        }
+    }
+
+    /// <summary>The highest level is not read, so the page does not know whether that is the reason.</summary>
+    [AvaloniaFact]
+    public async Task Without_the_settings_the_card_does_not_say_that_this_channel_is_reduced()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers.TryRemove(":51,dew.1.max#", out _);
+        (box.Answers[":65#"], box.Answers[":33#"]) = ("D,1,1,1,60,580,64,80", "S,1,0,5,0");
+        (Rig rig, DewViewModel page) = await Open(box.Address);
+        await using (rig) await Rig.Until(() => page.Channels[0] is { Level: 80, Reduction: DewTexts.ReducedNow }, "the text");
+    }
+
+    /// <summary>The box tells the level at once, so there is nothing to wait for or to remember.</summary>
+    [AvaloniaFact]
+    public async Task The_level_that_the_box_tells_is_known_in_every_state()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,0,0,0,0,64,45";
+        Accept(box, ":66,1,1#", "D,1,1,1,0,0,64,45"); // in the pause
+        (Rig rig, DewViewModel page) = await OpenWithSettings(box);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { IsOff: true, Level: 45, HasLevel: true }, "the level while off");
+            Click(rig, channel, DewTexts.Manual);
+            await Rig.Until(() => channel is { Applied: "0 %", Note: DewTexts.LastLevel }, "the pause");
+            DateTimeOffset since = TimeOf(rig);
+            while (TimeOf(rig) - since < ManualLevel.LongerThanAPause + TimeSpan.FromSeconds(1)) await NextReadings(rig, 1);
+            Assert.Equal((45, DewTexts.LastLevel), (channel.Level, channel.Note)); // however long it lasts
+
+            box.Answers[":65#"] = "D,1,1,1,0,0,64,0"; // another program
+            await Rig.Until(() => channel is { Level: 0, Note: "" }, "0 % at once");
+            Assert.Equal([":66,1,1#"], Changes(box));
+        }
+    }
+
+    /// <summary>After a restart in the reduction, no level from before is sent, and the slider is back with the next reading.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_restart_in_a_reduction_the_slider_shows_the_set_level_again(bool isThroughDriver)
+    {
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        (box.Answers[":65#"], box.Answers[":33#"]) = ("D,1,1,1,30,580,64,80", "S,1,0,5,0");
+        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref forgets, 0) == 1;
+        (Rig rig, DewViewModel page) = await Open(box.Address, isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 80, HasLevel: true } && channel.Reduction != "", "the level");
+            var shown = new List<(double, string)>();
+            channel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(channel.Level) or nameof(channel.Reduction)) shown.Add((channel.Level, channel.Reduction));
+            };
+            BoxIdentity before = rig.Link.Snapshot!.Identity!;
+            Interlocked.Exchange(ref forgets, 1);
+            await Rig.Until(() => !ReferenceEquals(before, rig.Link.Snapshot!.Identity), "identified again");
+            await NextReadings(rig, 3);
+            Assert.Equal((80, "30 %", true), (channel.Level, channel.Applied, channel.Reduction.StartsWith("Reduced to 30 %")));
+            Assert.All(shown, s => Assert.True(s.Item1 is 0 or 80, "the slider at " + s.Item1)); // never the reduced one
+            Assert.Empty(Changes(box));
+        }
+    }
+
     [AvaloniaFact]
     public async Task Off_right_after_the_slider_stays_off()
     {
@@ -1081,6 +1213,7 @@ public class DewTests
     {
         await NoTextIsCutOff("D,2,1,1,100,1500,-100,2,0,0,,", "W,2,-100,1000,-100", "H,412,3301,,,0,0,-100,1000,0,0,0", "A,3,100,", "S,1,0,1,0");
         await NoTextIsCutOff("D,2,4,1,0,,,4,2,0,,-100", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,4,100,10000", "S,1,0,0,0");
+        await NoTextIsCutOff("D,2,1,1,30,1500,-100,1,2,30,1500,-100,100,100", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,0,0,0", "S,1,0,5,0");
         await NoTextIsCutOff("D,2,1,1,0,,,1,2,100,,", "ERR,14", "H,412,3301,,,0,0,,,0,0,0", "A,0,0,0", "S,1,0,30,0");
     }
 
@@ -1236,16 +1369,81 @@ public class DewTests
             await Rig.Until(() => First() is { IsManual: true, Applied: "45 %", Level: 45, Note: "", CanHeat: true }, "the level is still there");
 
             await rig.Link.ExecuteAsync(":66,1,1,0#"); // not on the card, so as from another program
-            await Rig.Until(() => First() is { Applied: "0 %", Level: 45, Note: DewTexts.LastLevel }, "0 %, for a pause or for good");
-            await Rig.Until(() => First() is { Applied: "0 %", Level: 0, Note: "" }, "for good");
+            await Rig.Until(() => First() is { Applied: "0 %", Level: 0, Note: "" }, "0 %");
             First().Level = 45;
             await Rig.Until(() => First() is { Applied: "45 %", Level: 45 }, "the level again");
 
             simulator.Tell("powercut");
             await Rig.Until(() => First() is { IsOff: true, Level: 0, CanHeat: true }, "off after the power cut");
             Click(rig, First(), DewTexts.Manual);
-            await Rig.Until(() => First() is { IsManual: true, Applied: "0 %", Level: 0, Note: DewTexts.LevelNotKnown }, "manual, with the level from the settings");
-            await Rig.Until(() => First() is { IsManual: true, Applied: "0 %", Level: 0, Note: "" }, "that level is 0 %");
+            await Rig.Until(() => First() is { IsManual: true, Applied: "0 %", Level: 0, LevelText: "0 %", Note: "" }, "manual, with the level from the settings");
+        }
+
+        DewChannelViewModel First() => page.Channels.FirstOrDefault() ?? none; // a new connection builds the cards anew
+    }
+
+    [SimulatorWindowFact]
+    public Task The_simulator_reduces_the_heating_and_the_slider_keeps_the_set_level() => ReductionInTheSimulator(false);
+
+    [SimulatorWindowFact]
+    public Task The_simulator_reduces_the_heating_and_the_slider_keeps_the_set_level_through_the_driver() => ReductionInTheSimulator(true);
+
+    /// <summary>A strap of 1.2 A beside a load of 0.8 A, with the warning at 1 A: nearly nothing is left for the strap.</summary>
+    private static async Task ReductionInTheSimulator(bool isThroughDriver)
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0 --speed 20"); // the heat comes back by 1 % per second
+        (Rig rig, DewViewModel page) = await Open(simulator.Address, isThroughDriver ? new FakeDriver(simulator.Address).Open : null);
+        await using (rig)
+        {
+            foreach (string command in new[] { ":52,in.warn_ma,1000#", ":66,1,1,60#", ":61,2,1#" }) Assert.True((await rig.Link.ExecuteAsync(command)).IsDone, command);
+            DewChannelViewModel first = page.Channels[0];
+            await Rig.Until(() => first.Level == 60 && first.Reduction.StartsWith("Reduced to "), "the reduction");
+            Assert.NotEqual("60 %", first.Applied);
+            StepUp(rig, first);
+            await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.DewChannels)!.Value!.Channels[0].Manual == 61, "one step up from the set level");
+            Click(rig, first, DewTexts.Automatic);
+            await Rig.Until(() => first is { IsAutomatic: true, Reduction: DewTexts.ReducedNow }, "automatic");
+            Click(rig, first, DewTexts.Manual);
+            await Rig.Until(() => first is { IsManual: true, Level: 61 } && first.Reduction.StartsWith("Reduced to "), "manual again");
+            Assert.True((await rig.Link.ExecuteAsync(":61,2,0#")).IsDone);
+            Assert.True((await rig.Link.ExecuteAsync(":52,in.warn_ma,5000#")).IsDone);
+            await Rig.Until(() => first is { Applied: "61 %", Level: 61, Reduction: "" }, "the set level again");
+        }
+    }
+
+    [SimulatorWindowFact]
+    public Task In_safe_mode_of_the_simulator_a_lowered_level_can_be_raised_again() => SafeModeInTheSimulator(false);
+
+    [SimulatorWindowFact]
+    public Task In_safe_mode_of_the_simulator_a_reduced_level_can_be_lowered_and_raised_again() => SafeModeInTheSimulator(true);
+
+    /// <summary>Up to a limit that the box does not tell.</summary>
+    private static async Task SafeModeInTheSimulator(bool isReduced)
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0");
+        (Rig rig, DewViewModel page) = await Open(simulator.Address);
+        var none = new DewChannelViewModel(rig.Link, 1, () => { });
+        await using (rig)
+        {
+            // beside the Host Output with 1.5 A, a load of 0.8 A and a strap of 1.2 A
+            string[] commands = [":52,in.warn_ma," + (isReduced ? 3000 : 11000) + "#", ":66,1,1,80#", ":61,2,1#"];
+            foreach (string command in commands) Assert.True((await rig.Link.ExecuteAsync(command)).IsDone, command);
+            await Rig.Until(() => First().Level == 80 && (isReduced ? First().Reduction != "" : First().Applied == "80 %"), "the heating");
+            simulator.Tell("watchdog");
+            await Rig.Until(() => First() is { Note: DewTexts.SafeModeManual, IsNoteWarning: true, Level: 80, CanHeat: true } && First().Applied != "0 %", "safe mode");
+            await NextReadings(rig, 3);
+            string limit = First().Applied, reduction = isReduced ? DewTexts.ReducedNow : "";
+            Assert.Equal((isReduced, reduction), (limit != "80 %", First().Reduction));
+
+            First().Level = 10;
+            await Rig.Until(() => First() is { Applied: "10 %", Level: 10, Reduction: "" }, "lower");
+            foreach (int level in new[] { 80, 100 })
+            {
+                First().Level = level;
+                await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.DewChannels)!.Value!.Channels[0].Manual == level, "the box has it");
+                await Rig.Until(() => First().Applied == limit && First().Level == level && (!isReduced || First().Reduction == reduction), "up to the limit");
+                Assert.Equal((DewTexts.SafeModeManual, ""), (First().Note, First().Problem));
+            }
         }
 
         DewChannelViewModel First() => page.Channels.FirstOrDefault() ?? none; // a new connection builds the cards anew

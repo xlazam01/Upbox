@@ -108,6 +108,24 @@ public class StatusTests
         }
     }
 
+    /// <summary>The flag stays set while no channel can heat, and in safe mode nobody measures the current (#345).</summary>
+    [AvaloniaTheory]
+    [InlineData("5,0", "The box heats less to keep the input current below its warning level.")]
+    [InlineData("4,0", StatusTexts.ReducedWithoutPower)]
+    [InlineData("4,2000", StatusTexts.ReducedWithoutPower)] // the input is latched off
+    [InlineData("24,0", "In safe mode the box does not measure the input current, so the heating stays reduced until the box is restarted.")]
+    public async Task The_reduced_dew_heating_is_explained(string flagsAndFaults, string text)
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,1,0," + flagsAndFaults } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            StatusRow row = Row(page.Flags, BoxFlags.DewReduced);
+            Assert.Equal((StatusTexts.Yes, text, true), (row.Value, row.Explanation, row.IsWarning));
+            Assert.Contains(text, Visible(rig));
+        }
+    }
+
     // ---------------------------------------------------------------- safe mode
 
     [AvaloniaFact]

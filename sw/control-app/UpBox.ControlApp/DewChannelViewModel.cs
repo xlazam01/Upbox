@@ -13,10 +13,11 @@ public sealed record DewChannelSettings(string? Name = null, int? Offset = null,
 
 /// <summary>What a Dew Channel depends on besides its own state.</summary>
 /// <param name="IsCurrent">Connected, and the state is not an old one.</param>
+/// <param name="IsReduced">The box heats less than wanted on at least one channel, to protect its input.</param>
 /// <param name="DewPoint">°C, null if it is missing or not known.</param>
 /// <param name="IsAirMissing">The box says that there is no Ambient Sensor.</param>
 /// <param name="Box">Another object after each identification.</param>
-public sealed record DewSurroundings(bool IsCurrent, bool IsSafeMode, double? DewPoint, bool IsAirMissing, BoxIdentity? Box);
+public sealed record DewSurroundings(bool IsCurrent, bool IsSafeMode, bool IsReduced, double? DewPoint, bool IsAirMissing, BoxIdentity? Box);
 
 /// <summary>
 /// One Dew Channel. It shows what the box reports. What the user has just chosen stays visible until the box has
@@ -107,6 +108,10 @@ public sealed partial class DewChannelViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsNoteWarning { get; private set; }
 
+    /// <summary>That the box heats less to protect its input (#345). Empty if it does not.</summary>
+    [ObservableProperty]
+    public partial string Reduction { get; private set; } = "";
+
     /// <summary>Why the channel is latched off. Empty if it is not.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLatched))]
@@ -170,7 +175,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
             bool isChoosing = rest.IsEnabled || isLevelOnTheWay;
             HasLevel = manual.Value != null || isChoosing;
             if ((isTold || manual.Value == null) && !isChoosing) Level = Math.Min(manual.Value ?? 0, max); // in each mode: a click on Manual shows it at once
-            bool isUnsure = isTold && hasPower && now.Mode == DewMode.Manual && now.Duty == 0 && manual.Value != 0;
+            bool isUnsure = isTold && hasPower && now.Mode == DewMode.Manual && now.Duty == 0 && (manual.Value is not { } set || Math.Min(set, max) != 0);
             if (failed != null && time != failedAt && around.IsCurrent && IsCauseGone(failed, now)) (failed, Problem) = (null, "");
 
             CanSwitchOff = around.IsCurrent;
@@ -180,6 +185,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
                 : !hasPower ? (now.Mode == DewMode.Off ? DewTexts.NoPower : DewTexts.WaitsForPower, true)
                 : isUnsure && !around.IsSafeMode ? (manual.Value == null ? DewTexts.LevelNotKnown : DewTexts.LastLevel, false)
                 : NoteOf(now, settings, around);
+            Reduction = around.IsReduced && Mode == now.Mode ? ReductionOf(now, settings.Max, around.IsSafeMode) : "";
         }
         finally { isShowing = false; }
     }
@@ -191,6 +197,18 @@ public sealed partial class DewChannelViewModel : ObservableObject
         BoxError.LatchedFault => BoxText.DescribeFault(now.State) == null,
         _ => result is { Outcome: CommandOutcome.NotSent, IsConnectionLost: true },
     };
+
+    /// <summary>
+    /// The box tells only that one of its channels gets less. That it is this one shows in manual mode, by the level that
+    /// it would have without that. In safe mode the box has a lower limit of its own, which it does not tell.
+    /// </summary>
+    private string ReductionOf(DewChannel now, int? max, bool isSafeMode)
+    {
+        if (now.Duty == 0 || now.Mode is not (DewMode.Manual or DewMode.Automatic)) return "";
+        if (now.Mode == DewMode.Automatic) return DewTexts.ReducedNow;
+        if (now.Manual == null || manual.Value is not { } level || now.Duty >= Math.Min(level, max ?? 100)) return "";
+        return isSafeMode || max == null ? DewTexts.ReducedNow : DewTexts.Reduced(now.Duty, level <= max);
+    }
 
     private static (string Text, bool IsWarning) NoteOf(DewChannel now, DewChannelSettings settings, DewSurroundings around) => now.Mode switch
     {
