@@ -225,7 +225,7 @@ public sealed class SwitchTests : IDisposable
                 "Input voltage", "Input current", "Input power",
                 "Host Output current", "Power Output 2 current", "Power Output 3 current",
                 "Dew 1 current", "Dew 2 current", "Dew Probe 1", "Dew Probe 2",
-                "Inside temperature", "Latched faults", "Dew heating reduced (not in this version)",
+                "Inside temperature", "Latched faults", "Dew heating reduced",
                 "Air temperature", "Humidity", "Dew point",
             ],
             Enumerable.Range(0, device.MaxSwitch).Select(id => device.GetSwitchName((short)id)));

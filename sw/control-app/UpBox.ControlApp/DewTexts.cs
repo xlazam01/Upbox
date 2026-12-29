@@ -30,6 +30,7 @@ public static class DewTexts
     public const string WaitsForPower = "No 12 V. The channel heats again when it is back.";
     public const string LastLevel = "The box applies 0 % now. The slider shows the last manual level that is known.";
     public const string LevelNotKnown = "The box applies 0 % now. The slider starts at 0 until the manual level of the box is known.";
+    public const string ReducedNow = "The box heats less now, to protect the input.";
     public const string LevelDropped = "The level was not set, because the box may have restarted. Choose it again.";
     public const string NoProbe = "The Dew Probe gives no reading, so the box sets the level from air temperature and dew point.";
     public const string SafeModeAutomatic = "In safe mode the box does not follow the dew point. It heats with at most 30 %.";
@@ -77,6 +78,8 @@ public static class DewTexts
         ", at the latest 60 s after the last reading.";
 
     public static string HighestLevel(int max) => "The highest level in the settings is " + Percent(max) + ".";
+
+    public static string Reduced(int applied) => "Reduced to " + Percent(applied) + " to protect the input. The slider shows the set level.";
 
     /// <param name="why">From <see cref="BoxText.DescribeFault"/>.</param>
     public static string Fault(string why) => char.ToUpperInvariant(why[0]) + why[1..] + ". Remove the cause, then clear the fault. The channel stays off after that.";

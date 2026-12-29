@@ -11,12 +11,25 @@ public class DewAndSensorTests
     {
         DewChannels dew = DewChannels.Parse("D,2,1,2,46,580,-15,0,0,0,,")!;
         Assert.Equal([new(PowerOutputState.On, DewMode.Automatic, 46, 580, -1.5), new(PowerOutputState.Off, DewMode.Off, 0, null, null)], dew.Channels);
-        Assert.Equal(dew, DewChannels.Parse("D,2,1,2,46,580,-15,0,0,0,,,new,fields"));
         Assert.NotEqual(dew, DewChannels.Parse("D,2,1,2,46,580,-15,0,0,0,,0")); // 0 °C is not "no probe"
         Assert.Equal((DewMode)7, DewChannels.Parse("D,1,9,7,0,,")!.Channels[0].Mode);
     }
 
+    /// <summary>The level that was set, beside the duty that is applied now (#345). Firmware from before does not send it.</summary>
+    [Fact]
+    public void The_manual_levels_follow_after_the_last_channel()
+    {
+        DewChannels dew = DewChannels.Parse("D,2,1,1,30,580,-15,0,0,0,,,80,0")!;
+        Assert.Equal([new(PowerOutputState.On, DewMode.Manual, 30, 580, -1.5, 80), new(PowerOutputState.Off, DewMode.Off, 0, null, null, 0)], dew.Channels);
+        Assert.Equal(dew, DewChannels.Parse("D,2,1,1,30,580,-15,0,0,0,,,80,0,new,fields"));
+        Assert.NotEqual(dew, DewChannels.Parse("D,2,1,1,30,580,-15,0,0,0,,,81,0")); // or a new level would not show
+        Assert.Equal([null, 0], DewChannels.Parse("D,2,1,1,30,580,-15,0,0,0,,,,0")!.Channels.Select(c => c.Manual));
+        Assert.All(DewChannels.Parse("D,2,1,1,30,580,-15,0,0,0,,")!.Channels, c => Assert.Null(c.Manual));
+    }
+
     [Theory]
+    [InlineData("D,2,1,1,30,580,-15,0,0,0,,,80")]
+    [InlineData("D,2,1,1,30,580,-15,0,0,0,,,8x,0")]
     [InlineData("D,2,1,2,46,580,-15,0,0,0,")]
     [InlineData("D,0")]
     [InlineData("D,1,1,2,,580,1")]
@@ -59,6 +72,7 @@ public class DewAndSensorTests
         simulator.Tell("ambient 8 93");
         simulator.Tell("probe 1 6.5");
         using BoxSession session = Waiting.Session(simulator.Address);
+        session.Add(Polls.Status);
         session.Add(Polls.DewChannels);
         session.Add(Polls.AmbientAir);
         session.Add(Polls.Fan);
@@ -70,6 +84,11 @@ public class DewAndSensorTests
 
         Assert.True((await session.ExecuteAsync(DewCommands.Set(1, DewMode.Manual, 45))).IsDone);
         Waiting.Until(() => session.Snapshot.Get(Polls.DewChannels)?.Value?.Channels[0] is { State: PowerOutputState.On, Mode: DewMode.Manual, Duty: 45, Current: > 1000 });
+        Assert.Equal([45, 0], session.Snapshot.Get(Polls.DewChannels)!.Value!.Channels.Select(c => c.Manual));
+        Assert.True((await session.ExecuteAsync(":52,in.warn_ma,1000#")).IsDone); // the Power Outputs are off, so the strap alone is not above it
+        Assert.True((await session.ExecuteAsync(":61,2,1#")).IsDone);
+        Waiting.Until(() => session.Snapshot.Get(Polls.DewChannels)?.Value?.Channels[0] is { Duty: > 0 and < 45, Manual: 45 } &&
+            session.Snapshot.Get(Polls.Status)?.Value?.Flags.HasFlag(BoxFlags.DewReduced) == true);
         simulator.Tell("ambient none");
         Waiting.Until(() => session.Snapshot.Get(Polls.AmbientAir) is { Value: null, ErrorCode: BoxError.NoSensor });
     }

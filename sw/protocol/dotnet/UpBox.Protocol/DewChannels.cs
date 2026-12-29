@@ -16,7 +16,11 @@ public enum DewMode
 /// <param name="Duty">% that is applied now: 0 while a channel that is on does not heat, for example without 12 V.</param>
 /// <param name="Current">mA, null until it is measured.</param>
 /// <param name="Probe">°C at the Dew Probe, null without a valid reading.</param>
-public sealed record DewChannel(PowerOutputState State, DewMode Mode, int Duty, int? Current, double? Probe);
+/// <param name="Manual">
+/// The manual level that was set, in %, in every mode: before <c>dew.n.max</c> and before any reduction (<see cref="BoxFlags.DewReduced"/>).
+/// Null with firmware that does not tell it.
+/// </param>
+public sealed record DewChannel(PowerOutputState State, DewMode Mode, int Duty, int? Current, double? Probe, int? Manual = null);
 
 /// <summary>The answer to <c>:65#</c>.</summary>
 /// <param name="Channels">Dew Channel n is at index n - 1.</param>
@@ -32,12 +36,15 @@ public sealed record DewChannels(IReadOnlyList<DewChannel> Channels)
         int count = new Fields(answer, "D", 1).Required(1);
         if (count < 1 || count > answer.Length) return null; // also keeps the next line from overflowing
 
-        var f = new Fields(answer, "D", 1 + 5 * count);
+        int manual = 2 + 5 * count; // the first field after the channels, which older firmware does not have
+        bool hasManual = answer.Count(c => c == ',') >= manual;
+        var f = new Fields(answer, "D", hasManual ? 1 + 6 * count : 1 + 5 * count);
         var channels = new DewChannel[count];
         for (int i = 0; i < count; i++)
         {
             int at = 2 + 5 * i;
-            channels[i] = new((PowerOutputState)f.Required(at), (DewMode)f.Required(at + 1), f.Required(at + 2), f.Number(at + 3), f.Tenths(at + 4));
+            channels[i] = new((PowerOutputState)f.Required(at), (DewMode)f.Required(at + 1), f.Required(at + 2), f.Number(at + 3), f.Tenths(at + 4),
+                hasManual ? f.Number(manual + i) : null);
         }
 
         return f.IsValid ? new(Array.AsReadOnly(channels)) : null;

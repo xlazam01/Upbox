@@ -18,8 +18,7 @@ internal sealed class SwitchReading(Func<BoxSnapshot, string> name, string descr
 
     /// <summary>
     /// The switches after the Power Outputs and the Dew Channels, the first being number 7 (#293). Programs store the numbers, so none may ever
-    /// get another meaning. ASCOM allows no gap: a number of a later version is listed as one that is always 0. The
-    /// Extension Module gets 30 to 39.
+    /// get another meaning. ASCOM allows no gap. The Extension Module gets 30 to 39.
     /// </summary>
     public static readonly SwitchReading[] All =
     [
@@ -31,7 +30,8 @@ internal sealed class SwitchReading(Func<BoxSnapshot, string> name, string descr
         Probe(1), Probe(2), // 15
         Temperature("Inside temperature", "Air inside the box", box => Last(box, Polls.Housekeeping)?.InsideTemperature), // 17
         Amount("Latched faults", "Number of faults that the box reports. The Control App names them", 32, 1, box => Count(Last(box, Polls.Status)?.Faults)),
-        Later("Dew heating reduced"), // 19: the firmware does not reduce it yet, #345
+        Amount("Dew heating reduced", "1 while the box heats less than wanted to protect its input, otherwise 0. In manual mode the level of a Dew Channel stays as it was set", 1, 1,
+            box => Last(box, Polls.Status)?.Flags is { } flags ? (flags.HasFlag(BoxFlags.DewReduced) ? 1 : 0) : null), // 19
         Temperature("Air temperature", "Ambient Sensor", box => Last(box, Polls.AmbientAir)?.Temperature), // 20
         Amount("Humidity", "Ambient Sensor, relative humidity in %", 100, 0.1, box => (decimal?)Last(box, Polls.AmbientAir)?.Humidity),
         Temperature("Dew point", "Ambient Sensor", box => Last(box, Polls.AmbientAir)?.DewPoint),
@@ -56,9 +56,6 @@ internal sealed class SwitchReading(Func<BoxSnapshot, string> name, string descr
 
     /// <summary>What <c>GetSwitch</c> tells of a value: above 0, or for a temperature that it is known.</summary>
     public bool IsOn(double value) => min == UnknownTemperature ? value > min : value > 0;
-
-    private static SwitchReading Later(string name) =>
-        new(_ => name + " (not in this version)", name + " (not in this version). Always 0", 0, 1, 1, _ => 0);
 
     private static SwitchReading Amount(string name, string what, double max, double step, Func<BoxSnapshot, decimal?> value) =>
         Amount(_ => name, what, max, step, value);

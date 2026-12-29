@@ -5,8 +5,8 @@ using UpBox.Protocol;
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// The manual level of a Dew Channel. The box reports only what it applies now, which is 0 % also in a pause, so this
-/// remembers the level and finds out whether 0 % is the level itself.
+/// The manual level of a Dew Channel. The box tells it, but older firmware reports only what it applies now, which is 0 %
+/// also in a pause. For that one this remembers the level and finds out whether 0 % is the level itself.
 /// </summary>
 public sealed class ManualLevel
 {
@@ -61,6 +61,12 @@ public sealed class ManualLevel
     {
         Meet(by, time);
         if (time == beforeStart) return false;
+        if (now.Manual is { } told)
+        {
+            if (isCurrent) Set(told);
+            return true;
+        }
+
         bool isManual = isCurrent && now.Mode == DewMode.Manual && now.State != PowerOutputState.NotAvailable;
         if (isManual && now.Duty > 0) Value = now.Duty;
         if (!isManual || now.Duty > 0) zeroSince = null;
