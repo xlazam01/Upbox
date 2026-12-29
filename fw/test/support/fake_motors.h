@@ -2,6 +2,8 @@
 // The motor drivers of the simulator, with an I/O expander that takes time and an eFuse that a test makes signal.
 #pragma once
 
+#include <functional>
+
 #include "../../sim/stepper_drivers.h"
 
 #include "upbox/motor_drivers.h"
@@ -12,6 +14,12 @@ struct FakeMotors : sim::StepperDrivers {
   bool to = false, switching = false;
   int signal_reads = 0;  // so many reads of the eFuse show a fault
   int switched_on = 0, reads = 0;
+  std::function<void()> before_send;  // runs before each transfer on the wire to the drivers
+
+  void send(const std::uint8_t* bytes, std::size_t size) override {
+    if (before_send) before_send();
+    StepperDrivers::send(bytes, size);
+  }
 
   void switch_on(bool wanted) override {
     to = wanted;
@@ -45,4 +53,5 @@ struct FakeMotors : sim::StepperDrivers {
 // For tests without step pulses.
 struct FakeStops : upbox::StepStop {
   void cut() override {}
+  bool set_back(int, int) override { return true; }
 };

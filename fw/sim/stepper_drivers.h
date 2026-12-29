@@ -27,6 +27,9 @@ class Tmc2209 {
   int resets = 0, writes = 0;
   std::uint32_t position = 0;  // MSCNT
   std::int64_t shaft = 0;      // where the motor is, in 1/256 of a full step: only steps with current turn it
+  bool counts_off = true;      // STEP with the coils off: assumed (#347), the datasheet says nothing against it
+  bool snaps = false;          // a step puts MSCNT to the middle of a microstep, as the table on p. 61 can be read
+  bool relaxes = false;        // without current the motor goes to the nearest full step
 
   Tmc2209() { reset(); }
 
@@ -37,12 +40,17 @@ class Tmc2209 {
     off_by_itself_ = false;
     ++resets;
   }
-  // A rising edge on STEP. That it counts also while the coils are off is assumed (#347).
+  // A rising edge on STEP.
   void pulse(bool negative, bool enabled) {
     if (!awake()) return;
-    const std::uint32_t size = 1U << std::min<std::uint32_t>(reg.at(0x6C) >> 24 & 15, 8);
+    // Before mstep_reg_select is set, the pins MS1 and MS2 say 8 microsteps, or 32 for channel 2. Here 8.
+    const std::uint32_t size = (reg.at(0x00) >> 7 & 1) == 0 ? 32 : 1U << std::min<std::uint32_t>(reg.at(0x6C) >> 24 & 15, 8);
+    const bool current = coil_ma(enabled, true) > 0;
+    if (!current && !counts_off) return;
+    if (current) pull();
+    if (snaps) position = position / size * size + size / 2;
     position = (negative ? position - size : position + size) & 1023;
-    if (coil_ma(enabled, true) > 0) shaft += negative ? -static_cast<std::int64_t>(size) : size;
+    if (current) shaft += negative ? -static_cast<std::int64_t>(size) : size;
     still_ms_ = 0;
   }
   // 1 ms. `enabled`: ENN is low.
@@ -60,6 +68,11 @@ class Tmc2209 {
     if (supplied && up_ms_ >= start_ms) blank_ = false;
     if ((shorted && supplied && enabled && bridges()) || hot >= 143) off_by_itself_ = true, reg[0x01] |= 2;
     if (hot < 143 && (!enabled || !bridges())) off_by_itself_ = false;
+    if (coil_ma(enabled) > 0) {
+      pull();
+    } else if (relaxes) {
+      shaft = (shaft >= 0 ? shaft / 256 : (shaft - 255) / 256) * 256 + 128;
+    }
   }
   bool bridges() const { return (reg.at(0x6C) & 0xF) != 0; }
   bool awake() const { return up_ms_ >= start_ms; }
@@ -115,6 +128,11 @@ class Tmc2209 {
   }
 
  private:
+  // The coils pull the motor to the nearest place that fits MSCNT, up to two full steps away.
+  void pull() {
+    const std::int64_t ahead = (static_cast<std::int64_t>(position) - shaft) & 1023;
+    shaft += ahead > 512 ? ahead - 1024 : ahead;
+  }
   std::uint32_t status() const {  // DRV_STATUS
     std::uint32_t s = 1U << 31;   // at rest
     if (hot >= 120) s |= 1U << 0 | 1U << 8;

@@ -65,7 +65,7 @@ Post each report as it came, without softening it. Save it to a temp file, then:
 python .claude/skills/conductor/conductor.py verdict <n> spec|acceptance pass|fail|needs-bench --commit <hash> --report <file>
 ```
 
-After a merge, check that main turns green and that the issue is closed or says what is left. Then start a new round.
+After a merge, check that main turns green and that the issue is closed or says what is left. Then start a new round. A test that fails without a change of what it tests, in a review or in CI, gets its fix at once: send it to the session that wrote it. One that was reported with #526 was only noted, and turned main red a day later.
 
 ## Flash the prototype
 

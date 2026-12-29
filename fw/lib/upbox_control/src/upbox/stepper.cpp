@@ -50,6 +50,12 @@ void Stepper::cut() {
   port_.unlock();
 }
 
+bool Stepper::set_back(int channel, int pulses) {
+  if (phase_ == Phase::kPulses) return false;
+  port_.pulse(channel, pulses < 0, pulses < 0 ? -pulses : pulses);
+  return true;
+}
+
 // The coils can go off at any moment, also from the tick, and then no step may follow.
 void Stepper::begin_pulses() {
   if (!unsure_[channel_ - 1]) mishaps_[channel_ - 1] = drivers_.mishaps(channel_);
@@ -60,6 +66,7 @@ void Stepper::begin_pulses() {
     edge_ = true;
     running_ = true;
     phase_ = Phase::kPulses;
+    drivers_.turning(channel_);
     at_ = port_.arm(0, true);  // the counter began at 0, so at once
   } else {
     port_.close();
@@ -79,6 +86,7 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
     drivers_.end_move(stands_, MotorDrivers::Coils::kRest);
     stands_ = 0;
   }
+  judge_places(now_ms);
   advance(now_ms, lost);
   judge_ends(lost);  // last: `lost` counts for the move that has just ended too, and nobody hears of it again
 }
@@ -119,12 +127,24 @@ void Stepper::judge_ends(bool lost) {
   }
 }
 
+// A move that waits was asked for with a trusted position, so it does not go to a wrong place.
+void Stepper::judge_places(std::uint32_t now_ms) {
+  for (int i = 0; i < kCount; ++i) {
+    const std::uint32_t displaced = drivers_.displaced(i + 1);
+    if (displaced == displaced_[i]) continue;
+    displaced_[i] = displaced;
+    if (trusted_[i] && phase_ == Phase::kWaiting && channel_ == i + 1) finish(End::kFault, now_ms);
+    trusted_[i] = false;
+  }
+}
+
 void Stepper::finish(End end, std::uint32_t now_ms) {
   const int i = channel_ - 1;
   const auto sent = static_cast<std::int32_t>(sent_);
   position_[i] += negative_ ? -sent : sent;
   end_[i] = end;
   phase_ = Phase::kNone;
+  drivers_.turned(channel_, now_ms, sent != 0);
   if (sent == 0) {
     drivers_.end_move(channel_, before_);
   } else if (complete_) {

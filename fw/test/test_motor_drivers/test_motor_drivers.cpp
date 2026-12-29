@@ -646,6 +646,39 @@ void test_the_temperature() {
   }
 }
 
+// The clear can come in the middle of a look: what that look has read before it is old too.
+void test_one_clear_is_enough() {
+  int again = 0;
+  for (const int what : {0, 1, 2}) {
+    for (const int channel : {1, 2}) {
+      for (std::uint32_t at = 0; at < 450; ++at) {
+        Rig r(true, true);
+        r.hold(3 - channel);
+        sim::Tmc2209& driver = r.motors.driver[channel - 1];
+        if (what == 0) driver.hot = 150;
+        if (what == 1) driver.shorted = true, r.drivers.drive(channel, Coils::kRest);
+        if (what == 2) driver.trouble = Trouble::kDeaf, driver.reset();
+        r.run(700);
+        TEST_ASSERT_TRUE(r.drivers.faulty(channel));
+        driver.hot = 0;
+        driver.shorted = false;
+        driver.trouble = Trouble::kNone;
+        r.run(at);
+        r.drivers.clear();
+        r.run(1500);
+        if (r.drivers.faulty(channel)) ++again;
+        TEST_ASSERT_FALSE(r.drivers.faulty(3 - channel));
+        if (r.drivers.faulty(channel)) continue;
+        EXPECT_ERROR(Error::kNone, r.drivers.drive(channel, Coils::kRest));
+        r.run(1000);
+        TEST_ASSERT_TRUE(r.drivers.ready(channel));
+      }
+    }
+  }
+  std::printf("the fault came again after %d of 2700 clears\n", again);
+  TEST_ASSERT_EQUAL_INT(0, again);
+}
+
 void test_a_driver_that_was_reset() {
   Rig r(true, true);
   r.hold(1);
@@ -1036,6 +1069,7 @@ int main() {
   RUN_TEST(test_a_short_disturbance);
   RUN_TEST(test_a_shorted_coil);
   RUN_TEST(test_the_temperature);
+  RUN_TEST(test_one_clear_is_enough);
   RUN_TEST(test_a_driver_that_was_reset);
   RUN_TEST(test_the_tick_alone_sees_a_loss);
   RUN_TEST(test_a_save_keeps_the_bus);
