@@ -24,10 +24,25 @@ public sealed class BoxSession : IBoxSession
     {
         public Poll? Poll { get; init; }
 
+        /// <summary><see cref="BoxSession.Halts"/> when it was asked for.</summary>
+        public int Halts { get; init; }
+
+        public bool IsHalt { get; init; }
+
+        /// <summary>A halt was asked for since this one went to the box last. Under the gate.</summary>
+        public bool IsDue { get; set; }
+
+        /// <summary>This halt has gone to the box at least once. Only the worker uses it.</summary>
+        public bool WasSent { get; set; }
+
         public readonly TaskCompletionSource<CommandResult> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private const int MaxFailures = 3;
+    private const string HaltAll = ":30#";
+
+    internal static readonly CommandResult Stopped = NotSent("Not sent, because all motion was stopped after this was asked for. Give the command again if you still want it.");
+    internal static readonly CommandResult Outdated = NotSent("Not sent, because the connection to the box was lost after this was asked for. Give the command again if you still want it.");
 
     private readonly string? address;
     private volatile string? serial;
@@ -38,8 +53,11 @@ public sealed class BoxSession : IBoxSession
     private readonly AutoResetEvent wake = new(false);
     private readonly Thread worker;
 
-    private readonly object gate = new(); // jobs, accepting, wanted, polls
+    private readonly object gate = new(); // jobs, halt, halts, whyNoMove, accepting, wanted, polls
     private readonly Queue<Job> jobs = new();
+    private Job? halt; // waits to be sent, before all jobs
+    private volatile int halts;
+    private CommandResult whyNoMove = Stopped; // for a move from before the last change of halts
     private bool accepting;
     private bool wanted;
     private bool startOver;
@@ -142,7 +160,7 @@ public sealed class BoxSession : IBoxSession
     /// </summary>
     public void StayWith(string serial) => this.serial = serial;
 
-    /// <summary>Lets go of the box and returns at once. Commands that still wait are not sent.</summary>
+    /// <summary>Lets go of the box and returns at once. Commands that still wait are not sent, except a halt.</summary>
     public void Disconnect()
     {
         lock (gate) wanted = false;
@@ -151,7 +169,12 @@ public sealed class BoxSession : IBoxSession
 
     /// <summary>
     /// Sends one command, for example <c>:61,2,1#</c>, after those before it. The task always ends, within a few
-    /// seconds, and never fails: the result says what happened. No command is ever sent twice.
+    /// seconds, and never fails: the result says what happened. No command is ever sent twice, except a halt.
+    /// <para>
+    /// A halt (<c>:30#</c>) goes right after the command that is on its way. Moves that were asked for before this call
+    /// (<see cref="CommandInfo.CanMove"/>) and are not on their way yet end with NotSent; all other commands stay. A move
+    /// that is asked for after this call counts again. Halts that wait at the same time go as one.
+    /// </para>
     /// </summary>
     public Task<CommandResult> ExecuteAsync(string command) => ExecuteAsync(command, null);
 
@@ -165,13 +188,49 @@ public sealed class BoxSession : IBoxSession
     /// </summary>
     internal int Identification => identification;
 
+    /// <summary>
+    /// Goes up with each halt that is asked for and each time the connection is lost. No move that was asked for before
+    /// that is sent any more.
+    /// </summary>
+    internal int Halts => halts;
+
     /// <param name="askIfRefused">A query to send right after a refusal. Its answer becomes the answer of the result.</param>
     /// <param name="identification">Sends the command only while <see cref="Identification"/> has still this value.</param>
-    internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused, int? identification = null)
+    /// <param name="asked"><see cref="Halts"/> when a move was asked for, if that was before this call.</param>
+    internal Task<CommandResult> ExecuteAsync(string command, string? askIfRefused, int? identification = null, int? asked = null)
     {
-        return Channel.WhyNotACommand(command) is { } why ? Task.FromResult(NotSent(why))
-            : Enqueue(new(command, askIfRefused, identification, clock()));
+        if (Channel.WhyNotACommand(command) is { } why) return Task.FromResult(NotSent(why));
+        lock (gate)
+        {
+            return CommandInfo.HaltsAll(command) ? Halt()
+                : Enqueue(new(command, askIfRefused, identification, clock()) { Halts = asked ?? halts });
+        }
     }
+
+    private Task<CommandResult> Halt()
+    {
+        lock (gate)
+        {
+            NoMoreMoves(Stopped);
+            Job[] waiting = [.. jobs];
+            jobs.Clear();
+            foreach (Job job in waiting)
+            {
+                if (IsTooOld(job)) job.Result.SetResult(Stopped);
+                else jobs.Enqueue(job);
+            }
+
+            if (!accepting) return NotConnected();
+            halt ??= new(HaltAll, null, null, clock()) { IsHalt = true };
+            halt.IsDue = true;
+            wake.Set();
+            return halt.Result.Task;
+        }
+    }
+
+    private void NoMoreMoves(CommandResult why) => (halts, whyNoMove) = (halts + 1, why);
+
+    private bool IsTooOld(Job job) => job.Poll == null && job.Halts != halts && CommandInfo.CanMove(job.Command);
 
     /// <summary>
     /// Polls now instead of when it is due, after the commands that wait. The answer is in the result, and in
@@ -185,12 +244,14 @@ public sealed class BoxSession : IBoxSession
     {
         lock (gate)
         {
-            if (!accepting) return Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected.") with { IsConnectionLost = true });
+            if (!accepting) return NotConnected();
             jobs.Enqueue(job);
             wake.Set();
             return job.Result.Task;
         }
     }
+
+    private Task<CommandResult> NotConnected() => Task.FromResult(NotSent(snapshot.Problem ?? "The box is not connected.") with { IsConnectionLost = true });
 
     /// <summary>Lets go of the box and closes the port before it returns, unless the port is blocked.</summary>
     public void Dispose()
@@ -269,6 +330,13 @@ public sealed class BoxSession : IBoxSession
     {
         if (snapshot.Connection != ConnectionState.Disconnected)
         {
+            if (problem == null && channel != null)
+            {
+                // Nobody could stop a motor any more if the last halt of a program that ends got lost.
+                try { RunHalt(); }
+                catch (Exception e) when (e is LostException or LinkException or EndedException) { }
+            }
+
             Close(problem ?? "The box was disconnected.");
             Publish(ConnectionState.Disconnected, problem);
         }
@@ -279,16 +347,20 @@ public sealed class BoxSession : IBoxSession
     private void Close(string why)
     {
         Job[] waiting;
+        Job? stopping;
         lock (gate)
         {
             accepting = false;
             waiting = [.. jobs];
             jobs.Clear();
+            (stopping, halt) = (halt, null);
+            NoMoreMoves(Outdated);
         }
 
         channel?.Dispose();
         channel = null;
         foreach (Job job in waiting) job.Result.SetResult(NotSent(why) with { IsConnectionLost = true });
+        stopping?.Result.SetResult((stopping.WasSent ? Unanswered() : NotSent(why)) with { IsConnectionLost = true });
     }
 
     // ---------------------------------------------------------------- finding the box
@@ -424,13 +496,15 @@ public sealed class BoxSession : IBoxSession
 
     private void Serve()
     {
+        RunHalt();
         Job? job = null;
         lock (gate)
         {
-            if (jobs.Count > 0) job = jobs.Dequeue();
+            if (halt == null && jobs.Count > 0) job = jobs.Dequeue();
         }
 
         if (job != null) RunJob(job);
+        RunHalt();
 
         // One poll after each command, so that neither holds up the other.
         long now = clock(), next = now + timing.PollMs;
@@ -445,9 +519,38 @@ public sealed class BoxSession : IBoxSession
         else if (job == null) wake.WaitOne((int)(next - now));
     }
 
+    /// <summary>Sends the halt that waits, if there is one. Called wherever another command would be next.</summary>
+    private void RunHalt()
+    {
+        Job? waiting;
+        lock (gate) (waiting, halt) = (halt, null);
+        if (waiting == null) return;
+        try { RunJob(waiting); }
+        finally { inFlight = false; } // a job that this one has interrupted is not on its way
+    }
+
+    /// <summary>
+    /// Sends a halt although the answer to an older command is missing. That one can still come and look like the answer
+    /// to the halt, so this only stops what moves, and the halt is sent once more when the box was identified again.
+    /// </summary>
+    private void HaltOutOfStep(Job job)
+    {
+        job.WasSent = true;
+        Reply reply = Exchange(channel!, HaltAll, timing.CommandMs, TrafficSource.Command);
+        channel!.OutOfStep = true;
+        if (!reply.IsAnswer) CountFailure();
+    }
+
+    private Reply AskToHalt(Job job)
+    {
+        job.WasSent = true;
+        Reply reply = Ask(HaltAll);
+        return reply.ErrorCode == BoxError.NotIdentified ? Ask(HaltAll) : reply; // the box had restarted, and Ask has identified it
+    }
+
     private void RunJob(Job job)
     {
-        if (clock() - job.QueuedAt > timing.QueueMs)
+        if (!job.IsHalt && clock() - job.QueuedAt > timing.QueueMs)
         {
             job.Result.SetResult(NotSent("The box was busy for too long. Try again."));
             return;
@@ -457,15 +560,21 @@ public sealed class BoxSession : IBoxSession
         inFlight = false;
         try
         {
-            if (job.Identification is { } wantedOne)
+            if (job.IsHalt && channel!.OutOfStep) HaltOutOfStep(job);
+            while (channel!.OutOfStep) IdentifyAgain(); // Ask would do it, but then send the command
+            if (job.Identification is { } wantedOne && identification != wantedOne)
             {
-                if (channel!.OutOfStep) IdentifyAgain(); // Ask would do it, but then send the command
-                if (identification != wantedOne)
-                {
-                    result = NotSent("The box may have restarted, which ends what was begun before. Start again from the beginning.");
-                    return;
-                }
+                result = NotSent("The box may have restarted, which ends what was begun before. Start again from the beginning.");
+                return;
             }
+
+            // The last moment: a halt from now on goes to the box after this command.
+            lock (gate)
+            {
+                if (IsTooOld(job)) result = whyNoMove;
+            }
+
+            if (result != null) return;
 
             if (job.Poll is { } poll)
             {
@@ -478,7 +587,7 @@ public sealed class BoxSession : IBoxSession
                 return;
             }
 
-            Reply reply = Ask(job.Command);
+            Reply reply = job.IsHalt ? AskToHalt(job) : Ask(job.Command);
             result = reply.Kind switch
             {
                 ReplyKind.Value or ReplyKind.Ok => new(CommandOutcome.Done, reply.Text, 0, ""),
@@ -490,6 +599,7 @@ public sealed class BoxSession : IBoxSession
             if (reply.Kind == ReplyKind.Error && job.AskIfRefused != null)
             {
                 result = result with { Answer = "" }; // if the link breaks now, the refusal is not taken for the answer to this question
+                RunHalt();
                 Reply more = Ask(job.AskIfRefused);
                 result = result with { Answer = more.Kind == ReplyKind.Value ? more.Text : "" };
             }
@@ -500,7 +610,7 @@ public sealed class BoxSession : IBoxSession
         }
         catch (Exception e)
         {
-            result ??= (inFlight ? Unanswered() : NotSent(e.Message)) with { IsConnectionLost = true }; // each of them ends the connection
+            result ??= (inFlight || job.WasSent ? Unanswered() : NotSent(e.Message)) with { IsConnectionLost = true }; // each of them ends the connection
 
             // Whoever waits for the result looks at the snapshot next, and must not find a connected box there.
             if (e is LostException or LinkException) Publish(ConnectionState.Reconnecting, e.Message);
@@ -559,7 +669,7 @@ public sealed class BoxSession : IBoxSession
     /// <param name="understands">For a poll. A command of the client takes any answer.</param>
     private Reply Ask(string command, Func<string, bool>? understands = null)
     {
-        if (channel!.OutOfStep) IdentifyAgain();
+        while (channel!.OutOfStep) IdentifyAgain();
 
         inFlight = true;
         Reply reply = Exchange(channel, command, command.StartsWith(":23", StringComparison.Ordinal) ||
@@ -591,11 +701,37 @@ public sealed class BoxSession : IBoxSession
         return reply;
     }
 
+    private static bool IsIdentity(string answer) => answer.StartsWith("UPBOX,", StringComparison.Ordinal);
+
+    /// <summary>It also sends a halt that waits, so the channel can be out of step again afterwards.</summary>
     private void IdentifyAgain()
     {
         Reply answer;
-        while (!(answer = Exchange(channel!, ":32#", timing.CommandMs, TrafficSource.Connection, text => text.StartsWith("UPBOX,", StringComparison.Ordinal))).IsAnswer)
+        int missing = 0; // identities that can still come
+        bool hasHalted = false;
+        while (!(answer = Exchange(channel!, ":32#", timing.CommandMs, TrafficSource.Connection, IsIdentity)).IsAnswer)
+        {
+            missing++;
             CountFailure();
+            Job? waiting;
+            lock (gate)
+            {
+                waiting = halt is { IsDue: true } ? halt : null;
+                if (waiting != null) waiting.IsDue = false;
+            }
+
+            if (waiting == null) continue;
+            HaltOutOfStep(waiting);
+            hasHalted = true;
+        }
+
+        // The identity can be a late one. Then the answer to the halt comes after it, and would be taken for that to the next command.
+        while (hasHalted && missing-- > 0)
+        {
+            if (channel!.Read(timing.CommandMs, IsIdentity).IsAnswer) continue;
+            channel.OutOfStep = false; // nothing comes any more
+            break;
+        }
 
         failures = 0;
         BoxIdentity identity = BoxIdentity.Parse(answer.Text, out string problem) ?? throw new EndedException(problem);
@@ -603,6 +739,7 @@ public sealed class BoxSession : IBoxSession
         identification++;
         PollSoon();
         if (snapshot.IsConnected) Publish(new(ConnectionState.Connected, snapshot.Address, identity, null, snapshot.Readings, snapshot.Spoiled));
+        RunHalt();
     }
 
     /// <summary>

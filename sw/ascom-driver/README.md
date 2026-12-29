@@ -223,10 +223,10 @@ A setting changed with `:52` works for all programs. The names and the protectio
 |---|---|---|
 | `UpBox:Snapshot` | - | The state of the connection and the last readings, see below |
 | `UpBox:Log` | the last `seq` you have, or empty | What went to the box after that, from all programs, see below |
-| `UpBox:HaltAll` | - | A result. `:30#`, at once and again after what was waiting, see below |
+| `UpBox:HaltAll` | - | A result with `halts`, see below. `:30#`, at once. Moves that still wait are dropped |
 | `UpBox:ClearFaults` | - | A result. Reads `:33#`, then clears the sticky error and the latched Power Outputs and Dew Channels, which stay off. Clear any other fault with its own raw command, because that can put power back on |
 | `UpBox:SetSetting` | `key,value` | A result with `keyAtFault` instead of `answer`: the setting to correct, or null |
-| `UpBox:Raw` | one command | A result |
+| `UpBox:Raw` | one command, and in a second line the `halts` you knew when the user asked for it, if you want | A result |
 | `UpBox:RawSequence` | commands, one per line | A list of results. It ends with the first command that is not done, and leaves no Rig Profile load open. If the driver refuses one of them, it sends none and returns only that result |
 | `UpBox:ForceOutputOff` | `1` to `4` | A result. Switches a Power Output off even if it is protected, at once and again after what was waiting, see below. **Ask the user first**: output 1 can be the supply of this computer |
 
@@ -236,7 +236,14 @@ A setting changed with `:52` works for all programs. The names and the protectio
 - A sequence also ends, with `NotSent`, when the box may have restarted after its `:54`. The load is gone then, and the next `:52` would change the settings that run now.
 - A single `:54` is refused, because nobody would close its load: `:52` and `UpBox:SetSetting` of every program would go into it, answer `OK` and change nothing.
 - **Order.** Raw commands, sequences, `UpBox:SetSetting` and writes to the switches go to the box in the order in which they came, each one as a whole. So switching an output or a Dew Channel waits for a `UpBox:RawSequence` of another program that is on its way: 3.7 s for one of 200 commands.
-- **`UpBox:ForceOutputOff` and `UpBox:HaltAll` always win over commands that are still waiting.** Their command goes to the box at once, also into the middle of a sequence. If commands were on their way or waiting at that moment, it goes there once more after all of them, the rest of a sequence included. So an output can come on briefly, or a motor can start, before the second command. An "on" or a move that is asked for later comes after both.
+- **A halt wins over every move that was asked for before it.** `UpBox:HaltAll` and a single `:30#` through `UpBox:Raw` or `CommandString` are the same. `:30#` goes to the box right after the one command that is on its way, also into the middle of a sequence.
+  - A move of any program that was asked for before and still waits is not sent. Its result is `NotSent` with a `message` that says so, and `CommandString` throws `DriverException` with it. A sequence ends at its first dropped move; its other commands before that go on, so a Rig Profile load is still completed. A `:30#` inside a sequence stops only what came before it.
+  - Moves are `:71`, `:72`, `:75`, `:81`, `:84,1` and every command that the driver does not know. Outputs, Dew Channels and the light are not moves: they stay as they are, and such commands still go to the box.
+  - A move that is asked for after the halt goes to the box after it.
+  - A program that lets a move wait in a queue of its own passes the count `halts` with it: the last one that it had when the user asked for the move, read while no halt of its own was on its way, plus one for each halt of its own since then. Do not take a count that came after the user asked: a later halt of another program can be in it. The driver then sees that another program has halted since, and does not send it. Up to the next snapshot this also stops a move that was asked for just after that halt. The Control App does this.
+  - `:30#` is not sent again after the commands that were waiting, because none of them is a move any more (MartinLaza, 2026-12-28, [#514](https://github.com/xlazam01/Upbox/issues/514#issuecomment-8163313937): "Good for both"). The action does not wait for a sequence. Halts that wait at the same time go to the box as one, and all get its result.
+  - If the answer to an earlier command is missing or the box has restarted, `:30#` can go to the box twice. If the connection is lost before the answer, the result is `Unknown`, or `NotSent` if it never went out: nobody has confirmed the halt then, and it is not repeated after the reconnection. Moves that waited when the connection was lost are not sent later either.
+- **`UpBox:ForceOutputOff` wins over commands that are still waiting.** Its command goes to the box at once, also into the middle of a sequence. If commands were on their way or waiting at that moment, it goes there once more after all of them, the rest of a sequence included. So an output can come on briefly before the second command. An "on" that is asked for later comes after both.
   - The action returns after the second command. It waits for what came before it: 3.7 s for a sequence of 200 commands. There is no fixed limit, because a sequence can have any length, but a command without an answer ends its sequence after 1 to 3 s.
   - The result is that of the second command. If that one fails, the action does not report `Done`, and `message` says that the first one was done. If the connection was lost before it, `outcome` is `Unknown`: read the state.
 - `UpBox:ClearFaults` does not wait and is sent once. It switches nothing on.
@@ -262,6 +269,7 @@ The **snapshot**:
     ":33#": { "answer": "S,1,0,1,0", "time": "2026-12-23T20:15:01.1234567Z" },
     ":51,po.2.name#": { "answer": "Camera", "time": "2026-12-23T20:15:01.2345678Z" }
   },
+  "halts": 3,
   "devices": 2,
   "setupOpen": false,
   "driverVersion": "0.1"
@@ -270,6 +278,7 @@ The **snapshot**:
 
 - `connection` is `Disconnected`, `Connecting`, `Connected` or `Reconnecting`. `problem` says why there is none.
 - `readings` has the last answer to each command that the driver repeats, as the box sent it (also `ERR,...`): `:33#`, `:40#`, `:60#`, `:63#`, `:65#`, `:90#`, name and protection of the outputs, and the names of the Dew Channels. Ask for the others with `UpBox:Raw`. After a loss they are old: look at `time`.
+- `halts` goes up with each halt of any program and with each lost connection. It is only for the second line of `UpBox:Raw`; an older driver does not have it.
 - `devices` counts the connected devices of all programs, with your own. More than your own means that another program uses the box.
 - The port is free when `devices` is 0, `setupOpen` is false and `connection` is `Disconnected`. Until then the driver can still be closing it.
 

@@ -19,6 +19,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly UpdateViewModel update;
     private readonly ObservableCollection<Page> pages;
     private BoxTarget? shown;
+    private int stops; // how often Stop all motion was pressed
     private string offer = ""; // the last notice in the row: any other one comes before it
 
     /// <param name="profileFolder">The folder for Rig Profiles until the user chooses another one.</param>
@@ -188,13 +189,15 @@ public sealed partial class ShellViewModel : ObservableObject
         Refresh();
     }
 
-    [RelayCommand(CanExecute = nameof(IsConnected))]
+    /// <summary>It can be pressed again while an earlier one runs. The notice shows what became of the last one.</summary>
+    [RelayCommand(CanExecute = nameof(IsConnected), AllowConcurrentExecutions = true)]
     private async Task StopAllAsync()
     {
         BoxTarget? target = connection.Target;
+        int mine = ++stops;
         Tell(Texts.StopSending, bad: false);
         CommandResult result = await connection.ExecuteAsync(":30#");
-        if (connection.Target != target) return;
+        if (connection.Target != target || mine != stops) return;
         Tell(result switch
         {
             { IsDone: true } => Texts.StopAccepted,

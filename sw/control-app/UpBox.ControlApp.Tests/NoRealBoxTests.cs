@@ -37,6 +37,7 @@ public partial class NoRealBoxTests
         ("LinkTests.cs", "SerialLink.FaultOf("),
         ("UsbPortTests.cs", "foreach (UsbPort port in UsbPort.List()) output.WriteLine("), // only looks
         ("SimulatorTests.cs", "Link.To(simulator.Address)"),
+        ("HaltSimulatorTests.cs", "Link.To(simulator.Address)"),
         ("RegisteredDriverTests.cs", "var nina = new AscomDriver()"), // after the check that the driver is set to a simulator
         ("RegisteredDriverTests.cs", "open: Route.Open)"),
     ];

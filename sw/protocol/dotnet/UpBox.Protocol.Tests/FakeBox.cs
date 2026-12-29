@@ -36,7 +36,7 @@ public sealed class FakeBox
     public void Unplug() => link!.Unplug();
 
     /// <summary>Something that should have come earlier.</summary>
-    public void Late(string bytes) => link!.Send(bytes);
+    public void Late(string bytes, int afterMs = 0) => link!.Send(bytes, afterMs);
 
     public ILink Open(string port)
     {

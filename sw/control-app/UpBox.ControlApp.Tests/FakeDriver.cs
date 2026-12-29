@@ -24,6 +24,8 @@ public sealed class FakeDriver(string address)
     /// <summary>A newer driver that asks the box more by itself.</summary>
     public Poll[] AlsoRepeats { get; init; } = [];
 
+    public Func<string, BoxSession> OpenBox { get; init; } = BoxSession.ForSimulator;
+
     /// <summary>What programs have sent with <c>UpBox:Raw</c>.</summary>
     public ConcurrentQueue<string> Raw { get; } = new();
 
@@ -61,7 +63,7 @@ public sealed class FakeDriver(string address)
             devices += change;
             if (devices > 0 && session == null)
             {
-                session = BoxSession.ForSimulator(address);
+                session = OpenBox(address);
                 session.Exchanged += t => log.Enqueue((Interlocked.Increment(ref seq), t));
                 foreach (Poll poll in AlsoRepeats) session.Add(poll);
                 session.Connect();
