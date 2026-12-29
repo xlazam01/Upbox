@@ -66,7 +66,12 @@ public class ProtectionTests
             if (asks)
             {
                 Assert.True(rig.Window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Warning).IsEffectivelyVisible);
-                await Task.Delay(1500); // the polls go on, and the question stays
+                for (int n = 0; n < 2; n++) // the polls go on, and the question stays
+                {
+                    DateTimeOffset? last = rig.Link.Snapshot?.Get(Polls.Status)?.Time;
+                    await Rig.Until(() => rig.Link.Snapshot?.Get(Polls.Status)?.Time is { } time && time != last, "the next status");
+                }
+
                 Assert.Equal(Warning, page.Question);
                 rig.Click(Texts.Cancel);
                 Assert.Equal("", page.Question);

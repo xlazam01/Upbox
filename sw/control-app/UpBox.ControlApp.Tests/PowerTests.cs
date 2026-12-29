@@ -2,12 +2,14 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using UpBox.Protocol;
@@ -33,6 +35,7 @@ public class PowerTests
         await rig.UntilConnected();
         var page = Assert.IsType<PowerViewModel>(rig.Shell.SelectedPage);
         await Rig.Until(() => page.Outputs.Count == outputs && page.HasInput, "the values");
+        page.Clock = () => rig.Link.Snapshot?.Get(Polls.PowerOutputs)?.Time ?? DateTimeOffset.UtcNow; // no reading gets old because this PC is busy
         return (rig, page);
     }
 
@@ -74,7 +77,23 @@ public class PowerTests
         }
 
         Assert.True(IsHit(rig, button), text + " is behind something");
+        int clicks = 0;
+        void Count(object? s, RoutedEventArgs e) => clicks++;
+        button.Click += Count;
         rig.Click(button);
+        button.Click -= Count;
+        Assert.True(clicks == 1, text + " did not get the click");
+    }
+
+    /// <summary>Whether the command was not possible at some moment of the action: the answer can be there before the action ends.</summary>
+    private static bool IsPausedBy(ICommand command, Action action)
+    {
+        bool isPaused = false;
+        void Look(object? s, EventArgs e) => isPaused |= !command.CanExecute(null);
+        command.CanExecuteChanged += Look;
+        action();
+        command.CanExecuteChanged -= Look;
+        return isPaused;
     }
 
     private static bool IsHit(Rig rig, Button button)
@@ -262,7 +281,7 @@ public class PowerTests
         await using (rig)
         {
             PowerOutputViewModel output = page.Outputs[3];
-            await Rig.Until(() => output.IsProtected, "the settings");
+            await Rig.Until(() => output.IsProtected && page.Limits != "", "the settings");
             Assert.Equal(("Power Output 4 (Extension Module)", false, "0.70 A"), (output.Name, output.IsNamed, output.Current));
             Click(rig, output, PowerTexts.Off);
             Assert.StartsWith("Switch off Power Output 4? It is protected. ", output.Question);
@@ -326,6 +345,64 @@ public class PowerTests
             Click(rig, camera, PowerTexts.On);
             await Rig.Until(() => camera.Current == "1.25 A", "on again");
             Assert.Equal([":61,2,0#", ":61,3,1#", ":61,2,1#"], box.Changes);
+        }
+    }
+
+    /// <summary>The limits come between press and release and move all buttons. The user has pressed this one, and nothing else tells that a click was lost.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_button_that_moves_while_it_is_pressed_does_not_lose_the_click(bool isLetGoElsewhere)
+    {
+        using var box = new PowerBox();
+        box.Answers.TryRemove(":51,in.trip_ma#", out _);
+        (Rig rig, PowerViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            PowerOutputViewModel camera = page.Outputs[1];
+            await Rig.Until(() => camera.Name == "Camera" && rig.Link.Settings.Refusal("in.trip_ma") != null, "the settings");
+            Button button = ButtonOf(rig, camera, PowerTexts.Off);
+            Assert.True(IsHit(rig, button));
+            Point Middle() => button.TranslatePoint(new(button.Bounds.Width / 2, button.Bounds.Height / 2), rig.Window)!.Value;
+            Point pressed = Middle();
+            rig.Window.MouseDown(pressed, MouseButton.Left);
+            Assert.True(button.IsPressed);
+            box.Answers[":51,in.trip_ma#"] = "11500";
+            rig.Link.Settings.ReadAgain();
+            await Rig.Until(() => page.Limits != "", "the limits");
+            rig.Window.UpdateLayout();
+            Assert.True(Middle().Y - pressed.Y > button.Bounds.Height / 2, "the mouse is still over the button");
+            Point end = isLetGoElsewhere ? pressed + new Vector(0, -60) : pressed;
+            rig.Window.MouseMove(end);
+            rig.Window.MouseUp(end, MouseButton.Left);
+            if (!isLetGoElsewhere) await Rig.Until(() => camera is { IsOff: true, Current: "0.00 A" }, "off");
+            await NextReadings(rig, 2);
+            Assert.Equal(isLetGoElsewhere ? [] : new[] { ":61,2,0#" }, box.Changes);
+        }
+    }
+
+    /// <summary>Nothing is sent then, and the page shows why in the same moment.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task If_the_reading_has_become_old_Off_does_nothing_and_the_reason_is_there(bool isAsking)
+    {
+        using var box = new PowerBox();
+        box.Protect(2, isAsking);
+        (Rig rig, PowerViewModel page) = await Open(box);
+        await using (rig)
+        {
+            PowerOutputViewModel camera = page.Outputs[1];
+            if (isAsking) Click(rig, camera, PowerTexts.Off);
+            Assert.Equal((isAsking, ""), (camera.IsAsking, page.OutputsProblem));
+            string text = isAsking ? PowerTexts.SwitchOff : PowerTexts.Off;
+            ButtonOf(rig, camera, text).Click += (_, _) => page.Clock = () => DateTimeOffset.UtcNow.AddSeconds(60); // the page finds out with the command, not before
+            Click(rig, camera, text);
+            Assert.StartsWith(StatusTexts.NoLongerAnswered, page.OutputsProblem);
+            Assert.Contains(page.OutputsProblem, Visible(rig));
+            Assert.Equal((false, true, false), (camera.IsAsking, camera.IsOn, camera.SwitchOffCommand.CanExecute(null)));
+            await NextReadings(rig, 2);
+            Assert.Empty(box.Changes);
         }
     }
 
@@ -423,14 +500,15 @@ public class PowerTests
         if (isUnread)
         {
             box.Protect(2, true);
-            box.IsMute = c => c == ":51,po.2.protect#";
+            box.Answers.TryRemove(":51,po.2.protect#", out _); // refused, not silent: after a missed answer the question would end
         }
 
         (Rig rig, PowerViewModel page) = await Open(box.Address, isThroughDriver ? new FakeDriver(box.Address).Open : null);
         await using (rig)
         {
             PowerOutputViewModel camera = page.Outputs[1];
-            await Rig.Until(() => camera.Name == "Camera" && (isUnread || rig.Link.Settings.Last("po.2.protect") == "0") && camera.SwitchOffCommand.CanExecute(null), "the settings");
+            await Rig.Until(() => camera.Name == "Camera" && page.Limits != "" && camera.SwitchOffCommand.CanExecute(null) &&
+                (isUnread ? rig.Link.Settings.Refusal("po.2.protect") != null : rig.Link.Settings.Last("po.2.protect") == "0"), "the settings");
             if (!isUnread) box.Protect(2, true);
             Assert.False(camera.IsProtected);
             Click(rig, camera, PowerTexts.Off);
@@ -499,9 +577,7 @@ public class PowerTests
         {
             PowerOutputViewModel camera = page.Outputs[1];
             await Rig.Until(() => camera.IsLatched, "the fault");
-            box.Box.Delays = c => c == ":62,2#" ? 400 : 0;
-            Click(rig, camera, PowerTexts.ClearFault);
-            Assert.False(camera.ClearCommand.CanExecute(null)); // on its way
+            Assert.True(IsPausedBy(camera.ClearCommand, () => Click(rig, camera, PowerTexts.ClearFault))); // while it is on its way
             await Rig.Until(() => !camera.IsLatched, "cleared");
             Assert.True(camera.IsOff && camera.SwitchOnCommand.CanExecute(null) && !box.IsOn(2));
             Assert.Equal([":62,2#"], box.Changes);
@@ -537,9 +613,7 @@ public class PowerTests
         {
             await Rig.Until(() => page.ReleaseCommand.CanExecute(null), "the latch");
             Assert.All(page.Outputs, o => Assert.Equal("No 12 V.", o.Note));
-            box.Box.Delays = c => c == ":64#" ? 400 : 0;
-            rig.Click(PowerTexts.Release);
-            Assert.False(page.ReleaseCommand.CanExecute(null));
+            Assert.True(IsPausedBy(page.ReleaseCommand, () => rig.Click(PowerTexts.Release))); // while it is on its way
             await Rig.Until(() => page.InputState == "on", "on");
             await Rig.Until(() => page.Outputs[1].IsOn, "the outputs are back");
             Assert.Equal((PowerTexts.LastLatch(11620), "", ""), (page.LastLatch, page.ReleaseHint, page.ReleaseProblem));
@@ -578,11 +652,16 @@ public class PowerTests
     public async Task An_On_that_is_refused_says_why_until_it_is_no_longer_so()
     {
         using var box = new PowerBox();
+        Func<string, bool> before = box.Box.Swallows;
+        box.Box.Swallows = c =>
+        {
+            if (c == ":61,3,1#") box.SetPower(false); // the page cannot know it yet
+            return before(c);
+        };
         (Rig rig, PowerViewModel page) = await Open(box);
         await using (rig)
         {
             PowerOutputViewModel output = page.Outputs[2];
-            box.SetPower(false); // the page does not know it yet
             Click(rig, output, PowerTexts.On);
             await Rig.Until(() => output is { Note: "No 12 V." } && output.Problem == BoxError.Describe(BoxError.NotAvailable), "the reason");
             Assert.False(output.IsOn);
@@ -1005,7 +1084,9 @@ public class PowerTests
                         break;
                     case 3 or 4 or 5 or 6 when output.SwitchOffCommand.CanExecute(null):
                         did = "off " + n;
-                        bool IsDue() => n == 1 || rig.Link.Settings.Last("po." + n + ".protect") == "1" ||
+                        string key = "po." + n + ".protect";
+                        SettingsReadout settings = rig.Link.Settings; // a value from before a restart does not count if the box does not give the new one
+                        bool IsDue() => n == 1 || (settings.Problem == "" ? settings.Last(key) : settings.Get(key)) == "1" ||
                             rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode);
                         bool isDue = IsDue(), wasAsking = output.IsAsking;
                         output.SwitchOffCommand.Execute(null);

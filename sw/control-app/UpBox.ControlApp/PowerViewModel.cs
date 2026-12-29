@@ -37,6 +37,9 @@ public sealed partial class PowerViewModel : Page
     [ObservableProperty]
     public partial bool HasValues { get; private set; }
 
+    /// <summary>The time by which a reading gets old. Only a test gives one of its own.</summary>
+    public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
+
     // ---------------------------------------------------------------- input
 
     /// <summary>Why there are no values of the input, or only old ones.</summary>
@@ -148,7 +151,7 @@ public sealed partial class PowerViewModel : Page
         }
 
         // after a loss all values are as old as Message says
-        DateTimeOffset at = isConnected ? DateTimeOffset.UtcNow : any!.Time;
+        DateTimeOffset at = isConnected ? Clock() : any!.Time;
         Reading<BoxStatus>? status = now!.Get(Polls.Status);
         ShowInput(input, status?.Value?.Flags ?? BoxFlags.None, isConnected, ProblemOf(now, Polls.Input, at));
 

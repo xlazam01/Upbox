@@ -50,9 +50,9 @@
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <Button Classes="mode" Classes.chosen="{Binding IsOn}" Content="{x:Static local:PowerTexts.On}" Command="{Binding SwitchOnCommand}"
+            <local:SteadyButton Classes="mode" Classes.chosen="{Binding IsOn}" Content="{x:Static local:PowerTexts.On}" Command="{Binding SwitchOnCommand}"
                     AutomationProperties.Name="{Binding OnName}" />
-            <Button Classes="mode" Classes.chosen="{Binding IsOff}" Content="{x:Static local:PowerTexts.Off}" Command="{Binding SwitchOffCommand}"
+            <local:SteadyButton Classes="mode" Classes.chosen="{Binding IsOff}" Content="{x:Static local:PowerTexts.Off}" Command="{Binding SwitchOffCommand}"
                     AutomationProperties.Name="{Binding OffName}" />
           </StackPanel>
 
@@ -61,8 +61,8 @@
             <StackPanel Spacing="10">
               <TextBlock Text="{Binding Question}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelQuestionCommand}" AutomationProperties.Name="{Binding CancelName}" />
-                <Button Content="{x:Static local:PowerTexts.SwitchOff}" Command="{Binding ConfirmCommand}" AutomationProperties.Name="{Binding SwitchOffName}" />
+                <local:SteadyButton Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelQuestionCommand}" AutomationProperties.Name="{Binding CancelName}" />
+                <local:SteadyButton Content="{x:Static local:PowerTexts.SwitchOff}" Command="{Binding ConfirmCommand}" AutomationProperties.Name="{Binding SwitchOffName}" />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -77,7 +77,7 @@
           <StackPanel Spacing="8" IsVisible="{Binding IsLatched}">
             <TextBlock Text="{Binding Fault}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
             <TextBlock Text="{Binding Retry}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding Retry, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <Button Content="{x:Static local:PowerTexts.ClearFault}" Command="{Binding ClearCommand}" AutomationProperties.Name="{Binding ClearName}" />
+            <local:SteadyButton Content="{x:Static local:PowerTexts.ClearFault}" Command="{Binding ClearCommand}" AutomationProperties.Name="{Binding ClearName}" />
           </StackPanel>
 
           <TextBlock Text="{Binding Problem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
@@ -130,7 +130,7 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding ReleaseHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <TextBlock Text="{Binding ReleaseHint}" TextWrapping="Wrap" />
-              <Button x:Name="ReleaseButton" Content="{x:Static local:PowerTexts.Release}" Command="{Binding ReleaseCommand}" IsVisible="{Binding IsReleaseOffered}" />
+              <local:SteadyButton x:Name="ReleaseButton" Content="{x:Static local:PowerTexts.Release}" Command="{Binding ReleaseCommand}" IsVisible="{Binding IsReleaseOffered}" />
               <TextBlock Text="{Binding ReleaseProblem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
                          IsVisible="{Binding ReleaseProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
