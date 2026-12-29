@@ -1,0 +1,53 @@
+---
+title: When the input current gets too high
+description: Warning, reduced dew heating, switching off, and how to switch on again.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+The box watches the current that comes in from your 12 V supply. It protects itself and the supply in steps. It first gives up heat, and switches off only if that is not enough.
+
+The box judges an average over a short time, so a heater that switches on and off counts with its mean.
+
+## The steps
+
+<Steps>
+
+1. **Warning, above 11 A.** The page **Status** shows "Input current above the warning level" at once.
+
+2. **Less dew heating.** If the current stays above the warning level, the box lowers all heating channels by the same share, within about half a second at the usual setting. It aims 0.2 A below the warning level, and never goes below 1 % on a channel. Your set level stays as it is. The page **Status** shows "Dew heating reduced to protect the input".
+
+3. **Heat returns.** From 10 seconds after the last cut, the box raises the heating again, slowly, while there is room.
+
+4. **Off, above 11.5 A for 2 seconds.** The box switches its 12 V input off. Outputs, heaters and motors are without power. The page **Status** shows "Input switched off by a fault". If the current stays above 11.5 A, the box first sets all heating to 1 % after 0.6 seconds. The 2 seconds do not wait for that.
+
+</Steps>
+
+Both values are settings: **Input warning** and **Input overcurrent limit**. You can set them lower, not higher than shown here.
+
+:::caution[If the computer is powered by the box]
+A computer on **H** (computer output) loses power too. Then nothing can send a command to the box: you have to unplug the 12 V supply.
+:::
+
+Heat is all the box can give up. Two straps within their limit draw at most 3 A together. If your other devices alone are above the limit, the box switches off.
+
+## Switch on again
+
+First remove the cause: unplug the device that draws too much. Then do **one** of these:
+
+- **Unplug the 12 V supply for a few seconds,** and plug it in again. This works also while the USB cable stays connected.
+- **With a computer that still has power:** in the app, turn on **Advanced**, open the page **Console** and send `:64#`. The app has no button for this yet.
+
+The outputs return to their state from before. If the current is still too high, the box switches off again after 2 seconds.
+
+A restart of the box does not end this state. It ends also when the voltage was below 9 V, or so high that the box cut itself off, for 2 seconds.
+
+:::note[State of the prototype]
+These rules are built and tested on a computer simulation of the box. They have not been checked on the box itself with 12 V.
+:::
+
+## Related
+
+- [Dew heating in the app](/Upbox/use/dew-heating/)
+- [All settings](/Upbox/technical/settings/): `in.warn_ma`, `in.trip_ma`
+- [The exact rules in the protocol](https://github.com/xlazam01/Upbox/blob/main/docs/PROTOCOL.md#5-power-and-dew-6069), under "Input latch" and "Reduced dew heating"
