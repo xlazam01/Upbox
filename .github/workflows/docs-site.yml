@@ -1,0 +1,92 @@
+# The documentation site (docs/site, #531): build, check, and on main publish with GitHub Pages.
+# Publishing needs Settings > Pages > Source = "GitHub Actions". While that is off, the deploy job is skipped.
+name: Docs site
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - docs/**
+      - GLOSSARY.md
+      - fw/lib/upbox_control/src/upbox/settings_table.inc
+      - fw/tools/check_settings.py
+      - sw/protocol/cpp/src/upbox/frame.h
+      - sw/protocol/dotnet/UpBox.Protocol/BoxError.cs
+      - sw/control-app/UpBox.ControlApp/SettingTexts.cs
+      - cad/front_plate/build_front.py   # the codes printed on the box
+      # linked from the site
+      - cad/README.md
+      - hw/README.md
+      - fw/sim/README.md
+      - sw/*/README.md
+      - .github/workflows/docs-site.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:   # to publish right after Pages is switched on
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Every setting and error code is on the site, and the generated pages are current
+        run: python -m unittest discover -s docs/site/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/site/package-lock.json
+      - run: npm ci
+        working-directory: docs/site
+      - run: npm run build
+        working-directory: docs/site
+      - name: No broken links
+        run: python docs/site/scripts/check_links.py
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/site/dist
+
+  pages:
+    name: is GitHub Pages on?
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      on: ${{ steps.ask.outputs.on }}
+    steps:
+      - id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          on=false
+          if answer=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then
+            if grep -q '"build_type": *"workflow"' <<< "$answer"; then on=true; fi
+          elif ! grep -q "HTTP 404" <<< "$answer"; then
+            echo "$answer"; exit 1
+          fi
+          if [ "$on" = false ]; then echo "::notice::Not published: set Settings > Pages > Source to GitHub Actions."; fi
+          echo "on=$on" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [build, pages]
+    if: needs.pages.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

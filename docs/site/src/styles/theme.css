@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: CC-BY-SA-4.0 */
+/* Starlight's default theme with the green of the Control App. */
+:root {
+  --sl-color-accent-low: #12352a;
+  --sl-color-accent: #0f8a58;
+  --sl-color-accent-high: #a8e0c5;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d6ede1;
+  --sl-color-accent: #0b7a4b;
+  --sl-color-accent-high: #07482d;
+}
