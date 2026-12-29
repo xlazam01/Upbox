@@ -34,7 +34,7 @@ public static class DewTexts
     public const string LevelDropped = "The level was not set, because the box may have restarted. Choose it again.";
     public const string NoProbe = "The Dew Probe gives no reading, so the box sets the level from air temperature and dew point.";
     public const string SafeModeAutomatic = "In safe mode the box does not follow the dew point. It heats with at most 30 %.";
-    public const string SafeModeManual = "In safe mode the level can be lowered, but not raised.";
+    public const string SafeModeManual = "In safe mode the box limits the heating, so it may heat less than the set level.";
 
     // sensors
     public const string AirSection = "Air outside (Ambient Sensor)";

@@ -1411,6 +1411,44 @@ public class DewTests
     }
 
     [SimulatorWindowFact]
+    public Task In_safe_mode_of_the_simulator_a_lowered_level_can_be_raised_again() => SafeModeInTheSimulator(false);
+
+    [SimulatorWindowFact]
+    public Task In_safe_mode_of_the_simulator_a_reduced_level_can_be_lowered_and_raised_again() => SafeModeInTheSimulator(true);
+
+    /// <summary>Up to a limit that the box does not tell.</summary>
+    private static async Task SafeModeInTheSimulator(bool isReduced)
+    {
+        using var simulator = new Protocol.Tests.Simulator("--port 0");
+        (Rig rig, DewViewModel page) = await Open(simulator.Address);
+        var none = new DewChannelViewModel(rig.Link, 1, () => { });
+        await using (rig)
+        {
+            // beside the Host Output with 1.5 A, a load of 0.8 A and a strap of 1.2 A
+            string[] commands = [":52,in.warn_ma," + (isReduced ? 3000 : 11000) + "#", ":66,1,1,80#", ":61,2,1#"];
+            foreach (string command in commands) Assert.True((await rig.Link.ExecuteAsync(command)).IsDone, command);
+            await Rig.Until(() => First().Level == 80 && (isReduced ? First().Reduction != "" : First().Applied == "80 %"), "the heating");
+            simulator.Tell("watchdog");
+            await Rig.Until(() => First() is { Note: DewTexts.SafeModeManual, IsNoteWarning: true, Level: 80, CanHeat: true } && First().Applied != "0 %", "safe mode");
+            await NextReadings(rig, 3);
+            string limit = First().Applied, reduction = isReduced ? DewTexts.ReducedNow : "";
+            Assert.Equal((isReduced, reduction), (limit != "80 %", First().Reduction));
+
+            First().Level = 10;
+            await Rig.Until(() => First() is { Applied: "10 %", Level: 10, Reduction: "" }, "lower");
+            foreach (int level in new[] { 80, 100 })
+            {
+                First().Level = level;
+                await Rig.Until(() => rig.Link.Snapshot!.Get(Polls.DewChannels)!.Value!.Channels[0].Manual == level, "the box has it");
+                await Rig.Until(() => First().Applied == limit && First().Level == level && (!isReduced || First().Reduction == reduction), "up to the limit");
+                Assert.Equal((DewTexts.SafeModeManual, ""), (First().Note, First().Problem));
+            }
+        }
+
+        DewChannelViewModel First() => page.Channels.FirstOrDefault() ?? none; // a new connection builds the cards anew
+    }
+
+    [SimulatorWindowFact]
     public Task A_refusal_without_12_V_goes_with_12_V_in_the_simulator() => RefusalInTheSimulator(false);
 
     [SimulatorWindowFact]

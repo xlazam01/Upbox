@@ -687,7 +687,9 @@ public sealed class DewSwitchTests : IDisposable
     public void Without_a_readable_status_it_is_not_known_whether_the_heating_is_reduced()
     {
         ISwitchV3 device = Connected();
-        Assert.Equal((0, -1, 1), (device.GetSwitchValue(Reduced), device.MinSwitchValue(Reduced), device.MaxSwitchValue(Reduced)));
+        Assert.Equal((0, -1, 1, 1), (device.GetSwitchValue(Reduced), device.MinSwitchValue(Reduced), device.MaxSwitchValue(Reduced), device.SwitchStep(Reduced)));
+        Assert.False(device.CanWrite(Reduced));
+        Assert.Contains("-1: not known", device.GetSwitchDescription(Reduced));
         fake.OnCommand = command =>
         {
             Answer(command);

@@ -280,19 +280,6 @@ public sealed class SwitchTests : IDisposable
         Eventually(() => device.GetSwitchName(11) == "USB hub current");
     }
 
-    [Fact]
-    public void A_number_kept_for_later_reads_0()
-    {
-        fake.Answers[":60#"] = "P,3,1,1500,1,800,1,300";
-        ISwitchV3 device = Connected();
-
-        fake.Answers[":33#"] = "S,1,0,5,0"; // also if a newer box reduces the dew heating
-        Assert.Equal(0, device.GetSwitchValue(19));
-        Assert.False(device.GetSwitch(19));
-        Assert.Equal((0, 1, 1), (device.MinSwitchValue(19), device.MaxSwitchValue(19), device.SwitchStep(19)));
-        Assert.Contains("not in this version", device.GetSwitchDescription(19));
-    }
-
     private static void Reads(ISwitchV3 device, int first, params double[] values) =>
         Assert.Equal(values, values.Select((_, i) => device.GetSwitchValue((short)(first + i))));
 
