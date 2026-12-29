@@ -26,6 +26,8 @@ class StepPort {
   virtual bool take() = 0;
   // No edge comes after this, and STEP is low. True if the counter got to `at` and take() did not see it.
   virtual bool close() = 0;
+  // Not while a channel is open: up to 512 edges on STEP, 1 us apart, which nobody counts. It waits for them.
+  virtual void pulse(int channel, bool negative, int count) = 0;
   // Keeps the interrupt away, and that of the tick too. Not nested.
   virtual void lock() = 0;
   virtual void unlock() = 0;
@@ -85,6 +87,7 @@ class Stepper final : public Motion, public StepStop {
   }
   // MotorDrivers calls it before it switches the coils off, from its tick too.
   void cut() override;
+  bool set_back(int channel, int pulses) override;  // it calls this one from the main loop
   // The main loop calls it all the time, after that of the drivers.
   void regulate(std::uint32_t now_ms, bool powered);
 
@@ -123,6 +126,7 @@ class Stepper final : public Motion, public StepStop {
   void advance(std::uint32_t now_ms, bool lost);
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
   void judge_ends(bool lost);
+  void judge_places(std::uint32_t now_ms);
 
   Phase phase_ = Phase::kNone;
   int channel_ = 1;
@@ -133,6 +137,7 @@ class Stepper final : public Motion, public StepStop {
   bool unsure_[kCount] = {};
   std::uint32_t ended_ms_[kCount] = {};
   std::uint32_t mishaps_[kCount] = {};  // of the driver, before the first step that is not sure yet
+  std::uint32_t displaced_[kCount] = {};  // as the drivers counted it
   bool negative_ = false;
   std::uint32_t steps_ = 0;     // to the target
   bool timed_ = false;          // `began_ms_` is set

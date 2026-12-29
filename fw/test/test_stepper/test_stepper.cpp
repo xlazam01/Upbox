@@ -887,6 +887,499 @@ void test_a_save_during_a_move() {
   }
 }
 
+// ---- a driver that was reset at rest is set back: PROTOCOL, "the box sets the driver back to its place"
+
+constexpr Key kUsteps[] = {Key::mot_1_usteps, Key::mot_2_usteps}, kReverse[] = {Key::mot_1_reverse, Key::mot_2_reverse},
+              kHold[] = {Key::mot_1_hold_ma, Key::mot_2_hold_ma};
+
+// The motor stands where its position says, to the microstep, once it has current.
+bool in_place(const Rig& r, int channel) {
+  const std::int64_t size = 256 / r.settings.value(kUsteps[channel - 1]);
+  const std::int64_t sign = r.settings.value(kReverse[channel - 1]) != 0 ? -1 : 1;
+  const std::int64_t off = r.motors.driver[channel - 1].shaft - sign * size * r.position(channel);
+  return std::abs(off) <= (r.motors.driver[channel - 1].snaps ? size / 2 : 0);
+}
+void expect_clean(const Rig& r) {
+  TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+  TEST_ASSERT_EQUAL_UINT32(0, r.timer.with_current);
+  TEST_ASSERT_EQUAL_UINT32(0, r.timer.disturbed);
+}
+// Moves to `target` and rests there for 1 s, without current if `hold` is 0.
+void rest_at(Rig& r, std::int32_t target, std::int32_t hold = 240, int channel = 1) {
+  r.motors.driver[channel - 1].relaxes = true;
+  r.settings.set_value(kHold[channel - 1], hold);
+  r.ramp(channel, 5000, 50000);
+  r.stepper.set_position(channel, 0);
+  if (target != 0) r.go(target, channel);
+  r.finish();
+  r.run(1000);
+  TEST_ASSERT_TRUE(r.trusted(channel));
+}
+void lose_power(Rig& r, std::uint32_t ms) {
+  r.power(false);
+  r.run(ms);
+  r.power(true);
+}
+
+void test_every_place_and_microstep_setting() {
+  int runs = 0;
+  std::uint32_t most = 0;
+  for (std::int32_t usteps = 1; usteps <= 256; usteps *= 2) {
+    const std::int32_t around = 4 * usteps;  // steps in 1024 counts
+    for (const bool snaps : {false, true}) {
+      for (std::int32_t at = -around; at <= around; at += std::max(1, around / 32)) {
+        const int channel = 1 + (runs & 1);
+        Rig r;
+        r.settings.set_value(kUsteps[channel - 1], usteps);
+        r.settings.set_value(kReverse[channel - 1], runs % 3 == 0);
+        r.motors.driver[channel - 1].snaps = snaps;
+        rest_at(r, at, runs % 5 < 2 ? 0 : 240, channel);
+        const int resets = r.motors.driver[channel - 1].resets;
+        const std::uint32_t before = r.motors.driver[channel - 1].position;
+        lose_power(r, 300);
+        TEST_ASSERT_EQUAL_UINT32(0, r.motors.driver[channel - 1].position);
+        r.run(700);
+        TEST_ASSERT_EQUAL(resets + 1, r.motors.driver[channel - 1].resets);
+        TEST_ASSERT_EQUAL_UINT32(before, r.motors.driver[channel - 1].position);
+        TEST_ASSERT_FALSE(r.motors.enabled);
+        TEST_ASSERT_EQUAL_INT32(at, r.position(channel));
+        const std::uint32_t pulses = r.timer.uncounted[channel - 1];
+        most = std::max(most, pulses);
+        TEST_ASSERT_EQUAL_UINT32(0, r.timer.uncounted[2 - channel]);
+        TEST_ASSERT_TRUE(r.trusted(channel));
+        r.go(at + 1, channel);
+        r.finish();
+        r.run(20);
+        TEST_ASSERT_TRUE(in_place(r, channel));
+        r.run(500);
+        expect_end(r, End::kDone, true, channel);
+        expect_clean(r);
+        ++runs;
+      }
+    }
+  }
+  std::printf("%d resets at rest, at most %u pulses\n", runs, static_cast<unsigned>(most));
+  TEST_ASSERT_EQUAL_UINT32(512, most);
+}
+
+// The setting changes while the motor stands: where it stands does not.
+void test_microsteps_changed_at_rest() {
+  for (std::int32_t from = 1; from <= 256; from *= 2) {
+    for (std::int32_t to = 1; to <= 256; to *= 2) {
+      for (const bool late : {false, true}) {  // changed after the reset, before the box has seen it
+        Rig r;
+        r.settings.set_value(Key::mot_1_usteps, from);
+        rest_at(r, from * 3 + from / 2 + from / 4 + 1);
+        const std::uint32_t before = r.motors.driver[0].position;
+        if (!late) r.settings.set_value(Key::mot_1_usteps, to), r.run(300);
+        r.power(false);
+        r.run(300);
+        if (late) r.settings.set_value(Key::mot_1_usteps, to);
+        r.power(true);
+        r.run(700);
+        TEST_ASSERT_EQUAL_UINT32(before, r.motors.driver[0].position);
+        TEST_ASSERT_EQUAL_UINT32(to, 256 >> (r.motors.driver[0].reg.at(0x6C) >> 24 & 15));
+        TEST_ASSERT_TRUE(r.trusted());
+        expect_clean(r);
+      }
+    }
+  }
+}
+
+void repair(Rig& r) {
+  for (sim::Tmc2209& d : r.motors.driver) d.trouble = Trouble::kNone, d.shorted = false, d.hot = 0;
+  r.motors.shorted = false;
+}
+// Goes on by one step, and is where it should be.
+void expect_next_move(Rig& r, int channel = 1) {
+  TEST_ASSERT_TRUE(r.trusted(channel));
+  r.go(r.position(channel) + 1, channel);
+  r.finish();
+  TEST_ASSERT_TRUE(in_place(r, channel));
+  r.run(500);
+  expect_end(r, End::kDone, true, channel);
+  expect_clean(r);
+}
+
+void test_whatever_happens_at_rest() {
+  int pushed = 0;
+  for (const std::int32_t hold : {0, 240}) {
+    for (const std::int32_t at : {3, 27, 32, 45, 64, -13}) {
+      for (const int what : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}) {
+        Rig r;
+        rest_at(r, at, hold);
+        if (what < 5) {
+          cause(r, kFaults[what], 1);
+          if (kFaults[what] == Fault::kShorted) r.drivers.drive(1, Coils::kRest);
+          r.run(1500);
+          repair(r);
+          r.drivers.clear();
+        } else if (what < 8) {
+          lose_power(r, what == 5 ? 1 : what == 6 ? 20 : 2000);
+        } else {
+          r.settings.set_value(Key::mot_1_fitted, 0);
+          if (what == 9) r.settings.set_value(Key::mot_2_fitted, 0);
+          r.run(1000);
+          r.settings.set_value(Key::mot_1_fitted, 1);
+        }
+        r.run(1500);
+        TEST_ASSERT_EQUAL_INT32(at, r.position());
+        if (r.timer.uncounted[0] != 0) ++pushed;
+        expect_next_move(r);
+      }
+    }
+  }
+  std::printf("%d of 120 events at rest needed pulses\n", pushed);
+  TEST_ASSERT_TRUE(pushed > 40);
+}
+
+// A second loss, or a reset, at every millisecond while the box sets the driver back.
+void test_a_second_event_while_setting_back() {
+  int runs = 0;
+  for (const std::int32_t hold : {0, 240}) {
+    for (const int what : {0, 1, 2, 3, 4, 5, 6}) {
+      for (std::uint32_t at = 0; at < 620; ++at) {
+        Rig r;
+        r.order = kOrders[at % 4];
+        rest_at(r, 45, hold);
+        lose_power(r, 300);
+        r.run(at);
+        if (what < 4) {
+          constexpr std::uint32_t kLengths[] = {1, 3, 90, 300};
+          lose_power(r, kLengths[what]);
+        } else if (what == 4) {
+          r.motors.driver[0].reset();
+        } else if (what == 5) {
+          r.motors.shorted = true;
+          r.run(400);
+          r.motors.shorted = false;
+          r.drivers.clear();
+        } else {
+          r.settings.set_value(Key::mot_1_fitted, 0);
+          r.run(at % 60);
+          r.settings.set_value(Key::mot_1_fitted, 1);
+        }
+        r.run(1500);
+        TEST_ASSERT_EQUAL_INT32(45, r.position());
+        expect_next_move(r);
+        ++runs;
+      }
+    }
+  }
+  std::printf("%d second losses, resets and faults while setting back: all in place\n", runs);
+}
+
+// Everything that makes the box write or clear registers. All at rest but kStart and kEnd.
+enum class Work { kHotCleared, kShortCleared, kSilentCleared, kSupplyCleared, kLoss, kReset, kFitted, kSettings, kOther, kStart, kEnd };
+constexpr Work kWorks[] = {Work::kHotCleared, Work::kShortCleared, Work::kSilentCleared, Work::kSupplyCleared,
+                           Work::kLoss,       Work::kReset,        Work::kFitted,        Work::kSettings,
+                           Work::kOther,      Work::kStart,        Work::kEnd};
+
+void begin(Rig& r, Work work) {
+  switch (work) {
+    case Work::kHotCleared: cause(r, Fault::kHot, 1); break;
+    case Work::kShortCleared:
+      cause(r, Fault::kShorted, 1);
+      r.drivers.drive(1, Coils::kRest);
+      break;
+    case Work::kSilentCleared: cause(r, Fault::kSilent, 1); break;
+    case Work::kSupplyCleared: cause(r, Fault::kSupply, 1); break;
+    case Work::kLoss: lose_power(r, 300); return;
+    case Work::kReset: cause(r, Fault::kReset, 1); return;
+    case Work::kFitted:
+      r.settings.set_value(Key::mot_1_fitted, 0);
+      r.run(500);
+      r.settings.set_value(Key::mot_1_fitted, 1);
+      return;
+    case Work::kSettings:
+      r.settings.set_value(Key::mot_1_run_ma, 500);
+      r.settings.set_value(Key::mot_1_mode, 1);
+      return;
+    case Work::kOther: r.go(30, 2); return;
+    case Work::kStart: r.go(r.position() + 40); return;
+    case Work::kEnd:
+      r.go(r.position() + 40);
+      while (r.stepper.moving()) r.step();
+      return;
+  }
+  r.run(1500);
+  TEST_ASSERT_TRUE(r.drivers.supply_faulty() || (work == Work::kShortCleared && r.settings.value(Key::mot_1_hold_ma) == 0) ||
+                   r.drivers.faulty(1));
+  repair(r);
+  r.drivers.clear();
+}
+
+// A reset of the driver before each single transfer, and a second one a few transfers later: it is never overlooked.
+void test_a_reset_before_each_transfer() {
+  int runs = 0, wrong = 0, second_wrong = 0;
+  for (const Work work : kWorks) {
+    int bad = 0;
+    for (const std::int32_t hold : {0, 240}) {
+      for (const int later : {0, 1, 2, 3, 4, 6, 9, 13, 20}) {  // 0: one reset
+        for (int at = 0;; ++at) {
+          Rig r;
+          rest_at(r, 45, hold);
+          begin(r, work);
+          int sent = 0;
+          r.motors.before_send = [&] {
+            if (sent == at || (later != 0 && sent == at + later)) r.motors.driver[0].reset();
+            ++sent;
+          };
+          r.run(700);
+          r.motors.before_send = nullptr;
+          if (sent <= at || at > 70) break;
+          r.finish();
+          r.run(1500);
+          const bool moved = work == Work::kStart || work == Work::kEnd;
+          const bool trusted = r.trusted();
+          bool right = moved || trusted;
+          if (trusted) {
+            r.go(r.position() + 1);
+            r.finish();
+            right = right && in_place(r, 1) && r.end() == End::kDone;
+          }
+          expect_clean(r);
+          if (!right) ++bad, ++(later != 0 ? second_wrong : wrong);
+          ++runs;
+        }
+      }
+    }
+    if (bad != 0) std::printf("work %d: %d overlooked\n", static_cast<int>(work), bad);
+  }
+  std::printf("%d runs with a reset before a transfer: %d wrong with one reset, %d with two\n", runs, wrong, second_wrong);
+  TEST_ASSERT_EQUAL_INT(0, wrong);
+  TEST_ASSERT_EQUAL_INT(0, second_wrong);
+}
+
+// The other motor holds, so ENN is low, and only TOFF keeps the coils off.
+void test_setting_back_while_the_other_motor_holds_or_moves() {
+  for (const bool moves : {false, true}) {
+    for (std::uint32_t at = 0; at < 400; at += 3) {
+      Rig r;
+      rest_at(r, 45, 240, 2);
+      rest_at(r, 45, 240, 1);
+      if (moves) r.ramp(2, 1000, 5000), r.go(945, 2);
+      r.run(at);
+      r.motors.driver[0].reset();
+      r.run(600);
+      if (moves) TEST_ASSERT_EQUAL_UINT32(0, r.timer.uncounted[0]);
+      r.finish();
+      r.run(600);
+      TEST_ASSERT_TRUE(r.motors.enabled);
+      TEST_ASSERT_EQUAL_UINT32(19 * 16, r.timer.uncounted[0]);  // 45 is 19 back from 64
+      TEST_ASSERT_TRUE(in_place(r, 2) && r.trusted(2));
+      expect_next_move(r, 1);
+      expect_next_move(r, 2);
+    }
+  }
+}
+
+// It waits, and starts from the right place.
+void test_a_move_while_setting_back() {
+  std::uint32_t longest = 0;
+  for (const int channel : {1, 2}) {
+    for (std::uint32_t at = 0; at < 620; ++at) {
+      Rig r;
+      rest_at(r, 45, at % 2 != 0 ? 240 : 0, 1);
+      rest_at(r, 20, 240, 2);
+      lose_power(r, 300);
+      while (!r.seen) r.step();
+      r.run(at);
+      const std::uint32_t since = r.now;
+      r.go(r.position(channel) + 7, channel);
+      TEST_ASSERT_TRUE(r.stepper.moving());
+      r.first_step(channel);
+      longest = std::max(longest, r.now - since);
+      r.finish();
+      TEST_ASSERT_TRUE(in_place(r, channel));
+      r.run(700);
+      expect_end(r, End::kDone, true, channel);
+      TEST_ASSERT_EQUAL_INT32(channel == 1 ? 52 : 27, r.position(channel));
+      expect_next_move(r, 3 - channel);
+    }
+  }
+  std::printf("the first step comes %u ms after the command at most, right after 12 V came back\n", static_cast<unsigned>(longest));
+  TEST_ASSERT_TRUE(longest < 800);
+}
+
+void test_error_2_while_setting_back() {
+  Rig r;
+  rest_at(r, 45);
+  lose_power(r, 300);
+  r.run(260);
+  r.motors.driver[0].trouble = Trouble::kDeaf;  // it answers, but takes no setting
+  r.go(100);
+  const std::uint32_t ms = r.finish();
+  TEST_ASSERT_TRUE(ms <= 3001);
+  TEST_ASSERT_EQUAL_INT32(45, r.position());
+  TEST_ASSERT_TRUE(r.trusted());
+  Rig q(true, false);
+  rest_at(q, 45);
+  q.power(false);
+  q.run(300);
+  q.motors.answers = false;
+  q.settings.set_value(Key::mot_1_fitted, 0);
+  q.run(200);
+  q.settings.set_value(Key::mot_1_fitted, 1);
+  q.power(true);
+  while (q.stepper.start(1, 100) != Error::kNone) q.step();
+  TEST_ASSERT_UINT32_WITHIN(2, 3000, q.finish());
+  TEST_ASSERT_TRUE(q.stepper.take_timeout());
+  expect_end(q, End::kTimeout, true);
+  q.motors.answers = true;
+  q.run(2000);
+  TEST_ASSERT_EQUAL_INT32(45, q.position());
+  expect_next_move(q);
+}
+
+// The driver does not count with its coils off: the position is not trusted, and no move goes to a wrong place.
+void test_a_driver_that_cannot_be_set_back() {
+  for (const bool trusted : {false, true}) {
+    for (std::uint32_t at = 0; at < 620; at += 7) {
+      Rig r;
+      rest_at(r, 45);
+      r.motors.driver[0].counts_off = false;
+      if (!trusted) r.stepper.distrust_position(1);
+      lose_power(r, 300);
+      while (r.stepper.start(1, 100) != Error::kNone) r.step();
+      r.stepper.halt(1);
+      r.run(at);
+      const bool still = r.trusted();
+      if (r.stepper.start(1, 100) == Error::kNone) r.finish();
+      r.run(1000);
+      TEST_ASSERT_FALSE(r.trusted());
+      TEST_ASSERT_EQUAL_UINT32(still ? 0 : 55, r.timer.edges[0] - 45);
+      TEST_ASSERT_EQUAL(static_cast<int>(still ? End::kFault : End::kDone), static_cast<int>(r.end()));
+      TEST_ASSERT_EQUAL_UINT32(19 * 16, r.timer.uncounted[0]);
+      expect_clean(r);
+      TEST_ASSERT_FALSE(r.drivers.faulty(1));
+      // The driver is as it is now the new place, so the next move and a sync work.
+      r.go(120);
+      r.finish();
+      r.stepper.set_position(1, 0);
+      r.run(1000);
+      TEST_ASSERT_TRUE(r.trusted());
+    }
+  }
+}
+
+// Nobody has read where the driver stood after the move, so a sync before the reset shows does not hold either.
+void test_a_sync_before_the_box_finds_the_reset() {
+  Rig r;
+  r.stepper.set_position(1, 0);
+  r.go(5000);
+  r.first_step();
+  r.run(200);
+  lose_power(r, 300);
+  while (r.stepper.moving()) r.step();
+  TEST_ASSERT_FALSE(r.trusted());
+  r.stepper.set_position(1, 0);
+  TEST_ASSERT_TRUE(r.trusted());
+  r.run(1000);
+  TEST_ASSERT_FALSE(r.trusted());
+  TEST_ASSERT_EQUAL_UINT32(0, r.timer.uncounted[0]);
+  r.stepper.set_position(1, 0);
+  r.run(1000);
+  TEST_ASSERT_TRUE(r.trusted());
+}
+
+// At every millisecond after the event that cut the move: a sync holds from the time in PROTOCOL on.
+void test_when_a_sync_holds_after_a_cut_move() {
+  enum { kLoss, kReset, kBlink, kSupply };
+  for (const int event : {kLoss, kReset, kBlink, kSupply}) {
+    int last = -1;
+    for (int at = 0; at < 1200; ++at) {
+      Rig r;
+      r.run(at * 7 % 200);
+      r.stepper.set_position(1, 0);
+      r.go(5000);
+      r.first_step();
+      r.run(200);
+      if (event == kLoss) lose_power(r, 300);
+      if (event == kReset) r.motors.driver[0].reset();
+      if (event == kBlink) r.blink();
+      if (event == kSupply) {
+        r.motors.shorted = true;
+        r.run(1000);
+        repair(r);
+        r.drivers.clear();
+      }
+      r.run(at);
+      if (r.stepper.moving()) continue;
+      r.stepper.set_position(1, 0);
+      r.run(1200);
+      if (!r.trusted()) last = at;
+      expect_clean(r);
+    }
+    std::printf("event %d: a sync up to %d ms after it does not hold\n", event, last);
+    constexpr int kUntil[] = {500, 200, -1, 1000};
+    TEST_ASSERT_TRUE(last <= kUntil[event]);
+    TEST_ASSERT_EQUAL(event != kBlink, last >= 0);
+  }
+}
+
+// The supply stays off for 0.3 s first.
+void test_error_2_waits_long_enough_after_fitted_and_fault_8() {
+  std::uint32_t longest = 0;
+  for (const bool fault : {false, true}) {
+    for (std::uint32_t at = 5; at < 700; ++at) {  // a move within 2 ms after `fitted` 0 ends when the supply goes off
+      Rig r;
+      rest_at(r, 45);
+      if (fault) {
+        r.motors.shorted = true;
+        r.run(1000 + at);
+        repair(r);
+        r.drivers.clear();
+      } else {
+        for (const Key k : {Key::mot_1_fitted, Key::mot_2_fitted}) r.settings.set_value(k, 0);
+        r.run(at);
+        r.settings.set_value(Key::mot_1_fitted, 1);
+      }
+      const std::uint32_t since = r.now;
+      r.go(100);
+      r.first_step();
+      longest = std::max(longest, r.now - since);
+      r.finish();
+      TEST_ASSERT_TRUE(in_place(r, 1));
+      expect_clean(r);
+    }
+  }
+  std::printf("the first step comes %u ms after the command at most, after fitted or a clear\n", static_cast<unsigned>(longest));
+  TEST_ASSERT_TRUE(longest < 1000);
+}
+
+void test_no_pulses_before_the_first_move() {
+  Rig r;
+  r.stepper.set_position(1, 7);
+  for (int i = 0; i < 3; ++i) lose_power(r, 300), r.run(1000);
+  TEST_ASSERT_EQUAL_UINT32(0, r.timer.uncounted[0] + r.timer.uncounted[1]);
+  TEST_ASSERT_TRUE(r.trusted());
+}
+
+// The tick finds the loss while the main loop stops a move for another reason, after it has asked for a loss.
+void test_a_loss_while_a_fault_stops_the_move() {
+  Rig r;
+  r.stepper.set_position(1, 0);
+  r.go(5000);
+  r.first_step();
+  r.run(100);
+  r.motors.driver[0].hot = 150;
+  r.order = Order::kTick;
+  bool called = false;
+  while (r.stepper.moving()) {
+    r.timer.inside = [&] {
+      called = true;
+      r.stepper.tick(false);
+      r.drivers.tick(false);
+    };
+    r.step();
+  }
+  TEST_ASSERT_TRUE(called);
+  TEST_ASSERT_EQUAL(static_cast<int>(End::kLost), static_cast<int>(r.end()));
+  TEST_ASSERT_FALSE(r.trusted());
+  TEST_ASSERT_EQUAL_INT32(static_cast<std::int32_t>(r.timer.edges[0]), r.position());
+}
+
 // ---- a move that cannot start
 
 void test_a_move_that_cannot_start() {
@@ -1028,7 +1521,7 @@ void test_random_sequences() {
     r.saving = false;
     r.finish();
     r.run(1500);
-    TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+    expect_clean(r);
     for (const int c : {1, 2}) {
       const bool right = r.motors.driver[c - 1].shaft == std::int64_t{r.position(c)} * 16;
       TEST_ASSERT_TRUE(right || !r.trusted(c));
@@ -1070,6 +1563,20 @@ int main() {
   RUN_TEST(test_the_clear_command_during_a_move);
   RUN_TEST(test_the_other_motor_is_fitted_or_not);
   RUN_TEST(test_a_save_during_a_move);
+  RUN_TEST(test_every_place_and_microstep_setting);
+  RUN_TEST(test_microsteps_changed_at_rest);
+  RUN_TEST(test_whatever_happens_at_rest);
+  RUN_TEST(test_a_second_event_while_setting_back);
+  RUN_TEST(test_a_reset_before_each_transfer);
+  RUN_TEST(test_setting_back_while_the_other_motor_holds_or_moves);
+  RUN_TEST(test_a_move_while_setting_back);
+  RUN_TEST(test_error_2_while_setting_back);
+  RUN_TEST(test_a_driver_that_cannot_be_set_back);
+  RUN_TEST(test_a_sync_before_the_box_finds_the_reset);
+  RUN_TEST(test_when_a_sync_holds_after_a_cut_move);
+  RUN_TEST(test_error_2_waits_long_enough_after_fitted_and_fault_8);
+  RUN_TEST(test_no_pulses_before_the_first_move);
+  RUN_TEST(test_a_loss_while_a_fault_stops_the_move);
   RUN_TEST(test_a_move_that_cannot_start);
   RUN_TEST(test_a_move_that_starts_late);
   RUN_TEST(test_the_time_until_the_first_step);

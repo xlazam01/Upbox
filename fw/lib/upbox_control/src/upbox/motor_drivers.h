@@ -29,6 +29,9 @@ class MotorSupplyPort {
 class StepStop {
  public:
   virtual void cut() = 0;  // no step comes after this. Also from the 1 ms interrupt
+  // So many edges on STEP that no position counts, at 256 microsteps. MSCNT goes up if `pulses` > 0. False: not now, a motor
+  // moves.
+  virtual bool set_back(int channel, int pulses) = 0;
 
  protected:
   ~StepStop() = default;
@@ -91,7 +94,14 @@ class MotorDrivers {
   // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
   // reset, a loss of 12 V, or the supply off before it was looked at.
   std::uint32_t mishaps(int channel) const { return channels_[channel - 1].mishaps; }
-  // Nothing of that, nor a loss of 12 V, was there until `ms`: all of them were looked at since.
+  // The steps of a move begin, or have ended. `stepped`: at least one was sent.
+  void turning(int channel) { channels_[channel - 1].turning = true; }
+  void turned(int channel, std::uint32_t now_ms, bool stepped);
+  // How often the driver forgot where its motor stands and could not be set back: the motor can jump by up to two full
+  // steps when its coils come on.
+  std::uint32_t displaced(int channel) const { return channels_[channel - 1].displaced; }
+  // Nothing of the mishaps, nor a loss of 12 V, was there until `ms`: all of them were looked at since, and so was the
+  // place of the motor.
   bool fine_until(int channel, std::uint32_t ms) const;
 
   Reading read(int channel) const;
@@ -101,6 +111,9 @@ class MotorDrivers {
   void clear();         // the faults and `was_reset`
   void stop(int channel);  // coils off
   void stop() { stop(1), stop(2); }
+#ifdef UPBOX_COIL
+  protocol::Error bench_pulses(int channel, int pulses);  // sets it back to somewhere else, 1/256 of a full step each
+#endif
 
  private:
   enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
@@ -117,6 +130,9 @@ class MotorDrivers {
   struct Registers {
     std::uint32_t value[kRegisters];
   };
+  // MSCNT when the motor stood last, which a reset of the driver puts to 0. kNever: not looked at since the start of the
+  // box, which did not move it either. kUnknown: it moved, and was not looked at since.
+  enum class Place : std::uint8_t { kNever, kUnknown, kKnown };
 
   struct Channel {
     Coils coils = Coils::kOff;
@@ -124,6 +140,7 @@ class MotorDrivers {
     bool known = false;       // `written` is in the driver
     bool configured = false;  // it was, since the supply was switched on: a reset is news
     bool clear_flags = false;
+    std::uint32_t flags = 0;  // of GSTAT, as this look has read them
     bool checked = false;     // looked at since 12 V came
     bool cleared = false;     // the fault, and not looked at since: what it reports is old
     bool live = false;        // the driver has confirmed that its bridges are on
@@ -134,6 +151,16 @@ class MotorDrivers {
     std::uint32_t mishaps = 0;
     std::uint32_t look_ms = 0, looked_ms = 0;  // when this look began, and the last one that worked
     std::uint32_t due_ms = 0;
+    Place place = Place::kNever;
+    std::uint16_t where = 0;  // kKnown
+    std::uint16_t seen = 0;   // `unsure`: read once, and a reset can have come before that
+    bool unsure = false;
+    bool turning = false;
+    bool back = false;        // to be set back: the bridges stay off, and it has 256 microsteps
+    bool pushed = false;      // the pulses for that were sent
+    bool doubted = false;     // and MSCNT was wrong after them, once
+    std::uint32_t stepped_ms = 0;  // the last edge on STEP
+    std::uint32_t displaced = 0;
     int failures = 0;         // in a row
     std::uint32_t failed_ms = 0;
     bool trouble = false;     // it reports a short or overtemperature: a fault, or 12 V went away
@@ -158,6 +185,9 @@ class MotorDrivers {
   static constexpr std::uint32_t kReadMs = 200;    // between two looks at a driver
   static constexpr std::uint32_t kAgainMs = 10;    // after a bad answer
   static constexpr int kTries = 3;
+  // The driver spreads a step over the time of the one before, up to 2^20 clocks, 92 ms at 11.4 MHz (datasheet p. 62).
+  // MSCNT is read after that.
+  static constexpr std::uint32_t kStillMs = 100;
   static constexpr std::uint32_t kTuneMs = 160;    // more than 130 ms at rest (datasheet p. 36)
   // The eFuse signals a fault for 110 ms, then tries again by itself. Also a reverse current, while VMOT is above 12 V.
   static constexpr std::uint32_t kFaultReadMs = 50, kFaultAgainMs = 10;
@@ -189,6 +219,7 @@ class MotorDrivers {
   void report_trouble(std::uint32_t now_ms, Channel& c);
   void coils_off();
   void lose(std::uint32_t now_ms);
+  void break_off();
   void forget(bool retry = false);
   bool stuck(int index) const;
   void judge(std::uint32_t now_ms);
@@ -198,6 +229,9 @@ class MotorDrivers {
   void go(std::uint32_t now_ms, Step step);
   void answered(std::uint32_t now_ms);
   void next_write();
+  void see_place(Channel& c);
+  void set_back(Channel& c);
+  std::uint32_t next_look(std::uint32_t now_ms, const Channel& c) const;
   void failed(std::uint32_t now_ms);
   void finish(std::uint32_t now_ms);
 
