@@ -10,15 +10,17 @@ namespace UpBox.Ascom.Tests;
 /// <summary>Switches 3 to 6: level and automatic mode of the Dew Channels. No level that nobody meant may ever get to the box.</summary>
 public sealed class DewSwitchTests : IDisposable
 {
-    private const short Level1 = 3, Level2 = 4, Automatic1 = 5, Automatic2 = 6;
+    private const short Level1 = 3, Level2 = 4, Automatic1 = 5, Automatic2 = 6, Reduced = 19;
 
     /// <summary>One Dew Channel as the firmware runs it (<c>dew_channels.cpp</c>).</summary>
     private sealed class FakeChannel
     {
-        public volatile int Mode, Manual, Automatic = 35, Max = 100, Latched;
+        public volatile int Mode, Manual, Automatic = 35, Max = 100, Share = 100, Latched;
         public volatile bool Paused, Shorted, IsMeasured = true;
 
-        public int Duty => Paused || Latched != 0 || Mode == 0 ? 0 : Math.Min(Max, Mode == 1 ? Manual : Automatic);
+        public int Duty => Paused || Latched != 0 || Mode == 0 ? 0 : Math.Min(Share, Wanted);
+
+        public int Wanted => Mode == 0 ? 0 : Math.Min(Max, Mode == 1 ? Manual : Automatic);
 
         public string Read(bool powered) => !powered ? "4," + Mode + ",0,,52"
             : (Latched != 0 ? Latched : Mode == 0 ? 0 : 1) + "," + Mode + "," + Duty + "," + (Duty == 0 ? "0" : IsMeasured ? "1204" : "") + ",52";
@@ -30,7 +32,7 @@ public sealed class DewSwitchTests : IDisposable
     private readonly FakeChannel[] channels = [new(), new()];
     private readonly List<Switch> devices = [];
     private readonly SharedBox shared;
-    private volatile bool powered = true, safeMode;
+    private volatile bool powered = true, safeMode, tellsLevel; // of :65#, which older firmware does not tell
 
     public DewSwitchTests()
     {
@@ -78,8 +80,8 @@ public sealed class DewSwitchTests : IDisposable
             fake.Answers[command] = "OK";
         }
 
-        fake.Answers[":65#"] = "D,2," + string.Join(",", channels.Select(c => c.Read(powered)));
-        fake.Answers[":33#"] = "S,1,0," + (safeMode ? "21," : "1,") + ((channels[0].Latched != 0 ? 0x10 : 0) + (channels[1].Latched != 0 ? 0x20 : 0)).ToString("X");
+        fake.Answers[":65#"] = "D,2," + string.Join(",", channels.Select(c => c.Read(powered))) + (tellsLevel ? "," + channels[0].Manual + "," + channels[1].Manual : "");
+        fake.Answers[":33#"] = "S,1,0," + ((safeMode ? 0x21 : 1) + (channels.Any(c => c.Share < c.Wanted) ? 4 : 0)).ToString("X") + "," + ((channels[0].Latched != 0 ? 0x10 : 0) + (channels[1].Latched != 0 ? 0x20 : 0)).ToString("X");
     }
 
     private ISwitchV3 Connected(Func<long>? clock = null)
@@ -602,6 +604,115 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal([":66,1,1,40#", ":66,1,1,90#"], Commands);
     }
 
+    // ---------------------------------------------------------------- reduced to protect the input (#345)
+
+    [Fact]
+    public void While_the_heating_is_reduced_the_level_reads_as_it_was_set()
+    {
+        tellsLevel = true;
+        (channels[0].Mode, channels[0].Manual, channels[0].Share) = (1, 80, 30); // before the driver started
+        (channels[1].Mode, channels[1].Share) = (2, 10);
+        ISwitchV3 device = Connected();
+        Assert.Equal((80, 0, 1), (device.GetSwitchValue(Level1), device.GetSwitchValue(Automatic1), device.GetSwitchValue(Reduced)));
+        Assert.Equal((10, 1), (device.GetSwitchValue(Level2), device.GetSwitchValue(Automatic2))); // the level that automatic mode applies
+        Assert.True(device.GetSwitch(Reduced));
+
+        channels[0].Share = channels[1].Share = 100;
+        Eventually(() => device.GetSwitchValue(Reduced) == 0 && device.GetSwitchValue(Level2) == 35);
+        Assert.Equal((80, false), (device.GetSwitchValue(Level1), device.GetSwitch(Reduced)));
+        Assert.Empty(Commands);
+    }
+
+    /// <summary>Neither waits for a duty that does not come: the clock goes on only a little with each look at it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_write_while_the_heating_is_reduced_is_done(bool isMeasured)
+    {
+        tellsLevel = true;
+        (channels[0].Mode, channels[0].Manual, channels[0].Share, channels[0].IsMeasured) = (1, 80, 1, isMeasured);
+        long time = 0;
+        ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 10));
+        foreach (double level in new double[] { 60, 100 })
+        {
+            device.SetSwitchValue(Level1, level);
+            Assert.Equal((level, 1), (device.GetSwitchValue(Level1), channels[0].Duty));
+            device.SetAsyncValue(Level1, level - 1);
+            Eventually(() => device.StateChangeComplete(Level1));
+            Assert.Equal(level - 1, device.GetSwitchValue(Level1));
+        }
+
+        device.SetSwitchValue(Automatic1, 1);
+        Assert.Equal((1, 1), (device.GetSwitchValue(Level1), device.GetSwitchValue(Automatic1)));
+        device.SetSwitchValue(Automatic1, 0);
+        Assert.Equal((99, 0), (device.GetSwitchValue(Level1), device.GetSwitchValue(Automatic1)));
+        Assert.Equal([":66,1,1,60#", ":66,1,1,59#", ":66,1,1,100#", ":66,1,1,99#", ":66,1,2#", ":66,1,1#"], Commands);
+    }
+
+    /// <summary>The set level is known at once, so also in a pause and after a restart, and another program can lower it.</summary>
+    [Fact]
+    public void The_level_that_the_box_tells_counts()
+    {
+        tellsLevel = true;
+        (channels[0].Mode, channels[0].Manual, channels[0].Paused) = (1, 45, true);
+        ISwitchV3 device = Connected();
+        Assert.Equal(45, device.GetSwitchValue(Level1));
+        (channels[0].Paused, channels[0].Share) = (false, 20);
+        foreach (int level in new[] { 90, 25, 10 })
+        {
+            channels[0].Manual = level;
+            Eventually(() => device.GetSwitchValue(Level1) == level);
+        }
+
+        fake.Restart();
+        channels[0].Manual = 70;
+        Eventually(() => device.GetSwitchValue(Level1) == 70);
+        Assert.Empty(Commands);
+    }
+
+    /// <summary>The box does not go back to the set level before it is restarted, so the applied one is shown as before.</summary>
+    [Fact]
+    public void In_safe_mode_a_reduced_level_reads_as_it_is_applied()
+    {
+        tellsLevel = safeMode = true;
+        (channels[0].Mode, channels[0].Manual, channels[0].Share) = (1, 80, 30);
+        ISwitchV3 device = Connected();
+        Assert.Equal((30, 1), (device.GetSwitchValue(Level1), device.GetSwitchValue(Reduced)));
+        device.SetSwitchValue(Level1, 90);
+        Assert.Equal(30, device.GetSwitchValue(Level1));
+    }
+
+    /// <summary>0 would say that the heating is not reduced.</summary>
+    [Fact]
+    public void Without_a_readable_status_it_is_not_known_whether_the_heating_is_reduced()
+    {
+        ISwitchV3 device = Connected();
+        Assert.Equal((0, -1, 1, 1), (device.GetSwitchValue(Reduced), device.MinSwitchValue(Reduced), device.MaxSwitchValue(Reduced), device.SwitchStep(Reduced)));
+        Assert.False(device.CanWrite(Reduced));
+        Assert.Contains("-1: not known", device.GetSwitchDescription(Reduced));
+        fake.OnCommand = command =>
+        {
+            Answer(command);
+            fake.Answers[":33#"] = "S,x";
+        };
+        Eventually(() => device.GetSwitchValue(Reduced) == -1);
+        Assert.False(device.GetSwitch(Reduced));
+    }
+
+    [Theory]
+    [InlineData(false)] // no 12 V, or the input is latched off
+    [InlineData(true)]
+    public void A_reduced_channel_that_cannot_heat_reads_off(bool isLatched)
+    {
+        tellsLevel = true;
+        (channels[0].Mode, channels[0].Manual, channels[0].Share) = (1, 80, 30);
+        if (isLatched) (channels[0].Mode, channels[0].Latched) = (0, 2);
+        else powered = false;
+        ISwitchV3 device = Connected();
+        Assert.Equal((0, false), (device.GetSwitchValue(Level1), device.GetSwitch(Level1)));
+        Assert.Equal(isLatched ? 0 : 1, device.GetSwitchValue(Reduced));
+    }
+
     // ---------------------------------------------------------------- latched by a fault
 
     [Theory]
@@ -657,8 +768,9 @@ public sealed class DewSwitchTests : IDisposable
 
     // ---------------------------------------------------------------- the real control code of the firmware
 
-    private ISwitchV3 OfSimulator(Simulator simulator)
+    private ISwitchV3 OfSimulator(Simulator simulator, ISwitchV3? before = null)
     {
+        before?.Dispose(); // the simulator takes one Host at a time
         devices.Add(new Switch(new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox())));
         ISwitchV3 device = devices.Last();
         device.Connected = true;
@@ -767,6 +879,33 @@ public sealed class DewSwitchTests : IDisposable
         Assert.Equal(0, device.GetSwitchValue(Level1));
         Assert.Contains("short circuit", device.GetSwitchDescription(Automatic1));
         Assert.Contains("short circuit", device.GetSwitchDescription(Level1));
+    }
+
+    /// <summary>A strap of 1.2 A beside a load of 0.8 A, with the warning at 1 A: nearly nothing is left for the strap.</summary>
+    [SimulatorFact]
+    public void The_simulator_reduces_the_heating_and_the_switches_keep_what_was_set()
+    {
+        using var simulator = new Simulator("--port 0 --speed 20"); // the heat comes back by 1 % per second
+        ISwitchV3 device = OfSimulator(simulator);
+        device.CommandString(":52,in.warn_ma,1000#", true);
+        device.SetSwitchValue(Level1, 60);
+        Assert.Equal(0, device.GetSwitchValue(Reduced));
+        device.CommandString(":61,2,1#", true);
+        Eventually(() => device.GetSwitchValue(Reduced) == 1 && IsReduced());
+        Assert.Equal(60, device.GetSwitchValue(Level1));
+
+        device.SetSwitchValue(Level1, 90); // done, although the box applies much less
+        Assert.Equal(90, device.GetSwitchValue(Level1));
+        Assert.True(IsReduced());
+        ISwitchV3 later = OfSimulator(simulator, device); // a program that comes in the middle of it
+        Assert.Equal(90, later.GetSwitchValue(Level1));
+
+        later.CommandString(":61,2,0#", true);
+        later.CommandString(":52,in.warn_ma,5000#", true);
+        Eventually(() => later.GetSwitchValue(Reduced) == 0 && Dew(later, 1)[2] == "90");
+        Assert.Equal(90, later.GetSwitchValue(Level1));
+
+        bool IsReduced() => int.Parse(Dew(device, 1)[2]) is > 0 and < 40;
     }
 
     [SimulatorFact]

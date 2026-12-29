@@ -94,6 +94,9 @@
           <TextBlock Text="{Binding Note}" Classes="dim" Classes.warn="{Binding IsNoteWarning}" TextWrapping="Wrap"
                      IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
+          <TextBlock Text="{Binding Reduction}" Classes="warn" TextWrapping="Wrap"
+                     IsVisible="{Binding Reduction, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsLatched}">
             <TextBlock Text="{Binding Fault}" Classes="bad" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
             <Button Grid.Column="1" Content="{x:Static local:DewTexts.ClearFault}" Command="{Binding ClearCommand}" />

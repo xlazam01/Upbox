@@ -242,6 +242,8 @@ public sealed partial class StatusViewModel : Page
             if (flag == BoxFlags.PowerPresent && !set)
                 rows.Add(new(name, safeMode ? StatusTexts.NotKnown : StatusTexts.No, StatusTexts.NoPower(safeMode), StatusLevel.Warning));
             else if (!set) rows.Add(new(name, StatusTexts.No));
+            else if (flag == BoxFlags.DewReduced && !safeMode && !flags.HasFlag(BoxFlags.PowerPresent))
+                rows.Add(new(name, StatusTexts.Yes, StatusTexts.ReducedWithoutPower, StatusLevel.Warning));
             else rows.Add(new(name, StatusTexts.Yes, StatusTexts.Explain(flag, safeMode) ?? "", LevelOf(flag, safeMode)));
         }
 

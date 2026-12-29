@@ -75,7 +75,7 @@ public static class StatusTexts
     {
         [BoxFlags.PowerPresent] = "",
         [BoxFlags.InputWarning] = "The box draws more than the warning level in its settings. If the current goes on rising, the box switches its input off.",
-        [BoxFlags.DewReduced] = "The input current is above its warning level, so the box heats less.",
+        [BoxFlags.DewReduced] = "The box heats less to keep the input current below its warning level.",
         [BoxFlags.ExtensionFitted] = "",
         [BoxFlags.EepromFault] = "The box could not read or write its stored settings. What it could not read has its default value. Check the settings and save them again. " +
             "If this stays, the box needs repair.",
@@ -125,7 +125,10 @@ public static class StatusTexts
     public static string? Explain(BoxFlags flag, bool safeMode) =>
         flag == BoxFlags.EepromFault && safeMode ? "In safe mode the stored settings are not read. This does not mean that the memory is broken."
         : flag == BoxFlags.SettingsNotSaved && safeMode ? "They work now, but they are lost when the box restarts or loses power. In safe mode nothing can be saved."
+        : flag == BoxFlags.DewReduced && safeMode ? "In safe mode the box does not measure the input current, so the heating stays reduced until the box is restarted."
         : Flags.GetValueOrDefault(flag);
+
+    public const string ReducedWithoutPower = "The heaters are off without 12 V. When it is back, they go on with the reduced level at first.";
 
     public static string NoPower(bool safeMode) => safeMode
         ? "In safe mode the box cannot check for 12 V."
