@@ -19,12 +19,12 @@ What happens at high current is on [its own page](/Upbox/behaviour/input-current
 
 | Output | Current |
 |---|---|
-| HOST | 5 A |
-| OUT1, OUT2 | 3 A each |
+| **H** (computer) | 5 A |
+| **O1**, **O2** (12 V outputs) | 3 A each |
 
-- A short or too much current switches the output off. It stays off until you clear the fault.
+- A short or too much current switches the output off. It stays off until you clear the fault, unless you turned on **Retry after overcurrent** for it.
 - A device with a strong inrush at switch-on may switch the output off. Then use the device's own supply.
-- Use thick wire for **HOST**: **20 AWG**.
+- Use thick wire for **H** (computer): **20 AWG**.
 
 ## Dew straps
 
@@ -42,4 +42,4 @@ What happens at high current is on [its own page](/Upbox/behaviour/input-current
 
 ## Flat panel light
 
-Up to 150 mA.
+Up to 150 mA. Without a change the box allows 20 mA.

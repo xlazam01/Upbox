@@ -18,4 +18,4 @@ The UpBox is still being built. Nothing is released. See [what is not there yet]
 
 The box keeps its settings and keeps heating without the computer.
 
-You work with it in the **UpBox Control App**. NINA can switch the outputs and dew heaters and read the sensors.
+You work with it in the **UpBox Control App**. NINA can switch the Power Outputs. Its controls for dew heaters and sensors are [built but not yet checked on the box](/Upbox/overview/not-yet/).

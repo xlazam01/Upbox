@@ -12,6 +12,8 @@ on:
       - fw/tools/check_settings.py
       - sw/protocol/cpp/src/upbox/frame.h
       - sw/protocol/dotnet/UpBox.Protocol/BoxError.cs
+      - sw/control-app/UpBox.ControlApp/SettingTexts.cs
+      - cad/front_plate/build_front.py   # the codes printed on the box
       # linked from the site
       - cad/README.md
       - hw/README.md

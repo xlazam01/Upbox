@@ -13,9 +13,9 @@ The box judges an average over a short time, so a heater that switches on and of
 
 <Steps>
 
-1. **Warning, above 11 A.** The page **Status** shows "Input current above the warning level". Nothing else changes.
+1. **Warning, above 11 A.** The page **Status** shows "Input current above the warning level" at once.
 
-2. **Less dew heating.** If the current stays above the warning level, the box lowers all heating channels by the same share, within about half a second at the usual setting. It aims 0.2 A below the warning level, and never goes below 1 % on a channel. Your set level stays as it is.
+2. **Less dew heating.** If the current stays above the warning level, the box lowers all heating channels by the same share, within about half a second at the usual setting. It aims 0.2 A below the warning level, and never goes below 1 % on a channel. Your set level stays as it is. The page **Status** shows "Dew heating reduced to protect the input".
 
 3. **Heat returns.** From 10 seconds after the last cut, the box raises the heating again, slowly, while there is room.
 
@@ -26,10 +26,10 @@ The box judges an average over a short time, so a heater that switches on and of
 Both values are settings: **Input warning** and **Input overcurrent limit**. You can set them lower, not higher than shown here.
 
 :::caution[If the computer is powered by the box]
-A computer on **HOST** loses power too. Then nothing can send a command to the box: you have to unplug the 12 V supply.
+A computer on **H** (computer output) loses power too. Then nothing can send a command to the box: you have to unplug the 12 V supply.
 :::
 
-Heat is all the box can give up. Two straps draw at most 3 A together. If your other devices alone are above the limit, the box switches off.
+Heat is all the box can give up. Two straps within their limit draw at most 3 A together. If your other devices alone are above the limit, the box switches off.
 
 ## Switch on again
 
