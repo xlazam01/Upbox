@@ -676,16 +676,20 @@ def test_a_silent_motor_driver_shows_again_after_a_clear(start):  # PROTOCOL, "M
     sim = start().hold()
     with UpBox(sim.address) as box:
         with_motors(sim, box)
-        sim.act("driver 1 none")
-        sim.until(lambda: box.do(":33#").endswith(",4000"))
-        assert box.ask(":71,1,5#") == "ERR,21"
         took = []
         for i in range(10):
+            box.do(":72,1,20#")  # with current it takes the longest
+            sim.wait(1 + 0.037 * i)
+            sim.act("driver 1 none")
+            sim.until(lambda: box.do(":33#").endswith(",4000"))
+            assert box.ask(":71,1,5#") == "ERR,21"
             box.do(":76,1#")
             assert not box.do(":33#").endswith(",4000")
             took.append(sim.until(lambda: box.do(":33#").endswith(",4000")))
-            sim.wait(0.3 + 0.037 * i)
-        assert 0.5 < max(took) < 1.1, took
+            sim.act("driver 1 ok")
+            box.do(":76,1#")
+            sim.wait(1)
+        assert 0.5 < max(took) < 1.0, took
 
 
 def test_a_short_of_the_flat_panel_supply(start):  # FW-38
