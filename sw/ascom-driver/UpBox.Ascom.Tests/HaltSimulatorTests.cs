@@ -107,6 +107,7 @@ public sealed class HaltSimulatorTests
         var moves = new List<Task<CommandResult>>();
         var others = new List<Task<string>>();
         var halts = new List<Task<CommandResult>>();
+        int counted = 0;
         for (int i = 1; i <= 10; i++)
         {
             steps.WaitForNext();
@@ -119,11 +120,14 @@ public sealed class HaltSimulatorTests
                 Assert.True(SpinWait.SpinUntil(() => shared.Turn.Waiting > before, LimitMs));
             }
 
+            counted = shared.Halts;
             halts.AddRange(Enumerable.Range(0, i).Select(_ => session.ExecuteAsync(":30#")));
             await Task.Delay(20); // the driver has the first of them now, or gets it later: both are right
             steps.Next();
         }
 
+        // Otherwise the load could end, and the last move of the other program be sent, before the driver has a halt after it.
+        if (throughDriver) Assert.True(SpinWait.SpinUntil(() => shared.Halts > counted, LimitMs));
         steps.Open();
         await Task.WhenAll([.. moves, .. halts, .. others]);
         Assert.All(halts, h => Assert.NotEqual(CommandOutcome.NotSent, h.Result.Outcome));
