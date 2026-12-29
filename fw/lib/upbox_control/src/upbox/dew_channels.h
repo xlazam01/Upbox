@@ -135,7 +135,9 @@ class DewChannels {
   int wanted(int channel) const {  // before the reduction
     return channels_[channel - 1].mode != Mode::kOff ? allowed(channels_[channel - 1]) : 0;
   }
-  int part(int channel, int total) const;
+  // What a reset now leaves of that: remember() keeps a channel that is being cleared as off.
+  int stays(int channel) const { return channels_[channel - 1].clearing ? 0 : wanted(channel); }
+  int part(int channel, int total, bool next = false) const;
   int applied(int channel) const;
   bool heats(int channel) const { return wanted(channel) > 0; }  // the reduction never goes to 0 %
   // Off for now, although it is on: until 12 V is steady after a start, after a loss of 12 V, or because it is being

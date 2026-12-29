@@ -247,19 +247,25 @@ void DewChannels::hold_down() {
   }
 }
 
-// The next run in safe mode knows only this total. It must not give a channel more than this run does, nor one that is
-// off more than its share.
+// The next run can be in safe mode and knows only this total. It must not give a channel more than this run does, nor, if
+// this one is in safe mode too, one that is off more than its share. In normal running that takes a lower total only
+// while a channel is being cleared: the next run finds it off, and would give the other one its part.
 int DewChannels::kept_total() const {
   int total = total_;
-  if (!safe_ || total == kMostTotal) return total;
+  bool clears = false;
+  for (const Channel& c : channels_) clears |= c.clearing;
+  if (total == kMostTotal || (!safe_ && !clears)) return total;
   int all = 0;
-  for (int channel = 1; channel <= kCount; ++channel) all += wanted(channel);
+  for (int channel = 1; channel <= kCount; ++channel) all += stays(channel);
   for (int channel = 1; channel <= kCount; ++channel) {
     const Channel& c = channels_[channel - 1];
-    const int most = heats(channel) ? c.most : c.share;
-    if (part(channel, total) <= most) continue;
+    const bool on = stays(channel) > 0;
+    if (!safe_ && !on) continue;
+    const int want = allowed(c);
+    const int most = !on ? c.share : safe_ ? c.most : applied(channel);
+    if (part(channel, total, true) <= most) continue;
     // Its part of this is at most `most`, rounded up or down. At most 100 * 200.
-    total = std::max(most * (heats(channel) ? all : all + allowed(c)) / allowed(c), 1);
+    total = std::max(most * (on ? all : all + want) / want, 1);
   }
   return total;
 }
@@ -274,18 +280,20 @@ void DewChannels::limit_total(int percent) {
     for (Channel& c : channels_) c.credit = 0;  // a cut ends the pulses with the next tick
   }
   total_ = total;
-  if (kept_total() != total_kept_) remember_total(kept_total());
+  const int kept = kept_total();
+  if (kept != total_kept_) remember_total(kept);
 }
 
-// What the channel gets of `total`, or would get if it was on too. The parts add up to the total exactly: were each
-// rounded down, every reset in safe mode would take 1 % more.
-int DewChannels::part(int channel, int total) const {
+// What the channel gets of `total`, or would get if it was on too; `next`: after a reset now. The parts add up to the
+// total exactly: were each rounded down, every reset in safe mode would take 1 % more.
+int DewChannels::part(int channel, int total, bool next) const {
   const int want = allowed(channels_[channel - 1]);
   int all = want, before = 0;
   for (int other = 1; other <= kCount; ++other) {
     if (other == channel) continue;
-    if (other < channel) before += wanted(other);
-    all += wanted(other);
+    const int others = next ? stays(other) : wanted(other);
+    if (other < channel) before += others;
+    all += others;
   }
   if (want == 0 || all <= total) return want;
   // The products are at most 200 * 200.

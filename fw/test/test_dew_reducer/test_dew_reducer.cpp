@@ -571,10 +571,61 @@ void test_safe_mode_with_one_off_at_the_reset() {
   expect(33, 0);  // but by a command, as before the reset
 }
 
-// Every order of three commands or resets in safe mode, and long random ones: no channel goes up except by a command for
-// itself, and then not above its share, which is what it had at the reset or, if it was off, would have got.
+// While a channel is being cleared, a reset finds it off. The other one must not get its part then (review of #527).
+void test_a_reset_while_a_channel_is_cleared() {
+  for (const bool safe : {false, true}) {
+    for (const int cleared : {1, 2}) {
+      for (const int ms : {0, 5, 60, 95, 150}) {
+        const std::string what = std::to_string(safe) + ", channel " + std::to_string(cleared) + ", " + std::to_string(ms) + " ms";
+        const int other = 3 - cleared;
+        Memory memory;
+        FakeInputSwitch pin;
+        memory.remember(80U | 1U << 7 | 60U << 11 | 1U << 18);
+        memory.remember_cut(200 - 33);
+        const int parts[3] = {0, 18, 15};
+        {
+          Rig r(memory, pin, nullptr, safe);
+          r.with_reducer = false;
+          r.run(1500);
+          TEST_ASSERT_EQUAL(parts[1], r.duty(1));
+          TEST_ASSERT_EQUAL(parts[2], r.duty(2));
+          memory.uv[cleared - 1] = 3000000;
+          TEST_ASSERT_LESS_THAN_UINT32(1000, r.until([&] { return r.dew.latched() != 0; }, 1000));
+          r.straps(1500, 1500);
+          r.dew.clear(cleared);
+          r.dew.set(cleared, Mode::kManual, DewChannels::kSameDuty, true);
+          r.run(static_cast<std::uint32_t>(ms));
+          TEST_ASSERT_EQUAL_MESSAGE(parts[other], r.duty(other), what.c_str());
+          TEST_ASSERT_EQUAL_MESSAGE(ms < 100 ? 0 : parts[cleared], r.duty(cleared), what.c_str());
+        }
+        Rig r(memory, pin, nullptr, true);
+        r.run(200);
+        TEST_ASSERT_EQUAL_MESSAGE(parts[other], r.duty(other), what.c_str());
+        TEST_ASSERT_EQUAL_MESSAGE(ms < 100 ? 0 : parts[cleared], r.duty(cleared), what.c_str());
+      }
+    }
+  }
+  // Without a reset, the limit that is kept is the whole one again after the clear.
+  Memory memory;
+  FakeInputSwitch pin;
+  memory.remember(80U | 1U << 7 | 60U << 11 | 1U << 18 | 1U << 21);
+  memory.remember_cut(200 - 33);
+  Rig r(memory, pin);
+  r.with_reducer = false;
+  r.run(1500);
+  r.dew.clear(2);
+  TEST_ASSERT_EQUAL(200 - 33, memory.cut);
+  r.on(2, 60);
+  TEST_ASSERT_EQUAL(200 - 18, memory.cut);
+  r.run(200);
+  TEST_ASSERT_EQUAL(200 - 33, memory.cut);
+  TEST_ASSERT_EQUAL(33, r.total());
+}
+
+// Every order of three commands, faults, waits or resets in safe mode, and long random ones: no channel goes up except by
+// a command for itself, and then not above its share, which is what it had at the reset or, if it was off, would have got.
 void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
-  constexpr int kActs = 15;
+  constexpr int kActs = 20;
   std::uint32_t seed = 7;
   long checked = 0;
   const auto play = [&checked](std::uint32_t state, std::uint8_t cut, const std::vector<int>& acts) {
@@ -586,8 +637,12 @@ void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
       for (int i = 0; i < 2; ++i) {
         Memory copy = memory;
         Rig r(copy, pin, nullptr, true);
-        const int before = r.duty(i + 1);
-        if (before == 0) r.dew.set(i + 1, Mode::kManual, DewChannels::kSameDuty, true);
+        if (r.duty(i + 1) == 0) {
+          const bool latched = (r.dew.latched() >> i & 1) != 0;
+          r.dew.clear(i + 1);
+          r.dew.set(i + 1, Mode::kManual, DewChannels::kSameDuty, true);
+          if (latched) r.run(110);
+        }
         s[i] = r.duty(i + 1);
       }
     };
@@ -595,19 +650,43 @@ void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
     auto r = std::make_unique<Rig>(memory, pin, nullptr, true);
     const int total = r->total();
     std::string what = std::to_string(state) + ", cut " + std::to_string(cut) + ":";
+    int most[2] = {r->duty(1), r->duty(2)};  // since the last command for it. A clear hides the duty for 0.1 s
+    const auto check = [&] {
+      for (int k = 0; k < 2; ++k) {
+        const int now = r->duty(k + 1);
+        TEST_ASSERT_TRUE_MESSAGE(now <= most[k], (what + " went up, or above its share").c_str());
+        if (r->dew.can_heat(k + 1)) most[k] = now;
+      }
+    };
     for (const int act : acts) {
       what += " " + std::to_string(act);
-      const int before[2] = {r->duty(1), r->duty(2)};
       const int i = act % 2, channel = i + 1;
       int own = i;
       switch (act / 2) {
         case 0: r->dew.set(channel, Mode::kOff, DewChannels::kSameDuty, true); break;
         case 1: r->dew.set(channel, Mode::kManual, DewChannels::kSameDuty, true); break;
-        case 2: r->on(channel, 100); break;
-        case 3: r->on(channel, 3); break;
-        case 4: r->on(channel, 25); break;
+        case 2: r->dew.set(channel, Mode::kManual, 100, true); break;
+        case 3: r->dew.set(channel, Mode::kManual, 3, true); break;
+        case 4: r->dew.set(channel, Mode::kManual, 25, true); break;
         case 5: r->dew.set(channel, Mode::kAutomatic, DewChannels::kSameDuty, true); break;
         case 6: r->dew.set_automatic(channel, r->dew.automatic(channel) == 30 ? 4 : 30); break;
+        case 7:  // a fault, if it heats
+          own = -1;
+          memory.uv[i] = 3000000;
+          for (int ms = 0; ms < 400 && r->duty(channel) != 0; ++ms) r->step(), check();
+          r->straps(1500, 1500);
+          break;
+        case 8:
+          own = -1;
+          r->dew.clear(channel);
+          break;
+        case 9:
+          own = -1;
+          if (i == 0) {
+            for (int ms = 0; ms < 110; ++ms) r->step(), check();
+            break;
+          }
+          [[fallthrough]];
         default: {  // another watchdog reset
           own = -1;
           r = std::make_unique<Rig>(memory, pin, nullptr, true);
@@ -619,18 +698,14 @@ void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
           }
         }
       }
-      for (int ms = 0; ms < 2; ++ms) {
-        for (int k = 0; k < 2; ++k) {
-          TEST_ASSERT_TRUE_MESSAGE(k == own || r->duty(k + 1) <= before[k], (what + " went up").c_str());
-          TEST_ASSERT_TRUE_MESSAGE(r->duty(k + 1) <= share[k], (what + " above its share").c_str());
-        }
-        r->step();
-      }
+      if (own >= 0) most[own] = share[own];
+      for (int ms = 0; ms < 2; ++ms) check(), r->step();
       TEST_ASSERT_TRUE_MESSAGE(r->total() <= std::max(200 - cut, total) + 1, what.c_str());
       ++checked;
     }
   };
-  const std::uint32_t modes[][2] = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 1}, {2, 0}};
+  // Mode 8 is off, latched by the switch.
+  const std::uint32_t modes[][2] = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 1}, {2, 0}, {8, 1}, {1, 8}};
   const std::uint32_t levels[][2] = {{80, 60}, {100, 100}, {100, 3}, {7, 90}, {50, 0}};
   const auto state = [](const std::uint32_t (&mode)[2], const std::uint32_t (&level)[2]) {
     return level[0] | mode[0] << 7 | level[1] << 11 | mode[1] << 18;
@@ -655,7 +730,54 @@ void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
     for (int& act : acts) act = static_cast<int>(random(kActs));
     play(state(mode, level), static_cast<std::uint8_t>(random(200)), acts);
   }
-  std::printf("%ld commands and resets in safe mode\n", checked);
+  std::printf("%ld commands, faults, waits and resets in safe mode\n", checked);
+}
+
+// The same for the reset itself, at any time in normal running: safe mode gives no channel more than it had just before.
+void test_no_reset_into_safe_mode_raises_a_channel() {
+  std::uint32_t seed = 11;
+  const auto random = [&seed](std::uint32_t below) {
+    seed = seed * 1664525 + 1013904223;
+    return static_cast<int>((seed >> 8) % below);
+  };
+  int reduced = 0, cleared = 0;
+  for (int round = 0; round < 3000; ++round) {
+    Memory memory;
+    FakeInputSwitch pin;
+    int most[2];
+    std::string what = std::to_string(round) + ":";
+    {
+      Rig r(memory, pin);
+      r.with_reducer = false;
+      r.run(1100);
+      for (int act = 0; act < 12; ++act) {
+        const int channel = 1 + random(2), kind = random(8), value = random(101);
+        what += " " + std::to_string(kind) + "/" + std::to_string(channel) + "/" + std::to_string(value);
+        switch (kind) {
+          case 0: r.dew.set(channel, Mode::kOff, DewChannels::kSameDuty, true); break;
+          case 1: case 2: r.dew.set(channel, Mode::kManual, value, true); break;
+          case 3: r.dew.set(channel, Mode::kAutomatic, DewChannels::kSameDuty, true), r.dew.set_automatic(channel, value); break;
+          case 4: r.dew.limit_total(1 + value * 3 / 2); break;
+          case 5:
+            memory.uv[channel - 1] = 3000000;
+            r.run(150);
+            r.straps(1500, 1500);
+            [[fallthrough]];
+          case 6: r.dew.clear(channel), r.dew.set(channel, Mode::kManual, DewChannels::kSameDuty, true); break;
+          default: r.run(static_cast<std::uint32_t>(random(120)));
+        }
+        r.step();
+      }
+      reduced += r.reduced();
+      for (int i = 0; i < 2; ++i) most[i] = r.duty(i + 1), cleared += !r.dew.can_heat(i + 1);
+    }
+    Rig r(memory, pin, nullptr, true);
+    for (int ms = 0; ms < 200; ++ms, r.step()) {
+      for (int i = 0; i < 2; ++i) TEST_ASSERT_TRUE_MESSAGE(r.duty(i + 1) <= most[i], what.c_str());
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(500, reduced);
+  TEST_ASSERT_GREATER_THAN(500, cleared);
 }
 
 // A reset between any two writes of the memory: never more heat than before or after the change.
@@ -875,23 +997,26 @@ void test_automatic_mode_does_not_learn_from_a_reduction() {
 
 // ---- 9: the latch does not wait
 
-// With heaters that are reduced already, the mean crosses the level a little later after a load step, so the latch can come later than without the reduction, but
-// always within the time of the mean and 2 s.
+// With heaters that are reduced already, the mean crosses the level later after a load step, so the latch can come later
+// than without the reduction: by less than the time of the mean, and always within the time of the mean and 2 s.
 void test_the_latch_comes_within_the_mean_and_2_s() {
   for (const int hz : {1, 2, 5, 10, 33, 100}) {
     const int period = 1000 / hz, step = std::max(1, period / 12);
     int later = 0;
     std::uint32_t longest = 0;
     for (const int others : {11520, 11600, 11800, 12500, 20000}) {
-      for (const int two : {0, 40, 100}) {
+      // The smaller the strap and the closer the input to the trip level before the step, the later (review of #527).
+      const int cases[][3] = {{1500, 0, 11300}, {1500, 40, 11300}, {1500, 100, 11300}, {580, 0, 11450}, {580, 100, 11450}};
+      for (const auto& [strap, two, sum] : cases) {
         for (int phase = 0; phase < period; phase += step) {
           std::uint32_t at[2], window = 0;
           for (const bool reducer : {false, true}) {
             Rig r(at_hz(hz));
             r.with_reducer = reducer;
+            r.straps(strap, strap);
             r.on(1, 100), r.on(2, two);
             r.run(2000);
-            r.others = 11300 - 1500 - 15 * two;  // between the warning and the trip level
+            r.others = sum - strap - strap * two / 100;  // between the warning and the trip level
             r.run(6000 + static_cast<std::uint32_t>(phase));
             TEST_ASSERT_EQUAL(reducer, r.reduced());
             InputGuard::Mean m;
@@ -903,6 +1028,7 @@ void test_the_latch_comes_within_the_mean_and_2_s() {
           later = std::max(later, static_cast<int>(at[1]) - static_cast<int>(at[0]));
           longest = std::max(longest, at[1]);
           TEST_ASSERT_LESS_OR_EQUAL_UINT32(window + 2000 + 2, at[1]);
+          TEST_ASSERT_LESS_THAN(static_cast<int>(window), static_cast<int>(at[1]) - static_cast<int>(at[0]));
         }
       }
     }
@@ -1024,7 +1150,9 @@ int main() {
   RUN_TEST(test_a_reset_keeps_the_level_and_the_reduction);
   RUN_TEST(test_safe_mode_stays_at_the_reduced_level);
   RUN_TEST(test_safe_mode_with_one_off_at_the_reset);
+  RUN_TEST(test_a_reset_while_a_channel_is_cleared);
   RUN_TEST(test_no_order_of_commands_raises_a_channel_in_safe_mode);
+  RUN_TEST(test_no_reset_into_safe_mode_raises_a_channel);
   RUN_TEST(test_a_reset_between_two_writes);
   RUN_TEST(test_commands_and_faults_during_a_reduction);
   RUN_TEST(test_nothing_goes_up_by_itself);
