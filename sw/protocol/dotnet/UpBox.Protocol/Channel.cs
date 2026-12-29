@@ -52,7 +52,12 @@ public sealed class Channel(ILink link) : IDisposable
 
         Discard(0);
         link.Write(Encoding.ASCII.GetBytes(command));
+        return Read(timeoutMs, expect);
+    }
 
+    /// <summary>The next answer, without a command. As <see cref="Exchange"/> otherwise.</summary>
+    internal Reply Read(int timeoutMs, Func<string, bool>? expect)
+    {
         OutOfStep = true; // until the answer is here
         var answer = new StringBuilder();
         var waited = Stopwatch.StartNew();
