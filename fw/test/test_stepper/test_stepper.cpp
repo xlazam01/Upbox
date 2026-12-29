@@ -1152,7 +1152,7 @@ void test_a_reset_before_each_transfer() {
   TEST_ASSERT_EQUAL_INT(0, wrong);
   TEST_ASSERT_EQUAL_INT(0, second_wrong);
   std::printf("%d not trusted after a new mode\n", distrusted);
-  TEST_ASSERT_TRUE(distrusted > 0 && distrusted <= 9 * 8);  // 9 times one or two resets, 8 transfers
+  TEST_ASSERT_TRUE(distrusted > 0 && distrusted <= 9 * 2);  // 9 times one or two resets, 2 transfers
 }
 
 // The rule of FW-34, looked at after every millisecond and before every transfer: a motor at rest has current only while the
@@ -1266,6 +1266,63 @@ void test_two_events_while_the_other_motor_holds() {
   std::printf("%d runs. Current at a wrong place: %d at rest, %d with hold_ma 0, %d switching on, %d in a move, %d with a new mode;"
               " not trusted %d ms later at most\n", runs, wrong[kRest], wrong[kOff], wrong[kTurnOn], wrong[kMoveOn], wrong[kMode], longest);
   TEST_ASSERT_EQUAL_INT(0, wrong[kRest] + wrong[kOff]);
+}
+
+// One to four events in any order and at any time, on either driver, with commands between them.
+void test_random_events_while_both_motors_hold() {
+#ifdef UPBOX_FULL_SWEEP
+  constexpr int kRuns = 150000;
+#else
+  constexpr int kRuns = 4000;
+#endif
+  Random pick{530};
+  int wrong = 0, longest = 0, trusted = 0, distrusted = 0;
+  for (int run = 0; run < kRuns; ++run) {
+    Rig r;
+    r.order = kOrders[pick(4)];
+    rest_at(r, static_cast<std::int32_t>(pick(65)), pick(4) == 0 ? 0 : 240, 1);
+    rest_at(r, static_cast<std::int32_t>(pick(65)), pick(4) == 0 ? 0 : 240, 2);
+    Watch w{r};
+    std::uint32_t back = 0, heal = 0;
+    const auto wait = [&](std::uint32_t ms) {
+      for (; ms > 0; --ms) {
+        if (back != 0 && --back == 0) r.power(true);
+        if (heal != 0 && --heal == 0) repair(r), r.drivers.clear();
+        w.run(1);
+      }
+    };
+    for (int i = 1 + static_cast<int>(pick(4)); i > 0; --i) {
+      const int c = 1 + static_cast<int>(pick(2));
+      sim::Tmc2209& d = r.motors.driver[c - 1];
+      switch (pick(9)) {
+        case 0:
+        case 1:
+        case 2: d.reset(); break;
+        case 3: r.power(false), back = 1 + pick(pick(2) == 0 ? 5 : 200); break;
+        case 4: d.trouble = pick(2) == 0 ? Trouble::kDeaf : Trouble::kAbsent, heal = 1 + pick(120); break;
+        case 5: cause(r, kFaults[pick(4)], c), heal = 1 + pick(600); break;
+        case 6: r.stepper.start(c, r.position(c) + static_cast<std::int32_t>(pick(40)) - 20); break;
+        case 7: r.settings.set_value(c == 1 ? Key::mot_1_mode : Key::mot_2_mode, static_cast<std::int32_t>(pick(2))); break;
+        default: r.stepper.halt(c);
+      }
+      wait(1 + pick(pick(2) == 0 ? 60 : 400));
+    }
+    wait(1500);
+    repair(r);
+    r.drivers.clear();
+    w.run(1500);
+    TEST_ASSERT_FALSE(w.overlooked());
+    wrong += w.wrong[0] + w.wrong[1];
+    longest = std::max(longest, w.longest);
+    expect_clean(r);
+    for (const int c : {1, 2}) {
+      ++(r.trusted(c) ? trusted : distrusted);
+      if (r.trusted(c)) expect_next_move(r, c);
+    }
+  }
+  std::printf("%d random runs: %d positions trusted and right, %d not trusted. Current at a wrong place: %d times, not trusted %d ms "
+              "later at most\n", kRuns, trusted, distrusted, wrong, longest);
+  TEST_ASSERT_TRUE(trusted > kRuns && distrusted > 0);
 }
 
 // The other motor holds, so ENN is low, and only TOFF keeps the coils off.
@@ -1686,6 +1743,7 @@ int main() {
   RUN_TEST(test_a_second_event_while_setting_back);
   RUN_TEST(test_a_reset_before_each_transfer);
   RUN_TEST(test_two_events_while_the_other_motor_holds);
+  RUN_TEST(test_random_events_while_both_motors_hold);
   RUN_TEST(test_setting_back_while_the_other_motor_holds_or_moves);
   RUN_TEST(test_a_move_while_setting_back);
   RUN_TEST(test_error_2_while_setting_back);

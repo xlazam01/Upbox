@@ -149,7 +149,6 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     if (doubt_ && !c.fault) c.silent = false;  // perhaps it was the supply
     c.checked = c.trouble = c.tuned = c.tuning = false;
     c.pushed = c.doubted = c.unsure = false;
-    c.exposed = false;  // the loss makes the driver forget, and that is no reset before the write
     c.failures = 0;
     if (supply_fault_) c.coils = Coils::kOff;
   }
@@ -175,7 +174,7 @@ void MotorDrivers::forget(bool retry) {
     // After a clear they are off since the fault, or a command came since.
     if (!purge_ && !(retry && c.coils == Coils::kMove)) c.coils = Coils::kOff;
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
-    c.arming = c.exposed = false;
+    c.arming = false;
     c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
     if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
@@ -276,7 +275,8 @@ void MotorDrivers::go(std::uint32_t now_ms, Step step) {
   switch (step) {
     case Step::kNone: return;
     case Step::kGstat:
-    case Step::kReset: return bus_.read(now_ms, driver, tmc::kGstat);
+    case Step::kReset:
+    case Step::kResetAfter: return bus_.read(now_ms, driver, tmc::kGstat);
     case Step::kStatus: return bus_.read(now_ms, driver, tmc::kDrvStatus);
     case Step::kPosition: return bus_.read(now_ms, driver, tmc::kMscnt);
     case Step::kCountBefore:
@@ -381,12 +381,22 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
     case Step::kClear:
     case Step::kWrite:
       ++count_;
-      next_write();
+      if (step_ == Step::kWrite && next_register_ == kMode && c.exposed) {
+        step_ = Step::kResetAfter;
+      } else {
+        next_write();
+      }
       return;
     case Step::kReset:
+    case Step::kResetAfter:
       if ((value & tmc::kGstatReset) != 0) {  // everything again. The next look deals with it
         c.known = false;
         step_ = Step::kNone;
+        return;
+      }
+      if (step_ == Step::kResetAfter) {
+        c.exposed = false;
+        next_write();
         return;
       }
       c.arming = c.maybe_live = true;
@@ -419,7 +429,6 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
 }
 
 std::uint32_t MotorDrivers::next_look(std::uint32_t now_ms, const Channel& c) const {
-  if (c.exposed) return 0;  // a reset later than that did no harm
   if (c.turning || (!c.back && !c.unsure && c.place == Place::kKnown)) return kReadMs;
   const std::uint32_t since = now_ms - c.stepped_ms;
   return since < kStillMs ? kStillMs - since : kAgainMs;
