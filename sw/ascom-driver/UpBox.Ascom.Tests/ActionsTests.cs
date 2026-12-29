@@ -490,14 +490,15 @@ public sealed class ActionsTests : IDisposable
         string[] sequence = [":61,2,1#", ":61,2,1#", ":71,1,5000#", ":61,2,1#"];
         fake.Answers[":71,1,5000#"] = "OK";
         using var started = new ManualResetEventSlim();
+        ISwitchV3 device = Connected(), other = Connected();
+        int before = shared.Halts;
         fake.OnCommand = command =>
         {
             if (command != ":61,2,1#" || started.IsSet) return;
             started.Set();
-            SpinWait.SpinUntil(() => shared.Turn.Waiting == 1, 5000);
-            Thread.Sleep(100); // the force off has its place, and now both have sent their command
+            SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 1, 5000);
+            Thread.Sleep(500); // the halt waits for the box, the force off has its place, and now it has sent its command too
         };
-        ISwitchV3 device = Connected(), other = Connected();
         Task<string> running = Start(() => other.Action("UpBox:RawSequence", string.Join("\n", sequence)));
         Assert.True(started.Wait(5000));
         Task<string> halt = Start(() => device.Action("UpBox:HaltAll", "")), off = Start(() => device.Action("UpBox:ForceOutputOff", "2"));
@@ -523,7 +524,7 @@ public sealed class ActionsTests : IDisposable
         shared.Turn.Wait();
         Task<string> stopping = Waits(() => device.Action("UpBox:ForceOutputOff", "1"));
         Eventually(() => SentByPrograms.Length == 1);
-        Thread.Sleep(50); // the answer has come
+        Eventually(() => device.Action("UpBox:Log", "").Contains(stop)); // the answer has come
         if (second == "lost")
         {
             fake.OpenError = new LinkException(LinkFault.NotFound, "COM5 is gone.");
@@ -659,15 +660,16 @@ public sealed class ActionsTests : IDisposable
     public async Task Nothing_of_another_program_gets_into_a_sequence_except_a_halt()
     {
         using var started = new ManualResetEventSlim();
-        fake.OnCommand = command =>
-        {
-            if (command is not (":54,Esprit,1#" or ":52,po.2.name,A#" or ":52,po.3.name,B#" or ":55,00000000#")) return;
-            started.Set();
-            Thread.Sleep(200); // time for the others to come in between
-        };
         foreach (string command in new[] { ":54,Esprit,1#", ":52,po.2.name,A#", ":52,po.3.name,B#", ":55,00000000#", ":52,po.2.retry,1#", ":52,po.3.retry,1#" })
             fake.Answers[command] = "OK";
         ISwitchV3 app = Connected(), nina = Connected();
+        int before = shared.Halts;
+        fake.OnCommand = command =>
+        {
+            if (command != ":54,Esprit,1#") return;
+            started.Set();
+            SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 2, 5000); // the driver has all the others now
+        };
 
         Task load = Task.Run(() => app.Action("UpBox:RawSequence", ":54,Esprit,1#\n:52,po.2.name,A#\n:52,po.3.name,B#\n:55,00000000#"));
         Assert.True(started.Wait(5000));
