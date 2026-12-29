@@ -1,0 +1,24 @@
+---
+title: UpBox
+description: An open power and control box for astrophotography.
+template: splash
+hero:
+  tagline: One box on your telescope for power, dew heating, motors and a flat panel, with one USB cable to the computer. It is a prototype, and nothing is released yet.
+  actions:
+    - text: What the box does
+      link: /Upbox/overview/
+      icon: right-arrow
+    - text: Source on GitHub
+      link: https://github.com/xlazam01/Upbox
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <LinkCard title="1. Overview" href="/Upbox/overview/" description="What the box does, its connectors and its limits." />
+  <LinkCard title="2. Use it" href="/Upbox/use/dew-heating/" description="How you work with it in the app." />
+  <LinkCard title="3. How it behaves" href="/Upbox/behaviour/input-current/" description="What the box does by itself, and why." />
+  <LinkCard title="4. Technical" href="/Upbox/technical/" description="Settings, error codes, protocol, hardware and software." />
+</CardGrid>

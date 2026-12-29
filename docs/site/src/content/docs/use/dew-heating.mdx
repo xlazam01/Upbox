@@ -1,0 +1,57 @@
+---
+title: Dew heating in the app
+description: Set up and use the two dew heaters.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+The box heats up to two straps, so that dew does not form on your optics. You find them in the app on the page **Dew and sensors**.
+
+## Connect
+
+<Steps>
+
+1. Plug a heater strap into **DEW 1** or **DEW 2**. Check [which straps fit](/Upbox/overview/limits/#dew-straps).
+2. For automatic heating, plug the **Ambient Sensor** into **AMBIENT**.
+3. Put a **Dew Probe** at the optic and plug it into the **PROBE** connector with the same number as the strap.
+4. In the app, open the page **Boxes** and connect to your box. Then open **Dew and sensors**.
+
+</Steps>
+
+## Choose a mode
+
+Each channel has three buttons. A change works at once.
+
+| Mode | What the channel does |
+|---|---|
+| **Off** | No heat |
+| **Manual** | Heats at the level you choose with **Set level** |
+| **Automatic** | The box chooses the level by itself |
+
+The card shows the **Heating level**, the **Current while on** and the temperature of the **Dew Probe**.
+
+## Automatic mode
+
+- **With a Dew Probe,** the box keeps the optic a little warmer than the dew point. The card shows the target. You set the distance with **Above the dew point** (3.0 °C at first).
+- **Without a Dew Probe,** the box chooses the level from air temperature and dew point.
+- **Without an Ambient Sensor,** the box heats with the **Level without Ambient Sensor** (30 % at first), at the latest 60 seconds after the last reading.
+
+:::caution[Set a highest level]
+The box cannot notice a Dew Probe that has fallen off the optic. It then heats up to the **Highest level**. Set it no higher than your optic and strap can bear all night.
+:::
+
+## Keep your settings
+
+On the page **Settings** you can name each channel and choose what it does at power-up. Press **Apply**, then **Save to box**. Without saving, changes are lost at power-off.
+
+The box heats on its own. You may close the app or switch off the computer.
+
+## When something is wrong
+
+- **The channel was switched off by a fault.** It drew too much current or has a short. Check the strap and its cable. Then press **Clear fault**. The channel stays off until you choose a mode again.
+- **The level is lower than you set.** The box draws too much current as a whole and [heats less for a while](/Upbox/behaviour/input-current/).
+- **A sensor shows "missing".** Check its plug.
+
+:::note[State of the prototype]
+Manual heating, the short and the current reading were tried on the box. Automatic mode holding a real optic has not been shown yet.
+:::
