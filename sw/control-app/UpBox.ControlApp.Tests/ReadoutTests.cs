@@ -836,9 +836,13 @@ public class ReadoutTests
         await Rig.Until(() => asked.Count == 5, "the fifth question");
         Assert.True(Asked(box, ":51," + KeyOf(4) + "#") > others, "the app did not notice");
         long[] times = [.. asked];
-        return [times[3] - times[2], times[4] - times[3], LateBy(3, 5000), LateBy(4, 9000)];
+        return [times[3] - times[2], times[4] - times[3], LateBy(3, times[2] + 5000), LateBy(4, RoundEnd() + 8000)];
 
-        long LateBy(int i, int pause) => times[i] - Math.Max(times[i - 1] + pause, answered.Where(t => t <= times[i]).Max());
+        long LateBy(int i, long due) => times[i] - Math.Max(due, answered.Where(t => t <= times[i]).Max());
+
+        // If the app notices it only while the fourth question waits for its answer, it reads the others in the same round,
+        // and the next pause begins after them. A busy computer needs seconds for that.
+        long RoundEnd() => answered.Where(t => t > times[3]).Aggregate(times[3] + 1000, (end, t) => t < end + 1000 ? Math.Max(end, t) : end);
     }
 
     /// <summary>
