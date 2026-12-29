@@ -10,6 +10,7 @@
 #include "upbox/dew_channels.h"
 #include "upbox/dew_control.h"
 #include "upbox/dew_probe.h"
+#include "upbox/dew_reducer.h"
 #include "upbox/fan_output.h"
 #include "upbox/flat_panel.h"
 #include "upbox/input.h"
@@ -60,6 +61,7 @@ class Control {
         fan_(fan, settings_, mcu),
         input_(input, settings_),
         guard_(input_switch, input, input_, settings_, eeprom),
+        reducer_(dew_, guard_, settings_),
         leds_(leds, settings_),
         session_(settings_, store_, outputs_, dew_, light_, panel_, motors_, fan_, input_, guard_, ambient, probes, inside_air, mcu, stepper_,
                  board) {
@@ -79,6 +81,7 @@ class Control {
   void regulate(std::uint32_t now_ms) {
     dew_control_.poll(now_ms, outputs_powered(board_));
     guard_.poll(now_ms, board_.power_good());
+    reducer_.poll();
     // The servo starts again after a loss of 12 V that only tick() sees, and is silent until then.
     const bool lost = fan_.take_loss();
     panel_.regulate(now_ms, board_.power_good() && !lost);
@@ -148,6 +151,7 @@ class Control {
   FanOutput fan_;
   InputMeter input_;
   InputGuard guard_;
+  DewReducer reducer_;
   StatusLeds leds_;
   Session session_;
 };

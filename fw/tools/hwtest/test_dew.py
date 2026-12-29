@@ -30,8 +30,8 @@ def dew(connect):
 
 def test_dew_probes(box):
     tag, count, *fields = box.do(":65#").split(",")
-    assert (tag, count) == ("D", "2") and len(fields) == 10
-    for probe in fields[4::5]:
+    assert (tag, count) == ("D", "2") and len(fields) == 12  # after both channels, the manual level of each
+    for probe in fields[4:10:5]:
         assert probe == "" or -400 <= int(probe) <= 1250
     assert box.ask(":65,1#") == "ERR,7"
 

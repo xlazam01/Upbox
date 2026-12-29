@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Dew Channels of the Base Unit: their PWM (FW-20), their currents, and what switches them off by itself:
-// overcurrent, the fault signal of the switch, and a strap that takes 12 V down (FW-10 to FW-12).
+// The Dew Channels of the Base Unit: their PWM (FW-20), their currents, the limit of their duties together (FW-14), and
+// what switches them off by itself: overcurrent, the fault signal of the switch, and a strap that takes 12 V down (FW-10
+// to FW-12).
 #pragma once
 
 #include <cstdint>
@@ -20,6 +21,9 @@ class DewChannelPort {
   virtual void remember(std::uint32_t state) = 0;  // kStateBits
   // Of the last remember(), 0 if that is lost. False after a power-on.
   virtual bool remembered(std::uint32_t& state) const = 0;
+  // The reduction, 0 (none) to kMostTotal - 1, beside the state and as lasting. 0 after a power-on, or if it is lost.
+  virtual void remember_cut(std::uint8_t cut) = 0;
+  virtual std::uint8_t remembered_cut() const = 0;
   // Measures the current-sense voltage of the channels in the mask now, once. For the tick only. False: no value.
   virtual bool sense_uv(std::uint8_t channels, std::int32_t (&uv)[kCount]) = 0;
   // Keeps DewChannels::tick() out while the main loop changes something. Not nested.
@@ -34,6 +38,7 @@ class DewChannels {
  public:
   static constexpr int kCount = DewChannelPort::kCount;  // 3 and 4 are on the Extension Module
   static constexpr int kStateBits = 11 * kCount;
+  static constexpr int kMostTotal = 100 * kCount;
 
   enum class Mode : std::uint8_t { kOff = 0, kManual = 1, kAutomatic = 2 };  // `:65#`
   using State = PowerOutputs::State;
@@ -41,7 +46,8 @@ class DewChannels {
   DewChannels(DewChannelPort& port, const Settings& settings) : port_(port), settings_(settings) {}
 
   // Once, after the settings were read. `safe`: they were not (FW-05), so `dew.n.max` is not known. No channel then gets
-  // more than the duty that was kept, which was allowed before the reset.
+  // more than the duty that was kept, which was allowed before the reset, nor more than its share of the reduction. And
+  // nobody measures the input, so a channel that is reduced gets more only by a command for itself.
   void start(bool safe);
 
   // Every millisecond, on the box from an interrupt; does nothing before start(). `powered`: 12 V reaches the switches.
@@ -49,14 +55,29 @@ class DewChannels {
 
   State state(int channel, bool powered) const;
   Mode mode(int channel) const { return channels_[channel - 1].mode; }
-  // For the automatic control: the duty of the automatic mode, within the limits of the channel.
+  // For the automatic control: the duty of the automatic mode, within the limits of the channel, before any reduction.
   int automatic(int channel) const;
   void set_automatic(int channel, int duty);  // does nothing in another mode
   // How often the automatic mode was entered since the start. A command that finds it running does not count.
   std::uint32_t automatic_starts(int channel) const { return channels_[channel - 1].starts; }
   bool can_heat(int channel) const;           // with 12 V: it is not waiting for anything
   int duty(int channel, bool powered) const;  // now applied, in %. 0 while the channel does not heat
+  int manual(int channel) const;              // as commanded: before every limit, and also in another mode
   std::uint8_t latched() const;  // bit 0: Dew Channel 1 is latched off
+
+  // The limit of both duties together (FW-14), in %. When they want more, each gets the same share of what it wants, but
+  // at least 1 %. What was commanded stays as it is.
+  int total_limit() const { return total_; }
+  void limit_total(int percent);        // 1 to kMostTotal, which is no limit
+  bool reduced(int channel) const;      // it gets less than it wants, or will when it heats again
+  struct Heat {
+    int duty;                 // of both together, now applied, in %
+    int least;                // what the lowest limit leaves of that
+    bool waits;               // one that is on does not heat now, see duty()
+    std::int32_t ma_percent;  // the current of each times its duty. One whose current is not known counts 0
+  };
+  Heat heat() const;
+
   // The current in the on-time. 0 while the channel does not heat. False if there is no value: no 12 V, not measured
   // (yet).
   bool current_ma(int channel, bool powered, std::int32_t& ma) const;
@@ -90,6 +111,9 @@ class DewChannels {
     std::uint8_t automatic = 0;  // the duty of the automatic mode
     std::uint32_t starts = 0;    // of the automatic mode, by command
     std::uint8_t limit = 100;  // below 100 only in safe mode
+    // Below 100 only in safe mode: the most after a command, which is its part of the reduction at the start, for one that
+    // was off the part it would have had; and the most now, which goes down with every duty the other one leaves it.
+    std::uint8_t share = 100, most = 100;
     std::uint8_t kept = 0;     // the duty in the last remember()
     std::uint32_t clear_ms = 0;
     int phase = 0;
@@ -108,10 +132,14 @@ class DewChannels {
   int allowed(const Channel& c) const {  // its duty within the limits, also while off
     return limited(c, c.mode == Mode::kAutomatic ? c.automatic : c.duty);
   }
-  int wanted(int channel) const {
+  int wanted(int channel) const {  // before the reduction
     return channels_[channel - 1].mode != Mode::kOff ? allowed(channels_[channel - 1]) : 0;
   }
-  bool heats(int channel) const { return wanted(channel) > 0; }
+  // What a reset now leaves of that: remember() keeps a channel that is being cleared as off.
+  int stays(int channel) const { return channels_[channel - 1].clearing ? 0 : wanted(channel); }
+  int part(int channel, int total, bool next = false) const;
+  int applied(int channel) const;
+  bool heats(int channel) const { return wanted(channel) > 0; }  // the reduction never goes to 0 %
   // Off for now, although it is on: until 12 V is steady after a start, after a loss of 12 V, or because it is being
   // cleared. Without the first, a strap that is shorted at the start would take 12 V down for ever and never latch.
   bool held(int channel) const {
@@ -127,6 +155,9 @@ class DewChannels {
   static void forget(Channel& c);
   void latch(int channel, std::uint8_t& kind);
   void remember();
+  void hold_down();
+  int kept_total() const;
+  void remember_total(int total);
 
   DewChannelPort& port_;
   const Settings& settings_;
@@ -134,6 +165,8 @@ class DewChannels {
   bool safe_ = false;
   std::uint32_t now_ms_ = 0;  // of the last tick
   Channel channels_[kCount];
+  int total_ = kMostTotal;       // the limit of all duties together
+  int total_kept_ = kMostTotal;  // the last one the port got
   std::uint8_t overcurrent_ = 0;
   std::uint8_t switch_fault_ = 0;
   std::uint8_t pins_ = 0;    // since the last tick

@@ -1161,7 +1161,7 @@ void test_a_shorted_strap_does_not_cost_the_host_output() {
   TEST_ASSERT_EQUAL(3, losses);
   TEST_ASSERT_EQUAL_STRING("S,1,0,1,10#", r.ask(":33#").c_str());
   TEST_ASSERT_EQUAL(1, r.switches.on);
-  TEST_ASSERT_EQUAL_STRING("D,2,2,0,0,0,,1,1,30,1000,#", r.ask(":65#").c_str());
+  TEST_ASSERT_EQUAL_STRING("D,2,2,0,0,0,,1,1,30,1000,,50,30#", r.ask(":65#").c_str());
 }
 
 // A short on Power Output 2 while both heaters are on: 12 V goes away every 5 ms until that output is off. As in #469,
@@ -1230,7 +1230,7 @@ void test_safe_mode_heats_no_more_than_max_allowed() {
       r.run(200);
       TEST_ASSERT_EQUAL(400, on_ms(r, 1));
       TEST_ASSERT_EQUAL(300, on_ms(r, 2));
-      TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,1000,,1,1,30,1000,#", r.ask(":65#").c_str());
+      TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,1000,,1,1,30,1000,,100,90#", r.ask(":65#").c_str());
       r.ask(":66,2,0#");
     }
     Rig r(e, s, d);  // `:22#`
@@ -1248,15 +1248,15 @@ void test_safe_mode_allows_less_and_lost_memory_nothing() {
   {
     Rig r(e, s, d, true);
     r.ask(":32#:66,1,1,20#"), r.run(200);
-    TEST_ASSERT_EQUAL_STRING("D,2,1,1,20,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,20,1000,,0,0,0,0,,20,0#", r.ask(":65#").c_str());
     r.ask(":66,1,1,50#"), r.run(200);
-    TEST_ASSERT_EQUAL_STRING("D,2,1,1,50,1000,,0,0,0,0,#", r.ask(":65#").c_str());
+    TEST_ASSERT_EQUAL_STRING("D,2,1,1,50,1000,,0,0,0,0,,50,0#", r.ask(":65#").c_str());
   }
   d.memory = 0;
   Rig r(e, s, d, true);
   r.ask(":32#:66,1,1,50#"), r.run(200);
   TEST_ASSERT_EQUAL(0, d.on);
-  TEST_ASSERT_EQUAL_STRING("D,2,1,1,0,0,,0,0,0,0,#", r.ask(":65#").c_str());
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,0,0,,0,0,0,0,,50,0#", r.ask(":65#").c_str());
 }
 
 // FW-53: a load changes limits at once, but switches nothing.
@@ -1276,7 +1276,7 @@ void test_a_profile_load_switches_no_dew_channel() {
     r.run(1);
     TEST_ASSERT_EQUAL(0, r.dew.on & 2);
   }
-  TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,,,0,0,0,0,#", r.ask(":65#").c_str());
+  TEST_ASSERT_EQUAL_STRING("D,2,1,1,40,,,0,0,0,0,,50,20#", r.ask(":65#").c_str());
 }
 
 // Whatever happens in whatever order: an output comes on only by command, or by a retry it has after an overcurrent.
@@ -2351,7 +2351,7 @@ void test_an_input_latch_is_no_fault_of_an_output() {
     r.idle_ma = 1000;
     TEST_ASSERT_EQUAL_STRING("OK#", r.say(":64#").c_str());
     r.go(i % 2 == 0 ? 100 : 1500);
-    TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#", r.say(":33#").c_str());
+    TEST_ASSERT_EQUAL_STRING("S,1,0,5,0#", r.say(":33#").c_str());
   }
   TEST_ASSERT_EQUAL(3, r.switches.on);
 }

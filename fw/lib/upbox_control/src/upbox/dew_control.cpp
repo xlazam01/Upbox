@@ -79,7 +79,7 @@ void DewControl::regulate(int channel, std::uint32_t now_ms, bool powered) {
     if (!c.follows || c.start != start) c.loop.start(channels_.automatic(channel), error, max);
     c.follows = true;
     c.start = start;
-    duty = c.loop.step(error, max, powered && channels_.can_heat(channel));
+    duty = c.loop.step(error, max, powered && channels_.can_heat(channel) && !channels_.reduced(channel));
   } else if (!c.probe.over()) {
     return;
   } else {
