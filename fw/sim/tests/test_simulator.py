@@ -112,19 +112,19 @@ def test_the_ambient_sensor_comes_and_goes(start):
 def test_the_dew_probes_come_and_go(start):
     sim = start().hold()
     with UpBox(sim.address) as box:
-        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,"  # none at the start
+        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,,0,0"  # none at the start
         sim.act("probe 1 6.4")
-        until(sim, box, "D,2,0,0,0,0,64,0,0,0,0,", command=":65#")
+        until(sim, box, "D,2,0,0,0,0,64,0,0,0,0,,0,0", command=":65#")
         sim.act("probe 2 -12.5")
-        until(sim, box, "D,2,0,0,0,0,64,0,0,0,0,-125", command=":65#")
+        until(sim, box, "D,2,0,0,0,0,64,0,0,0,0,-125,0,0", command=":65#")
         sim.act("probe 1 none")
-        until(sim, box, "D,2,0,0,0,0,,0,0,0,0,-125", command=":65#")
+        until(sim, box, "D,2,0,0,0,0,,0,0,0,0,-125,0,0", command=":65#")
         sim.act("probe 1 -40")
         sim.act("probe 2 125")
-        until(sim, box, "D,2,0,0,0,0,-400,0,0,0,0,1250", command=":65#")
+        until(sim, box, "D,2,0,0,0,0,-400,0,0,0,0,1250,0,0", command=":65#")
         box.do(":22#")
     with UpBox(sim.address) as box:  # the probes are outside the box and stay
-        assert box.do(":65#") == "D,2,0,0,0,0,-400,0,0,0,0,1250"
+        assert box.do(":65#") == "D,2,0,0,0,0,-400,0,0,0,0,1250,0,0"
 
 
 def test_dew_channels(start):  # FW-20, FW-03
@@ -132,15 +132,15 @@ def test_dew_channels(start):  # FW-20, FW-03
     with UpBox(sim.address) as box:
         for command in (":66,1,1,10#", ":66,2,1,50#"):
             assert box.do(command) == "OK"
-        until(sim, box, "D,2,1,1,10,1200,,1,1,50,600,", command=":65#")
+        until(sim, box, "D,2,1,1,10,1200,,1,1,50,600,,10,50", command=":65#")
         sim.wait(0.3)
         ma = int(box.do(":63#").split(",")[3])
         assert abs(ma - (15 + 1500 + 120 + 300)) <= 25  # the mean of the straps, over 100 ms
         sim.act("dewload 1 900")
-        until(sim, box, "D,2,1,1,10,900,,1,1,50,600,", command=":65#", timeout=5)
+        until(sim, box, "D,2,1,1,10,900,,1,1,50,600,,10,50", command=":65#", timeout=5)
         box.do(":22#")
     with UpBox(sim.address) as box:
-        until(sim, box, "D,2,1,1,10,900,,1,1,50,600,", command=":65#")
+        until(sim, box, "D,2,1,1,10,900,,1,1,50,600,,10,50", command=":65#")
 
 
 def test_a_shorted_strap_latches_only_its_channel(start):  # FW-11, FW-12
@@ -148,24 +148,24 @@ def test_a_shorted_strap_latches_only_its_channel(start):  # FW-11, FW-12
     with UpBox(sim.address) as box:
         box.do(":66,1,1,40#")
         box.do(":66,2,1,40#")
-        until(sim, box, "D,2,1,1,40,1200,,1,1,40,600,", command=":65#")
+        until(sim, box, "D,2,1,1,40,1200,,1,1,40,600,,40,40", command=":65#")
         sim.act("dewshort 1")
-        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")
+        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,,40,40", command=":65#")
         assert box.do(":33#") == "S,1,0,1,10"
         assert box.do(":60#").startswith("P,3,1,1500,")
         assert box.ask(":66,1,1,40#") == "ERR,21"
         box.do(":22#")
     with UpBox(sim.address) as box:
-        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")
+        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,,40,40", command=":65#")
         box.do(":67,1#")
         assert box.do(":65#").startswith("D,2,0,0,0,0,")
         box.do(":66,1,1,40#")
-        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,", command=":65#")  # the short is still there
+        until(sim, box, "D,2,3,0,0,0,,1,1,40,600,,40,40", command=":65#")  # the short is still there
         sim.act("dewload 1 2500")
         sim.wait(0.1)
         box.do(":67,1#")
         box.do(":66,1,1,40#")
-        until(sim, box, "D,2,2,0,0,0,,1,1,40,600,", command=":65#")
+        until(sim, box, "D,2,2,0,0,0,,1,1,40,600,,40,40", command=":65#")
 
 
 def test_a_strap_that_takes_12_v_down(start):  # FW-10
@@ -179,7 +179,7 @@ def test_a_strap_that_takes_12_v_down(start):  # FW-10
             sim.wait(0.1)
             assert box.do(":65#").startswith("D,2,1,1,0,0,") or losses == 2  # it does not heat now
             sim.wait(0.15)  # on again 200 ms after the loss; clean only after 100 ms more
-        until(sim, box, "D,2,2,0,0,0,,0,0,0,0,", command=":65#")
+        until(sim, box, "D,2,2,0,0,0,,0,0,0,0,,100,0", command=":65#")
         assert box.do(":60#").startswith("P,3,1,1500,")
 
 
@@ -234,9 +234,9 @@ def test_automatic_mode_with_lost_sensors(start):  # FW-22, FW-23, #344
         sim.wait(4)
         assert 9 <= int(dew_channel(box)[2]) <= 13
         sim.act("probe 1 none")
-        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=100)
+        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,,0,0", command=":65#", timeout=100)
         sim.act("ambient none")
-        assert 50 < until(sim, box, "D,2,1,2,37,1200,,0,0,0,0,", command=":65#", timeout=200) < 80  # 55 to 61 s
+        assert 50 < until(sim, box, "D,2,1,2,37,1200,,0,0,0,0,,0,0", command=":65#", timeout=200) < 80  # 55 to 61 s
 
 
 def test_automatic_mode_at_the_start(start, tmp_path):  # FW-03, #344
@@ -247,10 +247,10 @@ def test_automatic_mode_at_the_start(start, tmp_path):  # FW-03, #344
     sim = start("--eeprom", file).hold()
     sim.act("ambient 8 93.3")
     with UpBox(sim.address) as box:
-        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=50)
+        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,,0,0", command=":65#", timeout=50)
         box.do(":22#")
     with UpBox(sim.address) as box:
-        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,", command=":65#", timeout=4)  # 1 s after 12 V, not 5 s
+        until(sim, box, "D,2,1,2,70,1200,,0,0,0,0,,0,0", command=":65#", timeout=4)  # 1 s after 12 V, not 5 s
 
 
 def test_the_inside_air_and_the_mcu(start):  # SN-15
@@ -888,7 +888,7 @@ def test_wrong_lines_change_nothing(start):
         until(sim, box, "P,3,1,1600,0,0,0,0")
         sim.wait(0.2)
         assert box.ask(":90#") == "ERR,14"
-        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,"
+        assert box.do(":65#") == "D,2,0,0,0,0,,0,0,0,0,,0,0"
 
 
 def test_a_blank_eeprom_is_not_a_fault(start, tmp_path):

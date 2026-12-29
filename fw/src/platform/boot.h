@@ -37,6 +37,8 @@ bool input_latched_before_reset();        // false after a power-on
 void set_dew(std::uint8_t on);
 void remember_dew(std::uint32_t state);  // 22 bits
 bool dew_before_reset(std::uint32_t& state);  // false after a power-on; 0 if no state was kept
+void remember_dew_cut(std::uint8_t cut);      // the reduction of their duties, up to 199, beside the input latch
+std::uint8_t dew_cut_before_reset();          // 0 after a power-on, and if none was kept
 
 [[noreturn]] void restart(bool into_bootloader);
 

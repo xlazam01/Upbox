@@ -6,6 +6,7 @@
 #include <iterator>
 
 #include "platform/gpio.h"
+#include "upbox/latch_register.h"
 
 namespace upbox::boot {
 
@@ -13,7 +14,6 @@ namespace {
 
 constexpr std::uint32_t kSystemMemory = 0x1FFF0000;
 constexpr std::uint32_t kBootloaderRequest = 0xB00710AD;
-constexpr std::uint32_t kInputLatched = 0x1A7C4ED5;
 
 // TAMP backup registers: they survive every reset, but not a power-on. The bring-up firmware uses 0 and 1 the
 // same way. A register that lost its content never matches a request.
@@ -21,13 +21,13 @@ volatile std::uint32_t& bootloader_request() { return TAMP->BKP0R; }
 volatile std::uint32_t& bootloader_request_check() { return TAMP->BKP1R; }
 // The marker in the low 7 bits, kSafeRun, the state of the Dew Channels in the next 22 bits, and kDewKnown in the highest two.
 volatile std::uint32_t& marker_register() { return TAMP->BKP2R; }
-volatile std::uint32_t& input_latch() { return TAMP->BKP3R; }
+volatile std::uint32_t& latch_register() { return TAMP->BKP3R; }  // LatchRegister
 volatile std::uint32_t& outputs_register() { return TAMP->BKP4R; }  // the last one: low half the state, high half ~state
 
 std::uint8_t reset_flags_ = 0;
 std::uint8_t last_marker_ = 0;
 bool safe_run_before_ = false;
-bool input_latched_ = false;
+LatchRegister latch_before_;
 std::uint16_t outputs_before_ = 0;
 bool outputs_known_ = false;
 bool power_on_ = false;
@@ -47,6 +47,17 @@ void write_marker_register(std::uint32_t bits, std::uint32_t mask) {
   const std::uint32_t masked = __get_PRIMASK();
   __disable_irq();
   marker_register() = (marker_register() & ~mask) | bits;
+  __set_PRIMASK(masked);
+}
+
+// Both are written in the main loop, and the reduction also in the interrupt.
+template <typename Change>
+void change_latch_register(Change change) {
+  const std::uint32_t masked = __get_PRIMASK();
+  __disable_irq();
+  LatchRegister r = LatchRegister::read(latch_register());
+  change(r);
+  latch_register() = r.value();
   __set_PRIMASK(masked);
 }
 
@@ -93,6 +104,9 @@ void enter_bootloader_if_requested() {
 
   open_backup_registers();
   if (bootloader_request() != kBootloaderRequest || bootloader_request_check() != ~kBootloaderRequest) return;
+  // Before the request is cleared: a reset in between then comes here again. Not in restart(): a watchdog reset between
+  // the two writes there would start safe mode without the reduction.
+  latch_register() = LatchRegister::for_any_firmware(latch_register());
   bootloader_request() = 0;
   bootloader_request_check() = 0;
 
@@ -125,10 +139,10 @@ void safe_start() {
 
   // 2: an input that was latched off stays off. 3: the Power Outputs return to their state
   // before a reset, so they drop as briefly as possible. Otherwise only the Host Output is on (FW-02, FW-03).
-  // Unplugging the box releases the latch, also if the register survived it.
-  input_latched_ = input_latch() == kInputLatched && (RCC->CSR & RCC_CSR_PWRRSTF) == 0;
-  if (!input_latched_) input_latch() = 0;
-  gpio::make_output(pins::kHswapUvloLatch, input_latched_);
+  // Unplugging the box releases the latch and ends a reduction of the dew heating, also if the register survived it.
+  if ((RCC->CSR & RCC_CSR_PWRRSTF) == 0) latch_before_ = LatchRegister::read(latch_register());
+  latch_register() = latch_before_.value();
+  gpio::make_output(pins::kHswapUvloLatch, latch_before_.latched);
   read_outputs_before_reset();
   const std::uint16_t on = outputs_known_ ? outputs_before_ : 1;
   for (std::size_t i = 0; i < std::size(kOutputPins); ++i) gpio::make_output(kOutputPins[i], (on >> i & 1) != 0);
@@ -178,8 +192,10 @@ bool outputs_before_reset(std::uint16_t& state) {
 }
 
 void switch_input_off(bool off) { gpio::write(pins::kHswapUvloLatch, off); }
-void remember_input_latch(bool latched) { input_latch() = latched ? kInputLatched : 0; }
-bool input_latched_before_reset() { return input_latched_; }
+void remember_input_latch(bool latched) {
+  change_latch_register([latched](LatchRegister& r) { r.latched = latched; });
+}
+bool input_latched_before_reset() { return latch_before_.latched; }
 
 void set_dew(std::uint8_t on) {
   for (std::size_t i = 0; i < std::size(kDewPins); ++i) gpio::write(kDewPins[i], (on >> i & 1) != 0);
@@ -193,6 +209,11 @@ bool dew_before_reset(std::uint32_t& state) {
   if (!power_on_) state = dew_before_;
   return !power_on_;
 }
+
+void remember_dew_cut(std::uint8_t cut) {
+  change_latch_register([cut](LatchRegister& r) { r.cut = cut; });
+}
+std::uint8_t dew_cut_before_reset() { return latch_before_.cut; }
 
 void restart(bool into_bootloader) {
   if (into_bootloader) {

@@ -25,6 +25,7 @@ int InputGuard::mean_ms(int pwm_hz) {
 }
 
 void InputGuard::watch_current(std::uint32_t now_ms, bool powered) {
+  new_mean_ = false;
   ShuntReading reading;
   const bool fresh = input_.shunt(reading) && !(read_ && reading.at_ms == read_ms_);
   const std::uint32_t step = fresh && read_ ? std::min(reading.at_ms - read_ms_, kStepMs) : 1;
@@ -59,6 +60,9 @@ void InputGuard::watch_current(std::uint32_t now_ms, bool powered) {
 
   const std::int32_t ma = meter_.current(static_cast<std::int16_t>(sum_ / mean_));
   warning_ = ma > settings_.value(Key::in_warn_ma);
+  new_mean_ = true;
+  mean_ma_ = ma;
+  step_ms_ = step;
   if (ma <= settings_.value(Key::in_trip_ma)) {
     over_ms_ = 0;
     return;
@@ -72,7 +76,7 @@ void InputGuard::forget_current() {
   sum_ = 0;
   count_ = next_ = 0;
   over_ms_ = 0;
-  warning_ = false;
+  warning_ = new_mean_ = false;
 }
 
 void InputGuard::watch_voltage(std::uint32_t now_ms) {

@@ -34,12 +34,17 @@ public interface IBoxSession : IDisposable
     /// <summary>Starts looking for the box and returns at once. It goes on until <see cref="Disconnect"/>.</summary>
     void Connect();
 
-    /// <summary>Lets go of the box and returns at once. Commands that still wait are not sent.</summary>
+    /// <summary>Lets go of the box and returns at once. Commands that still wait are not sent, except a halt.</summary>
     void Disconnect();
 
     /// <summary>
     /// Sends one command, for example <c>:61,2,1#</c>, after those before it. The task always ends and never fails: the
-    /// result says what happened. No command is ever sent twice.
+    /// result says what happened. No command is ever sent twice, except a halt.
+    /// <para>
+    /// A halt (<c>:30#</c>) does not wait for the commands before it. Moves (<see cref="CommandInfo.CanMove"/>) that were
+    /// asked for before the halt and still wait end with NotSent. A move that is asked for after it is sent, so whoever
+    /// sends several moves one after the other must end at the first result that is not Done.
+    /// </para>
     /// </summary>
     Task<CommandResult> ExecuteAsync(string command);
 

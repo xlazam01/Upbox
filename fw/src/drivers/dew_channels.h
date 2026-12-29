@@ -5,6 +5,7 @@
 #include "drivers/adc_scan.h"
 #include "platform/boot.h"
 #include "upbox/dew_channels.h"
+#include "upbox/latch_register.h"
 
 namespace upbox {
 
@@ -16,6 +17,11 @@ class DewChannelPins final : public DewChannelPort {
     boot::remember_dew(state);
   }
   bool remembered(std::uint32_t& state) const override { return boot::dew_before_reset(state); }
+  void remember_cut(std::uint8_t cut) override {
+    static_assert(DewChannels::kMostTotal - 1 == LatchRegister::kMostCut);
+    boot::remember_dew_cut(cut);
+  }
+  std::uint8_t remembered_cut() const override { return boot::dew_cut_before_reset(); }
   bool sense_uv(std::uint8_t channels, std::int32_t (&uv)[kCount]) override {
     static_assert(kCount == adc_scan::kDewChannels);
     return adc_scan::convert_dew(channels, uv);

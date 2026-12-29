@@ -47,7 +47,7 @@ Stop it with Ctrl+C or kill it: that is a power cut, and starting it again with 
 - The input current of `:63#` is 15 mA for the box itself, the loads of the outputs that are on, the dew straps, the light, the servo, the fan and 20 mA for both motor drivers, times `cal.in.gain`. The latch of the input reads the current alone in every millisecond, as on the box, and sees the pulses of the straps. The current is at most 33.8 A, the end of the INA226's range. The inside air corrects it as on the box: while the air is as warm as `cal.in.temp`, 25 °C by default, only `cal.in.heat` does.
 - The input stage switches at once, with limits near the middle of their calculated ranges (`hw/calc/input_protection.py`): off below 9.85 V (9.51 to 10.20) and above 15.6 V (14.72 to 16.49), on again from 10.2 V (9.69 to 10.66) and up to 15.0 V (14.07 to 16.23). The limits of the firmware, 10.0 and 15.5 V, act after 2 s. Above 15.9 V (15.17 to 16.71) the over-voltage cut-off opens. It closes again at 14.5 V, an assumed value: the calculation gives only the lowest, 13.85 V. While it is open, the box measures 0 V and runs from USB only. It sees 12 V as the box does. The input is measured every 100 ms, not during a save, and a measurement below 9 V counts until the next one, so 12 V can come back up to 0.1 s late in `:33#` and `:60#`. The count of FW-10 does not wait for that: `HSWAP_PGD` shows it every loss, and it is low for 1 ms while the input stage starts again (assumed). Below 5 V `HSWAP_PGD` is high (the LM5069 datasheet says so for a rising input, "about 5 V"; not measured), so such a loss shows with that millisecond, or with the next measurement. The voltage of `:63#` is as old, but the current is not.
 - The supply of its MCU in `:40#` is always 3300 mV.
-- It always has a running crystal, and never starts in safe mode.
+- It always has a running crystal, and starts in safe mode only after the line `watchdog`.
 - The serial number is always `51AB00000001`.
 
 ## Loads and faults
@@ -79,6 +79,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `delay <ms>` | Every answer comes so much later, 0 to 60000 ms. `delay 0` ends it. A restart (`:22#`, `:31#`) sends the waiting answers at once |
 | `unplug`, `replug` | The USB cable. While it is out, a TCP connection is closed at once and the pseudo terminal is gone. With 12 V the box goes on; with neither it is off, and starts again with the first of them |
 | `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
+| `watchdog` | The main loop hangs until the watchdog resets the box, which then runs in safe mode until `:22#` or a power-on. The time the reset takes, about 0.8 s, is left out |
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
 | `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
 | `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once. On the box a probe is empty for up to 2 s after a start or after it is plugged in, and while it changes by more than 2 °C a second. 3 and 4 belong to the Extension Module, which is not simulated yet |
@@ -92,7 +93,7 @@ Write a line to the program's standard input. A line it does not understand is r
 
 A short that takes 12 V down (FW-10) is a flicker of 1 ms steps. Send these lines after 12 V was there for 1 s, and after `hold`, so that none comes late: `load 2 15000`, then five times `12v 0` and `12v 12000`, then `load 2 800`. Power Output 2 then latches in state 2.
 
-An input overload (FW-13): `load 1 5400` with `:52,in.warn_ma,5000#` and `:52,in.trip_ma,5000#`. The warning comes after 0.2 s and the latch after 2.2 s, with `dew.pwm_hz` at 10. With the default limits, load all outputs and straps: `load 1 5400`, `load 2 3200`, `load 3 3200` latches at 11.8 A. A higher load latches its own output first.
+An input overload (FW-13): `load 1 5400` with `:52,in.warn_ma,5000#` and `:52,in.trip_ma,5000#`. The warning comes after 0.2 s and the latch after 2.2 s, with `dew.pwm_hz` at 10. With the default limits, load all outputs and straps: `load 1 5400`, `load 2 3200`, `load 3 3200` latches at 11.8 A. A higher load latches its own output first. With a heater on, its duty falls first (FW-14): after `load 1 5000`, `load 2 3200` and `load 3 1600`, and with `dewload 1 1500` at 80 %, the input stays on and flag 2 is set.
 
 ## Optics for the automatic dew control
 

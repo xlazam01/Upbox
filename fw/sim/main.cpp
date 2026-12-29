@@ -34,6 +34,8 @@ constexpr std::uint16_t kDefaultPort = 8732;
 // What a real box reports in `:46#` (docs/PROTOCOL.md).
 constexpr std::uint8_t kPowerOnReset = 0x0C;
 constexpr std::uint8_t kSoftwareReset = 0x14;
+constexpr std::uint8_t kWatchdogReset = 0x24;
+constexpr std::uint8_t kMarkerIdle = 7;
 constexpr std::uint8_t kMarkerCommands = 6;
 
 constexpr int kMaxSpeed = 1000;
@@ -188,22 +190,34 @@ class SimBoard final : public upbox::Board {
   void send(const char* text, std::size_t size) override { port_.write(text, size); }
 
   void restart(Restart into) override {
-    if (into == Restart::kBootloader) std::puts("bootloader: not simulated, the same firmware starts again");
+    updating_ = into == Restart::kBootloader;
+    if (updating_) std::puts("bootloader: not simulated, the same firmware starts again");
     port_.hang_up();
     reset_flags_ = kSoftwareReset;
     last_marker_ = kMarkerCommands;
+    safe_mode_ = false;
+    restarting_ = true;
+  }
+  // The main loop hangs until the watchdog ends it.
+  void watchdog() {
+    port_.hang_up();
+    reset_flags_ = kWatchdogReset;
+    last_marker_ = kMarkerIdle;
+    safe_mode_ = true;
     restarting_ = true;
   }
 
   void power_on() {
     reset_flags_ = kPowerOnReset;
     last_marker_ = 0;
+    safe_mode_ = false;
     restarting_ = true;
   }
 
   // True from restart(), which returns here but never on the box, until started().
   bool restarting() const { return restarting_; }
-  void started() { restarting_ = false; }
+  void started() { restarting_ = updating_ = false; }
+  bool updating() const { return updating_; }  // it restarts through the bootloader
 
   const char* model() const override { return "BASE1"; }
   const char* firmware() const override { return upbox::kFirmwareVersion; }
@@ -211,7 +225,7 @@ class SimBoard final : public upbox::Board {
   bool power_good() const override { return input_.known_good(); }
   bool switched_through() const override { return input_.pgd(); }
   bool crystal_ok() const override { return true; }
-  bool safe_mode() const override { return false; }
+  bool safe_mode() const override { return safe_mode_; }
   std::uint8_t reset_flags() const override { return reset_flags_; }
   std::uint8_t last_marker() const override { return last_marker_; }
 
@@ -220,7 +234,9 @@ class SimBoard final : public upbox::Board {
   const Input& input_;
   std::uint8_t reset_flags_ = kPowerOnReset;
   std::uint8_t last_marker_ = 0;
+  bool safe_mode_ = false;
   bool restarting_ = false;
+  bool updating_ = false;
 };
 
 // The switches of the Power Outputs, with a load on each. What they remember lasts until the program ends, like in
@@ -319,6 +335,8 @@ class SimDew final : public upbox::DewChannelPort {
     if (memory_) state = *memory_;
     return memory_.has_value();
   }
+  void remember_cut(std::uint8_t cut) override { cut_ = cut; }
+  std::uint8_t remembered_cut() const override { return cut_; }
   bool sense_uv(std::uint8_t, std::int32_t (&uv)[kCount]) override {
     for (int i = 0; i < kCount; ++i) {
       const Strap& s = straps_[i];
@@ -332,6 +350,7 @@ class SimDew final : public upbox::DewChannelPort {
   // The straps stay: they are outside the box.
   void power_on() {
     memory_.reset();
+    cut_ = 0;
     for (Strap& s : straps_) s.on = s.latched = false;
   }
 
@@ -381,6 +400,7 @@ class SimDew final : public upbox::DewChannelPort {
   std::int32_t sum_ = 0;  // at most 100 * 100000
   int next_ = 0;
   std::optional<std::uint32_t> memory_;
+  std::uint8_t cut_ = 0;
 };
 
 // The Light Output with a panel. Without the filters of the box, so its light and pin 3 follow at once.
@@ -549,16 +569,21 @@ class SimFan final : public upbox::FanPort {
 class SimInputSensors final : public upbox::InputPort {
  public:
   SimInputSensors(const Input& input, const SimOutputs& outputs, const SimDew& dew, const SimLight& light,
-                  const SimServo& servo, const sim::StepperDrivers& motors, const SimFan& fan, const upbox::InsideAirReader& air)
-      : input_(input), outputs_(outputs), dew_(dew), light_(light), servo_(servo), motors_(motors), fan_(fan), air_(air) {}
+                  const SimServo& servo, const sim::StepperDrivers& motors, const SimFan& fan, const upbox::InsideAirReader& air,
+                  bool safe_mode)
+      : input_(input), outputs_(outputs), dew_(dew), light_(light), servo_(servo), motors_(motors), fan_(fan), air_(air),
+        safe_mode_(safe_mode) {}
 
+  // Safe mode measures nothing (FW-05).
   bool input(upbox::InputSample& sample) const override {
+    if (safe_mode_) return false;
     sample.shunt = shunt_of(dew_.mean_ma());
     sample.bus = static_cast<std::uint16_t>(input_.measured_mv() * 4 / 5);
     sample.at_ms = input_.measured_ms();
     return true;
   }
   bool shunt(upbox::ShuntReading& reading) const override {
+    if (safe_mode_) return false;
     reading = reading_;
     return true;
   }
@@ -593,6 +618,7 @@ class SimInputSensors final : public upbox::InputPort {
   const sim::StepperDrivers& motors_;
   const SimFan& fan_;
   const upbox::InsideAirReader& air_;
+  bool safe_mode_;
 };
 
 // Lines on standard input. A thread waits for them, and the main loop takes one in each millisecond of the box.
@@ -910,6 +936,9 @@ class Box {
       port.unplug();
       if (plugged) port.replug();
       power_on();
+    } else if (name == "watchdog" && given == 0) {
+      if (!supplied()) return false;
+      board.watchdog();
     } else if (name == "silent") {
       return set_flag(w, link.silent);
     } else if (name == "garbage") {
@@ -1034,7 +1063,7 @@ int usage(const char* program) {
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
                "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
                "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short>,\n"
-               "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut,\n"
+               "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut, watchdog,\n"
                "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
                "  inside <t> <rh>, inside none, mcu <t>, hold, hold off, wait <ms>, time,\n"
@@ -1109,11 +1138,13 @@ int main(int argc, char** argv) {
       box.clock.begin_round();
       while (!box.supplied() && box.clock.step(console.has_line())) run_line();
     }
+    // As boot.cpp does with the register that holds both.
+    if (box.board.updating() && box.input_switch.remembered()) box.dew.remember_cut(0);
     box.board.started();
     // A restart keeps only what the box keeps.
     ambient.emplace(box.ambient);
     inside_air.emplace(box.inside);
-    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.servo, box.motors, box.fan, *inside_air);
+    input_sensors.emplace(box.input, box.outputs, box.dew, box.light, box.servo, box.motors, box.fan, *inside_air, box.board.safe_mode());
     box.leds.power_on();
     box.servo.power_on();
     box.motors.power_on();
@@ -1134,13 +1165,16 @@ int main(int argc, char** argv) {
         control->tick(box.clock.now_ms());
         box.step(control->bus_idle());
         input_sensors->step(box.clock.now_ms(), control->bus_idle());
-        ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
-        inside_air->poll(box.clock.now_ms(), true);
+        const bool safe = box.board.safe_mode();  // then the LEDs alone use the bus
+        if (!safe) ambient->poll(box.clock.now_ms(), true);  // the simulated parts share no bus
+        if (!safe) inside_air->poll(box.clock.now_ms(), true);
         control->regulate(box.clock.now_ms());
-        control->poll_trip(box.clock.now_ms(), control->bus_idle());
-        control->poll_light(box.clock.now_ms(), control->bus_idle());
-        control->poll_motors(box.clock.now_ms(), control->bus_idle());
-        control->poll_fan(box.clock.now_ms(), control->bus_idle());
+        if (!safe) {
+          control->poll_trip(box.clock.now_ms(), control->bus_idle());
+          control->poll_light(box.clock.now_ms(), control->bus_idle());
+          control->poll_motors(box.clock.now_ms(), control->bus_idle());
+          control->poll_fan(box.clock.now_ms(), control->bus_idle());
+        }
         control->poll_leds(box.clock.now_ms(), control->bus_idle());
         if (!control->bus_idle()) control->poll(box.clock.now_ms(), true);  // a save takes its time of the box
       }

@@ -98,9 +98,10 @@ def test_a_power_cut_right_after_the_latch(start, tmp_path, ms):
 
 
 def test_a_pulsed_strap_near_the_level(start):
-    """The Dew Channels switch in the rhythm of the measurements. A mean of 7.9 A with peaks of 9.5 A stays on."""
+    """The Dew Channels switch in the rhythm of the measurements. A mean of 7.9 A with peaks of 9.5 A stays on. Above the
+    level the heating gives way (FW-14), and the input latches only if the other loads alone are above it."""
     with ready(start) as (sim, box):
-        box.do(":52,in.warn_ma,7000#")
+        box.do(":52,in.warn_ma,8000#")
         box.do(":52,in.trip_ma,8000#")
         sim.act("load 1 4900", "load 2 2000", "dewload 1 1400", "dewload 2 1400")
         box.do(":61,2,1#")
@@ -108,8 +109,11 @@ def test_a_pulsed_strap_near_the_level(start):
             box.do(f":66,{channel},1,30#")
         sim.wait(60)
         assert state(box) == ON
-        assert flags_and_faults(box)[1] == 0
+        assert flags_and_faults(box) == [0x41, 0]
         sim.act("load 2 2500")  # a mean of 8.3 A
+        sim.wait(60)
+        assert flags_and_faults(box) == [0x45, 0]
+        sim.act("load 1 5200", "load 2 3000")  # 8.2 A without the heating
         assert 2.0 <= sim.until(lambda: state(box) == LATCHED) <= 3
 
 

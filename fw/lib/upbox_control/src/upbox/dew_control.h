@@ -18,9 +18,11 @@ int duty_without_probe(std::int32_t spread, std::int32_t offset, std::int32_t ma
 // FW-21, with a probe: a proportional and an integral part, once a second.
 class ProbeLoop {
  public:
-  // Goes on from the duty that is applied now. `error`: how much the probe is too cold, 0.1 °C.
+  // Goes on from the duty that is applied now, or would be without a reduction (FW-14). `error`: how much the probe is
+  // too cold, 0.1 °C.
   void start(int duty, std::int32_t error, std::int32_t max);
-  // Returns the duty in %. `heating`: the last duty reached the strap; if not, there is nothing to learn from it.
+  // Returns the duty in %. `heating`: the last duty reached the strap, all of it; if not, there is nothing to learn
+  // from it.
   int step(std::int32_t error, std::int32_t max, bool heating);
 
  private:

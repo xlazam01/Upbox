@@ -54,6 +54,9 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     /// <summary>The state of the box, or null while nobody uses or watches it. Reading it never waits.</summary>
     public BoxSnapshot? Snapshot => session?.Snapshot;
 
+    /// <summary>See <see cref="BoxSession.Halts"/>.</summary>
+    public int Halts => session?.Halts ?? 0;
+
     /// <summary>Starts connecting and returns at once.</summary>
     public BoxSession Acquire()
     {

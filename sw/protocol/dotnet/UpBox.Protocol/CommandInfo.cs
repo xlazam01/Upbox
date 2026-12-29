@@ -34,7 +34,8 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
 
     /// <param name="Tag">Null for an answer that starts with its first field.</param>
     /// <param name="Repeated">The fields of each channel, as often as the first field says.</param>
-    private sealed record Layout(string? Tag, Field[] Fields, string? Channel = null, Field[]? Repeated = null);
+    /// <param name="Appended">More fields of each channel, which follow the last channel because they were added later.</param>
+    private sealed record Layout(string? Tag, Field[] Fields, string? Channel = null, Field[]? Repeated = null, Field[]? Appended = null);
 
     private const int GetSetting = 51;
     private const int KeyAtFault = 58;
@@ -93,7 +94,7 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
         [65] = new("D", [Amount("Number of Dew Channels")], "Dew Channel",
         [
             Choice("state", OutputStates), Choice("mode", "off", "manual", "automatic"), Amount("duty", "%"), Amount("current", "mA"), Tenths("Dew Probe", "°C"),
-        ]),
+        ], [Amount("manual level", "%")]),
         [70] = new("M",
         [
             Choice("State", "not available", "idle", "moving", "homing", "halting"), Amount("Position", "steps"),
@@ -202,6 +203,22 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
     };
 
     /// <summary>
+    /// Whether a command can set something in motion: a motor or the cover. This is the one list for the rule that a halt
+    /// wins over every move that was asked for before it (#514). A command that this library does not know counts too,
+    /// because newer firmware may move something with it. An output, a heater and the light are no motion.
+    /// </summary>
+    public static bool CanMove(string command) => NumberOf(command) switch
+    {
+        null => false,
+        71 or 72 or 75 or 81 => true,
+        84 => ParametersOf(command) != "0", // a servo that holds again pulls to its angle; one that lets go does not
+        { } number => All.All(c => c.Number != number),
+    };
+
+    /// <summary>Whether a command halts everything that moves.</summary>
+    public static bool HaltsAll(string command) => NumberOf(command) == 30;
+
+    /// <summary>
     /// Whether a command can change the settings that run in the box, for every program that uses it. A setting that is
     /// part of a load (<c>:54</c>) counts too, and so does an end of the cover that is taught (<c>:85</c>).
     /// </summary>
@@ -242,11 +259,14 @@ public sealed record CommandInfo(int Number, string Name, string Parameters)
 
         if (layout.Repeated != null && values.Length > tag && Whole(values[tag]) is { } count)
         {
-            for (int channel = 1; channel <= count && next < values.Length; channel++)
+            foreach (Field[] fields in new[] { layout.Repeated, layout.Appended ?? [] })
             {
-                foreach (Field field in layout.Repeated)
+                for (int channel = 1; channel <= count && next < values.Length && fields.Length > 0; channel++)
                 {
-                    if (next < values.Length) Take(field, layout.Channel + " " + channel + ", ");
+                    foreach (Field field in fields)
+                    {
+                        if (next < values.Length) Take(field, layout.Channel + " " + channel + ", ");
+                    }
                 }
             }
         }
