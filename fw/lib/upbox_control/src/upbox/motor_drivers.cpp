@@ -41,7 +41,7 @@ constexpr std::int32_t temperature(std::uint32_t status) {
 
 }  // namespace
 
-bool MotorDrivers::fitted(int index) const { return !safe_ && settings_.value(kKeys[index].fitted) != 0; }
+bool MotorDrivers::connected(int index) const { return !safe_ && settings_.value(kKeys[index].fitted) != 0; }
 
 // 12 V was measured so long after the event that a loss which caused it would show.
 bool MotorDrivers::powered_after(std::uint32_t event_ms) const {
@@ -59,7 +59,7 @@ bool MotorDrivers::stealth(int index) const {
 
 bool MotorDrivers::energized(int index) const {
   const Channel& c = channels_[index];
-  if (!fitted(index) || c.fault || c.trouble) return false;
+  if (!connected(index) || c.fault || c.trouble) return false;
 #ifdef UPBOX_COIL
   if (c.coils == Coils::kRun) return true;
 #endif
@@ -188,12 +188,12 @@ void MotorDrivers::judge(std::uint32_t now_ms) {
   }
   for (int i = 0; i < kCount; ++i) {
     Channel& c = channels_[i];
-    if (!fitted(i)) {
+    if (!connected(i)) {
       c.coils = Coils::kOff;
       c.trouble = false;
     }
     if (c.fault || doubt_) continue;
-    if (!fitted(i) && !c.maybe_live) {
+    if (!connected(i) && !c.maybe_live) {
       c.silent = false;
       continue;
     }
@@ -460,13 +460,13 @@ void MotorDrivers::failed(std::uint32_t now_ms) {
   step_ = Step::kNone;
   ++c.failures;
   if (c.failures == kTries) c.failed_ms = now_ms;
-  c.due_ms = now_ms + (fitted(visited_) ? kAgainMs : kReadMs);
+  c.due_ms = now_ms + (connected(visited_) ? kAgainMs : kReadMs);
 }
 
 // ---- the supply
 
 bool MotorDrivers::wanted(std::uint32_t now_ms) const {
-  return (fitted(0) || fitted(1)) && powered_ && !supply_fault_ && !doubt_ && !purge_ && (on_ || now_ms - off_ms_ >= kOffMs);
+  return (connected(0) || connected(1)) && powered_ && !supply_fault_ && !doubt_ && !purge_ && (on_ || now_ms - off_ms_ >= kOffMs);
 }
 
 bool MotorDrivers::poll(std::uint32_t now_ms, bool may_start) {
@@ -535,7 +535,7 @@ void MotorDrivers::finish(std::uint32_t now_ms) {
 
 protocol::Error MotorDrivers::check(int channel) const {
   if (channel < 1 || channel > kCount) return protocol::Error::kBadParameter;
-  if (!fitted(channel - 1) || !powered_) return protocol::Error::kNotAvailable;
+  if (!connected(channel - 1) || !powered_) return protocol::Error::kNotAvailable;
   if (channels_[channel - 1].fault || supply_fault_ || locked_ || stuck(0) || stuck(1)) return protocol::Error::kLatchedFault;
   return protocol::Error::kNone;
 }
@@ -595,7 +595,7 @@ void MotorDrivers::stop(int channel) {
 
 MotorDrivers::Reading MotorDrivers::read(int channel) const {
   const Channel& c = channels_[channel - 1];
-  if (!fitted(channel - 1)) return {};
+  if (!connected(channel - 1)) return {};
   if (!on_ || !powered_ || !c.checked || c.cleared || c.silent || c.failures >= kTries) return {false, 0, false, 0, c.was_reset};
   return {true, temperature(c.status), (c.status & tmc::kStatusPrewarning) != 0, c.position, c.was_reset};
 }

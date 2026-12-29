@@ -9,7 +9,7 @@ namespace upbox {
 
 namespace {
 
-constexpr std::uint32_t kCapabilities = 1U << 3 | 1U << 4;  // sensors and profiles (PROTOCOL, `:32#`)
+constexpr std::uint32_t kCapabilities = 1U << 1 | 1U << 3 | 1U << 4;  // motors, sensors and profiles (PROTOCOL, `:32#`)
 
 // Exactly eight upper-case hex digits.
 bool parse_crc(const char* text, std::uint32_t& crc) {
@@ -123,7 +123,7 @@ void Session::run(int number, const char* params) {
 
   // Commands without parameters refuse any, so a garbled one never acts.
   switch (number) {
-    case 22: case 23: case 24: case 25: case 31: case 32: case 33: case 40: case 46: case 50: case 56:
+    case 22: case 23: case 24: case 25: case 30: case 31: case 32: case 33: case 40: case 46: case 50: case 56:
     case 57: case 58: case 60: case 63: case 64: case 65: case 80: case 86: case 88: case 89: case 90:
       if (*params != '\0') return answer(Error::kBadParameter);
       break;
@@ -150,11 +150,19 @@ void Session::run(int number, const char* params) {
       return;
     case 24:
       if (motion_.moving()) return answer(Error::kBusy);
+      for (std::size_t i = 0; i < kSettingCount; ++i) {
+        const Key key = static_cast<Key>(i);
+        const int channel = axis_of(key);
+        if (channel != 0 && settings_.value(key) != setting_def(key).def) motion_.distrust_position(channel);
+      }
       settings_.reset(Scope::kProfile);
       apply_fitted();
       unsaved_[static_cast<int>(Scope::kProfile)] = true;
       return answer(Error::kNone);
     case 25:
+      return answer(Error::kNone);
+    case 30:
+      motion_.halt();
       return answer(Error::kNone);
     case 32:
       identified_ = true;
@@ -209,6 +217,12 @@ void Session::run(int number, const char* params) {
       return answer(set_dew_channel(params));
     case 67:
       return answer(clear_dew_channel(params));
+    case 70:
+      return stepper_channel(params);
+    case 71: case 72: case 74:
+      return answer(move(number, params));
+    case 73:
+      return answer(halt_motor(params));
     case 76:
       return answer(clear_motors(params));
 #ifdef UPBOX_COIL  // env g0b1_coil, for the bench (tools/README.md)
@@ -385,6 +399,35 @@ bool Session::inside_air_hot() const {
 
 bool Session::driver_hot() const { return motors_.read(1).prewarning || motors_.read(2).prewarning; }
 
+// `n`: `M,<state>,<position>,<target>,<flags>`. The home switch is not read yet (#288).
+void Session::stepper_channel(const char* params) {
+  Motion::Reading m;
+  const bool one_digit = params[0] >= '0' && params[0] <= '9' && params[1] == '\0';
+  const Error error = one_digit ? motion_.read(params[0] - '0', m) : Error::kBadParameter;
+  if (error != Error::kNone) return answer(error);
+  Reply r;
+  r.text("M,").number(m.state).comma().number(m.position).comma();
+  if (m.state > 1) r.number(m.target);
+  answer(r.comma().hex((m.trusted ? 0U : 1U << 0) | (m.current ? 1U << 2 : 0U)));
+}
+
+// `n,<position or steps>`
+protocol::Error Session::move(int number, const char* params) {
+  std::int32_t value;
+  if (params[0] < '0' || params[0] > '9' || params[1] != ',' || !protocol::parse_int(params + 2, value)) {
+    return Error::kBadParameter;
+  }
+  const int channel = params[0] - '0';
+  if (number == 71) return motion_.move_to(channel, value);
+  if (number == 72) return motion_.move_by(channel, value);
+  return motion_.set_position(channel, value);
+}
+
+protocol::Error Session::halt_motor(const char* params) {
+  if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
+  return motion_.halt(params[0] - '0');
+}
+
 // `1` Base Unit, `2` Extension Module, which this firmware does not know yet.
 protocol::Error Session::clear_motors(const char* params) {
   if ((params[0] != '1' && params[0] != '2') || params[1] != '\0') return Error::kBadParameter;
@@ -501,6 +544,7 @@ protocol::Error Session::set(const char* params) {
       refused_ = setting_def(other).key;
       return Error::kSettingConflict;
     }
+    if (!load_open_ && value != before && axis_of(key) != 0) motion_.distrust_position(axis_of(key));
   }
   refused_ = "";
   if (!load_open_) {

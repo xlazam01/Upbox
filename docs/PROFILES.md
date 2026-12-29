@@ -100,14 +100,14 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `in.warn_ma` | 1000–11000 | 11000 | Input warning. Above it the dew heating is reduced until the input draws 0.2 A less than this (FW-14) |
 | `led.on` | 0/1 | 1 | Status LEDs, for a dark site. 0 shows only a fault, safe mode and damaged settings. Counts at once |
 | `mot.n.accel` (1–3) | 1–100000 steps/s² | 2000 | |
-| `mot.n.backlash` | 0–10000 steps | 0 | 0 when the client compensates itself |
+| `mot.n.backlash` | 0–10000 steps | 0 | 0 when the client compensates itself. Does nothing yet (#348) |
 | `mot.n.fitted` | 0/1 | 0 | |
 | `mot.n.hold_ma` | 0–330 | 240 | Standstill current. 0 to 33: coils off at rest (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six") |
 | `mot.n.home` | 0–2 | 0 | 0 no switch, 1 closes at home, 2 opens at home |
 | `mot.n.home_dir` | 0/1 | 0 | Direction towards home: 0 down, 1 up |
 | `mot.n.home_pos` | 0–10000000 steps | 0 | Position given at home |
-| `mot.n.idle_off` | 0–3600 s | 0 | Coils off this long after a move; 0 = keep holding |
-| `mot.n.max` | 1–10000000 steps | 10000 | Travel is 0 to this |
+| `mot.n.idle_off` | 0–3600 s | 0 | Coils off this long after a move; 0 = keep holding. Does nothing yet (#348) |
+| `mot.n.max` | 1–10000000 steps | 10000 | Travel is 0 to this. For a Rotator the default is 3.1 turns: set what its cables allow |
 | `mot.n.mode` | 0/1 | 0 | 0 StealthChop, 1 SpreadCycle. StealthChop needs `run_ma` ≥ 300 and a coil of at least 0.7 V / run current (2.3 Ω at 300 mA); else use mode 1. Below 300 the box uses SpreadCycle whatever is set (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six") |
 | `mot.n.name` | 0–15 characters | empty | |
 | `mot.n.reverse` | 0/1 | 0 | |

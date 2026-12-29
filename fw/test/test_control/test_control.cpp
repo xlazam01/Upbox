@@ -315,7 +315,7 @@ void test_boot_state_after_a_power_on() {
   FakeOutputs s;
   {
     Rig r(e, s);
-    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#OK#OK#");
+    ASK(r, ":32#:52,po.2.boot,1#:23#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,1A#OK#OK#");
     TEST_ASSERT_EQUAL_HEX8(1, s.on);  // a setting switches nothing
     ASK(r, ":61,3,1#:61,1,0,F#", "OK#OK#");
   }
@@ -1946,13 +1946,13 @@ void test_the_motor_drivers_over_the_protocol() {
 }
 
 // Before #348 only the bench image has a command for it (`:78`).
-void test_the_normal_image_does_not_move_a_motor() {
+// `:78` and `:79` are for the bench image, and homing comes with #288.
+void test_the_bench_commands_are_not_in_the_normal_image() {
   FakeEeprom e;
   Rig r(e);
   r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
   run_servo(r, 1000);
-  for (int command = 70; command <= 79; ++command) {
-    if (command == 76) continue;
+  for (int command : {75, 77, 78, 79}) {
     for (const char* parameters : {"", ",1", ",1,100", ",2,-100", ",1,1", ",1,2"}) {
       TEST_ASSERT_EQUAL_STRING("ERR,10#", r.ask(":" + std::to_string(command) + parameters + "#").c_str());
     }
@@ -2443,7 +2443,7 @@ int main() {
   RUN_TEST(test_a_short_loss_of_12_v_is_no_fault_of_the_servo);
   RUN_TEST(test_the_servo_in_safe_mode);
   RUN_TEST(test_the_motor_drivers_over_the_protocol);
-  RUN_TEST(test_the_normal_image_does_not_move_a_motor);
+  RUN_TEST(test_the_bench_commands_are_not_in_the_normal_image);
   RUN_TEST(test_the_motor_drivers_in_safe_mode);
   RUN_TEST(test_the_light_is_off_after_every_start);
   RUN_TEST(test_a_restart_switches_the_light_off_first);

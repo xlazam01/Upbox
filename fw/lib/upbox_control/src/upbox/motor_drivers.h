@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stepper Channels 1 and 2 without their motion (stepper.h): the supply behind one eFuse, both TMC2209 and the current of
-// the coils (REQ-ST, FW-31, FW-38). No command of the product starts a move yet (#348), so nothing switches coils on.
+// the coils (REQ-ST, FW-31, FW-38).
 #pragma once
 
 #include <cstdint>
@@ -81,6 +81,8 @@ class MotorDrivers {
   protocol::Error drive(int channel, Coils coils);
   protocol::Error check(int channel) const;  // what drive() would answer
   bool ready(int channel) const;
+  bool fitted(int channel) const { return connected(channel - 1); }  // and not in safe mode
+  bool current(int channel) const { return enabled_ && channels_[channel - 1].live; }  // in its coils
 
   // For the mover. ENN is low:
   bool enabled() const { return enabled_; }
@@ -88,7 +90,7 @@ class MotorDrivers {
   // kMove is still what the channel is to do, and its driver has not reported anything against it.
   bool may_move(int channel) const {
     const Channel& c = channels_[channel - 1];
-    return c.coils == Coils::kMove && !c.trouble && fitted(channel - 1);
+    return c.coils == Coils::kMove && !c.trouble && connected(channel - 1);
   }
   void end_move(int channel, Coils to);  // from kMove to kRest or kOff. Does nothing if a fault was faster
   // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
@@ -200,7 +202,7 @@ class MotorDrivers {
   static constexpr int kLosses = 3;                 // of 12 V in a row, each so soon after the supply came on
   static constexpr std::uint32_t kSoonMs = 1000;
 
-  bool fitted(int index) const;
+  bool connected(int index) const;
   bool wanted(std::uint32_t now_ms) const;
   bool powered_after(std::uint32_t event_ms) const;
   bool supply_fine_after(std::uint32_t event_ms) const;

@@ -29,7 +29,8 @@ SUFFIX = ".upbox.json"
 USB_ID = (0x1209, 0x0001)  # shared with the sister devices: only `:32#` tells them apart
 PROTOCOL = 1
 ERRORS = {4: "EEPROM", 7: "bad parameter", 8: "busy", 10: "unknown command", 11: "bad format",
-          16: "not identified", 18: "protected", 19: "not available", 20: "profile refused", 22: "conflicts with another setting"}
+          16: "not identified", 17: "position not trusted", 18: "protected", 19: "not available", 20: "profile refused",
+          21: "clear the fault first", 22: "conflicts with another setting", 23: "the move would heat the box too much"}
 
 
 class UpBoxError(Exception):
