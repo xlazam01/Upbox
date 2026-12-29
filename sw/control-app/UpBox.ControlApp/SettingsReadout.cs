@@ -12,7 +12,8 @@ namespace UpBox.ControlApp;
 /// else waits behind more than one of them. Use it on the UI thread only.
 /// <para>
 /// It reads in rounds. A setting without an answer does not hold up the others: it is asked for again after them, with
-/// ever longer pauses, and each round ends whatever the box does.
+/// ever longer pauses, and each round ends whatever the box does. Only the user ends such a pause early. A round for
+/// another reason leaves it as it is, neither shorter nor longer.
 /// </para>
 /// <para>
 /// The box is also identified again after a missed answer, which can hide a restart. Then the values stay, and the next
@@ -37,7 +38,7 @@ public sealed partial class SettingsReadout : ObservableObject
     private readonly HashSet<string> old = []; // from before a loss or a restart
     private readonly HashSet<string> described = []; // while the list is read
     private readonly List<string> first = [BoxNameKey]; // before the list and all others
-    private readonly HashSet<string> bad = []; // no answer the last time: after the others, and not without a pause
+    private readonly Dictionary<string, string> bad = []; // no answer the last time, and why: after the others, and not without a pause
     private readonly HashSet<string> tried = []; // without an answer in this round
     private readonly DispatcherTimer retry, doubt;
     private readonly object hearing = new(); // the next four are written by the thread of the session
@@ -53,9 +54,12 @@ public sealed partial class SettingsReadout : ObservableObject
     private BoxIdentity? box, identity; // whose values these are, and since when: another object after each identification
     private string? asking; // null also if its answer is no longer good
     private bool isListed, isListRefused, isListTried, isWhole, isBadDue;
+    private bool isStartedOver; // the running pause does not hold up the others
+    private string listFailure = ""; // the list had no answer the last time, so it waits for the pause too
     private int starts, failuresInRow; // in this round
     private string failure = ""; // the first of this round
-    private TimeSpan pause = FirstPause;
+    private TimeSpan pause = FirstPause, lastPause = FirstPause; // the next one, and the one that began last
+    private long pauseEndsAt; // also without a connection; 0 if none was begun since the last time
     private int listCount;
     private Task running = Task.CompletedTask;
 
@@ -64,7 +68,8 @@ public sealed partial class SettingsReadout : ObservableObject
         this.connection = connection;
         retry = new(FirstPause, DispatcherPriority.Background, (_, _) =>
         {
-            isBadDue = true;
+            retry!.Stop();
+            EndPause(); // also for a round that is running
             Start();
         });
         retry.Stop(); // that constructor starts it
@@ -138,7 +143,7 @@ public sealed partial class SettingsReadout : ObservableObject
     internal void ReadAgainWithPauses()
     {
         Expire();
-        Problem = "";
+        Problem = ""; // until the others are read
         Tell();
         Start();
     }
@@ -191,7 +196,7 @@ public sealed partial class SettingsReadout : ObservableObject
     /// <summary>Looks at the connection.</summary>
     internal void Refresh()
     {
-        if (Look() && !retry.IsEnabled) Start();
+        if (Look() && (isStartedOver || !retry.IsEnabled)) Start();
     }
 
     private void Expire()
@@ -205,14 +210,18 @@ public sealed partial class SettingsReadout : ObservableObject
 
     private void Begin()
     {
-        (Problem, isBadDue, pause) = ("", true, FirstPause);
+        retry.Stop();
+        EndPause();
+        (Problem, pause) = ("", FirstPause);
         Tell();
         Start();
     }
 
+    private void EndPause() => (isBadDue, pauseEndsAt) = (true, 0);
+
+    /// <summary>Does not touch a pause that is running.</summary>
     private void Start()
     {
-        retry.Stop();
         if (running.IsCompleted && HasWork) running = ReadAsync();
     }
 
@@ -298,18 +307,20 @@ public sealed partial class SettingsReadout : ObservableObject
     {
         EndDoubt();
         long time = Environment.TickCount64;
-        if (time - lastRestart >= retry.Interval.TotalMilliseconds) retry.Stop();
+        if (time - lastRestart >= lastPause.TotalMilliseconds) isStartedOver = true;
         if (bad.Count == 0 && time - lastRestart > LongestPause.TotalMilliseconds * 2) pause = FirstPause;
 
         lastRestart = time;
         starts++;
-        (isListed, isListRefused, isWhole) = (false, false, true);
+        (isListed, isListRefused, isWhole, listFailure) = (false, false, true, "");
         Outdate();
     }
 
     private void Forget()
     {
         bad.Clear();
+        retry.Stop();
+        (listFailure, pauseEndsAt) = ("", 0);
         lastRestart = long.MinValue / 2;
         values.Clear();
         List = null;
@@ -350,6 +361,7 @@ public sealed partial class SettingsReadout : ObservableObject
         await Task.Yield(); // so that running is this task before anything else happens
         tried.Clear();
         (isListTried, starts, failuresInRow, failure) = (false, 0, 0, "");
+        if (!retry.IsEnabled && pauseEndsAt != 0 && pauseEndsAt <= Environment.TickCount64) EndPause(); // while there was no connection
         while (Look() && failuresInRow < MaxFailuresInRow)
         {
             if (starts > MaxStartsInRound)
@@ -359,38 +371,56 @@ public sealed partial class SettingsReadout : ObservableObject
             }
 
             if (Next() is { } next) await AskAsync(next);
-            else if (!isListed && !isListRefused && !isListTried) await ListAsync();
+            else if (!isListed && !isListRefused && !isListTried && (isBadDue || listFailure == "")) await ListAsync();
             else break;
         }
 
         bool wasBadDue = isBadDue;
-        isBadDue = false;
+        (isBadDue, isStartedOver) = (false, false);
         if (identity == null) return;
         if (!HasWork)
         {
-            (isWhole, pause) = (false, FirstPause);
+            retry.Stop();
+            (isWhole, pause, pauseEndsAt) = (false, FirstPause, 0);
             bad.Clear();
             Problem = isListRefused ? failure : List!.Select(s => Refusal(s.Key)).FirstOrDefault(r => r != null) ?? "";
             Tell();
             return;
         }
 
-        if (failure != "") Problem = failure; // otherwise only those are left that wait for their pause
+        Problem = failure != "" ? failure : Known().Where(IsOutdated).Select(k => bad.GetValueOrDefault(k)).FirstOrDefault(r => r != null) ?? listFailure;
         Tell();
 
         // a question may be repeated: HS-07 is about commands that do something
-        retry.Interval = pause;
-        if (wasBadDue || failure != "") pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
+        if (pauseEndsAt == 0)
+        {
+            Pause(lastPause = pause);
+            if (wasBadDue || failure != "") pause = pause * 2 < LongestPause ? pause * 2 : LongestPause;
+            return;
+        }
+
+        // the rest of the running one, but not less than the first one if another setting has just missed its answer
+        TimeSpan rest = TimeSpan.FromMilliseconds(pauseEndsAt - Environment.TickCount64), least = failure != "" ? FirstPause : TimeSpan.FromMilliseconds(1);
+        if (!retry.IsEnabled || rest < least) Pause(rest > least ? rest : least);
+    }
+
+    private void Pause(TimeSpan time)
+    {
+        retry.Stop();
+        pauseEndsAt = Environment.TickCount64 + (long)time.TotalMilliseconds;
+        retry.Interval = time;
         retry.Start();
     }
+
+    private IEnumerable<string> Known() => (isListed ? first.Concat(List!.Select(s => s.Key)) : first).Concat(described);
 
     /// <summary>Those that did not answer the last time come after all others.</summary>
     private string? Next()
     {
         IEnumerable<string> known = isListed ? first.Concat(List!.Select(s => s.Key)) : first;
-        if (known.FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k) && !bad.Contains(k)) is { } key) return key;
+        if (known.FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k) && !bad.ContainsKey(k)) is { } key) return key;
         if (!isBadDue || (!isListed && !isListTried && !isListRefused)) return null;
-        return known.Concat(described).FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k));
+        return Known().FirstOrDefault(k => IsOutdated(k) && !tried.Contains(k));
     }
 
     private async Task AskAsync(string key)
@@ -402,7 +432,7 @@ public sealed partial class SettingsReadout : ObservableObject
         {
             if (answer.Result.IsConnectionLost && answer.Result.Outcome == CommandOutcome.Unknown)
             {
-                if (lostAt == key) bad.Add(key); // the question itself may be what ends the connection
+                if (lostAt == key) bad[key] = answer.Result.Message; // the question itself may be what ends the connection
                 lostAt = key;
             }
 
@@ -414,7 +444,7 @@ public sealed partial class SettingsReadout : ObservableObject
         if (answer.Value == null && answer.Result is not { Outcome: CommandOutcome.Refused, ErrorCode: not BoxError.NotIdentified })
         {
             tried.Add(key);
-            bad.Add(key);
+            bad[key] = answer.Result.Message;
             failuresInRow++;
             if (failure == "") failure = answer.Result.Message;
             return;
@@ -449,13 +479,14 @@ public sealed partial class SettingsReadout : ObservableObject
         if (answer.Value != null)
         {
             List = answer.Value;
-            isListed = true;
+            (isListed, listFailure) = (true, "");
             Tell();
             return;
         }
 
         isListTried = true;
         isListRefused = answer.Result is { Outcome: CommandOutcome.Refused, ErrorCode: not BoxError.NotIdentified };
+        listFailure = isListRefused ? "" : answer.Result.Message;
         if (failure == "" || isListRefused) failure = answer.Result.Message;
     }
 
@@ -470,7 +501,7 @@ public sealed partial class SettingsReadout : ObservableObject
         }
 
         described.Add(key);
-        if (failuresInRow < MaxFailuresInRow && IsOutdated(key) && !tried.Contains(key) && !bad.Contains(key)) await AskAsync(key);
+        if (failuresInRow < MaxFailuresInRow && IsOutdated(key) && !tried.Contains(key) && !bad.ContainsKey(key)) await AskAsync(key);
         Count();
     }
 }
