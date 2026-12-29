@@ -127,12 +127,20 @@ public sealed partial class SettingsReadout : ObservableObject
     /// <summary>All settings may have changed. The last values stay until the new ones are there.</summary>
     public void ReadAgain()
     {
-        current.Clear();
-        refused.Clear();
-        asking = null;
-        starts++;
-        (isWhole, isListRefused) = (true, false);
+        Expire();
         Begin();
+    }
+
+    /// <summary>
+    /// The same after news from the ASCOM driver, which also comes after each restart of the box. Nobody has asked for it
+    /// here, so a setting without an answer keeps its pause.
+    /// </summary>
+    internal void ReadAgainWithPauses()
+    {
+        Expire();
+        Problem = "";
+        Tell();
+        Start();
     }
 
     /// <summary>Reads all settings again and waits for it. False if not all could be read.</summary>
@@ -184,6 +192,15 @@ public sealed partial class SettingsReadout : ObservableObject
     internal void Refresh()
     {
         if (Look() && !retry.IsEnabled) Start();
+    }
+
+    private void Expire()
+    {
+        current.Clear();
+        refused.Clear();
+        asking = null;
+        starts++;
+        (isWhole, isListRefused) = (true, false);
     }
 
     private void Begin()

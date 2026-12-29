@@ -650,34 +650,67 @@ public class ReadoutTests
         Assert.True(rig.Shell.IsConnected);
     }
 
-    /// <summary>Only the setting without an answer waits for its pause, not all the others.</summary>
+    /// <summary>
+    /// Only the setting without an answer waits for its pause, not all the others. The driver also tells of the restart by
+    /// <see cref="IBoxSession.SettingsChangedElsewhere"/>, which does not end the pause either.
+    /// </summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task After_a_restart_the_others_do_not_wait_for_a_setting_without_an_answer(bool isThroughDriver)
     {
-        int restarts = 0;
+        // On a busy computer the pause can be over before the app notices the restart. That tells nothing.
+        for (int time = 0; time < 5; time++)
+        {
+            if (await PauseAfterRestartAsync(isThroughDriver) is not { } pause) continue;
+            Assert.InRange(pause, 900, 120_000);
+            return;
+        }
+
+        Assert.Fail("the pause was always over before the app had noticed the restart");
+    }
+
+    /// <summary>
+    /// The milliseconds from the last of the others to the setting without an answer. Null if its pause was over before
+    /// the app had noticed the restart.
+    /// </summary>
+    private static async Task<long?> PauseAfterRestartAsync(bool isThroughDriver)
+    {
+        int questions = 0, statuses = 0;
+        bool isRestarted = false;
+        long noticedAt = 0;
         using ScriptedBox box = NewBox();
         var sent = new System.Collections.Concurrent.ConcurrentQueue<(string Command, long At)>();
         string silent = ":51," + KeyOf(12) + "#";
         box.Swallows = c =>
         {
             sent.Enqueue((c, Environment.TickCount64));
+            if (c == silent) questions++;
             return c == silent;
         };
-        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
-        await Rig.Until(() => Asked(box, silent) == 3 && !rig.Link.Settings.IsReading, "a longer pause"); // the next one is 4 s
         box.Forgets = c =>
         {
-            if (c != ":33#" || Interlocked.Increment(ref restarts) != 1) return false;
+            // In the pause of 4 s after the third question. Not at the first status, which follows the missed answer: the
+            // driver tells of a restart only if it has seen the box since.
+            if (c != ":33#" || questions < 3 || ++statuses != 2) return false;
             for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            Volatile.Write(ref isRestarted, true);
             return true;
         };
-        await Rig.Until(() => Enumerable.Range(0, Count).All(i => i == 12 || rig.Link.Settings.Get(KeyOf(i)) == "3"), "the values after the restart");
-        await Rig.Until(() => Asked(box, silent) == 4, "the silent one again");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsReadout readout = rig.Link.Settings;
+        readout.Changed += () =>
+        {
+            if (noticedAt == 0 && Volatile.Read(ref isRestarted) && readout.IsOutdated(KeyOf(0))) noticedAt = Environment.TickCount64;
+        };
+        await Rig.Until(() => Enumerable.Range(0, Count).All(i => i == 12 || readout.Get(KeyOf(i)) == "3"), "the values after the restart");
+        Assert.NotEqual(0, noticedAt);
+        int asked = sent.Count(s => s.Command == silent && s.At <= noticedAt);
+        await Rig.Until(() => Asked(box, silent) > asked, "the silent one again");
         (string Command, long At)[] all = [.. sent];
-        long last = all.Last(s => s.Command.StartsWith(":51") && s.Command != silent).At;
-        Assert.InRange(all.Last(s => s.Command == silent).At - last, 900, 120_000);
+        int again = Array.FindIndex(all, s => s.Command == silent && s.At > noticedAt);
+        long before = all[..again].Last(s => s.Command == silent).At, last = all[..again].Last(s => s.Command.StartsWith(":51") && s.Command != silent).At;
+        return asked == 3 && noticedAt - before < 4000 ? all[again].At - last : null; // the pause begins 1 s after the question
     }
 
     /// <summary>The status says "not saved" before and after the restart, because a program has changed a setting right after it.</summary>
