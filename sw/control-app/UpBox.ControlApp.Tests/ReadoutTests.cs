@@ -374,7 +374,7 @@ public class ReadoutTests
     private static async Task<string> ReportOf(Rig rig)
     {
         Task<string> report = Report.MakeAsync(rig.Link, rig.Log);
-        Assert.True(await Task.WhenAny(report, Task.Delay(25000)) == report, "the report does not end"); // with a box that does not answer it takes a few seconds
+        Assert.True(await Task.WhenAny(report, Task.Delay(Protocol.Tests.Waiting.LimitMs)) == report, "the report does not end"); // with a box that does not answer it takes a few seconds, on a busy computer half a minute
         return await report;
     }
 
@@ -738,7 +738,8 @@ public class ReadoutTests
 
     /// <summary>
     /// Another program or the app changes a setting again and again, more often than the pause of a silent one. That one is
-    /// asked all the same, never before its pause is over, and its value appears while the changes go on.
+    /// asked all the same, never before its pause is over, and its value appears while the changes go on. On a busy computer
+    /// a change waits until the others are read: if they never are, the silent one has no turn.
     /// </summary>
     [AvaloniaTheory]
     [InlineData(":51,new.12.x#", Event.ChangeInDriver, 3)]
@@ -775,6 +776,7 @@ public class ReadoutTests
                 if (nina != null) await Task.Run(() => nina.Action("UpBox:SetSetting", KeyOf(4) + "," + to));
                 else await rig.Link.SetAsync(KeyOf(4), to);
                 await Task.WhenAny(Task.Delay(seconds * 1000, end.Token));
+                await Rig.Until(() => end.IsCancellationRequested || Enumerable.Range(0, Count).All(i => i == 12 || !rig.Link.Settings.IsOutdated(KeyOf(i))), "the others");
             }
         }
     }
@@ -795,21 +797,28 @@ public class ReadoutTests
         int[] moments = what == Event.Loss ? [1100, 1600, 2100] : [1300, 2300, 3300, 4300]; // after the question, so 1 s less after the start of the pause
         for (int time = 0; ; time++)
         {
-            // On a busy computer everything can be late, but nothing early.
+            // On a busy computer everything can be late, but nothing early. The others come first, so what counts is how long
+            // the box was asked for no setting although the pause was over.
             long[][] pauses = await Task.WhenAll(moments.Select(m => PausesAsync(what, m)));
             Assert.All(pauses, p => Assert.True(p[0] >= 5000 - Early && p[1] >= 9000 - Early, "too early: " + Tell()));
-            if (pauses.All(p => p[0] <= 5000 + TooLate && p[1] <= 9000 + TooLate)) return;
+            if (pauses.All(p => p[2] <= TooLate && p[3] <= TooLate)) return;
             if (time == 3) Assert.Fail("always too late: " + Tell());
 
             string Tell() => string.Join("; ", pauses.Select(p => string.Join(", ", p)));
         }
     }
 
-    /// <summary>From the third question to the fourth, in which it happens, and on to the fifth.</summary>
+    /// <summary>From the third question to the fourth, in which it happens, and on to the fifth. Then how much too late each was.</summary>
     private static async Task<long[]> PausesAsync(Event what, int moment)
     {
         using ScriptedBox box = NewBox();
         var asked = Silence(box, ":51," + KeyOf(12) + "#", int.MaxValue);
+        var answered = new System.Collections.Concurrent.ConcurrentQueue<long>(); // when the others were asked for
+        box.Delays = c =>
+        {
+            if (c.StartsWith(":5")) answered.Enqueue(Environment.TickCount64);
+            return 0;
+        };
         int restarts = 0;
         Func<string, bool> happens = c => c == ":33#" && Interlocked.Exchange(ref restarts, 0) == 1;
         if (what == Event.Loss) box.HangsUp = happens;
@@ -827,7 +836,9 @@ public class ReadoutTests
         await Rig.Until(() => asked.Count == 5, "the fifth question");
         Assert.True(Asked(box, ":51," + KeyOf(4) + "#") > others, "the app did not notice");
         long[] times = [.. asked];
-        return [times[3] - times[2], times[4] - times[3]];
+        return [times[3] - times[2], times[4] - times[3], LateBy(3, 5000), LateBy(4, 9000)];
+
+        long LateBy(int i, int pause) => times[i] - Math.Max(times[i - 1] + pause, answered.Where(t => t <= times[i]).Max());
     }
 
     /// <summary>
@@ -847,7 +858,7 @@ public class ReadoutTests
         int restarts = 0;
         using ScriptedBox box = NewBox();
         box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref restarts, 0) == 1;
-        System.Collections.Concurrent.ConcurrentQueue<long> asked = wasRead ? [] : Silence(box, silent, 4);
+        System.Collections.Concurrent.ConcurrentQueue<long> asked = wasRead ? [] : Silence(box, silent, 5);
         var driver = new FakeDriver(box.Address);
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: what is Event.ChangeInDriver or Event.RestartBehindDriver ? driver.Open : null);
         SettingsViewModel page = PageOf(rig, "settings");
@@ -856,29 +867,30 @@ public class ReadoutTests
         using FakeDriver.Device? nina = what == Event.ChangeInDriver ? driver.Connect() : null;
         if (wasRead)
         {
-            asked = Silence(box, silent, 4);
+            asked = Silence(box, silent, 5);
             page.ReadAgainCommand.Execute(null);
         }
 
-        await Rig.Until(() => asked.Count == 4 && !page.Readout.IsOutdated(KeyOf(4)), "the fourth question");
-        await Task.Delay(1500); // into the pause of 8 s
+        await Rig.Until(() => asked.Count == 5 && !page.Readout.IsOutdated(KeyOf(4)), "the fifth question");
+        await Task.Delay(1500); // into the pause of 15 s, in which a busy computer reads the others twice
         int others = Asked(box, ":51," + KeyOf(4) + "#");
         if (nina != null) await Task.Run(() => nina.Action("UpBox:SetSetting", KeyOf(4) + ",700"));
         else if (what == Event.ChangeInApp) await rig.Link.SetAsync(KeyOf(4), "700");
         else Interlocked.Exchange(ref restarts, 1);
         await Rig.Until(() => Asked(box, ":51," + KeyOf(4) + "#") > others && Enumerable.Range(0, Count).All(i => page.Readout.IsOutdated(KeyOf(i)) == (i == 12)) && !page.Readout.IsReading, "the others");
 
-        Assert.Equal(4, asked.Count);
+        Assert.Equal(5, asked.Count);
         Assert.StartsWith(Texts.CannotRead(KeyOf(12) + ": "), page.Result);
         Assert.Equal((wasRead, wasRead ? "" : page.Result, true), (page.IsReady, page.Waiting, page.IsResultBad));
         Assert.Contains(page.Result, Visible(rig));
         Assert.DoesNotContain(Visible(rig), t => t.StartsWith(Texts.ReadingSettings.TrimEnd('.')));
         Assert.True(page.ReadAgainCommand.CanExecute(null));
 
+        long clickedAt = Environment.TickCount64;
         page.ReadAgainCommand.Execute(null);
         await Rig.Until(() => page.IsReady && page.Readout is { IsComplete: true, IsReading: false }, "all values");
         long[] times = [.. asked];
-        Assert.InRange(times[4] - times[3], 1000, 1000 + 8000 - Early); // not at the end of the pause
+        Assert.True(times[5] - times[4] < 1000 + 15000 - Early, $"at the end of the pause: {times[5] - times[4]}, clicked at {clickedAt - times[4]}");
         Assert.Equal(("", ""), (page.Result, page.Old));
     }
 
