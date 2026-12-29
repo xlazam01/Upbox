@@ -1914,7 +1914,9 @@ void test_random_sequences() {
       r.run(pick(10) == 0 ? 600 : pick(60));
     }
     r.saving = false;
-    r.finish(1100000);  // 1000 steps at 1 step/s
+    // The longest move here takes 6.6 s. But the numbers drawn depend on the timing of the drivers, so a small change there
+    // draws other moves: one took 187 s. The slowest that can be drawn is 1000 steps at 1 step/s.
+    r.finish(1100000);
     r.run(1500);
     expect_clean(r);
     for (const int c : {1, 2}) {

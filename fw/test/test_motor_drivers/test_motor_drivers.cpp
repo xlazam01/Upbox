@@ -595,6 +595,31 @@ void test_a_short_disturbance() {
   expect_no_fault(r);
 }
 
+// A new `mode` is written, its check gets a bad answer, and the old `mode` is wanted again. What the driver has is then not
+// known, so the very next look writes GCONF again. A look that trusted the old value would fail and need another one.
+void test_the_old_mode_after_a_write_that_was_not_checked() {
+  for (const std::int32_t mode : {0, 1}) {
+    Rig r;
+    r.settings.set_value(Key::mot_1_mode, mode);
+    r.hold();
+    r.settings.set_value(Key::mot_1_mode, 1 - mode);
+    int since = -1;  // transfers since GCONF was written
+    r.motors.before_send = [&] {
+      if (since >= 0 || r.motors.driver[0].spread() != (mode == 1)) ++since;
+      r.motors.driver[0].trouble = since == 0 ? Trouble::kBroken : Trouble::kNone;
+      if (since == 0) r.settings.set_value(Key::mot_1_mode, mode);
+    };
+    for (int ms = 0; since < 1 || r.motors.driver[0].spread() != (mode == 1); ++ms) {
+      TEST_ASSERT_TRUE(ms < 1000);
+      r.step();
+    }
+    TEST_ASSERT_TRUE(since < 22);  // 14: one look, which has 21 at most. A failed look before it makes it 32
+    r.run(1000);
+    TEST_ASSERT_TRUE(r.drivers.ready(1));
+    expect_no_fault(r);
+  }
+}
+
 void test_a_shorted_coil() {
   Rig r(true, true);
   r.motors.driver[0].shorted = true;
@@ -1067,6 +1092,7 @@ int main() {
   RUN_TEST(test_a_command_right_after_the_clear_is_kept);
   RUN_TEST(test_a_silent_driver_that_is_no_longer_fitted);
   RUN_TEST(test_a_short_disturbance);
+  RUN_TEST(test_the_old_mode_after_a_write_that_was_not_checked);
   RUN_TEST(test_a_shorted_coil);
   RUN_TEST(test_the_temperature);
   RUN_TEST(test_one_clear_is_enough);
