@@ -736,28 +736,86 @@ public class PowerTests
         }
     }
 
-    /// <summary>With slow answers a reading gets old while the box is there. That is no news about the output.</summary>
+    /// <summary>
+    /// With slow answers a reading gets old while the box is there. That is no news about the output. The box and the
+    /// readings are only told here: from a real one a newer reading can come at any time, and that one does count.
+    /// </summary>
     [AvaloniaFact]
     public async Task An_old_reading_does_not_take_the_click_back()
     {
-        using var box = new PowerBox();
-        (Rig rig, PowerViewModel page) = await Open(box, isThroughDriver: false);
-        await using (rig)
+        using var session = new HeldSession();
+        var connection = new BoxConnection(_ => session, new Log(null));
+        connection.Connect(BoxTarget.Simulator("tcp://127.0.0.1:1"));
+        var camera = new PowerOutputViewModel(connection, 2, () => { });
+        DateTimeOffset before = DateTimeOffset.UtcNow.AddSeconds(-6);
+        void Show(PowerOutputState state, DateTimeOffset time, bool isConnected, bool isCurrent) => camera.Show(new(state, 0), time, new("Camera", false, false),
+            new(isConnected, isCurrent, false, false, false, time, false, null));
+        void IsStillOff()
         {
-            PowerOutputViewModel camera = page.Outputs[1];
-            Reading<PowerOutputs> before = rig.Link.Snapshot!.Get(Polls.PowerOutputs)!;
-            void Old(bool isConnected, bool isCurrent) => camera.Show(before.Value!.Outputs[1], before.Time, new("Camera", false, false),
-                new(isConnected, isCurrent, false, false, false, before.Time, false, rig.Link.Snapshot!.Identity));
-            Click(rig, camera, PowerTexts.Off);
-            Old(isConnected: true, isCurrent: false);
+            Show(PowerOutputState.On, before, isConnected: true, isCurrent: false);
             Assert.True(camera.IsOff);
             Assert.False(camera.SwitchOnCommand.CanExecute(null));
-            Old(isConnected: true, isCurrent: true); // and it does not jump back when the values are current again
+            Show(PowerOutputState.On, before, isConnected: true, isCurrent: true); // and it does not jump back when the values are current again
             Assert.True(camera.IsOff);
-            Old(isConnected: false, isCurrent: false);
-            Assert.True(camera.IsOn); // the last values, with their time
-            await Rig.Until(() => !box.IsOn(2) && camera.IsOff, "the box reports it");
         }
+
+        Show(PowerOutputState.On, before, isConnected: true, isCurrent: true);
+        Assert.True(camera.IsOn);
+        Task command = camera.SwitchOffCommand.ExecuteAsync(null);
+        Assert.Equal([":61,2,0#"], session.Commands);
+        IsStillOff(); // on its way
+        session.Answer.SetResult(new(CommandOutcome.Done, "OK", 0, ""));
+        await command;
+        IsStillOff(); // carried out, and no reading since then
+        Show(PowerOutputState.On, before, isConnected: false, isCurrent: false);
+        Assert.True(camera.IsOn); // the last values, with their time
+        Show(PowerOutputState.Off, DateTimeOffset.UtcNow.AddMinutes(1), isConnected: true, isCurrent: true);
+        Assert.True(camera.IsOff);
+        Assert.Equal([":61,2,0#"], session.Commands);
+    }
+
+    /// <summary>A box that answers when the test says so.</summary>
+    private sealed class HeldSession : IBoxSession
+    {
+        public TaskCompletionSource<CommandResult> Answer { get; } = new();
+
+        public List<string> Commands { get; } = [];
+
+        public event Action<BoxSnapshot>? Changed { add { } remove { } }
+
+        public event Action<Traffic>? Exchanged { add { } remove { } }
+
+        public event Action? SettingsChangedElsewhere { add { } remove { } }
+
+        public BoxSettings Settings => throw new NotSupportedException();
+
+        public BoxSnapshot Snapshot { get; } = new(ConnectionState.Disconnected, null, null, null, BoxSnapshot.NoReadings);
+
+        public void Add(Poll poll)
+        {
+        }
+
+        public void Connect()
+        {
+        }
+
+        public void Disconnect()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public Task<CommandResult> ExecuteAsync(string command)
+        {
+            Commands.Add(command);
+            return Answer.Task;
+        }
+
+        public Task<SettingResult> SetSettingAsync(string key, string value) => throw new NotSupportedException();
+
+        public Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known) => throw new NotSupportedException();
     }
 
     /// <summary>The event comes with the command, before the box takes it.</summary>
@@ -833,7 +891,7 @@ public class PowerTests
         }
     }
 
-    /// <summary>The box restarts after the question was read and before it is answered.</summary>
+    /// <summary>The event comes with the answer to the question, before the box takes it: the page cannot know of it yet.</summary>
     [AvaloniaTheory]
     [InlineData("power")]
     [InlineData("fault")]
@@ -842,15 +900,20 @@ public class PowerTests
     {
         using var box = new PowerBox();
         box.Protect(2, true);
+        Func<string, bool> before = box.Box.Swallows;
+        box.Box.Swallows = c =>
+        {
+            if (c == ":61,2,0,F#" && what == "power") box.SetPower(false);
+            if (c == ":61,2,0,F#" && what == "fault") box.Trip(2, PowerOutputState.Overcurrent);
+            return before(c);
+        };
         (Rig rig, PowerViewModel page) = await Open(box);
         await using (rig)
         {
             PowerOutputViewModel camera = page.Outputs[1];
             Click(rig, camera, PowerTexts.Off);
             if (what == "on its way") box.Box.Delays = _ => 400;
-            if (what == "power") box.SetPower(false);
-            if (what == "fault") box.Trip(2, PowerOutputState.Overcurrent);
-            Click(rig, camera, PowerTexts.SwitchOff); // the page does not know it yet
+            Click(rig, camera, PowerTexts.SwitchOff);
             await Rig.Until(() => box.Changes.Length == 1, "the command");
             await NextReadings(rig, 2);
             Assert.Equal([":61,2,0,F#"], box.Changes);
@@ -942,11 +1005,12 @@ public class PowerTests
                         break;
                     case 3 or 4 or 5 or 6 when output.SwitchOffCommand.CanExecute(null):
                         did = "off " + n;
-                        bool isDue = n == 1 || rig.Link.Settings.Last("po." + n + ".protect") == "1" ||
+                        bool IsDue() => n == 1 || rig.Link.Settings.Last("po." + n + ".protect") == "1" ||
                             rig.Link.Snapshot!.Get(Polls.Status)!.Value!.Flags.HasFlag(BoxFlags.SafeMode);
-                        bool wasAsking = output.IsAsking;
-                        if (!isDue && !wasAsking) wanted.Add(PowerCommands.Switch(n, false));
+                        bool isDue = IsDue(), wasAsking = output.IsAsking;
                         output.SwitchOffCommand.Execute(null);
+                        isDue = isDue && IsDue(); // the thread of the session can have changed it meanwhile
+                        if (!isDue && !wasAsking) wanted.Add(PowerCommands.Switch(n, false));
                         if (isDue && output.SwitchOffCommand.CanExecute(null))
                             Assert.True(output.IsAsking || output.IsOff || output.Note.Contains("stays off"), "no question: " + string.Join(", ", steps));
                         break;
