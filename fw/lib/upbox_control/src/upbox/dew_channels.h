@@ -46,7 +46,8 @@ class DewChannels {
   DewChannels(DewChannelPort& port, const Settings& settings) : port_(port), settings_(settings) {}
 
   // Once, after the settings were read. `safe`: they were not (FW-05), so `dew.n.max` is not known. No channel then gets
-  // more than the duty that was kept, which was allowed before the reset, nor more than its share of the reduction.
+  // more than the duty that was kept, which was allowed before the reset, nor more than its share of the reduction. And
+  // nobody measures the input, so a channel that is reduced gets more only by a command for itself.
   void start(bool safe);
 
   // Every millisecond, on the box from an interrupt; does nothing before start(). `powered`: 12 V reaches the switches.
@@ -110,7 +111,9 @@ class DewChannels {
     std::uint8_t automatic = 0;  // the duty of the automatic mode
     std::uint32_t starts = 0;    // of the automatic mode, by command
     std::uint8_t limit = 100;  // below 100 only in safe mode
-    std::uint8_t share = 100;  // the most after a reduction, below 100 only in safe mode
+    // Below 100 only in safe mode: the most after a command, which is its part of the reduction at the start, for one that
+    // was off the part it would have had; and the most now, which goes down with every duty the other one leaves it.
+    std::uint8_t share = 100, most = 100;
     std::uint8_t kept = 0;     // the duty in the last remember()
     std::uint32_t clear_ms = 0;
     int phase = 0;
@@ -132,6 +135,7 @@ class DewChannels {
   int wanted(int channel) const {  // before the reduction
     return channels_[channel - 1].mode != Mode::kOff ? allowed(channels_[channel - 1]) : 0;
   }
+  int part(int channel, int total) const;
   int applied(int channel) const;
   bool heats(int channel) const { return wanted(channel) > 0; }  // the reduction never goes to 0 %
   // Off for now, although it is on: until 12 V is steady after a start, after a loss of 12 V, or because it is being
@@ -149,6 +153,7 @@ class DewChannels {
   static void forget(Channel& c);
   void latch(int channel, std::uint8_t& kind);
   void remember();
+  void hold_down();
   int kept_total() const;
   void remember_total(int total);
 

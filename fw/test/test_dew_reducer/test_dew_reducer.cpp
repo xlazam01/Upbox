@@ -545,6 +545,119 @@ void test_safe_mode_stays_at_the_reduced_level() {
   TEST_ASSERT_EQUAL(60, r.duty(2));
 }
 
+// In safe mode the other heater was off at the reset: it gets the part it would have had, and what it leaves again does
+// not go to the first one (review of #527: 33 % for it at the last step).
+void test_safe_mode_with_one_off_at_the_reset() {
+  Memory memory;
+  FakeInputSwitch pin;
+  memory.remember(80U | 1U << 7 | 60U << 11);
+  memory.remember_cut(200 - 33);
+  Rig r(memory, pin, nullptr, true);
+  const auto expect = [&r](int one, int two) {
+    r.run(5);
+    TEST_ASSERT_EQUAL(one, r.duty(1));
+    TEST_ASSERT_EQUAL(two, r.duty(2));
+  };
+  expect(33, 0);
+  r.dew.set(2, Mode::kManual, DewChannels::kSameDuty, true);
+  expect(18, 15);
+  r.dew.set(1, Mode::kOff, DewChannels::kSameDuty, true);
+  expect(0, 15);
+  r.dew.set(1, Mode::kManual, DewChannels::kSameDuty, true);
+  expect(18, 15);
+  r.dew.set(2, Mode::kOff, DewChannels::kSameDuty, true);
+  expect(18, 0);  // not 33 by itself
+  r.dew.set(1, Mode::kManual, DewChannels::kSameDuty, true);
+  expect(33, 0);  // but by a command, as before the reset
+}
+
+// Every order of three commands or resets in safe mode, and long random ones: no channel goes up except by a command for
+// itself, and then not above its share, which is what it had at the reset or, if it was off, would have got.
+void test_no_order_of_commands_raises_a_channel_in_safe_mode() {
+  constexpr int kActs = 15;
+  std::uint32_t seed = 7;
+  long checked = 0;
+  const auto play = [&checked](std::uint32_t state, std::uint8_t cut, const std::vector<int>& acts) {
+    Memory memory;
+    FakeInputSwitch pin;
+    memory.remember(state), memory.remember_cut(cut);
+    int share[2];
+    const auto shares = [&](int (&s)[2]) {
+      for (int i = 0; i < 2; ++i) {
+        Memory copy = memory;
+        Rig r(copy, pin, nullptr, true);
+        const int before = r.duty(i + 1);
+        if (before == 0) r.dew.set(i + 1, Mode::kManual, DewChannels::kSameDuty, true);
+        s[i] = r.duty(i + 1);
+      }
+    };
+    shares(share);
+    auto r = std::make_unique<Rig>(memory, pin, nullptr, true);
+    const int total = r->total();
+    std::string what = std::to_string(state) + ", cut " + std::to_string(cut) + ":";
+    for (const int act : acts) {
+      what += " " + std::to_string(act);
+      const int before[2] = {r->duty(1), r->duty(2)};
+      const int i = act % 2, channel = i + 1;
+      int own = i;
+      switch (act / 2) {
+        case 0: r->dew.set(channel, Mode::kOff, DewChannels::kSameDuty, true); break;
+        case 1: r->dew.set(channel, Mode::kManual, DewChannels::kSameDuty, true); break;
+        case 2: r->on(channel, 100); break;
+        case 3: r->on(channel, 3); break;
+        case 4: r->on(channel, 25); break;
+        case 5: r->dew.set(channel, Mode::kAutomatic, DewChannels::kSameDuty, true); break;
+        case 6: r->dew.set_automatic(channel, r->dew.automatic(channel) == 30 ? 4 : 30); break;
+        default: {  // another watchdog reset
+          own = -1;
+          r = std::make_unique<Rig>(memory, pin, nullptr, true);
+          int next[2];
+          shares(next);
+          for (int k = 0; k < 2; ++k) {
+            TEST_ASSERT_TRUE_MESSAGE(next[k] <= share[k], (what + " share").c_str());
+            share[k] = next[k];
+          }
+        }
+      }
+      for (int ms = 0; ms < 2; ++ms) {
+        for (int k = 0; k < 2; ++k) {
+          TEST_ASSERT_TRUE_MESSAGE(k == own || r->duty(k + 1) <= before[k], (what + " went up").c_str());
+          TEST_ASSERT_TRUE_MESSAGE(r->duty(k + 1) <= share[k], (what + " above its share").c_str());
+        }
+        r->step();
+      }
+      TEST_ASSERT_TRUE_MESSAGE(r->total() <= std::max(200 - cut, total) + 1, what.c_str());
+      ++checked;
+    }
+  };
+  const std::uint32_t modes[][2] = {{0, 0}, {0, 1}, {1, 0}, {1, 1}, {2, 1}, {2, 0}};
+  const std::uint32_t levels[][2] = {{80, 60}, {100, 100}, {100, 3}, {7, 90}, {50, 0}};
+  const auto state = [](const std::uint32_t (&mode)[2], const std::uint32_t (&level)[2]) {
+    return level[0] | mode[0] << 7 | level[1] << 11 | mode[1] << 18;
+  };
+  for (const auto& mode : modes) {
+    for (const auto& level : levels) {
+      for (const int cut : {1, 100, 132, 167, 199}) {
+        for (int n = 0; n < kActs * kActs * kActs; ++n) {
+          if (n % 7 != cut % 7 && cut != 167) continue;  // every order at one total, a part of them at the others
+          play(state(mode, level), static_cast<std::uint8_t>(cut), {n % kActs, n / kActs % kActs, n / kActs / kActs});
+        }
+      }
+    }
+  }
+  for (int round = 0; round < 20000; ++round) {
+    const auto random = [&seed](std::uint32_t below) {
+      seed = seed * 1664525 + 1013904223;
+      return (seed >> 8) % below;
+    };
+    const std::uint32_t mode[2] = {random(3), random(3)}, level[2] = {random(101), random(101)};
+    std::vector<int> acts(25);
+    for (int& act : acts) act = static_cast<int>(random(kActs));
+    play(state(mode, level), static_cast<std::uint8_t>(random(200)), acts);
+  }
+  std::printf("%ld commands and resets in safe mode\n", checked);
+}
+
 // A reset between any two writes of the memory: never more heat than before or after the change.
 void test_a_reset_between_two_writes() {
   using Act = std::function<void(Rig&)>;
@@ -762,22 +875,67 @@ void test_automatic_mode_does_not_learn_from_a_reduction() {
 
 // ---- 9: the latch does not wait
 
-void test_the_latch_comes_as_without_the_reducer() {
-  for (const int hz : {1, 5, 10, 100}) {
-    for (const int others : {11600, 12500, 20000}) {
-      std::uint32_t at[2];
-      for (const bool reducer : {false, true}) {
-        Rig r(at_hz(hz));
-        r.with_reducer = reducer;
-        r.on(1, 100), r.on(2, 40);
-        r.run(3000);
-        r.others = others;
-        at[reducer] = r.until([&] { return r.guard.latched(); }, 10000);
+// With heaters that are reduced already, the mean crosses the level a little later after a load step, so the latch can come later than without the reduction, but
+// always within the time of the mean and 2 s.
+void test_the_latch_comes_within_the_mean_and_2_s() {
+  for (const int hz : {1, 2, 5, 10, 33, 100}) {
+    const int period = 1000 / hz, step = std::max(1, period / 12);
+    int later = 0;
+    std::uint32_t longest = 0;
+    for (const int others : {11520, 11600, 11800, 12500, 20000}) {
+      for (const int two : {0, 40, 100}) {
+        for (int phase = 0; phase < period; phase += step) {
+          std::uint32_t at[2], window = 0;
+          for (const bool reducer : {false, true}) {
+            Rig r(at_hz(hz));
+            r.with_reducer = reducer;
+            r.on(1, 100), r.on(2, two);
+            r.run(2000);
+            r.others = 11300 - 1500 - 15 * two;  // between the warning and the trip level
+            r.run(6000 + static_cast<std::uint32_t>(phase));
+            TEST_ASSERT_EQUAL(reducer, r.reduced());
+            InputGuard::Mean m;
+            r.until([&] { return r.guard.mean(m); }, 10);
+            window = m.window_ms;
+            r.others = others;
+            at[reducer] = r.until([&] { return r.guard.latched(); }, 10000);
+          }
+          later = std::max(later, static_cast<int>(at[1]) - static_cast<int>(at[0]));
+          longest = std::max(longest, at[1]);
+          TEST_ASSERT_LESS_OR_EQUAL_UINT32(window + 2000 + 2, at[1]);
+        }
       }
-      TEST_ASSERT_LESS_THAN_UINT32(3100, at[0]);
-      // Not later by more than the mean needs to fall and rise again: with less heat it crosses the level a little later.
-      TEST_ASSERT_LESS_OR_EQUAL_UINT32(at[0] + 5, at[1]);
     }
+    std::printf("%d Hz: the latch up to %d ms later than without the reduction, longest %u ms\n", hz, later,
+                static_cast<unsigned>(longest));
+  }
+}
+
+// A change of `dew.pwm_hz` starts the mean again. Changes faster than the shortest mean time keep the reduction from
+// acting, and changes faster than that and 2 s the latch.
+void test_changes_of_the_frequency() {
+  struct Pair {
+    int one, two;
+    std::uint32_t mean;  // the shorter one, ms
+  };
+  for (const Pair& p : {Pair{10, 5, 200}, Pair{33, 100, 200}, Pair{1, 2, 500}, Pair{1, 100, 200}}) {
+    const auto acts = [&p](std::uint32_t every, int others, bool latch) {
+      Rig r(at_hz(p.one));
+      r.on(1, 100), r.on(2, 100);
+      r.run(3000);
+      r.others = others;
+      for (std::uint32_t ms = 0; ms < 60000; ms += every) {
+        r.settings.set_value(Key::dew_pwm_hz, r.settings.value(Key::dew_pwm_hz) == p.one ? p.two : p.one);
+        r.run(every);
+        if (latch ? r.guard.latched() : r.reduced()) return true;
+      }
+      return false;
+    };
+    const std::string what = std::to_string(p.one) + "/" + std::to_string(p.two) + " Hz";
+    TEST_ASSERT_FALSE_MESSAGE(acts(p.mean - 10, 12000, false), what.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(acts(p.mean + 30, 12000, false), what.c_str());
+    TEST_ASSERT_FALSE_MESSAGE(acts(p.mean + 1990, 12000, true), what.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(acts(p.mean + 2030, 12000, true), what.c_str());
   }
 }
 
@@ -865,11 +1023,14 @@ int main() {
   RUN_TEST(test_the_wait_after_a_loss_is_no_room);
   RUN_TEST(test_a_reset_keeps_the_level_and_the_reduction);
   RUN_TEST(test_safe_mode_stays_at_the_reduced_level);
+  RUN_TEST(test_safe_mode_with_one_off_at_the_reset);
+  RUN_TEST(test_no_order_of_commands_raises_a_channel_in_safe_mode);
   RUN_TEST(test_a_reset_between_two_writes);
   RUN_TEST(test_commands_and_faults_during_a_reduction);
   RUN_TEST(test_nothing_goes_up_by_itself);
   RUN_TEST(test_automatic_mode_does_not_learn_from_a_reduction);
-  RUN_TEST(test_the_latch_comes_as_without_the_reducer);
+  RUN_TEST(test_the_latch_comes_within_the_mean_and_2_s);
+  RUN_TEST(test_changes_of_the_frequency);
   RUN_TEST(test_the_register_keeps_both);
   RUN_TEST(test_an_update_keeps_the_latch_for_any_firmware);
   return UNITY_END();

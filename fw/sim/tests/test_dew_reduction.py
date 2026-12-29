@@ -181,6 +181,32 @@ def test_safe_mode_stays_at_the_reduced_level(start):
         assert duties(box) == (80, 60) and flags(box) & (REDUCED | SAFE_MODE) == 0
 
 
+def test_safe_mode_with_one_heater_off_at_the_reset(start):
+    """What one heater leaves free does not go to the other one, in every order."""
+    sim = start().hold()
+    with connected(sim) as box:
+        start_reduced(sim, box)
+        box.do(":66,2,0#")
+        sim.wait(1)
+        alone = duties(box)
+        assert 20 < alone[0] < 80 and alone[1] == 0 and flags(box) & REDUCED
+    sim.act("watchdog")
+    with connected(sim) as box:
+        sim.wait(1)
+        assert flags(box) & SAFE_MODE and duties(box) == alone
+        box.do(":66,2,1#")
+        both = duties(box)
+        assert sum(both) == alone[0] and both[1] > 0
+        box.do(":66,1,0#")
+        assert follow(sim, box, (0, both[1]), 2) == (0, both[1])
+        box.do(":66,1,1#")
+        assert duties(box) == both
+        box.do(":66,2,0#")
+        assert follow(sim, box, (both[0], 0), 2) == (both[0], 0)
+        box.do(":66,1,1#")
+        assert duties(box) == alone
+
+
 def test_a_power_on_starts_without_a_reduction(start):
     sim = start().hold()
     with connected(sim) as box:
