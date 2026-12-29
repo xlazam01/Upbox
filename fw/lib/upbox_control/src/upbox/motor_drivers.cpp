@@ -81,11 +81,14 @@ MotorDrivers::Registers MotorDrivers::registers(int index) const {
   if (hold < 0) hold = 0;
   if (hold > run) hold = run;
   const bool on = energized(index) && c.known && !c.back;  // first everything else
-  const bool vref = !on && !(c.known && (c.written.value[kMode] & kGconfVref) == 0);  // once changed, it stays
+  // Without current this bit stays as the driver has it, so that no write lets current in when none is wanted, and as few as
+  // possible when it is. Any other change of GCONF then sets the bit.
+  const std::uint32_t mode = kGconfUart | (stealth(index) ? 0 : kGconfSpread);
+  const bool vref = !on && !(c.gconf_known && c.gconf == mode);
   const std::uint32_t chopper = kChopper | microsteps(c.back ? 256 : settings_.value(keys.usteps)) | (on ? kToff : 0);
   return {{chopper, kSendDelay,
            kHoldDelay << 16 | static_cast<std::uint32_t>(run) << 8 | static_cast<std::uint32_t>(hold), kPowerDown, 0, 0, 0,
-           0, kStealth, kGconfUart | (vref ? kGconfVref : 0) | (stealth(index) ? 0 : kGconfSpread), chopper}};
+           0, kStealth, mode | (vref ? kGconfVref : 0), chopper}};
 }
 
 bool MotorDrivers::outdated(int index) const {
@@ -174,7 +177,7 @@ void MotorDrivers::forget(bool retry) {
     // After a clear they are off since the fault, or a command came since.
     if (!purge_ && !(retry && c.coils == Coils::kMove)) c.coils = Coils::kOff;
     c.known = c.configured = c.checked = c.live = c.maybe_live = c.trouble = c.tuned = c.tuning = false;
-    c.arming = false;
+    c.arming = c.gconf_known = false;
     c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
     if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
@@ -283,6 +286,7 @@ void MotorDrivers::go(std::uint32_t now_ms, Step step) {
     case Step::kCountAfter: return bus_.read(now_ms, driver, tmc::kIfcnt);
     case Step::kClear: return bus_.write(now_ms, driver, tmc::kGstat, c.flags);  // one that came since stays
     case Step::kWrite:
+      if (next_register_ == kMode) c.gconf_known = false;
       return bus_.write(now_ms, driver, kAddress[next_register_], c.writing.value[next_register_]);
     case Step::kGconf: return bus_.read(now_ms, driver, tmc::kGconf);
     case Step::kChopconf: return bus_.read(now_ms, driver, tmc::kChopconf);
@@ -338,7 +342,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
           if (c.checked || c.coils != Coils::kMove) c.coils = Coils::kOff;
         }
         if (c.exposed) ++c.displaced;
-        c.known = c.configured = c.live = c.tuned = c.tuning = false;
+        c.known = c.gconf_known = c.configured = c.live = c.tuned = c.tuning = false;
         c.maybe_live = c.arming;  // the reset can have come before that write
         c.pushed = c.doubted = c.unsure = false;
         c.back = c.place != Place::kNever;
@@ -381,7 +385,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
     case Step::kClear:
     case Step::kWrite:
       ++count_;
-      if (step_ == Step::kWrite && next_register_ == kMode && c.exposed) {
+      if (step_ == Step::kWrite && next_register_ == kMode && c.arming) {
         step_ = Step::kResetAfter;
       } else {
         next_write();
@@ -390,7 +394,7 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
     case Step::kReset:
     case Step::kResetAfter:
       if ((value & tmc::kGstatReset) != 0) {  // everything again. The next look deals with it
-        c.known = false;
+        c.known = c.gconf_known = false;
         step_ = Step::kNone;
         return;
       }
@@ -408,7 +412,9 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
       step_ = Step::kGconf;
       return;
     case Step::kGconf:
-      if (value != c.writing.value[kMode]) return failed(now_ms);
+      c.gconf = value;
+      c.gconf_known = value == c.writing.value[kMode];
+      if (!c.gconf_known) return failed(now_ms);
       step_ = Step::kChopconf;
       return;
     case Step::kChopconf:
@@ -476,6 +482,7 @@ void MotorDrivers::next_write() {
   while (++next_register_ < kRegisters) {
     if (next_register_ == (on ? 0 : kLast)) continue;
     if (c.known && c.writing.value[next_register_] == c.written.value[next_register_]) continue;
+    if (next_register_ == kMode && c.gconf_known && c.writing.value[kMode] == c.gconf) continue;
     if (on && next_register_ == kLast) c.maybe_live = true;
     step_ = next_register_ == kMode && (c.writing.value[kMode] & kGconfVref) == 0 ? Step::kReset : Step::kWrite;
     return;

@@ -124,7 +124,8 @@ class MotorDrivers {
 
   // The order of writing. CHOPCONF, which switches the coils, goes first to switch them off and last to switch them on.
   // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0. After a reset too, and
-  // then TOFF is 3. So the GCONF that ends this is written only to switch the coils on, between two looks for a reset.
+  // then TOFF is 3. So the GCONF that ends this is written only for coils that are to have current, between two looks for a
+  // reset. It is the only write that can let current into a driver that was reset.
   static constexpr int kRegisters = 11;
   static constexpr std::uint8_t kAddress[kRegisters] = {
       tmc::kChopconf, tmc::kSlaveconf, tmc::kIholdIrun, tmc::kTpowerdown, tmc::kTpwmthrs, tmc::kTcoolthrs,
@@ -141,6 +142,8 @@ class MotorDrivers {
     Coils coils = Coils::kOff;
     Registers written = {}, writing = {};
     bool known = false;       // `written` is in the driver
+    bool gconf_known = false;  // GCONF is `gconf`, also after another write failed: writing it again would let current in
+    std::uint32_t gconf = 0;
     bool configured = false;  // it was, since the supply was switched on: a reset is news
     bool clear_flags = false;
     std::uint32_t flags = 0;  // of GSTAT, as this look has read them
