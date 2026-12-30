@@ -341,9 +341,16 @@ public sealed class SafeModeTests : IDisposable
         long time = 0;
         ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 100)); // the waiting ends soon, however busy the PC is
         string usable = question == Status ? Safe : "0";
+        bool isLate = false; // only the thread of the box uses it
         onCommand = command =>
         {
-            if (command == question && how == "late" && isIdentified) fake.Late((question == Status ? Running : "0") + "#", 330);
+            if (how != "late") return;
+            if (command == question && isIdentified) isLate = true;
+            else if (command == ":32#" && isLate) // a box answers in order, so the late answer comes before the identity
+            {
+                isLate = false;
+                fake.Late((question == Status ? Running : "0") + "#");
+            }
         };
         int asked = 0;
         Restarts(safe: true, () =>
