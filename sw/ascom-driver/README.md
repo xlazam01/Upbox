@@ -142,7 +142,7 @@ After a watchdog reset the box runs without its stored settings ([FW-05](../../d
 |---|---|
 | The box is in safe mode | Writing a Power Output fails with the reason, and nothing is sent. `CanWrite` is what the box answers then: by default false for the Host Output and true for Power Output 2 and 3 |
 | The box was identified again, which it needs after each restart | A write is sent only when the box has answered both that it is not in safe mode and that the output is not protected. The write waits up to 3 s for these answers, and so do the description and, for the protection, `CanWrite`. They ask nothing themselves. Commands of other programs can wait behind a write for that time, but not a halt |
-| An answer stays away or cannot be read | Writing the output fails until both answers are there |
+| An answer stays away or cannot be read | Writing the output waits for up to 3 s and then fails, until both answers are there |
 | A write waits when the box restarts | It is not sent before both answers of the restarted box are there, and then only if they allow it |
 | The box has restarted, and the write is the first command that meets it | The box refuses it with `ERR,16`, because it was not identified. It is an error, and is not sent again |
 | Safe mode ends, with `:22#` or a power-on | The stored protection counts again, without a new connection |
