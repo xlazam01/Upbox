@@ -100,7 +100,7 @@ The file never contains the hardware ID, Box Name, serial port, computer name or
 | `in.warn_ma` | 1000–11000 | 11000 | Input warning. Above it the dew heating is reduced until the input draws 0.2 A less than this (FW-14) |
 | `led.on` | 0/1 | 1 | Status LEDs, for a dark site. 0 shows only a fault, safe mode and damaged settings. Counts at once |
 | `mot.n.accel` (1–3) | 1–100000 steps/s² | 2000 | |
-| `mot.n.backlash` | 0–10000 steps | 0 | Play of the drive; 0 when the client compensates itself. Every move ends in the direction of rising positions. A move down goes this far past its target, but not below 0, and comes back (MartinLaza, 2026-12-28, [#348](https://github.com/xlazam01/Upbox/issues/348#issuecomment-8156052176): "Accept all six"). Details: [PROTOCOL](PROTOCOL.md), "Backlash" |
+| `mot.n.backlash` | 0–10000 steps | 0 | Play of the drive; 0 when the client compensates itself. Every move ends in the direction of rising positions. A move down goes this far past its target, but not below 0, and comes back (MartinLaza, 2026-12-28, [#348](https://github.com/xlazam01/Upbox/issues/348#issuecomment-8156052176): "Accept all six"; "but not below 0" is from the plan for #348). Details: [PROTOCOL](PROTOCOL.md), "Backlash" |
 | `mot.n.fitted` | 0/1 | 0 | |
 | `mot.n.hold_ma` | 0–330 | 240 | Standstill current. 0 to 33: coils off at rest (MartinLaza, 2026-12-28, [#346](https://github.com/xlazam01/Upbox/issues/346): "Accept all six") |
 | `mot.n.home` | 0–2 | 0 | 0 no switch, 1 closes at home, 2 opens at home |
