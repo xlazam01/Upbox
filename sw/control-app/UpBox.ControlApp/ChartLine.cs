@@ -17,12 +17,12 @@ public sealed partial class ChartLine(ChartGroup group, int column, int look, st
 
     public int Look { get; } = look;
 
-    /// <summary>In the file: "Power Output 2 (Camera)".</summary>
+    /// <summary>Without what is printed on the box: "Power Output 2 (Camera)".</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
     public partial string Name { get; internal set; } = name;
 
-    /// <summary>In the legend: "O1, Power Output 2 (Camera)".</summary>
+    /// <summary>In the legend and the file: "O1, Power Output 2 (Camera)".</summary>
     public string Title => code is null ? Name : code + ", " + Name;
 
     /// <summary>The user can hide it.</summary>
