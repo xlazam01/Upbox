@@ -97,7 +97,7 @@
           <TextBlock x:Name="UnsavedText" Text="{x:Static local:Texts.SettingsNotSaved}" Classes="warn" IsVisible="{Binding IsUnsaved}" />
         </StackPanel>
         <ComboBox x:Name="ThemeBox" Grid.Column="2" ItemsSource="{Binding AllThemes}" SelectedItem="{Binding Theme}" VerticalAlignment="Center" MinWidth="90"
-                  AutomationProperties.Name="{x:Static local:Texts.Theme}" ToolTip.Tip="{x:Static local:Texts.Theme}" />
+                  AutomationProperties.Name="{x:Static local:Texts.Theme}" ToolTip.Tip="{x:Static local:Texts.Theme}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-4" />
         <Button x:Name="StopButton" Grid.Column="3" Classes="stop" Content="{x:Static local:Texts.StopAll}" Command="{Binding StopAllCommand}" />
       </Grid>
     </Border>
@@ -112,8 +112,9 @@
     </Border>
 
     <DockPanel DockPanel.Dock="Left" Width="168">
+      <!-- Every tooltip of a control to click opens above it: near the bottom of the screen it would open over the mouse and take the click -->
       <CheckBox x:Name="AdvancedBox" DockPanel.Dock="Bottom" Content="{x:Static local:Texts.Advanced}" IsChecked="{Binding IsAdvanced}" Margin="20,8"
-                ToolTip.Tip="{x:Static local:Texts.AdvancedTip}" />
+                ToolTip.Tip="{x:Static local:Texts.AdvancedTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-4" />
       <!-- at the bottom of the list of pages, where nothing moves when it comes and goes -->
       <StackPanel x:Name="ReadoutPanel" DockPanel.Dock="Bottom" Margin="20,8,14,4" Spacing="6" IsVisible="{Binding Settings.IsReading}">
         <TextBlock Text="{Binding Settings.Progress}" TextWrapping="Wrap" FontSize="13" />
