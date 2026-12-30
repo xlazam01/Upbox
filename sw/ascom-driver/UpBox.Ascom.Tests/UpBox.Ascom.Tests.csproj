@@ -28,6 +28,7 @@
     <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\FakeBox.cs" />
     <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\FakeLink.cs" />
     <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\Simulator.cs" />
+    <Compile Include="..\..\protocol\dotnet\UpBox.Protocol.Tests\Waiting.cs" />
     <!-- the rule of the Control App for what it gets through the driver -->
     <Compile Include="..\..\control-app\UpBox.ControlApp\ManualLevel.cs" />
   </ItemGroup>
