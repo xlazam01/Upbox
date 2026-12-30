@@ -11,8 +11,8 @@ namespace UpBox.Ascom;
 /// <summary>
 /// The ASCOM Switch device: one on/off switch per Power Output, switch 0 being Power Output 1, level and automatic mode of
 /// the Dew Channels, and then the readings of <see cref="SwitchReading"/>. The numbers never change, because programs store
-/// them. NINA stores the place in the list of writable switches, so only the protection of an output may make a switch
-/// read-only. What a fault has latched reads off, and is cleared by switching it on or off.
+/// them. NINA stores the place in the list of writable switches, so only the protection of an output and safe mode may make a
+/// switch read-only. What a fault has latched reads off, and is cleared by switching it on or off.
 /// </summary>
 [ComVisible(true)]
 [Guid(Devices.SwitchClsid)]
@@ -43,6 +43,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // How often a change is sent again when the box was identified again just before. A box that never answers one of the
     // polls is identified again after each of them, and the turn must not be kept for ever.
     private const int MaxTries = 3;
+
+    // How long a call waits until the box has told what counts since it was identified again. A question that was lost is
+    // asked again after 1 s, and the answer can take 1 s.
+    private const int LockMs = 3000;
 
     private const string ClearBySwitching = "Remove the cause, then switch it on again, which clears the fault.";
     private const string ClearDew = "Remove the cause, then set its level or automatic mode again, which clears the fault.";
@@ -102,7 +106,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
             : ReadingOf(id).Name(now);
     }
 
-    /// <summary>NINA reads it only when it connects, and shows no unit of its own.</summary>
+    /// <summary>
+    /// NINA reads it only when it connects, and shows no unit of its own. So the text for safe mode has to stay true after
+    /// safe mode has ended.
+    /// </summary>
     public string GetSwitchDescription(short id)
     {
         var (_, now, outputs) = Checked(id);
@@ -117,7 +124,14 @@ public sealed class Switch : DeviceBase, ISwitchV3
         if (state == PowerOutputState.NotAvailable && now.Get(Polls.Status)?.Value?.Faults.HasFlag(BoxStatus.FaultOf(output)) == true)
             fault = "switched off by a fault";
         return "Power Output " + output + (fault == null ? "" : ", " + fault) +
-            (OutputSettings.IsProtected(now, output) ? ", protected: it can only be switched in the Control App" : "");
+            WaitForLock(output) switch
+            {
+                OutputLock.None => "",
+                OutputLock.Protected => ", protected: it can only be switched in the Control App",
+                OutputLock.SafeMode => ", read-only while the box is in safe mode, because the box does not know then which outputs are protected. " +
+                    "Switch it on the page Power of the Control App. After safe mode, disconnect and connect again",
+                _ => ", read-only at the moment, because the box has not told whether it is protected",
+            };
     }
 
     private static string DescribeDew(BoxSnapshot now, short id)
@@ -132,8 +146,29 @@ public sealed class Switch : DeviceBase, ISwitchV3
 
     public bool CanWrite(short id)
     {
-        BoxSnapshot now = Checked(id).Now;
-        return IsDew(id) || IsOutput(id) && !OutputSettings.IsProtected(now, id + 1);
+        Checked(id);
+        return IsDew(id) || IsOutput(id) && WaitForLock(id + 1) == OutputLock.None;
+    }
+
+    private OutputLock WaitForLock(int output) => WaitForLockAsync(Box().Session, output, clock()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Whether the output may be switched. If the box was identified again just now, it waits for the answers of the
+    /// regular polls, and asks nothing itself. NINA keeps what <see cref="CanWrite"/> says at that moment, and counts the
+    /// writable switches by it.
+    /// </summary>
+    /// <param name="began">By <see cref="clock"/>, when the waiting began.</param>
+    /// <exception cref="NotConnectedException">The connection was lost meanwhile.</exception>
+    private async Task<OutputLock> WaitForLockAsync(BoxSession session, int output, long began)
+    {
+        OutputLock now;
+        while ((now = box.Locks.Of(output)) == OutputLock.NotKnown && clock() - began < LockMs)
+        {
+            if (session.Snapshot is { IsConnected: false } lost) throw Lost(lost);
+            await Task.Delay(10).ConfigureAwait(false);
+        }
+
+        return now;
     }
 
     /// <summary>Whether the output has power: false too after a fault or without 12 V. For a reading, see <see cref="SwitchReading.IsOn"/>.</summary>
@@ -283,18 +318,35 @@ public sealed class Switch : DeviceBase, ISwitchV3
     {
         CheckWritable(method, id);
         BoxSession session = Box().Session;
-        return IsOutput(id) ? SwitchAsync(session, id + 1, on)
+        return IsOutput(id) ? SwitchAsync(method, session, id + 1, on)
             : IsLevel(id) ? SetLevelAsync(session, ChannelOf(id), on ? MaxLevel : 0) // ASCOM wants the maximum for "on"
             : on ? StartAutomaticAsync(session, ChannelOf(id)) : EndAutomaticAsync(session, ChannelOf(id));
     }
 
     private void CheckWritable(string method, short id)
     {
-        if (!CanWrite(id))
-            throw new MethodNotImplementedException(method + (IsOutput(id) ? " for the protected Power Output " + (id + 1) : " for switch " + id + ", which is read-only"));
+        Checked(id);
+        if (IsOutput(id))
+        {
+            // What is not known yet is waited for in SwitchAsync, because SetAsync has to return at once.
+            OutputLock now = box.Locks.Of(id + 1);
+            if (now != OutputLock.NotKnown) ThrowIfLocked(method, id + 1, now);
+        }
+        else if (!IsDew(id)) throw new MethodNotImplementedException(method + " for switch " + id + ", which is read-only");
     }
 
-    private async Task SwitchAsync(BoxSession session, int output, bool on)
+    private static void ThrowIfLocked(string method, int output, OutputLock now)
+    {
+        if (now == OutputLock.None) return;
+        if (now == OutputLock.Protected) throw new MethodNotImplementedException(method + " for the protected Power Output " + output);
+        string problem = "Power Output " + output + " was not switched, because " + (now == OutputLock.SafeMode
+            ? "the box is in safe mode and does not know which outputs are protected. Switch it on the page Power of the Control App. The page Status there says how to leave safe mode."
+            : "the box has not told whether it is protected. Try again.");
+        Log.Write(problem);
+        throw now == OutputLock.SafeMode ? new LockedOutputException(method, problem) : new DriverException(problem);
+    }
+
+    private async Task SwitchAsync(string method, BoxSession session, int output, bool on)
     {
         int identification = 0;
 
@@ -303,14 +355,20 @@ public sealed class Switch : DeviceBase, ISwitchV3
         {
             CommandResult sent;
             int tries = 0;
+            bool isOff = false; // done, and only the clear is missing
+            long began = clock();
             do
             {
                 // Read before, or a loss right after the command could be missed. If the box was identified again in between,
                 // the command was not sent. One that a loss has dropped stays an error.
+                // It is also read before the lock: what the box allowed before a restart must not reach it afterwards, when
+                // it may be in safe mode and take the command.
                 identification = session.Identification;
-                sent = await (on ? session.SwitchPowerOutputOnAndClearAsync(output, identification) : session.SwitchPowerOutputOffAndClearAsync(output)).ConfigureAwait(false);
+                ThrowIfLocked(method, output, await WaitForLockAsync(session, output, began).ConfigureAwait(false));
+                if (on) sent = await session.SwitchPowerOutputOnAndClearAsync(output, identification).ConfigureAwait(false);
+                else (isOff, sent) = await SwitchOffAndClearAsync(session, output, identification).ConfigureAwait(false);
             }
-            while (on && sent.Outcome == CommandOutcome.NotSent && !sent.IsConnectionLost && session.Identification != identification && ++tries < MaxTries);
+            while (!isOff && sent.Outcome == CommandOutcome.NotSent && !sent.IsConnectionLost && session.Identification != identification && ++tries < MaxTries);
             return sent;
         }).ConfigureAwait(false);
 
@@ -330,6 +388,21 @@ public sealed class Switch : DeviceBase, ISwitchV3
         }
 
         if (!result.IsDone) throw Errors.Of(result, what + ": " + result.Message);
+    }
+
+    /// <summary>
+    /// As <see cref="PowerOutputCommands.SwitchPowerOutputOffAndClearAsync"/>, but sends only while the box is not
+    /// identified again.
+    /// </summary>
+    /// <returns>Whether the output is off, and the first result that is not done, otherwise the last one.</returns>
+    private static async Task<(bool IsOff, CommandResult Result)> SwitchOffAndClearAsync(BoxSession session, int output, int identification)
+    {
+        CommandResult off = await session.SwitchPowerOutputAsync(output, false, identification).ConfigureAwait(false);
+        if (!off.IsDone) return (false, off);
+        Answer<BoxStatus> status = await session.ReadStatusAsync().ConfigureAwait(false);
+        if (status.Value == null) return (true, status.Result);
+        return (true, status.Value.Faults.HasFlag(BoxStatus.FaultOf(output))
+            ? await session.ExecuteAsync(PowerCommands.Clear(output), null, identification).ConfigureAwait(false) : off);
     }
 
     /// <summary>
@@ -535,10 +608,10 @@ public sealed class Switch : DeviceBase, ISwitchV3
     // ---------------------------------------------------------------- notifications
 
     /// <summary>What the user reads when a fault has switched an output off, also one that is no switch of this device.</summary>
-    internal static string DescribeTrip(BoxSnapshot now, int output, string fault)
+    internal static string DescribeTrip(BoxSnapshot now, OutputLocks locks, int output, string fault)
     {
         string number = "Power Output " + output, name = OutputSettings.Name(now, output);
-        bool isWritable = output <= OutputCount && !OutputSettings.IsProtected(now, output);
+        bool isWritable = output <= OutputCount && locks.Of(output) == OutputLock.None;
         return number + (name == number ? "" : " (" + name + ")") + " was " + fault + ". " + (isWritable ? ClearBySwitching
             : "Remove the cause, then clear the fault and switch it on on the page Power of the Control App.");
     }

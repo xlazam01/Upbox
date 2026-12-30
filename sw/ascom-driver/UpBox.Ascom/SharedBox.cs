@@ -19,6 +19,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     private volatile BoxSession? session;
     private volatile AirHistory air = new(clock);
     private volatile DewLevels dew = new();
+    private volatile OutputLocks locks = new();
     private volatile int users; // connected devices
     private volatile int watchers; // open setup dialogs
 
@@ -44,6 +45,9 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
 
     /// <summary>The manual levels of the Dew Channels of the box that is or was connected last.</summary>
     public DewLevels Dew => dew;
+
+    /// <summary>Which Power Outputs of the box that is or was connected last may be switched.</summary>
+    public OutputLocks Locks => locks;
 
     /// <summary>Held while the commands of one program must not mix with those of another.</summary>
     public Turn Turn { get; } = new();
@@ -105,7 +109,9 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
             opened.Exchanged += Traffic.Add;
             opened.Exchanged += (air = new(clock)).Add; // the session can be for another box
             opened.Exchanged += (dew = new()).Add;
+            opened.Exchanged += (locks = new()).Add; // before the next one, which asks it
             opened.Exchanged += new FaultWatch((output, fault) => Tell(made, output, fault)).Add;
+            opened.Add(Polls.Status); // the locks need it
             foreach (Poll poll in OutputSettings.Polls.Concat(DewSettings.Polls).Concat(SwitchReading.Queries)) opened.Add(poll);
             session = opened;
         }
@@ -118,7 +124,7 @@ internal sealed class SharedBox(Func<string, BoxSession> open, IChosenBox chosen
     private void Tell(BoxSession used, int output, string fault)
     {
         if (!IsUsed) return; // only the setup dialog is open, which shows the faults
-        string text = Switch.DescribeTrip(used.Snapshot, output, fault);
+        string text = Switch.DescribeTrip(used.Snapshot, locks, output, fault);
         Log.Write("Fault: " + text);
         notifier?.Show("UpBox", text);
     }
