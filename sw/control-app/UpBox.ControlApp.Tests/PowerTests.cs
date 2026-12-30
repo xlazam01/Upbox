@@ -70,12 +70,7 @@ public class PowerTests
         Button button = ButtonOf(rig, output, text);
         Assert.True(button.IsEffectivelyEnabled, text + " is disabled");
         button.BringIntoView();
-        for (int n = 0; n < 50 && !IsHit(rig, button); n++) // the mouse finds what was drawn last
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-
+        DrawUntil(() => IsHit(rig, button));
         Assert.True(IsHit(rig, button), text + " is behind something");
         int clicks = 0;
         void Count(object? s, RoutedEventArgs e) => clicks++;
@@ -83,6 +78,16 @@ public class PowerTests
         rig.Click(button);
         button.Click -= Count;
         Assert.True(clicks == 1, text + " did not get the click");
+    }
+
+    /// <summary>The mouse finds what was drawn last.</summary>
+    private static void DrawUntil(Func<bool> condition)
+    {
+        for (int n = 0; n < 50 && !condition(); n++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
     }
 
     /// <summary>Whether the command was not possible at some moment of the action: the answer can be there before the action ends.</summary>
@@ -362,7 +367,8 @@ public class PowerTests
             PowerOutputViewModel camera = page.Outputs[1];
             await Rig.Until(() => camera.Name == "Camera" && rig.Link.Settings.Refusal("in.trip_ma") != null, "the settings");
             Button button = ButtonOf(rig, camera, PowerTexts.Off);
-            Assert.True(IsHit(rig, button));
+            DrawUntil(() => IsHit(rig, button));
+            Assert.True(IsHit(rig, button), "Off is behind something");
             Point Middle() => button.TranslatePoint(new(button.Bounds.Width / 2, button.Bounds.Height / 2), rig.Window)!.Value;
             Point pressed = Middle();
             rig.Window.MouseDown(pressed, MouseButton.Left);
@@ -372,6 +378,8 @@ public class PowerTests
             await Rig.Until(() => page.Limits != "", "the limits");
             rig.Window.UpdateLayout();
             Assert.True(Middle().Y - pressed.Y > button.Bounds.Height / 2, "the mouse is still over the button");
+            DrawUntil(() => IsHit(rig, button)); // at its new place
+            Assert.True(IsHit(rig, button), "Off was not drawn at its new place");
             Point end = isLetGoElsewhere ? pressed + new Vector(0, -60) : pressed;
             rig.Window.MouseMove(end);
             rig.Window.MouseUp(end, MouseButton.Left);
