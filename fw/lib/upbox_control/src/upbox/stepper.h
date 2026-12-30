@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include "upbox/frame.h"
-#include "upbox/motion.h"
 #include "upbox/motor_drivers.h"
 #include "upbox/settings.h"
 #include "upbox/step_ramp.h"
@@ -45,7 +44,7 @@ class StepPort {
   friend class Stepper;
 };
 
-class Stepper final : public Motion, public StepStop {
+class Stepper final : public StepStop {
  public:
   static constexpr int kCount = MotorDrivers::kCount;
   static constexpr std::int32_t kFarthest = 1000000000;  // so no sum of two positions passes 32 bits
@@ -56,13 +55,15 @@ class Stepper final : public Motion, public StepStop {
   struct Reading {
     State state;
     std::int32_t position, target;  // `target` is that of the last move
-    bool trusted;                   // can still go for up to 0.3 s after a move, longer while settings are saved
+    bool trusted;                   // can go later than its cause: PROTOCOL, "Driver reset at rest" and "Details of moves"
     End end;                        // of the last move
   };
 
   Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings)
       : port_(port), drivers_(drivers), settings_(settings) {}
 
+  // What start() answers for channel 1 or 2, whatever the target: first what waiting does not cure.
+  protocol::Error check(int channel) const;
   // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current. Refused while
   // any motor moves. The position need not be trusted. To where it stands already: no move, and the coils stay as they are.
   protocol::Error start(int channel, std::int32_t target);
@@ -72,10 +73,10 @@ class Stepper final : public Motion, public StepStop {
   protocol::Error set_position(int channel, std::int32_t position);  // trusted from now on
 
   Reading read(int channel) const;
-  bool moving() const override { return phase_ != Phase::kNone; }
-  bool moving(int channel) const override { return moving() && channel == channel_; }
-  void distrust_position(int channel) override;
-  bool take_timeout() override;
+  bool moving() const { return phase_ != Phase::kNone; }
+  bool moving(int channel) const { return moving() && channel == channel_; }
+  void distrust_position(int channel);  // 1 to 3
+  bool take_timeout();  // true once after a move that could not start in time
 
   // The interrupt of the port.
   void on_timer();

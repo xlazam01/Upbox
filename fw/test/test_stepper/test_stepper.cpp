@@ -61,6 +61,7 @@ struct Rig {
   Order order = Order::kSteps;
   MotorDrivers drivers;
   Stepper stepper{timer, drivers, settings};
+  std::uint16_t volts = 9600;
   bool powered = true, seen = true, notch = false, saving = false, due = false;
   std::uint32_t now = 0xFFFFF000;  // the clock wraps in every test
 
@@ -83,7 +84,7 @@ struct Rig {
     if (due && !saving) {
       due = false;
       seen = powered;
-      input.sample.bus = powered ? 9600 : 0;
+      input.sample.bus = powered ? volts : 0;
       input.sample.at_ms = now;
     }
     motors.step(powered);
@@ -1111,7 +1112,7 @@ void begin(Rig& r, Work work) {
 
 // A reset of the driver before each single transfer, and a second one a few transfers later: it is never overlooked.
 void test_a_reset_before_each_transfer() {
-  int runs = 0, wrong = 0, second_wrong = 0;
+  int runs = 0, wrong = 0, second_wrong = 0, distrusted = 0;
   for (const Work work : kWorks) {
     int bad = 0;
     for (const std::int32_t hold : {0, 240}) {
@@ -1132,7 +1133,9 @@ void test_a_reset_before_each_transfer() {
           r.run(1500);
           const bool moved = work == Work::kStart || work == Work::kEnd;
           const bool trusted = r.trusted();
-          bool right = moved || trusted;
+          // A new mode is written while the coils have current, so a reset close to that write costs the trust.
+          bool right = moved || trusted || (work == Work::kSettings && hold != 0);
+          if (!right || (!moved && !trusted)) ++distrusted;
           if (trusted) {
             r.go(r.position() + 1);
             r.finish();
@@ -1149,6 +1152,398 @@ void test_a_reset_before_each_transfer() {
   std::printf("%d runs with a reset before a transfer: %d wrong with one reset, %d with two\n", runs, wrong, second_wrong);
   TEST_ASSERT_EQUAL_INT(0, wrong);
   TEST_ASSERT_EQUAL_INT(0, second_wrong);
+  std::printf("%d not trusted after a new mode\n", distrusted);
+  TEST_ASSERT_TRUE(distrusted > 0 && distrusted <= 9 * 2);  // 9 times one or two resets, 2 transfers
+}
+
+// The rule of FW-34, looked at after every millisecond and before every transfer: a motor at rest has current only while the
+// counter of its driver is at the place of the motor. Where that fails, the box has to notice and drop the trust.
+struct Watch {
+  Rig& r;
+  int wrong[2] = {};     // times that current came on at a wrong place
+  int longest = 0;       // ms from there until the position was not trusted
+  int since[2] = {-1, -1};
+  std::int64_t edges[2] = {-1, -1};  // when it last stood. A move that has not sent a step yet still rests
+  bool astray(int channel) const {
+    const std::uint32_t place = static_cast<std::uint32_t>(r.position(channel)) * 16 & 1023;  // both began at 0, 16 microsteps
+    if (r.stepper.moving(channel) && r.timer.edges[channel - 1] != edges[channel - 1]) return false;
+    return r.motors.coil_ma(channel) > 0 && r.motors.driver[channel - 1].position != place;
+  }
+  void look() {
+    for (const int c : {1, 2}) {
+      if (!r.stepper.moving(c) || edges[c - 1] < 0) edges[c - 1] = r.timer.edges[c - 1];
+      if (since[c - 1] < 0 && r.trusted(c) && astray(c)) since[c - 1] = 0, ++wrong[c - 1];
+    }
+  }
+  void run(std::uint32_t ms) {
+    for (; ms > 0; --ms) {
+      r.step();
+      look();
+      for (const int c : {1, 2}) {
+        int& t = since[c - 1];
+        if (t >= 0 && !r.trusted(c)) longest = std::max(longest, t), t = -1;
+        if (t >= 0) ++t;
+      }
+    }
+  }
+  bool overlooked() const { return since[0] >= 0 || since[1] >= 0; }
+};
+
+enum class Mishap { kReset, kDeaf, kLate, kBroken, kLoss1, kLoss20, kHot, kSupply };
+constexpr Mishap kMishaps[] = {Mishap::kReset, Mishap::kDeaf,   Mishap::kLate, Mishap::kBroken,
+                               Mishap::kLoss1, Mishap::kLoss20, Mishap::kHot,  Mishap::kSupply};
+
+// What happens to driver 1 before the transfer `at`, and again or something else `later` transfers after it. The other motor
+// holds, so ENN is low. A trouble lasts for `length` transfers. The coils of motor 1 get current only from a command, so the
+// first works give no current to a driver that is not set back, whatever happens; the last three switch it on.
+void test_two_events_while_the_other_motor_holds() {
+  enum { kRest, kOff, kTurnOn, kMoveOn, kMode };
+  int runs = 0, wrong[5] = {}, longest = 0;
+  for (const int work : {kRest, kOff, kTurnOn, kMoveOn, kMode}) {
+    for (const Mishap first : {Mishap::kReset, Mishap::kDeaf, Mishap::kLate}) {
+      for (const Mishap second : kMishaps) {
+        for (const int later : {0, 1, 2, 3, 5, 8, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 30, 40}) {
+          for (const int length : {1, 4, 11}) {
+            if (length != 1 && first == Mishap::kReset && (second == Mishap::kReset || second >= Mishap::kLoss1)) continue;
+            if (later == 0 && second != Mishap::kReset) continue;  // one event once
+#ifdef UPBOX_FULL_SWEEP
+            const int every = 1;
+#else  // two resets at each pair of transfers, of the others a part
+            const int every = first == Mishap::kReset && second == Mishap::kReset ? 1 : 17;
+#endif
+            for (int at = every == 1 ? 0 : runs % every; at < 34; at += every) {
+              Rig r;
+              rest_at(r, 20, 240, 2);
+              rest_at(r, 45, work == kOff ? 0 : 240, 1);
+              Watch w{r};
+              r.motors.driver[0].reset();
+              if (work >= kTurnOn) w.run(400);  // set back, without current
+              if (work == kTurnOn) r.drivers.drive(1, Coils::kRest);
+              if (work == kMoveOn) r.go(46);
+              if (work == kMode) {
+                r.drivers.drive(1, Coils::kRest);
+                w.run(600);
+                r.settings.set_value(Key::mot_1_mode, 1);
+              }
+              int sent = 0, until = -1, dark = 0;
+              const auto happen = [&](Mishap m) {
+                sim::Tmc2209& d = r.motors.driver[0];
+                until = sent + length;
+                if (m == Mishap::kReset) d.reset();
+                if (m == Mishap::kDeaf) d.trouble = Trouble::kDeaf;
+                if (m == Mishap::kLate) d.trouble = Trouble::kAbsent;
+                if (m == Mishap::kBroken) d.trouble = Trouble::kBroken;
+                if (m == Mishap::kLoss1) dark = 1;
+                if (m == Mishap::kLoss20) dark = 20;
+                if (m == Mishap::kHot) d.hot = 150;
+                if (m == Mishap::kSupply) r.motors.signal_reads = 2;
+              };
+              r.motors.before_send = [&] {
+                if (sent == until) repair(r);
+                if (sent == at) happen(first);
+                if (sent == at + later && later != 0) happen(second);
+                w.look();
+                ++sent;
+              };
+              for (int ms = 0; ms < 700; ++ms) {
+                if (dark > 0) r.power(false), --dark;
+                else if (!r.powered) r.power(true);
+                w.run(1);
+              }
+              r.motors.before_send = nullptr;
+              repair(r);
+              r.power(true);
+              w.run(1500);
+              TEST_ASSERT_FALSE(w.overlooked());
+              TEST_ASSERT_EQUAL_INT(0, w.wrong[1]);
+              wrong[work] += w.wrong[0];
+              longest = std::max(longest, w.longest);
+              expect_clean(r);
+              TEST_ASSERT_TRUE(r.trusted(2));
+              ++runs;
+            }
+          }
+        }
+      }
+    }
+  }
+  std::printf("%d runs. Current at a wrong place: %d at rest, %d with hold_ma 0, %d switching on, %d in a move, %d with a new mode;"
+              " not trusted %d ms later at most\n", runs, wrong[kRest], wrong[kOff], wrong[kTurnOn], wrong[kMoveOn], wrong[kMode], longest);
+  TEST_ASSERT_EQUAL_INT(0, wrong[kRest] + wrong[kOff]);
+}
+
+// The table of #530: everything that makes the box write to a driver whose motor has moved, with a reset of that driver before
+// each transfer. The write of GCONF that ends the current reference at ground is the only one that lets current into a driver
+// that was reset. The first works need it while ENN is low; the others do not, and then nothing may happen.
+enum class Write {
+  kMove, kHold, kAfterLoss, kAfterFault, kAfterFitted, kAfterMode,         // the coils come on, the other motor holds
+  kMode, kModeBack, kRunDown, kRunUp,                                      // GCONF changes while this motor holds
+  kOffMode, kOffRunDown, kOffRunUp, kRest, kTune, kOther, kResetThenMove,  // no such write: a reset found ends the move
+  kAlone, kAloneHold,                                                      // the coils come on, the other motor is off
+  kAloneMode                                                               // as kMode, and the other motor is off
+};
+constexpr int kWrites = static_cast<int>(Write::kAloneMode) + 1;
+constexpr const char* kWriteNames[kWrites] = {
+    "move", "hold_ma up", "move after a loss of 12 V", "move after a fault", "move after fitted",
+    "move after a new mode", "mode 1", "mode 0", "run_ma 299", "run_ma 300", "coils off, mode", "coils off, run_ma 299",
+    "coils off, run_ma 300", "at rest", "12 V up by 7 %", "the other motor moves", "a reset, then a move",
+    "alone, move", "alone, hold_ma up", "alone, mode 1"};
+constexpr bool lets_current_in(Write w) { return w <= Write::kRunUp || w == Write::kAloneMode; }
+
+constexpr Key kMode[] = {Key::mot_1_mode, Key::mot_2_mode}, kRun[] = {Key::mot_1_run_ma, Key::mot_2_run_ma},
+              kFitted[] = {Key::mot_1_fitted, Key::mot_2_fitted};
+
+void prepare(Rig& r, Write what, int c) {
+  const bool alone = what >= Write::kAlone;
+  if (!alone) rest_at(r, 20, 240, 3 - c);
+  if (what == Write::kModeBack) r.settings.set_value(kMode[c - 1], 1);
+  if (what == Write::kRunUp || what == Write::kOffRunUp) r.settings.set_value(kRun[c - 1], 299);
+  const bool holds = (what >= Write::kMode && what <= Write::kRunUp) || what == Write::kRest || what == Write::kTune ||
+                     what == Write::kOther || what == Write::kAloneMode;
+  rest_at(r, 45, holds ? 240 : 0, c);
+  sim::Tmc2209& d = r.motors.driver[c - 1];
+  // GCONF is as after a reset only if the driver was reset, so all that come on do that first.
+  if (what <= Write::kHold || (alone && !holds)) d.reset(), r.run(400);
+  if (what == Write::kHold || what == Write::kAloneHold) r.drivers.drive(c, Coils::kRest), r.run(400);
+  if (what == Write::kAfterLoss) lose_power(r, 300), r.run(900), r.drivers.drive(3 - c, Coils::kRest), r.run(400);
+  if (what == Write::kAfterFault) {
+    d.hot = 150;
+    r.run(600);
+    TEST_ASSERT_TRUE(r.drivers.faulty(c));
+    d.hot = 0, d.reset();
+    r.drivers.clear();
+    r.run(400);
+  }
+  if (what == Write::kAfterFitted) {
+    r.settings.set_value(kFitted[c - 1], 0);
+    r.run(300);
+    d.reset();
+    r.settings.set_value(kFitted[c - 1], 1);
+    r.run(300);
+  }
+  if (what == Write::kAfterMode) r.settings.set_value(kMode[c - 1], 1), r.run(300);
+  TEST_ASSERT_TRUE(r.trusted(c) && (alone || (r.trusted(3 - c) && r.motors.coil_ma(3 - c) > 0)));
+  TEST_ASSERT_EQUAL(holds, r.motors.coil_ma(c) > 0);
+}
+
+void begin(Rig& r, Write what, int c) {
+  switch (what) {
+    case Write::kHold:
+    case Write::kAloneHold: r.settings.set_value(kHold[c - 1], 240); return;
+    case Write::kMode:
+    case Write::kAloneMode:
+    case Write::kOffMode: r.settings.set_value(kMode[c - 1], 1); return;
+    case Write::kModeBack: r.settings.set_value(kMode[c - 1], 0); return;
+    case Write::kRunDown:
+    case Write::kOffRunDown: r.settings.set_value(kRun[c - 1], 299); return;
+    case Write::kRunUp:
+    case Write::kOffRunUp: r.settings.set_value(kRun[c - 1], 300); return;
+    case Write::kRest: return;
+    case Write::kTune: r.volts = 10272; return;
+    case Write::kOther: r.go(30, 3 - c); return;
+    case Write::kResetThenMove: r.motors.driver[c - 1].reset(), r.go(46, c); return;
+    default: r.go(46, c);
+  }
+}
+
+// `length` transfers without an answer, without effect or with late answers, and one or two resets in, before or after that.
+struct Pattern {
+  Trouble trouble;
+  int length, late, first, second;  // the first reset so many transfers after the trouble begins, the second after the first
+};
+constexpr int kLater[] = {0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 20, 22, 25, 30};
+
+void test_a_reset_at_every_write_that_lets_current_in() {
+  Pattern patterns[300];
+  int count = 0;
+  for (const int late : {0, 1, 2, 3}) {
+    for (const int second : kLater) patterns[count++] = {Trouble::kNone, 0, late, 0, second};
+  }
+  for (const Trouble trouble : {Trouble::kDeaf, Trouble::kAbsent, Trouble::kBroken}) {
+    for (const int length : {1, 3}) {
+      for (const int first : {0, 1, 2, 4, 8, 14, 18, 20}) {
+        for (const int second : {0, 2}) {
+          if (length != 1 || second != 0) patterns[count++] = {trouble, length, 0, first, second};
+        }
+      }
+    }
+    // After a failure the box writes everything again, and the coils come on in a second look: 40 transfers.
+    for (int first = 0; first < 45; ++first) patterns[count++] = {trouble, 1, 0, first, 0};
+  }
+#ifdef UPBOX_FULL_SWEEP
+  constexpr int kEvery = 1;
+#else
+  constexpr int kEvery = 23;
+#endif
+  int runs = 0;
+#ifndef UPBOX_ROWS  // the full sweep in parts
+#define UPBOX_ROWS 0, kWrites
+#endif
+  constexpr int kRows[] = {UPBOX_ROWS};
+  for (int w = kRows[0]; w < kRows[1]; ++w) {
+    const auto what = static_cast<Write>(w);
+    int here = 0, wrong = 0, longest = 0;
+    std::int64_t jump = 0;
+    for (const int c : {1, 2}) {
+      for (int p = 0; p < count; ++p) {
+        const Pattern& pattern = patterns[p];
+        // Always complete: one reset, and a reset after a single lost answer while the box writes for a new voltage.
+        const bool lost = what == Write::kTune && pattern.trouble == Trouble::kAbsent && pattern.length == 1 && pattern.second == 0;
+        const int every = p == 0 || lost ? 1 : kEvery;
+        for (int at = every == 1 ? 0 : runs % every;; at += every) {
+          Rig r;
+          prepare(r, what, c);
+          Watch watch{r};
+          sim::Tmc2209& d = r.motors.driver[c - 1];
+          int sent = 0, reset = -100, last = -1;
+          std::int64_t stood = 0;
+          r.motors.late = pattern.late;
+          r.motors.before_send = [&] {
+            watch.look();
+            if (sent == at) d.trouble = pattern.trouble;
+            if (sent == at + pattern.length) d.trouble = Trouble::kNone;
+            const int first = at + pattern.first;
+            if (sent == first || (pattern.second != 0 && sent == first + pattern.second)) d.reset(), reset = sent;
+            ++sent;
+          };
+          begin(r, what, c);
+          for (int ms = 0; ms < 900; ++ms) {
+            const int before = watch.wrong[c - 1];
+            const std::int64_t shaft = d.shaft;
+            watch.run(1);
+            if (last >= 0 && ms <= last + 5) jump = std::max(jump, std::abs(d.shaft - stood));  // it follows in the next ms
+            if (watch.wrong[c - 1] == before) continue;
+            // Only the reset right before that one write: the transfer before it still found none.
+            TEST_ASSERT_EQUAL_INT(1, sent - reset);
+            last = ms;
+            stood = shaft;
+          }
+          r.motors.before_send = nullptr;
+          repair(r);
+          r.motors.late = 0;
+          if (sent <= at) break;
+          r.finish();
+          watch.run(1500);
+          TEST_ASSERT_FALSE(watch.overlooked());
+          TEST_ASSERT_EQUAL_INT(0, watch.wrong[2 - c]);
+          TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+          wrong += watch.wrong[c - 1];
+          longest = std::max(longest, watch.longest);
+          for (const int m : {c, 3 - c}) {  // no motor hangs, and a position that is trusted is right
+            if (what >= Write::kAlone && m != c) continue;
+            r.drivers.clear();
+            r.run(400);
+            const bool trusted = r.trusted(m);
+            r.go(r.position(m) + 1, m);
+            r.finish();
+            TEST_ASSERT_EQUAL(static_cast<int>(End::kDone), static_cast<int>(r.end(m)));
+            if (trusted) TEST_ASSERT_TRUE(in_place(r, m));
+          }
+          ++here, ++runs;
+        }
+      }
+    }
+    std::printf("%-26s %6d runs, current at a wrong place %5d times, jump up to %3d/256, not trusted %d ms later at most\n",
+                kWriteNames[w], here, wrong, static_cast<int>(jump), longest);
+    TEST_ASSERT_EQUAL(lets_current_in(what), wrong > 0);
+    TEST_ASSERT_TRUE(jump <= 512);
+  }
+}
+
+// IFCNT counts to 255 and begins at 0 again, also at a reset. With the other motor off, a reset right after the write that
+// lets current in is found even if the two agree.
+void test_a_reset_that_the_write_counter_hides() {
+  int runs = 0;
+  for (const int c : {1, 2}) {
+    for (std::uint32_t begin_at = 0; begin_at < 256; ++begin_at) {
+      for (const int at : {0, 1, 2, 3, 4, 5, 6, 7}) {
+        Rig r;
+        rest_at(r, 45, 0, c);
+        sim::Tmc2209& d = r.motors.driver[c - 1];
+        d.reset();
+        r.run(400);
+        d.reg[0x02] = begin_at;
+        Watch watch{r};
+        int sent = 0;
+        r.motors.before_send = [&] { if (sent++ == at) d.reset(); };
+        r.go(46, c);
+        watch.run(400);
+        r.motors.before_send = nullptr;
+        TEST_ASSERT_EQUAL_INT(0, watch.wrong[c - 1]);
+        r.finish();
+        r.run(400);
+        const bool trusted = r.trusted(c);
+        r.go(r.position(c) + 1, c);
+        r.finish();
+        TEST_ASSERT_TRUE(!trusted || in_place(r, c));
+        ++runs;
+      }
+    }
+  }
+  std::printf("%d runs with every value of IFCNT\n", runs);
+}
+
+// One to four events in any order and at any time, on either driver, with commands between them.
+void test_random_events_while_both_motors_hold() {
+#ifdef UPBOX_FULL_SWEEP
+  constexpr int kRuns = 150000;
+#else
+  constexpr int kRuns = 4000;
+#endif
+  Random pick{530};
+  int wrong = 0, longest = 0, trusted = 0, distrusted = 0;
+  for (int run = 0; run < kRuns; ++run) {
+    Rig r;
+    r.order = kOrders[pick(4)];
+    rest_at(r, static_cast<std::int32_t>(pick(65)), pick(4) == 0 ? 0 : 240, 1);
+    rest_at(r, static_cast<std::int32_t>(pick(65)), pick(4) == 0 ? 0 : 240, 2);
+    Watch w{r};
+    std::uint32_t back = 0, heal = 0;
+    const auto wait = [&](std::uint32_t ms) {
+      for (; ms > 0; --ms) {
+        if (back != 0 && --back == 0) r.power(true);
+        if (heal != 0 && --heal == 0) repair(r), r.drivers.clear();
+        w.run(1);
+      }
+    };
+    for (int i = 1 + static_cast<int>(pick(4)); i > 0; --i) {
+      const int c = 1 + static_cast<int>(pick(2));
+      sim::Tmc2209& d = r.motors.driver[c - 1];
+      switch (pick(9)) {
+        case 0:
+        case 1:
+        case 2: d.reset(); break;
+        case 3: r.power(false), back = 1 + pick(pick(2) == 0 ? 5 : 200); break;
+        case 4: d.trouble = pick(2) == 0 ? Trouble::kDeaf : Trouble::kAbsent, heal = 1 + pick(120); break;
+        case 5: cause(r, kFaults[pick(4)], c), heal = 1 + pick(600); break;
+        case 6: r.stepper.start(c, r.position(c) + static_cast<std::int32_t>(pick(40)) - 20); break;
+        case 7:
+          if (pick(2) == 0) {
+            r.settings.set_value(kMode[c - 1], static_cast<std::int32_t>(pick(2)));
+          } else {
+            r.settings.set_value(kRun[c - 1], pick(2) == 0 ? 299 : 300);
+          }
+          break;
+        default: r.stepper.halt(c);
+      }
+      wait(1 + pick(pick(2) == 0 ? 60 : 400));
+    }
+    wait(1500);
+    repair(r);
+    r.drivers.clear();
+    w.run(1500);
+    TEST_ASSERT_FALSE(w.overlooked());
+    wrong += w.wrong[0] + w.wrong[1];
+    longest = std::max(longest, w.longest);
+    expect_clean(r);
+    for (const int c : {1, 2}) {
+      ++(r.trusted(c) ? trusted : distrusted);
+      if (r.trusted(c)) expect_next_move(r, c);
+    }
+  }
+  std::printf("%d random runs: %d positions trusted and right, %d not trusted. Current at a wrong place: %d times, not trusted %d ms "
+              "later at most\n", kRuns, trusted, distrusted, wrong, longest);
+  TEST_ASSERT_TRUE(trusted > kRuns && distrusted > 0);
 }
 
 // The other motor holds, so ENN is low, and only TOFF keeps the coils off.
@@ -1519,7 +1914,9 @@ void test_random_sequences() {
       r.run(pick(10) == 0 ? 600 : pick(60));
     }
     r.saving = false;
-    r.finish();
+    // The longest move here takes 6.6 s. But the numbers drawn depend on the timing of the drivers, so a small change there
+    // draws other moves: one took 187 s. The slowest that can be drawn is 1000 steps at 1 step/s.
+    r.finish(1100000);
     r.run(1500);
     expect_clean(r);
     for (const int c : {1, 2}) {
@@ -1568,6 +1965,10 @@ int main() {
   RUN_TEST(test_whatever_happens_at_rest);
   RUN_TEST(test_a_second_event_while_setting_back);
   RUN_TEST(test_a_reset_before_each_transfer);
+  RUN_TEST(test_two_events_while_the_other_motor_holds);
+  RUN_TEST(test_a_reset_at_every_write_that_lets_current_in);
+  RUN_TEST(test_a_reset_that_the_write_counter_hides);
+  RUN_TEST(test_random_events_while_both_motors_hold);
   RUN_TEST(test_setting_back_while_the_other_motor_holds_or_moves);
   RUN_TEST(test_a_move_while_setting_back);
   RUN_TEST(test_error_2_while_setting_back);

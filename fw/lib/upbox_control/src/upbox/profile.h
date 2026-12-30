@@ -18,7 +18,10 @@ bool profile_modified(const Settings& settings);
 // The first Rig Profile setting that contradicts another one, or kCount.
 Key profile_conflict(const Settings& settings);
 
-// The role, scaling, direction, travel or home settings of a Stepper Channel differ (FW-54).
+// The Stepper Channel whose position is not trusted after a change of this setting, or 0: role, scaling, direction, travel,
+// home settings and `fitted` (FW-54).
+int axis_of(Key key);
+// One of these differs.
 bool axis_changed(const Settings& a, const Settings& b, int channel);
 
 }  // namespace upbox

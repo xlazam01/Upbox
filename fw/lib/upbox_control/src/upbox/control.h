@@ -20,6 +20,7 @@
 #include "upbox/mcu.h"
 #include "upbox/motion.h"
 #include "upbox/motor_drivers.h"
+#include "upbox/motor_moves.h"
 #include "upbox/power_outputs.h"
 #include "upbox/session.h"
 #include "upbox/settings.h"
@@ -58,12 +59,13 @@ class Control {
         panel_(panel_supply, servo, light_, settings_, input),
         motors_(motor_supply, motors, settings_, input, stepper_),
         stepper_(steps, motors_, settings_),
+        moves_(stepper_, motors_, settings_),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
         guard_(input_switch, input, input_, settings_, eeprom),
         reducer_(dew_, guard_, settings_),
         leds_(leds, settings_),
-        session_(settings_, store_, outputs_, dew_, light_, panel_, motors_, fan_, input_, guard_, ambient, probes, inside_air, mcu, stepper_,
+        session_(settings_, store_, outputs_, dew_, light_, panel_, motors_, fan_, input_, guard_, ambient, probes, inside_air, mcu, moves_,
                  board) {
 #ifdef UPBOX_COIL
     session_.stepper = &stepper_;
@@ -148,6 +150,7 @@ class Control {
   FlatPanel panel_;
   MotorDrivers motors_;
   Stepper stepper_;
+  MotorMoves moves_;
   FanOutput fan_;
   InputMeter input_;
   InputGuard guard_;

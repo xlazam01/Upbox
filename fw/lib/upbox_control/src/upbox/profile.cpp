@@ -37,18 +37,32 @@ Key profile_conflict(const Settings& settings) {
   return Key::kCount;
 }
 
-bool axis_changed(const Settings& a, const Settings& b, int channel) {
-  constexpr Key kNone = Key::kCount;
-  constexpr Key kAxis[3][10] = {
-      {Key::mot_1_usteps, Key::mot_1_step_size, Key::mot_1_reverse, Key::mot_1_max, Key::mot_1_home,
-       Key::mot_1_home_dir, Key::mot_1_home_pos, kNone, kNone, kNone},
-      {Key::mot_2_usteps, Key::mot_2_step_size, Key::mot_2_reverse, Key::mot_2_max, Key::mot_2_home,
-       Key::mot_2_home_dir, Key::mot_2_home_pos, Key::mot_2_cdeg_per_rev, Key::mot_2_steps_per_rev, Key::mot_2_role},
-      {Key::mot_3_usteps, Key::mot_3_step_size, Key::mot_3_reverse, Key::mot_3_max, Key::mot_3_home,
-       Key::mot_3_home_dir, Key::mot_3_home_pos, Key::mot_3_cdeg_per_rev, Key::mot_3_steps_per_rev, kNone},
+int axis_of(Key key) {
+  constexpr Key kAxis[][3] = {
+      {Key::mot_1_usteps, Key::mot_2_usteps, Key::mot_3_usteps},
+      {Key::mot_1_step_size, Key::mot_2_step_size, Key::mot_3_step_size},
+      {Key::mot_1_reverse, Key::mot_2_reverse, Key::mot_3_reverse},
+      {Key::mot_1_max, Key::mot_2_max, Key::mot_3_max},
+      {Key::mot_1_home, Key::mot_2_home, Key::mot_3_home},
+      {Key::mot_1_home_dir, Key::mot_2_home_dir, Key::mot_3_home_dir},
+      {Key::mot_1_home_pos, Key::mot_2_home_pos, Key::mot_3_home_pos},
+      {Key::mot_1_fitted, Key::mot_2_fitted, Key::mot_3_fitted},
+      {Key::kCount, Key::mot_2_cdeg_per_rev, Key::mot_3_cdeg_per_rev},
+      {Key::kCount, Key::mot_2_steps_per_rev, Key::mot_3_steps_per_rev},
+      {Key::kCount, Key::mot_2_role, Key::kCount},
   };
-  for (Key key : kAxis[channel - 1]) {
-    if (key != kNone && a.value(key) != b.value(key)) return true;
+  for (const auto& same : kAxis) {
+    for (int i = 0; i < 3; ++i) {
+      if (key == same[i]) return i + 1;
+    }
+  }
+  return 0;
+}
+
+bool axis_changed(const Settings& a, const Settings& b, int channel) {
+  for (std::size_t i = 0; i < kSettingCount; ++i) {
+    const Key key = static_cast<Key>(i);
+    if (axis_of(key) == channel && a.value(key) != b.value(key)) return true;
   }
   return false;
 }
