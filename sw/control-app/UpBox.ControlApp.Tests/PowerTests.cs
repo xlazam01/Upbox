@@ -25,6 +25,9 @@ public class PowerTests
         "To switch the output on again you then need another computer, or you disconnect 12 V and USB from the box and connect them again.";
     private const string ProtectedQuestion = "Switch off Camera (O1)? It is protected. What is connected to it loses power at once. " +
         "If the USB hub between this computer and the box is powered by it, the connection to the box is lost, and the app cannot switch it on again.";
+    private const string ReleaseText = "Remove the cause first. Release switches the input on again. Outputs and dew heaters return to how they were. " +
+        "What you had switched off, or what you switch off here before, stays off. An output with a fault stays off too, unless its retry switches it on again. " +
+        "If the current is still too high, the box switches off again after about 2 s.";
     private const string NoPowerQuestion = "Switch off Camera (O1)? It has no 12 V now. It then stays off when 12 V is back.";
     private const string OvercurrentText = "Switched off by too much current, an overload or a short circuit. Remove the cause, then clear the fault. The output stays off after that.";
     private const string SwitchFaultText = "Switched off by a short circuit, or because its switch was too hot. Remove the cause, then clear the fault. The output stays off after that.";
@@ -157,8 +160,8 @@ public class PowerTests
     [InlineData("I,1,12080,2500,11620", "S,1,0,1,0", "on", "12.08 V", "2.50 A", "30.2 W", "", "Last switched off by too much current at 11.62 A.")]
     [InlineData("I,0,0,0,", "S,1,0,0,0", "No 12 V. Check the supply and its cable. If the voltage is far too high, the box also disconnects itself and shows 0 V.",
         "0.00 V", "0.00 A", "0.0 W", "", "")]
-    [InlineData("I,2,12100,0,11620", "S,1,0,0,2000", "Switched off by too much current, at 11.62 A.", "12.10 V", "0.00 A", "0.0 W", PowerTexts.ReleaseHint, "")]
-    [InlineData("I,2,12100,,", "S,1,0,0,2000", "Switched off by too much current.", "12.10 V", "not measured", "not measured", PowerTexts.ReleaseHint, "")]
+    [InlineData("I,2,12100,0,11620", "S,1,0,0,2000", "Switched off by too much current, at 11.62 A.", "12.10 V", "0.00 A", "0.0 W", ReleaseText, "")]
+    [InlineData("I,2,12100,,", "S,1,0,0,2000", "Switched off by too much current.", "12.10 V", "not measured", "not measured", ReleaseText, "")]
     [InlineData("I,3,9500,0,", "S,1,0,0,0",
         "Switched off because of the voltage. It comes on again by itself, at the latest when the voltage has been between 10.8 and 14.0 V for 5 s.", "9.50 V", "0.00 A", "0.0 W", "", "")]
     [InlineData("I,,,,", "S,1,0,30,0", "In safe mode the box does not measure its input.", "not measured", "not measured", "not measured", "", "")]
@@ -176,8 +179,8 @@ public class PowerTests
             Assert.Equal((voltage, current, power, last), (page.Voltage, page.Current, page.Power, page.LastLatch));
             string[] visible = Visible(rig);
             Assert.All(new[] { state, voltage, current, power, release, last }.Where(t => t != ""), t => Assert.Contains(t, visible));
-            Assert.Equal(release == PowerTexts.ReleaseHint, page.ReleaseCommand.CanExecute(null));
-            Assert.Equal(release == PowerTexts.ReleaseHint, rig.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ReleaseButton").IsEffectivelyVisible);
+            Assert.Equal(release == ReleaseText, page.ReleaseCommand.CanExecute(null));
+            Assert.Equal(release == ReleaseText, rig.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ReleaseButton").IsEffectivelyVisible);
             Assert.Equal(status == "S,1,0,30,0" || status == "S,1,0,30,2000", page.Limits == ""); // no limit without a measurement
         }
     }

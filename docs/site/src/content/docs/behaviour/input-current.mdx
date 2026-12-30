@@ -35,12 +35,12 @@ Heat is all the box can give up. Two straps within their limit draw at most 3 A 
 
 First remove the cause: unplug the device that draws too much. Then do **one** of these:
 
-- **With a computer that still has power:** in the app, open the page **Power** and click **Release**. The outputs and heaters return to how they were. An output that you switch off there before you release stays off.
-- **Unplug the 12 V supply for a few seconds,** and plug it in again. While the USB cable stays connected, the outputs and heaters return to how they were. Without USB the box starts anew: **H** (computer output) is on, and the others do what their setting **At power-up** says.
+- **With a computer that still has power:** in the app, open the page **Power** and click **Release**. The outputs and heaters return to how they were. An output that you switch off there before you release stays off. In safe mode the app does not offer **Release**: restart the box first.
+- **Unplug the 12 V supply for a few seconds,** and plug it in again. While a computer still powers the box over USB, the outputs and heaters that were on come back. What you switched off meanwhile stays off. In safe mode, unplugging 12 V does not end this state: restart the box first. Without USB power the box starts anew: **H** (computer output) is on, and the others do what their setting **At power-up** says.
 
-An output with a fault stays off until you clear the fault. A new start without USB clears it too. If the current is still too high, the box switches off again after 2 seconds.
+When the input is on again, an output with a fault stays off, unless you turned on **Retry after overcurrent** and its retry switches it on again. If the box was without 12 V and without USB power at the same time, the fault is gone. If the current is still too high, the box switches off again after 2 seconds.
 
-A restart of the box does not end this state. It ends also when the voltage was below 9 V, or so high that the box cut itself off, for 2 seconds.
+A restart of the box does not end this state. Outside safe mode it ends also when the voltage was below 9 V, or so high that the box cut itself off, for 2 seconds.
 
 :::note[State of the prototype]
 These rules are built and tested on a computer simulation of the box. They have not been checked on the box itself with 12 V.

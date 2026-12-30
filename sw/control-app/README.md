@@ -45,9 +45,9 @@ The page works in the same way when other programs use the box through the ASCOM
 - ***Off* asks first** on a protected output, always on the Host Output, and in safe mode on every output, because the box then does not know which ones you have protected. The question says what loses power. It closes by itself when it is no longer true, for example when the output gets a fault or the box may have restarted. *Cancel* and *Esc* send nothing.
 
   ![The question before the Host Output is switched off](docs/power-question-light.png)
-- **Without 12 V** the box does not tell what the outputs will do when it is back, so no button is marked. *Off* still works: the output then stays off.
-- **After a fault** the output is off, with the reason. *Clear fault* does not switch it on again, unlike a click in NINA. If *Retry after overcurrent* is on in the settings, the box may switch the output on again by itself, and the card says so.
-- **The input.** The box switches it off after 2 s above the limit. The page then shows the current at that moment and the button *Release*, which brings back the outputs and heaters. In safe mode it cannot be released: restart the box first.
+- **Without 12 V** the box does not tell what the outputs will do when it is back, so no button is marked. *Off* still works for an output without a fault: it then stays off when 12 V is back, as long as the box keeps its USB power.
+- **After a fault** the output is off, with the reason. Without 12 V the box does not tell the reason, and the card says so. *Clear fault* does not switch it on again, unlike a click in NINA. If *Retry after overcurrent* is on in the settings, the box may switch the output on again by itself after too much current, while there is 12 V and the input is on, and the card says so.
+- **The input.** The box switches it off after 2 s above the limit. The page then shows the current at that moment and the button *Release*, which brings back the outputs and heaters that were on. In safe mode it cannot be released: restart the box first.
 
   ![The input is switched off by too much current](docs/power-latched-light.png)
 - A change of *Protected* on the page Settings, or by a Rig Profile, moves the switches in NINA's list. *Apply* and *Load into box* warn about it, also while NINA is closed.

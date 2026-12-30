@@ -23,7 +23,7 @@ public static class PowerTexts
     public const string InputNotInFirmware = "This firmware does not report its input.";
     public const string Release = "Release";
     public const string ReleaseHint = "Remove the cause first. Release switches the input on again. Outputs and dew heaters return to how they were. " +
-        "What was off, or what you switch off here before, stays off. An output with a fault stays off until you clear it. " +
+        "What you had switched off, or what you switch off here before, stays off. An output with a fault stays off too, unless its retry switches it on again. " +
         "If the current is still too high, the box switches off again after about 2 s.";
     public const string NotReleased = "Not released. The box needs a measured voltage between 10.0 and 15.5 V. Check the 12 V supply.";
     public const string NoReleaseInSafeMode = "In safe mode the input cannot be released. Restart the box first, then release it.";
