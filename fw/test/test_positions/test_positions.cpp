@@ -806,6 +806,42 @@ void test_the_counter_of_the_driver() {
   }
 }
 
+// The supply of the drivers dips in a move, too short for two reads of the eFuse, while 12 V at the input stays up. The
+// driver misses steps, which only MSCNT shows, unless they are a multiple of four full steps (PROTOCOL, "What the box cannot
+// see").
+void test_a_dip_of_the_motor_supply() {
+  for (const int speed : {1000, 4000, 20000}) {
+    int dips = 0, lost = 0, wrong = 0, most = 0;
+    for (int ms = 1; ms <= 9; ms += 2) {
+      for (int at = 0; at < 330; at += 7) {
+        FakeEeprom e;
+        Rig r(e);
+        prepare(r);
+        r.ask(":52,mot.1.speed," + std::to_string(speed) + "#:52,mot.1.accel,200000#");
+        const int distance = speed * 3 / 10;
+        const std::int64_t zero = r.motors.driver[0].shaft - std::int64_t{5000 - distance / 2} * 16;
+        ASK(r, ":74" + ::at(1, 5000 - distance / 2), "OK#");
+        ASK(r, ":71" + ::at(1, 5000 + distance / 2), "OK#");
+        r.first_step();
+        r.run(at);
+        r.motors.shorted = true;
+        r.run(ms);
+        r.motors.shorted = false;
+        r.run(1500);
+        ++dips;
+        const std::int64_t off = zero + std::int64_t{r.position()} * 16 - r.motors.driver[0].shaft;
+        if (off == 0) continue;
+        ++lost;
+        if (!r.trusted()) continue;
+        ++wrong;
+        most = std::max(most, static_cast<int>(std::abs(off / 16)));
+        TEST_ASSERT_EQUAL_INT64(0, off % 1024);
+      }
+    }
+    std::printf("%d steps/s: %d dips, %d cost steps, %d of these unseen, at most %d steps\n", speed, dips, lost, wrong, most);
+  }
+}
+
 // ---- anything in any order
 
 // Where the motor is, compared with every position that would be trusted after a power cut: in every millisecond, and at
@@ -950,6 +986,7 @@ int main() {
   RUN_TEST(test_settings_and_the_stored_position);
   RUN_TEST(test_a_cut_while_a_profile_is_stored);
   RUN_TEST(test_the_counter_of_the_driver);
+  RUN_TEST(test_a_dip_of_the_motor_supply);
   RUN_TEST(test_random_sequences);
   return UNITY_END();
 }
