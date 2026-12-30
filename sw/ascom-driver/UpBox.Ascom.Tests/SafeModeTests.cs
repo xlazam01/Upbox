@@ -5,6 +5,7 @@ using ASCOM;
 using ASCOM.DeviceInterface;
 using UpBox.Protocol;
 using UpBox.Protocol.Tests;
+using Xunit.Abstractions;
 
 namespace UpBox.Ascom.Tests;
 
@@ -29,8 +30,11 @@ public sealed class SafeModeTests : IDisposable
     private Action<string> onCommand = _ => { };
     private SharedBox shared;
 
-    public SafeModeTests()
+    private readonly ITestOutputHelper output;
+
+    public SafeModeTests(ITestOutputHelper output)
     {
+        this.output = output;
         for (int n = 1; n <= 4; n++) fake.Answers[$":51,po.{n}.name#"] = "";
         foreach (string command in new[] { ":61,2,0#", ":61,2,1#", ":61,3,0#", ":61,3,1#", ":61,2,0,F#", ":62,2#" }) fake.Answers[command] = "OK";
         fake.Answers[":60#"] = "P,3,1,,1,,1,";
@@ -107,6 +111,8 @@ public sealed class SafeModeTests : IDisposable
         catch (NotConnectedException) { return false; }
     }
 
+    private static bool IsLocked(ISwitchV3 device) => device.GetSwitchDescription(1).Contains("cannot be switched from here");
+
     private static bool[] Writable(ISwitchV3 device) => [.. Enumerable.Range(0, 3).Select(id => device.CanWrite((short)id))];
 
     private static Action[] Switchings(ISwitchV3 device, short id) =>
@@ -132,16 +138,19 @@ public sealed class SafeModeTests : IDisposable
         fake.Answers[":51,po.1.protect#"] = host;
         ISwitchV3 device = Connected();
 
-        Assert.Equal([false, false, false], Writable(device));
+        Assert.Equal([host == "0", true, true], Writable(device)); // what the box says, so that the places in NINA stay
         for (short id = 0; id < 3; id++)
         {
-            Assert.False(device.CanAsync(id));
+            Assert.Equal(device.CanWrite(id), device.CanAsync(id));
             foreach (Action switching in Switchings(device, id))
+            {
+                Exception error = Assert.ThrowsAny<DriverException>(switching);
+                Assert.True(device.CanWrite(id) ? error is ASCOM.InvalidOperationException : error is MethodNotImplementedException, error.GetType().Name);
                 Assert.Equal("Power Output " + (id + 1) + " was not switched, because the box is in safe mode and does not know which outputs are protected. " +
-                    "Switch it on the page Power of the Control App. The page Status there says how to leave safe mode.",
-                    Assert.ThrowsAny<MethodNotImplementedException>(switching).Message);
-            Assert.Equal("Power Output " + (id + 1) + ", read-only while the box is in safe mode, because the box does not know then which outputs are protected. " +
-                "Switch it on the page Power of the Control App. After safe mode, disconnect and connect again", device.GetSwitchDescription(id));
+                    "Use the page Power of the Control App to switch it. The page Status there says how to leave safe mode.", error.Message);
+            }
+
+            Assert.Equal("Power Output " + (id + 1) + ", cannot be switched from here while the box is in safe mode. Use the page Power of the Control App", device.GetSwitchDescription(id));
         }
 
         Assert.DoesNotContain(fake.Sent, c => c.StartsWith(":61") || c.StartsWith(":62"));
@@ -207,17 +216,15 @@ public sealed class SafeModeTests : IDisposable
         Assert.True(held.Wait(LimitMs));
         Assert.Equal(statusFirst ? Protection : Status, second);
 
-        Task<bool> writable = Task.Run(() => other.CanWrite(1));
         Task switching = Task.Run(() => other.SetSwitch(1, false));
         Exception? refused = Record.Exception(() => other.SetAsync(2, false)); // protected before, and by default not
         Thread.Sleep(100);
-        Assert.False(writable.IsCompleted && writable.Result);
+        Assert.False(switching.IsCompleted && switching.Exception == null);
         go.Set();
 
-        Assert.False(writable.GetAwaiter().GetResult());
-        Assert.ThrowsAny<MethodNotImplementedException>(() => switching.GetAwaiter().GetResult());
+        Assert.Throws<ASCOM.InvalidOperationException>(() => switching.GetAwaiter().GetResult());
         refused ??= Record.Exception(() => Eventually(() => other.StateChangeComplete(2))); // not known at once if the status is missing
-        Assert.Contains("safe mode", Assert.IsAssignableFrom<MethodNotImplementedException>(refused).Message);
+        Assert.Contains("safe mode", Assert.IsType<ASCOM.InvalidOperationException>(refused).Message);
         Assert.Empty(taken);
     }
 
@@ -229,11 +236,10 @@ public sealed class SafeModeTests : IDisposable
         shared = Box(statusFirst);
         Starts(safe: true);
         ISwitchV3 device = Connected();
-        Assert.Equal([false, false, false], Writable(device));
+        Assert.Equal([false, true, true], Writable(device));
 
         Restarts(safe: false);
-        while (!device.CanWrite(1)) Assert.False(device.CanWrite(2)); // free by default, protected by the user
-        Assert.Equal([false, true, false], Writable(device));
+        Eventually(() => Writable(device).SequenceEqual([false, true, false]));
 
         device.SetSwitch(1, false);
         Assert.Throws<MethodNotImplementedException>(() => device.SetSwitch(2, false));
@@ -250,11 +256,12 @@ public sealed class SafeModeTests : IDisposable
         string[] before = Names();
 
         Restarts(safe: true);
-        Eventually(() => !device.CanWrite(1));
+        Eventually(() => IsLocked(device));
+        Assert.True(device.CanWrite(1));
         Assert.Equal(before, Names());
 
         Restarts(safe: false);
-        Eventually(() => device.CanWrite(1));
+        Eventually(() => !IsLocked(device));
         Assert.Equal(before, Names());
     }
 
@@ -281,7 +288,7 @@ public sealed class SafeModeTests : IDisposable
         device.SetAsync(1, on);
         go.Set();
 
-        Assert.Contains("safe mode", Assert.ThrowsAny<MethodNotImplementedException>(() => Eventually(() => device.StateChangeComplete(1))).Message);
+        Assert.Contains("safe mode", Assert.Throws<ASCOM.InvalidOperationException>(() => Eventually(() => device.StateChangeComplete(1))).Message);
         Assert.DoesNotContain(fake.Sent, c => c.StartsWith(":61"));
     }
 
@@ -298,7 +305,7 @@ public sealed class SafeModeTests : IDisposable
         Assert.ThrowsAny<DriverException>(() => device.SetSwitch(1, false));
 
         Assert.Empty(taken);
-        Assert.False(device.CanWrite(1));
+        Assert.True(IsLocked(device));
     }
 
     /// <summary>The output is off, but the clear of its fault is for the box before the restart.</summary>
@@ -362,10 +369,9 @@ public sealed class SafeModeTests : IDisposable
 
         for (int i = 0; i < 5; i++)
         {
-            Assert.False(device.CanWrite(1));
             string message = Assert.ThrowsAny<DriverException>(() => device.SetSwitch(1, i % 2 == 0)).Message;
             Assert.Contains("Power Output 2 was not switched, because the box ", message);
-            Assert.Contains("read-only", device.GetSwitchDescription(1));
+            Assert.True(IsLocked(device));
         }
 
         onCommand = _ => { };
@@ -374,7 +380,7 @@ public sealed class SafeModeTests : IDisposable
         Assert.Empty(taken);
 
         Restarts(safe: false);
-        Eventually(() => device.CanWrite(1));
+        Eventually(() => !IsLocked(device));
         device.SetSwitch(1, false);
         Assert.Equal([":61,2,0#"], taken);
     }
@@ -389,7 +395,7 @@ public sealed class SafeModeTests : IDisposable
 
         Assert.Equal("Power Output 2 was not switched, because the box has not told whether it is protected. Try again.",
             Assert.IsType<DriverException>(Record.Exception(() => device.SetSwitch(1, false))).Message);
-        Assert.Equal("Power Output 2, read-only at the moment, because the box has not told whether it is protected", device.GetSwitchDescription(1));
+        Assert.Equal("Power Output 2, cannot be switched from here at the moment, because the box has not told whether it is protected", device.GetSwitchDescription(1));
         Assert.Contains("Done", device.Action("UpBox:Raw", ":61,3,1#"));
     }
 
@@ -403,10 +409,32 @@ public sealed class SafeModeTests : IDisposable
         long time = 0;
         ISwitchV3 device = Connected(() => Interlocked.Add(ref time, 100));
 
-        Assert.Equal([false, false, false], Writable(device));
+        Assert.Equal([false, true, false], Writable(device)); // that needs only the protection
         Assert.True(device.CanWrite(3));
         Assert.Contains("has not told", Assert.ThrowsAny<DriverException>(() => device.SetSwitch(1, false)).Message);
         Assert.Empty(taken);
+    }
+
+    /// <summary>The write keeps the turn while it waits. The clock stands still, so it would wait for ever.</summary>
+    [Theory]
+    [InlineData("UpBox:HaltAll", "")]
+    [InlineData("UpBox:Raw", ":30#")]
+    [InlineData(null, ":30#")]
+    public void A_halt_does_not_wait_behind_a_write_that_waits(string? action, string parameter)
+    {
+        fake.Answers[":30#"] = "OK";
+        fake.Answers[Status] = "ERR,14";
+        ISwitchV3 device = Connected(() => 0), other = Connected();
+        device.SetAsync(1, false); // has the turn when it returns
+        Assert.False(device.StateChangeComplete(1));
+
+        Assert.Contains(action == null ? "OK" : "Done", action == null ? other.CommandString(parameter, true) : other.Action(action, parameter));
+
+        Assert.False(device.StateChangeComplete(1));
+        Assert.Single(fake.Sent, ":30#");
+        fake.Answers[Status] = Running;
+        Eventually(() => device.StateChangeComplete(1));
+        Assert.Equal([":61,2,0#"], taken);
     }
 
     /// <summary>One lost answer, as on a bad cable, is no reason to fail. The box did not restart.</summary>
@@ -493,7 +521,7 @@ public sealed class SafeModeTests : IDisposable
         Assert.NotEmpty(taken);
         restart = 2;
         Eventually(() => restart == 0);
-        Eventually(() => first.CanWrite(1));
+        Eventually(() => !IsLocked(first));
         Assert.False(first.CanWrite(2));
         first.SetSwitch(1, false);
     }
@@ -513,13 +541,13 @@ public sealed class SafeModeTests : IDisposable
         Eventually(() => Writable(device).SequenceEqual([false, true, false]));
 
         simulator.Tell("watchdog");
-        Eventually(() => Is(() => !device.CanWrite(1)));
+        Eventually(() => Is(() => IsLocked(device)));
         Assert.Equal("0", app.CommandString(":51,po.3.protect#", true));
-        Assert.Equal([false, false, false], Writable(device));
+        Assert.Equal([false, true, true], Writable(device));
         for (short id = 0; id < 3; id++)
         {
-            short output = id;
-            Assert.Contains("safe mode", Assert.ThrowsAny<MethodNotImplementedException>(() => device.SetSwitch(output, false)).Message);
+            short number = id;
+            Assert.Contains("safe mode", Assert.ThrowsAny<DriverException>(() => device.SetSwitch(number, false)).Message);
         }
 
         Assert.True(device.GetSwitch(1) && device.GetSwitch(2));
@@ -527,10 +555,53 @@ public sealed class SafeModeTests : IDisposable
         Eventually(() => !device.GetSwitch(1));
 
         app.Action("UpBox:Raw", ":22#");
-        Eventually(() => Is(() => device.CanWrite(1)));
+        Eventually(() => Is(() => !IsLocked(device)));
         Assert.Equal([false, true, false], Writable(device));
         device.SetSwitch(1, true);
         Assert.True(device.GetSwitch(1));
+    }
+
+    /// <summary>
+    /// NINA lists the switches that are writable when it connects, and a sequence stores the place in that list. So this
+    /// connects before and in safe mode, and writes 0 to each stored place.
+    /// </summary>
+    /// <param name="settings">The protection that the user has changed from the default, 1 for the Host Output.</param>
+    /// <param name="reached">The switch that each stored place reaches in safe mode.</param>
+    [SimulatorTheory]
+    [InlineData("", new[] { 1, 2, 3, 4, 5, 6 }, new[] { 1, 2, 3, 4, 5, 6 })]
+    [InlineData("po.2.protect,1", new[] { 2, 3, 4, 5, 6 }, new[] { 1, 2, 3, 4, 5 })]
+    [InlineData("po.2.protect,1 po.3.protect,1", new[] { 3, 4, 5, 6 }, new[] { 1, 2, 3, 4 })]
+    [InlineData("po.1.protect,0", new[] { 0, 1, 2, 3, 4, 5, 6 }, new[] { 1, 2, 3, 4, 5, 6, -1 })]
+    public void The_places_that_NINA_has_stored_when_it_connects_in_safe_mode(string settings, int[] stored, int[] reached)
+    {
+        using var simulator = new Simulator();
+        shared = new SharedBox(_ => BoxSession.ForSimulator(simulator.Address), new FakeChosenBox());
+        ISwitchV3 device = Connected();
+        foreach (string setting in settings.Split([' '], StringSplitOptions.RemoveEmptyEntries)) Assert.Contains("Done", device.Action("UpBox:Raw", ":52," + setting + "#"));
+        Assert.Contains("Done", device.Action("UpBox:Raw", ":23#"));
+        Eventually(() => Places(device).SequenceEqual(stored));
+        device.SetSwitchValue(3, 40);
+        device.SetSwitchValue(4, 50);
+
+        simulator.Tell("watchdog");
+        Eventually(() => Is(() => IsLocked(device)));
+        device.Connected = false;
+        device.Connected = true;
+        int[] now = Places(device);
+        Assert.Equal(reached, stored.Select((_, place) => place < now.Length ? now[place] : -1));
+        for (int place = 0; place < stored.Length; place++)
+        {
+            if (reached[place] < 0) continue;
+            short id = (short)reached[place];
+            long before = shared.Traffic.After(0).Max(t => t.Number);
+            Exception? error = Record.Exception(() => device.SetSwitchValue(id, 0));
+            string sent = string.Join(" ", shared.Traffic.After(before).Select(t => t.Traffic).Where(t => CommandInfo.NumberOf(t.Command) is 61 or 62 or 66).Select(t => t.Command));
+            output.WriteLine($"[{settings}] place {place}: meant {stored[place]}, reached {id}, sent '{sent}', {error?.GetType().Name ?? "done"}");
+            Assert.Equal(id < 3, error is ASCOM.InvalidOperationException);
+            Assert.Equal(id is 3 or 4 ? $":66,{id - 2},0,0#" : "", sent);
+        }
+
+        static int[] Places(ISwitchV3 device) => [.. Enumerable.Range(0, device.MaxSwitch).Where(id => device.CanWrite((short)id))];
     }
 
     private sealed class FakeNotifier : INotifier

@@ -39,7 +39,7 @@ One on/off switch per Power Output, level and automatic mode of the Dew Channels
 
 | Number | Switch | Range | Access |
 |---|---|---|---|
-| 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected or in safe mode |
+| 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected. In safe mode every write is refused |
 | 3, 4 | Level of Dew Channel 1, 2 | 0 to 100 %, step 1 % | write |
 | 5, 6 | Automatic mode of Dew Channel 1, 2 | 0 or 1 | write |
 | 7, 8, 9 | Input voltage, current, power | -1 to 50 V, 40 A, 2000 W, step 0.01 V, 0.01 A, 0.1 W | read |
@@ -74,15 +74,16 @@ The members, for a Power Output if not said otherwise:
 | Member | Meaning |
 |---|---|
 | `GetSwitchName` | `po.n.name` from the box, or "Host Output" / "Power Output n" while it is empty. It cannot be set here |
-| `CanWrite`, `CanAsync` | false for a reading, for a protected output (`po.n.protect`), for all Power Outputs in safe mode, and while the protection is not known, see [Safe mode](#safe-mode) |
-| `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and why it is read-only if it is |
+| `CanWrite`, `CanAsync` | false for a reading, for a protected output (`po.n.protect`), and while the protection is not known. In safe mode it follows the default protection, see [Safe mode](#safe-mode) |
+| `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and why it cannot be switched here if so |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `DeviceState` | State and value of all switches, and `TimeStamp`, the local time of the last answer to `:60#` |
 | `CancelAsync` | ends the waiting for an asynchronous change, not the change: the box still carries out what it was told, and the switch shows what the box does. `StateChangeComplete` then throws `OperationCancelledException` until the next asynchronous change of this switch. If no change is running, or the switch is read-only, `CancelAsync` does nothing |
-| `SetSwitchName`, writing a protected output, any Power Output in safe mode, or a reading | `MethodNotImplementedException` |
-| Writing a Power Output whose protection is not known after 3 s | `DriverException` |
+| `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
+| Writing a Power Output in safe mode | `InvalidOperationException` with the reason, or `MethodNotImplementedException` with the same text if `CanWrite` is false |
+| Writing a Power Output while the box has not told within 3 s whether it may be switched | `DriverException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
@@ -139,15 +140,16 @@ After a watchdog reset the box runs without its stored settings ([FW-05](../../d
 
 | When | What the driver does |
 |---|---|
-| The box is in safe mode | `CanWrite` is false for all three Power Outputs. Writing one fails with the reason, and nothing is sent |
-| The box was identified again, which it needs after each restart | An output is writable again when the box has answered both that it is not in safe mode and that the output is not protected. `CanWrite`, the description and writing wait up to 3 s for these answers, and ask nothing themselves. Commands of other programs can wait behind a write for that time |
-| An answer stays away or cannot be read | The output is read-only until both answers are there |
+| The box is in safe mode | Writing a Power Output fails with the reason, and nothing is sent. `CanWrite` is what the box answers then: by default false for the Host Output and true for Power Output 2 and 3 |
+| The box was identified again, which it needs after each restart | A write is sent only when the box has answered both that it is not in safe mode and that the output is not protected. The write waits up to 3 s for these answers, and so do the description and, for the protection, `CanWrite`. They ask nothing themselves. Commands of other programs can wait behind a write for that time, but not a halt |
+| An answer stays away or cannot be read | Writing the output fails until both answers are there |
 | A write waits when the box restarts | It is not sent before both answers of the restarted box are there, and then only if they allow it |
 | The box has restarted, and the write is the first command that meets it | The box refuses it with `ERR,16`, because it was not identified. It is an error, and is not sent again |
 | Safe mode ends, with `:22#` or a power-on | The stored protection counts again, without a new connection |
 
-- The numbers of the switches stay the same. **NINA asks for `CanWrite` only when it connects**, and a sequence stores the place in the list of writable switches. If NINA connects in safe mode, the Power Outputs are not in that list, so the places of the Dew Channels move up. Do not start a sequence then. Restart the box, and connect NINA again.
-- If safe mode begins while NINA is connected, its list stays as it is, and switching a Power Output fails with the reason, which NINA writes to its log.
+- The numbers of the switches stay the same. **NINA asks for `CanWrite` only when it connects**, and a sequence stores the place in the list of writable switches. With the default protection this list is the same in safe mode.
+- **If you have changed the protection of an output, do not start a sequence after NINA has connected in safe mode.** The list is then another one, and a stored place can reach another switch: with the Host Output not protected, "Power Output 3 off" sets Dew Channel 1 to 0 %. Restart the box, and connect NINA again.
+- If safe mode begins while NINA is connected, its list stays as it is, and switching a Power Output fails with the reason.
 - `UpBox:ForceOutputOff` and raw commands work in safe mode as before. The Control App uses them, and asks before each switching off.
 
 ### ObservingConditions

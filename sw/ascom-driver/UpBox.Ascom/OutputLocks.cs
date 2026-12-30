@@ -56,6 +56,14 @@ internal sealed class OutputLocks
         }
     }
 
+    /// <summary>
+    /// What the box has told since it was identified last, which is the default in safe mode, or null. Not enough to switch.
+    /// </summary>
+    public bool? IsProtected(int output)
+    {
+        lock (gate) return isProtected[output - 1];
+    }
+
     /// <param name="output">1 is the Host Output.</param>
     public OutputLock Of(int output)
     {
