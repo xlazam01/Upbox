@@ -329,7 +329,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         CommandResult result = await connection.ExecuteAsync(command);
         onTheWay--;
         if (connection.Session != session) return;
-        Problem = result.Message;
+        if (!result.IsDone || Problem != DewTexts.LevelDropped) Problem = result.Message; // that one is about a later level
         if (result.IsDone) done?.Invoke();
         DateTimeOffset last = connection.Snapshot?.Get(Polls.DewChannels)?.Time ?? shown;
         (failed, failedAt) = (result.IsDone ? null : result, last);

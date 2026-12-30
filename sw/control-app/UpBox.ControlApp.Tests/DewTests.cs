@@ -618,6 +618,70 @@ public class DewTests
         public Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known) => inner.LoadProfileAsync(profile, known);
     }
 
+    /// <summary>
+    /// The first level is handed over and still goes out. The next one is dropped, because the box is identified again or
+    /// the readings are old. The OK to the first one does not take back what the page has said about the next one.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("direct", true)]
+    [InlineData("direct", false)]
+    [InlineData("driver", true)]
+    [InlineData("driver", false)]
+    public async Task The_result_of_a_level_does_not_clear_that_the_next_one_was_dropped(string way, bool isRestart)
+    {
+        const string set = ":66,1,1,46#";
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Accept(box, set, "D,1,1,1,46,580,64");
+        Func<string, bool> before = box.Swallows;
+        box.Forgets = c => Volatile.Read(ref forgets) == 1 && c is not ":25#" and not ":32#";
+        box.Swallows = c =>
+        {
+            if (c == ":32#" && Interlocked.Exchange(ref forgets, 0) == 1) box.Answers[":65#"] = "D,1,0,0,0,0,64";
+            return before(c);
+        };
+        PausedSession? session = null;
+        IBoxSession OpenPaused(BoxTarget target) => session = new(way == "direct" ? target.Open() : new FakeDriver(box.Address).Open(target));
+        (Rig rig, DewViewModel page) = await Open(box.Address, OpenPaused);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" } && rig.Link.Settings is { IsReading: false, IsComplete: false }, "the level and the settings");
+            var isHandedOver = new TaskCompletionSource();
+            var goesOut = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            session!.Before = async c =>
+            {
+                if (c != set) return;
+                isHandedOver.TrySetResult();
+                await goesOut.Task.ConfigureAwait(false);
+            };
+            channel.Level = 46;
+            await isHandedOver.Task;
+            if (isRestart) Interlocked.Exchange(ref forgets, 1);
+            else session.Old = session.Snapshot;
+            for (int i = 0; channel.Problem == "" && channel.CanHeat; i++) // the hand does not rest until then
+            {
+                Assert.True(i < Protocol.Tests.Waiting.LimitMs / 20, "nothing happens");
+                channel.Level = 47 + i % 2;
+                await Task.Delay(20);
+            }
+
+            await Rig.Until(() => channel.Problem == DewTexts.LevelDropped, "the reason");
+            session.Old = null;
+            goesOut.SetResult();
+            await Rig.Until(() => channel is { Level: 46, HasLevel: true, Applied: "46 %", CanHeat: true }, "the first level");
+            await NextReadings(rig, 3);
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            Assert.Equal((46, DewTexts.LevelDropped), (channel.Level, channel.Problem));
+            Assert.Equal([set], Changes(box));
+            Accept(box, ":66,1,0#", "D,1,0,0,0,0,64");
+            Click(rig, channel, DewTexts.Off);
+            await Rig.Until(() => channel is { IsOff: true, Applied: "0 %" }, "off");
+            Assert.Equal("", channel.Problem); // the next command does
+        }
+    }
+
     [AvaloniaFact]
     public async Task While_the_level_is_not_known_exactly_the_chosen_one_is_sent()
     {
