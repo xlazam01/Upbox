@@ -34,7 +34,7 @@ public sealed partial class ChartViewModel : Page
         all =
         [
             new(current, HourRecorder.Input, 0, ChartTexts.Input),
-            .. channels.Select(i => new ChartLine(current, HourRecorder.Output + i, 1 + i, ChartTexts.Named(OutputKey(i), null))),
+            .. channels.Select(i => new ChartLine(current, HourRecorder.Output + i, 1 + i, ChartTexts.Named(OutputKey(i), null), PowerTexts.CodeOf(i + 1))),
             new(temperature, HourRecorder.Air, 0, ChartTexts.Air),
             new(temperature, HourRecorder.DewPoint, 1, ChartTexts.DewPoint),
             .. channels.Select(i => new ChartLine(temperature, HourRecorder.Probe + i, 2 + i, ChartTexts.Probe(i + 1))),
@@ -145,7 +145,7 @@ public sealed partial class ChartViewModel : Page
         void Name(int column, string key)
         {
             if (connection.Settings.Last(key) is { } name) names[key] = name;
-            all[column].Title = ChartTexts.Named(key, names.GetValueOrDefault(key));
+            all[column].Name = ChartTexts.Named(key, names.GetValueOrDefault(key));
         }
     }
 

@@ -89,6 +89,7 @@ The page works in the same way when other programs use the box through the ASCOM
 
 The last hour of the box: the currents of the input and the Power Outputs, the temperatures, and the levels of the Dew Channels and the fan. The app collects one value a second while it is connected, whichever page is open. It asks the box nothing more for it.
 
+- The names are as on the page *Power*: `H`, `O1` and `O2` are printed on the box, and the name you gave is in brackets. The CSV file has the names without `H`, `O1` and `O2`.
 - The legend shows the latest values. With the mouse on a chart it shows those at that time.
 - A click on a name hides or shows its line. *Inside the box* and *Processor* are hidden at first, because they are usually much warmer and the other lines would become flat.
 - **A gap is a value that is missing,** for example without a sensor, or the current of an output without 12 V. An output that is off has 0 A, and a Dew Channel that does not heat has 0 %, also without 12 V. When the box no longer answers a question, the last value goes on for up to about 5 s before the gap begins.

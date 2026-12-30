@@ -8,7 +8,8 @@ namespace UpBox.ControlApp;
 /// <summary>One line of a chart, with its entry in the legend and its column in the file.</summary>
 /// <param name="column">In <see cref="HourRecorder.Hour"/>.</param>
 /// <param name="look">Which colour, and in the red theme which dashes: see <see cref="Themes.LineLooks"/>. It stays with the line.</param>
-public sealed partial class ChartLine(ChartGroup group, int column, int look, string title) : ObservableObject
+/// <param name="code">What is printed on the box at the output, null for none.</param>
+public sealed partial class ChartLine(ChartGroup group, int column, int look, string name, string? code = null) : ObservableObject
 {
     public ChartGroup Group { get; } = group;
 
@@ -16,8 +17,13 @@ public sealed partial class ChartLine(ChartGroup group, int column, int look, st
 
     public int Look { get; } = look;
 
+    /// <summary>In the file: "Power Output 2 (Camera)".</summary>
     [ObservableProperty]
-    public partial string Title { get; internal set; } = title;
+    [NotifyPropertyChangedFor(nameof(Title))]
+    public partial string Name { get; internal set; } = name;
+
+    /// <summary>In the legend: "O1, Power Output 2 (Camera)".</summary>
+    public string Title => code is null ? Name : code + ", " + Name;
 
     /// <summary>The user can hide it.</summary>
     [ObservableProperty]

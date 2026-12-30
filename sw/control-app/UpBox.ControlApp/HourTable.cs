@@ -20,7 +20,7 @@ public static class HourTable
         if (separator == "" || separator == numbers.NumberDecimalSeparator) separator = ";";
 
         var text = new StringBuilder();
-        AddRow([ChartTexts.TimeColumn, .. lines.Select(l => l.Title + " [" + l.Group.Unit + "]"), ChartTexts.NoteColumn]);
+        AddRow([ChartTexts.TimeColumn, .. lines.Select(l => l.Name + " [" + l.Group.Unit + "]"), ChartTexts.NoteColumn]);
         for (int row = 0; row < hour.Count; row++)
         {
             AddRow([

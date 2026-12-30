@@ -56,7 +56,7 @@ public class ChartTests
         var hour = new LastHour(1);
         hour.Add(Start, [1]);
         var group = new ChartGroup("Current", "A", "0.00", "0.000", hour);
-        string table = HourTable.Write(hour, [new(group, 0, 0, ChartTexts.Named("po.2.name", "Cam; \"big\""))], CultureInfo.GetCultureInfo("cs-CZ"));
+        string table = HourTable.Write(hour, [new(group, 0, 0, ChartTexts.Named("po.2.name", "Cam; \"big\""), "O1")], CultureInfo.GetCultureInfo("cs-CZ"));
         Assert.StartsWith("Time;\"Power Output 2 (Cam; \"\"big\"\") [A]\";Note\r\n", table);
     }
 
@@ -81,9 +81,10 @@ public class ChartTests
         await using Rig rig = await Open(box);
         ChartViewModel page = PageOf(rig);
         Assert.Equal(["boxes", "power", "dew", "chart"], rig.Shell.Pages.Take(4).Select(p => p.Key));
-        await Rig.Until(() => Lines(page).Any(l => l.Title == "Power Output 2 (Camera)"), "the name");
+        await Rig.Until(() => Lines(page).Any(l => l.Title == "O1, Power Output 2 (Camera)"), "the name");
+        Assert.Contains(Lines(page), l => l.Name == "Power Output 2 (Camera)"); // in the file
         Assert.Equal(["Current, A", "Temperature, °C", "Level, %"], page.Groups.Select(g => g.Title));
-        Assert.Equal(["Input", "Power Output 1 (Host Output)", "Power Output 2 (Camera)", "Power Output 3"], page.Groups[0].Lines.Select(l => l.Title));
+        Assert.Equal(["Input", "H, Power Output 1 (Host Output)", "O1, Power Output 2 (Camera)", "O2, Power Output 3"], page.Groups[0].Lines.Select(l => l.Title));
         Assert.Equal(["Air", "Dew point", "Dew Probe 1", "Dew Probe 2", "Inside the box", "Processor"], page.Groups[1].Lines.Select(l => l.Title));
         Assert.Equal(["Dew Channel 1", "Dew Channel 2"], page.Groups[2].Lines.Select(l => l.Title)); // no fan is fitted
         Assert.Equal(["Inside the box", "Processor"], Lines(page).Where(l => !l.IsShown).Select(l => l.Title));
@@ -172,7 +173,7 @@ public class ChartTests
         using var box = new PowerBox();
         await using Rig rig = await Open(box);
         ChartViewModel page = PageOf(rig);
-        await Rig.Until(() => Lines(page).Any(l => l.Title == "Power Output 2 (Camera)"), "the name");
+        await Rig.Until(() => Lines(page).Any(l => l.Title == "O1, Power Output 2 (Camera)"), "the name");
         page.Groups[0].Lines[0].IsShown = false;
         string? proposed = null;
         string file = Path.Combine(folder.Path, "table.csv");
@@ -186,7 +187,7 @@ public class ChartTests
         Assert.Matches(@"^UpBox-chart-\d{8}-\d{6}\.csv$", proposed);
         Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(file)[..3]);
         string header = File.ReadLines(file).First();
-        Assert.All(Lines(page), l => Assert.Contains(l.Title + " [" + l.Group.Unit + "]", header));
+        Assert.All(Lines(page), l => Assert.Contains(l.Name + " [" + l.Group.Unit + "]", header));
 
         rig.AskForFile = _ => Task.FromResult<ChosenFile?>(new(file, () => throw new IOException()));
         rig.Click(ChartTexts.Save);
