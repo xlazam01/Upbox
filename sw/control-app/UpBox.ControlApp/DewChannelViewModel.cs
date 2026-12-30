@@ -36,7 +36,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
     private DewMode? chosen; // by the user, until the box has reported its state after the command
     private DateTimeOffset shown, sentAfter; // times of readings; one of sentAfter is from before the last command was done
     private int onTheWay; // commands
-    private int wishes; // counts the modes and levels that the user has chosen; only the latest level goes out
+    private int wishes; // counts the modes and levels that the user has chosen, and the levels dropped while they ask; only the latest level goes out
     private bool isLevelOnTheWay;
     private bool isAsking; // before a level goes out
     private bool isInDoubt; // identified again in the manual mode, and nothing shows yet whether that was a restart
@@ -256,11 +256,20 @@ public sealed partial class DewChannelViewModel : ObservableObject
         HasLevel = true;
     }
 
-    /// <summary>The user is told, because the slider goes back.</summary>
+    /// <summary>
+    /// The user is told, because the slider goes back. A level that still asks does not go out after that, whatever the
+    /// answer is: it can have asked the box after a restart that the page did not know yet (#385).
+    /// </summary>
     private void DropLevel()
     {
         if (!rest.IsEnabled && !isAsking) return;
         rest.Stop();
+        if (isAsking)
+        {
+            wishes++;
+            isLevelOnTheWay = isAsking = false;
+        }
+
         (failed, Problem) = (null, DewTexts.LevelDropped);
     }
 
@@ -320,7 +329,7 @@ public sealed partial class DewChannelViewModel : ObservableObject
         CommandResult result = await connection.ExecuteAsync(command);
         onTheWay--;
         if (connection.Session != session) return;
-        Problem = result.Message;
+        if (!result.IsDone || Problem != DewTexts.LevelDropped) Problem = result.Message; // that one is about a later level
         if (result.IsDone) done?.Invoke();
         DateTimeOffset last = connection.Snapshot?.Get(Polls.DewChannels)?.Time ?? shown;
         (failed, failedAt) = (result.IsDone ? null : result, last);

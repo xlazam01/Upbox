@@ -417,6 +417,271 @@ public class DewTests
         }
     }
 
+    /// <summary>
+    /// The box restarts at each step between the click and the answer to the level. When the page has said that the level
+    /// was not set, the box does not get it. The last two steps come after the page has decided to send it.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("direct", "before the question, and the page learns it after that", "dropped")]
+    [InlineData("direct", "at the question", "dropped")]
+    [InlineData("direct", "after the answer to the question", "dropped")]
+    [InlineData("direct", "before the level", "set")]
+    [InlineData("direct", "at the level", "refused")]
+    [InlineData("direct", "after the level", "unknown")]
+    [InlineData("driver", "before the question, and the page learns it after that", "dropped")]
+    [InlineData("driver", "at the question", "dropped")]
+    [InlineData("driver", "after the answer to the question", "dropped")]
+    [InlineData("driver", "before the level", "set")]
+    [InlineData("driver", "at the level", "refused")]
+    [InlineData("driver", "after the level", "unknown")]
+    [InlineData("slow driver", "before the question, and the page learns it after that", "dropped")]
+    [InlineData("slow driver", "at the question", "dropped")]
+    [InlineData("slow driver", "after the answer to the question", "dropped")]
+    [InlineData("slow driver", "before the level", "set")]
+    [InlineData("slow driver", "at the level", "refused")]
+    [InlineData("slow driver", "after the level", "unknown")]
+    public async Task A_level_that_the_page_calls_not_set_does_not_go_out(string way, string restartAt, string end)
+    {
+        const string question = ":65#", set = ":66,1,1,46#";
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[question] = "D,1,1,1,45,580,64";
+        Accept(box, set, "D,1,1,1,46,580,64");
+        Func<string, bool> before = box.Swallows;
+        box.Forgets = c => Volatile.Read(ref forgets) == 1 && c is not ":25#" and not ":32#";
+        box.Swallows = c =>
+        {
+            if (way == "slow driver") Thread.Sleep(18);
+            if (c == set && restartAt == "at the level") Interlocked.Exchange(ref forgets, 1);
+            if (Volatile.Read(ref forgets) == 1)
+            {
+                if (c != ":32#") return false;
+                box.Answers[question] = "D,1,0,0,0,0,64";
+                Interlocked.Exchange(ref forgets, 0); // identified: from now on the box would take a level
+            }
+
+            bool isMute = before(c);
+            if (c != set || restartAt != "after the level") return isMute;
+            Interlocked.Exchange(ref forgets, 1);
+            return true;
+        };
+        PausedSession? session = null;
+        IBoxSession OpenPaused(BoxTarget target) => session = new(way == "direct" ? target.Open() : new FakeDriver(box.Address).Open(target));
+        (Rig rig, DewViewModel page) = await Open(box.Address, OpenPaused);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" } && rig.Link.Settings is { IsReading: false, IsComplete: false }, "the level and the settings");
+            BoxIdentity old = session!.Snapshot.Identity!;
+            var problems = new ConcurrentQueue<string>();
+            channel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(DewChannelViewModel.Problem)) problems.Enqueue(channel.Problem);
+            };
+            async Task Restart()
+            {
+                Interlocked.Exchange(ref forgets, 1);
+                await Rig.Until(() => !ReferenceEquals(session.Snapshot.Identity, old), "identified again").ConfigureAwait(false);
+            }
+
+            if (restartAt.StartsWith("before the question"))
+            {
+                var isAsked = new TaskCompletionSource();
+                var isShown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                session.After = async c =>
+                {
+                    if (c != question) return;
+                    isAsked.TrySetResult();
+                    await isShown.Task.ConfigureAwait(false);
+                };
+                page.Closed(); // so it learns nothing until the user is back
+                await Restart();
+                channel.Level = 46;
+                await isAsked.Task;
+                page.Opened();
+                Assert.Equal((0, DewTexts.LevelDropped), (channel.Level, channel.Problem)); // it says so while the question is on its way
+                isShown.SetResult();
+            }
+            else
+            {
+                session.Before = async c =>
+                {
+                    if (c == question && restartAt == "at the question") Interlocked.Exchange(ref forgets, 1);
+                    if (c == set && restartAt == "before the level") await Restart().ConfigureAwait(false);
+                };
+                session.After = c => c == question && restartAt == "after the answer to the question" ? Restart() : Task.CompletedTask;
+                channel.Level = 46;
+            }
+
+            string expected = end switch
+            {
+                "dropped" => DewTexts.LevelDropped,
+                "refused" => BoxError.Describe(BoxError.NotIdentified),
+                "unknown" => "may or may not have been carried out",
+                _ => "",
+            };
+            bool IsEnd() => end == "set" ? channel is { Level: 46, HasLevel: true, Applied: "46 %" } : channel.Problem.Contains(expected) && channel is { IsOff: true, Level: 0 };
+            await Rig.Until(() => IsEnd() || (end == "dropped" && Changes(box).Length > 0), "the end");
+            await NextReadings(rig, 3);
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            if (end == "set") Assert.Equal("", channel.Problem);
+            else Assert.Contains(expected, channel.Problem);
+            Assert.Equal(end == "dropped" ? [] : [set], Changes(box));
+            Assert.Equal(end == "dropped", problems.Contains(DewTexts.LevelDropped));
+        }
+    }
+
+    /// <summary>
+    /// The readings get old while a level still waits for the answer before it. The page says that the next one was not
+    /// set, and nobody could tell that it does not mean the first one. So that one does not go out either.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task When_the_readings_are_old_the_level_that_still_asks_does_not_go_out_either()
+    {
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        for (int level = 46; level <= 48; level++) box.Answers[DewCommands.Set(1, DewMode.Manual, level)] = "OK";
+        PausedSession? session = null;
+        (Rig rig, DewViewModel page) = await Open(box.Address, target => session = new(target.Open()));
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true }, "the level");
+            var isAsked = new TaskCompletionSource();
+            var isAnswered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            session!.After = async _ =>
+            {
+                isAsked.TrySetResult();
+                await isAnswered.Task.ConfigureAwait(false);
+            };
+            channel.Level = 46;
+            await isAsked.Task;
+            session.Old = session.Snapshot;
+            for (int i = 0; channel.CanHeat; i++) // the hand does not rest until then
+            {
+                Assert.True(i < Protocol.Tests.Waiting.LimitMs / 20, "the readings stay current");
+                channel.Level = 47 + i % 2;
+                await Task.Delay(20);
+            }
+
+            await Rig.Until(() => channel.Problem == DewTexts.LevelDropped, "the reason");
+            session.Old = null;
+            isAnswered.SetResult();
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, CanHeat: true }, "the level of the box");
+            await NextReadings(rig, 3);
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            Assert.Equal((45, DewTexts.LevelDropped), (channel.Level, channel.Problem));
+            Assert.Empty(Changes(box));
+        }
+    }
+
+    /// <summary>A real session in which the commands of the page wait where the test says so. The polls go on.</summary>
+    private sealed class PausedSession(IBoxSession inner) : IBoxSession
+    {
+        /// <summary>A command goes out when this has ended.</summary>
+        public volatile Func<string, Task> Before = _ => Task.CompletedTask;
+
+        /// <summary>The page gets the result when this has ended.</summary>
+        public volatile Func<string, Task> After = _ => Task.CompletedTask;
+
+        /// <summary>If it is not null, the page sees this one, which gets older.</summary>
+        public volatile BoxSnapshot? Old;
+
+        public event Action<BoxSnapshot>? Changed { add => inner.Changed += value; remove => inner.Changed -= value; }
+
+        public event Action<Traffic>? Exchanged { add => inner.Exchanged += value; remove => inner.Exchanged -= value; }
+
+        public event Action? SettingsChangedElsewhere { add => inner.SettingsChangedElsewhere += value; remove => inner.SettingsChangedElsewhere -= value; }
+
+        public BoxSettings Settings => inner.Settings;
+
+        public BoxSnapshot Snapshot => Old ?? inner.Snapshot;
+
+        public void Add(Poll poll) => inner.Add(poll);
+
+        public void Connect() => inner.Connect();
+
+        public void Disconnect() => inner.Disconnect();
+
+        public void Dispose() => inner.Dispose();
+
+        public async Task<CommandResult> ExecuteAsync(string command)
+        {
+            await Before(command).ConfigureAwait(false);
+            CommandResult result = await inner.ExecuteAsync(command).ConfigureAwait(false);
+            await After(command).ConfigureAwait(false);
+            return result;
+        }
+
+        public Task<SettingResult> SetSettingAsync(string key, string value) => inner.SetSettingAsync(key, value);
+
+        public Task<RigProfileLoad> LoadProfileAsync(RigProfile profile, IReadOnlyList<SettingInfo> known) => inner.LoadProfileAsync(profile, known);
+    }
+
+    /// <summary>
+    /// The first level is handed over and still goes out. The next one is dropped, because the box is identified again or
+    /// the readings are old. The OK to the first one does not take back what the page has said about the next one.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("direct", true)]
+    [InlineData("direct", false)]
+    [InlineData("driver", true)]
+    [InlineData("driver", false)]
+    public async Task The_result_of_a_level_does_not_clear_that_the_next_one_was_dropped(string way, bool isRestart)
+    {
+        const string set = ":66,1,1,46#";
+        int forgets = 0;
+        using ScriptedBox box = NewBox();
+        box.Answers[":65#"] = "D,1,1,1,45,580,64";
+        Accept(box, set, "D,1,1,1,46,580,64");
+        Func<string, bool> before = box.Swallows;
+        box.Forgets = c => Volatile.Read(ref forgets) == 1 && c is not ":25#" and not ":32#";
+        box.Swallows = c =>
+        {
+            if (c == ":32#" && Interlocked.Exchange(ref forgets, 0) == 1) box.Answers[":65#"] = "D,1,0,0,0,0,64";
+            return before(c);
+        };
+        PausedSession? session = null;
+        IBoxSession OpenPaused(BoxTarget target) => session = new(way == "direct" ? target.Open() : new FakeDriver(box.Address).Open(target));
+        (Rig rig, DewViewModel page) = await Open(box.Address, OpenPaused);
+        await using (rig)
+        {
+            DewChannelViewModel channel = page.Channels[0];
+            await Rig.Until(() => channel is { Level: 45, HasLevel: true, Name: "Esprit dew" } && rig.Link.Settings is { IsReading: false, IsComplete: false }, "the level and the settings");
+            var isHandedOver = new TaskCompletionSource();
+            var goesOut = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            session!.Before = async c =>
+            {
+                if (c != set) return;
+                isHandedOver.TrySetResult();
+                await goesOut.Task.ConfigureAwait(false);
+            };
+            channel.Level = 46;
+            await isHandedOver.Task;
+            if (isRestart) Interlocked.Exchange(ref forgets, 1);
+            else session.Old = session.Snapshot;
+            for (int i = 0; channel.Problem == "" && channel.CanHeat; i++) // the hand does not rest until then
+            {
+                Assert.True(i < Protocol.Tests.Waiting.LimitMs / 20, "nothing happens");
+                channel.Level = 47 + i % 2;
+                await Task.Delay(20);
+            }
+
+            await Rig.Until(() => channel.Problem == DewTexts.LevelDropped, "the reason");
+            session.Old = null;
+            goesOut.SetResult();
+            await Rig.Until(() => channel is { Level: 46, HasLevel: true, Applied: "46 %", CanHeat: true }, "the first level");
+            await NextReadings(rig, 3);
+            await Task.Delay(2 * DewChannelViewModel.RestsAfter);
+            Assert.Equal((46, DewTexts.LevelDropped), (channel.Level, channel.Problem));
+            Assert.Equal([set], Changes(box));
+            Accept(box, ":66,1,0#", "D,1,0,0,0,0,64");
+            Click(rig, channel, DewTexts.Off);
+            await Rig.Until(() => channel is { IsOff: true, Applied: "0 %" }, "off");
+            Assert.Equal("", channel.Problem); // the next command does
+        }
+    }
+
     [AvaloniaFact]
     public async Task While_the_level_is_not_known_exactly_the_chosen_one_is_sent()
     {
