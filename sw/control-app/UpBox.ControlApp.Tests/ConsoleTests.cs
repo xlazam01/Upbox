@@ -409,7 +409,7 @@ public class ConsoleTests
                 Assert.NotEmpty(fields);
                 Assert.DoesNotContain(fields, f => f.Contains("unknown (") || f.StartsWith("Answer=") && !f.StartsWith("Answer=accepted") || f.StartsWith("Field "));
                 bool has = page.Selected!.Answer != "ERR,10#";
-                Assert.True(has || command.Number is not (32 or 33 or 46 or 50 or 51 or 53 or 57 or 60 or 61), text + " is refused");
+                Assert.True(has || command.Number is not (30 or 32 or 33 or 46 or 50 or 51 or 53 or 57 or 60 or 61 or 70 or 71 or 72 or 73 or 74), text + " is refused");
             }
 
             // the box is away for a moment only, so look for what stays: it was identified again (#500)

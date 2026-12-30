@@ -105,6 +105,9 @@ class Session {
   Error set_light(const char* params);
   Error test_servo(const char* params);
   void servo();
+  void stepper_channel(const char* params);
+  Error move(int number, const char* params);
+  Error halt_motor(const char* params);
   Error clear_motors(const char* params);
 #ifdef UPBOX_COIL
   void move_motor(const char* params);

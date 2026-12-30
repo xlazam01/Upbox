@@ -23,12 +23,12 @@ The box answers a command that it cannot carry out with `ERR,<code>#`. A **rejec
 | 13 | **motor stalled** (sticky) | The motor stalled. Remove what blocks it, then home it or set its position. |
 | 14 | **sensor missing or no valid reading** (rejection) | No valid sensor reading. Check that the sensor is plugged in. |
 | 16 | **not identified** (rejection) | The box has restarted and did not carry out the command. Try again. |
-| 17 | **position not trusted** (rejection)<br>absolute move before homing or sync | Position not trusted. Home the motor or set its position. |
+| 17 | **position not trusted** (rejection)<br>absolute move before homing or `:74` | Position not trusted. Home the motor or set its position. |
 | 18 | **protected** (rejection)<br>switching off a protected Power Output | This output is protected. Switch it off in the Control App. |
 | 19 | **not available** (rejection)<br>no 12 V, no Extension Module, or safe mode | Not available now. Check the 12 V supply, the Extension Module, and whether the box is in safe mode. |
 | 20 | **profile refused** (rejection)<br>`:58#` names the key | The box refused the profile. Correct the setting it names. |
 | 21 | **latched fault** (rejection)<br>clear the fault first | Switched off by a fault. Remove the cause, then clear the fault. |
 | 22 | **setting conflict** (rejection)<br>value valid by itself, but not with another setting; `:58#` names the key | The value conflicts with another setting. Change that one first. |
-| 23 | **thermal limit** (rejection)<br>the move would heat the box too far; wait | The movement would heat the box too much. Wait a few minutes and try again. |
+| 23 | **thermal limit** (rejection)<br>the move alone would heat the box too far; make it shorter or lower the current | The movement would heat the box too much. Make it shorter, or lower the motor current. |
 
 *Generated from [frame.h](https://github.com/xlazam01/Upbox/blob/main/sw/protocol/cpp/src/upbox/frame.h), [PROTOCOL.md](https://github.com/xlazam01/Upbox/blob/main/docs/PROTOCOL.md), [BoxError.cs](https://github.com/xlazam01/Upbox/blob/main/sw/protocol/dotnet/UpBox.Protocol/BoxError.cs).*

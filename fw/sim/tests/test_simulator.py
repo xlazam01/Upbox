@@ -575,6 +575,123 @@ def test_a_loss_of_12_v_is_no_fault_of_the_motors(start, ms):
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box)[2] == "0"
 
 
+def motor(box, channel=1):
+    """[state, position, target, flags] of `:70`."""
+    return box.do(f":70,{channel}#").split(",")[1:]
+
+
+def with_motors(sim, box):
+    for channel in (1, 2):
+        box.do(f":52,mot.{channel}.fitted,1#")
+    sim.wait(1.5)
+    for channel in (1, 2):
+        box.do(f":74,{channel},5000#")
+
+
+def test_a_motor_moves(start):  # FW-30, FW-32, FW-35
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        assert int(box.identity["caps"], 16) & 2
+        assert motor(box) == ["0", "0", "", "1"]
+        assert box.ask(":71,1,5#") == box.ask(":74,1,5#") == "ERR,19"
+        box.do(":52,mot.1.fitted,1#")
+        sim.wait(1.5)
+        assert box.ask(":71,1,5#") == "ERR,17"
+        with_motors(sim, box)
+        assert motor(box) == ["1", "5000", "", "0"]
+        assert box.ask(":71,1,10001#") == box.ask(":72,1,-5001#") == "ERR,7"
+        box.do(":71,1,7000#")
+        sim.wait(1)
+        state, position, target, flags = motor(box)
+        assert (state, target, flags) == ("2", "7000", "4") and 5000 < int(position) < 7000
+        assert box.do(":33#").startswith("S,2,")
+        for command in (":71,2,1#", ":72,2,1#", ":52,mot.1.speed,5#", ":22#", ":31#", ":24#", ":74,1,5#"):
+            assert box.ask(command) == "ERR,8", command
+        assert sim.until(lambda: motor(box)[0] == "1") < 3
+        assert motor(box) == ["1", "7000", "", "4"] and box.do(":33#").startswith("S,1,")
+        box.do(":72,2,-3000#")
+        sim.wait(1.5)
+        box.do(":30#")
+        assert motor(box, 2)[0] == "4"
+        assert sim.until(lambda: motor(box, 2)[0] == "1") < 1
+        assert 2000 < int(motor(box, 2)[1]) < 5000 and motor(box, 2)[3] == "4"
+        box.do(":71,2,5000#")
+        sim.wait(5)
+        assert motor(box, 2) == ["1", "5000", "", "4"]
+
+
+def test_a_motor_goes_on_when_the_host_closes(start):  # decision 5 of #348
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        box.do(":71,1,9000#")
+        sim.wait(1)
+    sim.sync()
+    sim.wait(1)
+    with UpBox(sim.address) as box:
+        assert motor(box)[0] == "2"
+        sim.wait(5)
+        assert motor(box) == ["1", "9000", "", "4"]
+
+
+@pytest.mark.parametrize("ms", [1, 3, 20, 200, 2000])
+def test_a_loss_of_12_v_ends_a_move(start, ms):  # FW-34
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        box.do(":71,1,9000#")
+        sim.wait(1.2)
+        sim.act("12v 0", f"wait {ms}", "12v 12000")
+        sim.wait(1.5)
+        state, position, target, flags = motor(box)
+        assert (state, target) == ("1", "") and int(flags, 16) & 1 and 5000 < int(position) < 9000
+        assert motor(box, 2)[:3] == ["1", "5000", ""] and int(motor(box, 2)[3], 16) & 1 == 0
+        sim.wait(5)
+        assert motor(box)[1] == position
+        assert box.ask(":71,1,5000#") == "ERR,17"
+        box.do(":72,1,100#")
+        sim.wait(3)
+        assert motor(box)[:2] == ["1", str(int(position) + 100)]
+        box.do(":74,1,5000#")
+        box.do(":71,1,5100#")
+        sim.wait(3)
+        assert motor(box) == ["1", "5100", "", "4"]
+
+
+def test_a_move_that_would_heat_too_much(start):  # FW-33
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        box.do(":52,mot.1.run_ma,1100#")
+        box.do(":52,mot.1.max,1000000#")
+        with_motors(sim, box)
+        assert box.ask(":72,1,179511#") == "ERR,23"  # 180.011 s
+        box.do(":72,1,179500#")  # 180 s
+        sim.wait(175)
+        assert motor(box)[0] == "2"
+        sim.wait(6)
+        assert motor(box) == ["1", "184500", "", "4"]
+
+
+def test_a_silent_motor_driver_shows_again_after_a_clear(start):  # PROTOCOL, "Motor drivers"
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        took = []
+        for i in range(10):
+            box.do(":72,1,20#")  # with current it takes the longest
+            sim.wait(1 + 0.037 * i)
+            sim.act("driver 1 none")
+            sim.until(lambda: box.do(":33#").endswith(",4000"))
+            assert box.ask(":71,1,5#") == "ERR,21"
+            box.do(":76,1#")
+            assert not box.do(":33#").endswith(",4000")
+            took.append(sim.until(lambda: box.do(":33#").endswith(",4000")))
+            sim.act("driver 1 ok")
+            box.do(":76,1#")
+            sim.wait(1)
+        assert 0.5 < max(took) < 1.0, took
+
+
 def test_a_short_of_the_flat_panel_supply(start):  # FW-38
     sim = start().hold()
     with UpBox(sim.address) as box:
