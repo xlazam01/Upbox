@@ -374,7 +374,7 @@ public class ReadoutTests
     private static async Task<string> ReportOf(Rig rig)
     {
         Task<string> report = Report.MakeAsync(rig.Link, rig.Log);
-        Assert.True(await Task.WhenAny(report, Task.Delay(25000)) == report, "the report does not end"); // with a box that does not answer it takes a few seconds
+        Assert.True(await Task.WhenAny(report, Task.Delay(Protocol.Tests.Waiting.LimitMs)) == report, "the report does not end"); // with a box that does not answer it takes a few seconds, on a busy computer half a minute
         return await report;
     }
 
@@ -650,34 +650,252 @@ public class ReadoutTests
         Assert.True(rig.Shell.IsConnected);
     }
 
-    /// <summary>Only the setting without an answer waits for its pause, not all the others.</summary>
+    /// <summary>
+    /// Only the setting without an answer waits for its pause, not all the others. The driver also tells of the restart by
+    /// <see cref="IBoxSession.SettingsChangedElsewhere"/>, which does not end the pause either. The pause before the restart
+    /// goes on, so what is left of it after the others can be short.
+    /// </summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task After_a_restart_the_others_do_not_wait_for_a_setting_without_an_answer(bool isThroughDriver)
     {
-        int restarts = 0;
+        // On a busy computer the pause can be over before the app notices the restart. That tells nothing.
+        for (int time = 0; time < 5; time++)
+        {
+            if (await PauseOverRestartAsync(isThroughDriver) is not { } pause) continue;
+            Assert.InRange(pause, 1000 + 4000 - Early, 120_000);
+            return;
+        }
+
+        Assert.Fail("the pause was always over before the app had noticed the restart");
+    }
+
+    /// <summary>
+    /// The milliseconds from the last question before the restart to the next one, for the setting without an answer. Null
+    /// if its pause was over before the app had noticed the restart.
+    /// </summary>
+    private static async Task<long?> PauseOverRestartAsync(bool isThroughDriver)
+    {
+        int questions = 0, statuses = 0;
+        bool isRestarted = false;
+        long noticedAt = 0;
         using ScriptedBox box = NewBox();
         var sent = new System.Collections.Concurrent.ConcurrentQueue<(string Command, long At)>();
         string silent = ":51," + KeyOf(12) + "#";
         box.Swallows = c =>
         {
             sent.Enqueue((c, Environment.TickCount64));
+            if (c == silent) questions++;
             return c == silent;
         };
-        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
-        await Rig.Until(() => Asked(box, silent) == 3 && !rig.Link.Settings.IsReading, "a longer pause"); // the next one is 4 s
         box.Forgets = c =>
         {
-            if (c != ":33#" || Interlocked.Increment(ref restarts) != 1) return false;
+            // In the pause of 4 s after the third question. Not at the first status, which follows the missed answer: the
+            // driver tells of a restart only if it has seen the box since.
+            if (c != ":33#" || questions < 3 || ++statuses != 2) return false;
             for (int i = 0; i < Count; i++) box.Answers[":51," + KeyOf(i) + "#"] = "3";
+            Volatile.Write(ref isRestarted, true);
             return true;
         };
-        await Rig.Until(() => Enumerable.Range(0, Count).All(i => i == 12 || rig.Link.Settings.Get(KeyOf(i)) == "3"), "the values after the restart");
-        await Rig.Until(() => Asked(box, silent) == 4, "the silent one again");
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        SettingsReadout readout = rig.Link.Settings;
+        readout.Changed += () =>
+        {
+            if (noticedAt == 0 && Volatile.Read(ref isRestarted) && readout.IsOutdated(KeyOf(0))) noticedAt = Environment.TickCount64;
+        };
+        await Rig.Until(() => Enumerable.Range(0, Count).All(i => i == 12 || readout.Get(KeyOf(i)) == "3"), "the values after the restart");
+        Assert.NotEqual(0, noticedAt);
+        int asked = sent.Count(s => s.Command == silent && s.At <= noticedAt);
+        await Rig.Until(() => Asked(box, silent) > asked, "the silent one again");
         (string Command, long At)[] all = [.. sent];
-        long last = all.Last(s => s.Command.StartsWith(":51") && s.Command != silent).At;
-        Assert.InRange(all.Last(s => s.Command == silent).At - last, 900, 120_000);
+        int again = Array.FindIndex(all, s => s.Command == silent && s.At > noticedAt);
+        long before = all[..again].Last(s => s.Command == silent).At;
+        return asked == 3 && noticedAt - before < 4000 ? all[again].At - before : null; // the pause begins 1 s after the question
+    }
+
+    /// <summary>What a question can come to the box too late, so that the next one seems to come too early.</summary>
+    private const int Early = 500;
+
+    /// <summary>What can happen during a pause.</summary>
+    public enum Event
+    {
+        ChangeInDriver, ChangeInApp, Restart, RestartBehindDriver, Loss,
+    }
+
+    /// <summary>The box does not answer this question the first times. The queue gets the time of each.</summary>
+    private static System.Collections.Concurrent.ConcurrentQueue<long> Silence(ScriptedBox box, string question, int times)
+    {
+        var asked = new System.Collections.Concurrent.ConcurrentQueue<long>();
+        box.Swallows = c =>
+        {
+            if (c != question) return false;
+            asked.Enqueue(Environment.TickCount64);
+            return asked.Count <= times;
+        };
+        return asked;
+    }
+
+    /// <summary>
+    /// Another program or the app changes a setting again and again, more often than the pause of a silent one. That one is
+    /// asked all the same, never before its pause is over, and its value appears while the changes go on. On a busy computer
+    /// a change waits until the others are read: if they never are, the silent one has no turn.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(":51,new.12.x#", Event.ChangeInDriver, 3)]
+    [InlineData(":51,new.12.x#", Event.ChangeInDriver, 5)]
+    [InlineData(":51,new.12.x#", Event.ChangeInApp, 3)]
+    [InlineData(":51,new.12.x#", Event.ChangeInApp, 5)]
+    [InlineData(":53,12#", Event.ChangeInDriver, 3)] // then the list waits
+    public async Task Changes_do_not_keep_a_silent_setting_from_being_asked(string question, Event change, int seconds)
+    {
+        using ScriptedBox box = NewBox();
+        var asked = Silence(box, question, 4); // pauses of 1, 2, 4 and 8 s
+        var driver = new FakeDriver(box.Address);
+        using FakeDriver.Device? nina = change == Event.ChangeInDriver ? driver.Connect() : null;
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: nina != null ? driver.Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        await Rig.Until(() => !asked.IsEmpty, "the silent question");
+        using var end = new CancellationTokenSource();
+        Task changes = ChangeAsync();
+        await Rig.Until(() => page.IsReady && rig.Link.Settings.Last(KeyOf(12)) == "112", "the value of the silent one");
+        Assert.False(changes.IsCompleted);
+        await end.CancelAsync();
+        await changes;
+
+        // A change just before the missed answer can hide a restart. The list is then read again at once, as after each restart.
+        if (question.StartsWith(":53")) return;
+        long[] times = [.. asked];
+        for (int i = 0; i < 4; i++) Assert.InRange(times[i + 1] - times[i], 1000 + (1000 << i) - Early, 120_000);
+
+        async Task ChangeAsync()
+        {
+            for (int value = 700; !end.IsCancellationRequested; value = value == 709 ? 700 : value + 1)
+            {
+                string to = value.ToString();
+                if (nina != null) await Task.Run(() => nina.Action("UpBox:SetSetting", KeyOf(4) + "," + to));
+                else await rig.Link.SetAsync(KeyOf(4), to);
+                await Task.WhenAny(Task.Delay(seconds * 1000, end.Token));
+                await Rig.Until(() => end.IsCancellationRequested || Enumerable.Range(0, Count).All(i => i == 12 || !rig.Link.Settings.IsOutdated(KeyOf(i))), "the others");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Something happens once, at different moments of a pause of 4 s. The question comes when it would have come anyway,
+    /// and the next pause is the usual one of 8 s: what happened is not a missed answer.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(Event.ChangeInDriver)]
+    [InlineData(Event.ChangeInApp)]
+    [InlineData(Event.Restart)]
+    [InlineData(Event.RestartBehindDriver)]
+    [InlineData(Event.Loss)]
+    public async Task Whenever_something_happens_in_a_pause_it_stays_as_long_as_it_is(Event what)
+    {
+        const int TooLate = 1500;
+        int[] moments = what == Event.Loss ? [1100, 1600, 2100] : [1300, 2300, 3300, 4300]; // after the question, so 1 s less after the start of the pause
+        for (int time = 0; ; time++)
+        {
+            // On a busy computer everything can be late, but nothing early. The others come first, so what counts is how long
+            // the box was asked for no setting although the pause was over.
+            long[][] pauses = await Task.WhenAll(moments.Select(m => PausesAsync(what, m)));
+            Assert.All(pauses, p => Assert.True(p[0] >= 5000 - Early && p[1] >= 9000 - Early, "too early: " + Tell()));
+            if (pauses.All(p => p[2] <= TooLate && p[3] <= TooLate)) return;
+            if (time == 3) Assert.Fail("always too late: " + Tell());
+
+            string Tell() => string.Join("; ", pauses.Select(p => string.Join(", ", p)));
+        }
+    }
+
+    /// <summary>From the third question to the fourth, in which it happens, and on to the fifth. Then how much too late each was.</summary>
+    private static async Task<long[]> PausesAsync(Event what, int moment)
+    {
+        using ScriptedBox box = NewBox();
+        var asked = Silence(box, ":51," + KeyOf(12) + "#", int.MaxValue);
+        var answered = new System.Collections.Concurrent.ConcurrentQueue<long>(); // when the others were asked for
+        box.Delays = c =>
+        {
+            if (c.StartsWith(":5")) answered.Enqueue(Environment.TickCount64);
+            return 0;
+        };
+        int restarts = 0;
+        Func<string, bool> happens = c => c == ":33#" && Interlocked.Exchange(ref restarts, 0) == 1;
+        if (what == Event.Loss) box.HangsUp = happens;
+        else box.Forgets = happens;
+        var driver = new FakeDriver(box.Address);
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)), open: what is Event.ChangeInDriver or Event.RestartBehindDriver ? driver.Open : null);
+        await rig.UntilConnected();
+        using FakeDriver.Device? nina = what == Event.ChangeInDriver ? driver.Connect() : null;
+        await Rig.Until(() => asked.Count == 3, "the third question");
+        int others = Asked(box, ":51," + KeyOf(4) + "#");
+        await Task.Delay(moment);
+        if (nina != null) await Task.Run(() => nina.Action("UpBox:SetSetting", KeyOf(4) + ",700"));
+        else if (what == Event.ChangeInApp) await rig.Link.SetAsync(KeyOf(4), "700");
+        else Interlocked.Exchange(ref restarts, 1);
+        await Rig.Until(() => asked.Count == 5, "the fifth question");
+        Assert.True(Asked(box, ":51," + KeyOf(4) + "#") > others, "the app did not notice");
+        long[] times = [.. asked];
+        return [times[3] - times[2], times[4] - times[3], LateBy(3, times[2] + 5000), LateBy(4, RoundEnd() + 8000)];
+
+        long LateBy(int i, long due) => times[i] - Math.Max(due, answered.Where(t => t <= times[i]).Max());
+
+        // If the app notices it only while the fourth question waits for its answer, it reads the others in the same round,
+        // and the next pause begins after them. A busy computer needs seconds for that.
+        long RoundEnd() => answered.Where(t => t > times[3]).Aggregate(times[3] + 1000, (end, t) => t < end + 1000 ? Math.Max(end, t) : end);
+    }
+
+    /// <summary>
+    /// While only the silent setting is left, nothing is being read: the page names it, and the user can end the pause.
+    /// Both with a page that never had all values, and with one that had them.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(Event.ChangeInDriver, false)]
+    [InlineData(Event.ChangeInDriver, true)]
+    [InlineData(Event.ChangeInApp, true)]
+    [InlineData(Event.Restart, false)]
+    [InlineData(Event.Restart, true)]
+    [InlineData(Event.RestartBehindDriver, true)]
+    public async Task In_the_pause_the_page_names_the_silent_setting_and_can_read_again(Event what, bool wasRead)
+    {
+        string silent = ":51," + KeyOf(12) + "#";
+        int restarts = 0;
+        using ScriptedBox box = NewBox();
+        box.Forgets = c => c == ":33#" && Interlocked.Exchange(ref restarts, 0) == 1;
+        System.Collections.Concurrent.ConcurrentQueue<long> asked = wasRead ? [] : Silence(box, silent, 5);
+        var driver = new FakeDriver(box.Address);
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: what is Event.ChangeInDriver or Event.RestartBehindDriver ? driver.Open : null);
+        SettingsViewModel page = PageOf(rig, "settings");
+        if (wasRead) await Rig.Until(() => page.IsReady && page.Readout is { IsComplete: true, IsReading: false }, "the readout");
+        else await rig.UntilConnected();
+        using FakeDriver.Device? nina = what == Event.ChangeInDriver ? driver.Connect() : null;
+        if (wasRead)
+        {
+            asked = Silence(box, silent, 5);
+            page.ReadAgainCommand.Execute(null);
+        }
+
+        await Rig.Until(() => asked.Count == 5 && !page.Readout.IsOutdated(KeyOf(4)), "the fifth question");
+        await Task.Delay(1500); // into the pause of 15 s, in which a busy computer reads the others twice
+        int others = Asked(box, ":51," + KeyOf(4) + "#");
+        if (nina != null) await Task.Run(() => nina.Action("UpBox:SetSetting", KeyOf(4) + ",700"));
+        else if (what == Event.ChangeInApp) await rig.Link.SetAsync(KeyOf(4), "700");
+        else Interlocked.Exchange(ref restarts, 1);
+        await Rig.Until(() => Asked(box, ":51," + KeyOf(4) + "#") > others && Enumerable.Range(0, Count).All(i => page.Readout.IsOutdated(KeyOf(i)) == (i == 12)) && !page.Readout.IsReading, "the others");
+
+        Assert.Equal(5, asked.Count);
+        Assert.StartsWith(Texts.CannotRead(KeyOf(12) + ": "), page.Result);
+        Assert.Equal((wasRead, wasRead ? "" : page.Result, true), (page.IsReady, page.Waiting, page.IsResultBad));
+        Assert.Contains(page.Result, Visible(rig));
+        Assert.DoesNotContain(Visible(rig), t => t.StartsWith(Texts.ReadingSettings.TrimEnd('.')));
+        Assert.True(page.ReadAgainCommand.CanExecute(null));
+
+        long clickedAt = Environment.TickCount64;
+        page.ReadAgainCommand.Execute(null);
+        await Rig.Until(() => page.IsReady && page.Readout is { IsComplete: true, IsReading: false }, "all values");
+        long[] times = [.. asked];
+        Assert.True(times[5] - times[4] < 1000 + 15000 - Early, $"at the end of the pause: {times[5] - times[4]}, clicked at {clickedAt - times[4]}");
+        Assert.Equal(("", ""), (page.Result, page.Old));
     }
 
     /// <summary>The status says "not saved" before and after the restart, because a program has changed a setting right after it.</summary>
