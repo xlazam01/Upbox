@@ -84,10 +84,9 @@ void PositionStore::load() {
       const std::uint8_t* p = record_ + kHead + i * kSlotSize;
       written_[i] = {static_cast<std::int32_t>(get(p)), static_cast<std::uint16_t>(get(p + 4, 2)), get(p + 6)};
     }
-    // Written again if it is not the newest, so that no later start finds the torn one readable, and if it says that a
-    // position is trusted: that shows whether the EEPROM takes a loss of trust.
+    // Always written again: a record whose write was cut can be readable now and not later, or the other way round, and then
+    // another one would count. It also shows whether the EEPROM takes a loss of trust.
     for (const Slot& s : written_) proven_ = proven_ && (s.state & kTrusted) == 0;
-    known_ = back == 0 && proven_;
     break;
   }
   for (int i = 0; i < kChannels; ++i) wanted_[i] = written_[i];

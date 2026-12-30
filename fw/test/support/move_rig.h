@@ -75,11 +75,12 @@ struct Rig {
   bool powered = true, seen = true, notch = false;
 
   explicit Rig(bool safe = false) : Rig(own_eeprom, safe) {}
-  explicit Rig(FakeEeprom& e, bool safe = false) : eeprom(e) {
+  // `wait`: until the start has stored its positions. Without it the first step() is the first millisecond of the box.
+  explicit Rig(FakeEeprom& e, bool safe = false, bool wait = true) : eeprom(e) {
     motors.busy = 1;
     board.safe = safe;
     control.start();
-    ask(":32#");
+    if (wait) ask(":32#");
   }
   void power(bool on) {
     notch = on && !powered;

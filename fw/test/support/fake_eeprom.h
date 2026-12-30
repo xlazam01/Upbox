@@ -15,6 +15,7 @@ struct FakeEeprom : upbox::EepromPort {
   bool silent = false;       // no answer at all
   bool protect = false;      // accepts writes but does not store them
   int fail_writes = 0;       // the next n writes are refused
+  int fail_reads_from = 0x10000;  // reads at this address and above are refused
   int cut_after_writes = -1; // power loss: later writes do nothing
   int writes = 0;
   int busy_polls = 2;        // state() answers busy this often
@@ -23,8 +24,9 @@ struct FakeEeprom : upbox::EepromPort {
 
   void start_read(std::uint16_t address, std::uint8_t* data, std::uint16_t size) override {
     ++reads;
-    begin(!silent);
-    if (!silent) std::memcpy(data, &memory.at(address), size);
+    const bool ok = !silent && address < fail_reads_from;
+    begin(ok);
+    if (ok) std::memcpy(data, &memory.at(address), size);
   }
   void start_write(std::uint16_t address, const std::uint8_t* data, std::uint16_t size) override {
     TEST_ASSERT_EQUAL_INT(address / 64, (address + size - 1) / 64);

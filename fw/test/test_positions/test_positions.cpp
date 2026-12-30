@@ -339,8 +339,8 @@ void test_only_with_the_axis_settings_it_was_set_with() {
 // ---- the whole box
 
 // The motors stay where they are, and the EEPROM too. The drivers find out by themselves that their supply was off.
-std::unique_ptr<Rig> started_again(FakeEeprom& e, const Rig& before, bool safe = false) {
-  auto r = std::make_unique<Rig>(e, safe);
+std::unique_ptr<Rig> started_again(FakeEeprom& e, const Rig& before, bool safe = false, bool wait = true) {
+  auto r = std::make_unique<Rig>(e, safe, wait);
   for (int i = 0; i < 2; ++i) r->motors.driver[i] = before.motors.driver[i];
   return r;
 }
@@ -927,16 +927,217 @@ void test_the_first_record_of_a_start() {
     TEST_ASSERT_TRUE(r.trusted(2));
   }
   TEST_ASSERT_EQUAL(300, records);
-  // Nothing is trusted: a start writes nothing.
+  // Also if nothing is trusted, but not into an EEPROM without a record.
   Rig all(e);
   ASK(all, ":52,mot.2.max,9000#", "OK#");
   all.run(50);
   const int writes = e.writes;
   Rig(e).run(1200);
-  TEST_ASSERT_EQUAL(writes, e.writes);
+  TEST_ASSERT_EQUAL(writes + 1, e.writes);
+  FakeEeprom blank;
+  Rig(blank).run(1200);
+  TEST_ASSERT_EQUAL(0, blank.writes);
+}
+
+// The note that motor 1 moves was cut, is only just readable at the next start, and not at the one after that. In between the
+// motor moved. Then the older record, which trusts it, must not count.
+void test_a_record_that_is_only_just_readable() {
+  FakeEeprom e;
+  std::uint16_t weak = 0;
+  {
+    Rig r(e);
+    prepare(r);
+    ASK(r, ":52,mot.2.max,9000#", "OK#");  // so that nothing else is trusted
+    r.run(50);
+    e.before_write = [&](std::uint16_t address, const std::uint8_t*, std::uint16_t) { weak = address; };
+    ASK(r, ":71,1,5100#", "OK#");
+    while (weak == 0) r.step();
+    e.before_write = nullptr;
+    TEST_ASSERT_EQUAL_UINT32(0, r.steps.edges[0]);
+  }
+  Rig r(e);
+  r.run(1200);
+  TEST_ASSERT_FALSE(r.trusted());
+  ASK(r, ":72,1,300#", "OK#");
+  r.first_step();
+  r.run(20);
+  TEST_ASSERT_TRUE(r.steps.edges[0] > 0);
+  e.memory[weak + 20] ^= 0x10;
+  TEST_ASSERT_FALSE(found(e, 1).trusted);
+}
+
+// PROTOCOL, "Stored positions": what `:22#` answers, and what is there after it, by itself and without a power cut.
+void test_a_restart_with_a_broken_eeprom() {
+  const auto restart = [](Rig& r, int most) {
+    int ms = 0;
+    for (; r.ask(":22#") != "OK#"; ++ms) TEST_ASSERT_TRUE(ms < most);
+    return ms;
+  };
+  const auto next = [](FakeEeprom& e, const Rig& before) {
+    e.fail_writes = 0;
+    e.protect = false;
+    auto r = started_again(e, before);
+    r->run(1200);
+    return r->ask(":33#:70,1#");
+  };
+  for (const bool powered : {true, false}) {
+    for (const bool works_again : {false, true}) {  // before `:22#`, but the next try is 10 s away
+      {  // the first record of a start fails
+        FakeEeprom e;
+        Rig first(e);
+        prepare(first);
+        e.protect = true;  // takes its time, unlike a refused write
+        auto r = started_again(e, first, false, false);
+        if (!powered) r->power(false), r->seen = false;
+        // The three tries, seen from outside: trusted and no restart, then neither.
+        int tries = 0;
+        r->host.bytes = ":32#";
+        do r->step();
+        while (!r->host.bytes.empty() || r->board.sent.empty());
+        for (r->host.bytes = ":70,2#:22#", r->board.sent.clear(); tries < 200; ++tries) {
+          r->step();
+          if (r->board.sent.find("OK#") != std::string::npos) break;
+          if (!r->host.bytes.empty()) continue;
+          const std::string answers = std::string(powered ? "M,1" : "M,0") + ",5000,,0#ERR,8#";
+          TEST_ASSERT_TRUE_MESSAGE(r->board.sent.empty() || r->board.sent == answers, r->board.sent.c_str());
+          r->board.sent.clear();
+          r->host.bytes = ":70,2#:22#";
+        }
+        std::printf("a start that can store nothing gives up after %d ms\n", tries);
+        TEST_ASSERT_TRUE(tries > 3 * 6 && tries < 200);
+        r->run(1500);
+        TEST_ASSERT_FALSE(r->trusted());
+        if (works_again) e.protect = false, r->run(500);
+        ASK(*r, ":22#", "OK#");
+        TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#M,1,5000,,0#", next(e, *r).c_str());
+      }
+      {  // a correction fails
+        FakeEeprom e;
+        Rig r(e);
+        prepare(r);
+        if (!powered) r.power(false), r.run(200);
+        e.fail_writes = 1000;
+        TEST_ASSERT_EQUAL_STRING("OK#ERR,8#", r.ask(":74,1,70#:22#").c_str());
+        restart(r, 60);
+        if (works_again) e.fail_writes = 0, r.run(500);
+        ASK(r, ":22#", "OK#");
+        TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#M,1,5000,,0#", next(e, r).c_str());
+      }
+      {  // after 10 s it is stored, and nothing comes back
+        FakeEeprom e;
+        Rig r(e);
+        prepare(r);
+        if (!powered) r.power(false), r.run(200);
+        e.fail_writes = 1000;
+        ASK(r, ":74,1,70#", "OK#");
+        r.run(100);
+        e.fail_writes = 0;
+        r.run(10100);
+        ASK(r, ":22#", "OK#");
+        TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#M,1,70,,0#", next(e, r).c_str());
+      }
+    }
+  }
+  {  // the end of a move fails: the note that the motor moves is there
+    FakeEeprom e;
+    Rig r(e);
+    prepare(r);
+    ASK(r, ":71,1,5020#", "OK#");
+    r.first_step();
+    e.fail_writes = 1000;
+    r.finish();
+    TEST_ASSERT_TRUE(restart(r, 450) > 0);
+    TEST_ASSERT_EQUAL_STRING("S,1,4,", r.ask(":33#").substr(0, 6).c_str());
+    TEST_ASSERT_TRUE(r.trusted());
+    TEST_ASSERT_EQUAL_STRING("S,1,0,1,0#M,1,5000,,1#", next(e, r).c_str());
+  }
+}
+
+// 12 V is pulled in a move without USB: the box runs on for some milliseconds. The number is that from before the move or the
+// steps sent, and never trusted.
+void test_the_last_milliseconds_of_the_box() {
+  int before = 0, sent = 0;
+  for (int at = 1; at < 200; at += 13) {
+    for (int left = 0; left < 130; left += left < 15 ? 1 : 9) {
+      FakeEeprom e;
+      Rig r(e);
+      prepare(r);
+      ASK(r, ":71,1,9000#", "OK#");
+      r.first_step();
+      r.run(at);
+      r.power(false);
+      r.run(left);
+      const Place p = found(e, 1);
+      TEST_ASSERT_FALSE(p.trusted);
+      if (p.position == 5000) {
+        ++before;
+        continue;
+      }
+      ++sent;
+      TEST_ASSERT_EQUAL_INT32(r.position(), p.position);
+    }
+  }
+  std::printf("12 V pulled in a move: %d times the position before it, %d times the steps sent\n", before, sent);
+  TEST_ASSERT_TRUE(before > 0 && sent > 0);
+}
+
+void test_the_whole_box_with_a_ring_that_cannot_be_read() {
+  FakeEeprom e;
+  Rig first(e);
+  prepare(first);
+  const int writes = e.writes;
+  for (const bool powered : {true, false}) {
+    e.fail_reads_from = kRing;
+    auto r = started_again(e, first);
+    if (!powered) r->power(false), r->seen = false;
+    r->run(1200);
+    const char* off = powered ? "S,1,4,1,0#" : "S,1,4,0,0#";
+    ASK(*r, ":33#", off);
+    ASK(*r, ":70,1#", powered ? "M,1,0,,1#" : "M,0,0,,1#");
+    ASK(*r, ":74,1,70#:71,1,5#", powered ? "ERR,4#ERR,17#" : "ERR,4#ERR,19#");
+    ASK(*r, ":74,1,-1#:74,3,1#", "ERR,7#ERR,19#");
+    ASK(*r, ":72,1,5#", powered ? "OK#" : "ERR,19#");
+    r->finish();
+    r->run(500);
+    e.fail_reads_from = 0x10000;  // too late: only a start reads
+    ASK(*r, ":74,1,70#", "ERR,4#");
+    r->run(11000);
+    ASK(*r, ":34,0#:74,1,70#", "OK#ERR,4#");
+    TEST_ASSERT_EQUAL_UINT32(0, r->steps.edges[0]);
+    ASK(*r, ":22#", "OK#");
+    TEST_ASSERT_EQUAL(writes, e.writes);
+  }
+  auto r = started_again(e, first);
+  r->run(1200);
+  ASK(*r, ":70,1#:71,1,5010#", "M,1,5000,,0#OK#");
+}
+
+// The position was set before the box had read the driver, here without 12 V: then nobody knows how the motor stands to it.
+void test_a_position_set_before_the_driver_was_read() {
+  FakeEeprom e;
+  Rig first(e);
+  prepare(first);
+  ASK(first, ":71,1,9000#", "OK#");
+  first.first_step();
+  first.run(103);
+  auto r = started_again(e, first);
+  r->power(false), r->seen = false;
+  r->run(50);
+  ASK(*r, ":74,1,70#", "OK#");
+  r->run(100);
+  const std::int64_t shaft = r->motors.driver[0].shaft;
+  r = started_again(e, *r);
+  r->run(1200);
+  TEST_ASSERT_TRUE(r->trusted());
+  ASK(*r, ":71,1,80#", "OK#");
+  r->finish();
+  const std::int64_t jump = r->motors.driver[0].shaft - shaft - 10 * 16;
+  std::printf("a jump of %d/256 of a full step\n", static_cast<int>(jump));
+  TEST_ASSERT_TRUE(jump != 0 && std::abs(jump) <= 512);
 }
 
 void test_a_start_with_an_eeprom_that_takes_nothing() {
+  int accepted = 0, refused = 0;
   for (const bool powered : {true, false}) {
     for (int wait = 0; wait < 60; ++wait) {  // when the command comes: before, while and after the three tries
       for (const std::string command : {"", ":71,1,5010#", ":74,1,70#"}) {
@@ -946,11 +1147,15 @@ void test_a_start_with_an_eeprom_that_takes_nothing() {
           Rig first(e);
           prepare(first);
           e.fail_writes = fails;
-          auto r = started_again(e, first);
+          e.protect = fails == 1000;  // takes its time, unlike a refused write
+          if (e.protect) e.fail_writes = 0;
+          auto r = started_again(e, first, false, false);
           if (!powered) r->power(false), r->seen = false;
           r->run(wait);
-          const std::string answer = r->ask(command);
+          std::string answer = r->ask(":32#" + command);  // as a program does after a start
+          answer.erase(0, answer.find('#') + 1);
           r->run(1500);
+          if (!command.empty()) (answer == "OK#" ? accepted : refused) += 1;
           const bool failed = fails >= 3;
           const std::string what = command + " after " + std::to_string(wait) + ", " + std::to_string(fails) + " fail";
           const std::uint32_t edges = r->steps.edges[0];
@@ -962,7 +1167,7 @@ void test_a_start_with_an_eeprom_that_takes_nothing() {
             TEST_ASSERT_EQUAL_MESSAGE(0, edges, what.c_str());
             TEST_ASSERT_TRUE_MESSAGE(sets || !r->trusted(1), what.c_str());
             if (command.empty()) ASK(*r, ":71,1,5010#", powered ? "ERR,17#" : "ERR,19#");
-            e.fail_writes = 0;  // it works again, too late: that nothing is trusted is stored now
+            e.protect = false;  // it works again, too late: that nothing is trusted is stored now
             r->run(10100);
             TEST_ASSERT_FALSE_MESSAGE(found(e, 2).trusted, what.c_str());
           } else if (!failed) {
@@ -977,6 +1182,8 @@ void test_a_start_with_an_eeprom_that_takes_nothing() {
       }
     }
   }
+  std::printf("commands just after a start: %d accepted, %d refused\n", accepted, refused);
+  TEST_ASSERT_TRUE(accepted > 0);
 }
 
 // Nothing was trusted at the start, so nothing that load() found is in doubt: decision 3, as in the middle of a night.
@@ -1172,6 +1379,11 @@ int main() {
   RUN_TEST(test_the_counter_of_the_driver);
   RUN_TEST(test_a_correction_that_was_not_stored);
   RUN_TEST(test_the_first_record_of_a_start);
+  RUN_TEST(test_a_record_that_is_only_just_readable);
+  RUN_TEST(test_a_restart_with_a_broken_eeprom);
+  RUN_TEST(test_the_last_milliseconds_of_the_box);
+  RUN_TEST(test_the_whole_box_with_a_ring_that_cannot_be_read);
+  RUN_TEST(test_a_position_set_before_the_driver_was_read);
   RUN_TEST(test_a_start_with_an_eeprom_that_takes_nothing);
   RUN_TEST(test_a_position_set_with_a_broken_eeprom);
   RUN_TEST(test_a_lost_trust_that_was_not_stored);

@@ -51,6 +51,7 @@ class PositionStore {
   // As TripStore::poll().
   bool poll(std::uint32_t now_ms, bool may_start);
   bool on_bus() const { return step_ != Step::kIdle; }
+  bool readable() const { return !dead_; }  // else nothing can be stored until the next start
   // True once if load() found a trusted position and no record could be stored since. A loss of trust could then not be
   // stored either, and may be missing in what load() found, so nothing of that counts.
   bool unproven() {

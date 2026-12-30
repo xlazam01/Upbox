@@ -323,6 +323,7 @@ void Stepper::halt(int channel) {
 protocol::Error Stepper::set_position(int channel, std::int32_t position) {
   if (channel < 1 || channel > kCount || position > kFarthest || position < -kFarthest) return protocol::Error::kBadParameter;
   if (moving(channel)) return protocol::Error::kBusy;
+  if (!store_.readable()) return protocol::Error::kEeprom;  // no move is possible, and the next start may find another one
   position_[channel - 1] = target_[channel - 1] = position;
   trusted_[channel - 1] = true;
   unsure_[channel - 1] = false;
