@@ -6,7 +6,7 @@ using UpBox.Protocol;
 namespace UpBox.ControlApp;
 
 /// <summary>
-/// Every text of the app, in one place (#314); those of the settings are in <see cref="SettingTexts"/>, those of the status page in <see cref="StatusTexts"/>, those of the log page and the report in <see cref="ReportTexts"/>, those of the Rig Profiles in <see cref="ProfileTexts"/>, those of the firmware update in <see cref="UpdateTexts"/>, those of the page Dew and sensors in <see cref="DewTexts"/>. Sentences about a connection or a refused command come from
+/// Every text of the app, in one place (#314); those of the settings are in <see cref="SettingTexts"/>, those of the status page in <see cref="StatusTexts"/>, those of the log page and the report in <see cref="ReportTexts"/>, those of the Rig Profiles in <see cref="ProfileTexts"/>, those of the firmware update in <see cref="UpdateTexts"/>, those of the page Dew and sensors in <see cref="DewTexts"/>, those of the page Power in <see cref="PowerTexts"/>. Sentences about a connection or a refused command come from
 /// UpBox.Protocol, so that all Host programs say the same.
 /// </summary>
 public static class Texts
@@ -77,11 +77,20 @@ public static class Texts
 
     // other programs, through the ASCOM driver
     public const string SharedChange = "Another program, for example NINA, is connected to the box too. Changed settings work for it at once as well.";
+    public const string ProtectionChange = "You change the protection of a Power Output. This moves the later switches in NINA's list, also the dew heaters. " +
+        "A stored 'Dew 1 = 40' in a NINA sequence can then go to Dew Channel 2 or to another output. Check your sequences before you run them.";
     public const string SharedBox = "Another program, for example NINA, is connected to the box too.";
     public const string NoLoadByHand = "Not sent. A Rig Profile cannot be loaded command by command through the ASCOM driver, because settings of other programs would get lost in the load. Use Load into box on the page Rig Profiles.";
     public const string ApplyAnyway = "Apply anyway";
     public const string DisconnectOthers = "A firmware update needs the box for itself. Disconnect it in all other programs, for example in NINA, then try again.";
     public const string CloseSetup = "A firmware update needs the box for itself. Close the setup dialog of the UpBox ASCOM Driver, then try again.";
+
+    /// <summary>
+    /// What to know before settings go to the box. Empty for nothing. The protection of an output counts also while no
+    /// other program is connected, because it decides which switches the ASCOM driver has.
+    /// </summary>
+    public static string BeforeChange(IEnumerable<string> keys, bool isShared) => string.Join(" ",
+        new[] { keys.Any(k => k is "po.1.protect" or "po.2.protect" or "po.3.protect") ? ProtectionChange : "", isShared ? SharedChange : "" }.Where(s => s != ""));
 
     // Stop all motion
     public const string StopAll = "Stop all motion";

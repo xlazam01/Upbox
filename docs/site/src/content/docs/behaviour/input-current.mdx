@@ -13,13 +13,13 @@ The box judges an average over a short time, so a heater that switches on and of
 
 <Steps>
 
-1. **Warning, above 11 A.** The page **Status** shows "Input current above the warning level" at once.
+1. **Warning, above 11 A.** The page **Power** says so next to the limits, and the page **Status** shows "Input current above the warning level", at once.
 
 2. **Less dew heating.** If the current stays above the warning level, the box lowers all heating channels by the same share, within about half a second at the usual setting. It aims 0.2 A below the warning level, and never goes below 1 % on a channel. Your set level stays as it is. The page **Status** shows "Dew heating reduced to protect the input".
 
 3. **Heat returns.** From 10 seconds after the last cut, the box raises the heating again, slowly, while there is room.
 
-4. **Off, above 11.5 A for 2 seconds.** The box switches its 12 V input off. Outputs, heaters and motors are without power. The page **Status** shows "Input switched off by a fault". If the current stays above 11.5 A, the box first sets all heating to 1 % after 0.6 seconds. The 2 seconds do not wait for that.
+4. **Off, above 11.5 A for 2 seconds.** The box switches its 12 V input off. Outputs, heaters and motors are without power. The page **Power** shows the current at that moment, and what to do. If the current stays above 11.5 A, the box first sets all heating to 1 % after 0.6 seconds. The 2 seconds do not wait for that.
 
 </Steps>
 
@@ -35,12 +35,12 @@ Heat is all the box can give up. Two straps within their limit draw at most 3 A 
 
 First remove the cause: unplug the device that draws too much. Then do **one** of these:
 
-- **Unplug the 12 V supply for a few seconds,** and plug it in again. This works also while the USB cable stays connected.
-- **With a computer that still has power:** in the app, turn on **Advanced**, open the page **Console** and send `:64#`. The app has no button for this yet.
+- **With a computer that still has power:** in the app, open the page **Power** and click **Release**. The outputs and heaters return to how they were. An output that you switch off there before you release stays off. In safe mode the app does not offer **Release**: restart the box first.
+- **Unplug the 12 V supply for a few seconds,** and plug it in again. While a computer still powers the box over USB, the outputs and heaters that were on come back. What you switched off meanwhile stays off. In safe mode, unplugging 12 V does not end this state: restart the box first. Without USB power the box starts anew: **H** (computer output) is on, and the others do what their setting **At power-up** says.
 
-The outputs return to their state from before. If the current is still too high, the box switches off again after 2 seconds.
+When the input is on again, an output with a fault stays off, unless you turned on **Retry after overcurrent** and its retry switches it on again. If the box was without 12 V and without USB power at the same time, the fault is gone. If the current is still too high, the box switches off again after 2 seconds.
 
-A restart of the box does not end this state. It ends also when the voltage was below 9 V, or so high that the box cut itself off, for 2 seconds.
+A restart of the box does not end this state. Outside safe mode it ends also when the voltage was below 9 V, or so high that the box cut itself off, for 2 seconds.
 
 :::note[State of the prototype]
 These rules are built and tested on a computer simulation of the box. They have not been checked on the box itself with 12 V.

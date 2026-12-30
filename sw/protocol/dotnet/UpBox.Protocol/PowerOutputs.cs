@@ -44,6 +44,30 @@ public sealed record PowerOutputs(IReadOnlyList<PowerOutput> Outputs)
     }
 }
 
+/// <summary>The commands of the Power Outputs and of the 12 V input. Output 1 is the Host Output.</summary>
+public static class PowerCommands
+{
+    /// <summary>
+    /// Switches the input on again after an overcurrent. <see cref="BoxError.NotAccepted"/> says that its voltage is not good
+    /// enough for it, or not measured.
+    /// </summary>
+    public const string Release = ":64#";
+
+    /// <summary>Off is refused with <see cref="BoxError.Protected"/> for a protected output.</summary>
+    public static string Switch(int output, bool on) => ":61," + Text(output) + (on ? ",1#" : ",0#");
+
+    /// <summary>
+    /// Off even if the output is protected. It stays off through a reboot, until it is switched on or the next power-on.
+    /// On the Host Output this can cut the connection to the box itself.
+    /// </summary>
+    public static string ForceOff(int output) => ":61," + Text(output) + ",0,F#";
+
+    /// <summary>Clears the latched fault. The output stays off.</summary>
+    public static string Clear(int output) => ":62," + Text(output) + "#";
+
+    private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
+}
+
 /// <summary>Switching Power Outputs. The state that follows is in the snapshot, at <see cref="Polls.PowerOutputs"/>.</summary>
 public static class PowerOutputCommands
 {
@@ -57,7 +81,7 @@ public static class PowerOutputCommands
 
     /// <param name="identification">Switches only while <see cref="BoxSession.Identification"/> has still this value.</param>
     internal static Task<CommandResult> SwitchPowerOutputAsync(this BoxSession session, int output, bool on, int? identification) =>
-        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + (on ? ",1#" : ",0#"), null, identification);
+        session.ExecuteAsync(PowerCommands.Switch(output, on), null, identification);
 
     /// <summary>
     /// Switches one output off, and clears its fault if it is latched, so that it can be switched on again. It asks the
@@ -75,7 +99,7 @@ public static class PowerOutputCommands
         Answer<BoxStatus> status = await session.ReadStatusAsync().ConfigureAwait(false);
         if (status.Value == null) return status.Result;
         return status.Value.Faults.HasFlag(BoxStatus.FaultOf(output))
-            ? await session.ExecuteAsync(ClearCommand(output)).ConfigureAwait(false) : off;
+            ? await session.ExecuteAsync(PowerCommands.Clear(output)).ConfigureAwait(false) : off;
     }
 
     /// <summary>
@@ -89,16 +113,14 @@ public static class PowerOutputCommands
     {
         CommandResult on = await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false);
         if (on.ErrorCode != BoxError.LatchedFault) return on;
-        CommandResult cleared = await session.ExecuteAsync(ClearCommand(output), null, identification).ConfigureAwait(false);
+        CommandResult cleared = await session.ExecuteAsync(PowerCommands.Clear(output), null, identification).ConfigureAwait(false);
         return cleared.IsDone ? await session.SwitchPowerOutputAsync(output, true, identification).ConfigureAwait(false) : cleared;
     }
-
-    internal static string ClearCommand(int output) => ":62," + output.ToString(CultureInfo.InvariantCulture) + "#";
 
     /// <summary>
     /// Switches one output off even if it is protected. It stays off through a reboot, until it is switched on or the
     /// next power-on. On output 1, the Host Output, this can cut the connection to the box itself.
     /// </summary>
     public static Task<CommandResult> ForceProtectedPowerOutputOffAsync(this BoxSession session, int output) =>
-        session.ExecuteAsync(":61," + output.ToString(CultureInfo.InvariantCulture) + ",0,F#");
+        session.ExecuteAsync(PowerCommands.ForceOff(output));
 }

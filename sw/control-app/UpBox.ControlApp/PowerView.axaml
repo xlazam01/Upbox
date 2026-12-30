@@ -1,0 +1,153 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UpBox.ControlApp"
+             x:Class="UpBox.ControlApp.PowerView"
+             x:DataType="local:PowerViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- two buttons and no toggle: a late or double click can then never switch to the opposite -->
+    <Style Selector="Button.mode">
+      <Setter Property="MinWidth" Value="86" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.mode.chosen">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="AutomationProperties.ItemStatus" Value="{x:Static local:DewTexts.Chosen}" />
+    </Style>
+    <Style Selector="Button.mode.chosen /template/ ContentPresenter, Button.mode.chosen:pointerover /template/ ContentPresenter, Button.mode.chosen:pressed /template/ ContentPresenter, Button.mode.chosen:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Good}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="local:PowerOutputViewModel">
+      <Border Classes="box" Margin="0,0,8,8">
+        <StackPanel Spacing="8">
+          <!-- as high as two lines: the buttons of all cards are then at the same height -->
+          <StackPanel MinHeight="43">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBlock Text="{Binding Name}" Classes="section" TextWrapping="Wrap" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Top" Margin="0,2,0,0" IsVisible="{Binding IsProtected}">
+                <!-- a lock: drawn, because the fonts of Windows show the character for it in colours -->
+                <Path Width="11" Height="14" Stretch="Uniform" Fill="{DynamicResource Dim}" AutomationProperties.AccessibilityView="Raw"
+                      Data="F0 M2,6 V4.5 A3.5,3.5 0 0 1 9,4.5 V6 H11 V14 H0 V6 Z M3.6,6 H7.4 V4.5 A1.9,1.9 0 0 0 3.6,4.5 Z" />
+                <TextBlock Text="{x:Static local:PowerTexts.Protected}" Classes="dim" FontSize="13" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="{Binding Place}" Classes="dim" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding IsNamed}" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <local:SteadyButton Classes="mode" Classes.chosen="{Binding IsOn}" Content="{x:Static local:PowerTexts.On}" Command="{Binding SwitchOnCommand}"
+                    AutomationProperties.Name="{Binding OnName}" />
+            <local:SteadyButton Classes="mode" Classes.chosen="{Binding IsOff}" Content="{x:Static local:PowerTexts.Off}" Command="{Binding SwitchOffCommand}"
+                    AutomationProperties.Name="{Binding OffName}" />
+          </StackPanel>
+
+          <!-- below the buttons, so that a second click on Off does not hit an answer -->
+          <Border Classes="notice bad" CornerRadius="5" Padding="12,10" IsVisible="{Binding IsAsking}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{Binding Question}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <local:SteadyButton Content="{x:Static local:Texts.Cancel}" Command="{Binding CancelQuestionCommand}" AutomationProperties.Name="{Binding CancelName}" />
+                <local:SteadyButton Content="{x:Static local:PowerTexts.SwitchOff}" Command="{Binding ConfirmCommand}" AutomationProperties.Name="{Binding SwitchOffName}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <StackPanel>
+            <TextBlock Text="{x:Static local:PowerTexts.Current}" Classes="dim" FontSize="13" />
+            <TextBlock Text="{Binding Current}" Classes="value" />
+          </StackPanel>
+
+          <TextBlock Text="{Binding Note}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsLatched}">
+            <TextBlock Text="{Binding Fault}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Text="{Binding Retry}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding Retry, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <local:SteadyButton Content="{x:Static local:PowerTexts.ClearFault}" Command="{Binding ClearCommand}" AutomationProperties.Name="{Binding ClearName}" />
+          </StackPanel>
+
+          <TextBlock Text="{Binding Problem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
+                     IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <ScrollViewer>
+    <!-- the margin is here: the right side of a padding of the ScrollViewer is lost when it scrolls -->
+    <Grid Margin="16,14,8,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1100" /></Grid.ColumnDefinitions>
+    <StackPanel>
+      <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,10" />
+      <TextBlock Text="{Binding Message}" Classes.warn="{Binding HasValues}" TextWrapping="Wrap" Margin="0,0,8,10"
+                 AutomationProperties.LiveSetting="Polite" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <StackPanel IsVisible="{Binding HasValues}">
+        <Border Classes="box" Margin="0,0,8,8">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{x:Static local:PowerTexts.InputSection}" Classes="section" />
+            <TextBlock Text="{Binding InputProblem}" Classes="warn" TextWrapping="Wrap"
+                       IsVisible="{Binding InputProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasInput}">
+              <StackPanel>
+                <TextBlock Text="{x:Static local:PowerTexts.State}" Classes="dim" FontSize="13" />
+                <TextBlock x:Name="InputStateText" Text="{Binding InputState}" Classes.warn="{Binding IsInputWarning}" Classes.bad="{Binding IsInputBad}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                <StackPanel>
+                  <TextBlock Text="{x:Static local:PowerTexts.Voltage}" Classes="dim" FontSize="13" />
+                  <TextBlock Text="{Binding Voltage}" Classes="value" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{x:Static local:PowerTexts.Current}" Classes="dim" FontSize="13" />
+                  <TextBlock Text="{Binding Current}" Classes="value" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="{x:Static local:PowerTexts.Power}" Classes="dim" FontSize="13" />
+                  <TextBlock Text="{Binding Power}" Classes="value" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding Limits}" Classes.dim="{Binding !IsAboveWarning}" Classes.warn="{Binding IsAboveWarning}" TextWrapping="Wrap"
+                         IsVisible="{Binding Limits, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="{Binding LastLatch}" Classes="dim" TextWrapping="Wrap"
+                         IsVisible="{Binding LastLatch, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding ReleaseHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding ReleaseHint}" TextWrapping="Wrap" />
+              <local:SteadyButton x:Name="ReleaseButton" Content="{x:Static local:PowerTexts.Release}" Command="{Binding ReleaseCommand}" IsVisible="{Binding IsReleaseOffered}" />
+              <TextBlock Text="{Binding ReleaseProblem}" Classes="bad" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"
+                         IsVisible="{Binding ReleaseProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="{Binding OutputsProblem}" Classes="warn" TextWrapping="Wrap" Margin="0,0,8,8"
+                   IsVisible="{Binding OutputsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ItemsControl x:Name="OutputList" ItemsSource="{Binding Outputs}" AutomationProperties.Name="{x:Static local:PowerTexts.OutputsSection}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="{Binding $parent[local:PowerView].OutputColumns}" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

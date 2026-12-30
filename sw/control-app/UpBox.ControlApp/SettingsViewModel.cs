@@ -121,7 +121,7 @@ public sealed partial class SettingsViewModel : Page
     [ObservableProperty]
     public partial string Pending { get; private set; } = "";
 
-    /// <summary>What to know before the changes are applied, because another program uses the box. Empty while nothing is asked.</summary>
+    /// <summary>What to know before the changes are applied. Empty while nothing is asked.</summary>
     [ObservableProperty]
     public partial string Question { get; private set; } = "";
 
@@ -167,8 +167,6 @@ public sealed partial class SettingsViewModel : Page
         if (!ReferenceEquals(list, Readout.List)) Show(Readout.List);
         foreach (SettingEntry entry in entries) ShowValue(entry);
         if (list != null && entries.TrueForAll(e => Readout.Last(e.Key) != null)) IsReady = true;
-
-        if (!connection.IsShared) Question = "";
 
         BoxSnapshot? snapshot = connection.Snapshot;
         if (IsConnected && snapshot!.Get(Polls.Status)?.Value is { } status)
@@ -246,6 +244,7 @@ public sealed partial class SettingsViewModel : Page
     {
         foreach (SettingGroup group in groups) group.Count();
         ChangedCount = entries.Count(e => e.IsChanged);
+        if (Question != "") Question = QuestionNow(); // it can change while it is open
         ApplyText = Texts.Apply(ChangedCount);
         Pending = Texts.Pending(ChangedCount, IsAdvanced ? 0 : entries.Count(e => e.IsChanged && e.IsAdvanced));
     }
@@ -255,9 +254,11 @@ public sealed partial class SettingsViewModel : Page
     [RelayCommand(CanExecute = nameof(CanApply))]
     private async Task ApplyAsync()
     {
-        if (connection.IsShared) Question = Texts.SharedChange;
-        else await ApplyNowAsync();
+        Question = QuestionNow();
+        if (Question == "") await ApplyNowAsync();
     }
+
+    private string QuestionNow() => Texts.BeforeChange(entries.Where(e => e.IsChanged).Select(e => e.Key), connection.IsShared);
 
     [RelayCommand]
     private void CancelApply() => Question = "";

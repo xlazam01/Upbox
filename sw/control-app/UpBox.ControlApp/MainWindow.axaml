@@ -46,6 +46,7 @@
   </Window.Styles>
 
   <Window.DataTemplates>
+    <DataTemplate DataType="local:PowerViewModel"><local:PowerView /></DataTemplate>
     <DataTemplate DataType="local:DewViewModel"><local:DewView /></DataTemplate>
     <DataTemplate DataType="local:SettingsViewModel"><local:SettingsView /></DataTemplate>
     <DataTemplate DataType="local:ProfilesViewModel"><local:ProfilesView /></DataTemplate>

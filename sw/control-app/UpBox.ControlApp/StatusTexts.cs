@@ -101,7 +101,7 @@ public static class StatusTexts
         [BoxFaults.FlatPanelSupply] = "The Flat Panel Port has no supply. Check the panel, the servo and their cables for a short circuit.",
         [BoxFaults.LightOutput] = "The light is off. Check the panel and its cable.",
         [BoxFaults.Fan] = "The fan is blocked or broken. Check that it can turn, and its cable.",
-        [BoxFaults.Input] = "The box switched its 12 V input off, so nothing that needs 12 V works. Remove the cause of the high current, then release the input.",
+        [BoxFaults.Input] = "The box switched its 12 V input off, so nothing that needs 12 V works. Remove the cause of the high current, then release the input on the page Power.",
         [BoxFaults.StepperDriver1] = DriverFault,
         [BoxFaults.StepperDriver2] = DriverFault,
         [BoxFaults.StepperDriver3] = DriverFault,

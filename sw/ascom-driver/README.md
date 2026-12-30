@@ -165,7 +165,7 @@ NINA writes the reason of a fault only to its log. So the driver shows a Windows
 | The box itself tries again (`po.n.retry`) and it trips | Perhaps a new one. The first trip is always told, but after a hard short the output is on for only about 0.1 s in a retry, and the driver asks once a second |
 | It was latched already when the first program connected | None. The description of the switch tells it |
 | Only the setup dialog is open | None. The dialog shows the faults |
-| The output is protected, or is Power Output 4 | It names the two commands for the console of the Control App, because the output cannot be switched here: `:62,n#` clears the fault and leaves the output off, then `:61,n,1#` switches it on |
+| The output is protected, or is Power Output 4 | It names the page Power of the Control App, because the output cannot be switched here: `Clear fault` there leaves the output off, then `On` switches it on |
 | Switching on fails for another reason, such as no or unsteady 12 V | None. The error goes to the program |
 
 - Dew Channels, the light, the fan and the input give no notification.

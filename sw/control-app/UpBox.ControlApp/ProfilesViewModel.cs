@@ -113,8 +113,8 @@ public sealed partial class ProfilesViewModel : Page
     [NotifyPropertyChangedFor(nameof(LoadWarning))]
     public partial ProfileComparison? Comparison { get; private set; }
 
-    /// <summary>What to know before a load, because another program uses the box. Empty for nothing.</summary>
-    public string LoadWarning => Comparison is { IsLoad: true } && connection.IsShared ? Texts.SharedChange : "";
+    /// <summary>What to know before a load. Empty for nothing.</summary>
+    public string LoadWarning => Comparison is { IsLoad: true } load ? Texts.BeforeChange(load.Rows.Select(r => r.Key), connection.IsShared) : "";
 
     /// <summary>The motors to home or sync after the last load, until the user has read them. Empty for none.</summary>
     [ObservableProperty]
