@@ -128,7 +128,7 @@ def run_split(options, parts, listed, folder):
     if sorted(seen) != sorted(listed):
         missing, extra = Counter(listed) - Counter(seen), Counter(seen) - Counter(listed)
         problems.append(f"{len(listed)} cases are listed and {len(seen)} ran.\nmissing: {sorted(missing.elements())}\ntoo many: {sorted(extra.elements())}")
-    return "\n".join(problems), f"{len(seen) - skipped} passed, {skipped} skipped, {time.monotonic() - started:.0f} s in {len(parts)} processes"
+    return "\n".join(problems), f"{len(seen) - skipped} passed, {skipped} skipped, {time.monotonic() - started:.0f} s in {len(parts)} processes, {len(usable)} cores usable"
 
 
 def run_whole(options, folder):
