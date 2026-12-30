@@ -129,7 +129,7 @@ public sealed class Switch : DeviceBase, ISwitchV3
                 OutputLock.None => "",
                 OutputLock.Protected => ", protected: it can only be switched in the Control App",
                 OutputLock.SafeMode => ", cannot be switched from here while the box is in safe mode. Use the page Power of the Control App",
-                _ => ", cannot be switched from here at the moment, because the box has not told whether it is protected",
+                _ => ", cannot be switched yet: the box has not told if it is protected",
             };
     }
 

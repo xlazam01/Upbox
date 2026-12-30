@@ -111,7 +111,7 @@ public sealed class SafeModeTests : IDisposable
         catch (NotConnectedException) { return false; }
     }
 
-    private static bool IsLocked(ISwitchV3 device) => device.GetSwitchDescription(1).Contains("cannot be switched from here");
+    private static bool IsLocked(ISwitchV3 device) => device.GetSwitchDescription(1).Contains("cannot be switched");
 
     private static bool[] Writable(ISwitchV3 device) => [.. Enumerable.Range(0, 3).Select(id => device.CanWrite((short)id))];
 
@@ -395,7 +395,7 @@ public sealed class SafeModeTests : IDisposable
 
         Assert.Equal("Power Output 2 was not switched, because the box has not told whether it is protected. Try again.",
             Assert.IsType<DriverException>(Record.Exception(() => device.SetSwitch(1, false))).Message);
-        Assert.Equal("Power Output 2, cannot be switched from here at the moment, because the box has not told whether it is protected", device.GetSwitchDescription(1));
+        Assert.Equal("Power Output 2, cannot be switched yet: the box has not told if it is protected", device.GetSwitchDescription(1));
         Assert.Contains("Done", device.Action("UpBox:Raw", ":61,3,1#"));
     }
 
