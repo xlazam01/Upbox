@@ -965,6 +965,8 @@ class Box {
       std::printf("time %llu\n", static_cast<unsigned long long>(clock.total_ms()));
       std::fflush(stdout);
       clock.end_round();  // so what the Host sent before is taken before the next `time` is answered
+    } else if (name == "eeprom" && given == 1 && (w[1] == "silent" || w[1] == "ok")) {
+      eeprom.silent = w[1] == "silent";
     } else if (name == "eeprom" && given == 2 && w[2] == "bad") {
       const bool both = w[1] == "both";
       if (!both && w[1] != "a" && w[1] != "b") return false;
@@ -1056,7 +1058,7 @@ int usage(const char* program) {
   std::fprintf(stderr,
                "usage: %s [--port N] [--eeprom FILE] [--speed N] [--pty LINK]\n"
                "  --port N       TCP port on 127.0.0.1 and ::1, 0 picks a free one (default %u)\n"
-               "  --eeprom FILE  keep the stored settings in FILE; without it they are lost at the end\n"
+               "  --eeprom FILE  keep the stored settings and positions in FILE; without it they are lost at the end\n"
                "  --speed N      the time of the box runs N times as fast, 1 to %d\n"
                "  --pty LINK     Linux: also a pseudo terminal, with LINK as a symbolic link to it\n"
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
@@ -1064,7 +1066,7 @@ int usage(const char* program) {
                "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
                "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut, watchdog,\n"
-               "  eeprom <a|b|both> bad, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
+               "  eeprom <a|b|both> bad, eeprom <silent|ok>, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
                "  inside <t> <rh>, inside none, mcu <t>, hold, hold off, wait <ms>, time,\n"
                "  leds, leds off\n",
@@ -1171,6 +1173,7 @@ int main(int argc, char** argv) {
         control->regulate(box.clock.now_ms());
         if (!safe) {
           control->poll_trip(box.clock.now_ms(), control->bus_idle());
+          control->poll_positions(box.clock.now_ms(), control->bus_idle());
           control->poll_light(box.clock.now_ms(), control->bus_idle());
           control->poll_motors(box.clock.now_ms(), control->bus_idle());
           control->poll_fan(box.clock.now_ms(), control->bus_idle());

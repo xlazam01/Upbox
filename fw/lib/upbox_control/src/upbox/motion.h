@@ -21,6 +21,8 @@ class Motion {
   virtual bool moving(int channel) const = 0;       // Stepper Channel 1 to 3
   virtual void distrust_position(int channel) = 0;  // Stepper Channel 1 to 3: needs homing or a sync
   virtual bool take_timeout() = 0;                  // true once after a move that could not start in time
+  virtual bool settled() const = 0;                 // every position is stored, or cannot be
+  virtual bool take_store_failure() = 0;            // true once after one could not be
 
   // `:70` to `:74` for any number of a Stepper Channel, and `:30`.
   virtual protocol::Error read(int channel, Reading& reading) const = 0;

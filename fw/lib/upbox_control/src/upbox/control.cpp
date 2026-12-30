@@ -11,6 +11,7 @@ void Control::start() {
   light_.start(board_.safe_mode());
   panel_.start(board_.safe_mode());
   motors_.start(board_.safe_mode());
+  if (!board_.safe_mode()) stepper_.restore();
   fan_.start(board_.safe_mode());
 }
 

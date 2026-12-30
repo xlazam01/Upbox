@@ -67,4 +67,18 @@ bool axis_changed(const Settings& a, const Settings& b, int channel) {
   return false;
 }
 
+std::uint32_t axis_crc(const Settings& settings, int channel) {
+  std::uint32_t crc = 0;
+  for (std::size_t i = 0; i < kSettingCount; ++i) {
+    const Key key = static_cast<Key>(i);
+    const SettingDef& d = setting_def(key);
+    const auto value = static_cast<std::uint32_t>(settings.value(key));
+    if (axis_of(key) != channel || settings.value(key) == d.def) continue;
+    std::uint8_t entry[6] = {static_cast<std::uint8_t>(d.number), static_cast<std::uint8_t>(d.number >> 8)};
+    for (int b = 0; b < 4; ++b) entry[2 + b] = static_cast<std::uint8_t>(value >> (8 * b));
+    crc = crc32(entry, sizeof entry, crc);
+  }
+  return crc;
+}
+
 }  // namespace upbox

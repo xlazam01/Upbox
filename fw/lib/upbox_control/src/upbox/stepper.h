@@ -6,6 +6,7 @@
 
 #include "upbox/frame.h"
 #include "upbox/motor_drivers.h"
+#include "upbox/position_store.h"
 #include "upbox/settings.h"
 #include "upbox/step_ramp.h"
 
@@ -51,8 +52,8 @@ class Stepper final : public StepStop {
   static constexpr std::uint32_t kSettleMs = 20;  // from the current to the first step, and at the turn: the rotor swings (assumed)
 
   enum class State : std::uint8_t { kIdle = 1, kMoving = 2, kHalting = 4 };  // as in `:70`
-  // Why the last move ended. kLost: 12 V went away.
-  enum class End : std::uint8_t { kNone, kDone, kHalted, kLost, kFault, kTimeout };
+  // Why the last move ended. kLost: 12 V went away. kNotStored: before its first step, as the EEPROM did not take the note.
+  enum class End : std::uint8_t { kNone, kDone, kHalted, kLost, kFault, kTimeout, kNotStored };
   struct Reading {
     State state;
     std::int32_t position, target;  // `target` is that of the last move
@@ -60,12 +61,16 @@ class Stepper final : public StepStop {
     End end;                        // of the last move
   };
 
-  Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings)
-      : port_(port), drivers_(drivers), settings_(settings) {}
+  Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings, PositionStore& store)
+      : port_(port), drivers_(drivers), settings_(settings), store_(store) {}
+
+  // Once, after the settings were read, but not in safe mode: where the motors stood when the box stopped.
+  void restore();
 
   // What start() answers for channel 1 or 2, whatever the target: first what waiting does not cure.
   protocol::Error check(int channel) const;
-  // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current. Refused while
+  // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current and the EEPROM says
+  // that the position is not trusted. Refused while
   // any motor moves. The position need not be trusted. To where it stands already: no move, and the coils stay as they are.
   protocol::Error start(int channel, std::int32_t target) { return start(channel, target, target); }
   // First to `past`, then to `target`: one move, and a halt in either part ends it.
@@ -81,7 +86,10 @@ class Stepper final : public StepStop {
   Reading read(int channel) const;
   bool moving() const { return phase_ != Phase::kNone; }
   bool moving(int channel) const { return moving() && channel == channel_; }
-  void distrust_position(int channel);  // 1 to 3
+  // 1 to 3. Its settings changed, or are about to.
+  void distrust_position(int channel);
+  // Every position is stored, or cannot be. Until then a restart could lose one.
+  bool settled() const;
   bool take_timeout();  // true once after a move that could not start in time
 
   // The interrupt of the port.
@@ -131,19 +139,23 @@ class Stepper final : public StepStop {
   StepPort& port_;
   MotorDrivers& drivers_;
   const Settings& settings_;
+  PositionStore& store_;
 
   void advance(std::uint32_t now_ms, bool lost);
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
   void judge_ends(bool lost);
   void judge_places(std::uint32_t now_ms);
   void distrust(int index);
+  void note();
   void count_steps(int index);
+  bool reversed(int index) const;
   std::int32_t play(int index) const;
 
   Phase phase_ = Phase::kNone;
   int channel_ = 1;
   std::int32_t position_[kCount] = {};  // without the steps of the move that runs
   std::int32_t target_[kCount] = {};
+  std::int32_t from_[kCount] = {};      // before the move that runs, or is not sure yet
   bool trusted_[kCount] = {};
   End end_[kCount] = {};
   bool unsure_[kCount] = {};

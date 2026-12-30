@@ -5,6 +5,7 @@
 #include <unity.h>
 
 #include <cstring>
+#include <functional>
 #include <vector>
 
 #include "upbox/settings_store.h"
@@ -17,8 +18,11 @@ struct FakeEeprom : upbox::EepromPort {
   int cut_after_writes = -1; // power loss: later writes do nothing
   int writes = 0;
   int busy_polls = 2;        // state() answers busy this often
+  int reads = 0;
+  std::function<void(std::uint16_t, const std::uint8_t*, std::uint16_t)> before_write;  // the memory is still the old one
 
   void start_read(std::uint16_t address, std::uint8_t* data, std::uint16_t size) override {
+    ++reads;
     begin(!silent);
     if (!silent) std::memcpy(data, &memory.at(address), size);
   }
@@ -31,6 +35,7 @@ struct FakeEeprom : upbox::EepromPort {
     }
     begin(!silent);
     if (silent || protect || (cut_after_writes >= 0 && writes >= cut_after_writes)) return;
+    if (before_write) before_write(address, data, size);
     std::memcpy(&memory.at(address), data, size);
     ++writes;
   }

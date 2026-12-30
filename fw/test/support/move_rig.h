@@ -96,8 +96,9 @@ struct Rig {
     board.power = seen && !notch;
     notch = false;
     control.tick(now);
-    control.poll_motors(now, control.bus_idle());
-    control.poll(now, true);
+    if (!control.motors_on_bus()) control.poll_positions(now, control.bus_idle());
+    if (!control.positions_on_bus()) control.poll_motors(now, control.bus_idle());
+    control.poll(now, !control.positions_on_bus());
     ++now;
   }
   void run(std::uint32_t ms) {
@@ -158,4 +159,4 @@ struct Rig {
 };
 
 #define ASK(rig, command, expected) \
-  TEST_ASSERT_EQUAL_STRING_MESSAGE(expected, (rig).ask(command).c_str(), std::string(command).c_str())
+  TEST_ASSERT_EQUAL_STRING_MESSAGE(std::string(expected).c_str(), (rig).ask(command).c_str(), std::string(command).c_str())

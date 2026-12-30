@@ -54,6 +54,7 @@ void Session::poll(std::uint32_t now_ms) {
   if (guard_.store_failed()) sticky_ = Error::kEeprom;
   if (motors_.take_failure()) sticky_ = Error::kDriver;
   if (motion_.take_timeout()) sticky_ = Error::kMoveTimeout;
+  if (motion_.take_store_failure()) sticky_ = Error::kEeprom;
   if (!saving_) return;
   const SettingsStore::Result r = store_.poll(now_ms);
   if (r == SettingsStore::Result::kBusy) return;
@@ -134,7 +135,7 @@ void Session::run(int number, const char* params) {
   switch (number) {
     case 22:
     case 31:
-      if (motion_.moving()) return answer(Error::kBusy);
+      if (motion_.moving() || !motion_.settled()) return answer(Error::kBusy);
       light_.stop();
       panel_.stop();
       motors_.stop();

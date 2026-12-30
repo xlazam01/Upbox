@@ -101,15 +101,25 @@ class MotorDrivers {
   // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
   // reset, a loss of 12 V, or the supply off before it was looked at.
   std::uint32_t mishaps(int channel) const { return channels_[channel - 1].mishaps; }
-  // The steps of a move begin, or have ended. `stepped`: at least one was sent.
+  // The steps of a move begin, or have ended. `stepped`: at least one was sent. `complete`: none was cut, and `net` is their
+  // sum, up with DIR high. MSCNT has to agree.
   void turning(int channel) { channels_[channel - 1].turning = true; }
-  void turned(int channel, std::uint32_t now_ms, bool stepped);
+  void turned(int channel, std::uint32_t now_ms, bool stepped, bool complete, std::int32_t net);
   // How often the driver forgot where its motor stands and could not be set back: the motor can jump by up to two full
-  // steps when its coils come on.
+  // steps when its coils come on. Or MSCNT was not what the steps sent make it.
   std::uint32_t displaced(int channel) const { return channels_[channel - 1].displaced; }
   // Nothing of the mishaps, nor a loss of 12 V, was there until `ms`: all of them were looked at since, and so was the
   // place of the motor.
   bool fine_until(int channel, std::uint32_t ms) const;
+
+  // Where the motor stands, as MSCNT of its driver. Before the first look, what it was when the box stopped: a driver that
+  // was reset since is set back to it, and one that was not has to show it.
+  void restore(int channel, std::uint16_t mscnt);
+  bool place(int channel, std::uint16_t& mscnt) const;  // false: not known
+  bool place_unknown(int channel) const { return channels_[channel - 1].place == Place::kUnknown; }  // it moved since
+  bool placing(int channel) const;                      // so, and the box is about to find it
+  // The user has just said where the motor stands: whatever MSCNT is now, it is right.
+  void accept_place(int channel);
 
   Reading read(int channel) const;
   bool supply_faulty() const { return supply_fault_; }
@@ -170,6 +180,10 @@ class MotorDrivers {
     std::uint16_t where = 0;  // kKnown
     std::uint16_t seen = 0;   // `unsure`: read once, and a reset can have come before that
     bool unsure = false;
+    bool counted = false;     // kUnknown: MSCNT has to be `expected`, less than one step of `step` counts away, because the
+                              // driver may round its first step after a change of `usteps`
+    std::uint16_t expected = 0, step = 0;
+    bool accept = false;
     bool turning = false;
     bool back = false;        // to be set back: the bridges stay off, and it has 256 microsteps
     bool pushed = false;      // the pulses for that were sent
