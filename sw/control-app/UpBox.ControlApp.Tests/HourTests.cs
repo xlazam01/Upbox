@@ -146,6 +146,21 @@ public class HourTests
         Assert.False(box.Recorder.HasFan);
     }
 
+    /// <summary>The answers are those of the simulator to a short on output 2, a clear and On, in safe mode too.</summary>
+    [AvaloniaTheory]
+    [InlineData("P,3,1,900,1,,0,0", float.NaN)] // the switch signals the fault, or the output comes on after a clear
+    [InlineData("P,3,1,900,3,0,0,0", 0)] // latched by the switch
+    [InlineData("P,3,1,900,2,0,0,0", 0)] // latched by overcurrent
+    [InlineData("P,3,1,900,0,0,0,0", 0)] // cleared
+    [InlineData("P,3,4,,4,,4,", float.NaN)] // no 12 V
+    public void An_output_with_a_fault_has_the_current_that_the_box_tells(string answer, float current)
+    {
+        var box = new Recorded();
+        box.Say(Polls.PowerOutputs, answer);
+        box.Tick();
+        Assert.Equal(current, box.LastRow[HourRecorder.Output + 1]);
+    }
+
     [AvaloniaFact]
     public void A_question_without_an_answer_for_more_than_5_s_leaves_a_gap()
     {
