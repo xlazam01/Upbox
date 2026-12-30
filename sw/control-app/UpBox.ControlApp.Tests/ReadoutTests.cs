@@ -191,12 +191,19 @@ public class ReadoutTests
     public async Task The_status_is_asked_for_during_the_readout()
     {
         using ScriptedBox box = NewBox();
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<(string Command, long At)>();
+        box.Swallows = c =>
+        {
+            sent.Enqueue((c, Environment.TickCount64));
+            return false;
+        };
         Slow(box, 60);
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
         await Rig.Until(() => rig.Link.Settings.IsComplete, "the readout");
-        string[] received = box.Received;
-        int first = Array.IndexOf(received, ":53,0#"), last = Array.IndexOf(received, ":51," + KeyOf(Count - 1) + "#");
-        Assert.InRange(received[first..last].Count(c => c == ":33#"), 1, 10); // 48 questions of 60 ms, and one status in a second
+        (string Command, long At)[] received = [.. sent];
+        int first = Array.FindIndex(received, s => s.Command == ":53,0#"), last = Array.FindIndex(received, s => s.Command == ":51," + KeyOf(Count - 1) + "#");
+        int seconds = (int)((received[last].At - received[first].At) / 1000); // about 3 for 48 questions of 60 ms, more on a busy computer
+        Assert.InRange(received[first..last].Count(s => s.Command == ":33#"), 1, seconds + 2); // one status in a second
     }
 
     [AvaloniaFact]
