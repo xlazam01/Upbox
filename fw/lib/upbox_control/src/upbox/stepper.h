@@ -48,6 +48,7 @@ class Stepper final : public StepStop {
  public:
   static constexpr int kCount = MotorDrivers::kCount;
   static constexpr std::int32_t kFarthest = 1000000000;  // so no sum of two positions passes 32 bits
+  static constexpr std::uint32_t kSettleMs = 20;  // from the current to the first step, and at the turn: the rotor swings (assumed)
 
   enum class State : std::uint8_t { kIdle = 1, kMoving = 2, kHalting = 4 };  // as in `:70`
   // Why the last move ended. kLost: 12 V went away.
@@ -66,7 +67,12 @@ class Stepper final : public StepStop {
   protocol::Error check(int channel) const;
   // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current. Refused while
   // any motor moves. The position need not be trusted. To where it stands already: no move, and the coils stay as they are.
-  protocol::Error start(int channel, std::int32_t target);
+  protocol::Error start(int channel, std::int32_t target) { return start(channel, target, target); }
+  // First to `past`, then to `target`: one move, and a halt in either part ends it.
+  protocol::Error start(int channel, std::int32_t target, std::int32_t past);
+  // Where a move has to go first, so that it ends outward with all the play of `mot.n.backlash` taken out, as far as 0 lets
+  // it. `target` if it need not.
+  std::int32_t past(int channel, std::int32_t target) const;
   // Slows down. A move without a step yet ends at once.
   void halt(int channel);
   void halt() { halt(channel_); }
@@ -95,16 +101,17 @@ class Stepper final : public StepStop {
   std::uint32_t late() const { return late_; }  // steps since the start of the box that came too late
 
  private:
-  enum class Phase : std::uint8_t { kNone, kWaiting, kPulses };
+  enum class Phase : std::uint8_t { kNone, kWaiting, kPulses, kTurning };  // kTurning: between the two parts
 
   static constexpr std::uint32_t kStartMs = 3000;   // until the first step, else the move ends with error 2
-  static constexpr std::uint32_t kSettleMs = 20;    // from the current to the first step: the rotor swings (assumed)
   static constexpr std::uint32_t kStandMs = 50;     // the run current after the last step, for the same reason
   // The counter has 16 bits, so a longer wait goes in parts. The last one is never short.
   static constexpr std::uint32_t kLongest = StepPort::kLongest, kPart = 32768;
 
   void arm_next();
   void begin_pulses();
+  void aim(std::int32_t at);
+  void turn(std::uint32_t now_ms);
   void finish(End end, std::uint32_t now_ms);
 
   // Shared with the interrupts, and written under lock() outside that of the timer. First, because short offsets save that
@@ -114,6 +121,7 @@ class Stepper final : public StepStop {
   volatile bool complete_ = false;
   volatile bool halting_ = false;
   volatile bool lost_ = false;  // set by the tick
+  volatile bool cut_ = false;   // the coils were off since the steps began
   std::uint16_t at_ = 0;
   std::uint32_t wait_ = 0;      // after the part that runs
   volatile std::uint32_t sent_ = 0;
@@ -128,6 +136,9 @@ class Stepper final : public StepStop {
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
   void judge_ends(bool lost);
   void judge_places(std::uint32_t now_ms);
+  void distrust(int index);
+  void count_steps(int index);
+  std::int32_t play(int index) const;
 
   Phase phase_ = Phase::kNone;
   int channel_ = 1;
@@ -139,8 +150,13 @@ class Stepper final : public StepStop {
   std::uint32_t ended_ms_[kCount] = {};
   std::uint32_t mishaps_[kCount] = {};  // of the driver, before the first step that is not sure yet
   std::uint32_t displaced_[kCount] = {};  // as the drivers counted it
+  // The steps outward until the play is taken out, 0 to `backlash_`. That is the setting it was counted with: with another
+  // one, after a start of the box and with the trust gone nobody knows, and then it is all of the play.
+  std::int32_t play_[kCount] = {}, backlash_[kCount] = {};
   bool negative_ = false;
-  std::uint32_t steps_ = 0;     // to the target
+  bool returns_ = false;        // this part goes past the target
+  bool moved_ = false;          // the first part is counted in position_
+  std::uint32_t turned_ms_ = 0;
   bool timed_ = false;          // `began_ms_` is set
   std::uint32_t began_ms_ = 0;
   std::uint32_t current_ms_ = 0;  // the coils carry their current since then

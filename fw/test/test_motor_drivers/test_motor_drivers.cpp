@@ -119,6 +119,7 @@ void test_the_coils_never_carry_more_than_the_settings() {
       if (hold > run) continue;
       r.settings.set_value(Key::mot_1_run_ma, run);
       r.settings.set_value(Key::mot_1_hold_ma, hold);
+      r.drivers.drive(1, Coils::kRest);  // a hold current below 34 mA has switched them off for good
       r.run(1000);
       const double rest = r.motors.coil_ma(1), move = r.motors.coil_ma(1, true);
       TEST_ASSERT_TRUE(rest <= hold && rest <= 330);
@@ -216,6 +217,9 @@ void test_a_hold_current_below_the_smallest_step() {
   TEST_ASSERT_TRUE(r.drivers.ready(1));
   TEST_ASSERT_TRUE(r.motors.coil_ma(1, true) > 260);
   r.drivers.drive(1, Coils::kRest);
+  r.run(1000);
+  TEST_ASSERT_FALSE(r.motors.enabled);
+  r.settings.set_value(Key::mot_1_hold_ma, 240);  // no setting switches them on (MartinLaza, #348)
   r.run(1000);
   TEST_ASSERT_FALSE(r.motors.enabled);
 }
@@ -848,6 +852,11 @@ void test_random_sequences_with_losses() {
   for (int sequence = 0; sequence < 1500; ++sequence) {
     Rig r(true, true);
     Coils asked[2] = {Coils::kOff, Coils::kOff};
+    const auto settled = [&] {  // off at rest is off for good
+      for (int c = 0; c < 2; ++c) {
+        if (asked[c] == Coils::kRest && r.settings.value(kHold[c]) < 34) asked[c] = Coils::kOff;
+      }
+    };
     r.run(500 + pick(200));
     for (int round = 0; round < 3; ++round) {
       std::int32_t highest[2] = {r.settings.value(kRun[0]), r.settings.value(kRun[1])};
@@ -863,7 +872,11 @@ void test_random_sequences_with_losses() {
             highest[n] = std::max(highest[n], run);
             break;
           }
-          case 2: r.settings.set_value(kHold[n], kHolds[pick(4)]); break;
+          case 2:
+            r.settings.set_value(kHold[n], kHolds[pick(4)]);
+            r.drivers.settle();
+            settled();
+            break;
           case 3: r.settings.set_value(kMode[n], static_cast<std::int32_t>(pick(2))); break;
           case 4: r.settings.set_value(kSteps[n], 1 << pick(9)); break;
           case 5: {
@@ -876,9 +889,11 @@ void test_random_sequences_with_losses() {
             asked[n] = Coils::kOff;
             break;
           default:
-            if (++losses <= 2) lose(r, kEveryLoss[pick(3)]);
+            if (++losses <= 2) lose(r, kEveryLoss[pick(3)]), settled();
         }
-        r.run(pick(40));
+        const std::uint32_t ms = pick(40);
+        r.run(ms);
+        if (ms > 0) settled();
       }
       r.run(2500);
       expect_no_fault(r);

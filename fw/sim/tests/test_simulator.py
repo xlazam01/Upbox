@@ -658,6 +658,74 @@ def test_a_loss_of_12_v_ends_a_move(start, ms):  # FW-34
         assert motor(box) == ["1", "5100", "", "4"]
 
 
+def test_a_move_with_backlash_is_one_move(start):  # FW-32, PROFILES: `mot.n.backlash`
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        box.do(":52,mot.1.backlash,500#")
+        box.do(":71,1,4000#")
+        seen = [5000]
+        while (now := motor(box))[0] == "2":
+            assert now[2] == "4000"
+            seen.append(int(now[1]))
+            sim.wait(0.01)
+            assert len(seen) < 1000
+        assert min(seen) == 3500 and now == ["1", "4000", "", "4"]
+        turn = seen.index(3500)
+        assert seen[:turn] == sorted(seen[:turn], reverse=True) and seen[turn:] == sorted(seen[turn:])
+        box.do(":30#")
+        sim.wait(1)
+        box.do(":71,1,3000#")  # and a halt in the first part leaves out the second one
+        sim.until(lambda: int(motor(box)[1]) < 3500)
+        box.do(":73,1#")
+        sim.wait(3)
+        state, position, target, flags = motor(box)
+        assert (state, target, flags) == ("1", "", "4") and 2500 < int(position) < 3500
+
+
+@pytest.mark.parametrize("seconds, back", [(1, False), (2.7, True)])
+def test_a_loss_of_12_v_in_a_move_with_backlash(start, seconds, back):  # FW-34
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        box.do(":52,mot.1.backlash,500#")
+        box.do(":71,1,4000#")
+        sim.wait(seconds)
+        before = int(motor(box)[1])
+        sim.wait(0.02)
+        assert (int(motor(box)[1]) > before) == back  # the second part
+        sim.act("12v 0", "wait 5", "12v 12000")
+        sim.wait(1.5)
+        state, stands, target, flags = motor(box)
+        assert (state, target) == ("1", "") and int(flags, 16) & 1 and 3500 < int(stands) != 4000
+        sim.wait(3)
+        assert motor(box)[1] == stands
+
+
+def test_a_motor_that_rests(start):  # PROFILES: `mot.n.idle_off`, PROTOCOL, "Coils"
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        box.do(":52,mot.1.idle_off,2#")
+        box.do(":71,1,5100#")
+        sim.until(lambda: motor(box)[0] == "1")
+        assert 1.9 < sim.until(lambda: motor(box)[3] == "0") < 2.3
+        for command in (":52,mot.1.idle_off,0#", ":52,mot.1.hold_ma,300#", ":76,1#"):  # no setting switches them on
+            box.do(command)
+            sim.wait(0.5)
+            assert motor(box) == ["1", "5100", "", "0"], command
+        box.do(":71,1,5000#")
+        sim.wait(3)
+        assert motor(box) == ["1", "5000", "", "4"]
+        box.do(":52,mot.1.hold_ma,33#")
+        sim.wait(0.5)
+        assert motor(box)[3] == "0"
+        box.do(":52,mot.1.hold_ma,240#")
+        sim.act("12v 0", "wait 20", "12v 12000")
+        sim.wait(1.5)
+        assert motor(box) == ["1", "5000", "", "0"]
+
+
 def test_a_move_that_would_heat_too_much(start):  # FW-33
     sim = start().hold()
     with UpBox(sim.address) as box:

@@ -33,7 +33,7 @@ class MotorMoves final : public Motion {
   static protocol::Error known(int channel);
   std::int32_t travel(int channel) const;
   protocol::Error start(int channel, std::int32_t target);
-  bool too_hot(int channel, std::uint32_t steps) const;
+  bool too_hot(int channel, std::int32_t target, std::int32_t past) const;
 
   Stepper& stepper_;
   const MotorDrivers& drivers_;

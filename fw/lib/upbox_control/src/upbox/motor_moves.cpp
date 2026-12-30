@@ -60,16 +60,23 @@ Error MotorMoves::move_by(int channel, std::int32_t steps) {
 }
 
 Error MotorMoves::start(int channel, std::int32_t target) {
-  const std::int32_t distance = target - stepper_.read(channel).position;  // at most 1e9 + 1e7
-  if (too_hot(channel, static_cast<std::uint32_t>(distance < 0 ? -distance : distance))) return Error::kThermalLimit;
-  return stepper_.start(channel, target);
+  // Without trust 0 can be anywhere, so no step more than was asked for.
+  const std::int32_t past = stepper_.read(channel).trusted ? stepper_.past(channel, target) : target;
+  if (too_hot(channel, target, past)) return Error::kThermalLimit;
+  return stepper_.start(channel, target, past);
 }
 
-bool MotorMoves::too_hot(int channel, std::uint32_t steps) const {
+bool MotorMoves::too_hot(int channel, std::int32_t target, std::int32_t past) const {
   const Keys& keys = kKeys[channel - 1];
   const auto ma = static_cast<std::uint64_t>(settings_.value(keys.run_ma));
-  // At most 1.01e9 steps at 1 step/s: 1.01e12 ms * 1.21e6 = 1.2e18.
-  return StepRamp::milliseconds(steps, settings_.value(keys.speed), settings_.value(keys.accel)) * ma * ma > kMostHeat;
+  const auto time = [&](std::int32_t from, std::int32_t to) {  // at most 1.01e9 steps at 1 step/s: 1.01e12 ms
+    const auto steps = static_cast<std::uint32_t>(to > from ? to - from : from - to);
+    return StepRamp::milliseconds(steps, settings_.value(keys.speed), settings_.value(keys.accel));
+  };
+  const std::int32_t position = stepper_.read(channel).position;
+  const std::uint64_t ms = past == target ? time(position, target)
+                                          : time(position, past) + Stepper::kSettleMs + time(past, target);
+  return ms * ma * ma > kMostHeat;  // at most 1.02e12 * 1.21e6 = 1.2e18
 }
 
 Error MotorMoves::halt(int channel) {
