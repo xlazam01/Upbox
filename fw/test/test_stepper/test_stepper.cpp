@@ -1288,7 +1288,8 @@ constexpr const char* kWriteNames[kWrites] = {
     "move after a new mode", "mode 1", "mode 0", "run_ma 299", "run_ma 300", "coils off, mode", "coils off, run_ma 299",
     "coils off, run_ma 300", "at rest", "12 V up by 7 %", "the other motor moves", "a reset, then a move",
     "alone, move", "alone, hold_ma up", "alone, mode 1"};
-constexpr bool lets_current_in(Write w) { return w <= Write::kRunUp || w == Write::kAloneMode; }
+// `hold_ma` raised from below 34 is no such command any more: coils that went off at rest stay off.
+constexpr bool lets_current_in(Write w) { return (w <= Write::kRunUp && w != Write::kHold) || w == Write::kAloneMode; }
 
 constexpr Key kMode[] = {Key::mot_1_mode, Key::mot_2_mode}, kRun[] = {Key::mot_1_run_ma, Key::mot_2_run_ma},
               kFitted[] = {Key::mot_1_fitted, Key::mot_2_fitted};
@@ -1876,6 +1877,147 @@ void test_the_current_during_and_after_a_move() {
   }
 }
 
+// ---- a move of two parts, as `mot.n.backlash` makes it: 60 steps one way and 20 back
+
+void test_a_move_of_two_parts() {
+  Rig r;
+  r.stepper.set_position(1, 0);
+  EXPECT_ERROR(Error::kNone, r.stepper.start(1, -40, -60));
+  bool there = false;
+  while (r.stepper.moving()) {
+    TEST_ASSERT_EQUAL(static_cast<int>(State::kMoving), static_cast<int>(r.stepper.read(1).state));
+    TEST_ASSERT_EQUAL_INT32(-40, r.stepper.read(1).target);
+    there = there || r.position() == -60;
+    r.step();
+  }
+  TEST_ASSERT_TRUE(there);
+  r.run(1000);
+  expect_end(r, End::kDone, true);
+  TEST_ASSERT_EQUAL_INT64(-40 * 16, r.motors.driver[0].shaft);
+  TEST_ASSERT_EQUAL_UINT32(80, r.timer.edges[0]);
+}
+
+// While the motor stands between the parts: its coils go off, but the other motor keeps ENN low; and a loss that only the
+// drivers see. No step follows, and the position is not trusted, although all steps were made.
+void test_the_coils_go_off_between_the_parts() {
+  int runs = 0;
+  for (const int what : {0, 1, 2}) {
+    for (int at = 0; at < 19; ++at) {
+      Rig r;
+      rest_at(r, 20, 240, 2);
+      r.stepper.set_position(1, 0);
+      r.ramp(1, 4000, 40000);
+      EXPECT_ERROR(Error::kNone, r.stepper.start(1, -40, -60));
+      while (r.timer.edges[0] < 60) r.step();
+      r.run(1 + at);
+      if (r.timer.edges[0] != 60) break;
+      if (what == 0) r.drivers.stop(1);
+      if (what == 1) r.drivers.regulate(r.now, false);
+      if (what == 2) r.stepper.halt(1);
+      r.run(1000);
+      TEST_ASSERT_EQUAL_UINT32(60, r.timer.edges[0]);
+      TEST_ASSERT_EQUAL_INT32(-60, r.position());
+      expect_end(r, what == 2 ? End::kHalted : End::kFault, what == 2);
+      ++runs;
+    }
+  }
+  TEST_ASSERT_TRUE(runs > 45);
+}
+
+enum class Event {
+  kLoss1, kLoss2, kLoss5, kLoss60, kLoss300, kUnseen, kReset, kSilent, kHot, kShorted, kSupply,  // cost the move
+  kHalt, kSave, kClear, kOtherReset, kOtherHot, kOtherOff                                        // do not
+};
+constexpr int kEvents = static_cast<int>(Event::kOtherOff) + 1;
+
+void happen(Rig& r, Event event) {
+  switch (event) {
+    case Event::kLoss1: case Event::kLoss2: case Event::kLoss5: case Event::kLoss60: case Event::kLoss300: r.power(false); break;
+    case Event::kUnseen: r.blink(); break;
+    case Event::kReset: cause(r, Fault::kReset, 1); break;
+    case Event::kSilent: cause(r, Fault::kSilent, 1); break;
+    case Event::kHot: cause(r, Fault::kHot, 1); break;
+    case Event::kShorted: cause(r, Fault::kShorted, 1); break;
+    case Event::kSupply: cause(r, Fault::kSupply, 1); break;
+    case Event::kHalt: r.stepper.halt(); break;
+    case Event::kSave: r.saving = true; break;
+    case Event::kClear: r.drivers.clear(); break;
+    case Event::kOtherReset: cause(r, Fault::kReset, 2); break;
+    case Event::kOtherHot: cause(r, Fault::kHot, 2); break;
+    case Event::kOtherOff: r.settings.set_value(Key::mot_2_fitted, 0); break;
+  }
+}
+constexpr std::uint32_t away(Event event) {
+  constexpr std::uint32_t kMs[] = {1, 2, 5, 60, 300};
+  return event <= Event::kLoss300 ? kMs[static_cast<int>(event)] : 0;
+}
+
+// Each event in every millisecond and every order of the interrupts, alone and with a second one: the motor never turns round
+// after that, the position is that of the steps, and a position that is trusted is right.
+void test_events_in_a_move_of_two_parts() {
+  int runs = 0, cut = 0, whole = 0;
+#ifdef UPBOX_FULL_SWEEP
+  constexpr int kEvery = 1;
+#else
+  constexpr int kEvery = 97;
+#endif
+  for (int first = 0; first < kEvents; ++first) {
+    for (int second = -1; second < kEvents; ++second) {
+      for (const std::uint32_t later : {0U, 1U, 7U, 22U}) {
+        if (second < 0 && later != 0) continue;
+        for (const Order order : kOrders) {
+          const int every = second < 0 ? 1 : kEvery;
+          for (std::uint32_t at = every == 1 ? 0 : static_cast<std::uint32_t>(runs * 31 % every); at < 145; at += every) {
+            Rig r;
+            r.settings.set_value(Key::mot_1_mode, 1);
+            r.ramp(1, 4000, 40000);
+            r.run(1);
+            r.order = order;
+            r.stepper.set_position(1, 0);
+            EXPECT_ERROR(Error::kNone, r.stepper.start(1, -40, -60));
+            const Event events[] = {static_cast<Event>(first), static_cast<Event>(second < 0 ? 0 : second)};
+            std::uint32_t back = 0;
+            bool halted = false, moving[2] = {}, turned = false;
+            for (std::uint32_t t = 0; t < 1100; ++t) {
+              for (int i = 0; i < (second < 0 ? 1 : 2); ++i) {
+                if (t != at + (i == 0 ? 0 : later)) continue;
+                moving[i] = r.stepper.moving() && r.timer.edges[0] > 0;
+                turned = r.timer.edges[0] >= 60;
+                halted = halted || events[i] == Event::kHalt;
+                happen(r, events[i]);
+                if (away(events[i]) != 0) back = std::max(back, t + away(events[i]));
+              }
+              if (t == back && back != 0) r.power(true);
+              if (t == at + 60) r.saving = false;
+              r.step();
+            }
+            repair(r);
+            r.drivers.clear();
+            r.run(1000);
+            const auto edges = static_cast<std::int32_t>(r.timer.edges[0]);
+            TEST_ASSERT_FALSE(r.stepper.moving());
+            TEST_ASSERT_TRUE(edges <= 80);
+            TEST_ASSERT_EQUAL_INT32(edges <= 60 ? -edges : edges - 120, r.position());
+            TEST_ASSERT_EQUAL_UINT32(0, r.timer.without_current);
+            TEST_ASSERT_TRUE(right(r) || !r.trusted());
+            TEST_ASSERT_TRUE(edges != 0 || r.trusted());
+            for (int i = 0; i < (second < 0 ? 1 : 2); ++i) {
+              if (moving[i] && events[i] <= Event::kLoss300) TEST_ASSERT_FALSE(r.trusted());
+            }
+            if (halted && !turned && moving[events[0] == Event::kHalt ? 0 : 1] && second < 0) TEST_ASSERT_TRUE(edges <= 60);
+            if (second < 0 && first >= static_cast<int>(Event::kHalt)) TEST_ASSERT_TRUE(r.trusted());
+            if (second < 0 && first > static_cast<int>(Event::kHalt)) TEST_ASSERT_EQUAL_INT32(80, edges);
+            ++(edges == 80 ? whole : cut);
+            ++runs;
+          }
+        }
+      }
+    }
+  }
+  std::printf("%d runs with one or two events: %d moves ended early, %d reached their target\n", runs, cut, whole);
+  TEST_ASSERT_TRUE(cut > 1000 && whole > 1000);
+}
+
 // Moves, halts, losses, faults and clears in any order, 0 to 60 ms apart.
 void test_random_sequences() {
   Random pick{4711};
@@ -1888,6 +2030,7 @@ void test_random_sequences() {
     for (const int c : {1, 2}) {
       r.ramp(c, 1 + static_cast<std::int32_t>(pick(20000)), 1000 + static_cast<std::int32_t>(pick(50000)));
       r.settings.set_value(c == 1 ? Key::mot_1_mode : Key::mot_2_mode, static_cast<std::int32_t>(pick(2)));
+      r.settings.set_value(c == 1 ? Key::mot_1_backlash : Key::mot_2_backlash, static_cast<std::int32_t>(pick(2) * pick(300)));
     }
     for (int i = 0; i < 25; ++i) {
       const int c = 1 + static_cast<int>(pick(2));
@@ -1895,7 +2038,11 @@ void test_random_sequences() {
         case 0:
         case 1:
         case 2:
-        case 3: r.stepper.start(c, r.position(c) + static_cast<std::int32_t>(pick(2000)) - 1000); break;
+        case 3: {
+          const std::int32_t target = r.position(c) + static_cast<std::int32_t>(pick(2000)) - 1000;
+          r.stepper.start(c, target, r.stepper.past(c, target));
+          break;
+        }
         case 4: r.stepper.halt(c); break;
         case 5:
           r.power(false);
@@ -1982,6 +2129,9 @@ int main() {
   RUN_TEST(test_a_move_that_starts_late);
   RUN_TEST(test_the_time_until_the_first_step);
   RUN_TEST(test_the_current_during_and_after_a_move);
+  RUN_TEST(test_a_move_of_two_parts);
+  RUN_TEST(test_the_coils_go_off_between_the_parts);
+  RUN_TEST(test_events_in_a_move_of_two_parts);
   RUN_TEST(test_random_sequences);
   return UNITY_END();
 }

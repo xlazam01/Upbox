@@ -89,7 +89,7 @@ class Session {
   void describe(const char* params);
   void get(const char* key);
   Error set(const char* params);
-  void apply_fitted();
+  void apply_settings();
   Error begin_load(const char* params);
   Error commit_load(const char* params);  // kNone: the save has started
   void active_profile();
