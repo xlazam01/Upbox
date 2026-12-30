@@ -306,12 +306,12 @@ public class DewTests
         {
             DewChannelViewModel channel = page.Channels[0];
             await Rig.Until(() => channel.Level == 45, "the level");
+            DateTimeOffset since = DateTimeOffset.UtcNow; // before the first 0 %: a busy computer shows it later than the app counts from
             box.Answers[":65#"] = "D,1,1,1,0,0,64"; // another program
             await Rig.Until(() => channel.Applied == "0 %", "0 %");
-            DateTimeOffset since = TimeOf(rig);
             await Rig.Until(() => channel.Level == 0, "the slider goes to 0");
             Assert.Equal("", channel.Note);
-            Assert.InRange(TimeOf(rig) - since, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(60)); // the first 0 % can be up to two readings older
+            Assert.InRange(TimeOf(rig) - since, ManualLevel.LongerThanAPause, TimeSpan.FromSeconds(60));
             Assert.Empty(Changes(box));
             StepUp(rig, channel);
             await Rig.Until(() => Changes(box).Length == 1, "one step up from 0");

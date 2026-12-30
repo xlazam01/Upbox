@@ -59,6 +59,10 @@ class MotorDrivers {
   MotorDrivers(MotorSupplyPort& supply, MotorPort& port, const Settings& settings, const InputPort& input, StepStop& steps)
       : supply_(supply), port_(port), bus_(port), settings_(settings), input_(input), steps_(steps) {}
 
+  // At once after a change of the settings: what they switch off stays off, also if the next command of the same packet
+  // changes them back. regulate() does it too.
+  void settle();
+
   // Once, after the settings were read. In safe mode they were not, and the drivers stay off (FW-05).
   void start(bool safe) { safe_ = safe; }
 
@@ -77,7 +81,8 @@ class MotorDrivers {
 
   // Channel 1 or 2. The coils follow later: ready() is true once they carry their current and the driver is tuned to it.
   // They go off for good with a fault, also with that of the other channel if its driver cannot be told to switch off,
-  // a reset of the driver, stop() and `fitted` = 0, and come back after a loss of 12 V that the driver survived.
+  // a reset of the driver, stop(), `fitted` = 0, and at rest with `hold_ma` below the smallest step or after `idle_off`. They
+  // come back after a loss of 12 V that the driver survived.
   protocol::Error drive(int channel, Coils coils);
   protocol::Error check(int channel) const;  // what drive() would answer
   bool ready(int channel) const;
@@ -140,6 +145,7 @@ class MotorDrivers {
 
   struct Channel {
     Coils coils = Coils::kOff;
+    std::uint32_t rested_ms = 0;  // in kRest, up to the longest `idle_off`, so that it does not wrap
     Registers written = {}, writing = {};
     bool known = false;       // `written` is in the driver
     bool gconf_known = false;  // GCONF is `gconf`, also after another write failed: writing it again would let current in
@@ -252,6 +258,7 @@ class MotorDrivers {
   StepStop& steps_;
   bool safe_ = false;
   bool begun_ = false;
+  std::uint32_t regulated_ms_ = 0;
 
   volatile bool allowed_ = false;  // written by the main loop alone
   volatile bool lost_ = false;     // set by the tick

@@ -315,9 +315,10 @@ public class ProfilesTests
         using var folder = new Folder();
         using var box = new ScriptedBox();
         Script(box, "Camera");
+        using var isComparing = new ManualResetEventSlim();
         box.Swallows = c =>
         {
-            if (c.StartsWith(":53")) Thread.Sleep(400);
+            if (c == ":53,3#") isComparing.Wait(500); // the last of the list; the app waits for 1 s
             return false;
         };
         (Rig rig, ProfilesViewModel page) = await Open(folder, null);
@@ -327,6 +328,10 @@ public class ProfilesTests
             Put(rig, "B.upbox.json", ProfileLibraryTests.Text("B", "\"po.2.name\": \"Camera\", \"dew.1.offset\": 30"));
             await Do(rig, page, Texts.ReadAgain);
             page.Other = page.Others[1];
+            page.ReadAgainCommand.CanExecuteChanged += (_, _) =>
+            {
+                if (!page.ReadAgainCommand.CanExecute(null)) isComparing.Set();
+            };
             rig.Link.Connect(BoxTarget.Simulator(box.Address));
             await rig.UntilConnected();
             await Do(rig, page, ProfileTexts.Compare);

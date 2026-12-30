@@ -6,10 +6,10 @@ namespace upbox {
 namespace {
 
 struct Keys {
-  Key speed, accel, reverse;
+  Key speed, accel, reverse, backlash;
 };
-constexpr Keys kKeys[Stepper::kCount] = {{Key::mot_1_speed, Key::mot_1_accel, Key::mot_1_reverse},
-                                         {Key::mot_2_speed, Key::mot_2_accel, Key::mot_2_reverse}};
+constexpr Keys kKeys[Stepper::kCount] = {{Key::mot_1_speed, Key::mot_1_accel, Key::mot_1_reverse, Key::mot_1_backlash},
+                                         {Key::mot_2_speed, Key::mot_2_accel, Key::mot_2_reverse, Key::mot_2_backlash}};
 
 }  // namespace
 
@@ -41,6 +41,7 @@ void Stepper::on_timer() {
 }
 
 void Stepper::cut() {
+  cut_ = true;
   if (!running_) return;
   port_.lock();
   if (running_) {
@@ -58,10 +59,11 @@ bool Stepper::set_back(int channel, int pulses) {
 
 // The coils can go off at any moment, also from the tick, and then no step may follow.
 void Stepper::begin_pulses() {
-  if (!unsure_[channel_ - 1]) mishaps_[channel_ - 1] = drivers_.mishaps(channel_);
+  if (!unsure_[channel_ - 1] && !moved_) mishaps_[channel_ - 1] = drivers_.mishaps(channel_);
   port_.open(channel_, negative_ != (settings_.value(kKeys[channel_ - 1].reverse) != 0));
   port_.lock();
   if (!lost_ && drivers_.enabled()) {
+    cut_ = false;
     wait_ = 0;
     edge_ = true;
     running_ = true;
@@ -110,16 +112,78 @@ void Stepper::advance(std::uint32_t now_ms, bool lost) {
   }
   if (running_ && (lost || !drivers_.may_move(channel_))) cut();
   if (running_) return;
+  if (phase_ == Phase::kTurning || (complete_ && returns_)) {
+    if (lost || lost_ || cut_ || !drivers_.may_move(channel_)) {
+      complete_ = false;  // the coils went off in the move, although no step is missing
+    } else if (halting_) {
+      complete_ = true;
+    } else if (phase_ == Phase::kPulses) {
+      return turn(now_ms);
+    } else {
+      if (now_ms - turned_ms_ >= kSettleMs) begin_pulses();
+      return;
+    }
+  }
   // The tick can have stopped them after `lost` was read.
   const End cut_by = lost || lost_ ? End::kLost : End::kFault;
-  finish(!complete_ ? cut_by : halting_ && sent_ != steps_ ? End::kHalted : End::kDone, now_ms);
+  finish(!complete_ ? cut_by : read(channel_).position != target_[channel_ - 1] ? End::kHalted : End::kDone, now_ms);
+}
+
+// The steps of a part, from where the motor stands.
+void Stepper::aim(std::int32_t at) {
+  const int i = channel_ - 1;
+  negative_ = at < position_[i];
+  const std::int32_t distance = negative_ ? position_[i] - at : at - position_[i];  // at most 2e9
+  ramp_.start(static_cast<std::uint32_t>(distance), settings_.value(kKeys[i].speed), settings_.value(kKeys[i].accel));
+}
+
+// The first part has ended, and the coils keep the run current until the second one.
+void Stepper::turn(std::uint32_t now_ms) {
+  count_steps(channel_ - 1);
+  moved_ = true;
+  returns_ = complete_ = false;
+  aim(target_[channel_ - 1]);
+  turned_ms_ = now_ms;
+  phase_ = Phase::kTurning;
+}
+
+// ---- the play
+
+std::int32_t Stepper::play(int index) const {
+  const std::int32_t backlash = settings_.value(kKeys[index].backlash);
+  return backlash == backlash_[index] ? play_[index] : backlash;
+}
+
+std::int32_t Stepper::past(int channel, std::int32_t target) const {
+  const int i = channel - 1;
+  if (target == position_[i] || target - position_[i] >= play(i)) return target;
+  const std::int32_t first = target - settings_.value(kKeys[i].backlash);
+  const std::int32_t past = first < 0 ? 0 : first;
+  return past < position_[i] ? past : target;
+}
+
+// The steps that were sent count as moved, also for the play.
+void Stepper::count_steps(int index) {
+  const auto sent = static_cast<std::int32_t>(sent_);  // at most 2e9
+  sent_ = 0;
+  position_[index] += negative_ ? -sent : sent;
+  std::int32_t& play = play_[index];
+  const std::int32_t left = negative_ ? backlash_[index] - play : play;  // until it does not change any more
+  const std::int32_t change = sent < left ? sent : left;
+  play += negative_ ? change : -change;
+}
+
+void Stepper::distrust(int index) {
+  trusted_[index] = false;
+  play_[index] = backlash_[index];
 }
 
 void Stepper::judge_ends(bool lost) {
   for (int i = 0; i < kCount; ++i) {
     if (!unsure_[i] || (phase_ == Phase::kPulses && channel_ == i + 1)) continue;
     if (lost || drivers_.mishaps(i + 1) != mishaps_[i]) {
-      trusted_[i] = unsure_[i] = false;
+      distrust(i);
+      unsure_[i] = false;
       end_[i] = lost ? End::kLost : End::kFault;
     } else if (drivers_.fine_until(i + 1, ended_ms_[i])) {
       unsure_[i] = false;
@@ -134,28 +198,28 @@ void Stepper::judge_places(std::uint32_t now_ms) {
     if (displaced == displaced_[i]) continue;
     displaced_[i] = displaced;
     if (trusted_[i] && phase_ == Phase::kWaiting && channel_ == i + 1) finish(End::kFault, now_ms);
-    trusted_[i] = false;
+    distrust(i);
   }
 }
 
 void Stepper::finish(End end, std::uint32_t now_ms) {
   const int i = channel_ - 1;
-  const auto sent = static_cast<std::int32_t>(sent_);
-  position_[i] += negative_ ? -sent : sent;
+  const bool moved = moved_ || sent_ != 0;
+  count_steps(i);
   end_[i] = end;
   phase_ = Phase::kNone;
-  drivers_.turned(channel_, now_ms, sent != 0);
-  if (sent == 0) {
+  drivers_.turned(channel_, now_ms, moved);
+  if (!moved) {
     drivers_.end_move(channel_, before_);
   } else if (complete_) {
     stands_ = channel_;
     stood_ms_ = ended_ms_[i] = now_ms;
     unsure_[i] = true;
   } else {
-    trusted_[i] = unsure_[i] = false;
+    distrust(i);
+    unsure_[i] = false;
     drivers_.end_move(channel_, MotorDrivers::Coils::kRest);
   }
-  sent_ = 0;
 }
 
 // ---- for the commands
@@ -165,9 +229,11 @@ protocol::Error Stepper::check(int channel) const {
   return error == protocol::Error::kNone && moving() ? protocol::Error::kBusy : error;
 }
 
-protocol::Error Stepper::start(int channel, std::int32_t target) {
+protocol::Error Stepper::start(int channel, std::int32_t target, std::int32_t past) {
   using protocol::Error;
-  if (channel < 1 || channel > kCount || target > kFarthest || target < -kFarthest) return Error::kBadParameter;
+  if (channel < 1 || channel > kCount || target > kFarthest || target < -kFarthest || past > kFarthest || past < -kFarthest) {
+    return Error::kBadParameter;
+  }
   const Error error = check(channel);
   const int i = channel - 1;
   if (error != Error::kNone || target == position_[i]) return error;
@@ -178,12 +244,12 @@ protocol::Error Stepper::start(int channel, std::int32_t target) {
   drivers_.drive(channel, MotorDrivers::Coils::kMove);
   channel_ = channel;
   target_[i] = target;
-  negative_ = target < position_[i];
-  const std::int32_t distance = negative_ ? position_[i] - target : target - position_[i];  // at most 2e9
-  steps_ = static_cast<std::uint32_t>(distance);
-  ramp_.start(steps_, settings_.value(kKeys[i].speed), settings_.value(kKeys[i].accel));
+  play_[i] = play(i);
+  backlash_[i] = settings_.value(kKeys[i].backlash);  // stays until the end: a motor that moves keeps its settings
+  returns_ = past != target && past != position_[i];
+  aim(returns_ ? past : target);
   sent_ = 0;
-  complete_ = halting_ = timed_ = false;
+  complete_ = halting_ = timed_ = moved_ = false;
   phase_ = Phase::kWaiting;
   return Error::kNone;
 }
@@ -192,8 +258,8 @@ void Stepper::halt(int channel) {
   if (!moving(channel) || halting_) return;
   if (phase_ == Phase::kWaiting) return finish(End::kHalted, 0);
   port_.lock();
+  halting_ = true;  // also too late to shorten this part: then no other one follows
   if (running_) {
-    halting_ = true;
     if (ramp_.slowest()) {
       if (port_.close() && edge_) sent_ = sent_ + 1;
       complete_ = true;
@@ -215,7 +281,7 @@ protocol::Error Stepper::set_position(int channel, std::int32_t position) {
 }
 
 void Stepper::distrust_position(int channel) {
-  if (channel <= kCount) trusted_[channel - 1] = false;
+  if (channel <= kCount) distrust(channel - 1);
 }
 
 bool Stepper::take_timeout() {

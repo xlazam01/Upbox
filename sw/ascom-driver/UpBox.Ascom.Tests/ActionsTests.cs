@@ -492,17 +492,19 @@ public sealed class ActionsTests : IDisposable
         using var started = new ManualResetEventSlim();
         ISwitchV3 device = Connected(), other = Connected();
         int before = shared.Halts;
+        bool areWaiting = false;
         fake.OnCommand = command =>
         {
             if (command != ":61,2,1#" || started.IsSet) return;
             started.Set();
-            SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 1, 5000);
+            areWaiting = SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 1, Waiting.LimitMs);
             Thread.Sleep(500); // the halt waits for the box, the force off has its place, and now it has sent its command too
         };
         Task<string> running = Start(() => other.Action("UpBox:RawSequence", string.Join("\n", sequence)));
         Assert.True(started.Wait(5000));
         Task<string> halt = Start(() => device.Action("UpBox:HaltAll", "")), off = Start(() => device.Action("UpBox:ForceOutputOff", "2"));
         await Task.WhenAll(running, halt, off);
+        Assert.True(areWaiting, "the halt and the force off did not come during the first command");
 
         Assert.Equal([":61,2,1#", ":30#"], SentByPrograms.Take(2));
         Assert.Equal([":61,2,1#", ":61,2,0,F#", ":61,2,1#", ":61,2,0,F#"], SentByPrograms.Where(c => c != ":30#"));
@@ -664,11 +666,12 @@ public sealed class ActionsTests : IDisposable
             fake.Answers[command] = "OK";
         ISwitchV3 app = Connected(), nina = Connected();
         int before = shared.Halts;
+        bool areWaiting = false;
         fake.OnCommand = command =>
         {
             if (command != ":54,Esprit,1#") return;
             started.Set();
-            SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 2, 5000); // the driver has all the others now
+            areWaiting = SpinWait.SpinUntil(() => shared.Halts > before && shared.Turn.Waiting == 2, Waiting.LimitMs); // the driver has all the others now
         };
 
         Task load = Task.Run(() => app.Action("UpBox:RawSequence", ":54,Esprit,1#\n:52,po.2.name,A#\n:52,po.3.name,B#\n:55,00000000#"));
@@ -677,6 +680,7 @@ public sealed class ActionsTests : IDisposable
         Task setting = Task.Run(() => nina.Action("UpBox:SetSetting", "po.3.retry,1"));
         Task halt = Task.Run(() => nina.Action("UpBox:HaltAll", ""));
         await Task.WhenAll(load, raw, setting, halt);
+        Assert.True(areWaiting, "the other commands did not come during the load");
 
         List<string> sent = [.. SentByPrograms];
         Assert.InRange(sent.IndexOf(":30#"), 1, 3);

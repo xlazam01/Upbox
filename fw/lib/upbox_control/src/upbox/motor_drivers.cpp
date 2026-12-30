@@ -6,11 +6,11 @@ namespace upbox {
 namespace {
 
 struct Keys {
-  Key fitted, run_ma, hold_ma, mode, usteps;
+  Key fitted, run_ma, hold_ma, mode, usteps, idle_off;
 };
 constexpr Keys kKeys[MotorDrivers::kCount] = {
-    {Key::mot_1_fitted, Key::mot_1_run_ma, Key::mot_1_hold_ma, Key::mot_1_mode, Key::mot_1_usteps},
-    {Key::mot_2_fitted, Key::mot_2_run_ma, Key::mot_2_hold_ma, Key::mot_2_mode, Key::mot_2_usteps}};
+    {Key::mot_1_fitted, Key::mot_1_run_ma, Key::mot_1_hold_ma, Key::mot_1_mode, Key::mot_1_usteps, Key::mot_1_idle_off},
+    {Key::mot_2_fitted, Key::mot_2_run_ma, Key::mot_2_hold_ma, Key::mot_2_mode, Key::mot_2_usteps, Key::mot_2_idle_off}};
 
 // Datasheet p. 21 to 33.
 constexpr std::uint32_t kGconfUart = 1U << 6 | 1U << 7 | 1U << 8;  // pdn_disable, mstep_reg_select, multistep_filt
@@ -25,6 +25,8 @@ constexpr std::uint32_t kStealth = 0xC10C0024;
 // After a move the coils carry the run current for 2^20 + 4 * 2^18 clocks, 0.17 s, and then one step less every 2^18
 // clocks, 22 ms: from the highest run current to IHOLD 0 in 0.68 s.
 constexpr std::uint32_t kPowerDown = 4, kHoldDelay = 1;
+
+constexpr std::uint32_t kLongestIdleMs = 3600000;  // the highest `idle_off`
 
 constexpr std::uint32_t microsteps(std::int32_t per_step) {  // MRES: 256 is 0, a full step 8
   std::uint32_t mres = 8;
@@ -108,7 +110,7 @@ void MotorDrivers::coils_off() {
 }
 
 void MotorDrivers::regulate(std::uint32_t now_ms, bool powered) {
-  if (!begun_) off_ms_ = now_ms;  // the reset of the box switched the supply off
+  if (!begun_) off_ms_ = regulated_ms_ = now_ms;  // the reset of the box switched the supply off
   begun_ = true;
   if (lost_) {
     coils_off();
@@ -131,12 +133,29 @@ void MotorDrivers::regulate(std::uint32_t now_ms, bool powered) {
     if (now_ms - c.run_ms >= kRunMs) c.coils = Coils::kRest;
   }
 #endif
+  for (Channel& c : channels_) {
+    const std::uint32_t passed = now_ms - regulated_ms_, left = kLongestIdleMs - c.rested_ms;
+    c.rested_ms = c.coils != Coils::kRest ? 0 : c.rested_ms + (passed < left ? passed : left);
+  }
+  regulated_ms_ = now_ms;
+  settle();
   talk(now_ms);
   for (int i = 0; i < kCount; ++i) tune(now_ms, i);
   if (may_enable(now_ms)) {
     allowed_ = true;  // the next tick does it
   } else {
     coils_off();
+  }
+}
+
+// Coils at rest that the settings switch off are off for good, so that no setting switches them on (MartinLaza, #348).
+void MotorDrivers::settle() {
+  for (int i = 0; i < kCount; ++i) {
+    const std::int32_t idle_s = settings_.value(kKeys[i].idle_off);  // at most 3.6e6 ms
+    const bool holds = tmc::hold_step(settings_.value(kKeys[i].hold_ma)) >= 0 &&
+                       (idle_s == 0 || channels_[i].rested_ms < static_cast<std::uint32_t>(idle_s) * 1000);
+    const Coils coils = channels_[i].coils;
+    if (coils != Coils::kOff && (!connected(i) || (coils == Coils::kRest && !holds))) stop(i + 1);
   }
 }
 
@@ -593,6 +612,7 @@ void MotorDrivers::end_move(int channel, Coils to) {
   if (c.coils != Coils::kMove) return;
   if (to == Coils::kOff) return stop(channel);
   c.coils = to;
+  c.rested_ms = 0;  // here too: regulate() does not see a move that ends in the packet that began it
 }
 
 void MotorDrivers::turned(int channel, std::uint32_t now_ms, bool stepped) {

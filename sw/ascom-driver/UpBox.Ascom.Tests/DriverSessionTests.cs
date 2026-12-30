@@ -990,7 +990,7 @@ public sealed class DriverSessionTests : IDisposable
     public async Task A_driver_that_ends_is_started_again()
     {
         DriverSession session = Session();
-        isDriverGone = true;
+        onAction = (_, parameters) => isDriverGone |= parameters == ":62,2#"; // not before: the session could notice the loss first and send nothing
         CommandResult result = await session.ExecuteAsync(":62,2#");
         Assert.Equal((CommandOutcome.Unknown, true), (result.Outcome, result.IsConnectionLost));
         Assert.Equal(ConnectionState.Reconnecting, session.Snapshot.Connection); // already when the result is there
