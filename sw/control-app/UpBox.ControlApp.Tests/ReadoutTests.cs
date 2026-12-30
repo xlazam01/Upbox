@@ -191,12 +191,19 @@ public class ReadoutTests
     public async Task The_status_is_asked_for_during_the_readout()
     {
         using ScriptedBox box = NewBox();
+        var sent = new System.Collections.Concurrent.ConcurrentQueue<(string Command, long At)>();
+        box.Swallows = c =>
+        {
+            sent.Enqueue((c, Environment.TickCount64));
+            return false;
+        };
         Slow(box, 60);
         await using var rig = new Rig(new(BoxTarget.Simulator(box.Address)));
         await Rig.Until(() => rig.Link.Settings.IsComplete, "the readout");
-        string[] received = box.Received;
-        int first = Array.IndexOf(received, ":53,0#"), last = Array.IndexOf(received, ":51," + KeyOf(Count - 1) + "#");
-        Assert.InRange(received[first..last].Count(c => c == ":33#"), 1, 10); // 48 questions of 60 ms, and one status in a second
+        (string Command, long At)[] received = [.. sent];
+        int first = Array.FindIndex(received, s => s.Command == ":53,0#"), last = Array.FindIndex(received, s => s.Command == ":51," + KeyOf(Count - 1) + "#");
+        int seconds = (int)((received[last].At - received[first].At) / 1000); // about 3 for 48 questions of 60 ms, more on a busy computer
+        Assert.InRange(received[first..last].Count(s => s.Command == ":33#"), 1, seconds + 2); // one status in a second
     }
 
     [AvaloniaFact]
@@ -629,17 +636,39 @@ public class ReadoutTests
     [InlineData(":88#", true)]
     public async Task With_an_EEPROM_fault_a_silent_question_does_not_hold_up_the_others(string question, bool isThroughDriver)
     {
+        // The app asks :88# once a second. A busy computer needs longer than that for the others, which then begin again each time.
+        if (await OthersAreReadAsync(question, isThroughDriver, 1000, 30_000)) return;
+        if (await OthersAreReadAsync(question, isThroughDriver, 5000, 60_000)) return;
+        Assert.True(await OthersAreReadAsync(question, isThroughDriver, 20_000, 2 * Protocol.Tests.Waiting.LimitMs), "the others are never all read");
+    }
+
+    /// <summary>False if they are not all read four times within the limit, and only because this computer is too slow for these polls.</summary>
+    private static async Task<bool> OthersAreReadAsync(string question, bool isThroughDriver, int pollMs, int limitMs)
+    {
         using ScriptedBox box = NewBox();
         box.Answers[":33#"] = "S,1,0,11,0";
-        box.Swallows = c => c == question;
-        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? new FakeDriver(box.Address).Open : null);
+        var settings = new System.Collections.Concurrent.ConcurrentQueue<long>(); // when the box was asked for one
+        box.Swallows = c =>
+        {
+            if (c.StartsWith(":51,new.")) settings.Enqueue(Environment.TickCount64);
+            return c == question;
+        };
+        var driver = new FakeDriver(box.Address) { OpenBox = Open, LookMs = pollMs / 2 };
+        await using var rig = new Rig(new(BoxTarget.Simulator(box.Address), "settings"), open: isThroughDriver ? driver.Open : target => Open(target.Key));
         await rig.UntilConnected();
         SettingsReadout readout = rig.Link.Settings;
         int[] others = [.. Enumerable.Range(0, Count).Where(i => question == ":88#" || i != 12)];
+        long start = Environment.TickCount64;
         for (int time = 0; time < 4; time++)
         {
             int asked = Asked(box, ":51," + KeyOf(0) + "#");
-            await Rig.Until(() => Asked(box, ":51," + KeyOf(0) + "#") > asked && others.All(i => !readout.IsOutdated(KeyOf(i))), "all others again");
+            bool AreRead() => Asked(box, ":51," + KeyOf(0) + "#") > asked && others.All(i => !readout.IsOutdated(KeyOf(i)));
+            await Rig.Until(() => AreRead() || Environment.TickCount64 - start > limitMs, "all others again");
+            if (AreRead()) continue;
+            long[] times = [.. settings];
+            long[] gaps = [.. times.Zip(times.Skip(1), (a, b) => b - a).Order()];
+            Assert.True(gaps[gaps.Length / 2] * Count > pollMs / 2, "not all others again, although one takes only " + gaps[gaps.Length / 2] + " ms");
+            return false;
         }
 
         string report = await ReportOf(rig);
@@ -648,6 +677,14 @@ public class ReadoutTests
         await Task.Delay(5000);
         Assert.InRange(Questions(box) - before, 0, 8 * Count);
         Assert.True(rig.Shell.IsConnected);
+        return true;
+
+        BoxSession Open(string address)
+        {
+            var session = new BoxSession(address, null, () => [], a => new BoundedLink(new TcpLink(a)), new(PollMs: pollMs));
+            foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs }) session.Add(poll);
+            return session;
+        }
     }
 
     /// <summary>

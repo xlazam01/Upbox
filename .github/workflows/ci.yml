@@ -308,24 +308,25 @@ jobs:
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/${{ matrix.os == 'windows' && 'program.exe' || 'program' }}
           UPBOX_FIRMWARE: ${{ github.workspace }}/fw/.pio/build
-        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0
+        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net10.0 --blame-hang-timeout 10m --blame-hang-dump-type none
         working-directory: sw
+      # The tests wait most of the time, so more processes than the runner has cores (4) finish sooner (#524).
       - name: Test the Control App (#374)
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/${{ matrix.os == 'windows' && 'program.exe' || 'program' }}
-        run: dotnet test control-app/UpBox.ControlApp.Tests --no-build
+        run: python tools/repeat_tests.py control-app/UpBox.ControlApp.Tests --times 1 --processes 8 --cores 0
         working-directory: sw
       - name: Test on .NET Framework 4.8
         if: matrix.os == 'windows'
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/program.exe
           UPBOX_FIRMWARE: ${{ github.workspace }}/fw/.pio/build
-        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48
+        run: dotnet test protocol/dotnet/UpBox.Protocol.Tests --no-build -f net48 --blame-hang-timeout 10m --blame-hang-dump-type none
         working-directory: sw
       # without the ASCOM Platform: the devices are tested without COM and without a registration
       - name: Test the UpBox ASCOM Driver (#321)
         if: matrix.os == 'windows'
         env:
           UPBOX_SIM: ${{ github.workspace }}/fw/.pio/build/sim/program.exe
-        run: dotnet test ascom-driver/UpBox.Ascom.Tests --no-build
+        run: dotnet test ascom-driver/UpBox.Ascom.Tests --no-build --blame-hang-timeout 10m --blame-hang-dump-type none
         working-directory: sw

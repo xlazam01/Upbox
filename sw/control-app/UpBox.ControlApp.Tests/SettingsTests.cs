@@ -320,7 +320,7 @@ public class SettingsTests
             Type(rig, page, "po.2.name", "Guider");
             box.Answers[":33#"] = "S,1,0,41,0";
             rig.Click(ApplyOne);
-            await Rig.Until(() => rig.Shell.IsUnsaved, "the mark in the head");
+            await Rig.Until(() => rig.Shell.IsUnsaved && page.Pending == "", "the mark in the head and the change"); // a status can come before the change
             Assert.True(IsVisible(rig, "LostText") && IsVisible(rig, "UnsavedText"));
             Assert.False(IsVisible(rig, "PendingText"));
             Assert.Contains(Texts.NotSaved, TextsAt(rig, page, "po.2.name"));
@@ -328,8 +328,9 @@ public class SettingsTests
             Assert.DoesNotContain(":23#", box.Received); // HS-11
 
             box.Answers[":33#"] = "S,1,0,1,0";
+            string applied = page.Result;
             rig.Click(Texts.SaveToBox);
-            await Rig.Until(() => !rig.Shell.IsUnsaved, "no mark in the head");
+            await Rig.Until(() => !rig.Shell.IsUnsaved && page.Result != applied, "no mark in the head, and the result"); // the same
             Assert.Equal(Texts.Saved, page.Result);
             Assert.False(IsVisible(rig, "LostText") || IsVisible(rig, "UnsavedText"));
             Assert.DoesNotContain(Texts.NotSaved, TextsAt(rig, page, "po.2.name"));

@@ -26,6 +26,9 @@ public sealed class FakeDriver(string address)
 
     public Func<string, BoxSession> OpenBox { get; init; } = BoxSession.ForSimulator;
 
+    /// <summary>How often the app looks at the driver, in ms. It asks by itself half as often.</summary>
+    public int LookMs { get; init; } = 500;
+
     /// <summary>What programs have sent with <c>UpBox:Raw</c>.</summary>
     public ConcurrentQueue<string> Raw { get; } = new();
 
@@ -45,7 +48,7 @@ public sealed class FakeDriver(string address)
     }
 
     /// <summary>The way of the app to its box.</summary>
-    public IBoxSession Open(BoxTarget target) => new DriverSession(() => new Device(this), null);
+    public IBoxSession Open(BoxTarget target) => new DriverSession(() => new Device(this), null, new(PollMs: LookMs));
 
     /// <summary>Another program such as NINA.</summary>
     public Device Connect()
