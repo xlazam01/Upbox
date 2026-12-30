@@ -81,6 +81,23 @@ void test_a_halt_and_a_move_that_did_not_start_begin_the_time_again() {
     r.finish();
     TEST_ASSERT_UINT32_WITHIN(80, 3000, time_until_off(r, 10000));
   }
+  // The move and its halt in one packet: the main loop never sees that the coils were to have the run current.
+  for (const int channel : {1, 2}) {
+    for (const int seconds : {3, 60}) {
+      for (const std::string& halt : {std::string(":30#"), ":73," + std::to_string(channel) + "#"}) {
+        Rig r;
+        r.placed();
+        ASK(r, set(channel, "idle_off", seconds), "OK#");
+        moved(r, channel);
+        r.run(seconds * 1000 - 1300);
+        TEST_ASSERT_TRUE(holds(r, channel));
+        const std::uint32_t edges = r.steps.edges[channel - 1];
+        ASK(r, ":71," + std::to_string(channel) + ",9000#" + halt, "OK#OK#");
+        TEST_ASSERT_UINT32_WITHIN(80, seconds * 1000, time_until_off(r, 70000, channel));
+        TEST_ASSERT_EQUAL_UINT32(edges, r.steps.edges[channel - 1]);
+      }
+    }
+  }
 }
 
 // What moves nothing, and what is refused, leaves the time as it is.

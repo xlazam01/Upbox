@@ -612,6 +612,7 @@ void MotorDrivers::end_move(int channel, Coils to) {
   if (c.coils != Coils::kMove) return;
   if (to == Coils::kOff) return stop(channel);
   c.coils = to;
+  c.rested_ms = 0;  // here too: regulate() does not see a move that ends in the packet that began it
 }
 
 void MotorDrivers::turned(int channel, std::uint32_t now_ms, bool stepped) {
