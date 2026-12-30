@@ -17,7 +17,7 @@ public sealed partial class ChartViewModel : Page
     private readonly Dictionary<string, string> names = []; // the last ones of this box, also after a disconnect
     private BoxTarget? of;
     private bool isOpen;
-    private DateTimeOffset? pointed;
+    private double? pointed; // the place and not the time, because the chart goes on under the mouse
 
     /// <param name="askForFile">See <see cref="LogViewModel"/>.</param>
     public ChartViewModel(BoxConnection connection, Log log, Func<string, Task<ChosenFile?>> askForFile)
@@ -93,9 +93,9 @@ public sealed partial class ChartViewModel : Page
 
     private static string DewKey(int i) => "dew." + (i + 1).ToString(CultureInfo.InvariantCulture) + ".name";
 
-    private void Point(DateTimeOffset? time)
+    private void Point(double? part)
     {
-        pointed = time;
+        pointed = part;
         ShowValues();
     }
 
@@ -161,10 +161,17 @@ public sealed partial class ChartViewModel : Page
     private void ShowValues()
     {
         LastHour hour = Recorder.Hour;
-        int row = hour.Count == 0 ? -1 : pointed is { } time ? hour.RowAt(time) : Latest(hour);
-        Time = pointed is { } at && hour.Count > 0 ? ChartTexts.At(at) : "";
+        DateTimeOffset? time = null;
+        if (pointed is { } part && hour.Count > 0)
+        {
+            (long from, long to) = TimeChart.Range(hour);
+            time = DateTimeOffset.FromUnixTimeSeconds(from + (long)Math.Round(part * (to - from)));
+        }
+
+        int row = hour.Count == 0 ? -1 : time is { } at ? hour.RowAt(at) : Latest(hour);
+        Time = time is { } shown ? ChartTexts.At(shown) : "";
         foreach (ChartLine line in all) line.Show(row < 0 ? float.NaN : hour.Get(row, line.Column));
-        foreach (ChartGroup group in Groups) group.Show(pointed);
+        foreach (ChartGroup group in Groups) group.Show(time);
     }
 
     [RelayCommand(CanExecute = nameof(HasValues))]

@@ -67,10 +67,8 @@ public sealed class TimeChart : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (Group is not { Hour.Count: > 0 } group) return;
         double part = (e.GetPosition(this).X - Plot.X) / Plot.Width;
-        (long from, long to) = Range(group.Hour);
-        group.Point(part is < 0 or > 1 ? null : DateTimeOffset.FromUnixTimeSeconds(from + (long)Math.Round(part * (to - from))));
+        Group?.Point(part is < 0 or > 1 ? null : part);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)

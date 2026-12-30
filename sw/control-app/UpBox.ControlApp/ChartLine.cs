@@ -60,13 +60,13 @@ public sealed partial class ChartGroup(string name, string unit, string legendFo
     /// <summary>The time under the mouse, in any of the charts. Null for none.</summary>
     public DateTimeOffset? Pointed { get; private set; }
 
-    /// <summary>The user points at this time, or at none.</summary>
-    public event Action<DateTimeOffset?>? Pointing;
+    /// <summary>The mouse is so far from the left (0) to the right edge (1) of the chart, or outside.</summary>
+    public event Action<double?>? Pointing;
 
     /// <summary>The chart has to be drawn again.</summary>
     public event Action? Changed;
 
-    public void Point(DateTimeOffset? time) => Pointing?.Invoke(time);
+    public void Point(double? part) => Pointing?.Invoke(part);
 
     internal void Show(DateTimeOffset? pointed)
     {

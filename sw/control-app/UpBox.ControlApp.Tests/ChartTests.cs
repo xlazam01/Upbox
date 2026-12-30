@@ -120,12 +120,17 @@ public class ChartTests
         rig.Window.UpdateLayout();
         TimeChart chart = rig.Window.GetVisualDescendants().OfType<TimeChart>().First();
         ChartLine input = page.Groups[0].Lines[0];
-        // the time goes on under the mouse, so not at the middle
         rig.Window.MouseMove(chart.TranslatePoint(new(chart.Bounds.Width * 0.25, 40), rig.Window)!.Value);
         Assert.Equal("1.00 A", input.Value);
         Assert.Matches(@"^At [0-9]{2}:[0-9]{2}:[0-9]{2}$", page.Time);
         rig.Window.MouseMove(chart.TranslatePoint(new(chart.Bounds.Width * 0.75, 40), rig.Window)!.Value);
         Assert.Equal("2.00 A", input.Value);
+
+        // the chart goes on under the mouse, which stays where it is
+        DateTimeOffset pointed = page.Groups[0].Pointed!.Value;
+        page.Recorder.Clock = () => DateTimeOffset.UtcNow.AddSeconds(60);
+        page.Recorder.Record();
+        Assert.InRange((page.Groups[0].Pointed!.Value - pointed).TotalSeconds, 55, 75);
         rig.Window.MouseMove(new(5, 5));
         Assert.Equal("", page.Time);
     }
