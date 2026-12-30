@@ -55,7 +55,7 @@ class Stepper final : public StepStop {
   struct Reading {
     State state;
     std::int32_t position, target;  // `target` is that of the last move
-    bool trusted;                   // can still go for up to 0.3 s after a move, longer while settings are saved
+    bool trusted;                   // can go later than its cause: PROTOCOL, "Driver reset at rest" and "Details of moves"
     End end;                        // of the last move
   };
 
