@@ -100,8 +100,12 @@ void test_it_survives_a_restart() {
   expect_place(e, 1, 5000, true, 0);
   k.store_one(1, 5000, true, 0);
   TEST_ASSERT_EQUAL(4, e.writes);  // the same again writes nothing
-  Keeper(e).settle();
-  TEST_ASSERT_EQUAL(4, e.writes);  // nor does a start
+  for (int start = 1; start <= 5; ++start) {
+    Keeper(e).settle();
+    TEST_ASSERT_EQUAL(4 + start, e.writes);  // a start does once
+    expect_place(e, 1, 5000, true, 0);
+    expect_place(e, 3, -77, false);
+  }
 }
 
 void test_the_ring_goes_round_and_wears_all_pages_alike() {
@@ -326,7 +330,7 @@ void test_only_with_the_axis_settings_it_was_set_with() {
     }
     axis += axis_of(key) != 0;
     k.settle();
-    TEST_ASSERT_EQUAL(axis_of(key) != 0 ? e.writes + 1 : e.writes, copy.writes);  // "not trusted" is stored
+    TEST_ASSERT_EQUAL(e.writes + 1, copy.writes);  // also "not trusted"
     if (axis_of(key) != 0) expect_place(copy, axis_of(key), 1000 * axis_of(key), false);  // also with the old ones again
   }
   TEST_ASSERT_TRUE(axis > 20);
@@ -412,7 +416,7 @@ void test_at_rest_it_is_trusted_after_a_cut() {
       r = started_again(e, *r);
       r->run(1200);
       ASK(*r, ":70,1#", "M,1," + std::to_string(p) + ",,0#");
-      TEST_ASSERT_EQUAL(writes, e.writes);
+      TEST_ASSERT_EQUAL(writes + 1, e.writes);
       p += 37 * (i % 3) - 31;
       ASK(*r, ":71" + at(1, p), "OK#");
       r->finish();
@@ -861,6 +865,131 @@ void test_a_lost_trust_that_was_not_stored() {
   }
 }
 
+// The same for a corrected position, a change that was saved, and a power cut before the loss of trust is stored.
+void test_a_correction_that_was_not_stored() {
+  const auto after = [](const char* commands, int fails, int wait, const char* then) {
+    FakeEeprom e;
+    Rig first(e);
+    prepare(first);
+    e.fail_writes = fails;
+    first.board.sent.clear();
+    first.host.bytes += commands;
+    first.run(wait);
+    e.fail_writes = 0;
+    if (*then != 0) ASK(first, then, "OK#");
+    auto r = started_again(e, first);
+    r->run(1200);
+    return r->ask(":70,1#");
+  };
+  TEST_ASSERT_EQUAL_STRING("M,1,5000,,0#", after(":74,1,70#", 3, 100, "").c_str());  // the old one is back, and trusted
+  TEST_ASSERT_EQUAL_STRING("M,1,70,,0#", after(":74,1,70#", 0, 100, "").c_str());
+  TEST_ASSERT_EQUAL_STRING("M,1,5000,,1#", after(":52,mot.1.usteps,32#", 3, 100, ":23#").c_str());
+  TEST_ASSERT_EQUAL_STRING("M,1,5000,,0#", after(":74,1,70#", 0, 1, "").c_str());
+  TEST_ASSERT_EQUAL_STRING("M,1,5000,,0#", after(":52,mot.1.usteps,32#", 0, 1, "").c_str());
+}
+
+// ---- the record of every start: a trusted position counts only if the EEPROM can be written
+
+void test_the_first_record_of_a_start() {
+  const auto cut_move = [](FakeEeprom& e) {
+    Rig r(e);
+    prepare(r);
+    ASK(r, ":71,1,5100#", "OK#");
+    r.first_step();
+    r.run(10);
+  };
+  // After a cut move, any number of starts, and a cut at every byte of their record: motor 1 is never trusted, motor 2 always.
+  FakeEeprom e;
+  cut_move(e);
+  Random noise{3};
+  int records = 0;
+  for (int start = 0; start < 300; ++start) {  // more than once round the ring
+    const int writes = e.writes;
+    e.before_write = [&](std::uint16_t address, const std::uint8_t* data, std::uint16_t size) {
+      ++records;
+      const std::vector<std::uint8_t> all(data, data + size);
+      for (int bytes = 0; bytes <= size; bytes += start < 3 ? 1 : 17) {
+        for (const Rest rest : kRests) {
+          FakeEeprom torn;
+          torn.memory = e.memory;
+          cut(torn.memory, address, all, bytes, rest, noise);
+          TEST_ASSERT_FALSE(found(torn, 1).trusted);
+          TEST_ASSERT_TRUE(found(torn, 2).trusted);
+          TEST_ASSERT_EQUAL_INT32(5000, found(torn, 1).position);
+        }
+      }
+    };
+    Rig r(e);
+    r.run(start < 3 ? 1200 : 30);
+    e.before_write = nullptr;
+    TEST_ASSERT_EQUAL(writes + 1, e.writes);
+    TEST_ASSERT_FALSE(r.trusted(1));
+    TEST_ASSERT_TRUE(r.trusted(2));
+  }
+  TEST_ASSERT_EQUAL(300, records);
+  // Nothing is trusted: a start writes nothing.
+  Rig all(e);
+  ASK(all, ":52,mot.2.max,9000#", "OK#");
+  all.run(50);
+  const int writes = e.writes;
+  Rig(e).run(1200);
+  TEST_ASSERT_EQUAL(writes, e.writes);
+}
+
+void test_a_start_with_an_eeprom_that_takes_nothing() {
+  for (const bool powered : {true, false}) {
+    for (int wait = 0; wait < 60; ++wait) {  // when the command comes: before, while and after the three tries
+      for (const std::string command : {"", ":71,1,5010#", ":74,1,70#"}) {
+        const bool sets = command.substr(0, 3) == ":74";
+        for (const int fails : {0, 1, 2, 3, 1000}) {
+          FakeEeprom e;
+          Rig first(e);
+          prepare(first);
+          e.fail_writes = fails;
+          auto r = started_again(e, first);
+          if (!powered) r->power(false), r->seen = false;
+          r->run(wait);
+          const std::string answer = r->ask(command);
+          r->run(1500);
+          const bool failed = fails >= 3;
+          const std::string what = command + " after " + std::to_string(wait) + ", " + std::to_string(fails) + " fail";
+          const std::uint32_t edges = r->steps.edges[0];
+          if (fails == 1000) {
+            // The error shows, and only a position set after that is trusted, until the next start.
+            TEST_ASSERT_EQUAL_STRING_MESSAGE("S,1,4,", r->ask(":33#").substr(0, 6).c_str(), what.c_str());
+            TEST_ASSERT_FALSE_MESSAGE(r->trusted(2), what.c_str());
+            TEST_ASSERT_EQUAL_MESSAGE(5000, r->position(2), what.c_str());
+            TEST_ASSERT_EQUAL_MESSAGE(0, edges, what.c_str());
+            TEST_ASSERT_TRUE_MESSAGE(sets || !r->trusted(1), what.c_str());
+            if (command.empty()) ASK(*r, ":71,1,5010#", powered ? "ERR,17#" : "ERR,19#");
+            e.fail_writes = 0;  // it works again, too late: that nothing is trusted is stored now
+            r->run(10100);
+            TEST_ASSERT_FALSE_MESSAGE(found(e, 2).trusted, what.c_str());
+          } else if (!failed) {
+            TEST_ASSERT_EQUAL_STRING_MESSAGE("S,1,0,", r->ask(":33#").substr(0, 6).c_str(), what.c_str());
+            TEST_ASSERT_TRUE_MESSAGE(r->trusted(1) && r->trusted(2) && found(e, 1).trusted && found(e, 2).trusted, what.c_str());
+            if (answer == "OK#") {
+              TEST_ASSERT_EQUAL_MESSAGE(sets ? 70 : 5010, r->position(), what.c_str());
+              TEST_ASSERT_EQUAL_MESSAGE(sets ? 0 : 10, edges, what.c_str());
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Nothing was trusted at the start, so nothing that load() found is in doubt: decision 3, as in the middle of a night.
+void test_a_position_set_with_a_broken_eeprom() {
+  FakeEeprom e;
+  Rig r(e);
+  r.fitted();
+  e.silent = true;
+  ASK(r, ":74,1,70#", "OK#");
+  r.run(500);
+  TEST_ASSERT_TRUE(r.trusted());
+}
+
 // The supply of the drivers dips in a move, too short for two reads of the eFuse, while 12 V at the input stays up. The
 // driver misses steps, which only MSCNT shows, unless they are a multiple of four full steps (PROTOCOL, "What the box cannot
 // see").
@@ -1041,6 +1170,10 @@ int main() {
   RUN_TEST(test_settings_and_the_stored_position);
   RUN_TEST(test_a_cut_while_a_profile_is_stored);
   RUN_TEST(test_the_counter_of_the_driver);
+  RUN_TEST(test_a_correction_that_was_not_stored);
+  RUN_TEST(test_the_first_record_of_a_start);
+  RUN_TEST(test_a_start_with_an_eeprom_that_takes_nothing);
+  RUN_TEST(test_a_position_set_with_a_broken_eeprom);
   RUN_TEST(test_a_lost_trust_that_was_not_stored);
   RUN_TEST(test_a_dip_of_the_motor_supply);
   RUN_TEST(test_random_sequences);

@@ -51,6 +51,13 @@ class PositionStore {
   // As TripStore::poll().
   bool poll(std::uint32_t now_ms, bool may_start);
   bool on_bus() const { return step_ != Step::kIdle; }
+  // True once if load() found a trusted position and no record could be stored since. A loss of trust could then not be
+  // stored either, and may be missing in what load() found, so nothing of that counts.
+  bool unproven() {
+    const bool u = unproven_;
+    unproven_ = false;
+    return u;
+  }
   bool failed() {
     const bool f = failed_;
     failed_ = false;
@@ -84,6 +91,7 @@ class PositionStore {
   Step step_ = Step::kIdle;
   int attempts_ = 0;
   bool gave_up_ = false, failed_ = false;
+  bool proven_ = true, unproven_ = false;  // `proven_`: nothing trusted waits for a first record since load()
   std::uint32_t since_ms_ = 0;
 };
 

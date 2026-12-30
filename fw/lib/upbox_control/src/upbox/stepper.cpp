@@ -88,6 +88,10 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
     drivers_.end_move(stands_, MotorDrivers::Coils::kRest);
     stands_ = 0;
   }
+  if (store_.unproven()) {
+    if (phase_ == Phase::kWaiting) finish(End::kNotStored, now_ms);
+    for (int i = 0; i < kCount; ++i) distrust(i);
+  }
   judge_places(now_ms);
   advance(now_ms, lost);
   judge_ends(lost);  // last: `lost` counts for the move that has just ended too, and nobody hears of it again

@@ -84,7 +84,10 @@ void PositionStore::load() {
       const std::uint8_t* p = record_ + kHead + i * kSlotSize;
       written_[i] = {static_cast<std::int32_t>(get(p)), static_cast<std::uint16_t>(get(p + 4, 2)), get(p + 6)};
     }
-    known_ = back == 0;  // else it is written again, so that no later start finds the torn one readable
+    // Written again if it is not the newest, so that no later start finds the torn one readable, and if it says that a
+    // position is trusted: that shows whether the EEPROM takes a loss of trust.
+    for (const Slot& s : written_) proven_ = proven_ && (s.state & kTrusted) == 0;
+    known_ = back == 0 && proven_;
     break;
   }
   for (int i = 0; i < kChannels; ++i) wanted_[i] = written_[i];
@@ -187,7 +190,7 @@ bool PositionStore::poll(std::uint32_t now_ms, bool may_start) {
       if (s == EepromPort::State::kBusy) return true;
       if (s == EepromPort::State::kFailed || std::memcmp(check_, record_, kSize) != 0) break;
       step_ = Step::kIdle;
-      known_ = true;
+      known_ = proven_ = true;
       attempts_ = 0;
       gave_up_ = false;
       return false;
@@ -197,6 +200,8 @@ bool PositionStore::poll(std::uint32_t now_ms, bool may_start) {
   if (++attempts_ >= kAttempts) {
     failed_ = failed_ || attempts_ == kAttempts;  // once, not for each later attempt
     gave_up_ = true;
+    unproven_ = unproven_ || !proven_;
+    proven_ = true;  // reported
     since_ms_ = now_ms;
   }
   return false;
