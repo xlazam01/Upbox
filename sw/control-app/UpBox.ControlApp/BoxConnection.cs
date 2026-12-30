@@ -102,7 +102,7 @@ public sealed class BoxConnection
         next.SettingsChangedElsewhere += () => ui.Post(() =>
         {
             if (Session != next) return;
-            Settings.ReadAgain();
+            Settings.ReadAgainWithPauses();
             SettingsChangedElsewhere?.Invoke();
         });
         foreach (Poll poll in new Poll[] { Polls.Input, Polls.DewChannels, Polls.AmbientAir, Polls.Fan }) next.Add(poll);
