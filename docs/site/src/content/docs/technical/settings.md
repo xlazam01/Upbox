@@ -32,14 +32,14 @@ The box has 136 settings, each with a key. Settings of the **Rig Profile** descr
 | `in.warn_ma` | Input warning. Above it the dew heating is reduced until the input draws 0.2 A less than this<br>1000 to 11000 mA, default 11000 mA |
 | `led.on` | Status LEDs, for a dark site. 0 shows only a fault, safe mode and damaged settings. Counts at once<br>Off or On; default On (stored as 0 or 1) |
 | `mot.n.accel`<br>n = 1, 2, 3 | Acceleration<br>1 to 100000 steps/s², default 2000 steps/s² |
-| `mot.n.backlash`<br>n = 1, 2, 3 | 0 when the client compensates itself<br>0 to 10000 steps, default 0 steps |
+| `mot.n.backlash`<br>n = 1, 2, 3 | 0 when the client compensates itself. Does nothing yet (#348)<br>0 to 10000 steps, default 0 steps |
 | `mot.n.fitted`<br>n = 1, 2, 3 | Motor connected<br>No or Yes; default No (stored as 0 or 1) |
 | `mot.n.hold_ma`<br>n = 1, 2, 3 | Standstill current. 0 to 33: coils off at rest<br>0 to 330 mA, default 240 mA |
 | `mot.n.home`<br>n = 1, 2, 3 | 0 no switch, 1 closes at home, 2 opens at home<br>None, Closes at home or Opens at home; default None (stored as 0, 1 or 2) |
 | `mot.n.home_dir`<br>n = 1, 2, 3 | Direction towards home: 0 down, 1 up<br>Down or Up; default Down (stored as 0 or 1) |
 | `mot.n.home_pos`<br>n = 1, 2, 3 | Position given at home<br>0 to 10000000 steps, default 0 steps |
-| `mot.n.idle_off`<br>n = 1, 2, 3 | Coils off this long after a move; 0 = keep holding<br>0 to 3600 s, default 0 s |
-| `mot.n.max`<br>n = 1, 2, 3 | Travel is 0 to this<br>1 to 10000000 steps, default 10000 steps |
+| `mot.n.idle_off`<br>n = 1, 2, 3 | Coils off this long after a move; 0 = keep holding. Does nothing yet (#348)<br>0 to 3600 s, default 0 s |
+| `mot.n.max`<br>n = 1, 2, 3 | Travel is 0 to this. For a Rotator the default is 3.1 turns: set what its cables allow<br>1 to 10000000 steps, default 10000 steps |
 | `mot.n.mode`<br>n = 1, 2, 3 | 0 StealthChop, 1 SpreadCycle. StealthChop needs `run_ma` ≥ 300 and a coil of at least 0.7 V / run current (2.3 Ω at 300 mA); else use mode 1. Below 300 the box uses SpreadCycle whatever is set<br>StealthChop or SpreadCycle; default StealthChop (stored as 0 or 1) |
 | `mot.n.name`<br>n = 1, 2, 3 | Name. What this motor moves<br>0 to 15 characters, default empty |
 | `mot.n.reverse`<br>n = 1, 2, 3 | Reverse direction<br>No or Yes; default No (stored as 0 or 1) |

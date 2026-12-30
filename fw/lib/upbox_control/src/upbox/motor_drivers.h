@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stepper Channels 1 and 2 without their motion (stepper.h): the supply behind one eFuse, both TMC2209 and the current of
-// the coils (REQ-ST, FW-31, FW-38). No command of the product starts a move yet (#348), so nothing switches coils on.
+// the coils (REQ-ST, FW-31, FW-38).
 #pragma once
 
 #include <cstdint>
@@ -81,6 +81,8 @@ class MotorDrivers {
   protocol::Error drive(int channel, Coils coils);
   protocol::Error check(int channel) const;  // what drive() would answer
   bool ready(int channel) const;
+  bool fitted(int channel) const { return connected(channel - 1); }  // and not in safe mode
+  bool current(int channel) const { return enabled_ && channels_[channel - 1].live; }  // in its coils
 
   // For the mover. ENN is low:
   bool enabled() const { return enabled_; }
@@ -88,7 +90,7 @@ class MotorDrivers {
   // kMove is still what the channel is to do, and its driver has not reported anything against it.
   bool may_move(int channel) const {
     const Channel& c = channels_[channel - 1];
-    return c.coils == Coils::kMove && !c.trouble && fitted(channel - 1);
+    return c.coils == Coils::kMove && !c.trouble && connected(channel - 1);
   }
   void end_move(int channel, Coils to);  // from kMove to kRest or kOff. Does nothing if a fault was faster
   // A driver reports late, and so does the input. Counts what can have cost steps: a fault, also of the supply, a
@@ -118,10 +120,12 @@ class MotorDrivers {
  private:
   enum class Transfer : std::uint8_t { kNone, kOn, kOff, kFault };
   // One look at a driver, and what it is to be told.
-  enum class Step : std::uint8_t { kNone, kGstat, kStatus, kPosition, kCountBefore, kClear, kWrite, kCountAfter, kGconf, kChopconf };
+  enum class Step : std::uint8_t { kNone, kGstat, kStatus, kPosition, kCountBefore, kClear, kReset, kWrite, kResetAfter, kCountAfter, kGconf, kChopconf };
 
   // The order of writing. CHOPCONF, which switches the coils, goes first to switch them off and last to switch them on.
-  // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0.
+  // GCONF comes after the current: before it, the current follows VREF, which is at ground, and is 0. After a reset too, and
+  // then TOFF is 3. So the GCONF that ends this is written only for coils that are to have current, between two looks for a
+  // reset. It is the only write that can let current into a driver that was reset.
   static constexpr int kRegisters = 11;
   static constexpr std::uint8_t kAddress[kRegisters] = {
       tmc::kChopconf, tmc::kSlaveconf, tmc::kIholdIrun, tmc::kTpowerdown, tmc::kTpwmthrs, tmc::kTcoolthrs,
@@ -138,6 +142,8 @@ class MotorDrivers {
     Coils coils = Coils::kOff;
     Registers written = {}, writing = {};
     bool known = false;       // `written` is in the driver
+    bool gconf_known = false;  // GCONF is `gconf`, also after another write failed: writing it again would let current in
+    std::uint32_t gconf = 0;
     bool configured = false;  // it was, since the supply was switched on: a reset is news
     bool clear_flags = false;
     std::uint32_t flags = 0;  // of GSTAT, as this look has read them
@@ -145,6 +151,9 @@ class MotorDrivers {
     bool cleared = false;     // the fault, and not looked at since: what it reports is old
     bool live = false;        // the driver has confirmed that its bridges are on
     bool maybe_live = false;  // or was told so, and has not confirmed that they are off
+    bool arming = false;      // the current no longer follows VREF, and nothing after that is confirmed: ENN does not go low
+    bool exposed = false;     // so while ENN was low, and GSTAT not read since. If that shows a reset, it can have come
+                              // before the write: then the coils had current at a wrong place. Also after a loss of 12 V
 #ifdef UPBOX_COIL
     std::uint32_t run_ms = 0;
 #endif
@@ -200,7 +209,7 @@ class MotorDrivers {
   static constexpr int kLosses = 3;                 // of 12 V in a row, each so soon after the supply came on
   static constexpr std::uint32_t kSoonMs = 1000;
 
-  bool fitted(int index) const;
+  bool connected(int index) const;
   bool wanted(std::uint32_t now_ms) const;
   bool powered_after(std::uint32_t event_ms) const;
   bool supply_fine_after(std::uint32_t event_ms) const;

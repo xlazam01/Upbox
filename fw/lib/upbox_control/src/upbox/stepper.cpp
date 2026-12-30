@@ -160,11 +160,15 @@ void Stepper::finish(End end, std::uint32_t now_ms) {
 
 // ---- for the commands
 
+protocol::Error Stepper::check(int channel) const {
+  const protocol::Error error = lost_ ? protocol::Error::kNotAvailable : drivers_.check(channel);
+  return error == protocol::Error::kNone && moving() ? protocol::Error::kBusy : error;
+}
+
 protocol::Error Stepper::start(int channel, std::int32_t target) {
   using protocol::Error;
   if (channel < 1 || channel > kCount || target > kFarthest || target < -kFarthest) return Error::kBadParameter;
-  if (moving()) return Error::kBusy;
-  const Error error = lost_ ? Error::kNotAvailable : drivers_.check(channel);
+  const Error error = check(channel);
   const int i = channel - 1;
   if (error != Error::kNone || target == position_[i]) return error;
 

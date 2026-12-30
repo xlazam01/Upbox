@@ -15,10 +15,16 @@ struct FakeMotors : sim::StepperDrivers {
   int signal_reads = 0;  // so many reads of the eFuse show a fault
   int switched_on = 0, reads = 0;
   std::function<void()> before_send;  // runs before each transfer on the wire to the drivers
+  int late = 0;                       // the answers come so many ms late: the box asks once each ms
 
   void send(const std::uint8_t* bytes, std::size_t size) override {
     if (before_send) before_send();
     StepperDrivers::send(bytes, size);
+    wait_ = late;
+  }
+  int receive() override {
+    if (wait_ > 0) return --wait_, -1;
+    return StepperDrivers::receive();
   }
 
   void switch_on(bool wanted) override {
@@ -48,6 +54,9 @@ struct FakeMotors : sim::StepperDrivers {
     return State::kDone;
   }
   double coil_ma(int channel, bool moving = false) const { return driver[channel - 1].coil_ma(enabled, moving); }
+
+ private:
+  int wait_ = 0;
 };
 
 // For tests without step pulses.

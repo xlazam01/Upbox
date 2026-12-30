@@ -348,7 +348,7 @@ void test_changed_axes_lose_their_position() {  // FW-54
   ASK(r, ":55," + crc_of(values) + "#", "OK#");
   TEST_ASSERT_TRUE(r.motion.distrusted.empty());
 
-  for (const char* setting : {"usteps", "step_size", "reverse", "max", "home", "home_dir", "cdeg_per_rev",
+  for (const char* setting : {"usteps", "step_size", "reverse", "max", "home", "home_dir", "fitted", "cdeg_per_rev",
                               "steps_per_rev"}) {
     Settings a, b;
     Key key;
@@ -439,7 +439,7 @@ void test_power_cut_or_disconnect_after_every_byte() {
     Rig after_power_cut(off);
     check_old(after_power_cut);
     r.session.port_opened();
-    ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");
+    ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,1A#");
     ASK(r, ":55," + crc_of(kNew) + "#", "ERR,20#");  // the load was dropped
     check_old_everywhere(r);
   }
@@ -528,7 +528,7 @@ void test_disconnect_during_the_eeprom_write() {
         r.session.port_opened();
         r.finish();
         TEST_ASSERT_EQUAL_STRING("", r.board.sent.c_str());  // no answer for the Host before
-        ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,18#");
+        ASK(r, ":32#", "UPBOX,BASE1,FW0.1.0,1,206B35645830,1A#");
       } else {
         r.session.host_gone();
         r.finish();
