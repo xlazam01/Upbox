@@ -674,7 +674,7 @@ public class ReadoutTests
 
         BoxSession Open(string address)
         {
-            var session = new BoxSession(address, null, () => [], Link.To, new(PollMs: pollMs));
+            var session = new BoxSession(address, null, () => [], a => new BoundedLink(new TcpLink(a)), new(PollMs: pollMs));
             foreach (Poll poll in new Poll[] { Polls.Status, Polls.Housekeeping, Polls.PowerOutputs }) session.Add(poll);
             return session;
         }
