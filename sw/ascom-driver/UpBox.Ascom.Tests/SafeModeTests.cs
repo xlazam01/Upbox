@@ -519,11 +519,21 @@ public sealed class SafeModeTests : IDisposable
         }
 
         Assert.NotEmpty(taken);
-        restart = 2;
-        Eventually(() => restart == 0);
-        Eventually(() => !IsLocked(first));
-        Assert.False(first.CanWrite(2));
-        first.SetSwitch(1, false);
+
+        // The last steps can still spoil the next command, or have broken the connection. Right after a reconnection the driver
+        // still says that the connection is lost if its first :60# got no answer.
+        lock (gate)
+        {
+            if (spoiled is { } last) (fake.Answers[last.Command], spoiled) = (last.Answer, null);
+            (spoil, restart) = (null, 2);
+        }
+
+        Eventually(() => { lock (gate) return restart == 0 && isIdentified; });
+        Eventually(() => Is(() => !IsLocked(first) && !first.CanWrite(2)));
+        int before = taken.Count;
+        Eventually(() => Is(() => { first.SetSwitch(1, false); return true; }));
+        Assert.True(taken.Count > before);
+        Assert.True(taken.All(c => c is ":61,2,0#" or ":61,2,1#"), string.Join(", ", taken));
     }
 
     // ---------------------------------------------------------------- the real protocol code of the firmware
