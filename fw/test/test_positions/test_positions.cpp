@@ -806,6 +806,61 @@ void test_the_counter_of_the_driver() {
   }
 }
 
+// The trust is lost while the EEPROM takes nothing, and the box starts again with an EEPROM that works. What comes back?
+void test_a_lost_trust_that_was_not_stored() {
+  struct Case {
+    const char* what;
+    const char* commands;  // or a disturbance of the step line at rest
+    int pulses;
+    bool in_move, kept;    // the driver kept its supply over the restart
+    bool trusted;          // after the restart
+    std::int64_t off;      // where the motor is after the next move, in 1/256 of a full step
+  };
+  const Case cases[] = {
+      {"counter after a move", "", 1, true, false, false, 0},
+      {"counter after a move, driver kept", "", 1, true, true, false, 0},
+      {"counter at rest, 1 step", "", 1, false, false, true, 0},
+      {"counter at rest, 31 steps", "", 31, false, false, true, 0},
+      {"counter at rest, 33 steps", "", 33, false, false, true, 1024},
+      {"counter at rest, 1 step, driver kept", "", 1, false, true, false, 0},
+      {"counter at rest, 33 steps, driver kept", "", 33, false, true, false, 0},
+      {"fitted", ":52,mot.1.fitted,0#", 0, false, false, true, 0},
+      {"fitted and back", ":52,mot.1.fitted,0#:52,mot.1.fitted,1#", 0, false, false, true, 0},
+      {"usteps", ":52,mot.1.usteps,32#", 0, false, false, true, 0},
+      {"defaults", ":24#", 0, false, false, true, 0},
+  };
+  for (const Case& c : cases) {
+    FakeEeprom e;
+    auto r = std::make_unique<Rig>(e);
+    prepare(*r);
+    ASK(*r, ":71,1,5010#", "OK#");
+    r->finish();
+    r->run(500);
+    const std::int64_t zero = r->motors.driver[0].shaft - 5010 * 16;
+    if (c.in_move) {
+      ASK(*r, ":71,1,5100#", "OK#");
+      r->first_step();
+    }
+    e.silent = true;
+    for (int i = 0; i < c.pulses; ++i) r->motors.driver[0].pulse(false, r->motors.enabled);
+    r->ask(c.commands);
+    r->finish();
+    r->run(1500);
+    TEST_ASSERT_FALSE_MESSAGE(r->trusted(), c.what);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("S,1,4,", r->ask(":33#").substr(0, 6).c_str(), c.what);
+    e.silent = false;
+    r = started_again(e, *r);
+    if (c.kept) r->motors.driver[0].retain_ms = r->motors.driver[0].retain_on_ms = 100000;
+    r->run(1200);
+    TEST_ASSERT_EQUAL_MESSAGE(c.trusted, r->trusted(), c.what);
+    if (!c.trusted) continue;
+    ASK(*r, ":71,1,5020#", "OK#");
+    r->finish();
+    r->run(500);
+    TEST_ASSERT_EQUAL_INT64_MESSAGE(zero + 5020 * 16 + c.off, r->motors.driver[0].shaft, c.what);
+  }
+}
+
 // The supply of the drivers dips in a move, too short for two reads of the eFuse, while 12 V at the input stays up. The
 // driver misses steps, which only MSCNT shows, unless they are a multiple of four full steps (PROTOCOL, "What the box cannot
 // see").
@@ -986,6 +1041,7 @@ int main() {
   RUN_TEST(test_settings_and_the_stored_position);
   RUN_TEST(test_a_cut_while_a_profile_is_stored);
   RUN_TEST(test_the_counter_of_the_driver);
+  RUN_TEST(test_a_lost_trust_that_was_not_stored);
   RUN_TEST(test_a_dip_of_the_motor_supply);
   RUN_TEST(test_random_sequences);
   return UNITY_END();
