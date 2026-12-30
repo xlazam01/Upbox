@@ -47,6 +47,21 @@ public sealed class LastHour(int columns)
 
     public float Get(int row, int column) => values[At(row) * columns + column];
 
+    /// <summary>The row whose values are those of this time, or -1 if there is none, as in a gap.</summary>
+    public int RowAt(DateTimeOffset time)
+    {
+        long second = time.ToUnixTimeSeconds();
+        int low = 0, high = Count; // the first row after the time
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (times[At(middle)] <= second) low = middle + 1;
+            else high = middle;
+        }
+
+        return low > 0 && second - times[At(low - 1)] < LongestStep && notes[At(low - 1)] is RowNote.None or RowNote.ConnectedAgain ? low - 1 : -1;
+    }
+
     /// <summary>False if this second has a row already; nothing is changed then.</summary>
     public bool Add(DateTimeOffset time, ReadOnlySpan<float> row, RowNote note = RowNote.None)
     {

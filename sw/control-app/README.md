@@ -2,7 +2,7 @@
 
 The desktop program to control, set up and check an UpBox. It runs on Windows and Linux (.NET 10, Avalonia). Specification: [#297](https://github.com/xlazam01/Upbox/issues/297).
 
-So far it has the window, the list of boxes, the connection, the 12 V input and the Power Outputs, the Dew Channels with the sensors and the fan, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
+So far it has the window, the list of boxes, the connection, the 12 V input and the Power Outputs, the Dew Channels with the sensors and the fan, the chart of the last hour, the settings editor, the library of Rig Profiles, the status page, the firmware update, the log with the report file, and the command console.
 
 | Light | Dark | Red |
 |---|---|---|
@@ -80,6 +80,28 @@ The page works in the same way when other programs use the box through the ASCOM
 - After a connection loss the last values stay, with their time.
 
 ![An Ambient Sensor and Dew Probes that are missing](docs/dew-missing-dark.png)
+
+## Chart
+
+| Light | Dark | Red |
+|---|---|---|
+| ![Chart, light theme](docs/chart-light.png) | ![Chart, dark theme](docs/chart-dark.png) | ![Chart, red theme](docs/chart-red.png) |
+
+The last hour of the box: the currents of the input and the Power Outputs, the temperatures, and the levels of the Dew Channels and the fan. The app collects one value a second while it is connected, whichever page is open. It asks the box nothing more for it.
+
+- The legend shows the latest values. With the mouse on a chart it shows those at that time.
+- A click on a name hides or shows its line. *Inside the box* and *Processor* are hidden at first, because they are usually much warmer and the other lines would become flat.
+- **A gap is a value that is missing,** for example without a sensor, or the current of an output without 12 V. An output that is off has 0 A, and a Dew Channel that does not heat has 0 %, also without 12 V. When the box no longer answers a question, the last value goes on for up to about 5 s before the gap begins.
+- **After a connection loss or *Disconnect*** the chart stops and keeps its last hour. When the same box is back, the lines go on after a gap. What is then older than an hour goes.
+- **A dashed upright line** is where the box was connected again. It may have restarted then: the app cannot tell a restart from a missed answer.
+- Choosing another box starts a new chart. Closing the app ends it: it is kept in memory only.
+- A peak between two answers is not seen, so a short inrush can be missing.
+
+***Save as CSV*** writes everything that the chart has, also hidden lines: one row a second, with the unit in the name of each column and an empty cell for a missing value. The column *Note* tells where the connection was lost and came back, and where the app did not run, for example because the computer slept. The time is that of the computer.
+
+Separator and decimal sign are those of the regional settings of the computer, so a spreadsheet program on it opens the file as a table. If Excel shows `####` for the time, make that column wider. On a computer with other settings, or in a script, say which ones they are: on a Czech or German computer a semicolon and a comma. The file has the names you gave to the outputs and Dew Channels.
+
+![Chart in a small window](docs/chart-narrow-light.png)
 
 ## Settings
 
@@ -218,7 +240,7 @@ Turn on *Advanced* to see it. It sends any command of the [protocol](../../docs/
 |---|---|
 | `--box <serial>` | Connect to this box at the start |
 | `--address tcp://<host>:<port>` | Connect to a [simulator](../../fw/sim/README.md) instead, for developers. Through the driver if it is set to the same address |
-| `--page <name>` | Open with this page. So far there are `boxes`, `power`, `dew`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
+| `--page <name>` | Open with this page. So far there are `boxes`, `power`, `dew`, `chart`, `settings`, `box-settings`, `profiles`, `status`, `firmware`, `log` and, with *Advanced* on, `console` |
 | `--dfu-util <path>` | Use this dfu-util, for developers. Without it the app uses only the one that is installed with it |
 
 ## Files on this computer
@@ -244,6 +266,6 @@ The tests run the real window without a screen. Those against the simulator are 
 
 ## Add a page
 
-Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `BoxConnection.Settings` has the settings, read once for all pages: take values from there and do not ask the box for them. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the input and the Power Outputs into `PowerTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
+Derive a class from `Page`, add it to `ShellViewModel.Pages`, and add a data template for it in `MainWindow.axaml`. `BoxConnection.Session` is the box; it is another one after each *Connect*. `BoxConnection.Settings` has the settings, read once for all pages: take values from there and do not ask the box for them. `Opened` and `Closed` tell when the user comes and goes. Texts go into `Texts.cs`, those of the status page into `StatusTexts.cs`, those of the page with the input and the Power Outputs into `PowerTexts.cs`, those of the page with the Dew Channels and sensors into `DewTexts.cs`, those of the chart into `ChartTexts.cs`, those of the log page into `ReportTexts.cs`, those of the firmware update into `UpdateTexts.cs` and `RecoveryTexts.cs`, those of the Rig Profiles into `ProfileTexts.cs`; name, explanation and unit of a new setting go into `SettingTexts.cs`. Take colours from `Themes.cs` with `{DynamicResource ...}`, otherwise they stay the same in the red theme.
 
 GPL-3.0-or-later.
