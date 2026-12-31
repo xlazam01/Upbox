@@ -6,9 +6,22 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 |---|---|
 | `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw`, `profile` |
 | `rig_profile.py` | The [Rig Profile](../../docs/PROFILES.md) files of `upbox.py profile`. Needs no box |
-| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. They restart the box, write Box Name, and load Rig Profiles; the settings are put back at the end, and a box without a profile then names "Before hwtest". With the address of the simulator, or the link of its `--pty`, as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3, the dew straps, the light, the fan or the supply of the servo on run on a real box only with `--switch-outputs`: check first what is connected. |
+| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. What they change and store: [below](#what-a-run-of-the-hardware-tests-changes). With the address of the simulator, or the link of its `--pty`, as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3, the dew straps, the light, the fan or the supply of the servo on run on a real box only with `--switch-outputs`: check first what is connected. |
 | `check_settings.py` | Compares the settings table with `docs/PROFILES.md` and checks the CRC test vector in `sw/protocol/testdata` (CI) |
 | `cxx_flags.py` | Build script for PlatformIO: C++ flags and the RAM limit |
+
+## What a run of the hardware tests changes
+
+- It does not start while the box has settings that are not saved (flag 6 of `:33#`), because it restarts the box. Save or drop them first.
+- It restarts the box and changes running settings, Box Name among them. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` and `--save-settings` it updates the firmware.
+- It saves settings (`:23#`, and the load of a Rig Profile with `:55`) only with `--save-settings`, on the simulator always (a `socket://` address on this PC or its pseudo terminal; every other port counts as a real box). Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
+- With the option, the box restarts before each save, so that temporary values are not saved. The stored Box Name and Rig Profile settings are put back, and a box without a profile then names "Before hwtest". Such a run also does not start in safe mode or with an EEPROM fault.
+
+A run without the option can still store, because the box does this by itself:
+
+- **Motor positions.** `test_motor_drivers.py` (with 12 V) switches `mot.n.fitted` off and on. A change of it ends the trust in that position, and the box stores this: home the motor or set its position again afterwards. With `--move` the box also stores the positions of the moves, and that position is left not trusted.
+- **The input current of an overcurrent latch** (`last_trip` of `:63#`), if the input latches during a run. No test makes it latch.
+- At each start, so also at each restart of a run, the box stores the positions it has once more.
 
 ## Rig Profile files
 
@@ -41,4 +54,4 @@ To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b
 
 The same image moves a motor: `:78,<n>,<steps>#` by so many steps, `:78,<n>,0#` halts, and `:78,<n>#` answers `T,<state>,<position>,<target>,<trusted>,<end>,<mscnt>,<late>#`. `state` is that of `:70`. `end` is why the last move ended: 0 none yet, 1 at the target, 2 halted, 3 loss of 12 V, 4 fault or reset of a driver, 5 not started within 3 s, 6 the EEPROM did not store that the motor moves. `mscnt` is the driver's own step counter, up to 0.2 s old. `late` counts the steps since the start of the box that came later than planned. `:78,<n>,p<pulses>#` sends -511 to 511 pulses that no position counts, as after a driver reset: with the coils off, at 256 microsteps, so `mscnt` changes by `<pulses>`. It answers `ERR,8` while the motor has current, so set `hold_ma` to 0 first. A move of more than 3 minutes answers `ERR,23`, but the heat of several moves is not added up (#351). `python -m pytest fw/tools/hwtest/test_steps.py --port COM5 --move 1` moves Stepper Channel 1 at 300 mA.
 
-With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).
+With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. On a real box this needs `--save-settings`: without it the run does not start. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).

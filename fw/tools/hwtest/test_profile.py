@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Issue #336 on the prototype and on the simulator: loading a Rig Profile.
 
-The box gets its own settings back at the end. It then names a profile, "Before hwtest" if it had none.
+`:55` stores settings, so on a real box these tests run only with --save-settings. The box gets its own settings back at
+the end. It then names a profile, "Before hwtest" if it had none.
 """
 import time
 import zlib
@@ -28,8 +29,8 @@ def load(box, name, revision, settings):
 
 
 @pytest.fixture
-def before(connect):
-    with connect() as b:
+def before(connect, restarted):
+    with restarted() as b:  # the stored settings only: they are stored again at the end
         settings = {s["key"]: b.do(f":51,{s['key']}#") for s in b.settings() if s["scope"] == "P"}
         active = b.do(":57#").split(",")
     yield settings
@@ -41,6 +42,7 @@ def active(box):
     return box.do(":57#").split(",")[1:]
 
 
+@pytest.mark.saves
 def test_load_within_3_s_and_kept_over_a_restart(connect, before):
     new = {**before, "po.3.name": "hwtest", "dew.4.name": "fifteen letters"}
     with connect() as b:
@@ -56,6 +58,7 @@ def test_load_within_3_s_and_kept_over_a_restart(connect, before):
         assert b.do(":51,po.3.name#") == "hwtest"
 
 
+@pytest.mark.saves
 def test_a_wrong_crc_or_a_lost_connection_keeps_the_old_profile(connect, before):
     new = {**before, "po.3.name": "never active"}
     with connect() as b:
