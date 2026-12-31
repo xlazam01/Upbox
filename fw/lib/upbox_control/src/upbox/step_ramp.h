@@ -63,14 +63,7 @@ class StepRamp {
     return s > 0xFFFFFFFF ? 0xFFFFFFFF : static_cast<std::uint32_t>(s);
   }
 
- private:
-  // 2 * wait_ / divisor, and what is left counts next time. At most 1.5e7 + the rest, which is
-  // below the divisor: 4 * 2e8, from 1 step/s2 to 20000 steps/s.
-  std::uint32_t divide(std::uint32_t divisor) {
-    const std::uint32_t value = 2 * wait_ + rest_, quotient = value / divisor;
-    rest_ = value - quotient * divisor;
-    return quotient;
-  }
+  // Rounded down.
   static std::uint32_t root(std::uint64_t value) {
     std::uint64_t result = 0;
     for (std::uint64_t bit = std::uint64_t{1} << 62; bit != 0; bit >>= 2) {
@@ -82,6 +75,15 @@ class StepRamp {
       }
     }
     return static_cast<std::uint32_t>(result);
+  }
+
+ private:
+  // 2 * wait_ / divisor, and what is left counts next time. At most 1.5e7 + the rest, which is
+  // below the divisor: 4 * 2e8, from 1 step/s2 to 20000 steps/s.
+  std::uint32_t divide(std::uint32_t divisor) {
+    const std::uint32_t value = 2 * wait_ + rest_, quotient = value / divisor;
+    rest_ = value - quotient * divisor;
+    return quotient;
   }
 
   std::uint32_t left_ = 0, level_ = 0, wait_ = 0, rest_ = 0, fastest_ = 0;
