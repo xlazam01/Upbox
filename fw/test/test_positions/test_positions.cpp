@@ -1222,6 +1222,72 @@ void test_a_jump_that_nobody_has_seen_yet() {
   std::printf("%d jumps of up to %d/256; still trusted in the EEPROM for %d ms (a move) and %d ms (a new mode)\n", jumps, most, open[0], open[1]);
 }
 
+// How long after such a jump a power cut still finds the old record, with and without a save right behind the command. And
+// `:22#` in every millisecond: it waits for the record, so the position is not trusted after it.
+void test_the_gap_after_a_jump() {
+  int gap[2][2] = {}, refused = 0, accepted = 0;
+  for (const bool mode : {false, true}) {
+    for (const bool save : {false, true}) {
+      const std::string command = std::string(mode ? ":52,mot.1.mode,1#" : ":71,1,5200#") + (save ? ":23#" : "");
+      for (int phase = 0; phase < 200; phase += 7) {
+        const auto prepared = [&](FakeEeprom& e) {
+          auto r = std::make_unique<Rig>(e);
+          prepare(*r);
+          ASK(*r, ":71,1,5080#", "OK#");
+          r->finish();
+          r->run(1500);
+          if (!mode) r->power(false), r->run(300), r->power(true), r->run(1500);
+          ASK(*r, ":71,2,5010#", "OK#");
+          r->finish();
+          r->run(1500 + phase);
+          r->host.bytes = command;
+          return r;
+        };
+        int at = 0;
+        {
+          FakeEeprom e;
+          auto r = prepared(e);
+          const std::uint32_t before = r->motors.driver[0].reg[0x00];
+          for (; r->motors.driver[0].reg[0x00] == before && at < 400; ++at) r->step();
+          TEST_ASSERT_TRUE(at > 1 && at < 400);
+        }
+        for (int asked = -1; asked < 260; asked += asked < 12 ? 1 : 31) {  // -1: no `:22#`
+          FakeEeprom e;
+          auto r = prepared(e);
+          auto& driver = r->motors.driver[0];
+          const std::int64_t stood = driver.shaft;
+          r->run(at - 1);
+          driver.reset();
+          r->step();
+          driver.trouble = Trouble::kAbsent;
+          int ms = 0;
+          if (asked < 0) {
+            while (found(e, 1).trusted && ms < 1000) r->step(), ++ms;
+            gap[mode][save] = std::max(gap[mode][save], ms);
+            r->step();
+            TEST_ASSERT_TRUE(ms < 1000 && driver.shaft != stood);
+            continue;
+          }
+          r->run(asked);
+          r->board.sent.clear();
+          while (r->ask(":22#").find("ERR,8#") != std::string::npos) {
+            ++refused;
+            TEST_ASSERT_TRUE(++ms < 2000);
+          }
+          ++accepted;
+          TEST_ASSERT_TRUE(driver.shaft != stood);
+          driver.trouble = Trouble::kNone;
+          auto next = started_again(e, *r);
+          next->run(1200);
+          TEST_ASSERT_FALSE(next->trusted(1));
+        }
+      }
+    }
+  }
+  std::printf("after a jump the record comes after %d ms (move), %d (with a save), %d (new mode), %d (with a save); :22# %d times refused, %d accepted\n",
+              gap[0][0], gap[0][1], gap[1][0], gap[1][1], refused, accepted);
+}
+
 // The same silence without a reset: the motor did not jump, so once the driver answers the position is trusted again, also in
 // the EEPROM.
 void test_a_silence_without_a_jump() {
@@ -1524,6 +1590,7 @@ int main() {
   RUN_TEST(test_the_last_milliseconds_of_the_box);
   RUN_TEST(test_the_whole_box_with_a_ring_that_cannot_be_read);
   RUN_TEST(test_a_jump_that_nobody_has_seen_yet);
+  RUN_TEST(test_the_gap_after_a_jump);
   RUN_TEST(test_a_silence_without_a_jump);
   RUN_TEST(test_a_position_set_before_the_driver_was_read);
   RUN_TEST(test_a_start_with_an_eeprom_that_takes_nothing);
