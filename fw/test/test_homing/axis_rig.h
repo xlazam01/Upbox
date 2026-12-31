@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "home_switches.h"
+#include "../../sim/home_switches.h"
 #include "upbox/homing.h"
 #include "upbox/step_ramp.h"
 

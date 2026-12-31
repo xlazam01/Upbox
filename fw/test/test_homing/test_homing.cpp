@@ -404,7 +404,89 @@ void test_a_false_hit_far_from_the_switch() {
   }
 }
 
+void test_a_false_hit_in_a_homing_costs_no_approach() {
+  AxisRig r(defaults(), 2);
+  r.tolerance = 1;
+  r.put(5000);
+  r.home();
+  r.false_at = r.now + 1000;
+  r.false_ms = 10;
+  TEST_ASSERT_TRUE(r.finish() == End::kHomed && r.trusted);
+  TEST_ASSERT_EQUAL_INT(6, r.parts);  // it seeks twice
+}
+
+void test_a_refusal_stays() {
+  HomeSwitch s;
+  upbox::HomeRule rule;
+  rule.start(defaults(), true, false);
+  for (int i = 0; i < 5; ++i) s.tick(1, false, 500 - i);
+  TEST_ASSERT_FALSE(rule.allows(s, 496, true));
+  for (int i = 0; i < 5; ++i) s.tick(1, true, 490);
+  TEST_ASSERT_FALSE(rule.allows(s, 490, true));
+  TEST_ASSERT_TRUE(rule.hit().valid);
+  TEST_ASSERT_EQUAL_INT32(500, rule.hit().at);
+  rule.start(defaults(), true, false);  // nothing is left from before
+  TEST_ASSERT_TRUE(rule.allows(s, 490, true));
+  TEST_ASSERT_FALSE(rule.hit().valid);
+}
+
+void test_a_switch_that_becomes_active_on_the_way_out_without_trust() {
+  AxisRig r(defaults(), 2);
+  r.put(3000);
+  r.off_at = r.now + 1000;
+  r.move(9000);
+  TEST_ASSERT_TRUE(r.finish() == End::kError1 && !r.trusted);
+}
+
+// ---- how far it goes behind the switch
+
+void test_a_homing_stops_within_50_full_steps() {
+  for (const int accel : {1, 100, 2000, 100000}) {
+    HomeAxis axis = defaults();
+    axis.speed = 20000;
+    axis.accel = accel;
+    AxisRig r(axis, 2);
+    r.tolerance = 1;
+    r.put(5000, 77);
+    r.home();
+    TEST_ASSERT_TRUE(r.finish() == End::kHomed && r.trusted);
+    // And what the filter adds: 5 ms at up to 12649 steps/s.
+    TEST_ASSERT_TRUE_MESSAGE(r.deepest >= -(800 + 2 + (accel == 100000 ? 64 : 9)), SAY("accel %d: %d", accel, static_cast<int>(r.deepest)));
+  }
+}
+
+// A fast move goes further behind the switch than 100 full steps. The way back counts from the hit.
+void test_a_fast_move_that_turns_into_a_homing() {
+  HomeAxis axis = defaults();
+  axis.speed = 10000;
+  axis.accel = 10000;
+  AxisRig r(axis, 2);
+  r.put(20000, 20000);
+  r.trusted = true;
+  r.tolerance = 1 << 30;
+  r.move(0);
+  TEST_ASSERT_TRUE(r.finish() == End::kHomed && r.trusted && r.error() <= 1);
+  TEST_ASSERT_TRUE(r.deepest < -4900);
+  TEST_ASSERT_EQUAL_INT(5, r.parts);  // the hit of the move counts, so one approach is enough
+}
+
 // ---- the longest time
+
+// Started on a switch that only just releases, with next to no travel: all parts have their full length.
+void test_the_longest_homing() {
+  HomeAxis axis = defaults();
+  axis.travel = 1;
+  AxisRig r(axis, 2);
+  r.contact.hysteresis = 99 * 256;
+  r.tolerance = 1;
+  r.put(0);
+  r.home();
+  TEST_ASSERT_TRUE(r.finish() == End::kHomed);
+  // The time also covers two more seeks, of up to 2.2 s each.
+  TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) <= Homing::longest(axis));
+  TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) <= Homing::longest_after_hit(axis, 1));
+  TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) * 100 > Homing::longest_after_hit(axis, 1) * 85);
+}
 
 // A cable that comes and goes makes the most parts.
 void test_no_homing_takes_longer_than_said() {
@@ -496,6 +578,12 @@ int main() {
   RUN_TEST(test_a_halt_while_a_move_turns_into_a_homing);
   RUN_TEST(test_a_slow_main_loop_does_not_move_home);
   RUN_TEST(test_a_false_hit_far_from_the_switch);
+  RUN_TEST(test_a_false_hit_in_a_homing_costs_no_approach);
+  RUN_TEST(test_a_refusal_stays);
+  RUN_TEST(test_a_switch_that_becomes_active_on_the_way_out_without_trust);
+  RUN_TEST(test_a_homing_stops_within_50_full_steps);
+  RUN_TEST(test_a_fast_move_that_turns_into_a_homing);
+  RUN_TEST(test_the_longest_homing);
   RUN_TEST(test_no_homing_takes_longer_than_said);
   RUN_TEST(test_the_largest_values);
   return UNITY_END();
