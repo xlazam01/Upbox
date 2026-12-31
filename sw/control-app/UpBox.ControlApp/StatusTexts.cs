@@ -68,7 +68,7 @@ public static class StatusTexts
         "Check these, then clear the fault with ";
 
     private const string MotorFedBack = "A motor most likely fed current back into its supply, so the box stopped it. Use mode 1 or a lower speed. " +
-        "Clear the fault with :76,1# on the page Console, then set the position again or home.";
+        "Clear the fault with :76,1# on the page Console, wait 3 seconds, then set the position again or home.";
 
     private const string Overcurrent = "It drew more current than its limit. Remove the cause. It stays off until the fault is cleared. " +
         "Only with the setting \"Retry after overcurrent\" it comes on again by itself, 30 s after the fault and at most three times.";

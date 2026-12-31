@@ -65,7 +65,7 @@ public class StatusTests
     [InlineData("100", "The box switched the motor supply off. Possible causes: a short circuit in a motor or cable, a motor that fed current back, or a dip of the 12 V supply. " +
         "Check these, then clear the fault with :76,1# on the page Console.")]
     [InlineData("40100", "A motor most likely fed current back into its supply, so the box stopped it. Use mode 1 or a lower speed. " +
-        "Clear the fault with :76,1# on the page Console, then set the position again or home.")]
+        "Clear the fault with :76,1# on the page Console, wait 3 seconds, then set the position again or home.")]
     public async Task A_motor_supply_fault_is_one_row_with_its_reason(string faults, string text)
     {
         using var box = new ScriptedBox { Answers = { [":33#"] = "S,1,0,1," + faults } };
