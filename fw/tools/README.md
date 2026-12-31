@@ -13,8 +13,8 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 ## What a run of the hardware tests changes
 
 - It does not start while the box has settings that are not saved (flag 6 of `:33#`), because it restarts the box. Save or drop them first.
-- It restarts the box and changes running settings, Box Name among them. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` it updates the firmware.
-- It saves settings (`:23#`, and the load of a Rig Profile with `:55`) only with `--save-settings`, on the simulator always. Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
+- It restarts the box and changes running settings, Box Name among them. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` and `--save-settings` it updates the firmware.
+- It saves settings (`:23#`, and the load of a Rig Profile with `:55`) only with `--save-settings`, on the simulator always (a `socket://` address on this PC or its pseudo terminal; every other port counts as a real box). Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
 - With the option, the box restarts before each save, so that temporary values are not saved. The stored Box Name and Rig Profile settings are put back, and a box without a profile then names "Before hwtest". Such a run also does not start in safe mode or with an EEPROM fault.
 
 A run without the option can still store, because the box does this by itself:
@@ -54,4 +54,4 @@ To test what survives a watchdog reset, flash the image of `pio run -d fw -e g0b
 
 The same image moves a motor: `:78,<n>,<steps>#` by so many steps, `:78,<n>,0#` halts, and `:78,<n>#` answers `T,<state>,<position>,<target>,<trusted>,<end>,<mscnt>,<late>#`. `state` is that of `:70`. `end` is why the last move ended: 0 none yet, 1 at the target, 2 halted, 3 loss of 12 V, 4 fault or reset of a driver, 5 not started within 3 s, 6 the EEPROM did not store that the motor moves. `mscnt` is the driver's own step counter, up to 0.2 s old. `late` counts the steps since the start of the box that came later than planned. `:78,<n>,p<pulses>#` sends -511 to 511 pulses that no position counts, as after a driver reset: with the coils off, at 256 microsteps, so `mscnt` changes by `<pulses>`. It answers `ERR,8` while the motor has current, so set `hold_ma` to 0 first. A move of more than 3 minutes answers `ERR,23`, but the heat of several moves is not added up (#351). `python -m pytest fw/tools/hwtest/test_steps.py --port COM5 --move 1` moves Stepper Channel 1 at 300 mA.
 
-With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).
+With `--bin <image>` (and `--dfu-util <path>` if it is not on the PATH) the hardware tests do these steps too. On a real box this needs `--save-settings`: without it the run does not start. dfu-util comes with PlatformIO (`~/.platformio/packages/tool-dfuutil`).

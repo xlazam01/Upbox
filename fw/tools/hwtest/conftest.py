@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5 [--bin firmware.bin --dfu-util PATH]
+"""Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5
+To also update the firmware: --save-settings --bin firmware.bin [--dfu-util PATH]
 
 What a run changes: it restarts the box and changes running settings, Box Name among them.
-With --switch-outputs it also switches outputs, and with --move it moves a motor. With --bin it updates the firmware.
+With --switch-outputs it also switches outputs, and with --move it moves a motor. With --bin it updates the firmware,
+which needs --save-settings on a real box: without it the run does not start.
 
 What it stores: a run saves settings (`:23#`, and `:55` of a Rig Profile) only with --save-settings, on the simulator
 always. Without the option, the tests that need it are skipped and the run ends with a restart, which drops the running
@@ -13,23 +15,25 @@ The box itself still stores motor positions, also without the option: see fw/too
 The run does not start while the box has settings that are not saved.
 
 With --port socket://127.0.0.1:8732, or the link of its --pty, they run against the simulator (fw/sim); tests marked
-`usb` are skipped then.
+`usb` are skipped then. Every other port counts as a real box, other addresses too.
 """
+import ipaddress
 import os
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import serial
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from upbox import UpBox, find_ports  # noqa: E402
+from upbox import UpBox, UpBoxError, find_ports  # noqa: E402
 
 
 def pytest_addoption(parser):
     parser.addoption("--port", required=True)
-    parser.addoption("--bin", help="also run the update test with this image")
+    parser.addoption("--bin", help="also run the update test with this image; on a real box it needs --save-settings")
     parser.addoption("--dfu-util", default="dfu-util")
     parser.addoption("--save-settings", action="store_true",
                      help="also run the tests that save settings in the box (`:23#`, `:55`); the simulator always runs them")
@@ -43,18 +47,60 @@ EEPROM_FAULT, SAFE_MODE, NOT_SAVED = 1 << 4, 1 << 5, 1 << 6  # flags of `:33#`
 
 
 def pytest_configure(config):
+    check_options(config)
     config.addinivalue_line("markers", "usb: needs the USB port of a real box")
     config.addinivalue_line("markers", "saves: saves settings in the box (`:23#`, `:55`)")
     config.addinivalue_line("markers", "outputs: switches Power Outputs 2 and 3, the dew straps, the light or the fan on")
 
 
 def is_address(port):
-    """The simulator, over TCP or on its pseudo terminal."""
-    return "://" in port or os.path.realpath(port).startswith("/dev/pts/")
+    """The simulator: a socket:// address on this PC, or its pseudo terminal. Other addresses, such as alt://COM5 or
+    hwgrep://, open a real box."""
+    if "://" not in port:
+        return os.path.realpath(port).startswith("/dev/pts/")
+    url = urlsplit(port)
+    if url.scheme != "socket" or not url.hostname:
+        return False
+    if url.hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(url.hostname).is_loopback
+    except ValueError:  # another host name
+        return False
 
 
 def may_save(config):
     return config.getoption("--save-settings") or is_address(config.getoption("--port"))
+
+
+def check_options(config):
+    """The update test saves, so without the option it would be skipped, and the image would look tested."""
+    if config.getoption("--bin") and not may_save(config):
+        raise pytest.UsageError("--bin needs --save-settings on a real box: the update test saves settings, and without "
+                                "the option the image is not tested")
+
+
+class GuardedUpBox(UpBox):
+    """The box of the tests. Unless saving is allowed, it does not send `:23#` or `:55`, also not in raw bytes."""
+
+    def __init__(self, port, identify, saving):
+        super().__init__(port, identify=False)
+        if not saving:
+            write = self.serial.write
+
+            def guarded(data):
+                if b":23#" in data or b":55," in data:
+                    pytest.fail(f"{bytes(data[:40])!r} would save settings in the box, which needs --save-settings: mark "
+                                "the test with @pytest.mark.saves", pytrace=False)
+                return write(data)
+
+            self.serial.write = guarded
+        if identify:
+            try:
+                self.identify()
+            except UpBoxError:
+                self.close()
+                raise
 
 
 def pytest_collection_modifyitems(config, items):
@@ -96,7 +142,7 @@ def connect(usb_serial, pytestconfig):
                 ports = [p.device for p in find_ports() if p.serial_number == usb_serial]
             try:
                 if ports:
-                    return UpBox(ports[0], identify)
+                    return GuardedUpBox(ports[0], identify, may_save(pytestconfig))
             except serial.SerialException:
                 pass
             assert time.monotonic() < end, "the box did not come back"
