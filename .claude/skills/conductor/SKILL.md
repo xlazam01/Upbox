@@ -35,8 +35,6 @@ The brief:
 
 **Plan first.** For a protection, motor motion, interrupt timing, or a contract that later issues build on, run the `architect` agent before the builder. Put its decisions on the list, post the plan with the answers on the issue, and name it in the brief.
 
-**Model.** Start the builder on Sonnet (`model`) when all of this holds: no protection, motion, heat or interrupt; no change to the shared library or to threads; every decision is on the issue. Otherwise leave `model` out. After a `fail` on Sonnet, start the fix on the stronger model.
-
 ## Keep the context small
 
 Every wake-up reads this whole chat again: 270,000 tokens each on 2026-12-27, more than a quarter of the day.
@@ -53,7 +51,7 @@ Every wake-up reads this whole chat again: 270,000 tokens each on 2026-12-27, mo
 | CI red, conflicts | leave it to the builder's Auto-fix. Auto-fix is off: send the failure to the builder. No builder left: start one for this branch |
 | no verdict, or for an older change | when CI is green: start `spec-reviewer` and `acceptance-tester` together, each with only the number |
 | verdict `pass` with minor findings | no new round for them: propose a follow-up issue. If a finding is that the program says something false, send it to the builder before the merge |
-| verdict `fail` | when both reports are in, send all findings to the builder in one message. The second `fail` of the same kind: stop, and put it on the list with both reports |
+| verdict `fail` | when both reports are in, send all findings to the builder in one message. The second `fail` of the same kind: stop, and put it on the list with both reports. If both were for sentences about faults, propose one plain rule in their place, not one more exception: #542 failed eight times for sentences |
 | verdict `needs-bench` | put the bench steps on the list, once the spec verdict is `pass` and `status` calls neither verdict older: a bench run was void because the review failed after it (#455). For a step done before, say which changed code makes it necessary. Check every part and pin you ask for against the schematic and what the firmware supports: a resistor alone could not replace the panel, and an SHT30 is not read (#491). A step done by hand counts only when a recording shows it (#479, #482): the script waits until it sees the event, says so with a sound, and tells at once when nothing came. Ask whether the user hears the sounds; twice the fan was not held, probably because nobody heard the beeps (#496) |
 | MartinLaza merges | both verdicts first, then put it on the list |
 | behind main | when nothing else is open: `gh pr update-branch <n>`, then wait for CI |
