@@ -172,6 +172,75 @@ void test_the_cable_comes_off_and_back_in_a_move() {
   TEST_ASSERT_EQUAL_INT(0, wrong);
 }
 
+// Off once and back once, with every setting and up to 4 ms of bounce: never more than 2 full steps off.
+void test_a_home_found_in_a_cable_fault() {
+  HomeAxis quick = defaults();
+  quick.speed = 20000;
+  quick.accel = 100000;
+  for (int off = 600; off < 800; off += 10) {  // the fast hit is late, and so is the false one
+    AxisRig r(quick, 1);
+    r.tolerance = 32;
+    r.put(5000);
+    r.off_at = r.now + off;
+    r.on_at = r.off_at + 100;
+    r.home();
+    r.finish();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, r.wrong, SAY("off at %d: %d steps", off, static_cast<int>(r.error())));
+  }
+  std::uint32_t seed = 554;
+  const auto pick = [&seed](std::int32_t below) {
+    seed = seed * 1664525U + 1013904223U;
+    return static_cast<std::int32_t>((seed >> 8) % static_cast<std::uint32_t>(below));
+  };
+  int homed = 0;
+  for (int i = 0; i < (kWide ? 400000 : 3000); ++i) {
+    const std::int32_t usteps = 1 << pick(9), slowest = 20 * usteps;
+    HomeAxis axis = {pick(2) != 0, 0, 5000 * usteps, pick(3) != 0 ? 0 : pick(1000), usteps, 20000, 100000};
+    if (pick(2) != 0) axis.speed = slowest + pick(20001 - slowest);
+    if (pick(2) != 0) axis.accel = 200 + pick(99801);
+    if (axis.up) axis.home = axis.travel;
+    AxisRig r(axis, 1 + pick(2), pick(2) != 0 ? axis.backlash : 0);
+    r.contact.bounce_ms = pick(5);
+    r.tolerance = 1 << 30;
+    r.put(pick(400 * usteps), pick(2) != 0 ? 77 : 5000);
+    r.off_at = r.now + 1 + pick(pick(2) != 0 ? 300 : 4000);
+    r.on_at = r.off_at + 1 + pick(pick(2) != 0 ? 300 : 4000);
+    if (pick(3) == 0) r.move(0); else r.home();
+    if (r.finish() != End::kHomed) continue;
+    ++homed;
+    SAY("%d: up %d kind %d usteps %d speed %d accel %d bounce %d: %d steps", i, axis.up, r.kind, static_cast<int>(usteps),
+        static_cast<int>(axis.speed), static_cast<int>(axis.accel), r.contact.bounce_ms, static_cast<int>(r.error()));
+    TEST_ASSERT_TRUE_MESSAGE(r.error() <= axis.spread(), text);
+  }
+  TEST_ASSERT_TRUE(homed > 1000);
+}
+
+// The room for a match gets smaller with the speed. From about 390 full steps/s there is none, and it takes one more approach.
+void test_a_homing_at_each_speed() {
+  for (const int usteps : {1, 2, 16, 256}) {
+    for (const int full : {20, 62, 125, 250, 380, 800, 3000}) {
+      if (full * usteps > 20000) continue;
+      for (const int bounce : {0, 4}) {
+        for (int i = 0; i < 20; ++i) {
+          HomeAxis axis = defaults();
+          axis.usteps = usteps;
+          axis.speed = full * usteps;
+          axis.accel = 100000;
+          AxisRig r(axis, 1 + i % 2);
+          r.contact.bounce_ms = bounce;
+          r.tolerance = 1 + usteps / 8;
+          r.put(20 * usteps + i * usteps / 7 + i, 77);
+          r.home();
+          const End end = r.finish();
+          SAY("usteps %d, %d full steps/s, bounce %d: %d parts, end %d, error %d", usteps, full, bounce, r.parts,
+              static_cast<int>(end), static_cast<int>(r.error()));
+          TEST_ASSERT_TRUE_MESSAGE(end == End::kHomed && r.wrong == 0 && r.parts <= (full <= 380 ? 5 : 7), text);
+        }
+      }
+    }
+  }
+}
+
 void test_a_cable_that_is_off() {
   AxisRig opens(defaults(), 2);  // reads as active
   opens.put(5000);
@@ -415,6 +484,114 @@ void test_a_false_hit_in_a_homing_costs_no_approach() {
   TEST_ASSERT_EQUAL_INT(6, r.parts);  // it seeks twice
 }
 
+// Five reads while the motor stands at `at`.
+void read(HomeSwitch& s, bool active, std::int32_t at) {
+  for (int i = 0; i < 5; ++i) s.tick(2, active, at);
+}
+// The part that runs ends with this change of the switch.
+Homing::State change(Homing& h, HomeSwitch& s, bool active, std::int32_t at) {
+  read(s, active, at);
+  TEST_ASSERT_TRUE(h.caught(s));
+  return h.next(s, at);
+}
+
+void test_two_fast_hits_are_not_enough() {
+  HomeSwitch s;
+  Homing h;
+  h.start(defaults(), s, 5000);
+  change(h, s, true, 3000);
+  change(h, s, false, 3200);
+  const Homing::Part slow = h.part();
+  TEST_ASSERT_EQUAL_INT32(400, slow.speed);
+  TEST_ASSERT_EQUAL_INT32(3200 - 1632, slow.to);
+  TEST_ASSERT_TRUE(h.next(s, 3300) == Homing::State::kMoves);  // not found: it seeks again
+  TEST_ASSERT_EQUAL_INT32(5000 - 66000, h.part().to);
+  change(h, s, true, 3000);
+  TEST_ASSERT_TRUE(change(h, s, false, 3200) == Homing::State::kMoves);
+  TEST_ASSERT_EQUAL_INT32(400, h.part().speed);  // the second approach, and not the way home
+  change(h, s, true, 3000);
+  TEST_ASSERT_TRUE(change(h, s, false, 3200) == Homing::State::kMoves);
+  TEST_ASSERT_EQUAL_INT32(3000, h.part().to);
+  TEST_ASSERT_TRUE(h.next(s, 3000) == Homing::State::kHome);
+}
+
+void test_the_next_homing_begins_anew() {
+  HomeSwitch s;
+  Homing h;
+  h.start(defaults(), s, 5000);
+  TEST_ASSERT_EQUAL_INT32(5000 - 66000, h.part().to);
+  h.stop();
+  h.start(defaults(), s, 900000);
+  TEST_ASSERT_EQUAL_INT32(900000 - 66000, h.part().to);
+}
+
+void test_the_limits_count_the_backlash() {
+  HomeAxis axis = defaults();
+  axis.backlash = 700;
+  HomeSwitch s;
+  read(s, true, 0);
+  Homing h;
+  h.start(axis, s, 50);
+  TEST_ASSERT_EQUAL_INT32(50 + 2300, h.part().to);
+  for (const int over : {0, 1}) {
+    upbox::HomeRule rule;
+    rule.start(axis, true, true);
+    TEST_ASSERT_EQUAL(over == 0, rule.allows(s, 2300 + over, false));
+  }
+}
+
+// ---- it ends with error 1 although the switch works, and the position is not trusted
+
+// The switch releases while the move slows down, so it is not found where the move was refused.
+void test_an_outward_move_with_a_count_that_is_far_off() {
+  for (const std::int32_t error : {1300, 1400, 1500, 1600}) {
+    AxisRig r(defaults(), 2);
+    r.tolerance = 1 << 30;
+    r.put(0, error);
+    r.trusted = true;
+    r.move(6000);
+    const End end = r.finish();
+    SAY("error %d: end %d", static_cast<int>(error), static_cast<int>(end));
+    if (error == 1300) {  // released before 100 full steps: not noticed
+      TEST_ASSERT_TRUE_MESSAGE(end == End::kDone, text);
+    } else if (error < 1600) {
+      TEST_ASSERT_TRUE_MESSAGE(end == End::kError1 && !r.trusted, text);
+      r.home();
+      TEST_ASSERT_TRUE_MESSAGE(r.finish() == End::kHomed && r.error() <= 1, text);
+    } else {
+      TEST_ASSERT_TRUE_MESSAGE(end == End::kHomed && r.error() <= 1, text);
+    }
+  }
+}
+
+// At 1 and 2 microsteps the bounce of a few ms makes the hit of a very fast move so late that 100 full steps are too few.
+void test_a_fast_move_with_long_bounce() {
+  for (const int usteps : {1, 2, 4}) {
+    for (const int bounce : {0, 15}) {
+      int failed = 0;
+      for (int i = 0; i < 40; ++i) {
+        HomeAxis axis = defaults();
+        axis.usteps = usteps;
+        axis.speed = 20000;
+        axis.accel = 100000;
+        AxisRig r(axis, 1 + i % 2);
+        r.contact.bounce_ms = bounce;
+        r.tolerance = 1 << 30;
+        r.put(6000 + 37 * i, 20000);
+        r.trusted = true;
+        r.move(0);
+        const End end = r.finish();
+        TEST_ASSERT_TRUE(end == End::kError1 ? !r.trusted : end == End::kHomed && r.error() <= 1);
+        failed += end == End::kError1;
+        r.home();  // at 1 microstep it can seek so fast that the same happens
+        const End again = r.finish();
+        TEST_ASSERT_TRUE(again == End::kHomed ? r.error() <= 1 : usteps == 1 && bounce == 15 && !r.trusted);
+      }
+      TEST_ASSERT_TRUE_MESSAGE((failed != 0) == (usteps < 4 && bounce > 5), SAY("usteps %d bounce %d: %d", usteps, bounce, failed));
+    }
+  }
+}
+
 void test_a_refusal_stays() {
   HomeSwitch s;
   upbox::HomeRule rule;
@@ -458,8 +635,8 @@ void test_a_homing_stops_within_50_full_steps() {
 // A fast move goes further behind the switch than 100 full steps. The way back counts from the hit.
 void test_a_fast_move_that_turns_into_a_homing() {
   HomeAxis axis = defaults();
-  axis.speed = 10000;
-  axis.accel = 10000;
+  axis.speed = 6000;
+  axis.accel = 3600;
   AxisRig r(axis, 2);
   r.put(20000, 20000);
   r.trusted = true;
@@ -486,6 +663,23 @@ void test_the_longest_homing() {
   TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) <= Homing::longest(axis));
   TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) <= Homing::longest_after_hit(axis, 1));
   TEST_ASSERT_TRUE(static_cast<std::uint64_t>(r.took()) * 100 > Homing::longest_after_hit(axis, 1) * 85);
+}
+
+// Each part with its length and its turn, added up here once more.
+void test_the_longest_time_counts_every_turn() {
+  HomeAxis axis = defaults();
+  axis.travel = 1;
+  const auto part = [](std::uint32_t steps, std::int32_t speed) {
+    return upbox::StepRamp::milliseconds(steps, speed, 2000) + Homing::kTurnMs;
+  };
+  // 257 steps behind the switch, after a move of one step only 2.
+  const std::uint64_t others = 2 * part(1600 + 257, 1000) + 2 * part(1600 + 257 + 32, 400) + part(1600, 1000);
+  const std::uint64_t after_move = part(1600 + 2, 1000) + others;
+  const std::uint64_t all = part(2, 1000) + 3 * part(1600 + 257, 1000) + others;
+  TEST_ASSERT_TRUE(Homing::longest_after_hit(axis, 1) >= after_move);
+  TEST_ASSERT_TRUE(Homing::longest_after_hit(axis, 1) * 100 <= after_move * 102);
+  TEST_ASSERT_TRUE(Homing::longest(axis) >= all);
+  TEST_ASSERT_TRUE(Homing::longest(axis) * 100 <= all * 102);
 }
 
 // A cable that comes and goes makes the most parts.
@@ -568,6 +762,8 @@ int main() {
   RUN_TEST(test_how_long_and_how_many_parts);
   RUN_TEST(test_the_cable_comes_off_and_back_in_a_homing);
   RUN_TEST(test_the_cable_comes_off_and_back_in_a_move);
+  RUN_TEST(test_a_home_found_in_a_cable_fault);
+  RUN_TEST(test_a_homing_at_each_speed);
   RUN_TEST(test_a_cable_that_is_off);
   RUN_TEST(test_a_move_with_the_right_count_never_homes);
   RUN_TEST(test_a_wrong_count_is_found_at_the_switch);
@@ -579,11 +775,17 @@ int main() {
   RUN_TEST(test_a_slow_main_loop_does_not_move_home);
   RUN_TEST(test_a_false_hit_far_from_the_switch);
   RUN_TEST(test_a_false_hit_in_a_homing_costs_no_approach);
+  RUN_TEST(test_two_fast_hits_are_not_enough);
+  RUN_TEST(test_the_next_homing_begins_anew);
+  RUN_TEST(test_the_limits_count_the_backlash);
+  RUN_TEST(test_an_outward_move_with_a_count_that_is_far_off);
+  RUN_TEST(test_a_fast_move_with_long_bounce);
   RUN_TEST(test_a_refusal_stays);
   RUN_TEST(test_a_switch_that_becomes_active_on_the_way_out_without_trust);
   RUN_TEST(test_a_homing_stops_within_50_full_steps);
   RUN_TEST(test_a_fast_move_that_turns_into_a_homing);
   RUN_TEST(test_the_longest_homing);
+  RUN_TEST(test_the_longest_time_counts_every_turn);
   RUN_TEST(test_no_homing_takes_longer_than_said);
   RUN_TEST(test_the_largest_values);
   return UNITY_END();

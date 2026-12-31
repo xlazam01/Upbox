@@ -94,7 +94,7 @@ Homing::State Homing::begin(const HomeAxis& axis, const HomeSwitch& sensor, std:
   seeks_ = sure_ = false;
   places_ = found_ = approaches_ = 0;
   if (!sensor.active()) return seek(at);
-  if (hit.valid) hits_[places_++] = hit.at;
+  if (hit.valid) keep(hit.at, axis.speed);
   return back_off(hit.valid ? hit.at : at);
 }
 
@@ -109,8 +109,8 @@ Homing::State Homing::next(const HomeSwitch& sensor, std::int32_t at) {
     case Stage::kBackOff:
       if (!caught_) return end(State::kNotFound);
       if (!sure_) return approach();
-      if (at == hits_[places_ - 1]) return end(State::kHome);
-      return run(Stage::kReturn, hits_[places_ - 1], fast(axis_));
+      if (at == hits_[places_ - 1].at) return end(State::kHome);
+      return run(Stage::kReturn, hits_[places_ - 1].at, fast(axis_));
     case Stage::kReturn:
       break;
   }
@@ -131,9 +131,19 @@ Homing::State Homing::hit(bool active, std::int32_t at) {
   if (!active) return seek(at);
   const std::int32_t place = caught_at_;
   sure_ = false;
-  for (int i = 0; i < places_ && stage_ == Stage::kApproach; ++i) sure_ = sure_ || apart(hits_[i], place) <= axis_.spread();
-  hits_[places_++] = place;
+  for (int i = 0; i < places_ && stage_ == Stage::kApproach; ++i) sure_ = sure_ || matches(hits_[i], place);
+  keep(place, part_.speed);
   return back_off(place);
+}
+
+// Bounce of up to 4 ms and the time between two reads make a hit late: kReads ms.
+void Homing::keep(std::int32_t at, std::int32_t speed) { hits_[places_++] = {at, speed * HomeSwitch::kReads / 1000 + 1}; }
+
+// No more than spread() from where the switch can have changed, on both sides. That is `at` to `late` steps outward of it, so
+// a fast hit leaves less room inward. If there is none, only another slow hit can match.
+bool Homing::matches(const Place& earlier, std::int32_t at) const {
+  const std::int32_t out = axis_.up ? earlier.at - at : at - earlier.at;
+  return out <= axis_.spread() && out >= earlier.late - axis_.spread();
 }
 
 Homing::State Homing::back_off(std::int32_t from) { return run(Stage::kBackOff, outward(from, axis_.release()), fast(axis_)); }

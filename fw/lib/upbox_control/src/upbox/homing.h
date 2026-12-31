@@ -48,7 +48,8 @@ class HomeRule {
 // One homing: fast to the switch, back until it releases, slowly to the switch, back until it releases, and by count to the
 // place of the slow hit. That place is home only if an earlier hit was there too. Otherwise the switch is approached once more
 // (MartinLaza, 2026-12-31, #288: "Accept both").
-// So a cable that comes off, or that comes back, at any moment makes no wrong home.
+// So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off.
+// With a second dropout in the same homing it can: two false hits in the same place look like the switch.
 class Homing {
  public:
   enum class State : std::uint8_t {
@@ -87,6 +88,9 @@ class Homing {
 
  private:
   enum class Stage : std::uint8_t { kSeek, kBackOff, kApproach, kReturn };
+  struct Place {
+    std::int32_t at, late;  // the switch changed up to `late` steps before `at`
+  };
   static constexpr int kApproaches = 2;
   static constexpr int kHits = 3;
 
@@ -101,6 +105,8 @@ class Homing {
   State back_off(std::int32_t from);
   State approach();
   State hit(bool active, std::int32_t at);
+  void keep(std::int32_t at, std::int32_t speed);
+  bool matches(const Place& earlier, std::int32_t at) const;
   std::int32_t outward(std::int32_t from, std::int32_t steps) const { return axis_.up ? from - steps : from + steps; }
 
   HomeAxis axis_ = {};
@@ -110,7 +116,7 @@ class Homing {
   bool search_ = false;
   bool seeks_ = false;          // `farthest_` is set
   std::int32_t farthest_ = 0;   // where seeking ends
-  std::int32_t hits_[kHits + 1] = {};  // places where the switch became active on the way in, and still was after the stop
+  Place hits_[kHits + 1] = {};  // places where the switch became active on the way in, and still was after the stop
   int places_ = 0;              // in `hits_`
   int found_ = 0;               // hits of the parts, also those that did not last
   int approaches_ = 0;
