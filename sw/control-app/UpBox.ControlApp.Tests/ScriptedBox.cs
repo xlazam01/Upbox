@@ -15,6 +15,7 @@ public sealed class ScriptedBox : IDisposable
 {
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly ConcurrentQueue<string> received = new();
+    private volatile Socket? connected;
 
     public ScriptedBox()
     {
@@ -51,6 +52,13 @@ public sealed class ScriptedBox : IDisposable
         [":25#"] = "OK", [":32#"] = "UPBOX,BASE1,FW0.1.0,1,51AB00000002,0", [":33#"] = "S,1,0,1,0", [":51,box.name#"] = "Garden rig",
     };
 
+    /// <summary>Pulls the cable now, also while the app waits for an answer. The next connection works again.</summary>
+    public void HangUp()
+    {
+        try { connected?.Shutdown(SocketShutdown.Both); }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException) { } // the app was faster
+    }
+
     public void Dispose() => listener.Dispose();
 
     private void Serve()
@@ -60,6 +68,7 @@ public sealed class ScriptedBox : IDisposable
             while (true)
             {
                 using TcpClient client = listener.AcceptTcpClient();
+                connected = client.Client;
                 try { Answer(client.GetStream()); }
                 catch (IOException) { } // the app hung up
             }
