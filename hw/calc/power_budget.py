@@ -3,9 +3,11 @@
 Run `python hw/calc/power_budget.py` for the report; the tests assert every check. Load currents are taken at 12 V
 for resistive loads; converter loads (Servo Rail, Light Output constant current, logic) are taken at VS min, where
 they draw the most input current."""
+import functools
 import json
 import math
 import os
+import random
 
 from calc import Param, assume, at_least, at_most, decided
 import input_protection as ip
@@ -46,6 +48,20 @@ T_MOVE = decided(180, "s", "#127 (MartinLaza, 2026-10-28): firmware moves one Ba
                  "cap, at most 3 min per move; moves happen while imaging, so the moving case starts from the typical rig")
 TA_ACCEPT = decided(50.5, "°C", "#149 (MartinLaza, 2026-10-28, review B3 / STRICT2-02): with holding at the 0.33 A cap the "
                     "thermal design case and the moving case may run up to 0.5 K over the 50 °C TA_MAX (accepted risk)")
+
+# The rule that spaces the moves (REQ-ST ST-14, #351). `HEAT` is the sum of run current squared x time of both motors.
+HEAT_MAX = decided(198, "A²s", "#351 decision 1 (MartinLaza, 2026-12-31): a move that would end above it is refused")
+HEAT_START = decided(198, "A²s", "#351 decision 2 (MartinLaza, 2026-12-31): the box counts as warm after every start")
+TAU_HEAT = decided(680, "s", "#351 decision 1 (MartinLaza, 2026-12-31): the sum falls by 1/680 per second")
+T_TAIL_FULL = st.ds(0.175, "s", st.S_TMC, "Rev 1.03 p34 stst 2^20 clocks after the last step, p25 TPOWERDOWN = 4 (firmware) "
+                    "x 2^18 clocks, 12 MHz: the coils keep the run current")
+T_TAIL_FALL = st.ds(0.68, "s", st.S_TMC, "Rev 1.03 p25 IHOLDDELAY = 1 (firmware): 2^18 clocks per current step, 31 steps, 12 MHz")
+T_TAIL_COUNTED = assume(0.6, "s", "the firmware counts the run current this long after the last step; from the plan for #351, "
+                        "the firmware pull request confirms it")
+T_MARGIN = assume(1.0, "s", "the firmware adds this to the time of the steps when it judges a move; from the plan for #351, "
+                  "the firmware pull request confirms it")
+T_BEFORE = assume(0.4, "s", "run current before the first step (coils, EEPROM): all that T_MARGIN leaves beside "
+                  "T_TAIL_COUNTED; a start that takes longer is not covered")
 
 # ---------------------------------------------------------------- Flat Panel Port (ADR 0013, REQ-FP)
 I_SERVO_PEAK = fp.I_SERVO_STALL * (1 + fp.K_SERVO_TOL)  # STS3215 stall +10 %, straight from +12V_IN (no buck)
@@ -258,6 +274,101 @@ def move_rest_min():
     return float("inf") if x >= 1 else -tau * math.log(1 - x) - T_MOVE
 
 
+def heat_after(heat, i_run, t):
+    """The sum of ST-14 after t seconds at a run current. It falls all the time, also during a move."""
+    f = math.exp(-t / TAU_HEAT)
+    return heat * f + i_run ** 2 * TAU_HEAT * (1 - f)
+
+
+def move_extra(i_run):
+    """Extra box heat of one motor at a run current instead of the hold cap: move_power() at any current."""
+    return max(st.tmc_loss(i_run) + 2 * i_run ** 2 * st.cval("RSA") - P_TMC_HOLD, 0.0)
+
+
+def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_TAIL_COUNTED, restart=None):
+    """The rule of ST-14 against the box of PB-08: (highest inside air, moves, longest wait after a last step).
+
+    `load` yields (motor, run current, seconds of steps, pause before it). Each move starts as soon as the rule lets it,
+    which is the hardest case. The box starts at the steady state of the typical rig, and the rule at `heat`: 0 after a
+    long rest, HEAT_START after a start. The box and the rule are kept apart: the box gets the real current, which falls
+    slowly after the last step, and the rule what the firmware counts. `restart`: every move is followed by a restart
+    that sets the sum to this value. Every stretch of constant current is solved exactly."""
+    tau, now, rise, peak, moves, longest = RTH_BOX * c_box, 0.0, 0.0, 0.0, 0, 0.0
+    ended = {}  # motor -> (time of its last step, its run current)
+    edges = (T_TAIL_FULL, *(T_TAIL_FULL + T_TAIL_FALL * k / 4 for k in (1, 2, 3, 4)), counted)
+
+    def advance(dt, motor=None, i_run=0.0):
+        nonlocal now, rise, peak, heat
+        end = now + dt
+        while end - now > 1e-9:
+            step, power, square = end - now, move_extra(i_run) if motor else 0.0, i_run ** 2
+            tails = [(now - t, i) for m, (t, i) in ended.items() if m != motor and now - t < edges[-2] - 1e-9]
+            for age, _ in tails:
+                step = min([step] + [e - age for e in edges if e - age > 1e-9])
+            for age, i in tails:
+                fall = min(max((age + step / 2 - T_TAIL_FULL) / T_TAIL_FALL, 0.0), 1.0)
+                power += move_extra(i - max(i - st.I_HOLD_CAP, 0.0) * fall)
+                square += i ** 2 if age < counted - 1e-9 else 0.0
+            f = math.exp(-step / tau)
+            rise = rise * f + power * RTH_BOX * (1 - f)
+            heat = heat_after(heat, math.sqrt(square), step)
+            peak, now = max(peak, rise), now + step
+
+    for motor, i_run, steps, pause in load:
+        if now >= hours * 3600:
+            break
+        idle = now
+        advance(pause)
+        t = steps + T_MARGIN
+        room = (heat_max - heat_after(0.0, i_run, t)) * math.exp(t / TAU_HEAT)  # the most the sum may be before the move
+        if room <= 0:
+            raise ValueError(f"{i_run:g} A for {steps:g} s is never allowed")
+        while heat > room * (1 + 1e-9):
+            advance(max(TAU_HEAT * math.log(heat / room), 1e-6))
+        longest = max(longest, now - idle) if moves else 0.0
+        advance(T_BEFORE + steps, motor, i_run)
+        ended[motor] = (now, i_run)
+        moves += 1
+        if restart is not None:
+            heat = restart
+    return inside_air(sum(typical_heat().values())) + peak, moves, longest
+
+
+def equal_moves(steps, motors=1):
+    """The same move at the run current cap again and again, with one motor or with both in turn."""
+    n = 0
+    while True:
+        yield 1 + n % motors, st.I_RUN_MAX, steps, 0.0
+        n += 1
+
+
+def random_moves(seed):
+    """Moves of 1 ms to the longest that ST-14 allows, of either motor, half of them at the cap and the others from 0.3 A
+    up, half of them with a pause of 5 min on average. Only random(): Python keeps its numbers the same in every version."""
+    r = random.Random(seed).random
+    while True:
+        i_run = st.I_RUN_MAX if r() < 0.5 else 0.3 + r() * (st.I_RUN_MAX - 0.3)
+        longest = T_MOVE * (st.I_RUN_MAX / i_run) ** 2
+        yield 1 + int(r() * 2), i_run, 1e-3 * (longest / 1e-3) ** r(), -300 * math.log(1 - r()) if r() < 0.5 else 0.0
+
+
+# name -> (hours, the loads). A few time constants (11 min) are enough for equal moves.
+MOVE_LOADS = {
+    "3 min moves": (12, lambda: [equal_moves(T_MOVE), equal_moves(T_MOVE, 2)]),
+    "1 s moves": (2, lambda: [equal_moves(1), equal_moves(1, 2)]),
+    "one-step moves": (2, lambda: [equal_moves(1e-3), equal_moves(1e-3, 2)]),
+    "random moves": (24, lambda: [random_moves(seed) for seed in range(8)]),
+}
+
+
+@functools.lru_cache(maxsize=None)
+def repeated_moves(name, **rule):
+    """(highest inside air, moves, longest wait) over the loads of a name, after a long rest and after a start."""
+    hours, loads_of = MOVE_LOADS[name]
+    runs = [simulate_moves(load, hours, heat, **rule) for heat in (0.0, HEAT_START) for load in loads_of()]
+    return max(r[0] for r in runs), sum(r[1] for r in runs), max(r[2] for r in runs)
+
+
 def fixed_base_in():
     """Input current of the Base Unit loads that run in every heat case: 3.3 V at its maximum, both motors holding, the fan."""
     return logic_in(I_3V3_MAX, VS_MIN) + 2 * I_STEP_HOLD + I_FAN
@@ -348,6 +459,11 @@ def checks():
                        inside_air(p_typ) + move_rise(T_MOVE), TA_ACCEPT, "°C",
                        f"+{move_power():.2f} W from {inside_air(p_typ):.2f} °C, box {C_BOX:g} J/K (τ {RTH_BOX * C_BOX / 60:.0f} min), "
                        f"accepted over 50 °C (#149)"))
+    for name in MOVE_LOADS:
+        air, moves, _ = repeated_moves(name)
+        out.append(at_most("PB-08", f"inside air, {name} under the ST-14 rule, typical rig", air, TA_ACCEPT, "°C",
+                           f"{air:.3f} °C, {moves} moves at up to {st.I_RUN_MAX:g} A, each as soon as the rule allows it, "
+                           f"box {C_BOX:g} J/K assumed (#351)"))
     ext, i_link = extension_case()
     p_box = sum(ext.values())
     out.append(at_most("PB-08", "inside air, Extension heat case", T_OUTDOOR + p_box * RTH_BOX + DT_AIR,
@@ -390,7 +506,12 @@ def report():
               f"{inside_air(p_typ + move_power()):.1f} °C from the typical rig. With the box at {C_BOX:g} J/K, a move may last "
               f"{move_time_max(p_typ):.0f} s from the typical rig ({move_time_max(p_typ) * 150 / C_BOX:.0f} s at 150 J/K) and "
               f"{move_time_max(p_case):.0f} s from the {I_IN_LATCH:g} A thermal design case. After each "
-              f"{T_MOVE / 60:g} min move the motors rest at least {move_rest_min() / 60:.0f} min.", ""]
+              f"{T_MOVE / 60:g} min move the box needs at least {move_rest_min() / 60:.1f} min of rest.", ""]
+    wait = repeated_moves("3 min moves")[2]
+    lines += [f"The rule of ST-14 (sum at most {HEAT_MAX:g} A²s, falling by 1/{TAU_HEAT:g} per second) lets the same move start "
+              f"again after {wait / 60:.1f} min. Highest inside air over all loads: "
+              + ", ".join(f"{max(repeated_moves(n, c_box=c)[0] for n in MOVE_LOADS):.2f} °C at {c:g} J/K"
+                          for c in (150, C_BOX, 300)) + ". The heat capacity is assumed until #352.", ""]
     ext, i_link = extension_case()
     lines += ["| Base Unit heat, Extension heat case | W |", "|---|---|"]
     lines += [f"| {n} | {p:.2f} |" for n, p in ext.items()]
