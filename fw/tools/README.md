@@ -6,9 +6,18 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 |---|---|
 | `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw`, `profile` |
 | `rig_profile.py` | The [Rig Profile](../../docs/PROFILES.md) files of `upbox.py profile`. Needs no box |
-| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. They restart the box, write Box Name, and load Rig Profiles; the settings are put back at the end, and a box without a profile then names "Before hwtest". With the address of the simulator, or the link of its `--pty`, as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3, the dew straps, the light, the fan or the supply of the servo on run on a real box only with `--switch-outputs`: check first what is connected. |
+| `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. What they change and store: [below](#what-a-run-of-the-hardware-tests-changes). With the address of the simulator, or the link of its `--pty`, as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3, the dew straps, the light, the fan or the supply of the servo on run on a real box only with `--switch-outputs`: check first what is connected. |
 | `check_settings.py` | Compares the settings table with `docs/PROFILES.md` and checks the CRC test vector in `sw/protocol/testdata` (CI) |
 | `cxx_flags.py` | Build script for PlatformIO: C++ flags and the RAM limit |
+
+## What a run of the hardware tests changes
+
+- It does not start while the box has settings that are not saved (flag 6 of `:33#`), because it restarts the box. Save or drop them first.
+- It restarts the box, changes running settings, Box Name among them, and loads Rig Profiles. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` it updates the firmware.
+- It sends `:23#` only with `--save-settings` (on the simulator always). Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
+- With the option, the box restarts before each save, so that only its stored settings and the value under test are saved, and the stored Box Name is put back at the end. Such a run also does not start in safe mode or with an EEPROM fault.
+- A load of a Rig Profile (`test_profile.py`) stores its settings, with or without the option. They are put back, and a box without a profile then names "Before hwtest".
+- With `--move` the box stores motor positions by itself, and a position can be left not trusted.
 
 ## Rig Profile files
 
