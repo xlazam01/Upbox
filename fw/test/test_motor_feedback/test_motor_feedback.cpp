@@ -371,6 +371,27 @@ void test_a_save_that_delays_the_switch_off() {
   TEST_ASSERT_TRUE(kept > 0 && general > 0);
 }
 
+// The limit of 20 ms in the code, with an I/O expander that takes so long: each delay up to 60 ms, at eleven phases.
+void test_each_delay_of_the_switch_off() {
+  bool seen[61] = {};
+  for (int busy = 0; busy <= 60; ++busy) {
+    for (int phase = 0; phase < 44; phase += 4) {
+      Rig r;
+      fast(r);
+      r.motors.feeds_back = true;
+      r.motors.phase_ms = phase / 10.0;
+      until_the_stop(r);
+      r.motors.left = busy;  // of the transfer that switches it off, sent in this millisecond
+      int off;
+      until_the_supply_is_off(r, off);
+      if (off <= 60) seen[off] = true;
+      r.run(400);
+      TEST_ASSERT_EQUAL_HEX(off <= 20 ? kBoth : kSupply, faults(r));
+    }
+  }
+  for (int ms = 1; ms <= 60; ++ms) TEST_ASSERT_TRUE_MESSAGE(seen[ms], std::to_string(ms).c_str());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_feedback_at_every_phase);
@@ -385,5 +406,6 @@ int main() {
   RUN_TEST(test_an_event_at_every_millisecond_of_the_check);
   RUN_TEST(test_two_events_in_the_check);
   RUN_TEST(test_a_save_that_delays_the_switch_off);
+  RUN_TEST(test_each_delay_of_the_switch_off);
   return UNITY_END();
 }
