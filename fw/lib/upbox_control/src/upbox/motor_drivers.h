@@ -116,8 +116,9 @@ class MotorDrivers {
   // was reset since is set back to it, and one that was not has to show it.
   void restore(int channel, std::uint16_t mscnt);
   bool place(int channel, std::uint16_t& mscnt) const;  // false: not known
-  bool place_unknown(int channel) const { return channels_[channel - 1].place == Place::kUnknown; }  // it moved since
-  bool placing(int channel) const;                      // so, and the box is about to find it
+  // It moved since. Or current was let into the coils, and the driver has not said yet whether a reset came before that.
+  bool place_unsure(int channel) const { return channels_[channel - 1].place == Place::kUnknown || channels_[channel - 1].exposed; }
+  bool placing(int channel) const;  // so, and the box is about to find it
   // The user has just said where the motor stands: whatever MSCNT is now, it is right.
   void accept_place(int channel);
 

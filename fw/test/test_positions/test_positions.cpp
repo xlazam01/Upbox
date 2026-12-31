@@ -1156,6 +1156,101 @@ void test_the_whole_box_with_a_ring_that_cannot_be_read() {
   ASK(*r, ":70,1#:71,1,5010#", "M,1,5000,,0#OK#");
 }
 
+// A driver is reset just before the write of GCONF that lets current into its coils while the drivers are enabled, and then
+// does not answer. The motor has jumped, but bit 0 cannot come before the driver answers (PROTOCOL, "One exception").
+void test_a_jump_that_nobody_has_seen_yet() {
+  int open[3] = {}, jumps = 0, most = 0;
+  for (int kind = 0; kind < 2; ++kind) {        // the first move after a loss of 12 V, or a new mode at rest
+    for (int place = 0; place < 64; ++place) {  // MSCNT, at 16 microsteps
+      const auto prepared = [&](FakeEeprom& e) {
+        auto r = std::make_unique<Rig>(e);
+        prepare(*r);
+        ASK(*r, ":71,1," + std::to_string(5064 + place) + "#", "OK#");
+        r->finish();
+        r->run(1500);
+        if (kind == 0) {
+          r->power(false);
+          r->run(300);
+          r->power(true);
+          r->run(1500);
+        }
+        ASK(*r, ":71,2,5010#", "OK#");  // it holds, so the drivers are enabled
+        r->finish();
+        r->run(1500);
+        TEST_ASSERT_TRUE(r->motors.enabled && r->trusted(1));
+        return r;
+      };
+      const std::string command = kind == 0 ? ":71,1,5200#" : ":52,mot.1.mode,1#";
+      int at = 0;  // the millisecond with that write
+      {
+        FakeEeprom e;
+        auto r = prepared(e);
+        const std::uint32_t before = r->motors.driver[0].reg[0x00];
+        r->host.bytes = command;
+        for (; r->motors.driver[0].reg[0x00] == before && at < 100; ++at) r->step();
+        TEST_ASSERT_TRUE(at > 1 && at < 100);
+      }
+      for (int after = 0; after < 400; after += after < 30 ? 1 : 37) {  // the restart, by a power cut or `:22#`
+        FakeEeprom e;
+        auto r = prepared(e);
+        auto& driver = r->motors.driver[0];
+        const std::int64_t stood = driver.shaft;
+        r->host.bytes = command;
+        r->run(at - 1);
+        driver.reset();
+        r->step();
+        driver.trouble = Trouble::kAbsent;
+        r->run(1 + after);
+        const int jump = static_cast<int>(std::abs(driver.shaft - stood));
+        most = std::max(most, jump);
+        if (jump == 0) continue;
+        ++jumps;
+        if (found(e, 1).trusted) {
+          open[kind] = std::max(open[kind], after + 1);
+          continue;
+        }
+        const bool command_too = after > 30;
+        if (command_too) while (r->ask(":22#") != "OK#") r->step();
+        driver.trouble = Trouble::kNone;
+        auto next = started_again(e, *r);
+        next->run(1200);
+        TEST_ASSERT_FALSE(next->trusted(1));
+        TEST_ASSERT_TRUE(next->trusted(2));
+      }
+    }
+  }
+  std::printf("%d jumps of up to %d/256; still trusted in the EEPROM for %d ms (a move) and %d ms (a new mode)\n", jumps, most, open[0], open[1]);
+}
+
+// The same silence without a reset: the motor did not jump, so once the driver answers the position is trusted again, also in
+// the EEPROM.
+void test_a_silence_without_a_jump() {
+  for (const int silent : {5, 20, 50, 1000}) {
+    for (int begin = 0; begin < 45; ++begin) {
+      FakeEeprom e;
+      Rig r(e);
+      prepare(r);
+      ASK(r, ":71,2,5010#", "OK#");
+      r.finish();
+      r.run(1500);
+      r.host.bytes = ":52,mot.1.mode,1#:71,1,5200#";
+      r.run(begin);
+      r.motors.driver[0].trouble = Trouble::kAbsent;
+      r.run(silent);
+      r.motors.driver[0].trouble = Trouble::kNone;
+      r.run(1500);
+      r.ask(":76,1#");
+      r.run(3000);
+      r.finish();
+      r.run(1000);
+      const std::int32_t at = r.position();
+      TEST_ASSERT_TRUE(at == 5000 || at == 5200 || !r.trusted());
+      TEST_ASSERT_EQUAL(r.trusted(), found(e, 1).trusted);
+      if (r.steps.edges[0] == 0) TEST_ASSERT_TRUE(r.trusted());
+    }
+  }
+}
+
 // The position was set before the box had read the driver, here without 12 V: then nobody knows how the motor stands to it.
 void test_a_position_set_before_the_driver_was_read() {
   FakeEeprom e;
@@ -1428,6 +1523,8 @@ int main() {
   RUN_TEST(test_the_tries_after_a_failed_sync);
   RUN_TEST(test_the_last_milliseconds_of_the_box);
   RUN_TEST(test_the_whole_box_with_a_ring_that_cannot_be_read);
+  RUN_TEST(test_a_jump_that_nobody_has_seen_yet);
+  RUN_TEST(test_a_silence_without_a_jump);
   RUN_TEST(test_a_position_set_before_the_driver_was_read);
   RUN_TEST(test_a_start_with_an_eeprom_that_takes_nothing);
   RUN_TEST(test_a_position_set_with_a_broken_eeprom);

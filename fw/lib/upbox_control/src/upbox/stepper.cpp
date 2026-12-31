@@ -246,7 +246,7 @@ void Stepper::restore() {
 }
 
 // From before the first step until the end is sure, the record says where the motor stood before, not trusted. Nor is it while
-// nobody knows MSCNT after a move: a power cut would let the motor jump.
+// nobody knows MSCNT after a move, or whether the motor jumped when its coils got current: a restart would not find that.
 void Stepper::note() {
   for (int i = 0; i < kCount; ++i) {
     PositionStore::Place place;
@@ -254,7 +254,7 @@ void Stepper::note() {
       place.position = from_[i];
     } else {
       place.position = position_[i];
-      place.trusted = trusted_[i] && !drivers_.place_unknown(i + 1);
+      place.trusted = trusted_[i] && !drivers_.place_unsure(i + 1);
       if (place.trusted) place.counted = drivers_.place(i + 1, place.mscnt);
     }
     store_.keep(i + 1, place);

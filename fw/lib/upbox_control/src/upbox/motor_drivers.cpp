@@ -647,7 +647,7 @@ bool MotorDrivers::place(int channel, std::uint16_t& mscnt) const {
 }
 
 bool MotorDrivers::placing(int channel) const {
-  return place_unknown(channel) && on_ && powered_ && !doubt_ && !channels_[channel - 1].silent;
+  return place_unsure(channel) && on_ && powered_ && !doubt_ && !channels_[channel - 1].silent;
 }
 
 void MotorDrivers::accept_place(int channel) {
