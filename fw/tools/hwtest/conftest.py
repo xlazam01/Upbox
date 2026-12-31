@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tests on a real UpBox over USB: python -m pytest fw/tools/hwtest --port COM5 [--bin firmware.bin --dfu-util PATH]
 
-What a run changes: it restarts the box, changes running settings, Box Name among them, and loads Rig Profiles.
+What a run changes: it restarts the box and changes running settings, Box Name among them.
 With --switch-outputs it also switches outputs, and with --move it moves a motor. With --bin it updates the firmware.
 
-What it stores: a run sends `:23#` only with --save-settings, on the simulator always. Without the option, the tests that
-need it are skipped and the run ends with a restart, which drops the running settings it changed. With it, the box
-restarts before each save, so that temporary values are not stored, and the stored Box Name is put back at the end.
-A load of a Rig Profile (test_profile.py) stores its settings with or without the option. The settings are put back, and
-a box without a profile then names "Before hwtest".
-With --move the box stores motor positions by itself, and a position can be left not trusted.
+What it stores: a run saves settings (`:23#`, and `:55` of a Rig Profile) only with --save-settings, on the simulator
+always. Without the option, the tests that need it are skipped and the run ends with a restart, which drops the running
+settings it changed. With it, the box restarts before each save, so that temporary values are not stored, the stored Box
+Name and Rig Profile settings are put back, and a box without a profile then names "Before hwtest".
+The box itself still stores motor positions, also without the option: see fw/tools/README.md.
 
 The run does not start while the box has settings that are not saved.
 
@@ -33,7 +32,7 @@ def pytest_addoption(parser):
     parser.addoption("--bin", help="also run the update test with this image")
     parser.addoption("--dfu-util", default="dfu-util")
     parser.addoption("--save-settings", action="store_true",
-                     help="also run the tests that save settings in the box (`:23#`); the simulator always runs them")
+                     help="also run the tests that save settings in the box (`:23#`, `:55`); the simulator always runs them")
     parser.addoption("--switch-outputs", action="store_true",
                      help="also run the tests that switch Power Outputs 2 and 3, the dew straps, the light and the fan on: know what is connected")
     parser.addoption("--move", type=int, choices=(1, 2), metavar="CHANNEL",
@@ -45,7 +44,7 @@ EEPROM_FAULT, SAFE_MODE, NOT_SAVED = 1 << 4, 1 << 5, 1 << 6  # flags of `:33#`
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "usb: needs the USB port of a real box")
-    config.addinivalue_line("markers", "saves: saves settings in the box (`:23#`)")
+    config.addinivalue_line("markers", "saves: saves settings in the box (`:23#`, `:55`)")
     config.addinivalue_line("markers", "outputs: switches Power Outputs 2 and 3, the dew straps, the light or the fan on")
 
 

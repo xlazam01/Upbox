@@ -13,11 +13,15 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 ## What a run of the hardware tests changes
 
 - It does not start while the box has settings that are not saved (flag 6 of `:33#`), because it restarts the box. Save or drop them first.
-- It restarts the box, changes running settings, Box Name among them, and loads Rig Profiles. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` it updates the firmware.
-- It sends `:23#` only with `--save-settings` (on the simulator always). Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
-- With the option, the box restarts before each save, so that only its stored settings and the value under test are saved, and the stored Box Name is put back at the end. Such a run also does not start in safe mode or with an EEPROM fault.
-- A load of a Rig Profile (`test_profile.py`) stores its settings, with or without the option. They are put back, and a box without a profile then names "Before hwtest".
-- With `--move` the box stores motor positions by itself, and a position can be left not trusted.
+- It restarts the box and changes running settings, Box Name among them. With `--switch-outputs` it switches outputs, with `--move` it moves a motor, with `--bin` it updates the firmware.
+- It saves settings (`:23#`, and the load of a Rig Profile with `:55`) only with `--save-settings`, on the simulator always. Without the option, the tests that need it are skipped, and the run ends with a restart, which drops the running settings it changed.
+- With the option, the box restarts before each save, so that temporary values are not saved. The stored Box Name and Rig Profile settings are put back, and a box without a profile then names "Before hwtest". Such a run also does not start in safe mode or with an EEPROM fault.
+
+A run without the option can still store, because the box does this by itself:
+
+- **Motor positions.** `test_motor_drivers.py` (with 12 V) switches `mot.n.fitted` off and on. A change of it ends the trust in that position, and the box stores this: home the motor or set its position again afterwards. With `--move` the box also stores the positions of the moves, and that position is left not trusted.
+- **The input current of an overcurrent latch** (`last_trip` of `:63#`), if the input latches during a run. No test makes it latch.
+- At each start, so also at each restart of a run, the box stores the positions it has once more.
 
 ## Rig Profile files
 
