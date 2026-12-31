@@ -91,8 +91,8 @@
 
           <StackPanel Spacing="10" IsVisible="{Binding !Selected.IsDamaged, FallbackValue=False}">
             <WrapPanel>
-              <Button Content="{x:Static local:ProfileTexts.Load}" Command="{Binding LoadCommand}" ToolTip.Tip="{x:Static local:ProfileTexts.LoadTip}" />
-              <Button Content="{x:Static local:ProfileTexts.SaveOver}" Command="{Binding UpdateCommand}" ToolTip.Tip="{x:Static local:ProfileTexts.SaveOverTip}" />
+              <Button Content="{x:Static local:ProfileTexts.Load}" Command="{Binding LoadCommand}" ToolTip.Tip="{x:Static local:ProfileTexts.LoadTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-4" />
+              <Button Content="{x:Static local:ProfileTexts.SaveOver}" Command="{Binding UpdateCommand}" ToolTip.Tip="{x:Static local:ProfileTexts.SaveOverTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-4" />
               <Button Content="{x:Static local:ProfileTexts.Rename}" Command="{Binding RenameCommand}" />
               <Button Content="{x:Static local:ProfileTexts.Duplicate}" Command="{Binding DuplicateCommand}" />
             </WrapPanel>

@@ -42,6 +42,25 @@ public static class Themes
         ],
     };
 
+    /// <summary>
+    /// For the lines of a chart, in a fixed order: neighbours can be told apart with each kind of colour blindness. In the
+    /// red theme all are red, so they differ by dashes and brightness.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Theme, IReadOnlyList<(string Colour, double[]? Dashes)>> LineLooks = new Dictionary<Theme, IReadOnlyList<(string, double[]?)>>
+    {
+        [Theme.Light] = [("#257de0", null), ("#f47230", null), ("#00b894", null), ("#f2a600", null), ("#ee7fac", null), ("#008a17", null), ("#6a4ce2", null), ("#ec4647", null)],
+        [Theme.Dark] = [("#338ced", null), ("#e76624", null), ("#00a888", null), ("#d28e05", null), ("#e24d8b", null), ("#0aac23", null), ("#9887ef", null), ("#eb6263", null)],
+        [Theme.Red] =
+        [
+            ("#ff5a4d", null), ("#ff5a4d", [4, 2]), ("#c0271e", null), ("#c0271e", [4, 2]), ("#ff5a4d", [1, 1.5]), ("#c0271e", [1, 1.5]),
+            ("#ff5a4d", [6, 1.5, 1, 1.5]), ("#c0271e", [6, 1.5, 1, 1.5]),
+        ],
+    };
+
+    /// <param name="variant">The one that a control has now.</param>
+    public static (string Colour, double[]? Dashes) LineLook(ThemeVariant variant, int look) =>
+        LineLooks[variant == RedVariant ? Theme.Red : variant == ThemeVariant.Dark ? Theme.Dark : Theme.Light][look];
+
     public static Color Colour(Theme theme, string name) => Color.Parse(Colours[theme].First(c => c.Name == name).Colour);
 
     /// <summary>Red is a dark theme with other colours, also for the title bar of the window.</summary>
