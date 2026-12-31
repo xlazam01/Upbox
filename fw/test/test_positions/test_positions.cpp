@@ -565,7 +565,7 @@ void test_the_first_step_is_not_late() {
   std::printf("the first step after %d to %d ms, with a save %d to %d ms\n", least[0], most[0], least[1], most[1]);
 }
 
-// Neither `:22#` nor `:31#` loses a position, and neither stays refused.
+// If the EEPROM works, `:22#` loses no position; and it never stays refused.
 void test_a_restart_waits_for_the_store() {
   int longest = 0;
   for (int kind = 0; kind < 8; ++kind) {
@@ -888,7 +888,7 @@ void test_a_correction_that_was_not_stored() {
   TEST_ASSERT_EQUAL_STRING("M,1,5000,,0#", after(":52,mot.1.usteps,32#", 0, 1, "").c_str());
 }
 
-// ---- the record of every start: a trusted position counts only if the EEPROM can be written
+// ---- the record of every start: what it found is trusted only if the EEPROM can be written
 
 void test_the_first_record_of_a_start() {
   const auto cut_move = [](FakeEeprom& e) {

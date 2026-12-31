@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Where the motors stand, kept in a ring in the EEPROM, so that a power cut never leaves a wrong position that counts as
-// right (FW-34, FW-54, IO-01, IO-02; #349).
+// Where the motors stand, kept in a ring in the EEPROM, so that with an EEPROM that works a power cut in a move
+// leaves no wrong position that counts as right (FW-34, FW-54, IO-01, IO-02; #349).
 #pragma once
 
 #include <cstdint>

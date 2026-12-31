@@ -12,10 +12,10 @@ The box answers a command that it cannot carry out with `ERR,<code>#`. A **rejec
 |---|---|---|
 | 1 | **home timeout** (sticky)<br>home switch not found within the travel | Home switch not found. Check the switch and its cable, the homing direction and the travel. |
 | 2 | **move timeout** (sticky)<br>motor or cover did not finish in time, or a motor did not start within 3 s | The movement did not finish in time. Check that nothing blocks it, and its speed. |
-| 4 | **EEPROM missing or write failed** (sticky)<br>also: a move ended before its first step, because the box could not store that the motor moves. As a rejection: `:74` after a start that could not read the stored positions | The settings memory failed. Save again; if it fails again, the box runs on defaults and needs repair. |
+| 4 | **EEPROM missing or write failed** (sticky)<br>also: a motor position could not be stored or read; a move can then end before its first step. As a rejection: `:74` after a start that could not read the stored positions. See "Stored positions" in section 6 | The settings memory failed. Save again, or restart the box and check the motor positions. If it fails again, the box runs on defaults and needs repair. |
 | 5 | **motor driver not answering, overtemperature or short** (sticky) | The motor driver does not answer, is too hot or has a short circuit. Check the motor and its cable, and let the box cool down. |
 | 7 | **bad parameter** (rejection)<br>also an unknown key, or a target outside the travel | Value not accepted. Check that it is within its limits. |
-| 8 | **busy** (rejection)<br>also a setting of a motor that moves, and `:22#` or `:31#` while the box still has to store a position | The box is busy. Wait until the movement ends, or halt it. |
+| 8 | **busy** (rejection)<br>also a setting of a motor that moves, and `:22#` or `:31#` while the box tries to store a position | The box is busy. Wait until the movement ends, or halt it. |
 | 9 | **not calibrated** (rejection)<br>cover angles not taught | The cover is not set up. Teach its open and closed positions. |
 | 10 | **unknown command** (rejection) | This firmware does not know the command. Update the firmware. |
 | 11 | **bad format or too long** (rejection) | The box did not understand the command. Check its format and length. |
