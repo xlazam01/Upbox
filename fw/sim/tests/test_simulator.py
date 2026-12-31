@@ -513,6 +513,27 @@ def test_a_short_of_the_motor_supply(start):  # FW-38
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "", ""]
 
 
+def test_a_motor_that_feeds_current_back(start):  # FW-38, #548
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        for command in ("fitted,1", "max,1000000", "speed,20000", "accel,20000"):
+            box.do(f":52,mot.1.{command}#")
+        sim.wait(1.5)
+        sim.act("motorsupply feedback")
+        box.do(":74,1,0#")
+        box.do(":71,1,900000#")
+        assert sim.until(lambda: box.do(":33#") == "S,1,0,41,40100") < 5
+        assert box.ask(":71,1,0#") == "ERR,21"
+        box.do(":76,1#")
+        assert box.do(":33#") == "S,1,0,41,0" and box.ask(":71,1,0#") == "ERR,17"
+        box.do(":52,mot.1.mode,1#")
+        sim.wait(1.5)
+        box.do(":74,1,0#")
+        box.do(":71,1,60000#")
+        assert sim.until(lambda: box.do(":33#").startswith("S,1,")) < 6
+        assert box.do(":33#") == "S,1,0,41,0" and box.do(":70,1#").startswith("M,1,60000,")
+
+
 @pytest.mark.parametrize("saving", [False, True])
 def test_a_short_of_the_motor_supply_is_no_fault_of_a_driver(start, saving):  # FW-38
     sim = start().hold()

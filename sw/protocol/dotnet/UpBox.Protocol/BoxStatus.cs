@@ -49,6 +49,9 @@ public enum BoxFaults : uint
     StepperDriver2 = 1 << 15,
     StepperDriver3 = 1 << 16,
     Servo = 1 << 17,
+
+    /// <summary>Only together with <see cref="MotorSupplyBase"/>: current most likely flowed back from a moving motor.</summary>
+    MotorFedBack = 1 << 18,
 }
 
 /// <summary>The answer to <c>:33#</c>. Bits that this library does not know are kept.</summary>
@@ -103,6 +106,7 @@ public static class BoxText
         [(uint)BoxFaults.StepperDriver2] = "Driver fault, Stepper Channel 2",
         [(uint)BoxFaults.StepperDriver3] = "Driver fault, Stepper Channel 3",
         [(uint)BoxFaults.Servo] = "Servo not answering or in error",
+        [(uint)BoxFaults.MotorFedBack] = "Current most likely flowed back from a moving motor",
     };
 
     private static readonly Dictionary<uint, string> WarningNames = new()

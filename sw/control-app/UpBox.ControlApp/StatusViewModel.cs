@@ -220,9 +220,11 @@ public sealed partial class StatusViewModel : Page
         for (int bit = 0; bit < 32; bit++)
         {
             var fault = (BoxFaults)(1u << bit);
-            if (!faults.HasFlag(fault)) continue;
+            if (!faults.HasFlag(fault) || (fault == BoxFaults.MotorFedBack && faults.HasFlag(BoxFaults.MotorSupplyBase))) continue;
             PowerOutputState? output = fault <= BoxFaults.PowerOutput4 && bit < outputs?.Outputs.Count ? outputs.Outputs[bit].State : null; // bit 0 is output 1
-            rows.Add(new(BoxText.Describe(fault)[0], "", StatusTexts.Explain(fault, output) ?? "", StatusLevel.Bad));
+            // the reason of that fault, not another one
+            BoxFaults reason = fault == BoxFaults.MotorSupplyBase && faults.HasFlag(BoxFaults.MotorFedBack) ? BoxFaults.MotorFedBack : fault;
+            rows.Add(new(BoxText.Describe(fault)[0], "", StatusTexts.Explain(reason, output) ?? "", StatusLevel.Bad));
         }
 
         return rows;

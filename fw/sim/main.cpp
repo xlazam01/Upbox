@@ -904,8 +904,9 @@ class Box {
         return false;
       }
     } else if (name == "motorsupply" && given == 1) {
-      if (w[1] != "ok" && w[1] != "short") return false;
+      if (w[1] != "ok" && w[1] != "short" && w[1] != "feedback") return false;
       motors.shorted = w[1] == "short";
+      motors.feeds_back = w[1] == "feedback";
     } else if (name == "fan" && given == 1) {
       if (w[1] == "ok") {
         fan.trouble = SimFan::Trouble::kNone;
@@ -1064,7 +1065,7 @@ int usage(const char* program) {
                "Lines on standard input: load <output> <mA>, short <output>, 12v <mV>,\n"
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
                "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
-               "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short>,\n"
+               "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short|feedback>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut, watchdog,\n"
                "  eeprom <a|b|both> bad, eeprom <silent|ok>, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"

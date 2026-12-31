@@ -175,6 +175,7 @@ void MotorDrivers::lose(std::uint32_t now_ms) {
     if (supply_fault_) c.coils = Coils::kOff;
   }
   doubt_ = false;
+  check_ = Check::kNone;
   faults_seen_ = quiet_reads_ = 0;
 }
 
@@ -208,6 +209,8 @@ void MotorDrivers::judge(std::uint32_t now_ms) {
   if (doubt_ && powered_after(doubt_ms_)) {
     doubt_ = false;
     supply_fault_ = true;
+    fed_back_ = check_ == Check::kAlive;
+    check_ = Check::kNone;
     off_ms_ = now_ms;
     forget();
   }
@@ -314,6 +317,7 @@ void MotorDrivers::go(std::uint32_t now_ms, Step step) {
 
 void MotorDrivers::talk(std::uint32_t now_ms) {
   const TmcBus::Result result = bus_.poll(now_ms);
+  if (check_ == Check::kAsked) return ask(now_ms, result);
   if (step_ != Step::kNone) {
     if (result == TmcBus::Result::kFailed) {
       failed(now_ms);
@@ -321,6 +325,7 @@ void MotorDrivers::talk(std::uint32_t now_ms) {
       answered(now_ms);
     }
   }
+  if (check_ == Check::kWaiting) return ask(now_ms, result);
   if (!bus_.ready(now_ms) || !on_ || !powered_ || doubt_ || now_ms - since_ms_ < kSettleMs) return;
   if (step_ != Step::kNone) return go(now_ms, step_);
   for (int n = 0; n < kCount; ++n) {
@@ -334,6 +339,26 @@ void MotorDrivers::talk(std::uint32_t now_ms) {
     visited_ = i;
     channels_[i].look_ms = now_ms;
     return go(now_ms, Step::kGstat);
+  }
+}
+
+// Of the last steps: MSCNT is looked at only later than that.
+bool MotorDrivers::moved_lately(std::uint32_t now_ms) const {
+  const Channel& c = channels_[mover_];
+  return c.turning || (c.place == Place::kUnknown && now_ms - c.stepped_ms <= kMovedMs);
+}
+
+// Once: whatever is not a good answer in time is a fault of the supply.
+void MotorDrivers::ask(std::uint32_t now_ms, TmcBus::Result result) {
+  if (check_ == Check::kAsked) {
+    if (result == TmcBus::Result::kNone) return;
+    const bool alive = result == TmcBus::Result::kDone && (bus_.value() & tmc::kGstatAll) == 0;
+    check_ = alive ? Check::kAlive : Check::kNone;
+  } else if (now_ms - check_ms_ > kAskUntilMs) {
+    check_ = Check::kNone;
+  } else if (now_ms - check_ms_ >= kAskFromMs && bus_.ready(now_ms)) {
+    check_ = Check::kAsked;
+    bus_.read(now_ms, static_cast<std::uint8_t>(mover_), tmc::kGstat);
   }
 }
 
@@ -566,6 +591,10 @@ void MotorDrivers::finish(std::uint32_t now_ms) {
     switched_ms_ = now_ms;
     on_ = what == Transfer::kOn && done;
     quiet_reads_ = 0;
+    if (check_ == Check::kSwitching) {
+      check_ = done && now_ms - doubt_ms_ <= kPromptMs ? Check::kWaiting : Check::kNone;
+      check_ms_ = now_ms;
+    }
     if (on_) {
       since_ms_ = now_ms;
     } else if (for_good_) {
@@ -589,6 +618,7 @@ void MotorDrivers::finish(std::uint32_t now_ms) {
   coils_off();  // the pin is faster than the I/O expander, which switches the supply off next
   doubt_ = true;
   doubt_ms_ = now_ms;
+  check_ = moved_lately(now_ms) ? Check::kSwitching : Check::kNone;
   for (Channel& c : channels_) ++c.mishaps;
 }
 
@@ -694,7 +724,7 @@ bool MotorDrivers::take_failure() {
 }
 
 void MotorDrivers::clear() {
-  supply_fault_ = locked_ = false;
+  supply_fault_ = fed_back_ = locked_ = false;
   losses_ = 0;
   purge_ = purge_ || stuck(0) || stuck(1);
   if (channels_[visited_].fault || channels_[visited_].silent) break_off();  // it has read the old report already

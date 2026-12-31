@@ -103,7 +103,10 @@ class MotorDrivers {
   std::uint32_t mishaps(int channel) const { return channels_[channel - 1].mishaps; }
   // The steps of a move begin, or have ended. `stepped`: at least one was sent. `complete`: none was cut, and `net` is their
   // sum, up with DIR high. MSCNT has to agree.
-  void turning(int channel) { channels_[channel - 1].turning = true; }
+  void turning(int channel) {
+    channels_[channel - 1].turning = true;
+    mover_ = channel - 1;
+  }
   void turned(int channel, std::uint32_t now_ms, bool stepped, bool complete, std::int32_t net);
   // How often the driver forgot where its motor stands and could not be set back: the motor can jump by up to two full
   // steps when its coils come on. Or MSCNT was not what the steps sent make it.
@@ -124,6 +127,7 @@ class MotorDrivers {
 
   Reading read(int channel) const;
   bool supply_faulty() const { return supply_fault_; }
+  bool fed_back() const { return fed_back_; }  // that fault most likely came from a motor. Never without it
   bool faulty(int channel) const { return channels_[channel - 1].fault; }
   bool take_failure();  // true once after a driver fault
   void clear();         // the faults and `was_reset`
@@ -225,6 +229,10 @@ class MotorDrivers {
   // So many without a signal after a driver failed, kFaultReadMs apart, and the supply is not to blame: in a lasting
   // short the eFuse is silent only while it tries again, until it is too hot.
   static constexpr int kQuietReads = 2;
+  // A motor that feeds current back makes the eFuse signal too (#548). With everything off its driver still has a supply: the
+  // capacitors keep it for 37 ms at least (calculated). An overload empties them in 2 ms. So GSTAT is read once in between, if
+  // the motor had steps so shortly before the signal, and the supply went off so soon after it.
+  static constexpr std::uint32_t kMovedMs = 60, kPromptMs = 20, kAskFromMs = 10, kAskUntilMs = 30;
   static constexpr std::uint32_t kConfirmMs = 150;  // a loss of 12 V shows up to 100 ms late
   static constexpr std::uint32_t kRetryMs = 100;    // when the I/O expander did not answer
   static constexpr int kLosses = 3;                 // of 12 V in a row, each so soon after the supply came on
@@ -232,6 +240,8 @@ class MotorDrivers {
 
   bool connected(int index) const;
   bool wanted(std::uint32_t now_ms) const;
+  bool moved_lately(std::uint32_t now_ms) const;
+  void ask(std::uint32_t now_ms, TmcBus::Result result);
   bool powered_after(std::uint32_t event_ms) const;
   bool supply_fine_after(std::uint32_t event_ms) const;
   bool stealth(int index) const;
@@ -293,8 +303,13 @@ class MotorDrivers {
   std::uint32_t quiet_ms_[kQuietReads] = {};  // when they began, the oldest first
   bool doubt_ = false;   // the eFuse signalled: a fault, or 12 V went away
   std::uint32_t doubt_ms_ = 0;
+  // Whether the driver of the motor that moved last outlives its supply. kAlive: it does. Belongs to `doubt_`.
+  enum class Check : std::uint8_t { kNone, kSwitching, kWaiting, kAsked, kAlive };
+  Check check_ = Check::kNone;
+  std::uint32_t check_ms_ = 0;  // the supply went off
+  int mover_ = 0;
   int losses_ = 0;
-  bool supply_fault_ = false;
+  bool supply_fault_ = false, fed_back_ = false;
   bool locked_ = false;  // until clear(): the fault of a driver that could not be told to switch off
   bool purge_ = false;  // the supply has to go off once, so that a silent driver forgets that its bridges are on
   bool failure_ = false;

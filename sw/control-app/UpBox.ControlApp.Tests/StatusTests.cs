@@ -11,7 +11,7 @@ namespace UpBox.ControlApp.Tests;
 public class StatusTests
 {
     private const BoxFlags AllFlags = (BoxFlags)0x3FF;
-    private const BoxFaults AllFaults = (BoxFaults)0x3FFFF;
+    private const BoxFaults AllFaults = (BoxFaults)0x7FFFF;
     private const string Housekeeping = "H,412,3301,,,0,0,200,455,0,0,0";
 
     private static async Task<(Rig Rig, StatusViewModel Page)> Open(string address)
@@ -43,21 +43,38 @@ public class StatusTests
     {
         Assert.Equal(AllFlags, Enum.GetValues<BoxFlags>().Aggregate((a, b) => a | b)); // a new one needs a text here
         Assert.Equal(AllFaults, Enum.GetValues<BoxFaults>().Aggregate((a, b) => a | b));
-        using var box = new ScriptedBox { Answers = { [":33#"] = "S,2,13,3FF,3FFFF" } };
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,2,13,3FF,7FFFF" } };
         (Rig rig, StatusViewModel page) = await Open(box.Address);
         await using (rig)
         {
             string[] visible = Visible(rig);
-            foreach (string name in BoxText.Describe(AllFlags).Concat(BoxText.Describe(AllFaults))) Assert.Contains(name, visible);
+            foreach (string name in BoxText.Describe(AllFlags).Concat(BoxText.Describe(AllFaults & ~BoxFaults.MotorFedBack))) Assert.Contains(name, visible);
             Assert.Equal(10, page.Flags.Count);
             Assert.All(page.Flags, f => Assert.Equal(StatusTexts.Yes, f.Value));
-            Assert.Equal(18, page.Faults.Count);
+            Assert.Equal(18, page.Faults.Count); // the reason of a motor supply fault has no row of its own
             Assert.All(page.Faults, f => Assert.True(f.IsBad && f.Explanation != "" && visible.Contains(f.Explanation), f.Name));
             Assert.All(page.Flags.Where(f => f.Level != StatusLevel.Normal), f => Assert.True(f.Explanation != "" && visible.Contains(f.Explanation), f.Name));
 
             Assert.Contains("busy, something moves", visible);
             Assert.Equal("13", Row(page.State, StatusTexts.StickyError).Value);
             Assert.Contains(BoxError.Describe(13) + " " + StatusTexts.ErrorStays, visible);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("100", "The box switched the motor supply off. Possible causes: a short circuit in a motor or cable, a motor that fed current back, or a dip of the 12 V supply. " +
+        "Check these, then clear the fault with :76,1# on the page Console.")]
+    [InlineData("40100", "A motor most likely fed current back into its supply, so the box stopped it. Use mode 1 or a lower speed. " +
+        "Clear the fault with :76,1# on the page Console, then set the position again or home.")]
+    public async Task A_motor_supply_fault_is_one_row_with_its_reason(string faults, string text)
+    {
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,1,0,1," + faults } };
+        (Rig rig, StatusViewModel page) = await Open(box.Address);
+        await using (rig)
+        {
+            StatusRow row = Assert.Single(page.Faults);
+            Assert.Equal((BoxText.Describe(BoxFaults.MotorSupplyBase)[0], text), (row.Name, row.Explanation));
+            Assert.Contains(text, Visible(rig));
         }
     }
 
@@ -81,12 +98,12 @@ public class StatusTests
     [AvaloniaFact]
     public async Task What_a_newer_firmware_reports_is_shown_by_its_number()
     {
-        using var box = new ScriptedBox { Answers = { [":33#"] = "S,7,99,400,80040000", [":46#"] = "R,1,12,0" } };
+        using var box = new ScriptedBox { Answers = { [":33#"] = "S,7,99,400,80080000", [":46#"] = "R,1,12,0" } };
         (Rig rig, StatusViewModel page) = await Open(box.Address);
         await using (rig)
         {
             string[] visible = Visible(rig);
-            Assert.All(new[] { "unknown (7)", "99", "Unknown flag 10", "Unknown fault 18", "Unknown fault 31", "unknown bit 0", "unknown (12)" }, t => Assert.Contains(t, visible));
+            Assert.All(new[] { "unknown (7)", "99", "Unknown flag 10", "Unknown fault 19", "Unknown fault 31", "unknown bit 0", "unknown (12)" }, t => Assert.Contains(t, visible));
             Assert.Equal((StatusTexts.No, true), (Row(page.Flags, BoxFlags.PowerPresent).Value, Row(page.Flags, BoxFlags.PowerPresent).IsWarning));
             Assert.Contains(StatusTexts.NoPower(false), visible);
         }

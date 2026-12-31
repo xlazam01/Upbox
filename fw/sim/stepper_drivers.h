@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -53,8 +54,8 @@ class Tmc2209 {
     if (current) shaft += negative ? -static_cast<std::int64_t>(size) : size;
     still_ms_ = 0;
   }
-  // 1 ms. `enabled`: ENN is low.
-  void step(bool supplied, bool enabled) {
+  // 1 ms. `enabled`: ENN is low. `charged`: the capacitors still hold enough for it to answer.
+  void step(bool supplied, bool enabled, bool charged = false) {
     if (still_ms_ < 100000) ++still_ms_;
     if (supplied) {
       gone_ms_ = 0;
@@ -66,6 +67,7 @@ class Tmc2209 {
       if (gone_ms_ >= retain_ms && !blank_) reset(), blank_ = true;
     }
     if (supplied && up_ms_ >= start_ms) blank_ = false;
+    answers_ = supplied ? awake() : answers_ && charged && !blank_;
     if ((shorted && supplied && enabled && bridges()) || hot >= 143) off_by_itself_ = true, reg[0x01] |= 2;
     if (hot < 143 && (!enabled || !bridges())) off_by_itself_ = false;
     if (coil_ma(enabled) > 0) {
@@ -76,6 +78,7 @@ class Tmc2209 {
   }
   bool bridges() const { return (reg.at(0x6C) & 0xF) != 0; }
   bool awake() const { return up_ms_ >= start_ms; }
+  bool stepped_within(int ms) const { return still_ms_ < ms; }
 
   // The RMS current of the coils at rest, or in a move, in mA.
   double coil_ma(bool enabled, bool moving = false) const {
@@ -107,7 +110,7 @@ class Tmc2209 {
     return static_cast<std::uint8_t>(rest);
   }
   void hear(std::uint8_t address, const std::uint8_t* p, std::size_t size, std::deque<std::uint8_t>& line) {
-    if (!awake() || trouble == Trouble::kAbsent || trouble == Trouble::kStuck) return;
+    if (!(awake() || answers_) || trouble == Trouble::kAbsent || trouble == Trouble::kStuck) return;
     if (size < 4 || (p[0] & 0xF) != 5 || p[1] != address || crc(p, size - 1) != p[size - 1]) return;
     const int at = p[2] & 0x7F;
     if ((p[2] & 0x80) != 0) {
@@ -146,6 +149,7 @@ class Tmc2209 {
   int still_ms_ = 100000;      // since the last step
   bool blank_ = true;          // it has forgotten everything already
   bool off_by_itself_ = false;
+  bool answers_ = false;       // with its supply, and without it until the capacitors are empty or it has forgotten everything
 };
 
 // The wire answers at once: its time is not simulated.
@@ -155,6 +159,13 @@ class StepperDrivers : public upbox::MotorPort, public upbox::MotorSupplyPort {
   bool shorted = false;  // behind the eFuse, which signals a fault while it is on
   bool on = false;       // the eFuse
   bool enabled = false;  // ENN is low
+  // A load behind the eFuse, 0 for none. The eFuse limits the current, and signals after `slow_ms` of that.
+  double load_ohm = 0, limit_a = 4.4, capacitors_uf = 224;  // 3.96 to 4.84 A (datasheet), 224 to 480 uF
+  int slow_ms = 3;                                          // 2 to 7.5 ms (datasheet)
+  // A motor that moves in StealthChop pushes its supply above 12 V in pulses, and the eFuse signals in each. Measured (#548):
+  // 227 per second, 1.4 to 2.2 ms long. On the box only from about 17500 steps/s, and some 1.1 s after the first step.
+  bool feeds_back = false;
+  double pulse_ms = 1.8, period_ms = 1000.0 / 227, phase_ms = 0;
 
   void send(const std::uint8_t* bytes, std::size_t size) override {
     line_.assign(bytes, bytes + size);  // the echo
@@ -172,23 +183,48 @@ class StepperDrivers : public upbox::MotorPort, public upbox::MotorSupplyPort {
   void enable(bool on_now) override { enabled = on_now; }
 
   void switch_on(bool wanted) override { on = wanted; }
-  void read_fault() override { signals_ = on && shorted; }
+  void read_fault() override { signals_ = low(); }
   State state() override { return State::kDone; }
   bool fault() const override { return signals_; }
 
   void power_on() {  // also a restart of the box
     on = enabled = signals_ = false;
+    volts_ = 0;
+    over_ms_ = 0;
   }
   // From 12 V. Assumed for the eFuse at its limit; 10 mA for each driver (test plan 6.1: 20 mA for both).
   std::int32_t ma() const { return !on ? 0 : shorted ? 4400 : 20; }
+  double volts() const { return volts_; }  // of the motor supply
   void step(bool powered) {  // 1 ms
-    for (Tmc2209& d : driver) d.step(on && powered && !shorted, enabled);
+    const bool over = on && powered && load_ohm > 0 && limit_a * load_ohm < 12;
+    over_ms_ = over ? over_ms_ + 1 : 0;
+    if (shorted) {
+      volts_ = 0;
+    } else if (on && powered) {
+      volts_ = over ? limit_a * load_ohm : 12;
+    } else {  // 47 V/s (measured), and twenty times as fast with current in the coils, as `retain_on_ms`
+      volts_ = std::max(0.0, volts_ - 0.047 * (enabled && (driver[0].bridges() || driver[1].bridges()) ? 20 : 1));
+      if (load_ohm > 0) volts_ *= std::exp(-1000 / (load_ohm * capacitors_uf));
+    }
+    const bool enough = volts_ >= 4.6;  // the highest limit of the datasheet, for a rising voltage
+    // Without 12 V a driver would answer for a moment too, but whether it then counts steps is not known: it stays silent.
+    for (Tmc2209& d : driver) d.step(on && powered && enough, enabled, !on && enough);
+    const bool swings = feeds_back && on && powered && enabled &&
+                        std::any_of(driver, driver + 2, [](const Tmc2209& d) { return !d.spread() && d.stepped_within(50); });
+    fed_ms_ = swings ? fed_ms_ + 1 : -1;
   }
 
  protected:
   bool signals_ = false;
+  // What the eFuse signals now.
+  bool low() const {
+    if (!on) return false;
+    return shorted || over_ms_ > slow_ms || (fed_ms_ >= 0 && std::fmod(fed_ms_ + phase_ms, period_ms) < pulse_ms);
+  }
 
  private:
+  double volts_ = 0;
+  int over_ms_ = 0, fed_ms_ = -1;
   std::deque<std::uint8_t> line_;
 };
 
