@@ -3531,6 +3531,18 @@
   },
   {
    "module": "power_budget",
+   "id": "PB-08 inside air, moves of both motors in turn under the ST-14 rule, typical rig",
+   "req": "PB-08",
+   "name": "inside air, moves of both motors in turn under the ST-14 rule, typical rig",
+   "value": 50.5,
+   "limit": 50.5,
+   "unit": "°C",
+   "ok": true,
+   "margin": 0.002479,
+   "margin_pct": 0.004909
+  },
+  {
+   "module": "power_budget",
    "id": "PB-08 inside air, random moves under the ST-14 rule, typical rig",
    "req": "PB-08",
    "name": "inside air, random moves under the ST-14 rule, typical rig",
@@ -3538,8 +3550,8 @@
    "limit": 50.5,
    "unit": "°C",
    "ok": true,
-   "margin": 0.002102,
-   "margin_pct": 0.004163
+   "margin": 0.001791,
+   "margin_pct": 0.003547
   },
   {
    "module": "power_budget",

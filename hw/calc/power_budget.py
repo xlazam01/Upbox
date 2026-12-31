@@ -285,11 +285,14 @@ def move_extra(i_run):
     return max(st.tmc_loss(i_run) + 2 * i_run ** 2 * st.cval("RSA") - P_TMC_HOLD, 0.0)
 
 
-def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_TAIL_COUNTED, restart=None):
+def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_TAIL_COUNTED, restart=None,
+                   other_tail=True):
     """The rule of ST-14 against the box of PB-08: (highest inside air, moves, longest wait after a last step).
 
     `load` yields (motor, run current, seconds of steps, pause before it). Each move starts as soon as the rule lets it,
-    which is the hardest case. The box starts at the steady state of the typical rig, and the rule at `heat`: 0 after a
+    which is the hardest case. Without seconds the move is the longest that the rule allows at once. A move is judged with
+    the time after the last step that still has to be counted for the other motor (`other_tail`); its own ends when the
+    motor moves again. The box starts at the steady state of the typical rig, and the rule at `heat`: 0 after a
     long rest, HEAT_START after a start. The box and the rule are kept apart: the box gets the real current, which falls
     slowly after the last step, and the rule what the firmware counts. `restart`: every move is followed by a restart
     that sets the sum to this value. Every stretch of constant current is solved exactly."""
@@ -314,17 +317,27 @@ def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_
             heat = heat_after(heat, math.sqrt(square), step)
             peak, now = max(peak, rise), now + step
 
+    def ahead(motor):
+        """What the sum still gets for the other motor, as if it were in the sum now."""
+        left = [(t + counted - now, i) for m, (t, i) in ended.items() if m != motor and t + counted > now]
+        return sum(i ** 2 * TAU_HEAT * (math.exp(t / TAU_HEAT) - 1) for t, i in left) if other_tail else 0.0
+
     for motor, i_run, steps, pause in load:
         if now >= hours * 3600:
             break
         idle = now
         advance(pause)
+        if steps is None:
+            full, steps = i_run ** 2 * TAU_HEAT, T_MOVE * (st.I_RUN_MAX / i_run) ** 2
+            most = full - heat - ahead(motor)
+            if full > heat_max and most > 0:
+                steps = min(steps, max(TAU_HEAT * math.log(most / (full - heat_max)) - T_MARGIN, 1e-3))
         t = steps + T_MARGIN
         room = (heat_max - heat_after(0.0, i_run, t)) * math.exp(t / TAU_HEAT)  # the most the sum may be before the move
         if room <= 0:
             raise ValueError(f"{i_run:g} A for {steps:g} s is never allowed")
-        while heat > room * (1 + 1e-9):
-            advance(max(TAU_HEAT * math.log(heat / room), 1e-6))
+        while heat + ahead(motor) > room * (1 + 1e-9):
+            advance(max(TAU_HEAT * math.log((heat + ahead(motor)) / room), 1e-6))
         longest = max(longest, now - idle) if moves else 0.0
         advance(T_BEFORE + steps, motor, i_run)
         ended[motor] = (now, i_run)
@@ -342,14 +355,32 @@ def equal_moves(steps, motors=1):
         n += 1
 
 
-def random_moves(seed):
-    """Moves of 1 ms to the longest that ST-14 allows, of either motor, half of them at the cap and the others from 0.3 A
-    up, half of them with a pause of 5 min on average. Only random(): Python keeps its numbers the same in every version."""
-    r = random.Random(seed).random
+def listed_moves(*moves):
+    """Moves at the run current cap: (motor, seconds of steps, pause before it)."""
+    return ((motor, st.I_RUN_MAX, steps, pause) for motor, steps, pause in moves)
+
+
+def step_then_long_move():
+    """One step of motor 1 when the sum is nearly low enough, and at once a 3-minute move of motor 2 (review of #551)."""
     while True:
-        i_run = st.I_RUN_MAX if r() < 0.5 else 0.3 + r() * (st.I_RUN_MAX - 0.3)
+        yield from listed_moves((1, 1e-3, 2275.7), (2, T_MOVE, 0.0))
+
+
+def random_moves(seed):
+    """Moves of 1 ms to the longest that ST-14 allows, of either motor, three quarters at the cap and the others from
+    0.3 A up. Half of all moves start within 0.6 s of the other motor's last step, at the cap, and last as long as the rule allows, so that
+    the sum ends at its limit; of the others, half have a pause of 30 min on average. Only random(): Python keeps its numbers the same in every version."""
+    r = random.Random(seed).random
+    motor = 1
+    while True:
+        if r() < 0.5:
+            motor = 3 - motor
+            yield motor, st.I_RUN_MAX, None, r() * T_TAIL_COUNTED
+            continue
+        motor = 1 + int(r() * 2)
+        i_run = st.I_RUN_MAX if r() < 0.75 else 0.3 + r() * (st.I_RUN_MAX - 0.3)
         longest = T_MOVE * (st.I_RUN_MAX / i_run) ** 2
-        yield 1 + int(r() * 2), i_run, 1e-3 * (longest / 1e-3) ** r(), -300 * math.log(1 - r()) if r() < 0.5 else 0.0
+        yield motor, i_run, 1e-3 * (longest / 1e-3) ** r(), -1800 * math.log(1 - r()) if r() < 0.5 else 0.0
 
 
 # name -> (hours, the loads). A few time constants (11 min) are enough for equal moves.
@@ -357,6 +388,8 @@ MOVE_LOADS = {
     "3 min moves": (12, lambda: [equal_moves(T_MOVE), equal_moves(T_MOVE, 2)]),
     "1 s moves": (2, lambda: [equal_moves(1), equal_moves(1, 2)]),
     "one-step moves": (2, lambda: [equal_moves(1e-3), equal_moves(1e-3, 2)]),
+    "moves of both motors in turn": (4, lambda: [
+        listed_moves((1, 62.65, 0.0), (1, 62.65, 0.0), (2, 60.0, 0.0), (1, 60.0, 0.0)), step_then_long_move()]),
     "random moves": (24, lambda: [random_moves(seed) for seed in range(8)]),
 }
 

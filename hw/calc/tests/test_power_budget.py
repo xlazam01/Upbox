@@ -76,6 +76,23 @@ def test_the_current_after_the_last_step_must_count():
     assert pb.repeated_moves("one-step moves", counted=0.0)[0] > pb.TA_ACCEPT + 1
 
 
+@pytest.mark.parametrize("seed", range(8))
+def test_every_random_load_finds_a_missing_tail_of_the_other_motor(seed):
+    """The first rule of #551 judged a move without what the sum still gets for the other motor."""
+    def air(**rule):
+        return pb.simulate_moves(pb.random_moves(seed), 24, 0.0, **rule)[0]
+    assert air() <= pb.TA_ACCEPT
+    assert air(other_tail=False) > pb.TA_ACCEPT
+
+
+@pytest.mark.parametrize("heat, load", [
+    (0.0, lambda: pb.listed_moves((1, 62.65, 0.0), (1, 62.65, 0.0), (2, 60.0, 0.0), (1, 60.0, 0.0))),
+    (pb.HEAT_START, pb.step_then_long_move)], ids=["four moves after a rest", "one step, then 3 min"])
+def test_the_loads_of_the_review_of_551(heat, load):
+    assert pb.simulate_moves(load(), 4, heat)[0] <= pb.TA_ACCEPT
+    assert pb.simulate_moves(load(), 4, heat, other_tail=False)[0] == pytest.approx(50.5012, abs=5e-5)
+
+
 def test_a_restart_is_no_way_around_the_rule():
     def air(restart):
         return pb.simulate_moves(pb.equal_moves(pb.T_MOVE), 2, pb.HEAT_START, restart=restart)[0]
