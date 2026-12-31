@@ -75,6 +75,17 @@ public class ConsoleTests
     }
 
     [AvaloniaFact]
+    public async Task A_click_on_Advanced_works_also_while_its_tooltip_is_open()
+    {
+        await using var rig = new Rig();
+        CheckBox advanced = Named<CheckBox>(rig, "AdvancedBox"); // at the bottom edge: the tooltip has no room below the mouse
+        rig.Window.MouseMove(advanced.TranslatePoint(new(advanced.Bounds.Width / 2, advanced.Bounds.Height / 2), rig.Window)!.Value);
+        await Rig.Until(() => ToolTip.GetIsOpen(advanced), "the tooltip");
+        rig.Click(advanced);
+        Assert.True(rig.Shell.IsAdvanced);
+    }
+
+    [AvaloniaFact]
     public async Task A_command_is_sent_with_Enter_and_its_answer_is_decoded()
     {
         using var box = new ScriptedBox { Answers = { [":63#"] = "I,1,13050,4120,", [":61,2,1#"] = "ERR,19" } };

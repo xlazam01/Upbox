@@ -19,9 +19,11 @@ public sealed record Desktop(Func<string, Task<ChosenFile?>> AskForFile, Func<st
 
     private static async Task<ChosenFile?> AskFile(Window window, string name)
     {
+        bool isTable = Path.GetExtension(name) == ".csv";
         IStorageFile? file = await window.StorageProvider.SaveFilePickerAsync(new()
         {
-            Title = ReportTexts.DialogTitle, SuggestedFileName = name, DefaultExtension = "txt", FileTypeChoices = [FilePickerFileTypes.TextPlain],
+            Title = isTable ? ChartTexts.Save : ReportTexts.DialogTitle, SuggestedFileName = name, DefaultExtension = isTable ? "csv" : "txt",
+            FileTypeChoices = [isTable ? new(ChartTexts.FileType) { Patterns = ["*.csv"], MimeTypes = ["text/csv"] } : FilePickerFileTypes.TextPlain],
         });
         if (file == null) return null;
         return file.TryGetLocalPath() is { } path
