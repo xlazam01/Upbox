@@ -77,7 +77,7 @@ public static class StatusTexts
         [BoxFlags.InputWarning] = "The box draws more than the warning level in its settings. If the current goes on rising, the box switches its input off.",
         [BoxFlags.DewReduced] = "The box heats less to keep the input current below its warning level.",
         [BoxFlags.ExtensionFitted] = "",
-        [BoxFlags.EepromFault] = "The box could not read or write its stored settings. What it could not read has its default value. Check the settings and save them again. " +
+        [BoxFlags.EepromFault] = "The box could not read or write its stored settings. What it could not read has its default value. Restart the box, then check the settings before you save. " +
             "If this stays, the box needs repair.",
         [BoxFlags.SafeMode] = "It is explained at the top of this page.",
         [BoxFlags.SettingsNotSaved] = "They work now, but they are lost at power-off until you save them.",

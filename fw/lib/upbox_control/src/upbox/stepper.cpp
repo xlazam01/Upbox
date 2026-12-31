@@ -60,7 +60,7 @@ bool Stepper::set_back(int channel, int pulses) {
 // The coils can go off at any moment, also from the tick, and then no step may follow.
 void Stepper::begin_pulses() {
   if (!unsure_[channel_ - 1] && !moved_) mishaps_[channel_ - 1] = drivers_.mishaps(channel_);
-  port_.open(channel_, negative_ != (settings_.value(kKeys[channel_ - 1].reverse) != 0));
+  port_.open(channel_, negative_ != reversed(channel_ - 1));
   port_.lock();
   if (!lost_ && drivers_.enabled()) {
     cut_ = false;
@@ -88,9 +88,14 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
     drivers_.end_move(stands_, MotorDrivers::Coils::kRest);
     stands_ = 0;
   }
+  if (store_.unproven()) {
+    if (phase_ == Phase::kWaiting) finish(End::kNotStored, now_ms);
+    for (int i = 0; i < kCount; ++i) distrust(i);
+  }
   judge_places(now_ms);
   advance(now_ms, lost);
   judge_ends(lost);  // last: `lost` counts for the move that has just ended too, and nobody hears of it again
+  note();
 }
 
 void Stepper::advance(std::uint32_t now_ms, bool lost) {
@@ -102,12 +107,14 @@ void Stepper::advance(std::uint32_t now_ms, bool lost) {
   if (phase_ == Phase::kWaiting) {
     if (lost) return finish(End::kLost, now_ms);
     if (!drivers_.may_move(channel_)) return finish(End::kFault, now_ms);
+    const PositionStore::State stored = store_.state(channel_);
+    if (stored == PositionStore::State::kFailed) return finish(End::kNotStored, now_ms);
     if (now_ms - began_ms_ >= kStartMs) {
       timeout_ = true;
       return finish(End::kTimeout, now_ms);
     }
     if (!drivers_.ready(channel_) || !drivers_.enabled()) current_ms_ = now_ms;
-    if (now_ms - current_ms_ >= kSettleMs) begin_pulses();
+    if (now_ms - current_ms_ >= kSettleMs && stored == PositionStore::State::kStored) begin_pulses();
     return;
   }
   if (running_ && (lost || !drivers_.may_move(channel_))) cut();
@@ -173,6 +180,8 @@ void Stepper::count_steps(int index) {
   play += negative_ ? change : -change;
 }
 
+bool Stepper::reversed(int index) const { return settings_.value(kKeys[index].reverse) != 0; }
+
 void Stepper::distrust(int index) {
   trusted_[index] = false;
   play_[index] = backlash_[index];
@@ -208,7 +217,7 @@ void Stepper::finish(End end, std::uint32_t now_ms) {
   count_steps(i);
   end_[i] = end;
   phase_ = Phase::kNone;
-  drivers_.turned(channel_, now_ms, moved);
+  drivers_.turned(channel_, now_ms, moved, complete_, reversed(i) ? from_[i] - position_[i] : position_[i] - from_[i]);
   if (!moved) {
     drivers_.end_move(channel_, before_);
   } else if (complete_) {
@@ -220,6 +229,43 @@ void Stepper::finish(End end, std::uint32_t now_ms) {
     unsure_[i] = false;
     drivers_.end_move(channel_, MotorDrivers::Coils::kRest);
   }
+  note();
+}
+
+// ---- what the EEPROM keeps
+
+void Stepper::restore() {
+  store_.load();
+  for (int i = 0; i < kCount; ++i) {
+    const PositionStore::Place place = store_.read(i + 1);
+    position_[i] = target_[i] = place.position;
+    trusted_[i] = place.trusted;
+    if (place.counted) drivers_.restore(i + 1, place.mscnt);
+  }
+  note();
+}
+
+// From before the first step until the end is sure, the record says where the motor stood before, not trusted. Nor is it while
+// nobody knows MSCNT after a move, or whether the motor jumped when its coils got current: a restart would not find that.
+void Stepper::note() {
+  for (int i = 0; i < kCount; ++i) {
+    PositionStore::Place place;
+    if (moving(i + 1) || unsure_[i]) {
+      place.position = from_[i];
+    } else {
+      place.position = position_[i];
+      place.trusted = trusted_[i] && !drivers_.place_unsure(i + 1);
+      if (place.trusted) place.counted = drivers_.place(i + 1, place.mscnt);
+    }
+    store_.keep(i + 1, place);
+  }
+}
+
+bool Stepper::settled() const {
+  for (int i = 0; i < kCount; ++i) {
+    if (unsure_[i] || (trusted_[i] && drivers_.placing(i + 1))) return false;
+  }
+  return !moving() && store_.settled();
 }
 
 // ---- for the commands
@@ -244,6 +290,7 @@ protocol::Error Stepper::start(int channel, std::int32_t target, std::int32_t pa
   drivers_.drive(channel, MotorDrivers::Coils::kMove);
   channel_ = channel;
   target_[i] = target;
+  from_[i] = position_[i];
   play_[i] = play(i);
   backlash_[i] = settings_.value(kKeys[i].backlash);  // stays until the end: a motor that moves keeps its settings
   returns_ = past != target && past != position_[i];
@@ -251,6 +298,8 @@ protocol::Error Stepper::start(int channel, std::int32_t target, std::int32_t pa
   sent_ = 0;
   complete_ = halting_ = timed_ = moved_ = false;
   phase_ = Phase::kWaiting;
+  store_.try_again();
+  note();
   return Error::kNone;
 }
 
@@ -274,14 +323,20 @@ void Stepper::halt(int channel) {
 protocol::Error Stepper::set_position(int channel, std::int32_t position) {
   if (channel < 1 || channel > kCount || position > kFarthest || position < -kFarthest) return protocol::Error::kBadParameter;
   if (moving(channel)) return protocol::Error::kBusy;
+  if (!store_.readable()) return protocol::Error::kEeprom;  // no move is possible, and the next start may find another one
   position_[channel - 1] = target_[channel - 1] = position;
   trusted_[channel - 1] = true;
   unsure_[channel - 1] = false;
+  drivers_.accept_place(channel);
+  note();
   return protocol::Error::kNone;
 }
 
 void Stepper::distrust_position(int channel) {
-  if (channel <= kCount) distrust(channel - 1);
+  store_.axis_changed(channel);
+  if (channel > kCount) return;
+  distrust(channel - 1);
+  note();
 }
 
 bool Stepper::take_timeout() {

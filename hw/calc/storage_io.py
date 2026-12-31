@@ -90,7 +90,9 @@ VNF_NRST = ds(350e-9, "s", mcu.S_MCU, "DS13560 Rev 2 p99 Table 59 VNF(NRST) shor
 # ---------------------------------------------------------------- project decisions
 MOVES_MIN = decided(1e6, "moves", "#39: settings and Focuser / Rotator positions saved after every move, over 1 million writes")
 WRITES_PER_MOVE = decided(2, "", "#39: a 'moving' marker at move start and the position at move end")
-SETTINGS_PAGES = decided(2 * 16, "", "#39 contract: settings and Box Name in two 1 KB copies (A/B), the rest of the 32 KB is the ring")
+RING_PAGES = decided(256, "", "REQ-FW, EEPROM: the ring has the 16 KB from 0x4000, one record to a page (#349)")
+RECORD = decided(48, "", "REQ-FW, EEPROM: bytes of a record of the ring (#349)")
+T_CYCLE_WAIT = decided(6e-3, "s", "#349: the firmware waits so long for the write cycle, instead of polling")
 F_I2C_INT = decided(400e3, "Hz", "#39: internal I2C at 400 kHz, capped by the TCA6416A")
 ADDR = {  # internal I2C bus, 7-bit addresses (#39)
     "TLA2528 (Extension Module)": decided(0x10, "", "#39: TLA2528 at 0x10, ADDR resistors not fitted (SBAS961A Table 2 p15)"),
@@ -146,7 +148,7 @@ def val(table, ref):
 
 
 def ring_pages():
-    return EE_PAGES - SETTINGS_PAGES
+    return min(RING_PAGES, EE_PAGES)
 
 
 def lifetime_moves():
@@ -217,9 +219,11 @@ def checks():
     out.append(at_least("IO-01", "data retention / product life", EE_RETENTION / LIFE, 1.0, ""))
 
     # IO-02: the move-start marker is committed before the first step
-    t_marker = EE_TWR + 4 * 9 / F_I2C_INT  # write cycle plus the address, two word-address bytes and one data byte
+    # written with the device address and two word-address bytes, then read back with one more device address
+    t_marker = (3 + RECORD) * 9 / F_I2C_INT + T_CYCLE_WAIT + (4 + RECORD) * 9 / F_I2C_INT
+    out.append(at_least("IO-02", "wait for the write cycle / tWR max", T_CYCLE_WAIT / EE_TWR, 1.0, ""))
     out.append(at_most("IO-02", "marker commit time / move-start budget", t_marker / START_BUDGET, 1.0, "",
-                       f"{1e3 * t_marker:.1f} ms with acknowledge polling"))
+                       f"{1e3 * t_marker:.1f} ms with the read back, without a save before it"))
 
     # IO-03: EEPROM supply and bus speed
     out.append(at_least("IO-03", "+3V3 min / AT24C256C VCC min", v_lo / EE_VCC[0], 1.0, ""))

@@ -18,7 +18,7 @@ public static class BoxError
     {
         [1] = "Home switch not found. Check the switch and its cable, the homing direction and the travel.",
         [2] = "The movement did not finish in time. Check that nothing blocks it, and its speed.",
-        [4] = "The settings memory failed. Save again; if it fails again, the box runs on defaults and needs repair.",
+        [4] = "The memory of the box failed. Restart the box, then check the settings and the motor positions before you save. If the error comes back, the box needs repair.",
         [5] = "The motor driver does not answer, is too hot or has a short circuit. Check the motor and its cable, and let the box cool down.",
         [7] = "Value not accepted. Check that it is within its limits.",
         [8] = "The box is busy. Wait until the movement ends, or halt it.",

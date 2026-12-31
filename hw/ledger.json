@@ -5142,24 +5142,24 @@
    "id": "IO-01 lifetime moves / required moves",
    "req": "IO-01",
    "name": "lifetime moves / required moves",
-   "value": 240.0,
+   "value": 128.0,
    "limit": 1.0,
    "unit": "",
    "ok": true,
-   "margin": 239.0,
-   "margin_pct": 23900.0
+   "margin": 127.0,
+   "margin_pct": 12700.0
   },
   {
    "module": "storage_io",
    "id": "IO-01 years at heavy use / product life",
    "req": "IO-01",
    "name": "years at heavy use / product life",
-   "value": 13.15,
+   "value": 7.014,
    "limit": 1.0,
    "unit": "",
    "ok": true,
-   "margin": 12.15,
-   "margin_pct": 1215.0
+   "margin": 6.014,
+   "margin_pct": 601.4
   },
   {
    "module": "storage_io",
@@ -5175,15 +5175,27 @@
   },
   {
    "module": "storage_io",
-   "id": "IO-02 marker commit time / move-start budget",
+   "id": "IO-02 wait for the write cycle / tWR max",
    "req": "IO-02",
-   "name": "marker commit time / move-start budget",
-   "value": 0.2545,
+   "name": "wait for the write cycle / tWR max",
+   "value": 1.2,
    "limit": 1.0,
    "unit": "",
    "ok": true,
-   "margin": 0.7455,
-   "margin_pct": 74.55
+   "margin": 0.2,
+   "margin_pct": 20.0
+  },
+  {
+   "module": "storage_io",
+   "id": "IO-02 marker commit time / move-start budget",
+   "req": "IO-02",
+   "name": "marker commit time / move-start budget",
+   "value": 0.4159,
+   "limit": 1.0,
+   "unit": "",
+   "ok": true,
+   "margin": 0.5841,
+   "margin_pct": 58.41
   },
   {
    "module": "storage_io",

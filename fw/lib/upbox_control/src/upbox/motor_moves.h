@@ -14,13 +14,15 @@ namespace upbox {
 
 class MotorMoves final : public Motion {
  public:
-  MotorMoves(Stepper& stepper, const MotorDrivers& drivers, const Settings& settings)
-      : stepper_(stepper), drivers_(drivers), settings_(settings) {}
+  MotorMoves(Stepper& stepper, PositionStore& store, const MotorDrivers& drivers, const Settings& settings)
+      : stepper_(stepper), store_(store), drivers_(drivers), settings_(settings) {}
 
   bool moving() const override { return stepper_.moving(); }
   bool moving(int channel) const override { return stepper_.moving(channel); }
   void distrust_position(int channel) override { stepper_.distrust_position(channel); }
   bool take_timeout() override { return stepper_.take_timeout(); }
+  bool settled() const override { return stepper_.settled(); }
+  bool take_store_failure() override { return store_.failed(); }
 
   protocol::Error read(int channel, Reading& reading) const override;
   protocol::Error move_to(int channel, std::int32_t position) override;
@@ -36,6 +38,7 @@ class MotorMoves final : public Motion {
   bool too_hot(int channel, std::int32_t target, std::int32_t past) const;
 
   Stepper& stepper_;
+  PositionStore& store_;
   const MotorDrivers& drivers_;
   const Settings& settings_;
 };

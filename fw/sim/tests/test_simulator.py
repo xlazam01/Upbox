@@ -658,6 +658,71 @@ def test_a_loss_of_12_v_ends_a_move(start, ms):  # FW-34
         assert motor(box) == ["1", "5100", "", "4"]
 
 
+@pytest.mark.parametrize("ms, trusted", [(0, True), (2, False), (50, False), (1000, False), (4000, True)])
+def test_a_power_cut_and_the_position(start, tmp_path, ms, trusted):  # FW-34, FW-54, #349
+    """The program is killed, so only what is in the EEPROM is left. The move takes about 2.5 s."""
+    memory = "--eeprom", tmp_path / "box.bin"
+    sim = start(*memory).hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        sim.act("hold off")  # a save needs time
+        box.do(":23#")
+        sim.hold()
+        sim.wait(0.5)
+        if ms:
+            box.do(":71,1,7000#")
+            sim.wait(ms / 1000)
+        sim.kill()
+    sim = start(*memory).hold()
+    with UpBox(sim.address) as box:
+        sim.wait(1.5)
+        assert motor(box) == ["1", "7000" if ms == 4000 else "5000", "", "0" if trusted else "1"]
+        assert motor(box, 2) == ["1", "5000", "", "0"]
+        if not trusted:
+            assert box.ask(":71,1,5100#") == "ERR,17"
+            box.do(":74,1,5000#")
+        box.do(":71,1,5100#")
+        sim.wait(5)
+        assert motor(box) == ["1", "5100", "", "4"]
+        sim.kill()
+    with UpBox(start(*memory).address) as box:
+        assert motor(box)[1] == "5100" and motor(box)[3] == "0"
+
+
+def test_a_restart_waits_until_the_position_is_stored(start):  # #349
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        sim.act("hold off")  # a save needs time
+        box.do(":23#")
+        sim.hold()
+        box.do(":71,1,5010#")
+        sim.until(lambda: motor(box)[0] == "1")
+        assert box.ask(":22#") == box.ask(":31#") == "ERR,8"
+        sim.wait(0.4)
+        box.do(":22#")
+        sim.wait(1.5)
+    with UpBox(sim.address) as box:
+        assert motor(box) == ["1", "5010", "", "0"]
+
+
+def test_no_move_without_the_eeprom(start):  # #349
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        sim.wait(0.1)
+        sim.act("eeprom silent")
+        box.do(":71,1,6000#")
+        sim.wait(1)
+        assert motor(box) == ["1", "5000", "", "0"]
+        assert box.do(":33#").split(",")[2] == "4"
+        sim.act("eeprom ok")
+        box.do(":34,0#")
+        box.do(":71,1,6000#")
+        sim.wait(5)
+        assert motor(box) == ["1", "6000", "", "4"] and box.do(":33#").split(",")[2] == "0"
+
+
 def test_a_move_with_backlash_is_one_move(start):  # FW-32, PROFILES: `mot.n.backlash`
     sim = start().hold()
     with UpBox(sim.address) as box:

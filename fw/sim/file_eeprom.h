@@ -16,6 +16,8 @@ class FileEeprom final : public upbox::EepromPort {
   static constexpr std::size_t kSize = 32768;
   static constexpr std::size_t kPage = 64;
 
+  bool silent = false;  // it does not answer: every transfer fails
+
   ~FileEeprom() {
     if (file_ != nullptr) std::fclose(file_);
   }
@@ -40,12 +42,15 @@ class FileEeprom final : public upbox::EepromPort {
   }
 
   void start_read(std::uint16_t address, std::uint8_t* data, std::uint16_t size) override {
+    state_ = silent ? State::kFailed : State::kDone;
+    if (silent) return;
     for (std::size_t i = 0; i < size; ++i) data[i] = memory_[(address + i) % kSize];
-    state_ = State::kDone;
   }
 
   // Written to the file at once, so the program can be stopped at any time, like the box.
   void start_write(std::uint16_t address, const std::uint8_t* data, std::uint16_t size) override {
+    state_ = State::kFailed;
+    if (silent) return;
     const std::size_t page = address % kSize / kPage * kPage;
     for (std::size_t i = 0; i < size; ++i) {
       memory_[page + (address + i) % kPage] = data[i];  // the chip wraps inside the page

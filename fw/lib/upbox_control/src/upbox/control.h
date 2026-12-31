@@ -21,6 +21,7 @@
 #include "upbox/motion.h"
 #include "upbox/motor_drivers.h"
 #include "upbox/motor_moves.h"
+#include "upbox/position_store.h"
 #include "upbox/power_outputs.h"
 #include "upbox/session.h"
 #include "upbox/settings.h"
@@ -58,8 +59,9 @@ class Control {
         light_(light, settings_, input, mcu),
         panel_(panel_supply, servo, light_, settings_, input),
         motors_(motor_supply, motors, settings_, input, stepper_),
-        stepper_(steps, motors_, settings_),
-        moves_(stepper_, motors_, settings_),
+        positions_(eeprom, settings_),
+        stepper_(steps, motors_, settings_, positions_),
+        moves_(stepper_, positions_, motors_, settings_),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
         guard_(input_switch, input, input_, settings_, eeprom),
@@ -127,6 +129,10 @@ class Control {
   bool poll_trip(std::uint32_t now_ms, bool may_start) { return guard_.poll_store(now_ms, may_start); }
   bool trip_on_bus() const { return guard_.on_bus(); }
 
+  // Stores where the motors stand, on the same bus: the same rules, and right after the trip, because a move waits for it.
+  bool poll_positions(std::uint32_t now_ms, bool may_start) { return positions_.poll(now_ms, may_start); }
+  bool positions_on_bus() const { return positions_.on_bus(); }
+
   // The status LEDs, on the same bus: the same rules, but the main loop calls it in safe mode too.
   bool poll_leds(std::uint32_t now_ms, bool may_start) {
     return leds_.poll(now_ms, may_start,
@@ -149,6 +155,7 @@ class Control {
   LightOutput light_;
   FlatPanel panel_;
   MotorDrivers motors_;
+  PositionStore positions_;
   Stepper stepper_;
   MotorMoves moves_;
   FanOutput fan_;

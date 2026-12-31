@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "../../sim/step_timer.h"
+#include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
 #include "../support/fake_motors.h"
 #include "upbox/stepper.h"
@@ -60,7 +61,9 @@ struct Rig {
   FakeInput input;
   Order order = Order::kSteps;
   MotorDrivers drivers;
-  Stepper stepper{timer, drivers, settings};
+  FakeEeprom eeprom;
+  PositionStore store{eeprom, settings};
+  Stepper stepper{timer, drivers, settings, store};
   std::uint16_t volts = 9600;
   bool powered = true, seen = true, notch = false, saving = false, due = false;
   std::uint32_t now = 0xFFFFF000;  // the clock wraps in every test
@@ -69,6 +72,7 @@ struct Rig {
     settings.set_value(Key::mot_1_fitted, one);
     settings.set_value(Key::mot_2_fitted, two);
     drivers.start(false);
+    stepper.restore();
     motors.busy = 1;
     input.sample.at_ms = now - 100;
     run(1000);
@@ -93,7 +97,8 @@ struct Rig {
     const auto tick = [&] { stepper.tick(good), drivers.tick(good); };
     if (order == Order::kSteps || order == Order::kTick) tick();
     if (order == Order::kInside) timer.inside = steps;
-    drivers.poll(now, !saving);
+    if (!drivers.on_bus()) store.poll(now, !saving);
+    if (!store.on_bus()) drivers.poll(now, !saving);
     drivers.regulate(now, good);
     if (order == Order::kBetween) tick();
     stepper.regulate(now, good);
@@ -381,17 +386,21 @@ void test_a_restart_during_a_move() {
   sim::StepTimer timer{motors};
   Settings settings;
   settings.set_value(Key::mot_1_fitted, 1);
+  FakeEeprom eeprom;
   FakeInput input;
   std::uint32_t now = 0, before = 0;
   for (const bool restarted : {false, true}) {
     struct Run {
       MotorDrivers drivers;
+      PositionStore store;
       Stepper stepper;
-      Run(FakeMotors& m, sim::StepTimer& t, const Settings& s, const InputPort& i) : drivers(m, m, s, i, stepper), stepper(t, drivers, s) {}
-    } run(motors, timer, settings, input);
+      Run(FakeMotors& m, sim::StepTimer& t, FakeEeprom& e, const Settings& s, const InputPort& i)
+          : drivers(m, m, s, i, stepper), store(e, s), stepper(t, drivers, s, store) {}
+    } run(motors, timer, eeprom, settings, input);
     motors.power_on();
     timer.power_on();
     run.drivers.start(false);
+    run.stepper.restore();
     for (int ms = 0; ms < 3000; ++ms, ++now) {
       input.sample.bus = 9600;
       input.sample.at_ms = now;
@@ -400,6 +409,7 @@ void test_a_restart_during_a_move() {
       run.stepper.tick(true);
       run.drivers.tick(true);
       run.drivers.poll(now, true);
+      run.store.poll(now, true);
       run.drivers.regulate(now, true);
       run.stepper.regulate(now, true);
       if (!restarted && ms == 1000) EXPECT_ERROR(Error::kNone, run.stepper.start(1, 100000));

@@ -14,7 +14,7 @@ This needs a C++17 compiler as `g++` on the PATH: the one of the distribution on
 | Option | Meaning |
 |---|---|
 | `--port N` | TCP port, 8732 by default. `0` picks a free one; the first line of output tells which |
-| `--eeprom FILE` | Keeps the stored settings in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
+| `--eeprom FILE` | Keeps the stored settings and motor positions in `FILE`, a 32 KB image of the EEPROM, created if missing. Without it they are lost when the program ends |
 | `--speed N` | The time of the box runs `N` times as fast, 1 to 1000. The Host's side stays in real time: its timeouts and the line `delay`. On a PC that is too slow for `N`, the time of the box runs slower than asked, without a message; the line `time` shows it. At 1 it keeps real time and catches up after a pause of the PC |
 | `--pty LINK` | Linux only: also opens a pseudo terminal and makes `LINK` a symbolic link to it, for example `/tmp/upbox`. A link whose terminal still exists is in use and is refused; one that a killed simulator left is replaced |
 
@@ -81,6 +81,7 @@ Write a line to the program's standard input. A line it does not understand is r
 | `powercut` | USB and 12 V go and come back at once: a power-on. The stored settings, loads, shorts, link faults and the input voltage stay |
 | `watchdog` | The main loop hangs until the watchdog resets the box, which then runs in safe mode until `:22#` or a power-on. The time the reset takes, about 0.8 s, is left out |
 | `eeprom <a\|b\|both> bad` | Damages the first, second or both copies of all stored settings. The next start sees it, and a save repairs one copy |
+| `eeprom silent`, `eeprom ok` | The EEPROM does not answer, so that nothing is stored or read, or it does again |
 | `ambient <t> <rh>`, `ambient none` | What the Ambient Sensor of `:90#` measures, −40 to 125 °C and 0 to 100 %, or that it is unplugged, as at the start. A change shows after 5 s of the box at most, unplugging after 15 s |
 | `probe <n> <t>`, `probe <n> none` | What Dew Probe 1 to 4 measures, −40 to 125 °C, or that it is unplugged, as at the start. `:65#` shows 1 and 2 at once. On the box a probe is empty for up to 2 s after a start or after it is plugged in, and while it changes by more than 2 °C a second. 3 and 4 belong to the Extension Module, which is not simulated yet |
 | `optic <channel> <kind>` | Puts the strap of Dew Channel 1 or 2 on an optic, at first as warm as the air. Dew Probe `n` then measures it, until a line `probe <n>` ends that. The strap draws the current of its kind: `bare` 580 mA, else 1500 mA |

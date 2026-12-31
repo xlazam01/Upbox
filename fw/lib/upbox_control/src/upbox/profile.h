@@ -23,5 +23,8 @@ Key profile_conflict(const Settings& settings);
 int axis_of(Key key);
 // One of these differs.
 bool axis_changed(const Settings& a, const Settings& b, int channel);
+// The same for as long as none of these differs. Over those that are not at their default, so that a setting that newer
+// firmware adds does not change it.
+std::uint32_t axis_crc(const Settings& settings, int channel);
 
 }  // namespace upbox

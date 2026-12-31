@@ -176,6 +176,8 @@ void test_one_motor_at_a_time() {
   TEST_ASSERT_EQUAL(0, r.board.restarts);
   ASK(r, ":71,2,100#", "OK#");
   r.finish();
+  ASK(r, ":22#:31#", "ERR,8#ERR,8#");  // until the position is stored
+  r.run(400);
   ASK(r, ":22#", "OK#");
 }
 
@@ -472,8 +474,9 @@ void test_commands_around_a_short_loss() {
           if (i >= 0 && left-- == 0) r.power(true);
           if (i == at) r.host.bytes = command, r.board.sent.clear();
           r.step();
-          if (i == at) answer = r.board.sent;
         }
+        while (r.board.sent.empty()) r.step();  // while the EEPROM has the bus, the command waits
+        answer = r.board.sent;
         r.power(true);
         const std::uint32_t edges = r.steps.edges[0];
         r.run(2500);
@@ -557,11 +560,13 @@ void test_after_a_restart() {
     r.placed();
     ASK(r, ":23#:71,1,5100#", "OK#OK#");
     r.finish();
+    r.run(400);
   }
   Rig r(e);
   r.run(1200);
-  ASK(r, ":70,1#:71,1,5#", "M,1,0,,1#ERR,17#");  // until #349
+  ASK(r, ":70,1#:70,2#", "M,1,5100,,0#M,1,5000,,0#");
   TEST_ASSERT_FALSE(r.motors.enabled);
+  ASK(r, ":71,1,5000#", "OK#");
 }
 
 // Anything in any order. While it is trusted, the position is where the motor stands and inside the travel. The losses are

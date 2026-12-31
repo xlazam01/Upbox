@@ -285,7 +285,7 @@ bool MotorDrivers::may_enable(std::uint32_t now_ms) const {
 bool MotorDrivers::ready(int channel) const {
   const int i = channel - 1;
   const Channel& c = channels_[i];
-  return allowed_ && c.live && energized(i) && (c.tuned || !stealth(i)) && !outdated(i);
+  return allowed_ && c.live && energized(i) && (c.tuned || !stealth(i)) && !outdated(i) && c.place != Place::kNever;
 }
 
 // ---- the bus
@@ -460,10 +460,15 @@ std::uint32_t MotorDrivers::next_look(std::uint32_t now_ms, const Channel& c) co
 }
 
 // A reset between GSTAT and MSCNT of one look puts MSCNT to 0 unseen. So a new place counts once the next look finds it too,
-// and its GSTAT no reset.
+// and its GSTAT no reset. One that nobody has sent steps for was not made by the box.
 void MotorDrivers::see_place(Channel& c) {
   const bool same = c.place == Place::kKnown && c.where == c.position;
+  if (same) c.accept = false;
   if (!same && c.unsure && c.seen == c.position) {
+    const int off = ((c.position - c.expected + 512) & 1023) - 512;
+    const bool right = c.place == Place::kUnknown ? !c.counted || (off < c.step && -off < c.step) : c.place == Place::kNever;
+    if (!right && !c.accept) ++c.displaced;
+    c.counted = c.accept = false;
     c.place = Place::kKnown;
     c.where = c.position;
     c.unsure = false;
@@ -615,14 +620,39 @@ void MotorDrivers::end_move(int channel, Coils to) {
   c.rested_ms = 0;  // here too: regulate() does not see a move that ends in the packet that began it
 }
 
-void MotorDrivers::turned(int channel, std::uint32_t now_ms, bool stepped) {
+void MotorDrivers::turned(int channel, std::uint32_t now_ms, bool stepped, bool complete, std::int32_t net) {
   Channel& c = channels_[channel - 1];
   c.turning = false;
   if (!stepped) return;
+  if (c.place == Place::kKnown) c.expected = c.where;
+  c.counted = complete && (c.place == Place::kKnown || c.counted);
+  c.accept = false;
+  c.step = static_cast<std::uint16_t>(256 / settings_.value(kKeys[channel - 1].usteps));
+  c.expected = static_cast<std::uint16_t>((c.expected + static_cast<std::uint32_t>(net) * c.step) & 1023);  // modulo 2^32
   c.place = Place::kUnknown;
   c.unsure = false;
   c.stepped_ms = now_ms;
   c.due_ms = now_ms + kStillMs;
+}
+
+void MotorDrivers::restore(int channel, std::uint16_t mscnt) {
+  channels_[channel - 1].place = Place::kKnown;
+  channels_[channel - 1].where = mscnt;
+}
+
+bool MotorDrivers::place(int channel, std::uint16_t& mscnt) const {
+  const Channel& c = channels_[channel - 1];
+  if (c.place == Place::kKnown) mscnt = c.where;
+  return c.place == Place::kKnown;
+}
+
+bool MotorDrivers::placing(int channel) const {
+  return place_unsure(channel) && on_ && powered_ && !doubt_ && !channels_[channel - 1].silent;
+}
+
+void MotorDrivers::accept_place(int channel) {
+  channels_[channel - 1].counted = false;
+  channels_[channel - 1].accept = true;
 }
 
 #ifdef UPBOX_COIL

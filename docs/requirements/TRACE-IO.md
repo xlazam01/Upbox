@@ -5,7 +5,7 @@ Maps each requirement of [REQ-IO](REQ-IO-storage-io.md) to its check (SCH-CAL-05
 | Req | Check |
 |---|---|
 | IO-01 | calc: lifetime moves / required moves; years at heavy use / product life; data retention / product life |
-| IO-02 | calc: marker commit time / move-start budget. HR: record format (CRC, sequence number, marker) in the firmware spec |
+| IO-02 | calc: wait for the write cycle / tWR max; marker commit time / move-start budget. UNIT: `fw/test/test_positions`. HR: record format (CRC, sequence number, marker) in the firmware spec |
 | IO-03 | calc: +3V3 min / AT24C256C VCC min; +3V3 max / AT24C256C VCC max |
 | IO-04 | calc: shortest external reset the MCU acts on / TCA6416A tW; TCA6416A RESET leakage / MC-05 allowance; +3V3 / TCA6416A VCC min and max |
 | IO-05 | calc: eFuse EN in expander reset / shutdown threshold; Ambient Sensor switch VGS in expander reset; expander outputs without a reset bias. HR: bootloader jump in the firmware spec |

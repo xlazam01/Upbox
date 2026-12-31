@@ -20,6 +20,13 @@ struct FakeMotion : upbox::Motion {
     timeout = false;
     return t;
   }
+  bool unsettled = false, store_failure = false;
+  bool settled() const override { return !unsettled; }
+  bool take_store_failure() override {
+    const bool f = store_failure;
+    store_failure = false;
+    return f;
+  }
   // The commands are tested with the real motors (test_motor_moves).
   upbox::protocol::Error read(int, Reading&) const override { return upbox::protocol::Error::kNotAvailable; }
   upbox::protocol::Error move_to(int, std::int32_t) override { return upbox::protocol::Error::kNotAvailable; }
