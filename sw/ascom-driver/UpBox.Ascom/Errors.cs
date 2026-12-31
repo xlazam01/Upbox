@@ -20,6 +20,15 @@ internal static class Errors
     };
 }
 
+/// <summary>
+/// A Power Output in safe mode that is also read-only, as the Host Output is by default. ASCOM demands this type for a
+/// switch that cannot be written, but its own text, "is not implemented in this driver", would not tell the reason.
+/// </summary>
+internal sealed class LockedOutputException(string method, string problem) : MethodNotImplementedException(method)
+{
+    public override string Message { get; } = problem;
+}
+
 /// <summary>The class of ASCOM says "is not implemented in this driver" twice.</summary>
 internal sealed class UnknownActionException(string name) : ActionNotImplementedException(name)
 {
