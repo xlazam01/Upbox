@@ -1053,6 +1053,50 @@ void test_a_restart_with_a_broken_eeprom() {
   }
 }
 
+// A `:74` that could not be stored: when the box tries again, and when error 4 comes again after it was cleared.
+void test_the_tries_after_a_failed_sync() {
+  for (const bool powered : {true, false}) {
+    FakeEeprom e;
+    Rig r(e);
+    prepare(r);
+    if (!powered) r.power(false), r.run(300);
+    e.fail_writes = 1000;
+    int tried = 0;
+    const auto tries = [&] {
+      const int n = 1000 - e.fail_writes - tried;
+      tried += n;
+      return n;
+    };
+    const auto error = [&] { return r.ask(":33#").substr(4, 1); };
+    ASK(r, ":74,1,70#", "OK#");
+    r.run(200);
+    TEST_ASSERT_EQUAL(3, tries());
+    TEST_ASSERT_EQUAL_STRING("4", error().c_str());
+    for (int i = 0; i < 3; ++i) {  // the same again
+      ASK(r, ":34,0#:74,1,70#", "OK#OK#");
+      r.run(500);
+      TEST_ASSERT_EQUAL(0, tries());
+      TEST_ASSERT_EQUAL_STRING("0", error().c_str());
+    }
+    for (int i = 0; i < 3; ++i) {  // by itself
+      r.run(i == 0 ? 8800 : 10050);
+      TEST_ASSERT_EQUAL(1, tries());
+      TEST_ASSERT_EQUAL_STRING("0", error().c_str());
+    }
+    ASK(r, ":74,1,71#", "OK#");  // another one
+    r.run(200);
+    TEST_ASSERT_EQUAL(3, tries());
+    TEST_ASSERT_EQUAL_STRING("4", error().c_str());
+    ASK(r, ":34,0#:23#", "OK#ERR,4#");
+    e.fail_writes = 0;
+    ASK(r, ":23#", "OK#");  // a save stores no position
+    TEST_ASSERT_EQUAL_INT32(5000, found(e, 1).position);
+    r.run(10100);
+    TEST_ASSERT_EQUAL_INT32(71, found(e, 1).position);
+    TEST_ASSERT_TRUE(found(e, 1).trusted);
+  }
+}
+
 // 12 V is pulled in a move without USB: the box runs on for some milliseconds. The number is that from before the move or the
 // steps sent, and never trusted.
 void test_the_last_milliseconds_of_the_box() {
@@ -1381,6 +1425,7 @@ int main() {
   RUN_TEST(test_the_first_record_of_a_start);
   RUN_TEST(test_a_record_that_is_only_just_readable);
   RUN_TEST(test_a_restart_with_a_broken_eeprom);
+  RUN_TEST(test_the_tries_after_a_failed_sync);
   RUN_TEST(test_the_last_milliseconds_of_the_box);
   RUN_TEST(test_the_whole_box_with_a_ring_that_cannot_be_read);
   RUN_TEST(test_a_position_set_before_the_driver_was_read);
