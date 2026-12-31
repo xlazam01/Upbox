@@ -31,11 +31,10 @@ struct AxisRig {
   End end = End::kDone;
   int now = 0, began = 0;
   int off_at = kNever, on_at = kNever;  // the cable
-  int false_at = kNever;                // one false read
+  int false_at = kNever, false_ms = 1;  // false reads
   int loop_ms = 1;                      // of the main loop
   int turned_at = -1;                   // when a move turned into a homing
   int homings = 0, parts = 0;
-  bool search = true;
   std::int32_t deepest = 0;             // the most inward place
 
   AxisRig(const upbox::HomeAxis& a, int home, int play = 0) : axis(a), kind(home) {
@@ -61,7 +60,7 @@ struct AxisRig {
 
   void home() {
     begin();
-    act(homing.start(axis, sensor, count, {}, search));
+    act(homing.start(axis, sensor, count));
   }
   // `steps` out of home, first to `past`.
   void move(std::int32_t steps) { move(steps, steps); }
@@ -82,7 +81,7 @@ struct AxisRig {
     ++now;
     if (now == off_at) contact.cable_off = true;
     if (now == on_at) contact.cable_off = false;
-    contact.flipped = now == false_at;
+    contact.flipped = now >= false_at && now < false_at + false_ms;
     for (left_ += running_ ? 8000 : 0; running_ && left_ >= wait_;) {
       left_ -= wait_;
       pulse();
@@ -144,6 +143,7 @@ struct AxisRig {
       ++homings;
       return stop(End::kHomed);
     }
+    trusted = false;
     stop(End::kError1);
   }
   void stop(End e) {
@@ -193,7 +193,7 @@ struct AxisRig {
     in_move_ = false;
     refused_ = false;
     turned_at = now;
-    act(homing.start(axis, sensor, count, rule.hit(), search));
+    act(homing.start_after(rule.hit(), axis, sensor, count));
     if (waiting_) stood_ = now - kSettle;
   }
 

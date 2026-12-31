@@ -87,7 +87,7 @@ bool Homing::caught(const HomeSwitch& sensor) {
   return caught_;
 }
 
-Homing::State Homing::start(const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at, HomeHit hit, bool search) {
+Homing::State Homing::begin(const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at, HomeHit hit, bool search) {
   watching_ = false;
   axis_ = axis;
   search_ = search;
@@ -164,13 +164,13 @@ std::uint64_t Homing::longest(const HomeAxis& axis) {
   return time(travel, high, axis.accel) + 2 * time(again, high, axis.accel) + after_hit(axis, stopping(high, axis.accel));
 }
 
-std::uint64_t Homing::longest_after_hit(const HomeAxis& axis, std::uint32_t steps, bool search) {
+std::uint64_t Homing::longest_after_hit(const HomeAxis& axis, std::uint32_t steps) {
   // The speed that a move of `steps` gets to: speed^2 = accel * steps, at most 1e5 * 4.3e9.
   const std::uint32_t most = StepRamp::root(std::uint64_t{static_cast<std::uint32_t>(axis.accel)} * steps);
   const std::int32_t speed = most < static_cast<std::uint32_t>(axis.speed) ? static_cast<std::int32_t>(most) : axis.speed;
   const std::uint32_t overrun = stopping(speed, axis.accel);
   const std::uint64_t slowing = time(overrun, speed > 0 ? speed : 1, axis.accel);
-  return slowing + after_hit(axis, overrun) + (search ? longest(axis) : 0);
+  return slowing + after_hit(axis, overrun);
 }
 
 }  // namespace upbox

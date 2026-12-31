@@ -46,7 +46,8 @@ class HomeRule {
 };
 
 // One homing: fast to the switch, back until it releases, slowly to the switch, back until it releases, and by count to the
-// place of the slow hit. That place is home only if an earlier hit was there too. Otherwise the switch is approached once more.
+// place of the slow hit. That place is home only if an earlier hit was there too. Otherwise the switch is approached once more
+// (MartinLaza, 2026-12-31, #288: "Accept both").
 // So a cable that comes off, or that comes back, at any moment makes no wrong home.
 class Homing {
  public:
@@ -54,7 +55,7 @@ class Homing {
     kIdle,
     kMoves,     // `part()` is next, or runs
     kHome,      // done: the motor stands at `home_pos`
-    kNotFound,  // error 1
+    kNotFound,  // error 1, and the position is not trusted, also if no step was made
   };
   // A move with the normal ramp. Its `to` is always another place than where the motor stands.
   struct Part {
@@ -63,10 +64,13 @@ class Homing {
   static constexpr std::uint32_t kTurnMs = 40;  // the longest time from the end of a part to the first step of the next one
 
   // All of these while the motor stands, and next() only after it stood for longer than the filter of the switch. The switch
-  // is as `sensor` says now. `hit` is that of the move that turned into this homing. `search`: may go up to 1.1 times the
-  // travel to find the switch; without it a switch that is not there again is not found.
+  // is as `sensor` says now. start() is for `:75`: it searches up to 1.1 times the travel for the switch. start_after() is for a
+  // move that turned into a homing, with the hit of its rule: a switch that is not there again is not found.
   // Positions are up to 1.0e9, and a homing goes at most 1.1e7 + 6 * 48400 further.
-  State start(const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at, HomeHit hit = {}, bool search = true);
+  State start(const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at) { return begin(axis, sensor, at, {}, true); }
+  State start_after(HomeHit hit, const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at) {
+    return begin(axis, sensor, at, hit, false);
+  }
   State next(const HomeSwitch& sensor, std::int32_t at);
   // In each tick after that of the switch, also while the motor stands. True: slow down now. Again true changes nothing.
   bool caught(const HomeSwitch& sensor);
@@ -79,7 +83,7 @@ class Homing {
   // The longest time in ms from the first step until the end, turns included.
   static std::uint64_t longest(const HomeAxis& axis);
   // The same for a move of `steps` that turns into a homing: only what comes after the switch was hit.
-  static std::uint64_t longest_after_hit(const HomeAxis& axis, std::uint32_t steps, bool search);
+  static std::uint64_t longest_after_hit(const HomeAxis& axis, std::uint32_t steps);
 
  private:
   enum class Stage : std::uint8_t { kSeek, kBackOff, kApproach, kReturn };
@@ -90,6 +94,7 @@ class Homing {
   static std::int32_t slow(const HomeAxis& axis);
   static std::uint64_t after_hit(const HomeAxis& axis, std::uint32_t overrun);
 
+  State begin(const HomeAxis& axis, const HomeSwitch& sensor, std::int32_t at, HomeHit hit, bool search);
   State run(Stage stage, std::int32_t to, std::int32_t speed);
   State end(State state);
   State seek(std::int32_t at);

@@ -101,7 +101,7 @@ void test_how_long_and_how_many_parts() {
   std::printf("from 5000: %d ms, %d parts, %d steps behind; on top: %d ms, %d parts\n", far.took(), far.parts, -far.deepest,
               on.took(), on.parts);
   std::printf("longest: %d ms, after a hit %d ms\n", static_cast<int>(Homing::longest(defaults())),
-              static_cast<int>(Homing::longest_after_hit(defaults(), 60000, false)));
+              static_cast<int>(Homing::longest_after_hit(defaults(), 60000)));
 }
 
 // ---- the cable
@@ -377,18 +377,30 @@ void test_a_slow_main_loop_does_not_move_home() {
   }
 }
 
-void test_without_search_a_false_hit_ends_the_move() {
-  for (const bool search : {false, true}) {
-    AxisRig r(defaults(), 2);
-    r.tolerance = 1;
-    r.search = search;
-    r.put(5000);
-    r.trusted = true;
-    r.off_at = r.now + 1000;
-    r.on_at = r.off_at + 10;
-    r.move(0);
-    TEST_ASSERT_TRUE(r.finish() == (search ? End::kHomed : End::kError1));
-    TEST_ASSERT_EQUAL(search, r.trusted);
+// A short contact, or a cable that is off for so long. The move does not search the travel, and `:75` does.
+void test_a_false_hit_far_from_the_switch() {
+  for (const int kind : {1, 2}) {
+    for (const int ms : {4, 5, 6, 50, 500, 3000}) {
+      for (int at = 25; at < 5900; at += kWide ? 1 : 83) {
+        for (const bool inward : {true, false}) {
+          AxisRig r(defaults(), kind);
+          r.tolerance = 1;
+          r.put(inward ? 9000 : 3000);
+          r.trusted = true;
+          r.false_at = r.now + at;
+          r.false_ms = ms;
+          r.move(inward ? 3000 : 9000);
+          const End end = r.finish();
+          SAY("kind %d for %d ms at %d, inward %d: end %d at %d", kind, ms, at, inward, static_cast<int>(end), static_cast<int>(r.place));
+          TEST_ASSERT_TRUE_MESSAGE(end == (ms < 5 ? End::kDone : End::kError1) && r.trusted == (ms < 5), text);
+          TEST_ASSERT_TRUE_MESSAGE(r.deepest > 3000 - 1900 && r.took() < 6600 + 20108, text);  // it did not go to the switch
+          if (at % 5 != 0) continue;
+          while (r.now < r.false_at + ms + 5) r.step();
+          r.home();
+          TEST_ASSERT_TRUE_MESSAGE(r.finish() == End::kHomed && r.trusted && r.error() <= 1, text);
+        }
+      }
+    }
   }
 }
 
@@ -409,7 +421,6 @@ void test_no_homing_takes_longer_than_said() {
     r.tolerance = axis.spread() + 1 + 20 * axis.usteps / 40;
     r.contact.bounce_ms = pick(3) == 0 ? pick(20) : 0;
     r.put(pick(axis.travel), pick(100));
-    r.search = pick(2) != 0;
     const bool move = pick(2) != 0;
     const std::int32_t to = pick(axis.travel);
     const auto steps = static_cast<std::uint32_t>(std::abs(to - (r.count - axis.home) * r.outward()));
@@ -424,7 +435,7 @@ void test_no_homing_takes_longer_than_said() {
     }
     // `turned_at` is when the motor stood: the slowing before it is in the time too, so this is on the safe side.
     const int took = !move ? r.took() : r.turned_at < 0 ? 0 : r.now - r.turned_at;
-    const std::uint64_t most = move ? Homing::longest_after_hit(axis, steps, r.search) : Homing::longest(axis);
+    const std::uint64_t most = move ? Homing::longest_after_hit(axis, steps) : Homing::longest(axis);
     double& near = move ? closest_hit : closest;
     if (double(took) / double(most) > near) near = double(took) / double(most);
     SAY("%d: up %d travel %d backlash %d usteps %d speed %d accel %d move %d: %d of %d ms", i, axis.up, static_cast<int>(axis.travel),
@@ -458,7 +469,7 @@ void test_the_largest_values() {
   // 1.1e7 steps at 20000/s and three times back are 10 minutes, at 1 step/s and 1 step/s2 more than 32 bits of ms.
   TEST_ASSERT_UINT32_WITHIN(20000, 580000, static_cast<std::uint32_t>(Homing::longest({false, 0, 10000000, 10000, 256, 20000, 100000})));
   TEST_ASSERT_TRUE(Homing::longest({false, 0, 10000000, 10000, 256, 1, 1}) > 11000000000ULL);
-  TEST_ASSERT_TRUE(Homing::longest_after_hit({false, 0, 10000000, 10000, 256, 20000, 1}, 4000000000U, true) > 0);
+  TEST_ASSERT_TRUE(Homing::longest_after_hit({false, 0, 10000000, 10000, 256, 20000, 1}, 4000000000U) > 0);
 
   AxisRig r({false, 0, 10000000, 10000, 256, 20000, 100000}, 2, 10000);
   r.tolerance = 8;
@@ -484,7 +495,7 @@ int main() {
   RUN_TEST(test_a_halt_at_every_moment);
   RUN_TEST(test_a_halt_while_a_move_turns_into_a_homing);
   RUN_TEST(test_a_slow_main_loop_does_not_move_home);
-  RUN_TEST(test_without_search_a_false_hit_ends_the_move);
+  RUN_TEST(test_a_false_hit_far_from_the_switch);
   RUN_TEST(test_no_homing_takes_longer_than_said);
   RUN_TEST(test_the_largest_values);
   return UNITY_END();
