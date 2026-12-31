@@ -39,7 +39,7 @@ One on/off switch per Power Output, level and automatic mode of the Dew Channels
 
 | Number | Switch | Range | Access |
 |---|---|---|---|
-| 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected |
+| 0, 1, 2 | Power Output 1 (the Host Output), 2, 3 | 0 or 1 | write, unless protected. In safe mode every write is refused |
 | 3, 4 | Level of Dew Channel 1, 2 | 0 to 100 %, step 1 % | write |
 | 5, 6 | Automatic mode of Dew Channel 1, 2 | 0 or 1 | write |
 | 7, 8, 9 | Input voltage, current, power | -1 to 50 V, 40 A, 2000 W, step 0.01 V, 0.01 A, 0.1 W | read |
@@ -74,14 +74,16 @@ The members, for a Power Output if not said otherwise:
 | Member | Meaning |
 |---|---|
 | `GetSwitchName` | `po.n.name` from the box, or "Host Output" / "Power Output n" while it is empty. It cannot be set here |
-| `CanWrite`, `CanAsync` | false for a reading, for a protected output (`po.n.protect`), and while the protection is not known |
-| `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and whether it is protected |
+| `CanWrite`, `CanAsync` | false for a reading, for a protected output (`po.n.protect`), and while the protection is not known. In safe mode it follows the default protection, see [Safe mode](#safe-mode) |
+| `GetSwitchDescription` | "Power Output n", why it is latched off if it is (without 12 V only that a fault has switched it off), and why it cannot be switched here if so |
 | `GetSwitch` | true while the output has power. False too after a fault and without 12 V |
 | `SetSwitch`, `SetSwitchValue` | return when the box has switched and the new state is read back. Switching on also waits until the output has stayed on for 0.25 s, see below |
 | `SetAsync`, `SetAsyncValue` | the same, without waiting. `StateChangeComplete` reports the end or throws the error |
 | `DeviceState` | State and value of all switches, and `TimeStamp`, the local time of the last answer to `:60#` |
 | `CancelAsync` | ends the waiting for an asynchronous change, not the change: the box still carries out what it was told, and the switch shows what the box does. `StateChangeComplete` then throws `OperationCancelledException` until the next asynchronous change of this switch. If no change is running, or the switch is read-only, `CancelAsync` does nothing |
 | `SetSwitchName`, writing a protected output or a reading | `MethodNotImplementedException` |
+| Writing a Power Output in safe mode | `InvalidOperationException` with the reason, or `MethodNotImplementedException` with the same text if `CanWrite` is false |
+| Writing a Power Output while the box has not told within 3 s whether it may be switched | `DriverException` |
 | Refused by the box (`ERR,18`, `19`, `21`) | `InvalidOperationException` with the reason |
 
 **A latched output.** After a short circuit or an overload the box switches the output off and keeps it off:
@@ -132,6 +134,24 @@ The automatic switch shows the mode, also without 12 V.
 
 A changed name or protection shows up within about a second, also while connected. A protected output goes off only with the action [`UpBox:ForceOutputOff`](#actions-and-raw-commands).
 
+#### Safe mode
+
+After a watchdog reset the box runs without its stored settings ([FW-05](../../docs/requirements/REQ-FW-firmware.md)). It then answers the default protection, which is 0 for Power Output 2 and 3, also if you have protected them. So the driver lets no program write a Power Output in safe mode ([#540](https://github.com/xlazam01/Upbox/issues/540)). The Dew Channels stay writable.
+
+| When | What the driver does |
+|---|---|
+| The box is in safe mode | Writing a Power Output fails with the reason, and nothing is sent. `CanWrite` is what the box answers then: by default false for the Host Output and true for Power Output 2 and 3 |
+| The box was identified again, which it needs after each restart | A write is sent only when the box has answered both that it is not in safe mode and that the output is not protected. The write waits up to 3 s for these answers, and so do the description and, for the protection, `CanWrite`. They ask nothing themselves. Commands of other programs can wait behind a write for that time, but not a halt |
+| An answer stays away or cannot be read | Writing the output waits for up to 3 s and then fails, until both answers are there |
+| A write waits when the box restarts | It is not sent before both answers of the restarted box are there, and then only if they allow it |
+| The box has restarted, and the write is the first command that meets it | The box refuses it with `ERR,16`, because it was not identified. It is an error, and is not sent again |
+| Safe mode ends, with `:22#` or a power-on | The stored protection counts again, without a new connection |
+
+- The numbers of the switches stay the same. **NINA asks for `CanWrite` only when it connects**, and a sequence stores the place in the list of writable switches. With the default protection this list is the same in safe mode.
+- **If you have changed the protection of an output, do not start a sequence after NINA has connected in safe mode.** The list is then another one, and a stored place can reach another switch: with the Host Output not protected, "Power Output 3 off" sets Dew Channel 1 to 0 %. Restart the box, and connect NINA again.
+- If safe mode begins while NINA is connected, its list stays as it is, and switching a Power Output fails with the reason.
+- `UpBox:ForceOutputOff` and raw commands work in safe mode as before. The Control App uses them, and asks before each switching off.
+
 ### ObservingConditions
 
 The weather device: temperature, humidity and dew point from the Ambient Sensor. It connects also without a sensor, and stays connected when the sensor is unplugged.
@@ -165,7 +185,7 @@ NINA writes the reason of a fault only to its log. So the driver shows a Windows
 | The box itself tries again (`po.n.retry`) and it trips | Perhaps a new one. The first trip is always told, but after a hard short the output is on for only about 0.1 s in a retry, and the driver asks once a second |
 | It was latched already when the first program connected | None. The description of the switch tells it |
 | Only the setup dialog is open | None. The dialog shows the faults |
-| The output is protected, or is Power Output 4 | It names the page Power of the Control App, because the output cannot be switched here: `Clear fault` there leaves the output off, then `On` switches it on |
+| The output is protected or is Power Output 4, the box is in safe mode, or it was just identified again | It names the page Power of the Control App, because the output cannot be switched here: `Clear fault` there leaves the output off, then `On` switches it on |
 | Switching on fails for another reason, such as no or unsteady 12 V | None. The error goes to the program |
 
 - Dew Channels, the light, the fan and the input give no notification.
@@ -213,7 +233,7 @@ Every UpBox device has them, whichever one a program is connected to. They are t
 | `:61,n,0,F#`, force an output off, also if it is not protected | The Control App, which asks first and uses `UpBox:ForceOutputOff`. For an output that is not protected: `:61,n,0#` |
 | `:54`, begin to load a Rig Profile, as a single command | The whole load, from `:54` to `:55`, in one `UpBox:RawSequence`. Only there `:54` is allowed |
 
-`:61,n,0#` without `F` goes to the box, which itself refuses it for a protected output (`ERR,18`).
+`:61,n,0#` without `F` goes to the box, which itself refuses it for a protected output (`ERR,18`). In safe mode the box knows only the default protection, so it then switches off Power Output 2 and 3 also if you have protected them.
 
 A setting changed with `:52` works for all programs. The names and the protection of the outputs show up in them within about a second. A changed setting is not saved until `:23#`.
 
