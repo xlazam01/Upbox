@@ -152,12 +152,12 @@ def test_another_motor_fault_stays_latched_and_no_later_test_powers_into_it(faul
     box = Box(faults_in_any_move=faults)
     motor, teardown = fixture(box)
     motor.move(1000)
-    with pytest.raises(pytest.fail.Exception, match=f"faults {faults:x}: .*check the wiring.*`:76,1#`"):
+    with pytest.raises(pytest.fail.Exception, match=f"faults {faults:x}: .*until the restart.*check the wiring before"):
         motor.finish()
     teardown()
     assert box.faults == faults and box.settings == Box().settings and ":76,1#" not in box.sent
     box.sent.clear()
-    with pytest.raises(pytest.fail.Exception, match="check the wiring.*`:76,1#`"):
+    with pytest.raises(pytest.fail.Exception, match="until the restart.*check the wiring before"):
         fixture(box)
     assert not any(c.startswith((":52", ":76")) for c in box.sent)
 
@@ -169,6 +169,15 @@ def test_another_motor_fault_that_no_move_saw_stays_latched():
     with pytest.raises(pytest.fail.Exception, match="faults 100: bits 8.*check the wiring"):
         teardown()
     assert box.faults == 1 << 8 and box.settings == Box().settings and ":76,1#" not in box.sent
+
+
+def test_a_refused_move_names_the_bits():
+    box = Box()
+    motor, teardown = fixture(box)
+    box.faults = 1 << 8  # a short that latched before the first move
+    with pytest.raises(pytest.fail.Exception, match="ERR,21: motor faults 100: bits 8.*check the wiring"):
+        motor.move(1)
+    teardown()  # said once
 
 
 def test_a_fault_from_before_the_test_stays_and_fails_it():

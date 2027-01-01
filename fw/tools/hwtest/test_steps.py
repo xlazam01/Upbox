@@ -4,7 +4,8 @@
 A connected motor turns, at 300 mA. Read the currents back before you connect one (fw/tools/README.md).
 Of the motor faults, a run clears only a motor feeding current back (bits 8 and 18) that a test of it ends with. Every
 other one stays latched, so that no test switches the supply on into a short, and the later move tests fail at once.
-The restart at the end of a run clears it, as every restart does (PROTOCOL).
+The restart at the end of a run clears it, as every restart does (PROTOCOL). With `mot.n.fitted` 1 stored, this restart
+switches the motor supply on once more.
 """
 import random
 import time
@@ -25,7 +26,8 @@ def motor_faults(box):
 def in_words(faults):
     words = f"motor faults {faults:x}: bits {', '.join(str(bit) for bit in range(32) if faults >> bit & 1)}"
     if faults != FEEDBACK:
-        words += ". They stay latched: check the wiring, then clear them with `:76,1#`"
+        words += ". They stay latched until the restart at the end of the run: check the wiring before you run the"
+        words += " tests again or restart the box"
     return words
 
 
@@ -41,7 +43,12 @@ class Motor:
         self.box.do(f":52,mot.{self.channel}.{name},{value}#")
 
     def move(self, steps):
-        self.box.do(f":78,{self.channel},{steps}#")
+        command = f":78,{self.channel},{steps}#"
+        answer = self.box.ask(command)
+        if answer.startswith("ERR") and (faults := motor_faults(self.box)):
+            self.reported = True
+            pytest.fail(f"{command} answered {answer}: {in_words(faults)}", pytrace=False)
+        assert not answer.startswith("ERR"), f"{command} answered {answer}"
 
     def halt(self):
         self.box.do(f":78,{self.channel},0#")
