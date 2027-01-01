@@ -21,6 +21,7 @@
 #include "../support/fake_outputs.h"
 #include "../support/fake_probes.h"
 #include "../support/fake_servo.h"
+#include "../../sim/home_switches.h"
 #include "../../sim/step_timer.h"
 #include "upbox/adc.h"
 #include "upbox/control.h"
@@ -64,6 +65,7 @@ struct Rig {
   FakeServo servo;
   FakeMotors motors;
   sim::StepTimer steps{motors};
+  sim::HomeSwitches home_switches;
   FakeFan fan;
   FakeLeds leds;
   FakeInputSwitch input_switch;
@@ -74,7 +76,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, home_switches, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
 
   explicit Rig(FakeEeprom& e, bool safe = false) : Rig(e, own_switches, safe) {}
@@ -1947,13 +1949,13 @@ void test_the_motor_drivers_over_the_protocol() {
 }
 
 // Before #348 only the bench image has a command for it (`:78`).
-// `:78` and `:79` are for the bench image, and homing comes with #288.
+// `:78` and `:79` are for the bench image.
 void test_the_bench_commands_are_not_in_the_normal_image() {
   FakeEeprom e;
   Rig r(e);
   r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
   run_servo(r, 1700);
-  for (int command : {75, 77, 78, 79}) {
+  for (int command : {77, 78, 79}) {
     for (const char* parameters : {"", ",1", ",1,100", ",2,-100", ",1,1", ",1,2"}) {
       TEST_ASSERT_EQUAL_STRING("ERR,10#", r.ask(":" + std::to_string(command) + parameters + "#").c_str());
     }

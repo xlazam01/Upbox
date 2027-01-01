@@ -14,6 +14,7 @@
 #include "drivers/expander.h"
 #include "drivers/fan_pins.h"
 #include "drivers/flat_panel.h"
+#include "drivers/home_switches.h"
 #include "drivers/input_switch.h"
 #include "drivers/inside_air.h"
 #include "drivers/light_sink.h"
@@ -125,12 +126,13 @@ upbox::ServoUart servo;
 upbox::MotorSupply motor_supply;
 upbox::TmcUart motor_drivers;
 upbox::StepTimer steps;
+upbox::HomeSwitches home_switches;
 upbox::FanPins fan;
 upbox::StatusLedPins leds;
 upbox::InputSwitchPin input_switch;
 InputSensors input;
 upbox::DewProbeInputs probes;
-upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, motor_supply, motor_drivers, steps, fan,
+upbox::Control control(eeprom, outputs, dew, light, panel_supply, servo, motor_supply, motor_drivers, steps, home_switches, fan,
                        leds, input_switch, input, ambient, probes, inside_air, mcu, board, board);
 
 // The sensors, the supplies of the light, the servo, the motors and the fan, the LEDs, and the stores of an input trip and of the positions. True while one of them
@@ -181,6 +183,7 @@ int main() {
   upbox::clock::start();
   board.start();
   outputs.start_sense();
+  home_switches.start();
 
   upbox::boot::mark(Marker::kStorage);
   if (!upbox::boot::safe_mode()) {

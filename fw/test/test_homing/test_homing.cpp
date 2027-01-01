@@ -177,7 +177,9 @@ void test_a_home_found_in_a_cable_fault() {
   HomeAxis quick = defaults();
   quick.speed = 20000;
   quick.accel = 100000;
-  for (int off = 600; off < 800; off += 10) {  // the fast hit is late, and so is the false one
+  for (int off = 600; off < 1000; off += 5) {  // the fast hit is late, and so is the false one
+    quick.up = off % 2 != 0;
+    quick.home = quick.up ? quick.travel : 0;
     AxisRig r(quick, 1);
     r.tolerance = 32;
     r.put(5000);
@@ -515,6 +517,45 @@ void test_two_fast_hits_are_not_enough() {
   TEST_ASSERT_TRUE(h.next(s, 3000) == Homing::State::kHome);
 }
 
+// A fast hit is seen up to 5 ms late, so a slow one that is further in than that allows is not the same place.
+void test_how_far_two_hits_may_be_apart() {
+  for (const bool up : {false, true}) {
+    const int in = up ? 1 : -1;
+    HomeAxis axis = defaults(up);
+    axis.speed = 5000, axis.accel = 100000;  // 25 steps in 5 ms, and one more
+    for (const int apart : {-33, -32, 0, 6, 7}) {  // so many steps further in
+      HomeSwitch s;
+      Homing h;
+      const std::int32_t at = 30000;
+      h.start(axis, s, at - in * 2000);
+      change(h, s, true, at);
+      change(h, s, false, at - in * 200);
+      TEST_ASSERT_EQUAL_INT32(400, h.part().speed);
+      change(h, s, true, at + in * apart);
+      change(h, s, false, at - in * 200);
+      const bool same = h.part().to == at + in * apart && h.part().speed == 5000;
+      TEST_ASSERT_EQUAL_MESSAGE(apart >= -32 && apart <= 6, same, SAY("up %d, %d steps apart", up, apart));
+    }
+  }
+}
+
+// There the count of the box gets wrong, so the first two hits do not match. A slow approach goes 42 steps behind the switch:
+// with less room than that no two hits match, and it ends with error 1.
+void test_a_wall_behind_the_switch() {
+  for (const int wall : {3, 40, 44, 100, 200}) {
+    for (std::int32_t from = 300; from < 700; from += 7) {
+      AxisRig r(defaults(), 2);
+      r.wall = wall;
+      r.tolerance = 1;
+      r.put(from, 99);
+      r.home();
+      const End end = r.finish();
+      TEST_ASSERT_TRUE_MESSAGE(end == (wall < 42 ? End::kError1 : End::kHomed) && r.trusted == (wall > 42) && r.wrong == 0,
+                               SAY("wall %d from %d: end %d, error %d", wall, static_cast<int>(from), static_cast<int>(end), static_cast<int>(r.error())));
+    }
+  }
+}
+
 void test_the_next_homing_begins_anew() {
   HomeSwitch s;
   Homing h;
@@ -564,7 +605,9 @@ void test_an_outward_move_with_a_count_that_is_far_off() {
   }
 }
 
-// At 1 and 2 microsteps the bounce of a few ms makes the hit of a very fast move so late that 100 full steps are too few.
+// At 1 to 4 microsteps the bounce of a few ms makes the hit of a very fast move so late that 100 full steps are too few. Seen
+// in denser sweeps (#554) at 20000 steps/s: with 1 microstep from 4 ms on, with 2 from 8 ms and with 4 from 17 ms. At
+// 5000 steps/s: with 1 microstep from 17 ms on. With 8 and more: never with up to 20 ms.
 void test_a_fast_move_with_long_bounce() {
   for (const int usteps : {1, 2, 4}) {
     for (const int bounce : {0, 15}) {
@@ -776,6 +819,8 @@ int main() {
   RUN_TEST(test_a_false_hit_far_from_the_switch);
   RUN_TEST(test_a_false_hit_in_a_homing_costs_no_approach);
   RUN_TEST(test_two_fast_hits_are_not_enough);
+  RUN_TEST(test_how_far_two_hits_may_be_apart);
+  RUN_TEST(test_a_wall_behind_the_switch);
   RUN_TEST(test_the_next_homing_begins_anew);
   RUN_TEST(test_the_limits_count_the_backlash);
   RUN_TEST(test_an_outward_move_with_a_count_that_is_far_off);

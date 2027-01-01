@@ -8,6 +8,7 @@
 #include <functional>
 #include <utility>
 
+#include "../../sim/home_switches.h"
 #include "../../sim/step_timer.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
@@ -63,7 +64,8 @@ struct Rig {
   MotorDrivers drivers;
   FakeEeprom eeprom;
   PositionStore store{eeprom, settings};
-  Stepper stepper{timer, drivers, settings, store};
+  sim::HomeSwitches switches;
+  Stepper stepper{timer, drivers, settings, store, switches};
   std::uint16_t volts = 9600;
   bool powered = true, seen = true, notch = false, saving = false, due = false;
   std::uint32_t now = 0xFFFFF000;  // the clock wraps in every test
@@ -388,15 +390,16 @@ void test_a_restart_during_a_move() {
   settings.set_value(Key::mot_1_fitted, 1);
   FakeEeprom eeprom;
   FakeInput input;
+  const sim::HomeSwitches switches;
   std::uint32_t now = 0, before = 0;
   for (const bool restarted : {false, true}) {
     struct Run {
       MotorDrivers drivers;
       PositionStore store;
       Stepper stepper;
-      Run(FakeMotors& m, sim::StepTimer& t, FakeEeprom& e, const Settings& s, const InputPort& i)
-          : drivers(m, m, s, i, stepper), store(e, s), stepper(t, drivers, s, store) {}
-    } run(motors, timer, eeprom, settings, input);
+      Run(FakeMotors& m, sim::StepTimer& t, FakeEeprom& e, const Settings& s, const InputPort& i, const HomeSwitchPort& h)
+          : drivers(m, m, s, i, stepper), store(e, s), stepper(t, drivers, s, store, h) {}
+    } run(motors, timer, eeprom, settings, input, switches);
     motors.power_on();
     timer.power_on();
     run.drivers.start(false);

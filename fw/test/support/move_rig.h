@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../../sim/home_switches.h"
 #include "../../sim/step_timer.h"
 #include "fake_ambient.h"
 #include "fake_board.h"
@@ -60,6 +61,7 @@ struct Rig {
   FakeServo servo;
   FakeMotors motors;
   sim::StepTimer steps{motors};
+  sim::HomeSwitches home_switches;
   FakeFan fan;
   FakeLeds leds;
   FakeInputSwitch input_switch;
@@ -70,7 +72,7 @@ struct Rig {
   FakeInsideAir air_sensor;
   InsideAirReader inside_air{air_sensor};
   FakeMcu mcu;
-  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
+  Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, home_switches, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
   bool powered = true, seen = true, notch = false;
   bool save_delays = false;  // as on the box, the measurement of 12 V waits for the end of a save
@@ -95,6 +97,7 @@ struct Rig {
       input.sample.at_ms = now;
     }
     motors.step(powered);
+    home_switches.step(motors.driver[0].shaft, motors.driver[1].shaft);
     board.power = seen && !notch;
     notch = false;
     control.tick(now);

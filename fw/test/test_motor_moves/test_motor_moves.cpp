@@ -54,7 +54,6 @@ void test_what_is_malformed() {
     ASK(r, c, "ERR,7#");
   }
   ASK(r, ":71 1,5001#:73,1#", "OK#OK#");  // a space, as for every command
-  ASK(r, ":75,1#", "ERR,10#");            // until #288
   TEST_ASSERT_EQUAL_UINT32(0, r.steps.edges[0]);
 }
 

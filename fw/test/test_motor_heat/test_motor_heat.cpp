@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "../../sim/home_switches.h"
 #include "../../sim/step_timer.h"
 #include "../support/fake_eeprom.h"
 #include "../support/fake_input.h"
@@ -37,7 +38,8 @@ struct Rig {
   MotorDrivers drivers;
   FakeEeprom eeprom;
   PositionStore store{eeprom, settings};
-  Stepper stepper{timer, drivers, settings, store};
+  sim::HomeSwitches switches;
+  Stepper stepper{timer, drivers, settings, store, switches};
   std::uint16_t volts = 9600;
   bool powered = true, seen = true, notch = false;
   std::uint32_t now = 0xFFFFF000;  // the clock wraps in every test

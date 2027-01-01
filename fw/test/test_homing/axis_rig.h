@@ -30,6 +30,7 @@ struct AxisRig {
   bool trusted = false;
   End end = End::kDone;
   int now = 0, began = 0;
+  std::int32_t wall = kNever;           // so far behind the switch the motor slips: it jumps back by four full steps
   int off_at = kNever, on_at = kNever;  // the cable
   int false_at = kNever, false_ms = 1;  // false reads
   int loop_ms = 1;                      // of the main loop
@@ -163,6 +164,7 @@ struct AxisRig {
     if (homing.state() == upbox::Homing::State::kMoves) trusted = false;
     count += rises_ ? 1 : -1;
     place += inward_ ? -1 : 1;
+    if (place < -wall) place += 4 * axis.usteps;
     if (place < deepest) deepest = place;
     wait_ = static_cast<std::int64_t>(ramp.next());
     if (wait_ == 0) running_ = false, stood_ = now;

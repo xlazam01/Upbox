@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "file_eeprom.h"
+#include "home_switches.h"
 #include "link_faults.h"
 #include "optic.h"
 #include "step_timer.h"
@@ -39,6 +40,7 @@ constexpr std::uint8_t kMarkerIdle = 7;
 constexpr std::uint8_t kMarkerCommands = 6;
 
 constexpr int kMaxSpeed = 1000;
+constexpr int kMaxHomeSteps = 1000000;  // full steps
 
 // The time of the box, which runs `speed` times as fast as real time. It goes in steps of 1 ms, and the main loop
 // calls the tick of the control layer in each, so no time factor makes the box less exact. A PC that is too slow for
@@ -799,6 +801,7 @@ class Box {
   SimServo servo{input, light};
   sim::StepperDrivers motors;
   sim::StepTimer steps{motors};
+  sim::HomeSwitches home_switches;
   SimFan fan{input};
   SimLeds leds{clock};
   SimInputSwitch input_switch{input};
@@ -815,6 +818,7 @@ class Box {
     dew.step();
     servo.step();
     motors.step(input.good());
+    home_switches.step(motors.driver[0].shaft, motors.driver[1].shaft);
     fan.step();
     for (int i = 0; i < SimDew::kCount; ++i) {
       if (!optics_[i]) continue;
@@ -903,6 +907,22 @@ class Box {
       } else {
         return false;
       }
+    } else if (name == "home" && given == 2) {
+      int channel;
+      if (!number(w[1], 1, 2, channel)) return false;
+      sim::HomeContact& contact = home_switches.contact[channel - 1];
+      if (w[2] == "off") {
+        contact.cable_off = true;
+      } else if (w[2] == "on") {
+        contact.cable_off = false;
+      } else {
+        return false;
+      }
+    } else if (name == "home" && given == 3) {
+      int channel, steps;
+      if (!number(w[1], 1, 2, channel) || !number(w[3], -kMaxHomeSteps, kMaxHomeSteps, steps) || steps == 0) return false;
+      if (w[2] != "closes" && w[2] != "opens") return false;
+      home_switches.contact[channel - 1].fit(w[2] == "opens", motors.driver[channel - 1].shaft, steps);
     } else if (name == "motorsupply" && given == 1) {
       if (w[1] != "ok" && w[1] != "short" && w[1] != "feedback") return false;
       motors.shorted = w[1] == "short";
@@ -1066,6 +1086,7 @@ int usage(const char* program) {
                "  dewload <channel> <mA>, dewshort <channel>, panel <mV|none|short|ground>,\n"
                "  servo <ok|none|broken|noise|short>, servo status <n>, fan <ok|stall|blocked|short>,\n"
                "  driver <n> <ok|none|noise|reset|120|143|150|157>, motorsupply <ok|short|feedback>,\n"
+               "  home <n> <closes|opens> <full steps>, home <n> <off|on>,\n"
                "  silent, garbage, nohash (each also with off), delay <ms>, unplug, replug, powercut, watchdog,\n"
                "  eeprom <a|b|both> bad, eeprom <silent|ok>, ambient <t> <rh>, ambient none, probe <n> <t>, probe <n> none,\n"
                "  optic <channel> <bare|strap|lens|plate>,\n"
@@ -1154,7 +1175,7 @@ int main(int argc, char** argv) {
     box.steps.power_on();
     box.light.power_on();  // every start switches all of these off, because it resets the I/O expander
     box.fan.power_on();
-    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.motors, box.motors, box.steps, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
+    control.emplace(box.eeprom, box.outputs, box.dew, box.light, box.servo, box.servo, box.motors, box.motors, box.steps, box.home_switches, box.fan, box.leds, box.input_switch, *input_sensors, *ambient, box.probes,
                     *inside_air, box.mcu, box.link, box.board);
     control->start();
     while (!box.board.restarting()) {

@@ -108,6 +108,7 @@ class Session {
   void stepper_channel(const char* params);
   Error move(int number, const char* params);
   Error halt_motor(const char* params);
+  Error home_motor(const char* params);
   Error clear_motors(const char* params);
 #ifdef UPBOX_COIL
   void move_motor(const char* params);

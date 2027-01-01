@@ -47,7 +47,7 @@ public static partial class SettingTexts
         ("mot.n.idle_off", new("Switch off after", "Coils without current this long after a move. 0 keeps holding.", "s")),
         ("mot.n.speed", new("Speed", Unit: "steps/s")),
         ("mot.n.reverse", new("Reverse direction", Choices: NoYes)),
-        ("mot.n.max", new("Travel", "The motor moves between 0 and this position.", "steps")),
+        ("mot.n.max", new("Travel", "The motor moves between 0 and this position. A home switch ends the travel at its own position.", "steps")),
         ("mot.n.backlash", new("Backlash", "Play of the drive. 0 when the imaging program compensates it.", "steps")),
         ("mot.n.step_size", new("Step size", "Told to the imaging program. 0 means not known. For focusers only.", "µm", 2)),
         ("mot.n.steps_per_rev", new("Steps for the rotator angle", "This many steps turn the Rotator by the angle below.", "steps")),

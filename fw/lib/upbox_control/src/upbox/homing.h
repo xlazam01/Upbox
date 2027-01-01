@@ -48,8 +48,10 @@ class HomeRule {
 // One homing: fast to the switch, back until it releases, slowly to the switch, back until it releases, and by count to the
 // place of the slow hit. That place is home only if an earlier hit was there too. Otherwise the switch is approached once more
 // (MartinLaza, 2026-12-31, #288: "Accept both").
-// So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off.
-// With a second dropout in the same homing it can: two false hits in the same place look like the switch.
+// So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off, as
+// long as the switch bounces for less than 5 ms. That is assumed and not measured; with 8 ms it was up to 3.75 full steps in
+// the simulator. With a second dropout in the same homing it can be far off: two false hits in the same place look like the
+// switch.
 class Homing {
  public:
   enum class State : std::uint8_t {

@@ -71,6 +71,8 @@ Write a line to the program's standard input. A line it does not understand is r
 | `driver <n> reset` | It loses its registers once |
 | `motorsupply short`, `motorsupply ok` | The supply of the motor drivers is shorted, so that its eFuse signals a fault while it is on, or not |
 | `motorsupply feedback` | A motor that moves in `mode` 0 pushes current back, at any speed: the eFuse signals in pulses of 1.8 ms, 227 per second (measured, #548). `motorsupply ok` ends it |
+| `home <n> closes <steps>`, `home <n> opens <steps>` | A home switch at Stepper Channel 1 or 2 that closes or opens there. It operates so many full steps from where the motor stands, −1000000 to 1000000 but not 0. Below 0 is the direction in which positions fall, with `mot.n.reverse` 0. It releases 12.5 full steps further out (measured on one switch, test plan 6.10) and does not bounce; the bounce of a real switch is not measured. Without this line no switch is connected, and the input reads open |
+| `home <n> off`, `home <n> on` | The cable of that switch comes off, so that the input reads open, or is connected again |
 | `fan stall` | The fan stops, and turns again the next time its supply is switched on |
 | `fan blocked`, `fan short` | The fan stops and does not start, or its supply is shorted, so that the eFuse signals a fault. `fan ok` ends both |
 | `12v <mV>` | The input voltage, 0 to 30000 mV, 12000 at the start. `12v 0` leaves only USB. `12v 9900` or `12v 15550` for 2 s holds the input off |
