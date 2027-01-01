@@ -67,7 +67,7 @@ NINA's *Set Switch Value* stores the place in the list of the writable switches,
 - The input power is the input voltage times the input current.
 - The name of a current is that of the output (`po.n.name`) or Dew Channel (`dew.n.name`) with "current", for example "Camera current". The description has the unit and the meaning of -1 or -100, because NINA shows no unit.
 - `GetSwitch` is true above 0. Of a temperature it is true while the value is known.
-- *Latched faults* counts what the firmware reports in `:33#`: at present the Power Outputs, the Dew Channels, the light and the fan. The Control App names them.
+- *Latched faults* counts the fault bits that the firmware reports in `:33#`, one for each. One case counts once: current from a motor comes as the motor supply fault (bit 8) and "current flowed back" (bit 18) at the same moment. The Control App names them, these two separately.
 
 The members, for a Power Output if not said otherwise:
 
