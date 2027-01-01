@@ -29,6 +29,6 @@ The box answers a command that it cannot carry out with `ERR,<code>#`. A **rejec
 | 20 | **profile refused** (rejection)<br>`:58#` names the key | The box refused the profile. Correct the setting it names. |
 | 21 | **latched fault** (rejection)<br>clear the fault first | Switched off by a fault. Remove the cause, then clear the fault. |
 | 22 | **setting conflict** (rejection)<br>value valid by itself, but not with another setting; `:58#` names the key | The value conflicts with another setting. Change that one first. |
-| 23 | **thermal limit** (rejection)<br>the move would heat the box too far, alone or together with the moves before it; wait, make it shorter or lower the current | The movement would heat the box too much. Wait some minutes, make it shorter, or lower the motor current. |
+| 23 | **thermal limit** (rejection)<br>the move would heat the box too far, alone or together with the moves before it; make it shorter or lower the current. Waiting helps only if it is not too much alone | The movement would heat the box too much. Make it shorter, or lower the motor current. Waiting some minutes can help too. |
 
 *Generated from [frame.h](https://github.com/xlazam01/Upbox/blob/main/sw/protocol/cpp/src/upbox/frame.h), [PROTOCOL.md](https://github.com/xlazam01/Upbox/blob/main/docs/PROTOCOL.md), [BoxError.cs](https://github.com/xlazam01/Upbox/blob/main/sw/protocol/dotnet/UpBox.Protocol/BoxError.cs).*

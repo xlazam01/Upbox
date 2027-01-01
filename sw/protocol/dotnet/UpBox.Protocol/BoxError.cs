@@ -35,7 +35,7 @@ public static class BoxError
         [20] = "The box refused the profile. Correct the setting it names.",
         [21] = "Switched off by a fault. Remove the cause, then clear the fault.",
         [22] = "The value conflicts with another setting. Change that one first.",
-        [23] = "The movement would heat the box too much. Wait some minutes, make it shorter, or lower the motor current.",
+        [23] = "The movement would heat the box too much. Make it shorter, or lower the motor current. Waiting some minutes can help too.",
     };
 
     public static IEnumerable<int> Codes => Texts.Keys;

@@ -301,6 +301,60 @@ void test_the_run_current_at_rest_counts() {
   TEST_ASSERT_FLOAT_WITHIN(0.001, 0, r.added([&] { r.volts = 11600, r.run(2000); }));
 }
 
+// 12 V that goes away again and again while both motors hold. After up to 4 ms the drivers still have their settings, so the
+// motors hold again and StealthChop is tuned each time. Losses less than 1 s apart end in fault 8 after the third.
+void test_losses_again_and_again() {
+  const auto lose = [](Rig& r, std::uint32_t off, std::uint32_t on) { r.power(false), r.run(off), r.power(true), r.run(on); };
+  const auto hold = [](Rig& r) {
+    for (const int channel : {1, 2}) {
+      while (!r.stepper.cool_enough(channel, 1000)) r.run(1000);
+      EXPECT_ERROR(Error::kNone, r.go(1, channel));
+      r.finish();
+      r.run(2000);
+    }
+    r.least = 1e9;
+  };
+  {
+    Rig r;  // every 7 s: it never reaches the limit
+    hold(r);
+    for (int i = 0; i < 250; ++i) {
+      lose(r, 2, 6998);
+      TEST_ASSERT_TRUE(r.sum() < 198);
+    }
+    TEST_ASSERT_TRUE(r.sum() > 150 && r.least > 0);
+    EXPECT_ERROR(Error::kNone, r.go(1));
+  }
+  Rig r;  // about as often as it can be without the fault
+  hold(r);
+  for (int i = 0; i < 1000; ++i) {
+    const double added = r.added([&] { lose(r, 1 + i % 4, 1100); });
+    TEST_ASSERT_TRUE(added > 1.7 && added < 2);  // both motors
+  }
+  std::printf("after 1000 losses in 18 minutes: %.1f A2s, the real current gives %.1f A2s\n", r.sum(), r.real);
+  TEST_ASSERT_TRUE(r.sum() > 800 && r.sum() < 1.84 * kTau / 1.1);
+  TEST_ASSERT_TRUE(r.least > 0);
+  EXPECT_ERROR(Error::kThermalLimit, r.go(1));
+  r.settings.set_value(kRun[1], 539);
+  for (int i = 0; i < 20; ++i) {  // at 539 mA no wait, also between two losses
+    lose(r, 2, 300);
+    EXPECT_ERROR(Error::kNone, r.go(50, 2));
+    r.finish();
+    EXPECT_ERROR(End::kDone, r.stepper.read(2).end);
+    r.run(800);
+    TEST_ASSERT_TRUE(r.sum() > 198);
+  }
+  // Then it only falls, and a loss after which the motors do not hold again adds nothing.
+  TEST_ASSERT_FLOAT_WITHIN(0.001, 0, r.added([&] { r.run(5000); }));
+  TEST_ASSERT_FLOAT_WITHIN(0.001, 0, r.added([&] { lose(r, 20, 3000); }));
+  EXPECT_ERROR(MotorDrivers::Coils::kOff, r.drivers.coils(1));
+  const double most = kTau * std::log(r.sum() / 195);
+  std::uint32_t ms = 0;
+  for (; !r.stepper.cool_enough(1, 1000); ms += 100) r.run(100);
+  TEST_ASSERT_TRUE(ms * 1e-3 < most);
+  std::printf("1.1 A waits for %.1f minutes after the last loss\n", ms / 6e4);
+  EXPECT_ERROR(Error::kNone, r.go(1));
+}
+
 // Both parts of a move with backlash and the turn: the same answer as for one move of that time.
 void test_a_move_with_backlash() {
   Rig r;
@@ -372,6 +426,7 @@ int main() {
   RUN_TEST(test_a_low_current_after_a_late_start);
   RUN_TEST(test_what_adds_nothing);
   RUN_TEST(test_the_run_current_at_rest_counts);
+  RUN_TEST(test_losses_again_and_again);
   RUN_TEST(test_a_move_with_backlash);
   RUN_TEST(test_random_events);
   return UNITY_END();
