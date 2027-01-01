@@ -101,17 +101,18 @@ int until_the_first_step(Rig& r, int channel, const char* another = "", int late
 
 // So long a save takes about 0.4 s, and it ends with the first free millisecond.
 constexpr int kSlowEeprom = 9;
-int save_length() {
-  static int length = 0;
+int save_length(bool slow = true) {
+  static int lengths[2] = {};
+  int& length = lengths[slow];
   if (length == 0) {
     FakeEeprom e;
     auto r = holding(e);
-    e.busy_polls = kSlowEeprom;
+    if (slow) e.busy_polls = kSlowEeprom;
     const std::uint32_t since = r->now;
     ASK(*r, ":23#", "OK#");
     length = static_cast<int>(r->now - since);
     std::printf("a save takes %d ms\n", length);
-    TEST_ASSERT_TRUE(length > 300 && length < 500);
+    TEST_ASSERT_TRUE(slow ? length > 300 && length < 500 : length > 50 && length < 300);
   }
   return length;
 }
@@ -223,34 +224,93 @@ void test_no_pause_after_a_loss_of_12_v() {
   TEST_ASSERT_TRUE(early > 0 && last < 250);
 }
 
-// The same from when the eFuse begins to signal. The box reads it every 50 ms and measures 12 V every 100 ms, and how the two
-// lie to each other is a matter of chance: `shift`. A sweep of every shift, phase and ms found 308 ms at most.
-void test_the_latest_loss_that_hides_a_signal() {
-  const auto paused = [](int shift, int phase, int later) {
-    FakeEeprom e;
-    auto r = holding(e);
-    const int busy = r->motors.busy, reads = r->motors.reads;
-    r->motors.busy = 51 + shift;  // one slow read moves all later ones
-    while (r->motors.reads == reads) r->step();
-    r->motors.busy = busy;
-    r->run(static_cast<std::uint32_t>(150 + phase));
-    r->motors.shorted = true;
-    r->run(static_cast<std::uint32_t>(later));
-    r->power(false);
-    r->run(100);
-    r->motors.shorted = false;
-    r->power(true);
-    r->run(2000);
-    return r->motors.shortest_off >= kPause;
-  };
-  int last = 0;
-  for (int later = 280; later < 330; ++later) {
-    if (!paused(23, 27, later)) last = later;  // the worst case
+// The same for each kind of signal, from the second of the two reads that lead to fault 8. The box reads the eFuse every 50 ms
+// and measures 12 V every 100 ms, and how the two lie to each other is a matter of chance: `shift` and `phase`.
+enum class Signal { kLasts, kLastsCoilsOff, kPulses, kPulsesCoilsOff };
+constexpr Signal kSignals[] = {Signal::kLasts, Signal::kLastsCoilsOff, Signal::kPulses, Signal::kPulsesCoilsOff};
+const char* const kSignalNames[] = {"it lasts", "it lasts, coils off", "pulses", "pulses, coils off"};
+enum class Save { kNone, kNormal, kSlow };
+
+// Is there a pause if 12 V goes away for `length` ms, `later` ms after the second read? A save begins `save_at` ms after it.
+bool paused(Signal signal, int shift, int phase, int later, Save save = Save::kNone, int save_at = 0, int length = 100) {
+  FakeEeprom e;
+  auto r = holding(e);
+  const bool off = signal == Signal::kLastsCoilsOff || signal == Signal::kPulsesCoilsOff;
+  if (off) ASK(*r, ":52,mot.1.hold_ma,0#:52,mot.2.hold_ma,0#", "OK#OK#");
+  if (signal == Signal::kPulses) ASK(*r, ":52,mot.1.max,1000000#:52,mot.1.speed,20000#:52,mot.1.accel,100000#:74,1,0#", "OK#OK#OK#OK#");
+  const int busy = r->motors.busy, reads = r->motors.reads;
+  r->motors.busy = 51 + shift;  // one slow read moves all later ones
+  while (r->motors.reads == reads) r->step();
+  r->motors.busy = busy;
+  r->run(static_cast<std::uint32_t>(150 + phase));
+  TEST_ASSERT_TRUE(r->motors.enabled != off && r->motors.signalled == 0);
+  if (signal == Signal::kLasts || signal == Signal::kLastsCoilsOff) r->motors.shorted = true;
+  if (signal == Signal::kPulses) {  // a motor that feeds current back
+    r->motors.feeds_back = true;
+    r->motors.phase_ms = shift % 44 / 10.0;
+    ASK(*r, ":71,1,900000#", "OK#");
   }
-  std::printf("a loss up to %d ms after the eFuse began to signal: no pause\n", last);
-  TEST_ASSERT_TRUE(last > 300 && last <= 310);  // PROTOCOL, "Motor supply"
-  for (int shift = 0; shift < 50; ++shift) {
-    for (int phase = shift % 7; phase < 100; phase += 7) TEST_ASSERT_TRUE(paused(shift, phase, 311));
+  if (signal == Signal::kPulsesCoilsOff) {  // no motor can do it then: the first read falls into a pulse, the second does not
+    r->motors.signal_reads = 2;  // one read: the box asks twice for each
+    while (r->motors.signalled == 0) r->step();
+    while (r->motors.signalled > 0) r->step();
+    r->motors.signal_reads = 4;
+  }
+  for (int ms = 0; r->motors.signalled < 2; ++ms) {
+    TEST_ASSERT_TRUE(ms < 5000);
+    r->step();
+  }
+  TEST_ASSERT_FALSE(r->motors.enabled);  // the coils go off with the second read
+  r->save_delays = true;
+  if (save == Save::kSlow) e.busy_polls = kSlowEeprom;
+  for (int ms = 0; ms < later; ++ms) {
+    if (save != Save::kNone && ms == save_at) r->host.bytes += ":23#";
+    r->step();
+  }
+  r->power(false);
+  r->run(static_cast<std::uint32_t>(length));
+  r->motors.shorted = r->motors.feeds_back = false;
+  r->power(true);
+  r->run(2500);
+  TEST_ASSERT_TRUE(r->motors.on || (faults(*r) & 1U << 8) != 0);
+  return r->motors.shortest_off >= kPause;
+}
+
+// PROTOCOL, "Motor supply": up to about 0.25 s, and a save in that time adds up to its length. A sweep of every shift and ms
+// with each third phase found 248 ms at most for every signal, and with a save 247 ms and its length.
+void test_the_latest_loss_that_hides_a_signal() {
+  constexpr int kLimit = 250;
+  for (const Signal signal : kSignals) {
+    const char* const what = kSignalNames[static_cast<int>(signal)];
+    int last = 0;
+    for (int shift = 0; shift < 50; ++shift) {
+      for (int phase = shift % 9; phase < 100; phase += 9) {
+        for (const int later : {240, 244, 246, 248}) {
+          if (!paused(signal, shift, phase, later)) last = std::max(last, later);
+        }
+        for (const int later : {1, 20, 100}) TEST_ASSERT_TRUE_MESSAGE(paused(signal, shift, phase, kLimit + later), what);
+        TEST_ASSERT_TRUE_MESSAGE(paused(signal, shift, phase, kLimit + 1, Save::kNone, 0, 2), what);
+      }
+    }
+    std::printf("%s: no pause after a loss up to %d ms after the second read", what, last);
+    TEST_ASSERT_TRUE_MESSAGE(last > kLimit - 10, what);
+    for (const Save save : {Save::kNormal, Save::kSlow}) {
+      const int length = save_length(save == Save::kSlow);
+      last = 0;
+      for (int shift = 3; shift < 50; shift += 10) {
+        for (int phase = shift % 9; phase < 100; phase += 9) {
+          for (const int at : {0, 120, 210, 247}) {
+            if (!paused(signal, shift, phase, length + 246, save, at)) last = length + 246;
+            for (const int later : {1, 20, 100}) {
+              TEST_ASSERT_TRUE_MESSAGE(paused(signal, shift, phase, kLimit + length + later, save, at), what);
+            }
+          }
+        }
+      }
+      std::printf(", %d ms with a save of %d ms", last, length);
+      TEST_ASSERT_TRUE_MESSAGE(last > length, what);  // it does add to the time
+    }
+    std::printf("\n");
   }
 }
 

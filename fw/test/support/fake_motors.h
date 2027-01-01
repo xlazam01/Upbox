@@ -14,6 +14,7 @@ struct FakeMotors : sim::StepperDrivers {
   bool to = false, switching = false;
   int signal_reads = 0;  // so many reads of the eFuse show a fault
   int switched_on = 0, reads = 0;
+  int signalled = 0;     // so many of the last reads in a row showed a fault
   std::function<void()> before_send;  // runs before each transfer on the wire to the drivers
   int fails = 0;                      // so many of the next switchings are not answered
   bool quiet = false;                 // the eFuse signals nothing, whatever is wrong
@@ -39,6 +40,7 @@ struct FakeMotors : sim::StepperDrivers {
   }
   void read_fault() override {
     ++reads;
+    counted_ = false;
     switching = false;
     left = busy;
   }
@@ -55,6 +57,8 @@ struct FakeMotors : sim::StepperDrivers {
     } else {
       signals_ = !quiet && (low() || signal_reads > 0);
       if (signal_reads > 0) --signal_reads;
+      if (!counted_) signalled = signals_ ? signalled + 1 : 0;
+      counted_ = true;  // the box asks twice for each read
     }
     switching = false;
     return State::kDone;
@@ -68,7 +72,7 @@ struct FakeMotors : sim::StepperDrivers {
 
  private:
   int wait_ = 0;
-  bool failing_ = false;
+  bool failing_ = false, counted_ = true;
 };
 
 // For tests without step pulses.
