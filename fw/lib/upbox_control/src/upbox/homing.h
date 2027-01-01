@@ -15,7 +15,11 @@ struct HomeAxis {
   std::int32_t travel;  // `max`
   std::int32_t backlash, usteps, speed, accel;
 
-  // Around home the switch can still be active on the way out. At most 100 * 256 + 10000 = 35600.
+  // Around home the switch can still be active on the way out. At most 100 * 256 + 10000 = 35600. A homing also backs off so
+  // far. Error 1 comes although the switch works:
+  // - if the motor stands further behind the place where it releases. Each `:75` then moves it this far outward.
+  // - if play and hysteresis together are more than this: every time.
+  // - if a hit is seen too late: with less than 5 ms of bounce only in a move at 1 microstep above 17000 steps/s.
   std::int32_t release() const { return 100 * usteps + backlash; }
   // So far apart, two places still count as the same.
   std::int32_t spread() const { return 2 * usteps; }
@@ -50,8 +54,8 @@ class HomeRule {
 // (MartinLaza, 2026-12-31, #288: "Accept both").
 // So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off, as
 // long as the switch bounces for less than 5 ms. That is assumed and not measured; with 8 ms it was up to 3.75 full steps in
-// the simulator. With a second dropout in the same homing it can be far off: two false hits in the same place look like the
-// switch.
+// the simulator. With a second dropout in the same homing it can be hundreds of full steps off: two false hits in the same place
+// look like the switch.
 class Homing {
  public:
   enum class State : std::uint8_t {

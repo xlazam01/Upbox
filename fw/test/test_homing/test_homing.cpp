@@ -2,6 +2,8 @@
 // The home switch, the homing, and the rule for all other moves (FW-36; #288).
 #include <unity.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <string>
 
@@ -100,6 +102,8 @@ void test_how_long_and_how_many_parts() {
   TEST_ASSERT_TRUE(on.finish() == End::kHomed);
   std::printf("from 5000: %d ms, %d parts, %d steps behind; on top: %d ms, %d parts\n", far.took(), far.parts, -far.deepest,
               on.took(), on.parts);
+  TEST_ASSERT_EQUAL_INT(5, far.parts);
+  TEST_ASSERT_EQUAL_INT(6, on.parts);  // out, twice in and out, and the return: no hit was there before the slow one
   std::printf("longest: %d ms, after a hit %d ms\n", static_cast<int>(Homing::longest(defaults())),
               static_cast<int>(Homing::longest_after_hit(defaults(), 60000)));
 }
@@ -540,7 +544,7 @@ void test_how_far_two_hits_may_be_apart() {
 }
 
 // There the count of the box gets wrong, so the first two hits do not match. A slow approach goes 42 steps behind the switch:
-// with less room than that no two hits match, and it ends with error 1.
+// with less room than that no two hits match, and it ends with error 1. Bounce makes it up to 45 steps.
 void test_a_wall_behind_the_switch() {
   for (const int wall : {3, 40, 44, 100, 200}) {
     for (std::int32_t from = 300; from < 700; from += 7) {
@@ -552,6 +556,22 @@ void test_a_wall_behind_the_switch() {
       const End end = r.finish();
       TEST_ASSERT_TRUE_MESSAGE(end == (wall < 42 ? End::kError1 : End::kHomed) && r.trusted == (wall > 42) && r.wrong == 0,
                                SAY("wall %d from %d: end %d, error %d", wall, static_cast<int>(from), static_cast<int>(end), static_cast<int>(r.error())));
+    }
+  }
+}
+
+void test_the_room_that_bounce_needs() {
+  for (const int wall : {30, 43, 45, 60}) {
+    for (int i = 0; i < 60; ++i) {
+      AxisRig r(defaults(), 1 + i % 2);
+      r.wall = wall;
+      r.contact.bounce_ms = 4;
+      r.tolerance = 10;  // the slow approach sees it up to 2 steps late
+      r.put(300 + 7 * i, 99);
+      r.home();
+      const End end = r.finish();
+      SAY("wall %d from %d: end %d, error %d", wall, 300 + 7 * i, static_cast<int>(end), static_cast<int>(r.error()));
+      TEST_ASSERT_TRUE_MESSAGE(r.wrong == 0 && (wall < 45 || end == End::kHomed), text);
     }
   }
 }
@@ -603,6 +623,76 @@ void test_an_outward_move_with_a_count_that_is_far_off() {
       TEST_ASSERT_TRUE_MESSAGE(end == End::kHomed && r.error() <= 1, text);
     }
   }
+}
+
+// It stands further behind the place where the switch releases than a homing backs off. Each one moves it 1600 steps outward.
+void test_far_behind_the_switch_it_takes_several_homings() {
+  for (const int deep : {1390, 1410, 3000, 4019, 10000}) {
+    AxisRig r(defaults(), 2);
+    r.tolerance = 1 << 30;
+    r.put(-deep, 50);
+    int tries = 1;
+    for (r.home(); r.finish() != End::kHomed; r.home(), ++tries) {
+      TEST_ASSERT_TRUE(r.end == End::kError1 && !r.trusted && tries < 20);
+      TEST_ASSERT_EQUAL_INT32(-deep + 1600 * tries, r.place);
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE((deep + 200 - 1) / 1600 + 1, tries, SAY("%d steps behind: %d homings", deep, tries));
+    TEST_ASSERT_TRUE(r.trusted && r.error() <= 1);
+  }
+}
+
+// With more play than `backlash` says the switch never releases in time.
+void test_more_play_than_the_setting() {
+  for (const int play : {1300, 1500}) {
+    for (const int backlash : {0, 200}) {
+      HomeAxis axis = defaults();
+      axis.backlash = backlash;
+      AxisRig r(axis, 2, play);
+      r.tolerance = 1 << 30;
+      r.put(3000, 50);
+      for (int i = 0; i < 4; ++i) {
+        r.home();
+        TEST_ASSERT_EQUAL(play - backlash > 1400 ? End::kError1 : End::kHomed, r.finish());
+      }
+    }
+  }
+}
+
+// On the switch only the position can tell that it is wrong, so the motor can go further in by up to that. And nothing tells
+// it if the motor stops before the switch.
+void test_wrong_counts_that_a_move_does_not_notice() {
+  for (const int backlash : {0, 300}) {
+    const std::int32_t most = 1600 + backlash;
+    for (const std::int32_t error : {100, most, most + 1}) {
+      HomeAxis axis = defaults();
+      axis.backlash = backlash;
+      AxisRig r(axis, 2);
+      r.tolerance = 1 << 30;
+      r.put(0, error);
+      r.trusted = true;
+      r.move(0);
+      const End end = r.finish();
+      if (error <= most) {
+        TEST_ASSERT_TRUE(end == End::kDone && r.trusted);
+        TEST_ASSERT_EQUAL_INT32(-error, r.deepest);
+      } else {
+        TEST_ASSERT_TRUE(end == End::kHomed && r.error() <= 1 && r.deepest >= -260);
+      }
+    }
+  }
+  AxisRig out(defaults(), 2);
+  out.tolerance = 1 << 30;
+  out.put(8000, -7000);
+  out.trusted = true;
+  out.move(0);
+  TEST_ASSERT_TRUE(out.finish() == End::kDone && out.trusted && out.error() == 7000);
+  AxisRig off(defaults(), 1);  // it closes at home
+  off.tolerance = 1 << 30;
+  off.contact.cable_off = true;
+  off.put(1000, 3000);
+  off.trusted = true;
+  off.move(0);
+  TEST_ASSERT_TRUE(off.finish() == End::kDone && off.trusted && off.deepest == -3000);
 }
 
 // At 1 to 4 microsteps the bounce of a few ms makes the hit of a very fast move so late that 100 full steps are too few. Seen
@@ -660,19 +750,57 @@ void test_a_switch_that_becomes_active_on_the_way_out_without_trust() {
 
 // ---- how far it goes behind the switch
 
-void test_a_homing_stops_within_50_full_steps() {
-  for (const int accel : {1, 100, 2000, 100000}) {
-    HomeAxis axis = defaults();
-    axis.speed = 20000;
-    axis.accel = accel;
-    AxisRig r(axis, 2);
-    r.tolerance = 1;
-    r.put(5000, 77);
-    r.home();
-    TEST_ASSERT_TRUE(r.finish() == End::kHomed && r.trusted);
-    // And what the filter adds: 5 ms at up to 12649 steps/s.
-    TEST_ASSERT_TRUE_MESSAGE(r.deepest >= -(800 + 2 + (accel == 100000 ? 64 : 9)), SAY("accel %d: %d", accel, static_cast<int>(r.deepest)));
+// 50 full steps of slowing, and what the switch makes late: up to 4 ms of bounce and 5 reads. That is the most at 1 microstep:
+// 9 ms at 3162 steps/s are 28.5 steps.
+void test_a_homing_stops_within_80_full_steps() {
+  double most = 0, most_ms = 0;
+  for (const int usteps : {1, 2, 16, 256}) {
+    for (const int accel : {100, 2000, 60000, 100000}) {
+      for (const int speed : {1000, 5000, 20000}) {
+        for (const int bounce : {0, 4}) {
+          const double fast = std::min(double(speed), std::sqrt(100.0 * usteps * accel)), slowing = fast * fast / (2.0 * accel);
+          for (int i = 0; i < 12; ++i) {
+            AxisRig r({false, 0, 1000000, 0, usteps, speed, accel}, 1 + i % 2);
+            r.contact.bounce_ms = bounce;
+            r.tolerance = 1 << 30;
+            r.put(static_cast<std::int32_t>(slowing * 1.1) + 20 * usteps + 8 * i, 77);
+            r.home();
+            while (r.parts < 2) r.step();
+            SAY("usteps %d accel %d speed %d bounce %d: %d steps", usteps, accel, speed, bounce, -static_cast<int>(r.deepest));
+            TEST_ASSERT_TRUE_MESSAGE(-r.deepest <= slowing * 1.003 + fast * 0.009 + 2, text);
+            most = std::max(most, -double(r.deepest) / usteps);
+            if (bounce == 0) most_ms = std::max(most_ms, -double(r.deepest) / usteps);
+          }
+        }
+      }
+    }
   }
+  std::printf("a homing goes %.1f full steps behind the switch, %.1f without bounce\n", most, most_ms);
+  TEST_ASSERT_TRUE(most > 75 && most <= 80);
+}
+
+// speed^2 / (2 * accel) + speed / 100: 260 steps with the defaults. The ramp can be 0.25 % longer.
+void test_how_far_a_move_goes_behind_the_switch() {
+  std::int32_t most = 0;
+  for (const int accel : {500, 2000, 100000}) {
+    for (const int speed : {200, 1000, 5000, 20000}) {
+      const double said = double(speed) * speed / (2.0 * accel) + speed / 100.0;
+      if (said > 110000) continue;
+      for (int i = 0; i < 24; ++i) {
+        AxisRig r({false, 0, 10000000, 0, 16, speed, accel}, 1 + i % 2);
+        r.contact.bounce_ms = 4;
+        r.tolerance = 1 << 30;
+        r.put(static_cast<std::int32_t>(said * 1.1) + 320 + 8 * i, 300000);
+        r.trusted = true;
+        r.move(0);
+        while (r.turned_at < 0) r.step();
+        SAY("accel %d speed %d: %d steps, said %.0f", accel, speed, -static_cast<int>(r.deepest), said);
+        TEST_ASSERT_TRUE_MESSAGE(-r.deepest <= said * 1.003 + 1, text);
+        if (accel == 2000 && speed == 1000) most = std::max(most, -r.deepest);
+      }
+    }
+  }
+  TEST_ASSERT_INT32_WITHIN(5, 255, most);
 }
 
 // A fast move goes further behind the switch than 100 full steps. The way back counts from the hit.
@@ -821,13 +949,18 @@ int main() {
   RUN_TEST(test_two_fast_hits_are_not_enough);
   RUN_TEST(test_how_far_two_hits_may_be_apart);
   RUN_TEST(test_a_wall_behind_the_switch);
+  RUN_TEST(test_the_room_that_bounce_needs);
   RUN_TEST(test_the_next_homing_begins_anew);
   RUN_TEST(test_the_limits_count_the_backlash);
   RUN_TEST(test_an_outward_move_with_a_count_that_is_far_off);
+  RUN_TEST(test_far_behind_the_switch_it_takes_several_homings);
+  RUN_TEST(test_more_play_than_the_setting);
+  RUN_TEST(test_wrong_counts_that_a_move_does_not_notice);
   RUN_TEST(test_a_fast_move_with_long_bounce);
   RUN_TEST(test_a_refusal_stays);
   RUN_TEST(test_a_switch_that_becomes_active_on_the_way_out_without_trust);
-  RUN_TEST(test_a_homing_stops_within_50_full_steps);
+  RUN_TEST(test_a_homing_stops_within_80_full_steps);
+  RUN_TEST(test_how_far_a_move_goes_behind_the_switch);
   RUN_TEST(test_a_fast_move_that_turns_into_a_homing);
   RUN_TEST(test_the_longest_homing);
   RUN_TEST(test_the_longest_time_counts_every_turn);

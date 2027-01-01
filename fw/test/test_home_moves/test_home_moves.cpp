@@ -199,6 +199,29 @@ void test_the_times() {
   }
 }
 
+// Towards the switch, also where that is the direction in which positions fall. The play is then left for the next move.
+void test_the_last_motion_is_towards_the_switch() {
+  for (const bool up : {false, true}) {
+    for (const int backlash : {0, 100}) {
+      for (const int from : {-20, 0, 40}) {
+        Setup s;
+        s.up = up, s.backlash = backlash, s.from = from, s.home_pos = up ? 60000 : 0;
+        HomeRig r(s);
+        ASK(r, ":75,1#", "OK#");
+        std::int64_t before = r.shaft();
+        bool inward = false;
+        while (r.busy()) {
+          r.run(1);
+          if (r.shaft() != before) inward = (r.shaft() > before) == up;
+          before = r.shaft();
+        }
+        TEST_ASSERT_TRUE_MESSAGE(inward, say(s));
+        r.expect_home(say(s));
+      }
+    }
+  }
+}
+
 // ---- the switch in `:70`
 
 void test_bit_1_shows_the_switch() {
@@ -382,6 +405,70 @@ void test_a_wrong_position_is_found_at_the_switch() {
         r.expect_home(say(s));
         ASK(r, ":34#", "E,0#");
       }
+    }
+  }
+}
+
+// The slow motor shows the order of what `:70` says: at the hit only bit 0, and state 3 once it stands. A halt before that
+// leaves a position that is not trusted, and only a finished homing changes the number.
+void test_70_from_the_hit_to_the_homing() {
+  for (const bool halt : {false, true}) {
+    Setup s;
+    s.speed = 4000, s.accel = 2000, s.from = 600, s.count = 30000;
+    HomeRig r(s);
+    ASK(r, ":71,1,100#", "OK#");
+    while (r.sure()) r.run(1);
+    TEST_ASSERT_EQUAL(2, r.state());
+    TEST_ASSERT_EQUAL_STRING("100", r.read(1)[3].c_str());
+    const std::uint32_t hit = r.now;
+    while (r.state() == 2 && r.now - hit < (halt ? 1000 : 9000)) r.run(1);
+    if (!halt) {
+      TEST_ASSERT_INT_WITHIN(60, 2020, static_cast<int>(r.now - hit));
+      TEST_ASSERT_EQUAL(3, r.state());
+      TEST_ASSERT_EQUAL_STRING("0", r.read(1)[3].c_str());
+      r.first_step();
+      ASK(r, ":73,1#", "OK#");
+      TEST_ASSERT_EQUAL(4, r.state());
+      TEST_ASSERT_EQUAL_STRING("0", r.read(1)[3].c_str());
+    } else {
+      ASK(r, ":73,1#", "OK#");
+      TEST_ASSERT_EQUAL(4, r.state());
+    }
+    r.finish();
+    r.run(400);
+    TEST_ASSERT_FALSE(r.sure());
+    TEST_ASSERT_TRUE(r.position() > 10000);
+    // It stands up to 4200 steps behind the switch, and each homing moves it 1600 outward.
+    int tries = 1;
+    for (; tries < 9; ++tries) {
+      ASK(r, ":75,1#", "OK#");
+      r.finish();
+      if (r.sticky() == "E,0#") break;
+      ASK(r, ":34,0#", "OK#");
+    }
+    TEST_ASSERT_EQUAL_INT(3, tries);
+    r.expect_home("after three homings");
+  }
+}
+
+// 20 ms after its last step, but not if it was halted. Without a switch at once.
+void test_when_a_move_ends() {
+  for (const int kind : {0, 2}) {
+    for (const bool halt : {false, true}) {
+      Setup s;
+      s.kind = kind, s.from = 300, s.count = 4800;
+      HomeRig r(s);
+      ASK(r, ":71,1,4000#", "OK#");
+      r.first_step();
+      if (halt) r.run(60), ASK(r, ":73,1#", "OK#");
+      std::uint32_t last = r.now;
+      for (std::uint32_t edges = 0; r.busy(); r.run(1)) {
+        if (r.steps.edges[0] != edges) last = r.now;
+        edges = r.steps.edges[0];
+      }
+      const int after = static_cast<int>(r.now - last);
+      const bool pause = kind != 0 && !halt;
+      TEST_ASSERT_TRUE_MESSAGE(pause ? after >= 20 && after <= 24 : after <= 8, SAY("home %d halt %d: %d ms", kind, halt, after));
     }
   }
 }
@@ -627,6 +714,25 @@ void test_it_does_not_start() {
   TEST_ASSERT_EQUAL_UINT32(0, r.steps.edges[0]);
 }
 
+// The stored positions could not be read at the start: no motor moves until a restart.
+void test_without_the_stored_positions() {
+  FakeEeprom e;
+  {
+    HomeRig r(e, Setup());
+    r.begin();
+    ASK(r, ":23#", "OK#");
+    r.run(1000);
+  }
+  e.fail_reads_from = PositionStore::kAddress;
+  Rig again(e);
+  ASK(again, ":34,0#", "OK#");
+  again.run(1700);
+  ASK(again, ":75,1#", "OK#");
+  again.run(3500);
+  ASK(again, ":33#:34#", "S,1,4,1,0#E,4#");
+  TEST_ASSERT_EQUAL_UINT32(0, again.steps.edges[0]);
+}
+
 // ---- the heat (D3)
 
 void test_the_heat_of_a_homing() {
@@ -663,6 +769,29 @@ void test_the_heat_of_a_homing() {
   std::printf("the longest move at 1.1 A: %d steps with a switch, %d without\n", static_cast<int>(with), static_cast<int>(without));
   TEST_ASSERT_INT32_WITHIN(1000, 179500, without);
   TEST_ASSERT_INT32_WITHIN(1500, 20000, without - with);
+}
+
+// A homing that is too long alone never gets cool enough.
+void test_a_homing_that_is_always_too_long() {
+  Setup s;
+  s.speed = 1000, s.accel = 2000;
+  HomeRig r(s);
+  r.set("run_ma", 1100);
+  r.run(3600000);
+  std::int32_t most = 0;
+  for (std::int32_t bit = 1 << 18; bit != 0; bit >>= 1) {
+    TEST_ASSERT_EQUAL_STRING("OK#", r.ask(":52,mot.1.max," + std::to_string(most + bit) + "#").c_str());
+    if (r.ask(":75,1#:73,1#") == "OK#OK#") most += bit;
+  }
+  std::printf("at 1.1 A and 1000 steps/s `:75` needs a travel of %d steps or less\n", static_cast<int>(most));
+  TEST_ASSERT_INT32_WITHIN(5000, 145000, most);
+  // And with a low speed and much play any move is, also at 539 mA.
+  r.set("run_ma", 539), r.set("max", 60000), r.set("speed", 100), r.set("backlash", 10000);
+  r.sync(5000);
+  r.run(3600000);
+  ASK(r, ":71,1,5016#:75,1#", "ERR,23#ERR,23#");
+  r.set("speed", 1000);
+  ASK(r, ":71,1,5016#:73,1#:75,1#:73,1#", "OK#OK#OK#OK#");
 }
 
 // ---- everything in any order
@@ -721,6 +850,7 @@ int main() {
   RUN_TEST(test_home_from_everywhere);
   RUN_TEST(test_home_without_trust_and_after_a_restart);
   RUN_TEST(test_the_times);
+  RUN_TEST(test_the_last_motion_is_towards_the_switch);
   RUN_TEST(test_bit_1_shows_the_switch);
   RUN_TEST(test_the_travel_ends_at_the_switch);
   RUN_TEST(test_the_play_is_not_taken_out_behind_the_switch);
@@ -728,6 +858,8 @@ int main() {
   RUN_TEST(test_the_cable_comes_off_in_a_move);
   RUN_TEST(test_the_cable_at_every_moment);
   RUN_TEST(test_a_wrong_position_is_found_at_the_switch);
+  RUN_TEST(test_70_from_the_hit_to_the_homing);
+  RUN_TEST(test_when_a_move_ends);
   RUN_TEST(test_a_move_that_hits_the_switch_ends_at_home);
   RUN_TEST(test_a_fast_move_hits_the_switch);
   RUN_TEST(test_without_trust);
@@ -747,7 +879,9 @@ int main() {
   RUN_TEST(test_a_homing_right_after_a_move);
   RUN_TEST(test_a_homing_while_the_driver_is_set_back);
   RUN_TEST(test_it_does_not_start);
+  RUN_TEST(test_without_the_stored_positions);
   RUN_TEST(test_the_heat_of_a_homing);
+  RUN_TEST(test_a_homing_that_is_always_too_long);
   RUN_TEST(test_random_sequences);
   return UNITY_END();
 }

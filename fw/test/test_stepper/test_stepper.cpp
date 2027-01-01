@@ -2093,6 +2093,19 @@ void test_random_sequences() {
   TEST_ASSERT_TRUE(done > 300 && lost > 300);
 }
 
+// Only homings that fail can get there, and then none may start: two positions must fit into 32 bits.
+void test_a_homing_beyond_the_largest_position() {
+  Rig r;
+  r.settings.set_value(Key::mot_1_home, 1);  // no switch is connected
+  EXPECT_ERROR(Error::kNone, r.stepper.set_position(1, -Stepper::kFarthest));
+  EXPECT_ERROR(Error::kNone, r.stepper.home(1));
+  r.finish();
+  TEST_ASSERT_EQUAL_INT32(-Stepper::kFarthest - 11000, r.position());
+  EXPECT_ERROR(Error::kBadParameter, r.stepper.home(1));
+  r.settings.set_value(Key::mot_1_home, 0);
+  EXPECT_ERROR(Error::kNotPossible, r.stepper.home(1));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_a_move);
@@ -2149,6 +2162,7 @@ int main() {
   RUN_TEST(test_a_move_of_two_parts);
   RUN_TEST(test_the_coils_go_off_between_the_parts);
   RUN_TEST(test_events_in_a_move_of_two_parts);
+  RUN_TEST(test_a_homing_beyond_the_largest_position);
   RUN_TEST(test_random_sequences);
   return UNITY_END();
 }

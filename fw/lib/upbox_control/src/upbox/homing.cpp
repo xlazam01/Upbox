@@ -9,7 +9,8 @@ namespace {
 
 std::int32_t apart(std::int32_t a, std::int32_t b) { return a > b ? a - b : b - a; }
 
-// From the change of the switch until the motor stands: up to 1 ms until it is read, 4 ms in the filter, and the ramp.
+// From the change of the switch until the motor stands: up to 1 ms until it is read, 4 ms in the filter, and the ramp. Bounce
+// makes it up to 4 ms later. That is not in here, and the longest times are still long enough (test_homing).
 std::uint32_t stopping(std::int32_t speed, std::int32_t accel) {
   const auto v = static_cast<std::uint32_t>(speed), a = static_cast<std::uint32_t>(accel);
   return v * v / (2 * a) + v * 5 / 1000 + 2;  // v * v is at most 4e8
@@ -51,7 +52,8 @@ bool HomeRule::judge(const HomeSwitch& sensor, std::int32_t at, bool inward) {
 
 // ---- the parts of a homing
 
-// So that it stops within 50 full steps: speed^2 / (2 * accel). The root is at most 50596.
+// So that slowing down takes at most 50 full steps: speed^2 / (2 * accel). The root is at most 50596. With up to 4 ms of bounce
+// and 5 reads it stands up to 78 full steps behind the switch, at 1 microstep and `accel` 100000, and 65 without bounce.
 std::int32_t Homing::fast(const HomeAxis& axis) {
   const std::uint64_t square = std::uint64_t{100} * static_cast<std::uint32_t>(axis.usteps) * static_cast<std::uint32_t>(axis.accel);
   const auto most = static_cast<std::int32_t>(StepRamp::root(square));
@@ -140,7 +142,7 @@ Homing::State Homing::hit(bool active, std::int32_t at) {
 void Homing::keep(std::int32_t at, std::int32_t speed) { hits_[places_++] = {at, speed * HomeSwitch::kReads / 1000 + 1}; }
 
 // No more than spread() from where the switch can have changed, on both sides. That is `at` to `late` steps outward of it, so
-// a fast hit leaves less room inward. If there is none, only another slow hit can match.
+// there is less room inward, after a slow hit too. If there is none, as after a very fast one, only a slow hit can match.
 bool Homing::matches(const Place& earlier, std::int32_t at) const {
   const std::int32_t out = axis_.up ? earlier.at - at : at - earlier.at;
   return out <= axis_.spread() && out >= earlier.late - axis_.spread();
