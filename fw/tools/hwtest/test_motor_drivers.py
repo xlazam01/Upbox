@@ -30,7 +30,7 @@ def both(box):
     try:
         for key in FITTED:
             box.do(f":52,{key},1#")
-        time.sleep(1.5)
+        time.sleep(2.5)  # the supply stays off for 1 s first
         yield box
     finally:
         for key, value in before.items():
@@ -58,7 +58,7 @@ def test_the_supply_goes_off_and_comes_back(both):
     time.sleep(0.1)
     assert drivers(both) == ["", ""]
     both.do(":52,mot.1.fitted,1#")
-    time.sleep(1.5)
+    time.sleep(2.5)
     first, second = drivers(both)
     assert first in ("0", "120") and second == ""
     assert status(both)[1] & MOTOR_FAULTS == 0

@@ -22,7 +22,9 @@ class Tmc2209 {
   Trouble trouble = Trouble::kNone;
   int hot = 0;           // 0, 120, 143, 150 or 157 °C
   bool shorted = false;  // a coil to ground: shows while the bridges are on
-  int start_ms = 30, retain_ms = 100, retain_on_ms = 5;  // assumed and calculated (#346), not measured
+  // Without supply it keeps its registers for `retain_ms`: the measured time from 12 V to its typical reset level (#550), not
+  // a measured reset. The others are assumed and calculated (#346).
+  int start_ms = 30, retain_ms = 240, retain_on_ms = 5;
 
   std::map<int, std::uint32_t> reg;
   int resets = 0, writes = 0;

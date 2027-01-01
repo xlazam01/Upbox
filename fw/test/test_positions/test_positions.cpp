@@ -394,8 +394,52 @@ void test_a_cut_at_every_moment_of_a_move() {
   TEST_ASSERT_TRUE(marked >= 0 && marked < 10 && steps_before == 0 && stored > stood);
   TEST_ASSERT_EQUAL(writes + 2, e.writes);  // IO-01
   auto next = started_again(e, r);
-  next->run(1200);
+  next->run(1900);
   ASK(*next, ":70,1#:71,1,5000#", "M,1,5100,,0#OK#");
+}
+
+// A move that waits for the motor supply has the note already, so a cut before its first step costs the trust too, and one just
+// after a halt there, until the position is stored again. PROTOCOL, "Stored positions".
+void test_a_cut_before_the_first_step() {
+  for (const bool halted : {false, true}) {
+    int longest = 0, after = 0;
+    for (int phase = 0; phase < 200; phase += 7) {
+      FakeEeprom e;
+      Rig r(e);
+      prepare(r);
+      r.run(static_cast<std::uint32_t>(phase));
+      r.motors.shorted = true;  // fault 8
+      r.run(320);
+      r.motors.shorted = false;
+      ASK(r, ":76,1#", "OK#");
+      TEST_ASSERT_TRUE(found(e, 1).trusted);
+      ASK(r, ":71,1,5010#", "OK#");
+      const std::uint32_t edges = r.steps.edges[0];
+      int waited = 0;
+      for (r.run(5); r.steps.edges[0] == edges && !(halted && waited == 300); ++waited) {
+        TEST_ASSERT_TRUE(waited < 3000);
+        const Place p = found(e, 1);
+        TEST_ASSERT_TRUE(!p.trusted && p.position == 5000);
+        r.step();
+      }
+      longest = std::max(longest, waited);
+      if (!halted) continue;
+      ASK(r, ":73,1#", "OK#");
+      int ms = 0;
+      for (; !found(e, 1).trusted; ++ms) {
+        TEST_ASSERT_TRUE(ms < 300);
+        r.step();
+      }
+      after = std::max(after, ms);
+      TEST_ASSERT_TRUE(r.trusted() && r.position() == 5000 && r.steps.edges[0] == edges);
+    }
+    if (halted) {
+      std::printf("halted before the first step: a cut costs the trust for up to %d ms more\n", after);
+    } else {
+      std::printf("a cut costs the trust for up to %d ms before the first step\n", longest);
+      TEST_ASSERT_TRUE(longest > 1000);
+    }
+  }
 }
 
 void test_at_rest_it_is_trusted_after_a_cut() {
@@ -414,7 +458,7 @@ void test_at_rest_it_is_trusted_after_a_cut() {
     for (int i = 0; i < 20; ++i) {
       const int writes = e.writes;
       r = started_again(e, *r);
-      r->run(1200);
+      r->run(1900);
       ASK(*r, ":70,1#", "M,1," + std::to_string(p) + ",,0#");
       TEST_ASSERT_EQUAL(writes + 1, e.writes);
       p += 37 * (i % 3) - 31;
@@ -436,22 +480,22 @@ void test_a_cut_move_needs_a_sync() {
   first.first_step();
   first.run(100);
   auto r = started_again(e, first);
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#:71,1,5#:70,2#", "M,1,5000,,1#ERR,17#M,1,5000,,0#");
   r = started_again(e, *r);  // a second start does not make it better
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#", "M,1,5000,,1#");
   ASK(*r, ":72,1,10#", "OK#");
   r->finish();
   r->run(500);
   r = started_again(e, *r);
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#:71,1,5#", "M,1,5010,,1#ERR,17#");
   ASK(*r, ":74,1,700#:71,1,710#", "OK#OK#");
   r->finish();
   r->run(500);
   r = started_again(e, *r);
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#:71,1,5#", "M,1,710,,0#OK#");
 }
 
@@ -470,7 +514,7 @@ void test_a_loss_of_12_v_with_usb() {
     const std::string position = std::to_string(first.position());
     TEST_ASSERT_TRUE(first.position() > 5000);
     auto r = started_again(e, first);
-    r->run(1200);
+    r->run(1900);
     ASK(*r, ":70,1#", "M,1," + position + ",,1#");
     ASK(*r, ":74,1,5000#", "OK#");
     r->run(300);
@@ -479,7 +523,7 @@ void test_a_loss_of_12_v_with_usb() {
     r->run(away);
     TEST_ASSERT_EQUAL(writes, e.writes);
     r = started_again(e, *r);
-    r->run(1200);
+    r->run(1900);
     ASK(*r, ":70,1#", "M,1,5000,,0#");
   }
 }
@@ -539,7 +583,7 @@ void test_an_eeprom_that_takes_no_note() {
   r.run(500);
   ASK(r, ":33#:70,1#", "S,1,0,1,0#M,1,5010,,4#");
   auto next = started_again(e, r);
-  next->run(1200);
+  next->run(1900);
   ASK(*next, ":70,1#:70,2#", "M,1,5010,,0#M,1,7,,0#");
 }
 
@@ -656,14 +700,14 @@ void test_safe_mode_touches_nothing() {
   TEST_ASSERT_EQUAL(writes, e.writes);
   TEST_ASSERT_EQUAL(reads, e.reads);
   r = started_again(e, *r);
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#", "M,1,5000,,0#");
 }
 
 void test_settings_and_the_stored_position() {
   const auto start = [](FakeEeprom& e, Rig& before) {
     auto r = started_again(e, before);
-    r->run(1200);
+    r->run(1900);
     return r;
   };
   {  // changed and lost with the power: a restart does not bring the trust back
@@ -702,7 +746,7 @@ void test_settings_and_the_stored_position() {
     for (const std::uint16_t a : SettingsStore::kAddress[0]) std::fill_n(e.memory.begin() + a, 16, std::uint8_t{0});
     auto next = start(e, r);
     ASK(*next, ":70,1#:52,mot.1.fitted,1#", "M,0,5000,,1#OK#");
-    next->run(1000);
+    next->run(1700);
     ASK(*next, ":70,1#", "M,1,5000,,1#");
   }
 }
@@ -756,11 +800,11 @@ void test_a_cut_while_a_profile_is_stored() {
   std::printf("%d pages, %d cuts with the old profile, %d with the new one\n", pages, old_ones, new_ones);
   TEST_ASSERT_TRUE(old_ones > 100 && new_ones > 100);
   auto next = started_again(e, r);
-  next->run(1200);
+  next->run(1900);
   ASK(*next, ":70,1#:52,mot.1.usteps,16#", "M,1,5000,,1#OK#");  // nor with the old value again
   ASK(*next, ":23#", "OK#");
   next = started_again(e, *next);
-  next->run(1200);
+  next->run(1900);
   ASK(*next, ":70,1#:70,2#", "M,1,5000,,1#M,1,5000,,0#");
 }
 
@@ -855,7 +899,7 @@ void test_a_lost_trust_that_was_not_stored() {
     e.silent = false;
     r = started_again(e, *r);
     if (c.kept) r->motors.driver[0].retain_ms = r->motors.driver[0].retain_on_ms = 100000;
-    r->run(1200);
+    r->run(1900);
     TEST_ASSERT_EQUAL_MESSAGE(c.trusted, r->trusted(), c.what);
     if (!c.trusted) continue;
     ASK(*r, ":71,1,5020#", "OK#");
@@ -878,7 +922,7 @@ void test_a_correction_that_was_not_stored() {
     e.fail_writes = 0;
     if (*then != 0) ASK(first, then, "OK#");
     auto r = started_again(e, first);
-    r->run(1200);
+    r->run(1900);
     return r->ask(":70,1#");
   };
   TEST_ASSERT_EQUAL_STRING("M,1,5000,,0#", after(":74,1,70#", 3, 100, "").c_str());  // the old one is back, and trusted
@@ -932,10 +976,10 @@ void test_the_first_record_of_a_start() {
   ASK(all, ":52,mot.2.max,9000#", "OK#");
   all.run(50);
   const int writes = e.writes;
-  Rig(e).run(1200);
+  Rig(e).run(1900);
   TEST_ASSERT_EQUAL(writes + 1, e.writes);
   FakeEeprom blank;
-  Rig(blank).run(1200);
+  Rig(blank).run(1900);
   TEST_ASSERT_EQUAL(0, blank.writes);
 }
 
@@ -956,7 +1000,7 @@ void test_a_record_that_is_only_just_readable() {
     TEST_ASSERT_EQUAL_UINT32(0, r.steps.edges[0]);
   }
   Rig r(e);
-  r.run(1200);
+  r.run(1900);
   TEST_ASSERT_FALSE(r.trusted());
   ASK(r, ":72,1,300#", "OK#");
   r.first_step();
@@ -977,7 +1021,7 @@ void test_a_restart_with_a_broken_eeprom() {
     e.fail_writes = 0;
     e.protect = false;
     auto r = started_again(e, before);
-    r->run(1200);
+    r->run(1900);
     return r->ask(":33#:70,1#");
   };
   for (const bool powered : {true, false}) {
@@ -1134,7 +1178,7 @@ void test_the_whole_box_with_a_ring_that_cannot_be_read() {
     e.fail_reads_from = kRing;
     auto r = started_again(e, first);
     if (!powered) r->power(false), r->seen = false;
-    r->run(1200);
+    r->run(1900);
     const char* off = powered ? "S,1,4,1,0#" : "S,1,4,0,0#";
     ASK(*r, ":33#", off);
     ASK(*r, ":70,1#", powered ? "M,1,0,,1#" : "M,0,0,,1#");
@@ -1152,7 +1196,7 @@ void test_the_whole_box_with_a_ring_that_cannot_be_read() {
     TEST_ASSERT_EQUAL(writes, e.writes);
   }
   auto r = started_again(e, first);
-  r->run(1200);
+  r->run(1900);
   ASK(*r, ":70,1#:71,1,5010#", "M,1,5000,,0#OK#");
 }
 
@@ -1213,7 +1257,7 @@ void test_a_jump_that_nobody_has_seen_yet() {
         if (command_too) while (r->ask(":22#") != "OK#") r->step();
         driver.trouble = Trouble::kNone;
         auto next = started_again(e, *r);
-        next->run(1200);
+        next->run(1900);
         TEST_ASSERT_FALSE(next->trusted(1));
         TEST_ASSERT_TRUE(next->trusted(2));
       }
@@ -1278,7 +1322,7 @@ void test_the_gap_after_a_jump() {
           TEST_ASSERT_TRUE(driver.shaft != stood);
           driver.trouble = Trouble::kNone;
           auto next = started_again(e, *r);
-          next->run(1200);
+          next->run(1900);
           TEST_ASSERT_FALSE(next->trusted(1));
         }
       }
@@ -1332,7 +1376,7 @@ void test_a_position_set_before_the_driver_was_read() {
   r->run(100);
   const std::int64_t shaft = r->motors.driver[0].shaft;
   r = started_again(e, *r);
-  r->run(1200);
+  r->run(1900);
   TEST_ASSERT_TRUE(r->trusted());
   ASK(*r, ":71,1,80#", "OK#");
   r->finish();
@@ -1359,7 +1403,7 @@ void test_a_start_with_an_eeprom_that_takes_nothing() {
           r->run(wait);
           std::string answer = r->ask(":32#" + command);  // as a program does after a start
           answer.erase(0, answer.find('#') + 1);
-          r->run(1500);
+          r->run(2200);
           if (!command.empty()) (answer == "OK#" ? accepted : refused) += 1;
           const bool failed = fails >= 3;
           const std::string what = command + " after " + std::to_string(wait) + ", " + std::to_string(fails) + " fail";
@@ -1498,7 +1542,7 @@ void test_random_sequences() {
     e.before_write = watch;
     for (const int c : {1, 2}) set(c, "fitted", c == 1 ? Key::mot_1_fitted : Key::mot_2_fitted, 1);
     fast(*r);
-    r->run(1200);
+    r->run(1900);
     Settings saved = now;
     r->ask(":23#");
     for (const int c : {1, 2}) sync(c, 5000);
@@ -1535,7 +1579,7 @@ void test_random_sequences() {
           ++starts;
           r = started_again(e, *r);
           now = saved;
-          r->run(1100);
+          r->run(1800);
           for (const int k : {1, 2}) {
             if (r->trusted(k)) check(e);
           }
@@ -1569,6 +1613,7 @@ int main() {
   RUN_TEST(test_a_ring_that_cannot_be_read);
   RUN_TEST(test_only_with_the_axis_settings_it_was_set_with);
   RUN_TEST(test_a_cut_at_every_moment_of_a_move);
+  RUN_TEST(test_a_cut_before_the_first_step);
   RUN_TEST(test_at_rest_it_is_trusted_after_a_cut);
   RUN_TEST(test_a_cut_move_needs_a_sync);
   RUN_TEST(test_a_loss_of_12_v_with_usb);

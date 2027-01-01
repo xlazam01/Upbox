@@ -61,7 +61,7 @@ def motor(box, pytestconfig):
         m.set("hold_ma", CURRENTS["hold_ma"])
         assert {name: int(m.get(name)) for name in CURRENTS} == CURRENTS
         m.set("fitted", 1)
-        time.sleep(1.5)
+        time.sleep(2.5)  # the supply stays off for 1 s first
         yield m
     finally:
         if m.read()[0] != 1:

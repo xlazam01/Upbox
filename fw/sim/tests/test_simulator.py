@@ -468,7 +468,7 @@ def test_the_motor_drivers(start):  # ST-13, FW-38
         assert drivers(box) == ["", "0", "", "", ""]
         box.do(":52,mot.1.fitted,1#")
         box.do(":52,mot.2.fitted,1#")
-        assert sim.until(lambda: drivers(box) == ["0", "0", "0", "0", ""]) < 1
+        assert 1 < sim.until(lambda: drivers(box) == ["0", "0", "0", "0", ""]) < 1.5  # the supply stays off for 1 s
         sim.act("driver 2 noise", "driver 1 120")
         sim.wait(0.5)
         assert drivers(box) == ["120", "2", "120", "0", ""]
@@ -487,14 +487,14 @@ def test_a_motor_driver_that_does_not_answer(start):
     with UpBox(sim.address) as box:
         box.do(":52,mot.1.fitted,1#")
         box.do(":52,mot.2.fitted,1#")
-        assert sim.until(lambda: box.do(":33#") == "S,1,5,41,4000") < 1
+        assert sim.until(lambda: box.do(":33#") == "S,1,5,41,4000") < 1.7
         assert drivers(box) == ["0", "0", "", "0", ""]
         sim.act("driver 1 ok")
         sim.wait(2)
         assert box.do(":33#") == "S,1,5,41,4000"
         box.do(":76,1#")
         box.do(":34,0#")
-        sim.wait(1)
+        sim.wait(1.7)
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "0", ""]
 
 
@@ -502,14 +502,14 @@ def test_a_short_of_the_motor_supply(start):  # FW-38
     sim = start().hold()
     with UpBox(sim.address) as box:
         box.do(":52,mot.1.fitted,1#")
-        sim.wait(1)
+        sim.wait(2)
         sim.act("motorsupply short")
         assert sim.until(lambda: box.do(":33#") == "S,1,0,41,100") < 0.5
         sim.act("motorsupply ok")
         sim.wait(60)
         assert box.do(":33#") == "S,1,0,41,100" and drivers(box) == ["", "0", "", "", ""]
         box.do(":76,1#")
-        sim.wait(1)
+        sim.wait(2)
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box) == ["0", "0", "0", "", ""]
 
 
@@ -518,7 +518,7 @@ def test_a_motor_that_feeds_current_back(start):  # FW-38, #548
     with UpBox(sim.address) as box:
         for command in ("fitted,1", "max,1000000", "speed,20000", "accel,20000"):
             box.do(f":52,mot.1.{command}#")
-        sim.wait(1.5)
+        sim.wait(2)
         sim.act("motorsupply feedback")
         box.do(":74,1,0#")
         box.do(":71,1,900000#")
@@ -527,7 +527,7 @@ def test_a_motor_that_feeds_current_back(start):  # FW-38, #548
         box.do(":76,1#")
         assert box.do(":33#") == "S,1,0,41,0" and box.ask(":71,1,0#") == "ERR,17"
         box.do(":52,mot.1.mode,1#")
-        sim.wait(1.5)
+        sim.wait(2)
         box.do(":74,1,0#")
         box.do(":71,1,60000#")
         assert sim.until(lambda: box.do(":33#").startswith("S,1,")) < 6
@@ -541,7 +541,7 @@ def test_a_short_of_the_motor_supply_is_no_fault_of_a_driver(start, saving):  # 
         box.do(":52,mot.1.fitted,1#")
         box.do(":52,mot.2.fitted,1#")
         for at in range(200):  # the drivers are looked at every 200 ms
-            sim.wait(1 + at / 1000)
+            sim.wait(1.7 + at / 1000)
             if saving:
                 box.serial.write(b":23#")
                 sim.sync()
@@ -558,7 +558,7 @@ def test_a_silent_motor_driver_is_reported_while_saves_run(start):
     sim = start().hold()
     with UpBox(sim.address) as box:
         box.do(":52,mot.1.fitted,1#")
-        sim.wait(1)
+        sim.wait(2)
         sim.act("driver 1 none")
         box.serial.write(b":23#" * 20 + b":33#")
         for _ in range(500):  # the box looks for the next command between two lines
@@ -590,7 +590,7 @@ def test_a_loss_of_12_v_is_no_fault_of_the_motors(start, ms):
     sim = start().hold()
     with UpBox(sim.address) as box:
         box.do(":52,mot.1.fitted,1#")
-        sim.wait(1.5)
+        sim.wait(2)
         sim.act("12v 0", f"wait {ms}", "12v 12000")
         sim.wait(2)
         assert box.do(":33#") == "S,1,0,41,0" and drivers(box)[2] == "0"
@@ -604,7 +604,7 @@ def motor(box, channel=1):
 def with_motors(sim, box):
     for channel in (1, 2):
         box.do(f":52,mot.{channel}.fitted,1#")
-    sim.wait(1.5)
+    sim.wait(2)
     for channel in (1, 2):
         box.do(f":74,{channel},5000#")
 
@@ -616,7 +616,7 @@ def test_a_motor_moves(start):  # FW-30, FW-32, FW-35
         assert motor(box) == ["0", "0", "", "1"]
         assert box.ask(":71,1,5#") == box.ask(":74,1,5#") == "ERR,19"
         box.do(":52,mot.1.fitted,1#")
-        sim.wait(1.5)
+        sim.wait(2)
         assert box.ask(":71,1,5#") == "ERR,17"
         with_motors(sim, box)
         assert motor(box) == ["1", "5000", "", "0"]
@@ -696,7 +696,7 @@ def test_a_power_cut_and_the_position(start, tmp_path, ms, trusted):  # FW-34, F
         sim.kill()
     sim = start(*memory).hold()
     with UpBox(sim.address) as box:
-        sim.wait(1.5)
+        sim.wait(2)
         assert motor(box) == ["1", "7000" if ms == 4000 else "5000", "", "0" if trusted else "1"]
         assert motor(box, 2) == ["1", "5000", "", "0"]
         if not trusted:
@@ -722,7 +722,7 @@ def test_a_restart_waits_until_the_position_is_stored(start):  # #349
         assert box.ask(":22#") == box.ask(":31#") == "ERR,8"
         sim.wait(0.4)
         box.do(":22#")
-        sim.wait(1.5)
+        sim.wait(2)
     with UpBox(sim.address) as box:
         assert motor(box) == ["1", "5010", "", "0"]
 
@@ -842,8 +842,8 @@ def test_a_silent_motor_driver_shows_again_after_a_clear(start):  # PROTOCOL, "M
             took.append(sim.until(lambda: box.do(":33#").endswith(",4000")))
             sim.act("driver 1 ok")
             box.do(":76,1#")
-            sim.wait(1)
-        assert 0.5 < max(took) < 1.0, took
+            sim.wait(1.7)
+        assert 1.0 < max(took) < 1.7, took
 
 
 def test_a_short_of_the_flat_panel_supply(start):  # FW-38

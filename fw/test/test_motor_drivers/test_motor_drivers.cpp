@@ -69,7 +69,7 @@ struct Rig {
   }
   // Holding with the default currents.
   void hold(int channel = 1) {
-    run(1000);
+    run(1700);
     TEST_ASSERT_EQUAL(static_cast<int>(Error::kNone), static_cast<int>(drivers.drive(channel, Coils::kRest)));
     run(1000);
     TEST_ASSERT_TRUE(drivers.ready(channel));
@@ -164,7 +164,7 @@ void test_the_registers() {
 void test_tuning() {
   Rig r;
   r.settings.set_value(Key::mot_1_run_ma, 1100);
-  r.run(1000);
+  r.run(1700);
   r.drivers.drive(1, Coils::kRest);
   std::uint32_t high = 0;
   for (int i = 0; i < 2000; ++i) {
@@ -207,7 +207,7 @@ void test_12_v_rises_while_holding() {
 void test_a_hold_current_below_the_smallest_step() {
   Rig r;
   r.settings.set_value(Key::mot_1_hold_ma, 33);
-  r.run(1000);
+  r.run(1700);
   r.drivers.drive(1, Coils::kRest);
   r.run(1000);
   TEST_ASSERT_TRUE(r.peak(1) == 0);
@@ -232,7 +232,7 @@ void test_the_supply_follows_the_settings() {
   expect_dead(r);
   TEST_ASSERT_EQUAL_INT(0, r.motors.switched_on);
   r.settings.set_value(Key::mot_2_fitted, 1);
-  r.run(1000);
+  r.run(1700);
   TEST_ASSERT_TRUE(r.motors.on);
   TEST_ASSERT_TRUE(r.drivers.read(2).known);
   TEST_ASSERT_FALSE(r.drivers.read(1).known);
@@ -241,9 +241,9 @@ void test_the_supply_follows_the_settings() {
   expect_dead(r);
   TEST_ASSERT_FALSE(r.drivers.read(2).known);
   r.settings.set_value(Key::mot_2_fitted, 1);  // the drivers forget first
-  r.run(200);
+  r.run(950);
   TEST_ASSERT_FALSE(r.motors.on);
-  r.run(200);
+  r.run(100);
   TEST_ASSERT_TRUE(r.motors.on);
   r.run(1000);
   TEST_ASSERT_FALSE(r.drivers.read(2).was_reset);  // the box did it
@@ -302,7 +302,7 @@ void test_not_fitted_and_fitted_again_at_once() {
 void test_what_drive_refuses() {
   Rig r;
   EXPECT_ERROR(Error::kNotAvailable, r.drivers.drive(1, Coils::kRest));  // 12 V was not seen yet
-  r.run(1000);
+  r.run(1700);
   EXPECT_ERROR(Error::kBadParameter, r.drivers.drive(0, Coils::kRest));
   EXPECT_ERROR(Error::kBadParameter, r.drivers.drive(3, Coils::kRest));
   EXPECT_ERROR(Error::kNotAvailable, r.drivers.drive(2, Coils::kRest));
@@ -360,7 +360,7 @@ void test_the_expander_does_not_answer() {
   r.run(2000);
   expect_dead(r);
   r.motors.answers = true;
-  r.run(1000);
+  r.run(1700);
   TEST_ASSERT_TRUE(r.drivers.read(1).known);
   r.drivers.drive(1, Coils::kRest);
   r.run(1000);
@@ -371,19 +371,26 @@ void test_the_expander_does_not_answer() {
 }
 
 // Every length, at every place between two measurements. The eFuse signals a reverse current while 12 V falls.
-void test_a_loss_of_12_v_is_no_fault() {
+// `keep`: so long a driver keeps its registers without current. It holds again after a loss of `most` ms, not after more.
+void losses_are_no_fault(int keep, std::uint32_t most) {
   int kept = 0, reset = 0;
-  for (const std::uint32_t length : {1U, 3U, 5U, 20U, 50U, 99U, 100U, 130U, 200U, 300U, 1000U, 2000U}) {
-    for (std::uint32_t at = 0; at < 100; at += 7) {
+  std::uint32_t longest = 0;
+  for (const std::uint32_t length : {1U, 3U, 5U, 6U, 20U, 50U, 90U, 100U, 110U, 200U, 300U, 600U, 700U, 710U, 1000U, 2000U}) {
+    for (std::uint32_t at = 0; at < 100; ++at) {  // each phase to the measurement of 12 V
       for (const int reads : {0, 1, 2, 5}) {
         Rig r(true, true);
+        for (sim::Tmc2209& d : r.motors.driver) d.retain_ms = keep;
         r.hold(1);
         r.hold(2);
         r.run(at);
         r.power(false);
         r.motors.signal_reads = reads;
         r.motors.driver[0].reg[0x01] |= 2;  // drv_err
-        r.run(length);
+        std::uint32_t with_current = 0;
+        for (std::uint32_t ms = 0; ms < length; ++ms) {
+          r.step();
+          if (r.motors.enabled) with_current = ms + 1;
+        }
         r.power(true);
         r.motors.signal_reads = std::min(r.motors.signal_reads, 1);  // 12 V is above VMOT again
         r.run(4000);
@@ -391,16 +398,22 @@ void test_a_loss_of_12_v_is_no_fault() {
         TEST_ASSERT_FALSE(r.drivers.take_failure());
         TEST_ASSERT_TRUE(r.motors.on && r.drivers.read(1).known && r.drivers.read(2).known);
         // The driver kept its place, and holds again; or it did not, and waits for the next move. While it holds, VMOT
-        // lasts for some 5 ms only.
+        // lasts for some 5 ms only. If the box switches the coils off within that time, it lasts longer.
         const bool was_reset = r.drivers.read(1).was_reset;
         TEST_ASSERT_EQUAL(!was_reset, r.motors.coil_ma(1) > 200);
         ++(was_reset ? reset : kept);
-        TEST_ASSERT_TRUE(was_reset || length <= 5);
+        TEST_ASSERT_TRUE(was_reset || length <= 5 || (with_current < 5 && length <= most));
+        TEST_ASSERT_TRUE(!was_reset || length >= 5);
+        if (!was_reset) longest = std::max(longest, length);
       }
     }
   }
-  std::printf("kept %d, reset %d\n", kept, reset);
-  TEST_ASSERT_TRUE(kept > 0 && reset > 0);
+  std::printf("registers for %d ms: kept %d, reset %d; kept for %u ms at most\n", keep, kept, reset, static_cast<unsigned>(longest));
+  TEST_ASSERT_TRUE(reset > 0 && longest == most);
+}
+void test_a_loss_of_12_v_is_no_fault() {
+  losses_are_no_fault(240, 100);
+  losses_are_no_fault(1000, 700);
 }
 
 // A weak supply goes away each time the box tries.
@@ -502,7 +515,7 @@ void test_a_driver_goes_silent() {
     r.motors.driver[0].trouble = Trouble::kNone;
     r.drivers.clear();
     r.drivers.drive(2, Coils::kRest);
-    r.run(1500);
+    r.run(2200);
     TEST_ASSERT_TRUE(r.drivers.ready(2));
     TEST_ASSERT_TRUE(r.motors.coil_ma(1) == 0);
   }
@@ -778,7 +791,7 @@ void test_a_loss_while_the_run_current_is_written() {
     for (std::uint32_t at = 0; at < 120; ++at) {
       Rig r(true, true);
       r.settings.set_value(Key::mot_1_mode, 1);
-      r.run(1000);
+      r.run(1700);
       r.settings.set_value(Key::mot_1_run_ma, 1100);
       r.run(at);
       lose(r, loss);
@@ -857,7 +870,7 @@ void test_random_sequences_with_losses() {
         if (asked[c] == Coils::kRest && r.settings.value(kHold[c]) < 34) asked[c] = Coils::kOff;
       }
     };
-    r.run(500 + pick(200));
+    r.run(1200 + pick(200));
     for (int round = 0; round < 3; ++round) {
       std::int32_t highest[2] = {r.settings.value(kRun[0]), r.settings.value(kRun[1])};
       r.peak(1), r.peak(2);
@@ -1002,7 +1015,7 @@ void test_a_short_of_the_supply_is_no_fault_of_a_driver() {
       for (const bool error_bit : {false, true}) {
         for (std::uint32_t at = 0; at < 200; ++at) {
           Rig r(true, true);
-          r.run(1000);
+          r.run(1700);
           for (int i = 1; i <= holding; ++i) r.hold(i);
           r.run(at);
           std::uint32_t ms = 0;

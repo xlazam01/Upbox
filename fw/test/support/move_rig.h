@@ -73,6 +73,7 @@ struct Rig {
   Control control{eeprom, switches, dew, light, panel_supply, servo, motors, motors, steps, fan, leds, input_switch, input, ambient, probes, inside_air, mcu, host, board};
   std::uint32_t now = 0;
   bool powered = true, seen = true, notch = false;
+  bool save_delays = false;  // as on the box, the measurement of 12 V waits for the end of a save
 
   explicit Rig(bool safe = false) : Rig(own_eeprom, safe) {}
   // `wait`: until the start has stored its positions. Without it the first step() is the first millisecond of the box.
@@ -88,7 +89,7 @@ struct Rig {
   }
   void step() {
     steps.run(sim::StepTimer::kTicksPerMs, [this] { control.step(); });
-    if (now % 100 == 0) {
+    if (save_delays ? control.bus_idle() && now - input.sample.at_ms >= 100 : now % 100 == 0) {
       seen = powered;
       input.sample.bus = powered ? 9600 : 0;
       input.sample.at_ms = now;
@@ -115,7 +116,7 @@ struct Rig {
   // Both motors connected, and their drivers set up.
   Rig& fitted() {
     TEST_ASSERT_EQUAL_STRING("OK#OK#", ask(":52,mot.1.fitted,1#:52,mot.2.fitted,1#").c_str());
-    run(1200);
+    run(1900);
     return *this;
   }
   // As `fitted`, and both stand at 5000, trusted.

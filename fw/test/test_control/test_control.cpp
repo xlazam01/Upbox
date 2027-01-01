@@ -1905,8 +1905,9 @@ void test_the_motor_drivers_over_the_protocol() {
   FakeEeprom e;
   Rig r(e);
   r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
+  ASK(r, ":78,1#:79,1#:79,1,1#", "ERR,10#ERR,10#ERR,10#");  // only the bench image g0b1_coil has them
   ASK(r, ":40#", "H,412,3301,,,,0,,,,,#");
-  run_servo(r, 700);
+  run_servo(r, 1400);
   ASK(r, ":40#:33#", "H,412,3301,,,0,0,,,0,0,#S,1,0,41,0#");
   r.motors.driver[1].hot = 120;
   run_servo(r, 400);
@@ -1951,7 +1952,7 @@ void test_the_bench_commands_are_not_in_the_normal_image() {
   FakeEeprom e;
   Rig r(e);
   r.ask(":32#:52,mot.1.fitted,1#:52,mot.2.fitted,1#");
-  run_servo(r, 1000);
+  run_servo(r, 1700);
   for (int command : {75, 77, 78, 79}) {
     for (const char* parameters : {"", ",1", ",1,100", ",2,-100", ",1,1", ",1,2"}) {
       TEST_ASSERT_EQUAL_STRING("ERR,10#", r.ask(":" + std::to_string(command) + parameters + "#").c_str());

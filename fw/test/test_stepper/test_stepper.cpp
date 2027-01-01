@@ -75,7 +75,7 @@ struct Rig {
     stepper.restore();
     motors.busy = 1;
     input.sample.at_ms = now - 100;
-    run(1000);
+    run(1700);
   }
   void power(bool on) {
     notch = on && !powered;
@@ -1542,7 +1542,7 @@ void test_random_events_while_both_motors_hold() {
     wait(1500);
     repair(r);
     r.drivers.clear();
-    w.run(1500);
+    w.run(2200);
     TEST_ASSERT_FALSE(w.overlooked());
     wrong += w.wrong[0] + w.wrong[1];
     longest = std::max(longest, w.longest);
@@ -1694,7 +1694,7 @@ void test_when_a_sync_holds_after_a_cut_move() {
   enum { kLoss, kReset, kBlink, kSupply };
   for (const int event : {kLoss, kReset, kBlink, kSupply}) {
     int last = -1;
-    for (int at = 0; at < 1200; ++at) {
+    for (int at = 0; at < 1900; ++at) {
       Rig r;
       r.run(at * 7 % 200);
       r.stepper.set_position(1, 0);
@@ -1713,7 +1713,7 @@ void test_when_a_sync_holds_after_a_cut_move() {
       r.run(at);
       if (r.stepper.moving()) continue;
       r.stepper.set_position(1, 0);
-      r.run(1200);
+      r.run(1900);
       if (!r.trusted()) last = at;
       expect_clean(r);
     }
@@ -1724,7 +1724,7 @@ void test_when_a_sync_holds_after_a_cut_move() {
   }
 }
 
-// The supply stays off for 0.3 s first.
+// The supply stays off for 1 s first.
 void test_error_2_waits_long_enough_after_fitted_and_fault_8() {
   std::uint32_t longest = 0;
   for (const bool fault : {false, true}) {
@@ -1751,7 +1751,7 @@ void test_error_2_waits_long_enough_after_fitted_and_fault_8() {
     }
   }
   std::printf("the first step comes %u ms after the command at most, after fitted or a clear\n", static_cast<unsigned>(longest));
-  TEST_ASSERT_TRUE(longest < 1000);
+  TEST_ASSERT_TRUE(longest < 1700);
 }
 
 void test_no_pulses_before_the_first_move() {
@@ -1812,6 +1812,7 @@ void test_a_move_that_cannot_start() {
 
 // The I/O expander is away for a while: the move waits, and goes on if it comes back in time.
 void test_a_move_that_starts_late() {
+  std::uint32_t late = 100000;
   for (std::uint32_t away = 0; away < 3300; away += 37) {
     Rig r(false, true);
     r.settings.set_value(Key::mot_2_fitted, 0);
@@ -1824,13 +1825,15 @@ void test_a_move_that_starts_late() {
     r.motors.answers = true;
     r.finish();
     const bool done = r.end() == End::kDone;
-    TEST_ASSERT_TRUE(done || away > 1800);
+    TEST_ASSERT_TRUE(done || away > 1100);  // the supply has to stay off for 1 s after the last transfer that failed
+    if (!done) late = std::min(late, away);
     TEST_ASSERT_EQUAL(!done, r.stepper.take_timeout());
     TEST_ASSERT_EQUAL_INT32(done ? 100 : 0, r.position());
     r.run(1000);
     expect_end(r, done ? End::kDone : End::kTimeout, true);
     TEST_ASSERT_EQUAL(done, r.motors.enabled);
   }
+  std::printf("error 2 if the I/O expander is away for %u ms or longer\n", static_cast<unsigned>(late));
 }
 
 void test_the_time_until_the_first_step() {
@@ -2003,7 +2006,7 @@ void test_events_in_a_move_of_two_parts() {
             }
             repair(r);
             r.drivers.clear();
-            r.run(1000);
+            r.run(1700);
             const auto edges = static_cast<std::int32_t>(r.timer.edges[0]);
             TEST_ASSERT_FALSE(r.stepper.moving());
             TEST_ASSERT_TRUE(edges <= 80);
@@ -2074,7 +2077,7 @@ void test_random_sequences() {
     // The longest move here takes 6.6 s. But the numbers drawn depend on the timing of the drivers, so a small change there
     // draws other moves: one took 187 s. The slowest that can be drawn is 1000 steps at 1 step/s.
     r.finish(1100000);
-    r.run(1500);
+    r.run(2200);
     expect_clean(r);
     for (const int c : {1, 2}) {
       const bool right = r.motors.driver[c - 1].shaft == std::int64_t{r.position(c)} * 16;
