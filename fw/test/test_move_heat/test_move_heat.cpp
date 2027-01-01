@@ -90,6 +90,7 @@ void test_the_waits_after_a_start() {
     std::printf("after a start, %d mA for %d s: %.2f s\n", c.ma, c.seconds, waited);
     TEST_ASSERT_FLOAT_WITHIN(c.within, c.wait, waited);
   }
+  // The longest: with all 0.4 s of run current before each first step. test_motor_heat has what the simulated box takes.
   Box b;
   double waited = 0;
   for (int i = 0; i < 10; ++i) {

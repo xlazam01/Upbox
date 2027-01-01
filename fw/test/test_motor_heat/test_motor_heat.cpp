@@ -368,7 +368,46 @@ void test_a_move_with_backlash() {
   TEST_ASSERT_TRUE(r.timer.edges[0] > 0);
 }
 
-// Everything in any order. The sum is never below the heat of the real current, and no accepted move takes it above its limit.
+// As in test_move_heat, where they wait 41.5 s: here the run current flows for less than 0.4 s before each first step.
+void test_ten_moves_right_after_a_start() {
+  Rig r(800);
+  double waited = 1.7, before = 0;  // the rig has run for so long
+  for (int i = 0; i < 10; ++i) {
+    for (; r.go(i % 2 == 0 ? 1500 : -1500) != Error::kNone; waited += 1e-3) r.step();
+    for (const std::uint32_t edges = r.timer.edges[0]; r.timer.edges[0] == edges; before += 1e-3) r.step();
+    r.finish();
+  }
+  std::printf("after a start, ten moves of 2 s at 800 mA wait %.1f s, with %.2f s before the first step of each\n", waited, before / 10);
+  TEST_ASSERT_TRUE(before < 1);
+  TEST_ASSERT_TRUE(waited > 34 && waited < 41.5);
+}
+
+// A move is judged without what comes later: 12 V that rises during it tunes the motor at rest, and that counts too.
+void test_12_v_rises_during_a_move() {
+  double top[2] = {};
+  for (const int rises : {0, 1}) {
+    Rig r;
+    while (!r.stepper.cool_enough(2, 1000)) r.run(100);
+    EXPECT_ERROR(Error::kNone, r.go(1, 2));
+    r.finish();
+    r.run(2000);
+    while (!r.stepper.cool_enough(1, 20000)) r.run(1);
+    EXPECT_ERROR(Error::kNone, r.go(19500));
+    for (int ms = 0; ms < 22000; ++ms) {
+      if (ms == 15000 && rises == 1) r.volts = 10400;
+      r.step();
+      top[rises] = std::max(top[rises], r.sum());
+    }
+    EXPECT_ERROR(End::kDone, r.stepper.read(1).end);
+  }
+  std::printf("the sum in a move of 20 s: at most %.2f A2s, and %.2f when 12 V rises\n", top[0], top[1]);
+  TEST_ASSERT_TRUE(top[0] < 198);
+  TEST_ASSERT_TRUE(top[1] > 198 && top[1] < 199);
+}
+
+// Everything in any order. The sum is never below the heat of the real current. An accepted move can take it above 198 A2s,
+// because nobody judges ahead that its start takes up to 3 s instead of 0.4 s, nor that both motors are tuned at rest.
+// Losses of 12 V in a row can add more (test_losses_again_and_again), but not as few as there are here.
 void test_random_events() {
   std::uint32_t seed = 351;
   const auto pick = [&seed](std::uint32_t below) {
@@ -413,6 +452,7 @@ void test_random_events() {
   std::printf("%d events, %d moves, %d refused for the heat; the sum is %.4f A2s above the real one at least, and %.2f at most\n",
               events, moves, refused, least, highest);
   TEST_ASSERT_TRUE(moves > 1000 && refused > 100);
+  TEST_ASSERT_TRUE(highest < 198 + 1.21 * (3 - 0.4) + 2 * 1);
   TEST_ASSERT_TRUE(least > -0.01);
 }
 
@@ -428,6 +468,8 @@ int main() {
   RUN_TEST(test_the_run_current_at_rest_counts);
   RUN_TEST(test_losses_again_and_again);
   RUN_TEST(test_a_move_with_backlash);
+  RUN_TEST(test_ten_moves_right_after_a_start);
+  RUN_TEST(test_12_v_rises_during_a_move);
   RUN_TEST(test_random_events);
   return UNITY_END();
 }
