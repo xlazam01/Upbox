@@ -818,12 +818,45 @@ def test_a_move_that_would_heat_too_much(start):  # FW-33
         box.do(":52,mot.1.run_ma,1100#")
         box.do(":52,mot.1.max,1000000#")
         with_motors(sim, box)
+        sim.wait(2240)  # after a start the box counts as warm
         assert box.ask(":72,1,179511#") == "ERR,23"  # 180.011 s
         box.do(":72,1,179500#")  # 180 s
         sim.wait(175)
         assert motor(box)[0] == "2"
         sim.wait(6)
         assert motor(box) == ["1", "184500", "", "4"]
+
+
+def test_moves_rest_by_their_heat(start):  # ST-14, FW-33
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        for channel in (1, 2):
+            box.do(f":52,mot.{channel}.max,1000000#")
+            box.do(f":52,mot.{channel}.run_ma,1100#")
+        with_motors(sim, box)
+
+        def wait_for(move):
+            return sim.until(lambda: box.ask(move) == "OK", timeout=3000) / 60
+
+        assert 36 < wait_for(":71,1,184500#") < 40  # 3 minutes: after a start the box counts as warm
+        sim.wait(182)
+        assert motor(box)[1] == "184500"
+        assert box.ask(":71,1,5000#") == box.ask(":72,2,1000#") == "ERR,23"  # the other motor too
+        box.do(":52,mot.2.run_ma,400#")
+        box.do(":72,2,1000#")  # never refused for the moves before it
+        sim.wait(3)
+        assert 36 < wait_for(":71,1,5000#") < 40
+        box.do(":30#")
+        sim.wait(300)
+        for i in range(10):
+            box.do(f":72,1,{1500 if i % 2 else -1500}#")
+            sim.wait(3)
+        assert box.ask(":22#") == "OK"
+    with UpBox(sim.address) as box:
+        box.do(":32#")
+        box.do(":52,mot.1.run_ma,1100#")
+        with_motors(sim, box)
+        assert box.ask(":72,1,1000#") == "ERR,23"
 
 
 def test_a_silent_motor_driver_shows_again_after_a_clear(start):  # PROTOCOL, "Motor drivers"

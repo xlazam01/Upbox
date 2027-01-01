@@ -478,6 +478,7 @@ void test_the_extra_steps_count_for_the_heat() {
   Rig r;
   r.fitted();
   ASK(r, ":52,mot.1.run_ma,1100#:52,mot.1.max,1000000#:74,1,500000#", "OK#OK#OK#");
+  r.run(2300000);  // so that only the single move counts (#351)
   ASK(r, ":72,1,-179400#:30#", "OK#OK#");
   ASK(r, ":52,mot.1.backlash,10000#", "OK#");
   ASK(r, ":72,1,179400#:30#", "OK#OK#");  // outward: nothing extra
