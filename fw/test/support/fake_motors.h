@@ -47,7 +47,7 @@ struct FakeMotors : sim::StepperDrivers {
       if (to && !on) ++switched_on;
       on = to;
     } else {
-      signals_ = (on && shorted) || signal_reads > 0;
+      signals_ = low() || signal_reads > 0;
       if (signal_reads > 0) --signal_reads;
     }
     switching = false;

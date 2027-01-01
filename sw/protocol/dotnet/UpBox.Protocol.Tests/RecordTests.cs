@@ -59,7 +59,7 @@ public class RecordTests
         int[] faults = [.. rows.SelectMany(r => Bits(r[4]))];
 
         Assert.Equal(Enumerable.Range(0, 10), flags.OrderBy(b => b));
-        Assert.Equal(Enumerable.Range(0, 18), faults.OrderBy(b => b));
+        Assert.Equal(Enumerable.Range(0, 19), faults.OrderBy(b => b));
         string[] names = [.. flags.Select(b => Assert.Single(BoxText.Describe((BoxFlags)(1u << b)))),
             .. faults.Select(b => Assert.Single(BoxText.Describe((BoxFaults)(1u << b))))];
         Assert.DoesNotContain(names, n => n.StartsWith("Unknown", StringComparison.Ordinal));

@@ -115,7 +115,7 @@ std::uint32_t Session::flags() const {
 std::uint32_t Session::faults() const {
   return outputs_.latched() | static_cast<std::uint32_t>(dew_.latched()) << 4 | (panel_.supply_faulty() ? 1U << 10 : 0U) |
          (light_.faulty() ? 1U << 11 : 0U) | (panel_.servo_faulty() ? 1U << 17 : 0U) |
-         (motors_.supply_faulty() ? 1U << 8 : 0U) | (motors_.faulty(1) ? 1U << 14 : 0U) | (motors_.faulty(2) ? 1U << 15 : 0U) |
+         (motors_.supply_faulty() ? 1U << 8 : 0U) | (motors_.fed_back() ? 1U << 18 : 0U) | (motors_.faulty(1) ? 1U << 14 : 0U) | (motors_.faulty(2) ? 1U << 15 : 0U) |
          (fan_.faulty() ? 1U << 12 : 0U) | (guard_.latched() ? 1U << 13 : 0U);
 }
 

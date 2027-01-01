@@ -64,7 +64,11 @@ public static class StatusTexts
     private const string StaysOff = "It stays off until the fault is cleared.";
     private const string OutputFault = "It drew too much current, has a short circuit, or its switch was too hot. Remove the cause. " + StaysOff;
     private const string DriverFault = "The driver does not answer, is too hot or has a short circuit. Check the motor and its cable, and let the box cool down.";
-    private const string MotorSupplyFault = "The motors have no supply. Check them and their cables for a short circuit.";
+    private const string MotorSupplyFault = "The box switched the motor supply off. Possible causes: a short circuit in a motor or cable, a motor that fed current back, or a dip of the 12 V supply. " +
+        "Check these, then clear the fault with ";
+
+    private const string MotorFedBack = "A motor most likely fed current back into its supply, so the box stopped it. Use mode 1 or a lower speed. " +
+        "Clear the fault with :76,1# on the page Console, wait 3 seconds, then set the position again or home.";
 
     private const string Overcurrent = "It drew more current than its limit. Remove the cause. It stays off until the fault is cleared. " +
         "Only with the setting \"Retry after overcurrent\" it comes on again by itself, 30 s after the fault and at most three times.";
@@ -96,8 +100,8 @@ public static class StatusTexts
         [BoxFaults.DewChannel2] = OutputFault,
         [BoxFaults.DewChannel3] = OutputFault,
         [BoxFaults.DewChannel4] = OutputFault,
-        [BoxFaults.MotorSupplyBase] = MotorSupplyFault,
-        [BoxFaults.MotorSupplyExtension] = MotorSupplyFault,
+        [BoxFaults.MotorSupplyBase] = MotorSupplyFault + ":76,1# on the page Console.",
+        [BoxFaults.MotorSupplyExtension] = MotorSupplyFault + ":76,2# on the page Console.",
         [BoxFaults.FlatPanelSupply] = "The Flat Panel Port has no supply. Check the panel, the servo and their cables for a short circuit.",
         [BoxFaults.LightOutput] = "The light is off. Check the panel and its cable.",
         [BoxFaults.Fan] = "The fan is blocked or broken. Check that it can turn, and its cable.",
@@ -105,6 +109,7 @@ public static class StatusTexts
         [BoxFaults.StepperDriver1] = DriverFault,
         [BoxFaults.StepperDriver2] = DriverFault,
         [BoxFaults.StepperDriver3] = DriverFault,
+        [BoxFaults.MotorFedBack] = MotorFedBack,
         [BoxFaults.Servo] = "Check the servo and its cable, and that nothing blocks the cover.",
     };
 
