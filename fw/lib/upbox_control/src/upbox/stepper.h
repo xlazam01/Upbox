@@ -6,6 +6,7 @@
 
 #include "upbox/frame.h"
 #include "upbox/motor_drivers.h"
+#include "upbox/move_heat.h"
 #include "upbox/position_store.h"
 #include "upbox/settings.h"
 #include "upbox/step_ramp.h"
@@ -70,9 +71,12 @@ class Stepper final : public StepStop {
   // What start() answers for channel 1 or 2, whatever the target: first what waiting does not cure.
   protocol::Error check(int channel) const;
   // Channel 1 or 2. The state is kMoving at once; the first step waits until the coils carry their current and the EEPROM says
-  // that the position is not trusted. Refused while
-  // any motor moves. The position need not be trusted. To where it stands already: no move, and the coils stay as they are.
+  // that the position is not trusted. Refused while any motor moves, and if it would heat the box too much (ST-14). The
+  // position need not be trusted. To where it stands already: no move, and the coils stay as they are.
   protocol::Error start(int channel, std::int32_t target) { return start(channel, target, target); }
+  // May this channel have its run current for a motion of `ms`, from its first step to its last, with the turns in it? One
+  // that start() does not see as a whole, as a homing, has to ask for all of it before its first part.
+  bool cool_enough(int channel, std::uint64_t ms) const;
   // First to `past`, then to `target`: one move, and a halt in either part ends it.
   protocol::Error start(int channel, std::int32_t target, std::int32_t past);
   // Where a move has to go first, so that it ends outward with all the play of `mot.n.backlash` taken out, as far as 0 lets
@@ -91,6 +95,8 @@ class Stepper final : public StepStop {
   // Every position is stored, or cannot be. Until then a restart could lose one.
   bool settled() const;
   bool take_timeout();  // true once after a move that could not start in time
+
+  const MoveHeat& heat() const { return heat_; }  // for the tests
 
   // The interrupt of the port.
   void on_timer();
@@ -121,6 +127,8 @@ class Stepper final : public StepStop {
   void aim(std::int32_t at);
   void turn(std::uint32_t now_ms);
   void finish(End end, std::uint32_t now_ms);
+  void count_heat(std::uint32_t now_ms);
+  std::uint64_t duration(int index, std::int32_t target, std::int32_t past) const;
 
   // Shared with the interrupts, and written under lock() outside that of the timer. First, because short offsets save that
   // interrupt 1 us.
@@ -140,6 +148,7 @@ class Stepper final : public StepStop {
   MotorDrivers& drivers_;
   const Settings& settings_;
   PositionStore& store_;
+  MoveHeat heat_;
 
   void advance(std::uint32_t now_ms, bool lost);
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.

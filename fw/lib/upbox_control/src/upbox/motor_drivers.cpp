@@ -294,6 +294,16 @@ bool MotorDrivers::ready(int channel) const {
   return allowed_ && c.live && energized(i) && (c.tuned || !stealth(i)) && !outdated(i) && c.place != Place::kNever;
 }
 
+bool MotorDrivers::rests_at_run(int channel) const {
+  const int i = channel - 1;
+  const Channel& c = channels_[i];
+  if (!current(channel) || !energized(i)) return false;
+#ifdef UPBOX_COIL
+  if (c.coils == Coils::kRun) return true;
+#endif
+  return c.coils == Coils::kRest && stealth(i) && !c.tuned;
+}
+
 // ---- the bus
 
 void MotorDrivers::go(std::uint32_t now_ms, Step step) {

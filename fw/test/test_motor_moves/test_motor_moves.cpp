@@ -293,27 +293,88 @@ void test_the_longest_single_move() {
     int run_ma, speed, accel, most;  // the most steps in 217.8 A2s
   };
   // steps / speed + speed / accel seconds, up to 217.8 / A^2
+  Rig r;
+  r.fitted();
+  r.run(2300000);  // so that nothing of the start is left to wait for
+  int max = 9999990;
   for (const Case& c : {Case{1100, 1000, 2000, 179500}, Case{1100, 1000, 100000, 179990}, Case{1100, 1, 1, 179},
                         Case{550, 1000, 2000, 719500}, Case{330, 1000, 2000, 1999500}, Case{1100, 20000, 20000, 3580000}}) {
-    Rig r;
-    r.fitted();
     const auto set = [&r](const char* name, int value) {
       ASK(r, std::string(":52,mot.1.") + name + "," + std::to_string(value) + "#", "OK#");
     };
     set("run_ma", c.run_ma);
     set("speed", c.speed);
     set("accel", c.accel);
-    set("max", 10000000);
+    set("max", ++max);  // a new one ends the trust
     const std::string most = std::to_string(c.most), more = std::to_string(c.most + c.speed / 100 + 1);  // 10 ms
     ASK(r, ":72,1," + more + "#:72,1,-" + more + "#", "ERR,23#ERR,23#");  // without trust too
     ASK(r, ":74,1,0#:71,1," + more + "#:72,1," + more + "#:70,1#", "OK#ERR,23#ERR,23#M,1,0,,0#");
     ASK(r, ":71,1," + most + "#:30#:72,1," + most + "#:30#", "OK#OK#OK#OK#");
   }
-  Rig r;  // the longest that can be asked for: no overflow
-  r.fitted();
+  // the longest that can be asked for: no overflow
   ASK(r, ":52,mot.1.max,10000000#:52,mot.1.speed,1#:52,mot.1.accel,1#:74,1,0#:71,1,10000000#", "OK#OK#OK#OK#ERR,23#");
   ASK(r, ":52,mot.1.hold_ma,0#:52,mot.1.run_ma,50#:71,1,87119#:30#:71,1,87121#:71,1,10000000#",
       "OK#OK#OK#OK#ERR,23#ERR,23#");
+}
+
+// ---- the heat of several moves (ST-14, #351)
+
+void test_a_long_move_and_the_same_again() {
+  Rig r;
+  r.placed();
+  ASK(r, ":52,mot.1.max,1000000#:74,1,0#:52,mot.1.run_ma,1100#:52,mot.2.run_ma,1100#", "OK#OK#OK#OK#");
+  const char* there = ":71,1,179500#";  // 180 s
+  ASK(r, there, "ERR,23#");             // after a start the box counts as warm
+  const std::uint32_t since = r.now;
+  r.run(2200000);
+  ASK(r, there, "ERR,23#");
+  r.run(since + 2240000 - r.now);
+  ASK(r, there, "OK#");
+  r.finish(200000);
+  ASK(r, ":71,1,0#:72,1,-10000#:71,2,15000#:71,2,0#", "ERR,23#ERR,23#ERR,7#ERR,23#");  // the other motor too
+  ASK(r, ":52,mot.2.run_ma,539#:71,2,0#", "OK#OK#");  // but not at 539 mA
+  r.finish();
+  const std::uint32_t ended = r.now;
+  r.run(2150000);
+  ASK(r, ":71,1,0#", "ERR,23#");
+  r.run(90000);  // nobody asked for anything in between
+  ASK(r, ":71,1,0#", "OK#");
+  std::printf("3 min at 1.1 A again after less than %.1f min\n", (r.now - ended) / 60000.0);
+}
+
+void test_short_moves_are_not_held_up() {
+  for (const int ma : {300, 400, 539, 1100}) {
+    Rig r;
+    r.placed();
+    ASK(r, ":52,mot.1.run_ma," + std::to_string(ma) + "#:52,mot.1.accel,100000#", "OK#OK#");
+    if (ma > 539) r.run(1000000);  // a rest, 17 minutes
+    for (int i = 0; i < 10; ++i) {
+      ASK(r, i % 2 == 0 ? ":71,1,9990#" : ":71,1,0#", "OK#");
+      r.finish();
+    }
+  }
+}
+
+// Each start of the box, by command, by the watchdog or at power-on, begins with a new Control.
+void test_a_restart_is_no_way_around() {
+  FakeEeprom e;
+  {
+    Rig r(e);
+    r.placed();
+    ASK(r, ":52,mot.1.run_ma,1100#:23#", "OK#OK#");
+    r.run(2300000);
+    ASK(r, ":71,1,9999#", "OK#");
+    r.finish();
+    r.run(400);
+    ASK(r, ":71,1,0#", "OK#");
+    r.finish();
+    r.run(400);
+  }
+  Rig r(e);
+  r.run(1900);
+  ASK(r, ":71,1,9999#", "ERR,23#");
+  r.run(40000);
+  ASK(r, ":71,1,9999#", "OK#");
 }
 
 // ---- what ends the trust
@@ -644,6 +705,9 @@ int main() {
   RUN_TEST(test_when_a_channel_is_not_available);
   RUN_TEST(test_the_coils_of_each_motor);
   RUN_TEST(test_the_longest_single_move);
+  RUN_TEST(test_a_long_move_and_the_same_again);
+  RUN_TEST(test_short_moves_are_not_held_up);
+  RUN_TEST(test_a_restart_is_no_way_around);
   RUN_TEST(test_which_settings_end_the_trust);
   RUN_TEST(test_a_conflict_changes_nothing);
   RUN_TEST(test_the_role);

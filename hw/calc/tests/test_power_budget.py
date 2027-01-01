@@ -1,5 +1,7 @@
 import math
 import pathlib
+import random
+import re
 import sys
 
 import pytest
@@ -103,6 +105,39 @@ def test_a_restart_is_no_way_around_the_rule():
 def test_a_smaller_box_would_need_another_rule():
     """The checks rest on the assumed heat capacity: they fail at the low end of its estimate."""
     assert pb.repeated_moves("3 min moves", c_box=150)[0] > pb.TA_ACCEPT
+
+
+def low_and_high_moves(seed):
+    """A move at 539 mA or less of one motor and at the cap of the other, in turn, each as soon and as long as it may be."""
+    r = random.Random(seed).random
+    while True:
+        yield 1, pb.st.I_RUN_MAX, None, r() * pb.T_TAIL_COUNTED
+        yield 2, 0.3 + 0.239 * r(), 0.001 + 60 * r(), r() * pb.T_TAIL_COUNTED
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_low_currents_that_never_wait_keep_the_limit(seed):
+    """MartinLaza, 2027-01-01, #351: such a move is refused only by the limit for a single move, but adds to the sum."""
+    assert pb.simulate_moves(low_and_high_moves(seed), 12, pb.HEAT_START)[0] <= pb.TA_ACCEPT
+
+
+def test_if_every_start_took_3_seconds():
+    """Then the sum passes its limit, as MartinLaza was told: 50.515 °C."""
+    air = max(pb.simulate_moves(load(seed), 12, pb.HEAT_START, before=3.0)[0]
+              for load in (low_and_high_moves, pb.random_moves) for seed in range(4))
+    assert pb.TA_ACCEPT < air < pb.TA_ACCEPT + 0.016
+
+
+def test_the_firmware_has_the_same_numbers():
+    header = (REQ.parents[1] / "fw/lib/upbox_control/src/upbox/move_heat.h").read_text(encoding="utf-8")
+
+    def number(name):
+        return int(re.search(rf"\b{name} = (\d+)[;,]", header)[1])
+    assert number("kTailMs") == pb.T_TAIL_COUNTED * 1000
+    assert number("kMarginMs") == pb.T_MARGIN * 1000
+    assert number("kTauS") == pb.TAU_HEAT
+    assert number("kMost") == pb.HEAT_MAX * 1e6 == pb.HEAT_START * 1e6
+    assert f"* 1100 * {pb.T_MOVE * 1000:.0f};" in header and pb.st.I_RUN_MAX == 1.1
 
 
 @pytest.mark.parametrize("i_run", [0.3, 0.4, 0.539])

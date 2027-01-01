@@ -469,10 +469,6 @@ void Session::move_motor(const char* params) {
     stepper->halt(n);
     return answer(Error::kNone);
   }
-  // The heat allowance is not there yet (#351).
-  const std::uint32_t distance = static_cast<std::uint32_t>(steps < 0 ? -steps : steps);
-  const Key speed = n == 1 ? Key::mot_1_speed : Key::mot_2_speed, accel = n == 1 ? Key::mot_1_accel : Key::mot_2_accel;
-  if (StepRamp::seconds(distance, settings_.value(speed), settings_.value(accel)) > 180) return answer(Error::kThermalLimit);
   answer(stepper->start(n, m.position + steps));
 }
 #endif
