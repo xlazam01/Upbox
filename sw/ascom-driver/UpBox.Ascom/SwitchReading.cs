@@ -99,9 +99,11 @@ internal sealed class SwitchReading(Func<BoxSnapshot, string> name, string descr
 
     private static decimal? Count(BoxFaults? faults)
     {
-        if (faults == null) return null;
+        if (faults is not { } reported) return null;
+        // Current from a motor comes as the supply's fault and this bit at the same moment: one event (#560).
+        if (reported.HasFlag(BoxFaults.MotorSupplyBase)) reported &= ~BoxFaults.MotorFedBack;
         int count = 0;
-        for (uint bits = (uint)faults; bits != 0; bits &= bits - 1) count++;
+        for (uint bits = (uint)reported; bits != 0; bits &= bits - 1) count++;
         return count;
     }
 

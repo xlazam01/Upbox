@@ -327,6 +327,11 @@ public sealed class SwitchTests : IDisposable
     [InlineData("2", 1)]
     [InlineData("1012", 3)]
     [InlineData("80000001", 2)] // one of newer firmware
+    [InlineData("100", 1)] // motor supply
+    [InlineData("40100", 1)] // motor supply, with current from a motor: one event (#560)
+    [InlineData("40101", 2)]
+    [InlineData("40000", 1)] // bit 18 comes only with bit 8
+    [InlineData("40200", 2)] // bit 18 belongs to the Base Unit's supply
     public void Latched_faults_are_counted(string faults, double count)
     {
         fake.Answers[":33#"] = "S,1,0,1," + faults;
