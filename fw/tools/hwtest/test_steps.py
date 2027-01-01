@@ -2,7 +2,9 @@
 """Issue #347, moves. Only with `--move <channel>` and the image g0b1_coil: the normal one has no `:78`.
 
 A connected motor turns, at 300 mA. Read the currents back before you connect one (fw/tools/README.md).
-A run does not clear a motor fault that is latched before a test; it clears one that a test ends with.
+Of the motor faults, a run clears only a motor feeding current back (bits 8 and 18) that a test of it ends with. Every
+other one stays latched, so that no test switches the supply on into a short, and the later move tests fail at once.
+The restart at the end of a run clears it, as every restart does (PROTOCOL).
 """
 import random
 import time
@@ -13,6 +15,7 @@ SPEED, ACCEL = "speed", "accel"
 CURRENTS = {"hold_ma": 240, "run_ma": 300}  # in this order: the box refuses a hold current above the run current
 MICROSTEPS = {1: 256, 2: 128, 4: 64, 8: 32, 16: 16, 32: 8, 64: 4, 128: 2, 256: 1}  # MSCNT for each step
 MOTOR_FAULTS = 1 << 8 | 1 << 14 | 1 << 15 | 1 << 18  # of `:33#`: those that `:76,1#` clears
+FEEDBACK = 1 << 8 | 1 << 18  # and no other motor fault: the one that this module clears (#548)
 
 
 def motor_faults(box):
@@ -20,7 +23,10 @@ def motor_faults(box):
 
 
 def in_words(faults):
-    return f"motor faults {faults:x}: bits {', '.join(str(bit) for bit in range(32) if faults >> bit & 1)}"
+    words = f"motor faults {faults:x}: bits {', '.join(str(bit) for bit in range(32) if faults >> bit & 1)}"
+    if faults != FEEDBACK:
+        words += ". They stay latched: check the wiring, then clear them with `:76,1#`"
+    return words
 
 
 class Motor:
@@ -72,8 +78,7 @@ def motor(box, pytestconfig):
         pytest.skip("needs the image g0b1_coil")
     m = Motor(box, channel)
     if faults := motor_faults(box):
-        pytest.fail(f"before the test there are already {in_words(faults)}. Find the cause, then clear them with "
-                    "`:76,1#`", pytrace=False)
+        pytest.fail(f"before the test there are already {in_words(faults)}", pytrace=False)
     names = ("fitted", SPEED, ACCEL, "mode", "run_ma", "hold_ma")  # back in this order: the old run current may be lower
     before = {name: m.get(name) for name in names}
     try:
@@ -89,15 +94,16 @@ def motor(box, pytestconfig):
         if m.read()[0] != 1:
             m.halt()
         m.stand()
-        if faults := motor_faults(box):
+        faults = motor_faults(box)
+        if faults == FEEDBACK:
             box.do(":76,1#")
         m.set("hold_ma", 0)
         for name in names:
             m.set(name, before[name])
-        if faults:
+        if faults == FEEDBACK:
             time.sleep(2)  # PROTOCOL: a position set about 1.7 s after `:76,1#` stays trusted
-            if not m.reported:
-                pytest.fail(f"the test left {in_words(faults)}", pytrace=False)
+        if faults and not m.reported:
+            pytest.fail(f"the test left {in_words(faults)}", pytrace=False)
 
 
 def test_100_moves_and_halts(motor):  # FW-30

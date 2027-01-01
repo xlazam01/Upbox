@@ -134,13 +134,41 @@ def test_a_fast_move_that_ends_early_names_the_bits():
     assert box.faults == 0 and box.settings["mode"] == "0"
 
 
-def test_a_fault_that_no_move_saw_is_cleared_and_fails_the_test():
+def test_feedback_that_no_move_saw_is_cleared_and_fails_the_test():
     box = Box()
     motor, teardown = fixture(box)
-    box.faults = 1 << 14
-    with pytest.raises(pytest.fail.Exception, match="faults 4000: bits 14"):
+    box.faults = FEEDBACK
+    with pytest.raises(pytest.fail.Exception, match="faults 40100: bits 8, 18"):
         teardown()
     assert box.faults == 0 and box.settings == Box().settings
+
+
+# A short or a driver fault: `:76,1#` would switch the supply on into it again.
+OTHERS = [1 << 8, 1 << 14, 1 << 15, FEEDBACK | 1 << 14, FEEDBACK | 1 << 15]
+
+
+@pytest.mark.parametrize("faults", OTHERS)
+def test_another_motor_fault_stays_latched_and_no_later_test_powers_into_it(faults):
+    box = Box(faults_in_any_move=faults)
+    motor, teardown = fixture(box)
+    motor.move(1000)
+    with pytest.raises(pytest.fail.Exception, match=f"faults {faults:x}: .*check the wiring.*`:76,1#`"):
+        motor.finish()
+    teardown()
+    assert box.faults == faults and box.settings == Box().settings and ":76,1#" not in box.sent
+    box.sent.clear()
+    with pytest.raises(pytest.fail.Exception, match="check the wiring.*`:76,1#`"):
+        fixture(box)
+    assert not any(c.startswith((":52", ":76")) for c in box.sent)
+
+
+def test_another_motor_fault_that_no_move_saw_stays_latched():
+    box = Box()
+    motor, teardown = fixture(box)
+    box.faults = 1 << 8
+    with pytest.raises(pytest.fail.Exception, match="faults 100: bits 8.*check the wiring"):
+        teardown()
+    assert box.faults == 1 << 8 and box.settings == Box().settings and ":76,1#" not in box.sent
 
 
 def test_a_fault_from_before_the_test_stays_and_fails_it():
