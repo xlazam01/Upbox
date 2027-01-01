@@ -371,13 +371,15 @@ void test_the_expander_does_not_answer() {
 }
 
 // Every length, at every place between two measurements. The eFuse signals a reverse current while 12 V falls.
-void test_a_loss_of_12_v_is_no_fault() {
+// `keep`: so long a driver keeps its registers without current. It holds again after a loss of `most` ms, not after more.
+void losses_are_no_fault(int keep, std::uint32_t most) {
   int kept = 0, reset = 0;
   std::uint32_t longest = 0;
-  for (const std::uint32_t length : {1U, 3U, 5U, 6U, 20U, 50U, 90U, 99U, 100U, 130U, 200U, 260U, 300U, 1000U, 2000U}) {
+  for (const std::uint32_t length : {1U, 3U, 5U, 6U, 20U, 50U, 90U, 100U, 110U, 200U, 300U, 600U, 700U, 710U, 1000U, 2000U}) {
     for (std::uint32_t at = 0; at < 100; ++at) {  // each phase to the measurement of 12 V
       for (const int reads : {0, 1, 2, 5}) {
         Rig r(true, true);
+        for (sim::Tmc2209& d : r.motors.driver) d.retain_ms = keep;
         r.hold(1);
         r.hold(2);
         r.run(at);
@@ -400,14 +402,18 @@ void test_a_loss_of_12_v_is_no_fault() {
         const bool was_reset = r.drivers.read(1).was_reset;
         TEST_ASSERT_EQUAL(!was_reset, r.motors.coil_ma(1) > 200);
         ++(was_reset ? reset : kept);
-        TEST_ASSERT_TRUE(was_reset || length <= 5 || (with_current < 5 && length < 240));
+        TEST_ASSERT_TRUE(was_reset || length <= 5 || (with_current < 5 && length <= most));
         TEST_ASSERT_TRUE(!was_reset || length >= 5);
         if (!was_reset) longest = std::max(longest, length);
       }
     }
   }
-  std::printf("kept %d, reset %d; kept for %u ms at most\n", kept, reset, static_cast<unsigned>(longest));
-  TEST_ASSERT_TRUE(kept > 0 && reset > 0);
+  std::printf("registers for %d ms: kept %d, reset %d; kept for %u ms at most\n", keep, kept, reset, static_cast<unsigned>(longest));
+  TEST_ASSERT_TRUE(reset > 0 && longest == most);
+}
+void test_a_loss_of_12_v_is_no_fault() {
+  losses_are_no_fault(240, 100);
+  losses_are_no_fault(1000, 700);
 }
 
 // A weak supply goes away each time the box tries.

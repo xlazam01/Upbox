@@ -220,7 +220,7 @@ void test_no_pause_after_a_loss_of_12_v() {
     if (r->motors.shortest_off < kPause) ++early, last = at;
   }
   std::printf("a signal of the eFuse and a loss up to %d ms later: %d times no pause, never current\n", last, early);
-  TEST_ASSERT_TRUE(early > 0 && last <= 260);
+  TEST_ASSERT_TRUE(early > 0 && last < 200);
 }
 
 // ---- what the pause is for
@@ -383,7 +383,7 @@ void test_dips_just_before_a_move() {
     }
     std::printf("settings kept for %d ms: %d dips up to %d ms cost steps with them, %d steps at most\n", keep, kept, longest, most);
     TEST_ASSERT_TRUE(kept > 0 && most <= 16);
-    if (keep == 240) TEST_ASSERT_TRUE(longest < 250);
+    TEST_ASSERT_TRUE(longest < 260);
   }
 }
 
