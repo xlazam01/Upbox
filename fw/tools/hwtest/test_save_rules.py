@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The rules of conftest.py that keep a real box from saving. No box: pyserial's loop:// sends back what it gets."""
+"""The rules of conftest.py that keep a real box from saving. Mostly without a box: pyserial's loop:// sends back what it
+gets. One test asks the box or the simulator what the guard takes for granted."""
+import time
 import types
 
 import pytest
@@ -98,6 +100,42 @@ def test_a_refused_end_is_refused_again():
                 b.serial.write(b"#")
         assert sent(b) == b":23"
         assert b.ask(":25#") == ":25"  # a new command starts afresh
+
+
+def test_other_bytes_after_a_refusal_are_judged_with_what_the_box_has():
+    with box(save=False) as b:
+        b.serial.write(b":23")
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.serial.write(b"#")
+        b.serial.write(b"x#")  # `:23x#`, which is no save
+        assert sent(b) == b":23x#"
+
+
+def test_a_load_of_the_longest_length_is_refused():
+    with box(save=False) as b:
+        b.serial.write(b":55" + b"A" * 30)
+        b.serial.write(b"A" * 30)  # 62 characters: the most that the box takes
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.serial.write(b"#")
+        b.serial.write(b"A#")  # one more spoils the command
+        assert sent(b).endswith(b"AA#")
+
+
+def test_the_box_drops_an_unfinished_command_when_the_port_opens(connect):
+    """A new guard knows nothing of what the one before it held back. `:25#` stands for `:23#`: it stores nothing."""
+    with connect(identify=False) as b:
+        b.serial.write(b":2")
+        assert b.ask("5#") == "OK"  # without a reopen, the two halves are one command
+        assert b.ask(":25#:2") == "OK"  # the box has read the start of the next one
+    with connect(identify=False) as b:
+        b.serial.write(b"5#")
+        assert sent_within(b, 0.5) == b""
+        assert b.ask(":25#") == "OK"
+
+
+def sent_within(b, seconds):
+    time.sleep(seconds)
+    return sent(b)
 
 
 # Not saves: the firmware answers an error or ignores them.
