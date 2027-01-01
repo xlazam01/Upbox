@@ -1,0 +1,16 @@
+partdown 3
+part "UpBox (outline only)" {
+  material "6061-T6"
+  color "#aeb6be"
+  bought
+  designation ""
+  // rough: a solid outline of the 1455L1201 tube; connectors, fins and cables are left out, and its real weight is not known
+  mass 700 g
+  sketch tube_plan on xz { outline = rect(103 mm, 30.51 mm, center: [0, 15.255 mm], corner: 4 mm) }
+  tube = extrude(tube_plan, 120 mm, both: true)
+  sketch front_plan on xz(54 mm) { outline = rect(106.13 mm, 33.63 mm, center: [0, 15.255 mm], corner: 4 mm) }
+  front_bumper = extrude(front_plan, 12 mm)
+  sketch back_plan on xz(-54 mm) { outline = rect(106.13 mm, 33.63 mm, center: [0, 15.255 mm], corner: 4 mm) }
+  back_bumper = extrude(back_plan, 12 mm, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

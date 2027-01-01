@@ -4,6 +4,9 @@ Holds the Base Unit (Hammond 1455L1201 with the printed bumpers of [`../front_pl
 that sits **upside down on top of the telescope**, its wide face towards the box. The box itself is not changed: no
 screws, no holes, and Hammond's aluminium bottom plate stays.
 
+**A one-piece clip without screws is in [`snap_clip/`](snap_clip/), printed and working.** This page is the older version
+with screws.
+
 **Not printed or tested yet.** Print one clip first (see [To verify](#to-verify)).
 
 ![Mount](mount.png)

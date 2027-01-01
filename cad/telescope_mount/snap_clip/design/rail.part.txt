@@ -1,0 +1,16 @@
+partdown 3
+part "Vixen rail (yours)" {
+  material "6061-T6"
+  color "#5b7fa6"
+  bought
+  designation ""
+  param rail_w = 43.4 mm in 42..45 mm "Wide face"
+  param rail_n = 36.2 mm in 34..40 mm "Narrow face"
+  param rail_t = 15 mm in 12..18 mm "Thickness"
+  // The bar lies upside down on the telescope, wide face up
+  sketch end_view on xz {
+    outline = polygon([[-rail_n / 2, 0], [rail_n / 2, 0], [rail_w / 2, rail_t], [-rail_w / 2, rail_t]])
+  }
+  bar = extrude(end_view, 130 mm, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

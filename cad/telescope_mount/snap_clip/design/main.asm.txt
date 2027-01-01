@@ -1,0 +1,15 @@
+partdown 3
+assembly "UpBox on the Vixen rail" {
+  use rail = part("rail.part")
+  use front_clip = part("clip.part")
+  use back_clip = part("clip.part")
+  use upbox = part("upbox.part")
+  // why: one clip against each bumper, so the box can't slide out of them
+  // Each clip goes on by swinging about a point just outside its fixed jaw, which keeps the jaw clear of the rail
+  frame front_spot = place(origin: [-22 mm, -38.5 mm, 1 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame back_spot = place(origin: [-22 mm, 38.5 mm, 1 mm], z: [0, -1, 0], x: [1, 0, 0])
+  frame box_spot = place(origin: [0, 0, 26 mm], z: [0, 0, 1])
+  joint front_swing = revolute(front_spot, front_clip.rail_seat, same_way: true, limit: 0..40 deg, at: 0 deg, offset_b: place(origin: [-22 mm, 0, 1 mm], z: [0, -1, 0], x: [1, 0, 0]))
+  joint back_swing = revolute(back_spot, back_clip.rail_seat, same_way: true, limit: 0..40 deg, at: 0 deg, offset_b: place(origin: [-22 mm, 0, 1 mm], z: [0, -1, 0], x: [1, 0, 0]))
+  joint box_slide = prismatic(box_spot, upbox.seat, same_way: true, limit: 0..90 mm, at: 0 mm)
+}

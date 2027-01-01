@@ -1,0 +1,93 @@
+partdown 3
+part "UpBox rail clip" {
+  material "PETG"
+  color "#e07a3f"
+  made by print(walls: 4, infill: 40)
+
+  // why: the user measured this rail on 2026-12-25; its wide face looks up at the box
+  param rail_w = 43.4 mm in 43..44 mm "Rail, wide face"
+  param rail_n = 36.2 mm in 35..38 mm "Rail, narrow face"
+  param length = 30 mm in 20..50 mm "Clip length along the rail"
+  param arm_t = 2.6 mm in 2.4..3.4 mm "Box arm thickness at its root"
+  param arm_press = 1.2 mm in 0..2 mm "Box arm preload: more is tighter"
+  param latch_t = 2.2 mm in 1.8..2.8 mm "Rail latch thickness at its root"
+  param fit = 0.1 mm in -0.2..0.4 mm "Rail latch fit: more is tighter"
+  param press = 2.6 mm in 0..3.5 mm "Rail latch preload"
+  param stop_gap = 0.3 mm in 0.2..1.5 mm "Gap between post and stop, as printed"
+
+  let rail_t = 15 mm
+  let half = rail_w / 2
+  let lean = (rail_w - rail_n) / 2 / rail_t
+  let seat = 26 mm
+  let floor_t = 6.5 mm
+  let post_w = 10.5 mm
+  let nose_t = latch_t + 0.7 mm
+  // The arms are drawn leaning in by their preload. Each tooth has a wedge that pulls the box down and in, then a flat end that catches it
+  let side = 51.6 mm
+  let arm_out = 56.15 mm
+  let hook_x = 46.9 mm
+
+  // The latch is drawn turned down by its preload, about the point that it swings around
+  let dip = press / 19.3 mm * 1 rad
+  let latch_top = [40.2 mm + (27 mm - 40.2 mm) * cos(dip) - (7.6 mm - 4.2 mm) * sin(dip), 4.2 mm + (27 mm - 40.2 mm) * sin(dip) + (7.6 mm - 4.2 mm) * cos(dip)]
+  let nose_back = [40.2 mm + (26.4 mm - 40.2 mm) * cos(dip) - (12.6 mm - 4.2 mm) * sin(dip), 4.2 mm + (26.4 mm - 40.2 mm) * sin(dip) + (12.6 mm - 4.2 mm) * cos(dip)]
+  let nose_top = [40.2 mm + (22.25 mm - 40.2 mm) * cos(dip) - (14.7 mm - 4.2 mm) * sin(dip), 4.2 mm + (22.25 mm - 40.2 mm) * sin(dip) + (14.7 mm - 4.2 mm) * cos(dip)]
+  let nose_tip = [40.2 mm + (21.05 mm - fit - 40.2 mm) * cos(dip) - (12 mm - 4.2 mm) * sin(dip), 4.2 mm + (21.05 mm - fit - 40.2 mm) * sin(dip) + (12 mm - 4.2 mm) * cos(dip)]
+  let nose_ramp = [40.2 mm + (25.2 mm - 40.2 mm) * cos(dip) - (6.6 mm - 4.2 mm) * sin(dip), 4.2 mm + (25.2 mm - 40.2 mm) * sin(dip) + (6.6 mm - 4.2 mm) * cos(dip)]
+  let latch_low = [40.2 mm + (26.8 mm - 40.2 mm) * cos(dip) - (7.6 mm - nose_t - 4.2 mm) * sin(dip), 4.2 mm + (26.8 mm - 40.2 mm) * sin(dip) + (7.6 mm - nose_t - 4.2 mm) * cos(dip)]
+  let post_low = [40.2 mm + (23.6 mm - 40.2 mm) * cos(dip) - (12.8 mm - 4.2 mm) * sin(dip), 4.2 mm + (23.6 mm - 40.2 mm) * sin(dip) + (12.8 mm - 4.2 mm) * cos(dip)]
+  let post_left = [40.2 mm + (24 mm - 40.2 mm) * cos(dip) - (25.29 mm - 4.2 mm) * sin(dip), 4.2 mm + (24 mm - 40.2 mm) * sin(dip) + (25.29 mm - 4.2 mm) * cos(dip)]
+  let post_right = [40.2 mm + (27 mm - 40.2 mm) * cos(dip) - (25.42 mm - 4.2 mm) * sin(dip), 4.2 mm + (27 mm - 40.2 mm) * sin(dip) + (25.42 mm - 4.2 mm) * cos(dip)]
+  let post_foot = [40.2 mm + (28.7 mm - 40.2 mm) * cos(dip) - (6.6 mm - 4.2 mm) * sin(dip), 4.2 mm + (28.7 mm - 40.2 mm) * sin(dip) + (6.6 mm - 4.2 mm) * cos(dip)]
+  let post_root = [40.2 mm + (24 mm - 40.2 mm) * cos(dip) - (10 mm - 4.2 mm) * sin(dip), 4.2 mm + (24 mm - 40.2 mm) * sin(dip) + (10 mm - 4.2 mm) * cos(dip)]
+  let post_in = [40.2 mm + (26 mm - 40.2 mm) * cos(dip) - (6.2 mm - 4.2 mm) * sin(dip), 4.2 mm + (26 mm - 40.2 mm) * sin(dip) + (6.2 mm - 4.2 mm) * cos(dip)]
+  let foot_corner = [40.2 mm + (28.64 mm - 40.2 mm) * cos(dip) - (7.28 mm - 4.2 mm) * sin(dip), 4.2 mm + (28.64 mm - 40.2 mm) * sin(dip) + (7.28 mm - 4.2 mm) * cos(dip)]
+  let notch_corner = [40.2 mm + (23.64 mm - 40.2 mm) * cos(dip) - (14.01 mm - 4.2 mm) * sin(dip), 4.2 mm + (23.64 mm - 40.2 mm) * sin(dip) + (14.01 mm - 4.2 mm) * cos(dip)]
+
+  // why: one outline for the whole clip, so it prints on its end and every spring bends along the print lines
+  sketch profile on xz {
+    outline = polygon([[arm_out, 2 mm], [arm_out, seat - 3 mm], [side + arm_t, seat + 3 mm], [side - arm_press + arm_t - 1 mm, seat + 31 mm], [54.2 mm, seat + 41 mm], [52.3 mm, seat + 41 mm], [hook_x - arm_press, seat + 32.6 mm], [hook_x - arm_press, seat + 30.42 mm], [48.4 mm - arm_press, seat + 30.34 mm], [side - arm_press, seat + 29.01 mm], [side, seat], [-(side), seat], [-(side - arm_press), seat + 29.01 mm], [-(48.4 mm - arm_press), seat + 30.34 mm], [-(hook_x - arm_press), seat + 30.42 mm], [-(hook_x - arm_press), seat + 32.6 mm], [-(52.3 mm), seat + 41 mm], [-(54.2 mm), seat + 41 mm], [-(side - arm_press + arm_t - 1 mm), seat + 31 mm], [-(side + arm_t), seat + 3 mm], [-(side + arm_t), seat - floor_t], [-34 mm, seat - floor_t], [-34 mm, 2 mm], [-half + 13 mm * lean, 2 mm], [-half + 1 mm * lean, rail_t - 1 mm], [-half - 1 mm, rail_t - 1 mm], [-half - 1 mm, rail_t], [19.3 mm, rail_t], [19.3 mm, seat - floor_t], [34 mm, seat - floor_t], [49.6 mm, seat - floor_t - 4.5 mm], [49.6 mm, 2 mm + latch_t], latch_top, nose_back, nose_top, nose_tip, nose_ramp, latch_low, [49.6 mm, 2 mm]], corner: [1.5 mm, 3 mm, 6 mm, 4 mm, 0.9 mm, 0.9 mm, 0.6 mm, 0.4 mm, 1 mm, 0.8 mm, 3.5 mm, 3.5 mm, 0.8 mm, 1 mm, 0.4 mm, 0.6 mm, 0.9 mm, 0.9 mm, 4 mm, 6 mm, 3 mm, 3 mm, 3 mm, 0.8 mm, 0 mm, 0 mm, 0 mm, 1 mm, 1.5 mm, 4 mm, 4 mm, 2.5 mm, 1.2 mm, 0.5 mm, 0.5 mm, 0.45 mm, 1 mm, 2 mm, 0 mm])
+  }
+  clip = extrude(profile, length, both: true)
+
+  // Opening in the floor for the post; one end stays closed to tie the clip together, and is arched to print without a flat bridge
+  sketch window_plan on xy(seat) {
+    outline = rect(11.6 mm, 40 mm, center: [25.6 mm, -length / 2 + post_w + 4.5 mm - 20 mm], corner: 5.3 mm)
+  }
+  window = cut(window_plan, depth: floor_t + 0.5 mm)
+
+  // why: lifting this side of the clip can drag the latch down, which swings the post towards the rail side. This stop limits that swing.
+  // Its face follows the post, and the gap keeps the two apart in the print
+  // Its underside runs down into the floor as a ramp, so there is no thin step
+  let stop_low = post_left[0] + (post_low[0] - post_left[0]) * ((seat - floor_t) - post_left[1]) / (post_low[1] - post_left[1]) - stop_gap
+  let stop_high = post_left[0] + (post_low[0] - post_left[0]) * (seat - post_left[1]) / (post_low[1] - post_left[1]) - stop_gap
+  sketch stop_view on xz(length / 2) {
+    outline = polygon([[17 mm, 17.2 mm], [19.3 mm, 17.2 mm], [stop_low, seat - floor_t], [stop_high, seat], [17 mm, seat]], corner: [0 mm, 0 mm, 1 mm, 0 mm, 0 mm])
+  }
+  post_stop = extrude(stop_view, length, down: true)
+
+  // why: the mounted box sits above this post, so the latch can't swing open even on a slippery rail.
+  // It stops short of the box, because 0.2 mm of print error makes the latch rest up to 0.9 mm higher
+  sketch post_view on xz(length / 2) {
+    outline = polygon([post_root, post_low, post_left, post_right, post_foot, post_in], corner: [0 mm, 0 mm, 0.6 mm, 0.6 mm, 0 mm, 0 mm])
+  }
+  post = extrude(post_view, post_w, down: true)
+
+  // why: sharp inside corners at the foot of the post would start a crack
+  post_foot_round = fillet(edges(near: [foot_corner[0], -length / 2 + post_w / 2, foot_corner[1]]), 1.2 mm)
+  post_notch_round = fillet(edges(near: [notch_corner[0], -length / 2 + post_w / 2, notch_corner[1]]), 0.5 mm)
+
+  // Soft edges around the stop, the opening and the post
+  opening_rim = chamfer(edges(window.walls, clip, horizontal) + edges(near: [stop_high, -length / 2 + 6 mm, seat]), 0.5 mm)
+  post_end_edges = chamfer(edges(post.end, post.sides, convex), 0.5 mm)
+  post_end_foot = fillet(edges(post.end, clip, concave), 0.8 mm)
+  ramp_foot = fillet(edges(near: [19.3 mm, 0, 17.2 mm]), 2 mm)
+  ramp_end = fillet(edges(near: [stop_low, 8 mm, seat - floor_t]), 2 mm)
+
+  // why: the first layers spread on the bed, which would tighten the latch and the box arms; the other end matches it
+  bed_edges = chamfer(edges(clip.front), 0.4 mm)
+  top_edges = chamfer(edges(clip.back), 0.4 mm)
+
+  frame print_bed = place(clip.front, at: [0, 0])
+  frame rail_seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
