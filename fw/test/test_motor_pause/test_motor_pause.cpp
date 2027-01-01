@@ -193,8 +193,8 @@ void test_the_pause_after_a_start() {
   TEST_ASSERT_TRUE(r.motors.shortest_off >= kPause && r.motors.shortest_off <= kPause + 100);
 }
 
-// A loss of 12 V alone needs no pause (MartinLaza, D1 of #550). The box knows only 0.15 s after the signal of the eFuse
-// whether 12 V was there: if it goes away before that, the box takes the signal for a part of the loss.
+// A loss of 12 V alone needs no pause (MartinLaza, D1 of #550). The box knows only 0.15 to 0.25 s after the second read of
+// the eFuse whether 12 V was there: if it goes away before that, the box takes the signal for a part of the loss.
 void test_no_pause_after_a_loss_of_12_v() {
   for (const int ms : {200, 500}) {
     FakeEeprom e;
@@ -219,8 +219,39 @@ void test_no_pause_after_a_loss_of_12_v() {
     run_without_current(*r, 1, 2500, "12 V back");
     if (r->motors.shortest_off < kPause) ++early, last = at;
   }
-  std::printf("a signal of the eFuse and a loss up to %d ms later: %d times no pause, never current\n", last, early);
-  TEST_ASSERT_TRUE(early > 0 && last < 200);
+  std::printf("a loss up to %d ms after the eFuse switched the coils off: %d times no pause, never current\n", last, early);
+  TEST_ASSERT_TRUE(early > 0 && last < 250);
+}
+
+// The same from when the eFuse begins to signal. The box reads it every 50 ms and measures 12 V every 100 ms, and how the two
+// lie to each other is a matter of chance: `shift`. A sweep of every shift, phase and ms found 308 ms at most.
+void test_the_latest_loss_that_hides_a_signal() {
+  const auto paused = [](int shift, int phase, int later) {
+    FakeEeprom e;
+    auto r = holding(e);
+    const int busy = r->motors.busy, reads = r->motors.reads;
+    r->motors.busy = 51 + shift;  // one slow read moves all later ones
+    while (r->motors.reads == reads) r->step();
+    r->motors.busy = busy;
+    r->run(static_cast<std::uint32_t>(150 + phase));
+    r->motors.shorted = true;
+    r->run(static_cast<std::uint32_t>(later));
+    r->power(false);
+    r->run(100);
+    r->motors.shorted = false;
+    r->power(true);
+    r->run(2000);
+    return r->motors.shortest_off >= kPause;
+  };
+  int last = 0;
+  for (int later = 280; later < 330; ++later) {
+    if (!paused(23, 27, later)) last = later;  // the worst case
+  }
+  std::printf("a loss up to %d ms after the eFuse began to signal: no pause\n", last);
+  TEST_ASSERT_TRUE(last > 300 && last <= 310);  // PROTOCOL, "Motor supply"
+  for (int shift = 0; shift < 50; ++shift) {
+    for (int phase = shift % 7; phase < 100; phase += 7) TEST_ASSERT_TRUE(paused(shift, phase, 311));
+  }
 }
 
 // ---- what the pause is for
@@ -441,6 +472,7 @@ int main() {
   RUN_TEST(test_the_pause_with_a_second_event);
   RUN_TEST(test_the_pause_after_a_start);
   RUN_TEST(test_no_pause_after_a_loss_of_12_v);
+  RUN_TEST(test_the_latest_loss_that_hides_a_signal);
   RUN_TEST(test_a_silent_driver_forgets);
   RUN_TEST(test_the_first_step_after_the_pause);
   RUN_TEST(test_the_first_step_after_a_start);

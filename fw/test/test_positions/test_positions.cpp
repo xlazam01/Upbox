@@ -398,6 +398,50 @@ void test_a_cut_at_every_moment_of_a_move() {
   ASK(*next, ":70,1#:71,1,5000#", "M,1,5100,,0#OK#");
 }
 
+// A move that waits for the motor supply has the note already, so a cut before its first step costs the trust too, and one just
+// after a halt there, until the position is stored again. PROTOCOL, "Stored positions".
+void test_a_cut_before_the_first_step() {
+  for (const bool halted : {false, true}) {
+    int longest = 0, after = 0;
+    for (int phase = 0; phase < 200; phase += 7) {
+      FakeEeprom e;
+      Rig r(e);
+      prepare(r);
+      r.run(static_cast<std::uint32_t>(phase));
+      r.motors.shorted = true;  // fault 8
+      r.run(320);
+      r.motors.shorted = false;
+      ASK(r, ":76,1#", "OK#");
+      TEST_ASSERT_TRUE(found(e, 1).trusted);
+      ASK(r, ":71,1,5010#", "OK#");
+      const std::uint32_t edges = r.steps.edges[0];
+      int waited = 0;
+      for (r.run(5); r.steps.edges[0] == edges && !(halted && waited == 300); ++waited) {
+        TEST_ASSERT_TRUE(waited < 3000);
+        const Place p = found(e, 1);
+        TEST_ASSERT_TRUE(!p.trusted && p.position == 5000);
+        r.step();
+      }
+      longest = std::max(longest, waited);
+      if (!halted) continue;
+      ASK(r, ":73,1#", "OK#");
+      int ms = 0;
+      for (; !found(e, 1).trusted; ++ms) {
+        TEST_ASSERT_TRUE(ms < 300);
+        r.step();
+      }
+      after = std::max(after, ms);
+      TEST_ASSERT_TRUE(r.trusted() && r.position() == 5000 && r.steps.edges[0] == edges);
+    }
+    if (halted) {
+      std::printf("halted before the first step: a cut costs the trust for up to %d ms more\n", after);
+    } else {
+      std::printf("a cut costs the trust for up to %d ms before the first step\n", longest);
+      TEST_ASSERT_TRUE(longest > 1000);
+    }
+  }
+}
+
 void test_at_rest_it_is_trusted_after_a_cut() {
   for (const bool hold : {true, false}) {
     FakeEeprom e;
@@ -1569,6 +1613,7 @@ int main() {
   RUN_TEST(test_a_ring_that_cannot_be_read);
   RUN_TEST(test_only_with_the_axis_settings_it_was_set_with);
   RUN_TEST(test_a_cut_at_every_moment_of_a_move);
+  RUN_TEST(test_a_cut_before_the_first_step);
   RUN_TEST(test_at_rest_it_is_trusted_after_a_cut);
   RUN_TEST(test_a_cut_move_needs_a_sync);
   RUN_TEST(test_a_loss_of_12_v_with_usb);

@@ -1724,7 +1724,7 @@ void test_when_a_sync_holds_after_a_cut_move() {
   }
 }
 
-// The supply stays off for 0.3 s first.
+// The supply stays off for 1 s first.
 void test_error_2_waits_long_enough_after_fitted_and_fault_8() {
   std::uint32_t longest = 0;
   for (const bool fault : {false, true}) {
