@@ -229,8 +229,14 @@ void Session::run(int number, const char* params) {
 #ifdef UPBOX_COIL  // env g0b1_coil, for the bench (tools/README.md)
     case 78:
       return move_motor(params);
-    // `n,0` coils off, `n,1` hold current, `n,2` run current for 10 s
+    // `n,0` coils off, `n,1` hold current, `n,2` run current for 10 s. `n`: GSTAT at the first look after a switch-off
     case 79: {
+      if (params[0] >= '1' && params[0] <= '2' && params[1] == '\0') {
+        Reply r;
+        r.text("G,");
+        if (const int flags = motors_.first_gstat(params[0] - '0'); flags >= 0) r.number(flags);
+        return answer(r);
+      }
       if (params[0] < '1' || params[0] > '2' || params[1] != ',' || params[2] < '0' || params[2] > '2' || params[3] != '\0') {
         return answer(Error::kBadParameter);
       }

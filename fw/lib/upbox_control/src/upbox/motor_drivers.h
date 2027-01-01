@@ -134,6 +134,7 @@ class MotorDrivers {
   void stop(int channel);  // coils off
   void stop() { stop(1), stop(2); }
 #ifdef UPBOX_COIL
+  int first_gstat(int channel) const { return channels_[channel - 1].first_gstat; }  // since the box switched the supply off, or -1
   protocol::Error bench_pulses(int channel, int pulses);  // sets it back to somewhere else, 1/256 of a full step each
 #endif
 
@@ -177,6 +178,7 @@ class MotorDrivers {
                               // before the write: then the coils had current at a wrong place. Also after a loss of 12 V
 #ifdef UPBOX_COIL
     std::uint32_t run_ms = 0;
+    int first_gstat = -1;
 #endif
     std::uint32_t mishaps = 0;
     std::uint32_t look_ms = 0, looked_ms = 0;  // when this look began, and the last one that worked
@@ -213,9 +215,10 @@ class MotorDrivers {
   };
 
   static constexpr std::uint32_t kSettleMs = 200;  // from the supply to the first packet: VMOT rises in 116 ms at most
-  // So long off before it comes on again, unless 12 V went away: the drivers forget their registers in 80 to 160 ms
-  // (calculated), and one that does not answer then has no current.
-  static constexpr std::uint32_t kOffMs = 300;
+  // So long off before it comes on again, unless 12 V went away, so that a driver that does not answer forgets its registers
+  // and has no current then (FW-38). The supply needs 0.24 s from 12 V to 3.6 V (measured, #550), and 0.82 s at most from
+  // 15.5 V to 3.0 V (calculated, with an assumed lowest current of the drivers and an assumed lowest reset level).
+  static constexpr std::uint32_t kOffMs = 1000;
   static constexpr std::uint32_t kReadMs = 200;    // between two looks at a driver
   static constexpr std::uint32_t kAgainMs = 10;    // after a bad answer
   static constexpr int kTries = 3;

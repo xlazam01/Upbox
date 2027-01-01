@@ -170,7 +170,7 @@ void test_a_short_move_outward_when_the_play_is_not_known() {
       Rig before(r.eeprom);
       ASK(before, ":52,mot.1.backlash,100#:52,mot.1.fitted,1#:23#", "OK#OK#OK#");
       Rig after(r.eeprom);
-      after.run(1200);
+      after.run(1900);
       ASK(after, ":74,1,5000#:71,1,5010#", "OK#OK#");
       Load load(after, 1, 100, 5000);
       load.finish();
@@ -454,7 +454,7 @@ void test_a_fault_in_every_millisecond() {
       r.motors.driver[0].trouble = r.motors.driver[1].trouble = Trouble::kNone;
       r.motors.driver[0].hot = 0;
       ASK(r, ":76,1#", "OK#");
-      r.run(1500);
+      r.run(2200);
       TEST_ASSERT_EQUAL_UINT32_MESSAGE(edges, r.steps.edges[0], what.c_str());
     }
   }

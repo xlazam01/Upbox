@@ -15,6 +15,9 @@ struct FakeMotors : sim::StepperDrivers {
   int signal_reads = 0;  // so many reads of the eFuse show a fault
   int switched_on = 0, reads = 0;
   std::function<void()> before_send;  // runs before each transfer on the wire to the drivers
+  int fails = 0;                      // so many of the next switchings are not answered
+  bool quiet = false;                 // the eFuse signals nothing, whatever is wrong
+  int off_ms = 0, shortest_off = 1000000;  // how long the eFuse is off now, and the shortest time it was before it came on
   int late = 0;                       // the answers come so many ms late: the box asks once each ms
 
   void send(const std::uint8_t* bytes, std::size_t size) override {
@@ -31,6 +34,8 @@ struct FakeMotors : sim::StepperDrivers {
     to = wanted;
     switching = true;
     left = busy;
+    failing_ = fails > 0;
+    if (failing_) --fails;
   }
   void read_fault() override {
     ++reads;
@@ -43,20 +48,27 @@ struct FakeMotors : sim::StepperDrivers {
       return State::kBusy;
     }
     if (!answers) return State::kFailed;
+    if (switching && failing_) return State::kFailed;
     if (switching) {
       if (to && !on) ++switched_on;
       on = to;
     } else {
-      signals_ = low() || signal_reads > 0;
+      signals_ = !quiet && (low() || signal_reads > 0);
       if (signal_reads > 0) --signal_reads;
     }
     switching = false;
     return State::kDone;
   }
+  void step(bool powered) {
+    StepperDrivers::step(powered);
+    if (on && off_ms > 0) shortest_off = off_ms < shortest_off ? off_ms : shortest_off;
+    off_ms = on ? 0 : off_ms + 1;
+  }
   double coil_ma(int channel, bool moving = false) const { return driver[channel - 1].coil_ma(enabled, moving); }
 
  private:
   int wait_ = 0;
+  bool failing_ = false;
 };
 
 // For tests without step pulses.

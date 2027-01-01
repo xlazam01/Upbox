@@ -563,7 +563,7 @@ void test_after_a_restart() {
     r.run(400);
   }
   Rig r(e);
-  r.run(1200);
+  r.run(1900);
   ASK(r, ":70,1#:70,2#", "M,1,5100,,0#M,1,5000,,0#");
   TEST_ASSERT_FALSE(r.motors.enabled);
   ASK(r, ":71,1,5000#", "OK#");

@@ -200,6 +200,9 @@ void MotorDrivers::forget(bool retry) {
     c.arming = c.gconf_known = false;
     c.pushed = c.doubted = c.unsure = false;
     c.failures = 0;
+#ifdef UPBOX_COIL
+    c.first_gstat = -1;
+#endif
     if (!c.fault) c.silent = false;  // it was the supply, or nobody needs the driver any more
   }
   purge_ = false;
@@ -378,6 +381,9 @@ void MotorDrivers::answered(std::uint32_t now_ms) {
       return;
     case Step::kGstat:
       c.flags = value & tmc::kGstatAll;
+#ifdef UPBOX_COIL
+      if (c.first_gstat < 0) c.first_gstat = static_cast<int>(c.flags);
+#endif
       if ((value & tmc::kGstatReset) != 0) {
         if (c.configured) {
           c.was_reset = true;

@@ -110,6 +110,28 @@ void test_feedback_at_every_phase() {
   TEST_ASSERT_TRUE(longest_off <= 20 && shown <= 250);
 }
 
+// Each motor as the one that moved, and each driver silent from the second low read on. Only the one that moved is asked.
+void test_each_channel_with_a_silent_driver() {
+  for (const int channel : {1, 2}) {
+    for (const int silent : {0, 1, 2}) {
+      const std::string n = std::to_string(channel), what = "channel " + n + ", silent " + std::to_string(silent);
+      Rig r;
+      r.fitted();
+      ASK(r, ":52,mot." + n + ".max,1000000#:52,mot." + n + ".speed,20000#:52,mot." + n + ".accel,100000#", "OK#OK#OK#");
+      r.run(600);
+      ASK(r, ":74,1,5000#:74,2,5000#", "OK#OK#");
+      r.motors.feeds_back = true;
+      ASK(r, ":71," + n + ",900000#", "OK#");
+      r.first_step(channel);
+      until_the_coils_are_off(r);
+      if (silent != 0) r.motors.driver[silent - 1].trouble = Trouble::kAbsent;
+      TEST_ASSERT_EQUAL_HEX_MESSAGE(silent == channel ? kSupply : kBoth, watch(r, 500, what.c_str()), what.c_str());
+      TEST_ASSERT_FALSE(r.trusted(channel));
+      TEST_ASSERT_TRUE_MESSAGE(r.trusted(3 - channel), what.c_str());
+    }
+  }
+}
+
 void test_no_feedback_in_mode_1() {
   Rig r;
   fast(r, 20000, 1);
@@ -139,14 +161,14 @@ void test_the_position_after_feedback() {
   TEST_ASSERT_TRUE(r.trusted());
 }
 
-// The supply was off for 0.3 s at least, so the driver has forgotten where the motor stood.
+// The supply was off for 1 s at least, so the driver has forgotten where the motor stood.
 void test_a_position_set_too_early() {
   for (const bool before : {false, true}) {
     Rig r;
     feed_back(r);
     r.run(300);
     ASK(r, before ? ":74,1,5000#:76,1#" : ":76,1#:74,1,5000#", "OK#OK#");
-    r.run(1000);
+    r.run(1700);
     TEST_ASSERT_FALSE(r.trusted());
     ASK(r, ":74,1,5000#", "OK#");
     r.run(1000);
@@ -395,6 +417,7 @@ void test_each_delay_of_the_switch_off() {
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_feedback_at_every_phase);
+  RUN_TEST(test_each_channel_with_a_silent_driver);
   RUN_TEST(test_no_feedback_in_mode_1);
   RUN_TEST(test_the_position_after_feedback);
   RUN_TEST(test_a_position_set_too_early);

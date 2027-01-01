@@ -115,7 +115,7 @@ struct Rig {
   // Both motors connected, and their drivers set up.
   Rig& fitted() {
     TEST_ASSERT_EQUAL_STRING("OK#OK#", ask(":52,mot.1.fitted,1#:52,mot.2.fitted,1#").c_str());
-    run(1200);
+    run(1900);
     return *this;
   }
   // As `fitted`, and both stand at 5000, trusted.

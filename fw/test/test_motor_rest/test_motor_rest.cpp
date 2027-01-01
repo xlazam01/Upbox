@@ -291,7 +291,7 @@ void test_no_setting_switches_coils_on() {
         TEST_ASSERT_EQUAL_UINT32(edges, r.steps.edges[0]);
         // The next move brings the current, and it stays.
         r.ask(kBoth + set(1, "hold_ma", 240) + set(1, "idle_off", 0));
-        r.run(1200);
+        r.run(1900);
         ASK(r, ":72,1,1#", "OK#");
         r.finish();
         r.run(1500);
