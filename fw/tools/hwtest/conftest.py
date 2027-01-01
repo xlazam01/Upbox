@@ -19,6 +19,7 @@ With --port socket://127.0.0.1:8732, or the link of its --pty, they run against 
 """
 import ipaddress
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -80,19 +81,34 @@ def check_options(config):
                                 "the option the image is not tested")
 
 
+# What the box stores, of the text between ':' and '#' (sw/protocol/cpp/src/upbox/frame.cpp, and `case 23` and `case 55`
+# of session.cpp): one space or comma may follow the number, and a byte that is not printable spoils a command. Of `:55`
+# every form is refused, not only those with a CRC.
+SAVE = re.compile(rb"23[ ,]?|55[\x20-\x7E]{0,60}")
+
+
 class GuardedUpBox(UpBox):
-    """The box of the tests. Unless saving is allowed, it does not send `:23#` or `:55`, also not in raw bytes."""
+    """The box of the tests. Unless saving is allowed, it does not send the '#' that completes a `:23` or `:55`, also not
+    in raw bytes or when the command is split over writes."""
 
     def __init__(self, port, identify, saving):
         super().__init__(port, identify=False)
         if not saving:
             write = self.serial.write
+            begun = b""  # the command that the box has got without its '#'
 
             def guarded(data):
-                if b":23#" in data or b":55," in data:
-                    pytest.fail(f"{bytes(data[:40])!r} would save settings in the box, which needs --save-settings: mark "
-                                "the test with @pytest.mark.saves", pytrace=False)
-                return write(data)
+                nonlocal begun
+                data = serial.to_bytes(data)
+                stream = begun + data
+                for command in re.findall(rb":([^:#]*)#", stream):
+                    if SAVE.fullmatch(command):
+                        pytest.fail(f"{b':' + command + b'#'!r} would save settings in the box, which needs "
+                                    "--save-settings: mark the test with @pytest.mark.saves", pytrace=False)
+                written = write(data)
+                rest = re.search(rb":[^:#]*\Z", stream)
+                begun = rest[0][:64] if rest else b""  # 64: enough to see that it is too long for the box
+                return written
 
             self.serial.write = guarded
         if identify:
