@@ -62,9 +62,10 @@ def test_healthy(box):
     assert flags(box) & (SAFE_MODE | NO_CRYSTAL) == 0
 
 
-def test_name_survives_a_restart(connect):
+@pytest.mark.saves
+def test_name_survives_a_restart(connect, restarted):
     name = f"HIL {random.randrange(10**6)}"
-    with connect() as b:
+    with restarted() as b:
         b.do(f":52,box.name,{name}#")
         assert flags(b) & NOT_SAVED
         b.do(":23#", 3)
@@ -130,14 +131,15 @@ def test_host_that_never_reads(connect):
 
 
 @pytest.mark.usb
-def test_update_over_usb(connect, usb_serial, pytestconfig):  # FW-07
+@pytest.mark.saves
+def test_update_over_usb(connect, restarted, usb_serial, pytestconfig):  # FW-07
     image, dfu = pytestconfig.getoption("--bin"), pytestconfig.getoption("--dfu-util")
     if not image:
         pytest.skip("needs --bin")
     subprocess.run([dfu, "-V"], capture_output=True, check=True)  # before the box goes to its bootloader
     with open(image, "rb") as f:
         assert b"UPBOX-IMG:BASE1;" in f.read()
-    with connect() as b:
+    with restarted() as b:
         name = b.do(":51,box.name#")
         b.do(":23#", 3)
         assert b.ask(":31#") == "OK"
