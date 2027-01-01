@@ -88,6 +88,9 @@ class MotorDrivers {
   bool ready(int channel) const;
   bool fitted(int channel) const { return connected(channel - 1); }  // and not in safe mode
   bool current(int channel) const { return enabled_ && channels_[channel - 1].live; }  // in its coils
+  // And that is the run current although it rests: StealthChop is being tuned, as when the coils come back after a loss of
+  // 12 V, when 12 V rises and after a change of `run_ma`.
+  bool rests_at_run(int channel) const;
 
   // For the mover. ENN is low:
   bool enabled() const { return enabled_; }

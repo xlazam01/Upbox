@@ -6,10 +6,12 @@ namespace upbox {
 namespace {
 
 struct Keys {
-  Key speed, accel, reverse, backlash;
+  Key speed, accel, reverse, backlash, run_ma;
 };
-constexpr Keys kKeys[Stepper::kCount] = {{Key::mot_1_speed, Key::mot_1_accel, Key::mot_1_reverse, Key::mot_1_backlash},
-                                         {Key::mot_2_speed, Key::mot_2_accel, Key::mot_2_reverse, Key::mot_2_backlash}};
+constexpr Keys kKeys[Stepper::kCount] = {{Key::mot_1_speed, Key::mot_1_accel, Key::mot_1_reverse, Key::mot_1_backlash,
+                                          Key::mot_1_run_ma},
+                                         {Key::mot_2_speed, Key::mot_2_accel, Key::mot_2_reverse, Key::mot_2_backlash,
+                                          Key::mot_2_run_ma}};
 
 }  // namespace
 
@@ -79,6 +81,7 @@ void Stepper::begin_pulses() {
 // ---- the move
 
 void Stepper::regulate(std::uint32_t now_ms, bool powered) {
+  count_heat(now_ms);  // first: until now it was as it is
   bool lost = !powered;
   if (lost_) {
     lost_ = false;
@@ -96,6 +99,16 @@ void Stepper::regulate(std::uint32_t now_ms, bool powered) {
   advance(now_ms, lost);
   judge_ends(lost);  // last: `lost` counts for the move that has just ended too, and nobody hears of it again
   note();
+}
+
+// A move counts from its command on, also while it waits for the current. A motor at rest counts while it has the run current
+// to tune its driver.
+void Stepper::count_heat(std::uint32_t now_ms) {
+  std::int32_t ma[kCount] = {};
+  for (int i = 0; i < kCount; ++i) {
+    if (moving(i + 1) || drivers_.rests_at_run(i + 1)) ma[i] = settings_.value(kKeys[i].run_ma);
+  }
+  heat_.count(now_ms, ma);
 }
 
 void Stepper::advance(std::uint32_t now_ms, bool lost) {
@@ -275,6 +288,20 @@ protocol::Error Stepper::check(int channel) const {
   return error == protocol::Error::kNone && moving() ? protocol::Error::kBusy : error;
 }
 
+bool Stepper::cool_enough(int channel, std::uint64_t ms) const {
+  return heat_.allows(channel, settings_.value(kKeys[channel - 1].run_ma), ms);
+}
+
+// At most 4e9 steps at 1 step/s: 4e12 ms.
+std::uint64_t Stepper::duration(int index, std::int32_t target, std::int32_t past) const {
+  const auto time = [&](std::int32_t from, std::int32_t to) {
+    const auto steps = static_cast<std::uint32_t>(to > from ? to - from : from - to);
+    return StepRamp::milliseconds(steps, settings_.value(kKeys[index].speed), settings_.value(kKeys[index].accel));
+  };
+  const std::int32_t position = position_[index];
+  return past == target ? time(position, target) : time(position, past) + kSettleMs + time(past, target);
+}
+
 protocol::Error Stepper::start(int channel, std::int32_t target, std::int32_t past) {
   using protocol::Error;
   if (channel < 1 || channel > kCount || target > kFarthest || target < -kFarthest || past > kFarthest || past < -kFarthest) {
@@ -283,6 +310,7 @@ protocol::Error Stepper::start(int channel, std::int32_t target, std::int32_t pa
   const Error error = check(channel);
   const int i = channel - 1;
   if (error != Error::kNone || target == position_[i]) return error;
+  if (!cool_enough(channel, duration(i, target, past))) return Error::kThermalLimit;
 
   before_ = drivers_.coils(channel) == MotorDrivers::Coils::kOff ? MotorDrivers::Coils::kOff : MotorDrivers::Coils::kRest;
   if (stands_ != 0 && stands_ != channel) drivers_.end_move(stands_, MotorDrivers::Coils::kRest);

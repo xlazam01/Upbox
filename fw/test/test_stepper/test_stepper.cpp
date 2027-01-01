@@ -1868,6 +1868,7 @@ void test_the_current_during_and_after_a_move() {
           r.settings.set_value(Key::mot_1_run_ma, run);
           r.settings.set_value(Key::mot_1_hold_ma, hold);
           r.ramp(1, speed, 2000);
+          if (run == 1100) r.run(30000);  // after a start the box counts as warm (ST-14)
           r.go(speed == 1000 ? 700 : 3);
           r.first_step();
           const double least = std::min(run - 34, 1060);  // the highest step

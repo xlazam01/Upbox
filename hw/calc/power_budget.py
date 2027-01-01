@@ -56,12 +56,12 @@ TAU_HEAT = decided(680, "s", "#351 decision 1 (MartinLaza, 2026-12-31): the sum 
 T_TAIL_FULL = st.ds(0.175, "s", st.S_TMC, "Rev 1.03 p34 stst 2^20 clocks after the last step, p25 TPOWERDOWN = 4 (firmware) "
                     "x 2^18 clocks, 12 MHz: the coils keep the run current")
 T_TAIL_FALL = st.ds(0.68, "s", st.S_TMC, "Rev 1.03 p25 IHOLDDELAY = 1 (firmware): 2^18 clocks per current step, 31 steps, 12 MHz")
-T_TAIL_COUNTED = assume(0.6, "s", "the firmware counts the run current this long after the last step; from the plan for #351, "
-                        "the firmware pull request confirms it")
-T_MARGIN = assume(1.0, "s", "the firmware adds this to the time of the steps when it judges a move; from the plan for #351, "
-                  "the firmware pull request confirms it")
-T_BEFORE = assume(0.4, "s", "run current before the first step (coils, EEPROM): all that T_MARGIN leaves beside "
-                  "T_TAIL_COUNTED; a start that takes longer is not covered")
+T_TAIL_COUNTED = decided(0.6, "s", "#351, MoveHeat::kTailMs in fw/lib/upbox_control/src/upbox/move_heat.h: the firmware counts "
+                         "the run current this long after the last step")
+T_MARGIN = decided(1.0, "s", "#351, MoveHeat::kMarginMs in the same file: the firmware adds this to the time of the steps when it "
+                   "judges a move")
+T_BEFORE = assume(0.4, "s", "run current before the first step: all that T_MARGIN leaves beside T_TAIL_COUNTED. In the "
+                  "simulator at most 0.18 s (test_motor_heat), not measured on the box. A save at the same time makes it longer")
 
 # ---------------------------------------------------------------- Flat Panel Port (ADR 0013, REQ-FP)
 I_SERVO_PEAK = fp.I_SERVO_STALL * (1 + fp.K_SERVO_TOL)  # STS3215 stall +10 %, straight from +12V_IN (no buck)
@@ -286,13 +286,14 @@ def move_extra(i_run):
 
 
 def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_TAIL_COUNTED, restart=None,
-                   other_tail=True):
+                   other_tail=True, before=T_BEFORE):
     """The rule of ST-14 against the box of PB-08: (highest inside air, moves, longest wait after a last step).
 
     `load` yields (motor, run current, seconds of steps, pause before it). Each move starts as soon as the rule lets it,
     which is the hardest case. Without seconds the move is the longest that the rule allows at once. A move is judged with
     the time after the last step that still has to be counted for the other motor (`other_tail`); its own ends when the
-    motor moves again. The box starts at the steady state of the typical rig, and the rule at `heat`: 0 after a
+    motor moves again. A move that could last for ever under the limit (539 mA or less) never waits for the sum,
+    but adds to it. `before`: the run current before the first step. The box starts at the steady state of the typical rig, and the rule at `heat`: 0 after a
     long rest, HEAT_START after a start. The box and the rule are kept apart: the box gets the real current, which falls
     slowly after the last step, and the rule what the firmware counts. `restart`: every move is followed by a restart
     that sets the sum to this value. Every stretch of constant current is solved exactly."""
@@ -334,12 +335,14 @@ def simulate_moves(load, hours, heat, c_box=C_BOX, heat_max=HEAT_MAX, counted=T_
                 steps = min(steps, max(TAU_HEAT * math.log(most / (full - heat_max)) - T_MARGIN, 1e-3))
         t = steps + T_MARGIN
         room = (heat_max - heat_after(0.0, i_run, t)) * math.exp(t / TAU_HEAT)  # the most the sum may be before the move
+        if i_run ** 2 * TAU_HEAT <= heat_max:
+            room = math.inf
         if room <= 0:
             raise ValueError(f"{i_run:g} A for {steps:g} s is never allowed")
         while heat + ahead(motor) > room * (1 + 1e-9):
             advance(max(TAU_HEAT * math.log((heat + ahead(motor)) / room), 1e-6))
         longest = max(longest, now - idle) if moves else 0.0
-        advance(T_BEFORE + steps, motor, i_run)
+        advance(before + steps, motor, i_run)
         ended[motor] = (now, i_run)
         moves += 1
         if restart is not None:
