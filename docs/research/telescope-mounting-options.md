@@ -1,8 +1,9 @@
 # Telescope mounting options for the Base Unit (2026-12-25)
 
 **Status: first choice made by MartinLaza on 2026-12-25: A1 (Vixen only), with a snap-on form of B3 (box untouched, no screws,
-no holes). Draft model: [`cad/telescope_mount/`](../../cad/telescope_mount/). The other rows are still open.**
-The clamp is fixed to the clips with M6 or 1/4"-20 screws, one per clip. The questions and priorities below are from before that choice.
+no holes). Printed clip: [`cad/telescope_mount/`](../../cad/telescope_mount/). The other rows are still open.**
+The first draft had a clamp fixed to the clips with M6 or 1/4"-20 screws. A one-piece clip without screws replaced it on
+2027-01-01. The questions and priorities below are from before that choice.
 
 How to use it: change, add or strike rows, and fill in **Prio** (1 = design first, 2 = later, 0 = drop).
 The 3D design starts from the rows with 1.

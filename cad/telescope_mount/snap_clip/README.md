@@ -1,7 +1,7 @@
 # One-piece Vixen rail clip
 
-Holds the Base Unit on the same upside-down Vixen rail as the [screw version](../README.md), with one printed part and no
-screws, nuts or holes. The clip's own spring clicks onto the rail, and the box snaps into the arms on top. Use two clips,
+Holds the Base Unit on a Vixen rail that sits upside down on top of the telescope (see [the decisions](../README.md)), with
+one printed part and no screws, nuts or holes. The clip's own spring clicks onto the rail, and the box snaps into the arms on top. Use two clips,
 one against each bumper.
 
 **Printed and working.** MartinLaza, 2027-01-01: "it works now as expected". The hold under the box's real weight, over weeks and
