@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The rules of conftest.py that keep a real box from saving. No box: pyserial's loop:// sends back what it gets."""
+"""The rules of conftest.py that keep a real box from saving. Mostly without a box: pyserial's loop:// sends back what it
+gets. One test asks the box or the simulator what the guard takes for granted."""
+import time
 import types
 
 import pytest
@@ -57,12 +59,118 @@ def box(save):
     return conftest.connect.__wrapped__(None, config("loop://", save=save))(identify=False)
 
 
-@pytest.mark.parametrize("command", [":23#", ":55,0123ABCD#"])
-def test_without_the_option_the_box_refuses_to_save(command):
-    with box(save=False) as b:
-        assert b.ask(":25#") == ":25"  # other commands go out
-        for send in (b.ask, lambda c: b.serial.write(b":25#" + c.encode())):
+# Every form that the firmware takes as a save: frame.cpp drops one space or comma after the number, a ':' starts the
+# command again, and session.cpp takes `:23` with nothing left and `:55` with a CRC.
+SAVES = [":23#", ":23 #", ":23,#", ":55,0123ABCD#", ":55 0123ABCD#", ":550123ABCD#", ":2:23#", "#noise:23#", ":25#:23 #"]
+
+
+def sent(b):
+    """What went out to the box: loop:// gives it back."""
+    return b.serial.read(b.serial.in_waiting)
+
+
+def splits(command):
+    """The command whole, in every two writes, and byte by byte."""
+    yield [command]
+    for i in range(1, len(command)):
+        yield [command[:i], command[i:]]
+    yield [command[i:i + 1] for i in range(len(command))]
+
+
+@pytest.mark.parametrize("command", SAVES)
+def test_without_the_option_a_save_is_refused_however_it_is_split(command):
+    data = command.encode()
+    for parts in splits(data):
+        with box(save=False) as b:
             with pytest.raises(pytest.fail.Exception, match="--save-settings"):
-                send(command)
+                for part in parts:
+                    b.serial.write(part)
+            out = sent(b)
+            assert data.startswith(out) and out != data  # the end of the save stayed here
+    with box(save=False) as b:
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.ask(command)
+
+
+def test_a_refused_end_is_refused_again():
+    with box(save=False) as b:
+        b.serial.write(b":23")
+        for _ in range(2):  # the box still waits for the end of the command
+            with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+                b.serial.write(b"#")
+        assert sent(b) == b":23"
+        assert b.ask(":25#") == ":25"  # a new command starts afresh
+
+
+def test_other_bytes_after_a_refusal_are_judged_with_what_the_box_has():
+    with box(save=False) as b:
+        b.serial.write(b":23")
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.serial.write(b"#")
+        b.serial.write(b"x#")  # `:23x#`, which is no save
+        assert sent(b) == b":23x#"
+
+
+def test_a_load_of_the_longest_length_is_refused():
+    with box(save=False) as b:
+        b.serial.write(b":55" + b"A" * 30)
+        b.serial.write(b"A" * 30)  # 62 characters: the most that the box takes
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.serial.write(b"#")
+        b.serial.write(b"A#")  # one more spoils the command
+        assert sent(b).endswith(b"AA#")
+
+
+def test_the_box_drops_an_unfinished_command_when_the_port_opens(connect):
+    """A new guard knows nothing of what the one before it held back. `:25#` stands for `:23#`: it stores nothing."""
+    with connect(identify=False) as b:
+        b.serial.write(b":2")
+        assert b.ask("5#") == "OK"  # without a reopen, the two halves are one command
+        assert b.ask(":25#:2") == "OK"  # the box has read the start of the next one
+    with connect(identify=False) as b:
+        b.serial.write(b"5#")
+        assert sent_within(b, 0.5) == b""
+        assert b.ask(":25#") == "OK"
+
+
+def sent_within(b, seconds):
+    time.sleep(seconds)
+    return sent(b)
+
+
+# Not saves: the firmware answers an error or ignores them.
+OTHERS = [b":25#", b":232#", b":23x#", b":23  #", b":23\n#", b":23\xff#", b"23#", b":2#3#", b":23#"[:-1], b":23:25#",
+          b":52,box.name,:55#"[:-1], b":52,box.name,x23#", b"\x00\xff#:::##", b":55\t0123ABCD#", b":" + b"5" * 63 + b"#"]
+
+
+@pytest.mark.parametrize("data", OTHERS)
+def test_without_the_option_other_bytes_go_out_unchanged(data):
+    for parts in splits(data):
+        with box(save=False) as b:
+            for part in parts:
+                assert b.serial.write(part) == len(part)
+            assert sent(b) == data
+
+
+def test_every_kind_of_data_is_guarded():
+    with box(save=False) as b:
+        for kind in (bytes, bytearray, memoryview, list):
+            b.serial.write(kind(b":25#"))
+            assert sent(b) == b":25#"
+            with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+                b.serial.write(kind(b":23 #"))
+        with pytest.raises(pytest.fail.Exception, match="--save-settings"):
+            b.serial.writelines([b":2", b"3#"])
+        with pytest.raises(TypeError):
+            b.serial.write(":25#")  # pyserial takes no text
+
+
+@pytest.mark.parametrize("command", SAVES)
+def test_with_the_option_and_on_the_simulator_a_save_goes_out(command):
+    for config_of_box in (config("loop://", save=True), config("socket://127.0.0.1:8732")):
+        assert conftest.may_save(config_of_box)
     with box(save=True) as b:
-        assert b.ask(command) == command[:-1]
+        assert "write" not in vars(b.serial)  # nothing between the test and the port
+        for part in command.encode()[:2], command.encode()[2:]:
+            b.serial.write(part)
+        assert sent(b) == command.encode()
