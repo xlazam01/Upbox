@@ -48,7 +48,7 @@ class HostPort {
 class Control {
  public:
   Control(EepromPort& eeprom, PowerOutputPort& outputs, DewChannelPort& dew, LightPort& light,
-          PanelSupplyPort& panel_supply, ServoPort& servo, MotorSupplyPort& motor_supply, MotorPort& motors, StepPort& steps, FanPort& fan, LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
+          PanelSupplyPort& panel_supply, ServoPort& servo, MotorSupplyPort& motor_supply, MotorPort& motors, StepPort& steps, const HomeSwitchPort& home_switches, FanPort& fan, LedPort& leds, InputSwitchPort& input_switch, const InputPort& input, const AmbientReader& ambient, const ProbePort& probes, const InsideAirReader& inside_air,
           const McuPort& mcu, HostPort& host, Board& board)
       : host_(host),
         board_(board),
@@ -60,7 +60,7 @@ class Control {
         panel_(panel_supply, servo, light_, settings_, input),
         motors_(motor_supply, motors, settings_, input, stepper_),
         positions_(eeprom, settings_),
-        stepper_(steps, motors_, settings_, positions_),
+        stepper_(steps, motors_, settings_, positions_, home_switches),
         moves_(stepper_, positions_, motors_, settings_),
         fan_(fan, settings_, mcu),
         input_(input, settings_),
@@ -104,6 +104,7 @@ class Control {
     fan_.tick(good);
     stepper_.tick(good);
     motors_.tick(good);
+    if (!board_.safe_mode()) stepper_.look_home();
   }
 
   // The interrupt of the step timers.

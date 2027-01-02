@@ -20,6 +20,15 @@ struct HomeContact {
   bool cable_off = false;
   bool flipped = false;            // a false read
 
+  // A switch for a motor that stands at `shaft`: it operates `steps` full steps from there. Below 0 is where the shaft counts
+  // down.
+  void fit(bool opens_there, std::int64_t shaft, int steps) {
+    opens = opens_there;
+    up = steps > 0;
+    edge = shaft + std::int64_t{steps} * 256;
+    cable_off = false;
+    place(shaft, false);
+  }
   // The motor stands at `shaft`, and all of the play is taken out inward or outward. `held`: the load comes from the switch,
   // so that it can still be operated.
   void place(std::int64_t shaft, bool inward, bool held = false) {
@@ -58,6 +67,12 @@ struct HomeContact {
 class HomeSwitches final : public upbox::HomeSwitchPort {
  public:
   HomeContact contact[2];
+
+  HomeSwitches() {  // no switch is connected
+    for (HomeContact& c : contact) c.cable_off = true;
+  }
+  // Every millisecond, with the place of both motors.
+  void step(std::int64_t shaft1, std::int64_t shaft2) { contact[0].step(shaft1), contact[1].step(shaft2); }
 
   bool high(int channel) const override { return contact[channel - 1].high(); }
 };

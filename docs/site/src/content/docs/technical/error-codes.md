@@ -10,7 +10,7 @@ The box answers a command that it cannot carry out with `ERR,<code>#`. A **rejec
 
 | Code | Error | What the app says |
 |---|---|---|
-| 1 | **home timeout** (sticky)<br>home switch not found within the travel | Home switch not found. Check the switch and its cable, the homing direction and the travel. |
+| 1 | **home timeout** (sticky)<br>home switch not found within the travel, not found again in the same place, or it does not release. See "Home switch" in section 6 of PROTOCOL | Home switch not found. Check the switch and its cable, the homing direction and the travel. |
 | 2 | **move timeout** (sticky)<br>motor or cover did not finish in time, or a motor did not start within 3 s | The movement did not finish in time. Check that nothing blocks it, and its speed. |
 | 4 | **EEPROM missing or write failed** (sticky)<br>also: a motor position could not be stored or read; a move can then end before its first step. As a rejection: `:74` after a start that could not read the stored positions. See "Stored positions" in section 6 of PROTOCOL | The memory of the box failed. Restart the box, then check the settings and the motor positions before you save. If the error comes back, the box needs repair. |
 | 5 | **motor driver not answering, overtemperature or short** (sticky) | The motor driver does not answer, is too hot or has a short circuit. Check the motor and its cable, and let the box cool down. |

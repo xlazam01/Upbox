@@ -710,6 +710,74 @@ def test_a_power_cut_and_the_position(start, tmp_path, ms, trusted):  # FW-34, F
         assert motor(box)[1] == "5100" and motor(box)[3] == "0"
 
 
+def with_a_home_switch(sim, box, kind=1, steps=-100):
+    """Stepper Channel 1 stands at 5000 and is trusted. The switch is `steps` full steps of 16 away."""
+    sim.act(f"home 1 {'closes' if kind == 1 else 'opens'} {steps}")
+    box.do(f":52,mot.1.home,{kind}#")
+    with_motors(sim, box)
+
+
+@pytest.mark.parametrize("kind", [1, 2])
+def test_a_motor_homes(start, kind):  # FW-36, #288
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_motors(sim, box)
+        assert box.ask(":75,1#") == "ERR,12"
+        with_a_home_switch(sim, box, kind)
+        box.do(":52,mot.1.home_pos,200#")
+        sim.wait(0.1)
+        assert box.ask(":71,1,300#") == "ERR,17"
+        box.do(":75,1#")
+        sim.wait(1)
+        state, position, target, flags = motor(box)
+        assert (state, target, flags) == ("3", "200", "5") and int(position) < 5000
+        assert box.ask(":75,1#") == box.ask(":71,2,1#") == "ERR,8"
+        assert sim.until(lambda: motor(box)[0] == "1", timeout=20) > 2
+        assert motor(box) == ["1", "200", "", "6"] and box.do(":34#") == "E,0"
+        assert box.ask(":71,1,199#") == "ERR,7"  # the travel ends at the switch
+        for target, flags in (3000, "4"), (200, "6"):
+            box.do(f":71,1,{target}#")
+            sim.until(lambda: motor(box)[0] == "1", timeout=10)
+            assert motor(box) == ["1", str(target), "", flags]
+
+
+def test_a_motor_with_a_wrong_position_homes_at_the_switch(start):  # FW-36, #288
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_a_home_switch(sim, box)  # it is at 3400, not at 0
+        box.do(":71,1,1000#")
+        sim.until(lambda: motor(box)[0] == "3", timeout=10)
+        sim.until(lambda: motor(box)[0] == "1", timeout=20)
+        assert motor(box) == ["1", "0", "", "6"] and box.do(":34#") == "E,0"
+
+
+@pytest.mark.parametrize("kind", [1, 2])
+def test_homing_without_the_cable(start, kind):  # FW-36, #288
+    sim = start().hold()
+    with UpBox(sim.address) as box:
+        with_a_home_switch(sim, box, kind)
+        sim.act("home 1 off")
+        box.do(":75,1#")
+        assert sim.until(lambda: motor(box)[0] == "1", timeout=30) > 1
+        assert int(motor(box)[3], 16) & 1 and box.do(":34#") == "E,1"
+        assert box.ask(":71,1,5000#") == "ERR,17"
+
+
+def test_a_power_cut_in_a_homing(start, tmp_path):  # FW-34, FW-36, #288
+    memory = "--eeprom", tmp_path / "box.bin"
+    sim = start(*memory).hold()
+    with UpBox(sim.address) as box:
+        with_a_home_switch(sim, box)
+        sim.act("hold off")
+        box.do(":23#")
+        sim.hold()
+        box.do(":75,1#")
+        sim.wait(2)
+        sim.kill()
+    with UpBox(start(*memory).hold().address) as box:
+        assert motor(box)[1] == "5000" and int(motor(box)[3], 16) & 1
+
+
 def test_a_restart_waits_until_the_position_is_stored(start):  # #349
     sim = start().hold()
     with UpBox(sim.address) as box:
@@ -1185,6 +1253,8 @@ def test_wrong_lines_change_nothing(start):
                      "dewload", "dewload 1", "dewload 0 100", "dewload 3 100", "dewload 1 50001", "dewshort", "dewshort 3",
                      "optic", "optic 1", "optic 1 moon", "optic 0 bare", "optic 3 bare", "optic 1 bare 2",
                      "fan", "fan off", "fan ok 1",
+                     "home", "home 1", "home 0 off", "home 3 on", "home 1 closes", "home 1 opens 0", "home 1 closes 1000001",
+                     "home 1 shut 5", "home 1 off 1 1",
                      "hold on", "wait", "wait 0", "wait x", "wait 86400001", "time 1",
                      "leds on", "leds 1"):
             sim.act(line)

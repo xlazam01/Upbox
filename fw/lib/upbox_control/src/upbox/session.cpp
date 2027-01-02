@@ -54,6 +54,7 @@ void Session::poll(std::uint32_t now_ms) {
   if (guard_.store_failed()) sticky_ = Error::kEeprom;
   if (motors_.take_failure()) sticky_ = Error::kDriver;
   if (motion_.take_timeout()) sticky_ = Error::kMoveTimeout;
+  if (motion_.take_no_home()) sticky_ = Error::kHomeTimeout;
   if (motion_.take_store_failure()) sticky_ = Error::kEeprom;
   if (!saving_) return;
   const SettingsStore::Result r = store_.poll(now_ms);
@@ -224,6 +225,8 @@ void Session::run(int number, const char* params) {
       return answer(move(number, params));
     case 73:
       return answer(halt_motor(params));
+    case 75:
+      return answer(home_motor(params));
     case 76:
       return answer(clear_motors(params));
 #ifdef UPBOX_COIL  // env g0b1_coil, for the bench (tools/README.md)
@@ -406,7 +409,7 @@ bool Session::inside_air_hot() const {
 
 bool Session::driver_hot() const { return motors_.read(1).prewarning || motors_.read(2).prewarning; }
 
-// `n`: `M,<state>,<position>,<target>,<flags>`. The home switch is not read yet (#288).
+// `n`: `M,<state>,<position>,<target>,<flags>`.
 void Session::stepper_channel(const char* params) {
   Motion::Reading m;
   const bool one_digit = params[0] >= '0' && params[0] <= '9' && params[1] == '\0';
@@ -415,7 +418,7 @@ void Session::stepper_channel(const char* params) {
   Reply r;
   r.text("M,").number(m.state).comma().number(m.position).comma();
   if (m.state > 1) r.number(m.target);
-  answer(r.comma().hex((m.trusted ? 0U : 1U << 0) | (m.current ? 1U << 2 : 0U)));
+  answer(r.comma().hex((m.trusted ? 0U : 1U << 0) | (m.at_switch ? 1U << 1 : 0U) | (m.current ? 1U << 2 : 0U)));
 }
 
 // `n,<position or steps>`
@@ -433,6 +436,11 @@ protocol::Error Session::move(int number, const char* params) {
 protocol::Error Session::halt_motor(const char* params) {
   if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
   return motion_.halt(params[0] - '0');
+}
+
+protocol::Error Session::home_motor(const char* params) {
+  if (params[0] < '0' || params[0] > '9' || params[1] != '\0') return Error::kBadParameter;
+  return motion_.home(params[0] - '0');
 }
 
 // `1` Base Unit, `2` Extension Module, which this firmware does not know yet.

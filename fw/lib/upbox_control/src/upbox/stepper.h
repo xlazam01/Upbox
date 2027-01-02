@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The one move that may run: its step pulses, how it ends, and where each motor stands (FW-30, FW-32, FW-34, FW-37; #347).
+// A homing is such a move too, of several parts, and every other move of a motor with a home switch can turn into one (FW-36;
+// #288).
 #pragma once
 
 #include <cstdint>
 
 #include "upbox/frame.h"
+#include "upbox/home_switch.h"
+#include "upbox/homing.h"
 #include "upbox/motor_drivers.h"
 #include "upbox/move_heat.h"
 #include "upbox/position_store.h"
@@ -52,9 +56,10 @@ class Stepper final : public StepStop {
   static constexpr std::int32_t kFarthest = 1000000000;  // so no sum of two positions passes 32 bits
   static constexpr std::uint32_t kSettleMs = 20;  // from the current to the first step, and at the turn: the rotor swings (assumed)
 
-  enum class State : std::uint8_t { kIdle = 1, kMoving = 2, kHalting = 4 };  // as in `:70`
+  enum class State : std::uint8_t { kIdle = 1, kMoving = 2, kHoming = 3, kHalting = 4 };  // as in `:70`
   // Why the last move ended. kLost: 12 V went away. kNotStored: before its first step, as the EEPROM did not take the note.
-  enum class End : std::uint8_t { kNone, kDone, kHalted, kLost, kFault, kTimeout, kNotStored };
+  // kNoHome: the home switch was not found, or not in the same place twice.
+  enum class End : std::uint8_t { kNone, kDone, kHalted, kLost, kFault, kTimeout, kNotStored, kNoHome };
   struct Reading {
     State state;
     std::int32_t position, target;  // `target` is that of the last move
@@ -62,8 +67,8 @@ class Stepper final : public StepStop {
     End end;                        // of the last move
   };
 
-  Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings, PositionStore& store)
-      : port_(port), drivers_(drivers), settings_(settings), store_(store) {}
+  Stepper(StepPort& port, MotorDrivers& drivers, const Settings& settings, PositionStore& store, const HomeSwitchPort& switches)
+      : port_(port), drivers_(drivers), settings_(settings), store_(store), switches_(switches) {}
 
   // Once, after the settings were read, but not in safe mode: where the motors stood when the box stopped.
   void restore();
@@ -79,8 +84,15 @@ class Stepper final : public StepStop {
   bool cool_enough(int channel, std::uint64_t ms) const;
   // First to `past`, then to `target`: one move, and a halt in either part ends it.
   protocol::Error start(int channel, std::int32_t target, std::int32_t past);
-  // Where a move has to go first, so that it ends outward with all the play of `mot.n.backlash` taken out, as far as 0 lets
-  // it. `target` if it need not.
+  // The same answers, and kNotPossible without a home switch.
+  protocol::Error home(int channel);
+  // Where a trusted position may go: it ends at the home switch, if there is one.
+  struct Travel {
+    std::int32_t low, high;
+  };
+  Travel travel(int channel) const;
+  // Where a move has to go first, so that it ends outward with all the play of `mot.n.backlash` taken out, as far as the
+  // travel lets it. `target` if it need not.
   std::int32_t past(int channel, std::int32_t target) const;
   // Slows down. A move without a step yet ends at once.
   void halt(int channel);
@@ -95,6 +107,8 @@ class Stepper final : public StepStop {
   // Every position is stored, or cannot be. Until then a restart could lose one.
   bool settled() const;
   bool take_timeout();  // true once after a move that could not start in time
+  bool take_no_home();  // true once after kNoHome
+  bool at_switch(int channel) const { return sensors_[channel - 1].active(); }  // what the home switch shows now
 
   const MoveHeat& heat() const { return heat_; }  // for the tests
 
@@ -106,6 +120,8 @@ class Stepper final : public StepStop {
     lost_ = true;
     cut();
   }
+  // After that, but not in safe mode: the home switches, and what they stop.
+  void look_home();
   // MotorDrivers calls it before it switches the coils off, from its tick too.
   void cut() override;
   bool set_back(int channel, int pulses) override;  // it calls this one from the main loop
@@ -115,7 +131,8 @@ class Stepper final : public StepStop {
   std::uint32_t late() const { return late_; }  // steps since the start of the box that came too late
 
  private:
-  enum class Phase : std::uint8_t { kNone, kWaiting, kPulses, kTurning };  // kTurning: between the two parts
+  // kTurning: between two parts, and after the last one of a motor with a home switch, until its filter has seen the switch.
+  enum class Phase : std::uint8_t { kNone, kWaiting, kPulses, kTurning };
 
   static constexpr std::uint32_t kStartMs = 3000;   // until the first step, else the move ends with error 2
   static constexpr std::uint32_t kStandMs = 50;     // the run current after the last step, for the same reason
@@ -124,8 +141,17 @@ class Stepper final : public StepStop {
 
   void arm_next();
   void begin_pulses();
-  void aim(std::int32_t at);
-  void turn(std::uint32_t now_ms);
+  void aim(std::int32_t at, std::int32_t speed);
+  void launch(int channel, std::int32_t target);
+  void first_part(std::uint32_t now_ms);
+  void stand(std::uint32_t now_ms);
+  void next_part(std::uint32_t now_ms);
+  void turn_home(std::uint32_t now_ms);
+  void act(Homing::State state, std::uint32_t now_ms);
+  void slow_down();
+  void watch(bool on);
+  HomeAxis home_axis(int index) const;
+  std::int32_t count(int index) const;
   void finish(End end, std::uint32_t now_ms);
   void count_heat(std::uint32_t now_ms);
   std::uint64_t duration(int index, std::int32_t target, std::int32_t past) const;
@@ -148,7 +174,18 @@ class Stepper final : public StepStop {
   MotorDrivers& drivers_;
   const Settings& settings_;
   PositionStore& store_;
+  const HomeSwitchPort& switches_;
   MoveHeat heat_;
+
+  HomeSwitch sensors_[kCount];
+  HomeRule rule_;      // of a move
+  Homing homing_;
+  HomeAxis axis_ = {};
+  bool sighted_ = false;            // the channel that moves has a home switch
+  bool homes_ = false;              // the move is a homing now
+  volatile bool watching_ = false;  // look_home() uses these three, else the main loop
+  volatile bool refused_ = false;   // the rule ended the move, and a homing follows once the motor stands
+  bool no_home_ = false;
 
   void advance(std::uint32_t now_ms, bool lost);
   // Faults of a driver and losses of 12 V show late, so the end of a move is sure only once both were looked at again.
@@ -176,8 +213,8 @@ class Stepper final : public StepStop {
   std::int32_t play_[kCount] = {}, backlash_[kCount] = {};
   bool negative_ = false;
   bool returns_ = false;        // this part goes past the target
-  bool moved_ = false;          // the first part is counted in position_
-  std::uint32_t turned_ms_ = 0;
+  bool moved_ = false;          // steps of the parts before are counted in position_
+  std::uint32_t turned_ms_ = 0;  // the last part ended
   bool timed_ = false;          // `began_ms_` is set
   std::uint32_t began_ms_ = 0;
   std::uint32_t current_ms_ = 0;  // the coils carry their current since then

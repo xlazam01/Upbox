@@ -20,6 +20,12 @@ struct FakeMotion : upbox::Motion {
     timeout = false;
     return t;
   }
+  bool no_home = false;
+  bool take_no_home() override {
+    const bool n = no_home;
+    no_home = false;
+    return n;
+  }
   bool unsettled = false, store_failure = false;
   bool settled() const override { return !unsettled; }
   bool take_store_failure() override {
@@ -34,4 +40,5 @@ struct FakeMotion : upbox::Motion {
   upbox::protocol::Error halt(int) override { return upbox::protocol::Error::kNotAvailable; }
   void halt() override { ++halts; }
   upbox::protocol::Error set_position(int, std::int32_t) override { return upbox::protocol::Error::kNotAvailable; }
+  upbox::protocol::Error home(int) override { return upbox::protocol::Error::kNotAvailable; }
 };

@@ -25,7 +25,7 @@ Error MotorMoves::read(int channel, Reading& reading) const {
   if (error != Error::kNone) return error;
   const Stepper::Reading m = stepper_.read(channel);
   const bool there = moving(channel) || stepper_.check(channel) != Error::kNotAvailable;
-  reading = {there ? static_cast<int>(m.state) : 0, m.position, m.target, m.trusted, drivers_.current(channel)};
+  reading = {there ? static_cast<int>(m.state) : 0, m.position, m.target, m.trusted, drivers_.current(channel), stepper_.at_switch(channel)};
   return Error::kNone;
 }
 
@@ -34,7 +34,8 @@ Error MotorMoves::move_to(int channel, std::int32_t position) {
   if (error == Error::kNone) error = stepper_.check(channel);
   if (error != Error::kNone) return error;
   if (!stepper_.read(channel).trusted) return Error::kPositionNotTrusted;
-  if (position < 0 || position > travel(channel)) return Error::kBadParameter;
+  const Stepper::Travel t = stepper_.travel(channel);
+  if (position < t.low || position > t.high) return Error::kBadParameter;
   return start(channel, position);
 }
 
@@ -46,7 +47,8 @@ Error MotorMoves::move_by(int channel, std::int32_t steps) {
   const Stepper::Reading m = stepper_.read(channel);
   const std::int64_t target = std::int64_t{m.position} + steps;
   const std::int32_t most = travel(channel);
-  const bool inside = m.trusted ? target >= 0 && target <= most : steps >= -most && steps <= most;
+  const Stepper::Travel t = stepper_.travel(channel);
+  const bool inside = m.trusted ? target >= t.low && target <= t.high : steps >= -most && steps <= most;
   if (!inside || target > Stepper::kFarthest || target < -Stepper::kFarthest) return Error::kBadParameter;
   return start(channel, static_cast<std::int32_t>(target));
 }
@@ -55,6 +57,11 @@ Error MotorMoves::start(int channel, std::int32_t target) {
   // Without trust 0 can be anywhere, so no step more than was asked for.
   const std::int32_t past = stepper_.read(channel).trusted ? stepper_.past(channel, target) : target;
   return stepper_.start(channel, target, past);
+}
+
+Error MotorMoves::home(int channel) {
+  const Error error = known(channel);
+  return error == Error::kNone ? stepper_.home(channel) : error;
 }
 
 Error MotorMoves::halt(int channel) {

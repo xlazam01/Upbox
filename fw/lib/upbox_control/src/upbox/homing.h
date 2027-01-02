@@ -15,7 +15,12 @@ struct HomeAxis {
   std::int32_t travel;  // `max`
   std::int32_t backlash, usteps, speed, accel;
 
-  // Around home the switch can still be active on the way out. At most 100 * 256 + 10000 = 35600.
+  // Around home the switch can still be active on the way out. At most 100 * 256 + 10000 = 35600. A homing also backs off so
+  // far. Error 1 comes although the switch works:
+  // - if the motor stands further behind the place where it releases. Each `:75` then moves it this far outward.
+  // - if play and hysteresis together are more than this: every time.
+  // - if a hit is seen too late: with less than 5 ms of bounce only in a very fast move at 1 microstep, in the simulator above
+  //   about 13000 steps/s with the measured hysteresis, and less with more.
   std::int32_t release() const { return 100 * usteps + backlash; }
   // So far apart, two places still count as the same.
   std::int32_t spread() const { return 2 * usteps; }
@@ -48,8 +53,10 @@ class HomeRule {
 // One homing: fast to the switch, back until it releases, slowly to the switch, back until it releases, and by count to the
 // place of the slow hit. That place is home only if an earlier hit was there too. Otherwise the switch is approached once more
 // (MartinLaza, 2026-12-31, #288: "Accept both").
-// So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off.
-// With a second dropout in the same homing it can: two false hits in the same place look like the switch.
+// So a cable that comes off once, and comes back once or not, at any moment makes no home that is more than 2 full steps off with
+// the default settings, as long as the switch bounces for less than 5 ms. That is assumed and not measured. In the simulator it
+// was up to 4 full steps at `speed` 20000 and `accel` 100000, and with 8 ms of bounce up to 3.75, and up to 5 at that speed. With a second dropout in the same homing it can be hundreds of full steps off: two false hits in the same place
+// look like the switch.
 class Homing {
  public:
   enum class State : std::uint8_t {
