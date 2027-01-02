@@ -176,7 +176,8 @@ void test_the_cable_comes_off_and_back_in_a_move() {
   TEST_ASSERT_EQUAL_INT(0, wrong);
 }
 
-// Off once and back once, with every setting and up to 4 ms of bounce: never more than 2 full steps off.
+// Off once and back once, with every setting and up to 4 ms of bounce: never more than 2 full steps off in this rig. In the
+// simulator it was up to 4 at `speed` 20000 and `accel` 100000.
 void test_a_home_found_in_a_cable_fault() {
   HomeAxis quick = defaults();
   quick.speed = 20000;
@@ -756,7 +757,8 @@ void test_a_fast_move_with_long_bounce() {
   }
 }
 
-// The same with the bounce that is assumed, under 5 ms: only at 1 microstep and above about 17000 steps/s. `:75` then finds home.
+// The same with the bounce that is assumed, under 5 ms: only at 1 microstep. `:75` then finds home. The counts are those of this
+// rig: none of 400 at 16000 steps/s, 119 at 20000. PROTOCOL says above about 13000, from the simulator.
 void test_a_very_fast_move_at_1_microstep() {
   for (const int speed : {16000, 20000}) {
     int failed = 0;
@@ -775,7 +777,7 @@ void test_a_very_fast_move_at_1_microstep() {
       TEST_ASSERT_TRUE(r.finish() == End::kHomed && r.error() <= 1);
     }
     std::printf("1 microstep, %d steps/s: %d of 400 end with error 1\n", speed, failed);
-    TEST_ASSERT_TRUE((failed != 0) == (speed > 17000));
+    TEST_ASSERT_TRUE((failed != 0) == (speed == 20000));
   }
 }
 
