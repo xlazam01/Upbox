@@ -7,6 +7,7 @@ Python 3 with `pyserial` (and `pytest` for the hardware tests).
 | `upbox.py` | Talk to a box over USB or to the [simulator](../sim/README.md): `identify`, `list`, `get`, `set`, `save`, `raw`, `profile` |
 | `rig_profile.py` | The [Rig Profile](../../docs/PROFILES.md) files of `upbox.py profile`. Needs no box |
 | `hwtest/` | Tests on a real box: `python -m pytest fw/tools/hwtest --port COM5`. What they change and store: [below](#what-a-run-of-the-hardware-tests-changes). With the address of the simulator, or the link of its `--pty`, as `--port`, those that need no USB port run against it. Those that switch Power Outputs 2 and 3, the dew straps, the light, the fan or the supply of the servo on run on a real box only with `--switch-outputs`: check first what is connected. |
+| `bench_prompt.py` | A large window with the next step, for a bench script that waits for a person. Needs no box |
 | `check_settings.py` | Compares the settings table with `docs/PROFILES.md` and checks the CRC test vector in `sw/protocol/testdata` (CI) |
 | `cxx_flags.py` | Build script for PlatformIO: C++ flags and the RAM limit |
 
