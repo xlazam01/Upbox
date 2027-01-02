@@ -53,7 +53,8 @@ bool HomeRule::judge(const HomeSwitch& sensor, std::int32_t at, bool inward) {
 // ---- the parts of a homing
 
 // So that slowing down takes at most 50 full steps: speed^2 / (2 * accel). The root is at most 50596. With up to 4 ms of bounce
-// and 5 reads it stands up to 78 full steps behind the switch, at 1 microstep and `accel` 100000, and 65 without bounce.
+// and 5 reads it stands up to 81 full steps behind the switch, at 1 microstep and `accel` 100000, and 68 without bounce
+// (measured in the simulator). PROTOCOL says 100.
 std::int32_t Homing::fast(const HomeAxis& axis) {
   const std::uint64_t square = std::uint64_t{100} * static_cast<std::uint32_t>(axis.usteps) * static_cast<std::uint32_t>(axis.accel);
   const auto most = static_cast<std::int32_t>(StepRamp::root(square));
